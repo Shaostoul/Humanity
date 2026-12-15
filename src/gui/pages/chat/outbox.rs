@@ -134,7 +134,7 @@ pub(crate) fn on_line_refused(gs: &mut GuiState, ts: u64, reason: &str) -> bool 
 /// Send the next room line that waits, if the one before it was answered and the pace allows.
 fn pump_lines(gs: &mut GuiState, now: Instant) {
     if let Some((line, at)) = gs.chat_outbox.line_out.as_ref() {
-        let me = gs.profile_public_key.as_str();
+        let me = gs.profile.profile_public_key.as_str();
         let state = gs.chat_messages.iter().find(|m| m.channel == line.channel && m.sender_key == me && m.timestamp_ms == line.ts).map(|m| &m.send_state);
         let unanswered = std::time::Duration::from_millis(super::line_limit::UNCONFIRMED_AFTER_MS);
         if state == Some(&LineSend::Sending) && now.saturating_duration_since(*at) < unanswered {
@@ -158,7 +158,7 @@ fn pump_lines(gs: &mut GuiState, now: Instant) {
 
 /// The state of the row of `channel` written at `ts` by me, wherever it is listed.
 fn set_row(gs: &mut GuiState, channel: &str, ts: u64, to: LineSend) {
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     if let Some(m) = gs.chat_messages.iter_mut().find(|m| m.channel == channel && m.sender_key == me && m.timestamp_ms == ts) {
         m.send_state = to;
     }

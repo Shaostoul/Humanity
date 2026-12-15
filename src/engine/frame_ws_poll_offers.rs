@@ -27,7 +27,7 @@ pub(crate) fn dc_offer_reason(
     if crate::engine::block::is_blocked(gs, from) {
         return None;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let sender_is_friend = crate::engine::dm::ensure_dm_store(gs)
         && gs.dm_store.as_ref().map_or(false, |s| {
             holds_friendship(s.is_following(from), s.cert_for(from), from, &me)
@@ -81,7 +81,7 @@ mod dc_offer_tests {
 
     fn app() -> GuiState {
         let mut gs = GuiState::default();
-        gs.profile_public_key = "me".into();
+        gs.profile.profile_public_key = "me".into();
         gs
     }
 

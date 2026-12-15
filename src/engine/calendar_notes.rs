@@ -86,7 +86,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !calendar_mine::is_note(&inner.text) {
         return false;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     if me.is_empty() || inner.from != me || inner.to != me {
         log::warn!("a calendar note not from us to us was dropped unread");
         return true;

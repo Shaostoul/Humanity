@@ -176,7 +176,7 @@ impl Keep {
 /// an identity exists.
 fn identity(state: &GuiState) -> Option<(crate::net::keys::IdentityKeys, String)> {
     let keys = state.identity.identity_keys.clone()?;
-    let key = state.profile_public_key.trim();
+    let key = state.profile.profile_public_key.trim();
     (!key.is_empty()).then(|| (keys, key.to_lowercase()))
 }
 

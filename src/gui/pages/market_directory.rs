@@ -598,7 +598,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let my_provider = with_dir(|ps| {
             ps.providers
                 .iter()
-                .find(|p| p.author_key_hex == state.profile_public_key)
+                .find(|p| p.author_key_hex == state.profile.profile_public_key)
                 .cloned()
         });
         super::market_publish::draw(ui, theme, state, &base, my_provider.as_ref());
@@ -643,7 +643,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let mine = with_dir(|ps| {
                     ps.providers
                         .iter()
-                        .find(|p| p.author_key_hex == state.profile_public_key)
+                        .find(|p| p.author_key_hex == state.profile.profile_public_key)
                         .cloned()
                 });
                 super::market_publish::open(mine.as_ref());

@@ -174,7 +174,7 @@ fn the_box_stands_above_the_warning_with_its_line() {
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.go(crate::gui::GuiPage::Chat, crate::gui::How::Replace);
-    state.profile_public_key = "my_key".into();
+    state.profile.profile_public_key = "my_key".into();
     state.chat_active_channel = "commons:fire-disciples".into();
     state.chat_channels.push(crate::gui::ChatChannel {
         id: "fire-disciples".into(),

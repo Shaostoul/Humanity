@@ -80,10 +80,10 @@ const DID: &str = "did:hum:held-test";
 fn app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
     let mut gs = GuiState::default();
-    gs.profile_public_key = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&SEED)).public_key());
+    gs.profile.profile_public_key = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&SEED)).public_key());
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&SEED);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&SEED).unwrap(), &gs.profile_public_key, &format!("wss://{tag}-{nanos}.example"));
+    let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&SEED).unwrap(), &gs.profile.profile_public_key, &format!("wss://{tag}-{nanos}.example"));
     store.set_pass_server(DID);
     gs.dm_store = Some(store);
     let (client, sent) = crate::net::ws_client::WsClient::recording();
@@ -143,7 +143,7 @@ fn hide_and_keep_shows_why_not_or_sends_a_signed_decision() {
     assert_eq!((decide["id"].as_i64(), decide["decision"].as_str()), (Some(5), Some("hide_and_keep")));
     let o = crate::net::held::tests::submission_object(&decide["action"]);
     assert!(o.verify_signature().is_ok(), "the action verifies");
-    assert_eq!(hex::encode(&o.author_public_key), gs.profile_public_key, "signed by me");
+    assert_eq!(hex::encode(&o.author_public_key), gs.profile.profile_public_key, "signed by me");
     assert_eq!(o.space_id.as_deref(), Some(DID), "for this server");
     let payload = format!("{:?}", humanity_protocol::encoding::from_canonical_bytes(&o.payload).unwrap());
     assert!(payload.contains("hide_and_keep") && payload.contains("\"5\"") && payload.contains("report"), "naming report 5: {payload}");

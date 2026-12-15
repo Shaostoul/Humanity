@@ -32,7 +32,7 @@ fn kyber(seed: &[u8]) -> String {
 /// cards of `others` (seed, key).
 fn app(seed: &[u8], me: &str, others: &[(&[u8], &str)]) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
-    gs.profile_public_key = me.to_string();
+    gs.profile.profile_public_key = me.to_string();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     for (s, k) in others {
         gs.identity.peer_kyber_keys.insert(k.to_string(), kyber(s));

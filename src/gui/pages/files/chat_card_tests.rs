@@ -62,7 +62,7 @@ fn only_a_whole_address_is_taken_out_of_the_words() {
 #[test]
 fn a_strangers_dm_keeps_its_media_link_held_until_opened() {
     let mut state = with_item();
-    state.profile_public_key = "me".into();
+    state.profile.profile_public_key = "me".into();
     let msg = crate::gui::ChatMessage { channel: "dm:zed".into(), sender_key: "zed".into(), content: "look /files/7".into(), ..Default::default() };
     let posted = crate::gui::pages::chat::public_files::Posted::of(&state, &msg, false);
     assert!(posted.items.is_empty(), "no card while the link is held: {:?}", posted.items);
@@ -236,7 +236,7 @@ fn a_strangers_link_to_a_friends_picture_is_left_out_by_the_protected_setup() {
     let seed = vec![171u8; 32];
     let me = "me-171".to_string();
     let mut state = with_item();
-    state.profile_public_key = me.clone();
+    state.profile.profile_public_key = me.clone();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &me, &format!("https://card-protected-{nanos}.example"));
     store.set_following("ann", true);

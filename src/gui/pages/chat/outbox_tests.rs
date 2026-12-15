@@ -81,7 +81,7 @@ fn status(gs: &GuiState, words: &str) -> Option<String> {
 #[test]
 fn a_dm_written_offline_waits_and_goes_once_when_the_connection_returns() {
     let (mut gs, ben, ben_seed) = ann(81, "outbox-dm");
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     assert!(super::super::send_composed_content(&mut gs, "one: meet at the well at noon"), "kept, not refused");
     assert!(super::super::send_composed_content(&mut gs, "two"));
     assert_eq!(row(&gs, "two").send_state, LineSend::Waiting);
@@ -153,7 +153,7 @@ fn a_message_the_server_refuses_says_not_sent_and_why() {
     assert!(on_answer(&mut gs, &answer));
     assert_eq!(row(&gs, "hello stranger").send_state, LineSend::NotSent { reason: "dm_reach".into(), limit: None });
     assert_eq!(status(&gs, "hello stranger").as_deref(), Some(humanity_core::i18n::t("chat.line_not_sent_dm_reach")));
-    assert!(!shows_mark(row(&gs, "hello stranger"), &gs.profile_public_key), "no mark on a refused message");
+    assert!(!shows_mark(row(&gs, "hello stranger"), &gs.profile.profile_public_key), "no mark on a refused message");
     crate::engine::dm::reload_dm_channel(&mut gs, &ben);
     assert_eq!(row(&gs, "hello stranger").send_state, LineSend::NotSent { reason: "dm_reach".into(), limit: None }, "kept across a reload");
     assert!(gs.dm_store.as_ref().unwrap().outbox().is_empty(), "nothing waits to go again");
@@ -184,7 +184,7 @@ fn a_room_line_written_offline_waits_in_memory_and_goes_once() {
     assert_eq!((f[0]["content"].as_str(), f[0]["timestamp"].as_u64(), f[0]["channel"].as_str()), (Some("hello room"), Some(ts), Some("general")));
     assert!(gs.chat_outbox.lines.is_empty());
     assert_eq!(row(&gs, "hello room").send_state, LineSend::Sending);
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     super::super::line_limit::confirm(&mut gs.chat_messages, &me, ts);
     assert!(shows_mark(row(&gs, "hello room"), &me));
     tidy(&gs);
@@ -197,7 +197,7 @@ fn a_room_line_written_offline_waits_in_memory_and_goes_once() {
 #[test]
 fn the_sent_mark_is_drawn_on_my_messages_the_server_has() {
     let (mut gs, ben, _) = ann(89, "outbox-mark");
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let channel = format!("dm:{ben}");
     let line = |who: &str, words: &str, ts: u64, st: LineSend| ChatMessage { sender_key: who.into(), sender_name: who.into(), content: words.into(), timestamp: "12:00".into(), timestamp_ms: ts, channel: channel.clone(), send_state: st, ..Default::default() };
     gs.chat_messages = vec![line(&me, "taken", 1_000, LineSend::Posted)];
@@ -264,7 +264,7 @@ fn send_pressed_before_sign_in_sends_nothing_until_signed_in() {
     gs.ws_identified = true;
     gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
     let t0 = Instant::now();
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let mut lines = Vec::new();
     for step in 0..100u64 {
         pump(&mut gs, t0 + std::time::Duration::from_millis(100 * step), false);
@@ -286,7 +286,7 @@ fn send_pressed_before_sign_in_sends_nothing_until_signed_in() {
 /// frame `sent` at `t`: its echo (`confirm`) or a `chat_refused` `too_fast` through the app's real
 /// handler. Returns what it posted.
 fn relay_room(gs: &mut GuiState, sent: &Receiver<String>, relay: &mut crate::relay::handlers::chat_rate::RateLimitState, t: Instant, times: &mut Vec<Instant>, refused: &mut usize) -> Vec<String> {
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let mut posted = Vec::new();
     for v in frames(sent).into_iter().filter(|v| v["type"] == "chat") {
         let ts = v["timestamp"].as_u64().unwrap();
@@ -359,7 +359,7 @@ fn a_burst_of_room_lines_written_offline_all_post_at_the_relays_pace() {
 fn a_burst_of_dms_written_offline_all_arrive_at_the_relays_pace() {
     for (n, age) in [(97u8, 3_600u64), (99, 120)] {
         let (mut gs, ben, ben_seed) = ann(n, &format!("outbox-dm-burst-{age}"));
-        let me = gs.profile_public_key.clone();
+        let me = gs.profile.profile_public_key.clone();
         let mut words: Vec<String> = (1..=12).map(|i| format!("m{i}")).collect();
         for w in &words {
             assert!(super::super::send_composed_content(&mut gs, w));

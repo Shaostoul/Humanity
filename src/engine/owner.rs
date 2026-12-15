@@ -42,7 +42,7 @@ fn send(gs: &GuiState, frame: &str) {
 
 /// Whether I am this server's owner: the held items list says so, or my role does.
 pub(crate) fn i_am_owner(gs: &GuiState) -> bool {
-    gs.reports.held.list.as_ref().is_some_and(|l| l.i_am_owner) || gs.chat_users.iter().any(|u| u.public_key == gs.profile_public_key && crate::net::roles::is_owner_role(&u.role))
+    gs.reports.held.list.as_ref().is_some_and(|l| l.i_am_owner) || gs.chat_users.iter().any(|u| u.public_key == gs.profile.profile_public_key && crate::net::roles::is_owner_role(&u.role))
 }
 
 /// This server's address as the refusals are kept under (per server and key: the sixth review's L1).
@@ -124,7 +124,7 @@ fn on_check(gs: &mut GuiState, check: owner::Check) {
             return;
         }
     }
-    let mine = owner::is_own_change(&check, &gs.profile_public_key);
+    let mine = owner::is_own_change(&check, &gs.profile.profile_public_key);
     if let Some(prev) = gs.reports.owner.sent_answer.clone().filter(|a| a.grant == check.grant && a.round == check.round) {
         if prev.acked {
             return;
@@ -156,7 +156,7 @@ pub(crate) fn start_check(gs: &mut GuiState, check: owner::Check) {
         gs.reports.owner.check_words = t("held.need_key").to_string();
         return;
     };
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let base = crate::gui::widgets::image_cache::http_base(&gs.server_url);
     let (tx, rx) = std::sync::mpsc::channel();
     gs.reports.owner.check_job = Some(rx);
@@ -213,7 +213,7 @@ fn poll_check(gs: &mut GuiState) {
         gs.reports.owner.check_words = t("held.not_connected").to_string();
         return;
     }
-    let mine = owner::is_own_change(&check, &gs.profile_public_key);
+    let mine = owner::is_own_change(&check, &gs.profile.profile_public_key);
     match accepted {
         Ok(frame) => {
             send(gs, &frame);
@@ -286,7 +286,7 @@ fn on_reply(gs: &mut GuiState, reply: owner::Reply) {
 /// The relay checked the change: check its answer against what this device signed, then start
 /// the re-seal on a thread of its own.
 fn on_ready(gs: &mut GuiState, ready: owner::Ready) {
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let Some(p) = gs.reports.owner.pending.clone().filter(|p| !p.started) else { return };
     if let Err(why) = owner::check_ready(&ready, p.change, &me, &p.target, &p.grant) {
         return stop(gs, &why);

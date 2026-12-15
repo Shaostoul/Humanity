@@ -50,7 +50,7 @@ fn every_box_keeps_what_is_typed() {
     let mut state = GuiState::default();
     // Unlocked, so the private sections can keep what is typed.
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.profile_public_key = "ab".repeat(32);
+    state.profile.profile_public_key = "ab".repeat(32);
     let mut typed: Vec<(String, String)> = Vec::new();
     for (section, name) in [
         (ProfileSection::Identity, "Identity"),
@@ -58,7 +58,7 @@ fn every_box_keeps_what_is_typed() {
         (ProfileSection::BodyMeasurements, "Body & Measurements"),
         (ProfileSection::PrivateNotes, "Private Notes"),
     ] {
-        state.profile_section = section;
+        state.profile.profile_section = section;
         for _ in 0..3 {
             frame(&ctx, &theme, &mut state, Vec::new());
         }
@@ -93,8 +93,8 @@ fn a_failed_write_is_said_on_the_page() {
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.profile_public_key = "ab".repeat(32);
-    state.profile_section = ProfileSection::PrivateNotes;
+    state.profile.profile_public_key = "ab".repeat(32);
+    state.profile.profile_section = ProfileSection::PrivateNotes;
     let words = |ctx: &egui::Context, theme: &Theme, state: &mut GuiState| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 2400.0))), ..Default::default() };
         let out = ctx.run_pass(input, |ctx| {
@@ -103,7 +103,7 @@ fn a_failed_write_is_said_on_the_page() {
         out.shapes
     };
     let _ = words(&ctx, &theme, &mut state);
-    state.private_profile.fail_for_tests("the disk is full");
+    state.profile.private_profile.fail_for_tests("the disk is full");
     let shapes = words(&ctx, &theme, &mut state);
     let said = humanity_core::i18n::tf("profile.private_not_saved", &[("why", &"the disk is full")]);
     assert!(crate::gui::screen_surface::find_text_in_shapes(&shapes, &said).is_some(), "the page says the words are not saved");
@@ -122,7 +122,7 @@ fn a_link_typed_into_social_links_and_added_reaches_the_save() {
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
-    state.profile_section = ProfileSection::SocialLinks;
+    state.profile.profile_section = ProfileSection::SocialLinks;
     for _ in 0..3 {
         frame(&ctx, &theme, &mut state, Vec::new());
     }
@@ -134,7 +134,7 @@ fn a_link_typed_into_social_links_and_added_reaches_the_save() {
     frame(&ctx, &theme, &mut state, vec![egui::Event::Text("example.org/ann".into())]);
     frame(&ctx, &theme, &mut state, vec![enter(true), enter(false)]);
     frame(&ctx, &theme, &mut state, Vec::new());
-    assert_eq!(state.profile_links.links.len(), 1, "Enter added it: {:?}", state.profile_links);
+    assert_eq!(state.profile.profile_links.links.len(), 1, "Enter added it: {:?}", state.profile.profile_links);
     let copy = ServerProfile { privacy: "{}".into(), socials: "{}".into(), socials_for_friends: "{}".into(), ..Default::default() };
     let saved = crate::gui::pages::own_profile::save_frame(&state, &copy);
     assert_eq!(saved["socials_for_friends"], r#"{"links":[{"url":"https://example.org/ann"}]}"#, "the added link reaches the save");
@@ -149,8 +149,8 @@ fn locked_the_private_boxes_take_no_words() {
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
-    state.profile_public_key = "ab".repeat(32);
-    state.profile_section = ProfileSection::PrivateNotes;
+    state.profile.profile_public_key = "ab".repeat(32);
+    state.profile.profile_section = ProfileSection::PrivateNotes;
     for _ in 0..3 {
         frame(&ctx, &theme, &mut state, Vec::new());
     }

@@ -76,7 +76,7 @@ pub(crate) fn sync_accepts(state: &mut GuiState) {
     let Some((word, stored)) = crate::gui::pages::own_profile::current_copy(state).and_then(|c| Some((c.accepts_files.clone()?, c.stored))) else { return };
     let protected = crate::engine::protected::is_on(state);
     // The word seen is kept per server and person (a different recovery phrase starts with none).
-    let seen_key = policy::accept_seen_key(&server, &state.profile_public_key);
+    let seen_key = policy::accept_seen_key(&server, &state.profile.profile_public_key);
     match policy::accept_step(&state.settings.files_in_messages, &seen_key, &word, stored, protected) {
         AcceptStep::Settled => {
             let prefs = &mut state.settings.files_in_messages;
@@ -86,7 +86,7 @@ pub(crate) fn sync_accepts(state: &mut GuiState) {
                 prefs.accept_chosen = true;
                 state.settings_dirty = true;
             }
-            state.own_profile.accept_sent.remove(&server);
+            state.profile.own_profile.accept_sent.remove(&server);
             note_seen(state, seen_key, word);
         }
         AcceptStep::Send => {
@@ -96,8 +96,8 @@ pub(crate) fn sync_accepts(state: &mut GuiState) {
                 state.settings_dirty = true;
             }
             let mine = prefs.accept_from.word().to_string();
-            if state.own_profile.accept_sent.get(&server) != Some(&mine) {
-                state.own_profile.accept_sent.insert(server, mine);
+            if state.profile.own_profile.accept_sent.get(&server) != Some(&mine) {
+                state.profile.own_profile.accept_sent.insert(server, mine);
                 crate::gui::pages::own_profile::want_save(state);
             }
         }
@@ -151,7 +151,7 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
         prefs.accept_unsent = true;
         prefs.accept_chosen = true;
         state.settings_dirty = true;
-        state.own_profile.accept_sent.clear(); // a new choice goes, even one made before this run
+        state.profile.own_profile.accept_sent.clear(); // a new choice goes, even one made before this run
     }
     widgets::setting_hint(
         ui,

@@ -170,7 +170,7 @@ impl EngineState {
         gui_state.market_categories = crate::gui::load_market_categories(&data_dir);
         gui_state.studio_scene_presets = crate::gui::load_studio_scenes(&data_dir);
         gui_state.studio_source_presets = crate::gui::load_studio_sources(&data_dir);
-        gui_state.profile_skills = crate::gui::load_default_player_skills(&data_dir);
+        gui_state.profile.profile_skills = crate::gui::load_default_player_skills(&data_dir);
         gui_state.studio_streaming_config = crate::gui::load_studio_streaming_config(&data_dir);
         gui_state.governance.donate_faq = crate::gui::load_donate_faq(&data_dir);
         gui_state.governance.donate_methods = crate::gui::load_donate_methods(&data_dir);

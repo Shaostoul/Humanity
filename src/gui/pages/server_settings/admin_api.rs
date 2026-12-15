@@ -59,7 +59,7 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
         return;
     };
     track_server(state, &base);
-    let key = state.profile_public_key.clone();
+    let key = state.profile.profile_public_key.clone();
     let keys = state.identity.identity_keys.clone();
     let tx = state.admin_console.tx.clone();
     state.admin_console.in_flight += 1;

@@ -98,7 +98,7 @@ pub(crate) fn creator_found(gs: &mut GuiState, group_id: &str, creator: Option<S
         crate::engine::key_cards::want(gs, c, false);
     }
     let creator = creator.or_else(|| {
-        gs.p2p_groups.iter().any(|g| g.group_id == group_id && g.is_creator).then(|| gs.profile_public_key.to_ascii_lowercase())
+        gs.p2p_groups.iter().any(|g| g.group_id == group_id && g.is_creator).then(|| gs.profile.profile_public_key.to_ascii_lowercase())
     });
     if let Some(g) = gs.reports.dialog.as_mut().and_then(|d| d.group.as_mut()).filter(|g| g.id == group_id) {
         g.found(creator);
@@ -149,7 +149,7 @@ pub(crate) fn prepare(gs: &GuiState, ts: u64) -> Result<Outgoing, String> {
     let d = gs.reports.dialog.as_ref().ok_or(DraftProblem::NoTarget.sentence())?;
     let dest = match &d.group {
         None => Dest::Admins,
-        Some(g) => g.destination(&gs.profile_public_key, &d.target).ok_or(gr::STILL_FINDING)?,
+        Some(g) => g.destination(&gs.profile.profile_public_key, &d.target).ok_or(gr::STILL_FINDING)?,
     };
     let to_creator = if dest.to_creator() { Some(creator_put(gs, d)?) } else { None };
     let (to_admins, block) = if dest.to_admins() {
@@ -190,7 +190,7 @@ pub(crate) fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !gr::is_report_text(&inner.text) {
         return false;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     if let Some(store) = gs.dm_store.as_mut() {
         if take_into(store, &me, inner) {
             store.save();
@@ -263,7 +263,7 @@ fn start_checks(gs: &mut GuiState) {
     }
     let (Some(keys), Some(server)) = (gs.identity.identity_keys.clone(), current_server(gs)) else { return };
     let waiting: Vec<PendingReport> = store.pending_group_reports().to_vec();
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     // The list as this app last had it, for when the server's cannot be read now (the web's
     // "the list as it was"); none when no list was ever fetched.
     let known = gs.p2p_groups_last_fetch.is_some().then(|| gs.p2p_groups.clone());

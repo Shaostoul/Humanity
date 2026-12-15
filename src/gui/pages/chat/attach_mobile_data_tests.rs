@@ -31,7 +31,7 @@ fn rows_drawn(gs: &mut GuiState) -> Vec<String> {
 /// Me, in a DM with Ann, holding a picture she sent (her friend's picture would load by itself).
 fn with_picture() -> (GuiState, ChatMessage, DmAttachment) {
     let mut gs = GuiState::default();
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     gs.server_url = "http://127.0.0.1:9".into();
     gs.chat_active_channel = "dm:me".into();
     let att = DmAttachment { url: "/uploads/p.enc".into(), k: "a2V5".into(), n: "bm9uY2U=".into(), name: "beach.jpg".into(), mime: "image/jpeg".into(), size: 317 * 1024 };
@@ -84,7 +84,7 @@ fn t_load() -> &'static str {
 #[test]
 fn a_rooms_picture_waits_on_mobile_data_too() {
     let mut gs = GuiState::default();
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     gs.server_url = "http://127.0.0.1:9".into();
     gs.chat_active_channel = "general".into();
     gs.files_flow.mobile.asked = Some((Instant::now(), true));

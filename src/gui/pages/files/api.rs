@@ -633,10 +633,10 @@ impl Signer {
 /// The signer for this app's identity, when it is unlocked.
 pub fn signer_of(state: &crate::gui::GuiState) -> Option<Signer> {
     let keys = state.identity.identity_keys.as_ref()?;
-    if state.profile_public_key.is_empty() {
+    if state.profile.profile_public_key.is_empty() {
         return None;
     }
-    Some(Signer::new(&crate::gui::pages::files::base_of(state), &state.profile_public_key, keys))
+    Some(Signer::new(&crate::gui::pages::files::base_of(state), &state.profile.profile_public_key, keys))
 }
 
 /// The purpose of a signed list read (and of a signed picks read).

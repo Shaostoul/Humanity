@@ -25,7 +25,7 @@ pub(crate) fn draw_row_action(
     name: &str,
     role: &str,
 ) {
-    if !admin_erase::may_offer(viewer_role, &state.profile_public_key, key, role) {
+    if !admin_erase::may_offer(viewer_role, &state.profile.profile_public_key, key, role) {
         return;
     }
     let btn = widgets::Button::danger(admin_erase::ACTION_LABEL)
@@ -169,7 +169,7 @@ mod tests {
     /// moderator and the owner.
     fn roster(my_role: &str) -> GuiState {
         let mut state = GuiState::default();
-        state.profile_public_key = "me".to_string();
+        state.profile.profile_public_key = "me".to_string();
         let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
         state.chat_users = vec![
             user("Me", "me", my_role),

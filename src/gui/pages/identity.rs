@@ -36,8 +36,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // Derived locally: a DID is base58 of the first 16 bytes of
                 // BLAKE3 over your Dilithium public key, so computing it sends
                 // nothing anywhere and works offline.
-                if !state.profile_public_key.is_empty() {
-                    if let Ok(pk) = hex::decode(&state.profile_public_key) {
+                if !state.profile.profile_public_key.is_empty() {
+                    if let Ok(pk) = hex::decode(&state.profile.profile_public_key) {
                         let did = humanity_protocol::did::did_for_pubkey(&pk);
                         widgets::card(ui, theme, |ui| {
                             ui.label(

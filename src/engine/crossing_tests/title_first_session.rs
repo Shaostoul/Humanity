@@ -190,7 +190,7 @@ fn a_relaunch_on_a_server_pairing_loads_that_servers_save() {
     let saves = humanity_core::test_temp::dir("relaunch_server_save");
     let mut state = GuiState::default();
     state.onboarding_complete = true;
-    state.profile_public_key = "AB".repeat(32);
+    state.profile.profile_public_key = "AB".repeat(32);
     state.server_url = "https://server.example/".into();
     state.launcher_where_kind = LauncherWhere::Server;
     state.launcher_selected_server = Some("__connected__".to_string());

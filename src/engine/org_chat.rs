@@ -24,11 +24,11 @@ use crate::notifications::Candidate;
 const HEARD_MAX: usize = 8;
 
 fn candidate(gs: &GuiState, kind: &str, org_id: &str, st: &OrgState, from_hex: &str, text: &str) -> Candidate {
-    let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
+    let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
     let from_did = humanity_protocol::did::did_for_pubkey(&hex::decode(from_hex).unwrap_or_default());
     Candidate {
         kind: kind.into(),
-        from_me: from_hex == gs.profile_public_key,
+        from_me: from_hex == gs.profile.profile_public_key,
         from_level: crate::notifications::person_level(gs, from_hex),
         server: crate::gui::pages::chat::norm_server_url(&gs.server_url),
         room: None,
@@ -52,7 +52,7 @@ fn push(gs: &mut GuiState, c: Candidate) {
 /// mine or the writer is blocked (named by the page's fold, made when the lines were taken).
 pub(crate) fn heard_lines(gs: &mut GuiState, org_id: &str, from_hex: &str, new: &[Kept]) {
     let Some(last) = new.iter().max_by_key(|k| k.line.ts) else { return };
-    if from_hex == gs.profile_public_key || crate::engine::block::is_blocked(gs, from_hex) {
+    if from_hex == gs.profile.profile_public_key || crate::engine::block::is_blocked(gs, from_hex) {
         return;
     }
     let Some(st) = gs.orgs_page.folded(org_id) else { return };
@@ -63,7 +63,7 @@ pub(crate) fn heard_lines(gs: &mut GuiState, org_id: &str, from_hex: &str, new: 
 /// The log of `org_id` moved from `before` to `after` with a note from `from_hex`: one notice when an
 /// announcement or an event changed by someone else's entry (its words, or the event's title).
 pub(crate) fn heard_news(gs: &mut GuiState, org_id: &str, before: &OrgState, after: &OrgState) {
-    let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
+    let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
     let new_lines = after.log.iter().filter(|l| l.refused.is_none() && l.actor != me && !before.log.iter().any(|b| b.entry_id == l.entry_id));
     let mut news: Option<(String, String)> = None;
     for l in new_lines {

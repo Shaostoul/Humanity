@@ -603,7 +603,7 @@ mod server_step_tests {
     fn an_address_typed_on_the_server_step_and_skipped_is_not_dialled() {
         let skip_and_finish = |state: &mut GuiState| {
             skip_server_step(state);
-            state.user_name = "Ada".to_string();
+            state.profile.user_name = "Ada".to_string();
             state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             finish_onboarding(state);
         };
@@ -681,7 +681,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // A name may hold emoji: drawn as the pack's pictures (docs/design/emoji.md rung 5).
         let size = Vec2::new(field_width(ui), 30.0);
         let name = widgets::emoji::text_box::show_sized(
-            egui::TextEdit::singleline(&mut state.user_name).touch(ui)
+            egui::TextEdit::singleline(&mut state.profile.user_name).touch(ui)
                 .hint_text("Enter your name")
                 .layouter(&mut widgets::emoji::text_box::one_line),
             ui,
@@ -842,11 +842,11 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 
     // Show current public key if set
-    if !state.profile_public_key.is_empty() {
+    if !state.profile.profile_public_key.is_empty() {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
-            let key = &state.profile_public_key;
+            let key = &state.profile.profile_public_key;
             let display = if key.len() > 16 {
                 format!("Identity: {}...{}", humanity_core::text::prefix(&key, 8), humanity_core::text::suffix(&key, 8))
             } else {
@@ -864,9 +864,9 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // Step F's recovery-phrase guard on the display name (it is sent whenever the app
                 // connects): holding the phrase, setup stops there and the field goes back to the
                 // name last saved.
-                let typed = state.user_name.clone();
+                let typed = state.profile.user_name.clone();
                 if crate::engine::warnings::guard_stops(state, &[&typed]) {
-                    state.user_name = crate::config::AppConfig::load().user_name;
+                    state.profile.user_name = crate::config::AppConfig::load().user_name;
                 } else {
                     // On a phone with a server chosen, the offer of staying connected comes first.
                     state.onboarding_step = stay::after_identity(state);
@@ -936,10 +936,10 @@ fn draw_step_ready(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new("You're Ready!").size(28.0).color(theme.accent()));
         ui.add_space(16.0);
 
-        let name_display = if state.user_name.is_empty() {
+        let name_display = if state.profile.user_name.is_empty() {
             "Explorer".to_string()
         } else {
-            state.user_name.clone()
+            state.profile.user_name.clone()
         };
         ui.label(RichText::new(format!("Welcome, {}.", name_display)).size(16.0).color(theme.text_primary()));
 

@@ -30,7 +30,7 @@ fn a_trade_undone_by_a_save_load_settles_once_into_the_loaded_home() {
     let disk = crate::save_load::extract_world_save(&world);
     let mut inv = humanity_systems::inventory::InventorySystem::new();
     let mut gs = GuiState::default();
-    gs.profile_public_key = "bob".into();
+    gs.profile.profile_public_key = "bob".into();
     let known = |_: &str| true;
 
     // Title screen: the list fetched on connect settles the trade.
@@ -76,7 +76,7 @@ fn moves_queued_before_a_save_load_are_sized_again_against_the_loaded_backpack()
     world.get::<&mut Inventory>(p).unwrap().remove_item("wheat_0", 3);
     let mut inv = humanity_systems::inventory::InventorySystem::new();
     let mut gs = GuiState::default();
-    gs.profile_public_key = "bob".into();
+    gs.profile.profile_public_key = "bob".into();
 
     assert!(route_trade_frame(&mut gs, &mut world, |_: &str| true, &hammer_for_wheat()));
     assert_eq!(queued(&world, p)[0].1, vec![op("wheat_0", 2, false), op("hammer_0", 1, true)]);

@@ -441,7 +441,7 @@ pub(crate) fn set_unlock_mode_in(
     use humanity_core::auto_unlock::{self as au, AutoUnlockMode, RememberError};
     // An empty identity is `remember`'s to judge: nothing to forget is not a failure, so Always
     // ask always works; a remembering mode is refused there (the second review).
-    let identity = state.profile_public_key.clone();
+    let identity = state.profile.profile_public_key.clone();
     let result = au::remember(store, mode, &identity, secret);
     if let Err(e) = &result {
         log::warn!("unlock on launch: switching to {mode:?}: {}", e.details());
@@ -470,7 +470,7 @@ pub(crate) fn forget_other_modes(state: &mut GuiState) -> Result<(), &'static st
 
 /// [`forget_other_modes`] with the key store named.
 pub(crate) fn forget_other_modes_in(store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut GuiState) -> Result<(), &'static str> {
-    let identity = state.profile_public_key.clone();
+    let identity = state.profile.profile_public_key.clone();
     let result = humanity_core::auto_unlock::forget_others(store, state.identity.auto_unlock_mode, &identity).map_err(|e| {
         log::warn!("unlock on launch: forgetting again: {}", e.details());
         e.words_key()
@@ -518,13 +518,13 @@ pub(crate) fn remember_after_unlock(store: &mut impl humanity_core::auto_unlock:
 /// (caller's UI surface should display "PIN setup gone, re-run setup
 /// or use passphrase"); Err on platform failure (logged + None).
 fn load_device_key(state: &GuiState) -> Option<[u8; 32]> {
-    if state.profile_public_key.is_empty() {
+    if state.profile.profile_public_key.is_empty() {
         log::warn!("PIN flow: no profile_public_key in state");
         return None;
     }
     match humanity_core::auto_unlock::keychain_load(
         humanity_core::auto_unlock::KeychainSlot::DeviceKey,
-        &state.profile_public_key,
+        &state.profile.profile_public_key,
     ) {
         Ok(opt) => opt,
         Err(e) => {
@@ -574,7 +574,7 @@ fn draw_pin_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             // Checked before the seed is copied, so no early return leaves a copy unwiped (the
             // second review's C).
-            if state.profile_public_key.is_empty() {
+            if state.profile.profile_public_key.is_empty() {
                 state.identity.pin_status = t("passphrase.pin_no_identity").to_string();
                 return;
             }

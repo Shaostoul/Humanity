@@ -167,7 +167,7 @@ pub(crate) fn plan(state: &GuiState, msg: &ChatMessage, att: &DmAttachment) -> P
     let server = if msg.server.is_empty() { state.server_url.as_str() } else { msg.server.as_str() };
     let route = route_image(&att.url, server);
     let url = route.url().to_string();
-    let own = !msg.sender_key.is_empty() && msg.sender_key == state.profile_public_key;
+    let own = !msg.sender_key.is_empty() && msg.sender_key == state.profile.profile_public_key;
     let prefs = &state.settings.files_in_messages;
     let friend = crate::engine::protected::picture_friend(state, &msg.sender_key);
     let protected = crate::engine::protected::is_on(state);
@@ -177,7 +177,7 @@ pub(crate) fn plan(state: &GuiState, msg: &ChatMessage, att: &DmAttachment) -> P
     let verdict = if own {
         FileVerdict::Mine
     } else {
-        let mine = state.settings.person_controls.get(&state.profile_public_key, &msg.sender_key);
+        let mine = state.settings.person_controls.get(&state.profile.profile_public_key, &msg.sender_key);
         crate::net::person_controls::file_verdict(&mine, att.size, protected)
     };
     let person_line = crate::net::person_controls::verdict_line(verdict, &msg.sender_name);

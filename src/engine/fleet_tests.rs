@@ -93,7 +93,7 @@ fn a_gives_items_are_in_one_place_at_a_time() {
 fn a_give_of_loaves_promised_to_a_trade_is_refused() {
     let (mut world, p) = world_with_bread(5);
     let mut gs = here();
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     let offer = crate::gui::GuiTradeItem { item_type: "item".into(), name: "Bread".into(), quantity: 5, reference_id: Some("bread_0".into()), ..Default::default() };
     gs.market.trades = vec![crate::gui::GuiTrade { id: "t-1".into(), initiator_key: "me".into(), recipient_key: "them".into(), status: "active".into(), initiator_items: vec![offer], initiator_confirmed: true, ..Default::default() }];
     ask(&mut gs, "give-t", 5);

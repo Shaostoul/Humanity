@@ -109,7 +109,7 @@ impl Identity {
     /// The identity the running app holds.
     pub fn of_state(s: &crate::gui::GuiState) -> Self {
         Self {
-            public_key_hex: s.profile_public_key.clone(),
+            public_key_hex: s.profile.profile_public_key.clone(),
             encrypted_private_key: s.identity.encrypted_private_key.clone(),
             key_salt: s.identity.key_salt.clone(),
             key_iterations: s.identity.key_iterations,
@@ -122,7 +122,7 @@ impl Identity {
     /// Put this identity into the running app, locked (the passphrase still opens it).
     pub fn lay_into_state(&self, s: &mut crate::gui::GuiState) {
         if !self.public_key_hex.is_empty() {
-            s.profile_public_key = self.public_key_hex.clone();
+            s.profile.profile_public_key = self.public_key_hex.clone();
         }
         s.identity.encrypted_private_key = self.encrypted_private_key.clone();
         s.identity.key_salt = self.key_salt.clone();

@@ -36,7 +36,7 @@ pub(crate) const REPORT_HINT: &str = "chat.report_dialog.report_hint";
 
 /// The DM conversation header's Report button.
 pub(super) fn draw_dm_header_report(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer: &str) {
-    if peer.is_empty() || peer == state.profile_public_key {
+    if peer.is_empty() || peer == state.profile.profile_public_key {
         return;
     }
     if widgets::Button::ghost(t("chat.report")).hint(REPORT_HINT).show(ui, theme) {
@@ -47,7 +47,7 @@ pub(super) fn draw_dm_header_report(ui: &mut egui::Ui, theme: &Theme, state: &mu
 /// A person's profile (opened from the member list, a message or a mention): Report. The
 /// profile closes, so only one dialog is on screen.
 pub(super) fn draw_profile_report(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str) {
-    if key.is_empty() || key == state.profile_public_key {
+    if key.is_empty() || key == state.profile.profile_public_key {
         return;
     }
     ui.add_space(theme.spacing_sm);
@@ -59,7 +59,7 @@ pub(super) fn draw_profile_report(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 
 /// The Report entry of a member row's right-click menu.
 pub(super) fn member_menu(ui: &mut egui::Ui, state: &mut GuiState, key: &str) {
-    if key.is_empty() || key == state.profile_public_key {
+    if key.is_empty() || key == state.profile.profile_public_key {
         return;
     }
     if ui.button(t("chat.report")).hint(REPORT_HINT).clicked() {
@@ -86,7 +86,7 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
     let mut cancel = false;
     let mut picked = false;
     let name = if d.target_name.is_empty() { d.target.chars().take(8).collect() } else { d.target_name.clone() };
-    let me = state.profile_public_key.clone();
+    let me = state.profile.profile_public_key.clone();
 
     // The two danger reasons add the help outside this server (10e-ii), which can make the dialog
     // taller than a small window, so the whole dialog scrolls (`dialog_scrolling`) and Send is

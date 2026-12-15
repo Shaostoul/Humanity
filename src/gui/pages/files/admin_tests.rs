@@ -52,7 +52,7 @@ pub(crate) fn admin_state() -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
     state.server_url = SERVER.to_string();
-    state.profile_public_key = "me".to_string();
+    state.profile.profile_public_key = "me".to_string();
     state.upload_token = Some((SERVER.to_string(), "tok".to_string()));
     // An unlocked identity, so a Remove that did not ask first would really start (and fail at
     // once: nothing listens at the test's address).

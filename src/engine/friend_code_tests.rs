@@ -25,7 +25,7 @@ fn identity_bytes(n: u8) -> (Vec<u8>, String) {
 /// in the temp directory, and the protected setup's preset loaded.
 fn app(me: &str, seed: &[u8], tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
-    gs.profile_public_key = me.to_string();
+    gs.profile.profile_public_key = me.to_string();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://{tag}-{nanos}.example");
@@ -52,7 +52,7 @@ fn result(owner: &str) -> serde_json::Value {
 fn protect(gs: &mut GuiState, pin: &str) {
     let preset = gs.protected.preset.clone().unwrap();
     let quick = crate::net::protected::PinVerifier::with_salt(pin, &[3u8; 16], 1_000);
-    gs.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, quick, &gs.profile_public_key.clone(), Vec::new());
+    gs.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, quick, &gs.profile.profile_public_key.clone(), Vec::new());
 }
 
 /// A REDEEMED CODE FOLLOWS ITS OWNER (the review, item 6): the desktop app had no handler for

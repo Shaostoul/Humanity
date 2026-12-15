@@ -55,7 +55,7 @@ pub(crate) fn sender_of(gs: &GuiState, key: &str) -> Sender {
 /// too).
 fn looked_at(gs: &GuiState, msg: &ChatMessage) -> bool {
     let kind = msg.channel.starts_with("dm:") || msg.channel.starts_with("p2pgroup:");
-    let from_someone_else = !msg.sender_key.is_empty() && msg.sender_key != gs.profile_public_key;
+    let from_someone_else = !msg.sender_key.is_empty() && msg.sender_key != gs.profile.profile_public_key;
     kind && from_someone_else && crate::net::dm_pq::parse_file_marker(&msg.content).is_none()
 }
 
@@ -157,7 +157,7 @@ mod tests {
     /// shipped warnings loaded.
     fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
-        gs.profile_public_key = me.to_string();
+        gs.profile.profile_public_key = me.to_string();
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
@@ -320,10 +320,10 @@ mod tests {
         let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "warn-request");
         gs.identity.peer_kyber_keys.insert("ann".into(), "a-key".into());
         let phrase = crate::net::identity::mnemonic_from_seed(&seed).unwrap();
-        gs.user_name = phrase.split(' ').skip(10).take(4).collect::<Vec<_>>().join("_");
+        gs.profile.user_name = phrase.split(' ').skip(10).take(4).collect::<Vec<_>>().join("_");
         let refused = crate::engine::reach::contact_request_puts(&gs, "ann").err();
         assert_eq!(refused.as_deref(), Some(GUARD_LINE));
-        gs.user_name = "Ann".into();
+        gs.profile.user_name = "Ann".into();
         let other = crate::engine::reach::contact_request_puts(&gs, "ann").err();
         assert_ne!(other.as_deref(), Some(GUARD_LINE), "an ordinary name goes on to the request itself");
         tidy(&gs);

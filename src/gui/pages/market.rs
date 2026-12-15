@@ -282,7 +282,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             } else if showing_detail {
                 // ── Detail view ──
                 let sel_id = state.market.listing_selected.clone().unwrap_or_default();
-                let my_key = state.profile_public_key.clone();
+                let my_key = state.profile.profile_public_key.clone();
                 // Cloned (small struct) so the reviews/thread UI below can
                 // mutate GuiState form fields without fighting the borrow.
                 if let Some(listing) = state.market.listings.iter().find(|l| l.id == sel_id).cloned() {

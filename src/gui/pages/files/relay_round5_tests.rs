@@ -195,7 +195,7 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
     state.server_url = r.base.clone();
-    state.profile_public_key = key.clone();
+    state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));
@@ -327,7 +327,7 @@ fn the_main_file_comes_off_from_the_edit_form_on_the_real_relay() {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
     state.server_url = r.base.clone();
-    state.profile_public_key = key.clone();
+    state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));

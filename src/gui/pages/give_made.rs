@@ -174,8 +174,8 @@ impl View {
         View {
             signed_in: crate::gui::pages::chat::upload_token_here(state).is_some(),
             limit: limit_here(state),
-            profile_name: state.profile_name.clone(),
-            own_key: state.profile_public_key.clone(),
+            profile_name: state.profile.profile_name.clone(),
+            own_key: state.profile.profile_public_key.clone(),
         }
     }
 }

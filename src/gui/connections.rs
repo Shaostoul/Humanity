@@ -301,13 +301,13 @@ impl GuiState {
             let ws_url = pages::chat::derive_ws_url(url);
             // A key is always there once an identity is unlocked; the random one only keeps a
             // half-set-up state from dialling with an empty key.
-            let pubkey = if self.profile_public_key.is_empty() {
+            let pubkey = if self.profile.profile_public_key.is_empty() {
                 pages::chat::generate_random_hex_key()
             } else {
-                self.profile_public_key.clone()
+                self.profile.profile_public_key.clone()
             };
             self.ws_client =
-                Some(crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &self.user_name, &pubkey, &self.identity.own_key_card));
+                Some(crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &self.profile.user_name, &pubkey, &self.identity.own_key_card));
             self.connected_server_url = url.to_string();
             // A fresh socket: its sign-in, and the mailbox fetch that follows it, are still to come.
             self.ws_identified = false;
@@ -432,12 +432,12 @@ impl GuiState {
     /// account, is not built on again). `saves_dir` is the saves folder (a test gives a throwaway).
     pub fn account_erased_on_server(&mut self, url: &str, outcome: EraseOutcome, saves_dir: &std::path::Path) {
         let server = crate::gui::pages::chat::norm_server_url(url);
-        humanity_systems::persistence::live_save::set_aside_erased(saves_dir, &server, &self.profile_public_key);
+        humanity_systems::persistence::live_save::set_aside_erased(saves_dir, &server, &self.profile.profile_public_key);
         // The erase emptied this identity's mailbox there, the marker holding its last number
         // included, so a sign-up again the same day numbers mail from the day's base, below where
         // this device had read to (BUG-259's review): read it from the beginning next time. The
         // store open in memory when it is this server's, else its file.
-        let me = self.profile_public_key.clone();
+        let me = self.profile.profile_public_key.clone();
         match self.dm_store.as_mut().filter(|s| s.is_for(&me, &server)) {
             Some(store) => {
                 store.reset_read_position();
@@ -451,7 +451,7 @@ impl GuiState {
                 }
             }
         }
-        let entry = erased_entry(&self.profile_public_key, url);
+        let entry = erased_entry(&self.profile.profile_public_key, url);
         self.identity.account_erased_on.insert(entry, outcome);
     }
 
@@ -484,14 +484,14 @@ impl GuiState {
     /// True when this identity erased its account on the server at `url`, finished or not:
     /// the app does not dial it by itself, and the Chat page says what to do there.
     pub fn account_erased_here(&self, url: &str) -> bool {
-        self.identity.account_erased_on.contains_key(&erased_entry(&self.profile_public_key, url))
+        self.identity.account_erased_on.contains_key(&erased_entry(&self.profile.profile_public_key, url))
     }
 
     /// The sentence the Chat page's connect box shows above Connect for the server at `url`:
     /// that Connect signs up again, or, when the erase did not finish there, to erase again.
     /// None for a server this identity never erased on.
     pub fn erase_note(&self, url: &str) -> Option<&'static str> {
-        match self.identity.account_erased_on.get(&erased_entry(&self.profile_public_key, url))? {
+        match self.identity.account_erased_on.get(&erased_entry(&self.profile.profile_public_key, url))? {
             EraseOutcome::Erased => Some(ERASED_CONNECT_NOTE),
             EraseOutcome::Unfinished => Some(ERASE_UNFINISHED_NOTE),
             EraseOutcome::ErasedByAdmin => Some(ERASED_BY_ADMIN_CONNECT_NOTE),
@@ -553,7 +553,7 @@ impl GuiState {
     pub fn may_auto_connect(&self) -> bool {
         let Some(address) = self.dial_address() else { return false };
         self.ws_client.is_none()
-            && !self.user_name.is_empty()
+            && !self.profile.user_name.is_empty()
             && self.onboarding_complete
             && !self.ws_manually_disconnected
             && !self.account_erased_here(address)
@@ -673,7 +673,7 @@ impl GuiState {
 
     /// The person pressed Connect for `url`: they chose to sign up there again.
     pub fn forget_account_erased(&mut self, url: &str) {
-        let entry = erased_entry(&self.profile_public_key, url);
+        let entry = erased_entry(&self.profile.profile_public_key, url);
         self.identity.account_erased_on.remove(&entry);
     }
 
@@ -757,7 +757,7 @@ impl GuiState {
             // while it was down): this socket's copy follows its sign-in, and a save waits for it
             // (pages/own_profile.rs).
             let server = crate::gui::pages::own_profile::current_server(self);
-            self.own_profile.copies.remove(&server);
+            self.profile.own_profile.copies.remove(&server);
         }
         first_on_socket
     }
@@ -1046,7 +1046,7 @@ mod erased_account_tests {
 
     fn on(url: &str) -> GuiState {
         let mut state = GuiState::default();
-        state.profile_public_key = KEY.to_string();
+        state.profile.profile_public_key = KEY.to_string();
         state.server_url = url.to_string();
         state.connected_server_url = url.to_string();
         state
@@ -1085,7 +1085,7 @@ mod erased_account_tests {
         assert!(state.account_erased_here("https://a.example"));
         assert!(!state.account_erased_here("https://typing-another.example"));
         // Restoring a different identity does not inherit the refusal.
-        state.profile_public_key = "ffee9988".to_string();
+        state.profile.profile_public_key = "ffee9988".to_string();
         assert!(!state.account_erased_here("https://a.example"));
         assert_eq!(erased_entry(KEY, "https://a.example/"), format!("{KEY} {}", crate::gui::pages::chat::norm_server_url("https://a.example")));
     }
@@ -1347,7 +1347,7 @@ mod erased_account_tests {
     #[test]
     fn the_auto_connect_never_dials_an_erased_server() {
         let mut state = on("https://a.example");
-        state.user_name = "Ada".to_string();
+        state.profile.user_name = "Ada".to_string();
         state.onboarding_complete = true;
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.ws_manually_disconnected = false;

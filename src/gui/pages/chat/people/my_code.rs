@@ -82,7 +82,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut copy: Option<(String, bool)> = None;
     let mut to_safety = false;
     let mine = super::add_link::mine(state);
-    let name = if state.user_name.trim().is_empty() { t("chat.my_code.no_name").to_string() } else { state.user_name.clone() };
+    let name = if state.profile.user_name.trim().is_empty() { t("chat.my_code.no_name").to_string() } else { state.profile.user_name.clone() };
     crate::gui::layers::window(ctx, Id::unique(WINDOW_ID), t("chat.my_code.title"), crate::gui::layers::Layer::PageFloat)
         .collapsible(false)
         .resizable(false)

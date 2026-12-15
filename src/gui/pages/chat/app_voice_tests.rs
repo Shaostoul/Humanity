@@ -32,7 +32,7 @@ fn page_with(lines: Vec<ChatMessage>) -> (Vec<egui::epaint::ClippedShape>, egui:
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.profile_public_key = "my_key".into();
+    state.profile.profile_public_key = "my_key".into();
     state.chat_active_channel = "general".into();
     state.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
     state.chat_messages = lines;
@@ -146,7 +146,7 @@ fn the_in_game_overlay_draws_an_app_line_without_a_name() {
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.profile_public_key = "my_key".into();
+    state.profile.profile_public_key = "my_key".into();
     state.chat_active_channel = "general".into();
     state.ingame_chat_mode = crate::gui::IngameChatMode::Channels;
     state.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });

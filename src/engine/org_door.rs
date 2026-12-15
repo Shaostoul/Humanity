@@ -110,7 +110,7 @@ pub(crate) fn tick(gs: &mut GuiState, now: std::time::Instant) {
 pub(crate) fn on_rows(gs: &mut GuiState, frame: &Value) {
     let Some(today) = frame.get("today").and_then(Value::as_i64) else { return };
     gs.orgs_page.door_live.today = Some(today);
-    let (Some(keys), me) = (gs.identity.identity_keys.clone(), gs.profile_public_key.clone()) else { return };
+    let (Some(keys), me) = (gs.identity.identity_keys.clone(), gs.profile.profile_public_key.clone()) else { return };
     if !crate::engine::org_mail::ensure(gs) {
         return;
     }
@@ -168,7 +168,7 @@ fn resend(gs: &mut GuiState, org: &str, who: &str, today: i64) -> Option<String>
 fn route(gs: &GuiState, orgs: &[(String, OrgState)], org: &str, who: &str, mut p: NotePass, today: i64) -> OutItem {
     let direct = OutItem { org: org.to_string(), to: who.to_string(), passes: vec![p.clone()], ..OutItem::default() };
     let (Some(rec), Some((_, st))) = (gs.orgs_page.door(), orgs.iter().find(|(o, _)| o == org)) else { return direct };
-    let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
+    let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
     if rec.held_for(org, who, today).is_some() || !door::is_member(st, &me) {
         return direct;
     }
@@ -192,7 +192,7 @@ fn queue_owed(gs: &mut GuiState, orgs: &[(String, OrgState)], today: i64) {
         if waiting {
             continue;
         }
-        let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
+        let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
         let holds = gs.orgs_page.door().is_some_and(|r| r.held_for(&org, &who, today).is_some());
         let st = orgs.iter().find(|(o, _)| o == &org).map(|(_, s)| s);
         if holds || st.is_none_or(|s| !door::is_member(s, &me)) {
@@ -213,7 +213,7 @@ fn queue_owed(gs: &mut GuiState, orgs: &[(String, OrgState)], today: i64) {
 fn mint(gs: &mut GuiState, org: &str, who: &str, today: i64) -> Option<String> {
     let days = *gs.orgs_page.door()?.owed.get(&(org.to_string(), who.to_string()))?;
     let keys = gs.identity.identity_keys.clone()?;
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let aud = crate::engine::dm::pass_audience(gs)?;
     let serial = door::serial(&keys, org, who);
     if gs.orgs_page.door_live.blocked.contains(&serial) || gs.orgs_page.door().is_some_and(|r| r.is_off(org, who)) {
@@ -233,7 +233,7 @@ fn mint(gs: &mut GuiState, org: &str, who: &str, today: i64) -> Option<String> {
 /// recipient (minted now), and those a newcomer asked me to forward to them.
 pub(crate) fn passes_for(gs: &mut GuiState, item: &OutItem) -> Vec<NotePass> {
     let mut out = item.passes.clone();
-    if item.to == gs.profile_public_key {
+    if item.to == gs.profile.profile_public_key {
         return out;
     }
     if let Some(today) = gs.orgs_page.door_live.today {
@@ -255,7 +255,7 @@ pub(crate) fn passes_for(gs: &mut GuiState, item: &OutItem) -> Vec<NotePass> {
 /// The door fields of one `dm_put` of a delivery: the recipient's pass for me (when I hold a good
 /// one), whether the note carries passes, and `"door":"org"` on a self-copy.
 pub(crate) fn door_of(gs: &GuiState, item: &OutItem, put: &mut Value, carries: bool) {
-    if item.to == gs.profile_public_key {
+    if item.to == gs.profile.profile_public_key {
         put["door"] = "org".into();
         return;
     }
@@ -283,7 +283,7 @@ pub(crate) fn waits_for_reserve(gs: &GuiState, item: &OutItem) -> bool {
     if gs.orgs_page.door_live.budget_out == Some(today) {
         return true;
     }
-    let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
+    let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
     match item.from {
         // A join's stream: the log from its position on.
         Some(from) => {
@@ -291,7 +291,7 @@ pub(crate) fn waits_for_reserve(gs: &GuiState, item: &OutItem) -> bool {
             !log[from.min(log.len())..].iter().all(|o| o.author_public_key == me)
         }
         // My own mailbox's copy goes free (no door), as the website's pump never asks for it.
-        None if item.ids.is_empty() && (!item.rsvp.is_empty() || !item.say.is_empty()) => item.to != gs.profile_public_key,
+        None if item.ids.is_empty() && (!item.rsvp.is_empty() || !item.say.is_empty()) => item.to != gs.profile.profile_public_key,
         None => !gs.orgs_page.pick(&item.org, &item.ids).iter().all(|o| o.author_public_key == me),
     }
 }
@@ -334,7 +334,7 @@ pub(crate) fn take_passes(gs: &mut GuiState, org: &str, from: &str, passes: &[No
         return;
     }
     let Some(today) = gs.orgs_page.door_live.today else { return };
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let st = org::fold(org, gs.orgs_page.objects(org), now_ms()).ok();
     let member = |k: &str| st.as_ref().is_some_and(|s| hex::decode(k).is_ok_and(|b| door::is_member(s, &b)));
     for p in passes {
@@ -375,7 +375,7 @@ pub(crate) fn take_passes(gs: &mut GuiState, org: &str, from: &str, passes: &[No
 /// that turned lost waits for its removal row, and new members get my pass; both after a read of
 /// my rows (D4, D5).
 pub(crate) fn after_change(gs: &mut GuiState, org: &str, before: &OrgState, after: &OrgState) {
-    let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
+    let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
     let lost = door::turned_lost(before, after, &me);
     let new_member = after.members.keys().any(|d| !before.members.contains_key(d));
     if lost.is_empty() && !new_member {
@@ -397,7 +397,7 @@ pub(crate) fn door_item(gs: &mut GuiState, item: &Value) -> bool {
     }
     let raw = item.get("content").and_then(Value::as_str).unwrap_or("");
     let Ok(inner) = crate::engine::dm::open_verify_dm(raw, gs) else { return true };
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     if inner.to != me || !mail::is_note(&inner.text) {
         log::info!("[orgs] door mail that is not an organisation note for me; dropped, never shown");
         return true;
@@ -488,7 +488,7 @@ pub(crate) fn on_refused(gs: &mut GuiState, frame: &Value) {
 pub(crate) fn set_switch(gs: &mut GuiState, org: &str, who: &str, off: bool) {
     let Some(keys) = gs.identity.identity_keys.clone() else { return };
     let st = org::fold(org, gs.orgs_page.objects(org), now_ms()).ok();
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let members: Vec<String> = st.as_ref().map(|s| s.members.values().map(|m| hex::encode(&m.key)).filter(|k| k != &me).collect()).unwrap_or_default();
     let Some(frames) = gs.orgs_page.door_edit(|r| r.set_switch(org, who, off, &members)) else { return };
     for (k, revoke) in frames {

@@ -46,7 +46,7 @@ fn a_sweep_owing_many_passes_keeps_to_the_servers_pace() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(200);
     let mut gs = GuiState::default();
-    gs.profile_public_key = me.clone();
+    gs.profile.profile_public_key = me.clone();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://pace-{nanos}.example");

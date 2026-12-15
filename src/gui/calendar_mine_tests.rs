@@ -16,7 +16,7 @@ fn temp_dir(tag: &str) -> PathBuf {
 fn unlocked(seed: u8, key: &str) -> GuiState {
     let mut s = GuiState::default();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![seed; 32]);
-    s.profile_public_key = key.to_string();
+    s.profile.profile_public_key = key.to_string();
     s
 }
 
@@ -73,7 +73,7 @@ fn an_unreadable_file_is_set_aside_and_never_written_over() {
     let dir = temp_dir("aside");
     // Locked: nothing read or written.
     let mut locked = GuiState::default();
-    locked.profile_public_key = "abc123".into();
+    locked.profile.profile_public_key = "abc123".into();
     sync_at(&mut locked, &dir);
     assert!(!ready(&locked), "locked is never ready");
     assert_eq!(save_if_changed_at(&mut locked, &dir), Save::Nothing);
@@ -115,7 +115,7 @@ fn another_identity_reads_its_own_file() {
     s.calendar.save_event(event('e', "Ann's dentist", "2026-08-01"), 9).expect("kept");
     save_if_changed_at(&mut s, &dir);
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[4u8; 32]);
-    s.profile_public_key = "bbb".into();
+    s.profile.profile_public_key = "bbb".into();
     assert!(!ready(&s), "not ready for the new identity until its file is read");
     sync_at(&mut s, &dir);
     assert_eq!(s.calendar.events().count(), 0, "Bob does not see Ann's events");

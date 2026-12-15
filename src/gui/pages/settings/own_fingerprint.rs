@@ -23,10 +23,10 @@ use humanity_core::i18n::{t, tf};
 /// The fingerprint row: the six groups (monospace, read group by group, with its hint), why it is
 /// here, and that it is shown only here. Nothing when this device holds no key yet.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
-    if state.profile_public_key.is_empty() {
+    if state.profile.profile_public_key.is_empty() {
         return;
     }
-    let fp = humanity_protocol::key_card::fingerprint(&state.profile_public_key);
+    let fp = humanity_protocol::key_card::fingerprint(&state.profile.profile_public_key);
     if fp.is_empty() {
         return;
     }
@@ -75,7 +75,7 @@ pub(crate) fn texts(out: &egui::FullOutput) -> Vec<String> {
 #[cfg(test)]
 pub(crate) fn seen_on_own_screen(key: &str) -> Vec<String> {
     let mut state = GuiState::default();
-    state.profile_public_key = key.to_string();
+    state.profile.profile_public_key = key.to_string();
     let theme = crate::gui::theme::load_theme();
     let ctx = crate::gui::headless::context();
     let input = egui::RawInput {
@@ -117,7 +117,7 @@ mod tests {
     #[test]
     fn settings_account_says_the_fingerprint_is_shown_only_here() {
         let mut state = GuiState::default();
-        state.profile_public_key = key_of(7);
+        state.profile.profile_public_key = key_of(7);
         let theme = crate::gui::theme::load_theme();
         let ctx = crate::gui::headless::context();
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 12000.0))), ..Default::default() };

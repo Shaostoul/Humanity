@@ -1336,7 +1336,7 @@ pub(crate) fn hang_up_call(state: &mut GuiState) {
     if let Some(ref client) = state.ws_client {
         let _ = client.send(&serde_json::json!({
             "type": "voice_call",
-            "from": state.profile_public_key,
+            "from": state.profile.profile_public_key,
             "to": peer_key,
             "action": "hangup",
         }).to_string());
@@ -1357,7 +1357,7 @@ pub(crate) fn cancel_outgoing_call(state: &mut GuiState) {
     if let Some(ref client) = state.ws_client {
         let _ = client.send(&serde_json::json!({
             "type": "voice_call",
-            "from": state.profile_public_key,
+            "from": state.profile.profile_public_key,
             "to": peer_key,
             "action": "hangup",
         }).to_string());

@@ -349,7 +349,7 @@ fn run(job: &mut Job, state: &GuiState, budget: Duration) -> bool {
 fn read(job: &mut Job, state: &GuiState, lines: &[Line], budget: Duration) -> bool {
     let began = Instant::now();
     let mut seen = 0usize;
-    let me = state.profile_public_key.as_str();
+    let me = state.profile.profile_public_key.as_str();
     while job.place_at < job.places.len() {
         let place = job.places[job.place_at].clone();
         let len = match &place {
@@ -403,8 +403,8 @@ fn look_at(job: &mut Job, state: &GuiState, place: &Place, sender: &str, name: O
     }
     let sender_name = match name {
         Some(n) => n.to_string(),
-        _ if sender == state.profile_public_key => {
-            if state.user_name.is_empty() { t("chat_find.you").to_string() } else { state.user_name.clone() }
+        _ if sender == state.profile.profile_public_key => {
+            if state.profile.user_name.is_empty() { t("chat_find.you").to_string() } else { state.profile.user_name.clone() }
         }
         _ => crate::engine::dm::dm_display_name(state, sender),
     };

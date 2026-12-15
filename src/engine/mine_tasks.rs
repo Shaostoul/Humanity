@@ -29,20 +29,20 @@ fn now_ms() -> u64 {
 /// Make sure the tasks of the identity unlocked now are loaded. False while no identity is
 /// unlocked (there is no key to open them with).
 pub(crate) fn ensure(gs: &mut GuiState) -> bool {
-    if gs.profile_public_key.is_empty() {
+    if gs.profile.profile_public_key.is_empty() {
         return false;
     }
-    if gs.mine_tasks.as_ref().is_some_and(|m| m.identity() == gs.profile_public_key) {
+    if gs.mine_tasks.as_ref().is_some_and(|m| m.identity() == gs.profile.profile_public_key) {
         return true;
     }
     let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
     // Test builds never read or write the person's real file (a test sets its own list).
     #[cfg(not(test))]
-    let list = MineTasks::load(keys, &gs.profile_public_key);
+    let list = MineTasks::load(keys, &gs.profile.profile_public_key);
     #[cfg(test)]
     let list = {
         let _ = keys;
-        MineTasks::in_memory(&gs.profile_public_key)
+        MineTasks::in_memory(&gs.profile.profile_public_key)
     };
     gs.mine_tasks = Some(list);
     true
@@ -130,7 +130,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !mine_tasks::is_note(&inner.text) {
         return false;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     if me.is_empty() || inner.from != me || inner.to != me {
         log::warn!("a task note not from us to us was dropped unread");
         return true;

@@ -133,7 +133,7 @@ pub(crate) fn note_devices(state: &mut GuiState, list: &Value) {
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
-    state.own_profile.other_devices = Some((current_server(state), names));
+    state.profile.own_profile.other_devices = Some((current_server(state), names));
 }
 
 /// The words under Unfollow and Block when this account has other devices on the server the app is
@@ -141,7 +141,7 @@ pub(crate) fn note_devices(state: &mut GuiState, list: &Value) {
 /// yet take back another's (the device cards of docs/design/dm-forward-secrecy.md, rung 1, are the
 /// fix), so what Unfollow and Block take back here is what THIS device gave. None with no others.
 pub(crate) fn other_devices_words(state: &GuiState) -> Option<String> {
-    let (server, names) = state.own_profile.other_devices.as_ref()?;
+    let (server, names) = state.profile.own_profile.other_devices.as_ref()?;
     if names.is_empty() || *server != current_server(state) {
         return None;
     }
@@ -228,16 +228,16 @@ pub(crate) fn own_copy(val: &serde_json::Value, socket_name: &str) -> Option<Ser
 /// File a server's own copy (from any socket, active or in the background).
 pub(crate) fn keep_copy(state: &mut GuiState, server: &str, copy: ServerProfile) {
     let server = crate::gui::pages::chat::norm_server_url(server);
-    if state.own_profile.awaiting_echo.as_ref().is_some_and(|(s, at)| *s == server && at.elapsed() < ECHO_WAIT) {
-        state.own_profile.awaiting_echo = None;
+    if state.profile.own_profile.awaiting_echo.as_ref().is_some_and(|(s, at)| *s == server && at.elapsed() < ECHO_WAIT) {
+        state.profile.own_profile.awaiting_echo = None;
         if server == current_server(state) {
-            state.profile_network_saved_note = match left_out_words(&state.own_profile.left_out) {
+            state.profile.profile_network_saved_note = match left_out_words(&state.profile.own_profile.left_out) {
                 Some(fields) => humanity_core::i18n::tf("profile.saved_without", &[("fields", &fields)]),
                 None => "Saved to server.".to_string(),
             };
         }
     }
-    state.own_profile.copies.insert(server, copy);
+    state.profile.own_profile.copies.insert(server, copy);
 }
 
 /// A `profile_data` frame from `server`'s socket (active or in the background): when it is this
@@ -256,16 +256,16 @@ pub(crate) fn take_own_copy_at(state: &mut GuiState, server: &str, val: &Value, 
     let copy = own_copy(val, socket_name)?;
     keep_copy(state, server, copy.clone());
     log::info!("Received own profile from server");
-    let for_this_key = val.get("target").and_then(Value::as_str).is_none_or(|t| t.eq_ignore_ascii_case(&state.profile_public_key));
+    let for_this_key = val.get("target").and_then(Value::as_str).is_none_or(|t| t.eq_ignore_ascii_case(&state.profile.profile_public_key));
     if let Some(held) = val.get("signed_at").and_then(Value::as_u64).filter(|_| for_this_key) {
-        state.own_profile.held_at.insert(crate::gui::pages::chat::norm_server_url(server), held);
+        state.profile.own_profile.held_at.insert(crate::gui::pages::chat::norm_server_url(server), held);
     }
     if val.get("sign_now").and_then(Value::as_bool) != Some(true) {
         return None; // the server did not ask
     }
     // Unlocked: the 32-byte seed the Dilithium3 key comes from, and that key.
     let keys = state.identity.identity_keys.clone();
-    let key = state.profile_public_key.clone();
+    let key = state.profile.profile_public_key.clone();
     let Some(keys) = keys.filter(|_| !key.is_empty()) else {
         log::warn!("Profile: the server asked for the copy of your profile that other servers keep; not signed, the identity is locked");
         return None;
@@ -278,12 +278,12 @@ pub(crate) fn take_own_copy_at(state: &mut GuiState, server: &str, val: &Value, 
     // which is what it rebuilds the copy under.
     let name = val.get("name").and_then(Value::as_str).unwrap_or("");
     let signed_at = val.get("signed_at").and_then(Value::as_u64).unwrap_or(0);
-    let last_here = state.own_profile.signed_here.get(&server).copied().unwrap_or(0);
+    let last_here = state.profile.own_profile.signed_here.get(&server).copied().unwrap_or(0);
     let Some(frame) = sign_frame(&keys, &key, name, &copy, signed_at, last_here, now_ms) else {
         log::warn!("Profile: the copy of your profile for other servers is over the limits a save holds; not signed");
         return None;
     };
-    state.own_profile.signed_here.insert(server, frame["at"].as_u64().unwrap_or(0));
+    state.profile.own_profile.signed_here.insert(server, frame["at"].as_u64().unwrap_or(0));
     Some(frame.to_string())
 }
 
@@ -317,17 +317,17 @@ pub(crate) fn erase_frame(state: &mut GuiState, confirm_name: &str) -> Value {
 pub(crate) fn erase_frame_at(state: &mut GuiState, confirm_name: &str, now_ms: u64) -> Value {
     let mut frame = serde_json::json!({ "type": "account_delete", "confirm_name": confirm_name });
     let keys = state.identity.identity_keys.clone();
-    let key = state.profile_public_key.clone();
+    let key = state.profile.profile_public_key.clone();
     let Some(keys) = keys.filter(|_| !key.is_empty()) else {
         log::warn!("Profile: your erase goes without taking your profile off linked servers; the identity is locked");
         return frame;
     };
     let server = current_server(state);
-    let signed_at = state.own_profile.held_at.get(&server).copied().unwrap_or(0);
-    let last_here = state.own_profile.signed_here.get(&server).copied().unwrap_or(0);
+    let signed_at = state.profile.own_profile.held_at.get(&server).copied().unwrap_or(0);
+    let last_here = state.profile.own_profile.signed_here.get(&server).copied().unwrap_or(0);
     let withdrawal = withdrawal_frame(&keys, &key, signed_at, last_here, now_ms);
     if let Some(at) = withdrawal["at"].as_u64() {
-        state.own_profile.signed_here.insert(server, at);
+        state.profile.own_profile.signed_here.insert(server, at);
     }
     frame["withdrawal"] = withdrawal;
     frame
@@ -344,7 +344,7 @@ pub(crate) fn withdrawal_frame(keys: &crate::net::keys::IdentityKeys, key: &str,
 
 /// The copy of the server the app is on, when it has come.
 pub(crate) fn current_copy(state: &GuiState) -> Option<&ServerProfile> {
-    state.own_profile.copies.get(&current_server(state))
+    state.profile.own_profile.copies.get(&current_server(state))
 }
 
 /// Whether the directory choice in a privacy map is "listed": only the word `"listed"` is, the
@@ -361,15 +361,15 @@ fn listed_in(privacy: &str) -> bool {
 /// by itself from starting over it, 2026-11-28). Named for the bio, its first field; the other three
 /// joined it when the page began saving them (BUG-427).
 pub(crate) fn unsent_bio(state: &GuiState) -> bool {
-    let shown = state.own_profile.shown.as_ref().map(|(_, p)| p);
+    let shown = state.profile.own_profile.shown.as_ref().map(|(_, p)| p);
     let edited = |field: &str, was: Option<&str>| match was {
         Some(w) => field.trim() != w.trim(),
         None => !field.trim().is_empty(),
     };
-    edited(&state.profile_network_bio, shown.map(|p| p.bio.as_str()))
-        || edited(&state.profile_pronouns, shown.map(|p| p.pronouns.as_str()))
-        || edited(&state.profile_location, shown.map(|p| p.location.as_str()))
-        || edited(&state.profile_website, shown.map(|p| p.website.as_str()))
+    edited(&state.profile.profile_network_bio, shown.map(|p| p.bio.as_str()))
+        || edited(&state.profile.profile_pronouns, shown.map(|p| p.pronouns.as_str()))
+        || edited(&state.profile.profile_location, shown.map(|p| p.location.as_str()))
+        || edited(&state.profile.profile_website, shown.map(|p| p.website.as_str()))
         || links_edited(state, shown)
 }
 
@@ -378,60 +378,60 @@ pub(crate) fn unsent_bio(state: &GuiState) -> bool {
 /// copy written by the website reads the same as the same links here.
 fn links_edited(state: &GuiState, shown: Option<&ServerProfile>) -> bool {
     let was = shown.map_or_else(|| ("{}".to_string(), "{}".to_string()), |p| super::profile_links::copy_texts(&p.socials, &p.socials_for_friends));
-    state.profile_links.texts() != was
+    state.profile.profile_links.texts() != was
 }
 
 /// Show `copy` on the Profile page: its bio, picture and directory choice go into the fields that
 /// still hold what the last copy shown said (or are empty when none was), so an unsaved edit stays.
 fn show(state: &mut GuiState, server: &str, copy: &ServerProfile) {
-    let before = state.own_profile.shown.as_ref().map(|(_, p)| p.clone());
+    let before = state.profile.own_profile.shown.as_ref().map(|(_, p)| p.clone());
     let untouched = |field: &str, was: Option<&str>| match was {
         Some(w) => field.trim() == w.trim(),
         None => field.trim().is_empty(),
     };
-    if untouched(&state.profile_network_bio, before.as_ref().map(|p| p.bio.as_str())) {
-        state.profile_network_bio = copy.bio.clone();
+    if untouched(&state.profile.profile_network_bio, before.as_ref().map(|p| p.bio.as_str())) {
+        state.profile.profile_network_bio = copy.bio.clone();
     }
-    if untouched(&state.profile_network_avatar, before.as_ref().map(|p| p.avatar_url.as_str())) {
-        state.profile_network_avatar = copy.avatar_url.clone();
+    if untouched(&state.profile.profile_network_avatar, before.as_ref().map(|p| p.avatar_url.as_str())) {
+        state.profile.profile_network_avatar = copy.avatar_url.clone();
     }
-    if untouched(&state.profile_pronouns, before.as_ref().map(|p| p.pronouns.as_str())) {
-        state.profile_pronouns = copy.pronouns.clone();
+    if untouched(&state.profile.profile_pronouns, before.as_ref().map(|p| p.pronouns.as_str())) {
+        state.profile.profile_pronouns = copy.pronouns.clone();
     }
-    if untouched(&state.profile_location, before.as_ref().map(|p| p.location.as_str())) {
-        state.profile_location = copy.location.clone();
+    if untouched(&state.profile.profile_location, before.as_ref().map(|p| p.location.as_str())) {
+        state.profile.profile_location = copy.location.clone();
     }
-    if untouched(&state.profile_website, before.as_ref().map(|p| p.website.as_str())) {
-        state.profile_website = copy.website.clone();
+    if untouched(&state.profile.profile_website, before.as_ref().map(|p| p.website.as_str())) {
+        state.profile.profile_website = copy.website.clone();
     }
     // The links and "I'm live": untouched, they take this copy; edited here, the edit and this copy
     // are put together link by link (`profile_links::merge_three`, the critic's review of
     // 2026-11-29): a link this device left alone follows the copy (a link another device moved to
     // friends only stays there), and each link moved, added or removed here keeps this device's edit.
     if !links_edited(state, before.as_ref()) {
-        state.profile_links.take(&copy.socials, &copy.socials_for_friends);
+        state.profile.profile_links.take(&copy.socials, &copy.socials_for_friends);
     } else {
         let base = before.as_ref().map_or(("{}", "{}"), |b| (b.socials.as_str(), b.socials_for_friends.as_str()));
-        let local = state.profile_links.texts();
+        let local = state.profile.profile_links.texts();
         let (public, friends) = humanity_protocol::profile_links::merge_three(base, (&local.0, &local.1), (&copy.socials, &copy.socials_for_friends));
-        state.profile_links.take(&public, &friends);
+        state.profile.profile_links.take(&public, &friends);
     }
     // Untouched when it still says what the last copy said, or the box's default (unticked, as a
     // server keeps someone who never chose) when none was shown.
     let listed_before = before.as_ref().map(|p| listed_in(&p.privacy)).unwrap_or(false);
-    if state.profile_directory_listed == listed_before {
-        state.profile_directory_listed = listed_in(&copy.privacy);
+    if state.profile.profile_directory_listed == listed_before {
+        state.profile.profile_directory_listed = listed_in(&copy.privacy);
     }
     // Each Friends only box the same way: untouched while it says what the last copy said (or its
     // default when none was shown), then it takes this copy's word (or the default for no word).
     let was = before.as_ref().map_or_else(FriendsOnly::default, |p| FriendsOnly::of_map(&p.privacy));
     let now = FriendsOnly::of_map(&copy.privacy);
     for i in 0..3 {
-        if state.own_profile.friends_only.0[i] == was.0[i] {
-            state.own_profile.friends_only.0[i] = now.0[i];
+        if state.profile.own_profile.friends_only.0[i] == was.0[i] {
+            state.profile.own_profile.friends_only.0[i] = now.0[i];
         }
     }
-    state.own_profile.shown = Some((server.to_string(), copy.clone()));
+    state.profile.own_profile.shown = Some((server.to_string(), copy.clone()));
 }
 
 /// `privacy_with_directory`, then each of pronouns, location and website as this device's Friends
@@ -481,13 +481,13 @@ impl<'a> Mine<'a> {
     /// What the Profile page's fields hold now.
     pub(crate) fn of(state: &'a GuiState) -> Self {
         Self {
-            bio: &state.profile_network_bio,
-            avatar: &state.profile_network_avatar,
-            pronouns: &state.profile_pronouns,
-            location: &state.profile_location,
-            website: &state.profile_website,
-            friends_only: state.own_profile.friends_only,
-            links: state.profile_links.texts(),
+            bio: &state.profile.profile_network_bio,
+            avatar: &state.profile.profile_network_avatar,
+            pronouns: &state.profile.profile_pronouns,
+            location: &state.profile.profile_location,
+            website: &state.profile.profile_website,
+            friends_only: state.profile.own_profile.friends_only,
+            links: state.profile.profile_links.texts(),
         }
     }
 }
@@ -613,7 +613,7 @@ pub(crate) fn save_frame(state: &GuiState, copy: &ServerProfile) -> serde_json::
     let prefs = &state.settings.files_in_messages;
     let accept = prefs.accept_unsent.then(|| prefs.accept_from.word());
     let (mine, _) = checked_mine(state, copy);
-    whole_update(copy, &mine, state.profile_directory_listed, accept)
+    whole_update(copy, &mine, state.profile.profile_directory_listed, accept)
 }
 
 /// The name this app's socket is signed in under on the server it is on: the one the server settled
@@ -625,7 +625,7 @@ pub(crate) fn save_frame(state: &GuiState, copy: &ServerProfile) -> serde_json::
 /// was never taken.)
 pub(crate) fn socket_name(state: &GuiState) -> String {
     let Some(offered) = state.ws_client.as_ref().map(|c| c.user_name()) else { return String::new() };
-    match &state.own_profile.settled {
+    match &state.profile.own_profile.settled {
         Some((server, was_offered, settled)) if was_offered == offered && *server == current_server(state) => settled.clone(),
         _ => offered.to_string(),
     }
@@ -634,7 +634,7 @@ pub(crate) fn socket_name(state: &GuiState) -> String {
 /// Keep the name the server settled this socket on, from this person's own entry of `peer_list`.
 /// Another entry, or none, changes nothing.
 pub(crate) fn note_settled_name(state: &mut GuiState, peer_list: &Value) {
-    let me = state.profile_public_key.as_str();
+    let me = state.profile.profile_public_key.as_str();
     let settled = peer_list
         .get("peers")
         .and_then(Value::as_array)
@@ -644,7 +644,7 @@ pub(crate) fn note_settled_name(state: &mut GuiState, peer_list: &Value) {
         .filter(|n| !n.is_empty())
         .map(str::to_string);
     if let (Some(settled), Some(offered)) = (settled, state.ws_client.as_ref().map(|c| c.user_name().to_string())) {
-        state.own_profile.settled = Some((current_server(state), offered, settled));
+        state.profile.own_profile.settled = Some((current_server(state), offered, settled));
     }
 }
 
@@ -659,7 +659,7 @@ pub(crate) fn placeholder_socket_name(state: &GuiState) -> Option<String> {
 /// Ask for the person's profile to be saved on the server the app is on (the Profile page, a
 /// privacy choice, "Accept files from"). `pump` sends it.
 pub(crate) fn want_save(state: &mut GuiState) {
-    state.own_profile.wanted = Some(current_server(state));
+    state.profile.own_profile.wanted = Some(current_server(state));
 }
 
 /// Every frame: show a copy new to the Profile page, ask a server for the person's own copy when it
@@ -674,57 +674,57 @@ pub(crate) fn pump(state: &mut GuiState) {
     // under it (2026-11-29, the critic's review: its one row was shared by everyone using the name),
     // so nothing is asked for or sent, and a save says why and what to do.
     if let Some(name) = placeholder_socket_name(state) {
-        if state.own_profile.wanted.take().is_some() {
-            state.profile_network_saved_note = humanity_core::i18n::tf("profile.placeholder_name", &[("name", &name)]);
+        if state.profile.own_profile.wanted.take().is_some() {
+            state.profile.profile_network_saved_note = humanity_core::i18n::tf("profile.placeholder_name", &[("name", &name)]);
         }
         return;
     }
     // A sent save never answered: the server turned it down.
-    if state.own_profile.awaiting_echo.as_ref().is_some_and(|(_, at)| at.elapsed() >= ECHO_WAIT) {
-        state.own_profile.awaiting_echo = None;
-        state.profile_network_saved_note = NOT_TAKEN.to_string();
+    if state.profile.own_profile.awaiting_echo.as_ref().is_some_and(|(_, at)| at.elapsed() >= ECHO_WAIT) {
+        state.profile.own_profile.awaiting_echo = None;
+        state.profile.profile_network_saved_note = NOT_TAKEN.to_string();
     }
     // A wanted save for a server the app has left is dropped (the person was looking at that one).
-    if state.own_profile.wanted.as_ref().is_some_and(|w| *w != server) {
-        state.own_profile.wanted = None;
+    if state.profile.own_profile.wanted.as_ref().is_some_and(|w| *w != server) {
+        state.profile.own_profile.wanted = None;
     }
-    let Some(copy) = state.own_profile.copies.get(&server).cloned() else {
-        let due = state.own_profile.asked.get(&server).is_none_or(|t| t.elapsed() >= ASK_AGAIN);
+    let Some(copy) = state.profile.own_profile.copies.get(&server).cloned() else {
+        let due = state.profile.own_profile.asked.get(&server).is_none_or(|t| t.elapsed() >= ASK_AGAIN);
         if connected && due {
             let name = socket_name(state);
             if let Some(client) = state.ws_client.as_ref() {
                 if !name.is_empty() {
                     client.send(&serde_json::json!({ "type": "profile_request", "name": name }).to_string());
-                    state.own_profile.asked.insert(server, Instant::now());
+                    state.profile.own_profile.asked.insert(server, Instant::now());
                 }
             }
         }
         return;
     };
-    if state.own_profile.shown.as_ref().is_none_or(|(s, p)| *s != server || *p != copy) {
+    if state.profile.own_profile.shown.as_ref().is_none_or(|(s, p)| *s != server || *p != copy) {
         show(state, &server, &copy);
     }
     crate::gui::pages::files::in_messages::sync_accepts(state);
-    if state.own_profile.wanted.is_none() || !connected {
+    if state.profile.own_profile.wanted.is_none() || !connected {
         return;
     }
-    if state.own_profile.last_sent.get(&server).is_some_and(|t| t.elapsed() < SEND_GAP) {
+    if state.profile.own_profile.last_sent.get(&server).is_some_and(|t| t.elapsed() < SEND_GAP) {
         return;
     }
     // Step F's recovery-phrase guard on the fields this sends: holding the phrase, nothing goes.
     let mut fields = vec![
-        state.profile_network_bio.clone(),
-        state.profile_network_avatar.clone(),
-        state.profile_pronouns.clone(),
-        state.profile_location.clone(),
-        state.profile_website.clone(),
+        state.profile.profile_network_bio.clone(),
+        state.profile.profile_network_avatar.clone(),
+        state.profile.profile_pronouns.clone(),
+        state.profile.profile_location.clone(),
+        state.profile.profile_website.clone(),
     ];
     // Every link's address too (2026-11-29): a recovery phrase pasted into one never leaves.
-    fields.extend(state.profile_links.links.iter().map(|l| l.url.clone()));
+    fields.extend(state.profile.profile_links.links.iter().map(|l| l.url.clone()));
     let field_refs: Vec<&str> = fields.iter().map(String::as_str).collect();
     if crate::engine::warnings::guard_stops(state, &field_refs) {
-        state.own_profile.wanted = None;
-        state.profile_network_saved_note = "Not saved: a profile field holds your recovery phrase.".to_string();
+        state.profile.own_profile.wanted = None;
+        state.profile.profile_network_saved_note = "Not saved: a profile field holds your recovery phrase.".to_string();
         return;
     }
     let frame = save_frame(state, &copy).to_string();
@@ -732,15 +732,15 @@ pub(crate) fn pump(state: &mut GuiState) {
     if let Some(client) = state.ws_client.as_ref() {
         client.send(&frame);
     }
-    state.own_profile.wanted = None;
-    state.own_profile.last_sent.insert(server.clone(), Instant::now());
-    state.own_profile.awaiting_echo = Some((server, Instant::now()));
+    state.profile.own_profile.wanted = None;
+    state.profile.own_profile.last_sent.insert(server.clone(), Instant::now());
+    state.profile.own_profile.awaiting_echo = Some((server, Instant::now()));
     // Said on the Profile page and on the Privacy page, wherever the save was asked for.
-    state.profile_network_saved_note = match left_out_words(&left_out) {
+    state.profile.profile_network_saved_note = match left_out_words(&left_out) {
         Some(fields) => humanity_core::i18n::tf("profile.saving_without", &[("fields", &fields)]),
         None => "Saving to the server...".to_string(),
     };
-    state.own_profile.left_out = left_out;
+    state.profile.own_profile.left_out = left_out;
 }
 
 #[cfg(test)]

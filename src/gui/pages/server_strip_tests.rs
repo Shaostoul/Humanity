@@ -68,8 +68,8 @@ fn saved(name: &str, url: &str) -> ChatServer {
 fn two_servers() -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut s = GuiState::default();
-    s.user_name = "Ada".into();
-    s.profile_public_key = "me".into();
+    s.profile.user_name = "Ada".into();
+    s.profile.profile_public_key = "me".into();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
     // OTHER first, as it was before the person came to HOME: then parked.

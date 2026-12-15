@@ -275,7 +275,7 @@ pub(crate) fn contact_request_in(store: &mut DmStore, me: &str, inner: &DmInner,
 /// friendship we had asked for ourselves (our pass goes to them if they have none from us yet,
 /// carrying theirs past their gate).
 pub(crate) fn ingest_contact_request(gs: &mut GuiState, inner: &DmInner) {
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let may_complete = gs.protected.setup.pass_allowed(&inner.from);
     let Some(store) = gs.dm_store.as_mut() else { return };
     let arrival = contact_request_in(store, &me, inner, may_complete);
@@ -348,12 +348,12 @@ pub(crate) fn contact_request_puts(gs: &GuiState, peer: &str) -> Result<(serde_j
         return Err("There is no key card for them here that this app could check yet. If they have one, it is on its way: try again in a moment.".into());
     }
     // Step F's recovery-phrase guard: a request carries our name, so a name holding the phrase stops it.
-    if crate::engine::warnings::holds_own_phrase(gs, &[&gs.user_name]) {
+    if crate::engine::warnings::holds_own_phrase(gs, &[&gs.profile.user_name]) {
         return Err(crate::net::warnings::GUARD_LINE.into());
     }
     let (pass, sent) = crate::engine::dm::mint_pass(gs, peer, &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY)
         .ok_or("The request could not be made yet: this server's identity is not known. Try again in a moment.")?;
-    let text = crate::net::reach::contact_request_text(&gs.user_name, &pass);
+    let text = crate::net::reach::contact_request_text(&gs.profile.user_name, &pass);
     let (mut theirs, ours) = crate::engine::dm::control_puts(gs, peer, &text, None).ok_or("The request could not be sealed.")?;
     theirs["contact_request"] = serde_json::Value::Bool(true);
     Ok((theirs, ours, sent))
@@ -477,7 +477,7 @@ pub(crate) mod tests {
     /// A signed-in app for `seed` / `me` on SERVER, with its own DM store (a unique file name).
     pub(crate) fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
-        gs.profile_public_key = me.to_string();
+        gs.profile.profile_public_key = me.to_string();
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
@@ -510,7 +510,7 @@ pub(crate) mod tests {
         let (ben_seed, ben) = identity(102);
         let (cy_seed, cy) = identity(103);
         let mut ann_app = app(&ann, &ann_seed, "reach-ann");
-        ann_app.user_name = "Ann".into();
+        ann_app.profile.user_name = "Ann".into();
         ann_app.identity.peer_kyber_keys.insert(ben.clone(), kyber_of(&ben_seed));
         let mut ben_app = app(&ben, &ben_seed, "reach-ben");
         ben_app.identity.peer_kyber_keys.insert(ann.clone(), kyber_of(&ann_seed));

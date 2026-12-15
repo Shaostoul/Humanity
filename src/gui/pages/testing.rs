@@ -207,8 +207,8 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Snapshot active channel for outgoing chat, profile_public_key, user_name.
     let active_channel = state.chat_active_channel.clone();
-    let from_key = state.profile_public_key.clone();
-    let from_name = if state.user_name.is_empty() { "QA".to_string() } else { state.user_name.clone() };
+    let from_key = state.profile.profile_public_key.clone();
+    let from_name = if state.profile.user_name.is_empty() { "QA".to_string() } else { state.profile.user_name.clone() };
 
     // Pending sends collected during render to avoid double-borrow with state.ws_client.
     let mut pending_sends: Vec<(String, String)> = Vec::new(); // (task_id, message_content)

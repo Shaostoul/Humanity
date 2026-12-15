@@ -22,7 +22,7 @@ fn ctx_and_theme() -> (egui::Context, Theme) {
 fn unlocked(events: Vec<Event>) -> GuiState {
     let mut s = GuiState::default();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    s.profile_public_key = "ab12cd34".into();
+    s.profile.profile_public_key = "ab12cd34".into();
     s.calendar = Keep::in_memory_for("ab12cd34", events);
     s.cal_year = 2026;
     s.cal_month = 6;
@@ -341,7 +341,7 @@ fn me_with_orgs(n: u8) -> (GuiState, String, String, String) {
     me.cal_year = 2026;
     me.cal_month = 6;
     me.cal_selected_day = 21;
-    (me, allotment, choir, bo.profile_public_key.clone())
+    (me, allotment, choir, bo.profile.profile_public_key.clone())
 }
 
 /// AN ORGANISATION'S EVENT IN THE ONE CALENDAR: its card names its calendar, and for a member
@@ -384,7 +384,7 @@ fn an_organiser_adds_an_event_to_the_organisation_and_calls_it_off() {
     assert_eq!(me.calendar.events().count(), 0, "not in my own events");
     let mut to: Vec<String> = (before..me.orgs_page.outbox_len()).filter_map(|i| me.orgs_page.outbox_item(i)).filter(|o| o.ids.contains(&rec.entry)).map(|o| o.to).collect();
     to.sort();
-    let mut want = vec![me.profile_public_key.clone(), bo];
+    let mut want = vec![me.profile.profile_public_key.clone(), bo];
     want.sort();
     assert_eq!(to, want, "queued for Bo and my own mailbox");
     let out = p.settled(&mut me);

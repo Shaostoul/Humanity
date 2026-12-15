@@ -371,7 +371,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
 /// conversation's menu (the note above says so).
 fn draw_allow_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("notifications.quiet_allow_heading")).color(theme.text_primary()));
-    let people: Vec<String> = state.settings.notifications.allow_list(&state.profile_public_key).map(|l| l.allowed().map(str::to_string).collect()).unwrap_or_default();
+    let people: Vec<String> = state.settings.notifications.allow_list(&state.profile.profile_public_key).map(|l| l.allowed().map(str::to_string).collect()).unwrap_or_default();
     if people.is_empty() {
         ui.label(RichText::new(t("notifications.quiet_allow_empty")).size(theme.font_size_small).color(theme.text_muted()));
     }

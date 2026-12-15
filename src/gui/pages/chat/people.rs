@@ -94,7 +94,7 @@ fn is_online(status: &str) -> bool {
 /// person once (the first part that holds them), yourself left out, and within a part the online
 /// first and then by name.
 pub(crate) fn everyone(state: &GuiState) -> Vec<Row> {
-    let me = state.profile_public_key.as_str();
+    let me = state.profile.profile_public_key.as_str();
     let status_of = |key: &str| -> String {
         state
             .chat_users

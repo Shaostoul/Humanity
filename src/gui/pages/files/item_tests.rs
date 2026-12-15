@@ -75,7 +75,7 @@ pub(crate) fn page_on(base: &str, answer: ListAnswer, token: &str) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
     state.server_url = base.to_string();
-    state.profile_public_key = "me".to_string();
+    state.profile.profile_public_key = "me".to_string();
     sync_server(&mut state);
     state.files.requested = true;
     super::super::apply_list(&mut state.files, answer, false);

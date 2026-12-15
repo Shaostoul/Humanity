@@ -2261,23 +2261,23 @@ mod tests {
         let (w, h) = (1280u32, 720u32);
         let mut core = ScreenCore::new_headless("profile_screen_1", "profile", w, h, &theme);
 
-        state.active_profile_section = "body".into();
+        state.profile.active_profile_section = "body".into();
         assert!(painted_text(&mut core, &mut theme, &mut state, "Clothing Measurements").is_some(), "the wall shows the body part the app last chose");
 
-        state.active_profile_section = "skills".into();
+        state.profile.active_profile_section = "skills".into();
         assert!(painted_text(&mut core, &mut theme, &mut state, "Clothing Measurements").is_none(), "the wall left the body part");
         let skills = painted_text(&mut core, &mut theme, &mut state, humanity_core::i18n::t("skills_page.title")).expect("the Skills title or its row");
         assert!(skills.matches >= 2, "the wall shows the Skills part the app last chose (its row and its title): {} match", skills.matches);
 
         // A tap on the wall's Skills row, from the body's part: the app's own choice moves with it.
-        state.active_profile_section = "body".into();
+        state.profile.active_profile_section = "body".into();
         let row = painted_text(&mut core, &mut theme, &mut state, humanity_core::i18n::t("skills_page.title")).expect("the Skills row in the wall's list");
         let uv = (row.rect.center().x / w as f32, row.rect.center().y / h as f32);
         core.button(uv, true);
         core.run(&mut theme, &mut state);
         core.button(uv, false);
         core.run(&mut theme, &mut state);
-        assert_eq!(state.active_profile_section, "skills", "a tap on the wall's Skills chooses Skills for the app too");
+        assert_eq!(state.profile.active_profile_section, "skills", "a tap on the wall's Skills chooses Skills for the app too");
         assert_eq!(state.active_page, GuiPage::None, "and the app stays in the world");
     }
 

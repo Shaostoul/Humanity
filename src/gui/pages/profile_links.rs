@@ -270,7 +270,7 @@ pub fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(t("profile_links.add_heading")).color(theme.text_primary()).strong());
-        let editor = &mut state.profile_links;
+        let editor = &mut state.profile.profile_links;
         widgets::form_row(ui, theme, t("profile_links.site_label"), |ui| {
             let chosen = sites.sites.iter().find(|s| s.id == editor.add_site).map_or_else(|| t("profile_links.any_site").to_string(), |s| s.name.clone());
             egui::ComboBox::from_id_salt("profile_links_site")
@@ -306,7 +306,7 @@ pub fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_sm);
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(t("profile_links.yours")).color(theme.text_primary()).strong());
-        let editor = &mut state.profile_links;
+        let editor = &mut state.profile.profile_links;
         if editor.links.is_empty() {
             small(ui, t("profile_links.none"), theme.text_muted());
         }
@@ -363,7 +363,7 @@ fn save_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Ask for the profile to be saved on the server the app is on, with the note the page shows.
 fn ask_save(state: &mut GuiState) {
     super::own_profile::want_save(state);
-    state.profile_network_saved_note = if super::own_profile::current_copy(state).is_some() {
+    state.profile.profile_network_saved_note = if super::own_profile::current_copy(state).is_some() {
         t("profile_links.saving").to_string()
     } else {
         t("profile_links.getting_copy").to_string()
@@ -376,7 +376,7 @@ fn ask_save(state: &mut GuiState) {
 /// itself.
 pub fn draw_live_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let now = now_ms();
-    let editor = &state.profile_links;
+    let editor = &state.profile.profile_links;
     let shown = profile_links::live_shown(editor.live, now);
     let has_stream = editor.has_stream();
     let all_friends_only = has_stream && editor.links.iter().filter(|l| l.stream).all(|l| l.friends_only);
@@ -385,13 +385,13 @@ pub fn draw_live_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         ui.checkbox(&mut on, t("profile_links.live_switch")).hint("profile_links.live_switch_hint");
     });
     if on != shown {
-        state.profile_links.live = on.then_some(now);
+        state.profile.profile_links.live = on.then_some(now);
         ask_save(state);
     }
     let small = |ui: &mut egui::Ui, words: &str, colour: egui::Color32| {
         ui.add(egui::Label::new(RichText::new(words).color(colour).size(theme.font_size_small)).wrap());
     };
-    match state.profile_links.live.filter(|_| on) {
+    match state.profile.profile_links.live.filter(|_| on) {
         Some(at) => {
             let since = crate::gui::pages::chat::format_date_minute(at);
             let until = crate::gui::pages::chat::format_date_minute(at + profile_links::LIVE_SHOWN_FOR_MS);
@@ -413,7 +413,7 @@ pub fn draw_streaming(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         draw_live_switch(ui, theme, state);
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(t("profile_links.your_streams")).color(theme.text_secondary()));
-        let streams: Vec<&EditLink> = state.profile_links.links.iter().filter(|l| l.stream).collect();
+        let streams: Vec<&EditLink> = state.profile.profile_links.links.iter().filter(|l| l.stream).collect();
         if streams.is_empty() {
             ui.label(RichText::new(t("profile_links.no_streams")).color(theme.text_muted()).size(theme.font_size_small));
         }
@@ -443,8 +443,8 @@ pub struct ViewedLinks {
 /// Ask the server for the profile of the person whose card just opened (`name`, `key`), with their
 /// friendship pass when this app holds one so their friends-only links come too.
 pub fn ask_for(state: &mut GuiState, key: &str, name: &str) {
-    state.viewed_profile_links = None;
-    if name.trim().is_empty() || key == state.profile_public_key {
+    state.profile.viewed_profile_links = None;
+    if name.trim().is_empty() || key == state.profile.profile_public_key {
         return;
     }
     let Some(client) = state.ws_client.as_ref() else {
@@ -474,9 +474,9 @@ pub fn take_viewed(state: &mut GuiState, val: &serde_json::Value) {
     // given for them stays until an answer says otherwise.
     let friends = match val.get("socials_for_friends") {
         Some(_) => set_of("socials_for_friends"),
-        None => state.viewed_profile_links.as_ref().filter(|v| v.name == name && val.get("target").is_none()).map(|v| v.friends.clone()).unwrap_or_default(),
+        None => state.profile.viewed_profile_links.as_ref().filter(|v| v.name == name && val.get("target").is_none()).map(|v| v.friends.clone()).unwrap_or_default(),
     };
-    state.viewed_profile_links = Some(ViewedLinks { name, public: set_of("socials"), friends });
+    state.profile.viewed_profile_links = Some(ViewedLinks { name, public: set_of("socials"), friends });
 }
 
 /// Whether the person `key` shows as live now: the member list's time, or their card's answer.
@@ -484,14 +484,14 @@ pub fn live_now(state: &GuiState, key: &str, now: u64) -> bool {
     let from_list = profile_links::live_shown(state.chat_live.get(key).copied(), now);
     let from_card = state.chat_user_modal_open
         && state.chat_user_modal_key == key
-        && state.viewed_profile_links.as_ref().is_some_and(|v| profile_links::live_shown(v.public.live.max(v.friends.live), now));
+        && state.profile.viewed_profile_links.as_ref().is_some_and(|v| profile_links::live_shown(v.public.live.max(v.friends.live), now));
     from_list || from_card
 }
 
 /// On the profile card: "Streaming live now" with Watch on <site> for each stream link while the
 /// person is live, then every link they let this app see, friends-only ones marked Kept for friends.
 pub fn draw_viewed(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, key: &str) {
-    let Some(viewed) = state.viewed_profile_links.as_ref() else {
+    let Some(viewed) = state.profile.viewed_profile_links.as_ref() else {
         return;
     };
     let sites = sites();

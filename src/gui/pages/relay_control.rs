@@ -101,7 +101,7 @@ fn fmt_bytes(n: u64) -> String {
 /// on the target relay); otherwise the relay returns 401/403 and we surface it.
 fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
     let base = norm_url(base);
-    let key = state.profile_public_key.clone();
+    let key = state.profile.profile_public_key.clone();
     let keys = state.identity.identity_keys.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     state.relay_admin_stats_rx = Some(rx);

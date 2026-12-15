@@ -80,7 +80,7 @@ pub(crate) fn due_now(gs: &mut GuiState, now_ms: i64, offset: &dyn Fn(i64) -> i6
             }
         }
     }
-    let me = hex::decode(gs.profile_public_key.trim()).unwrap_or_default();
+    let me = hex::decode(gs.profile.profile_public_key.trim()).unwrap_or_default();
     // The organisations I belong to, their folds made ready (refolded only where the store changed,
     // or every time with reuse off: the Organisations page's own reuse).
     let cals = calendar_orgs::calendars(gs);

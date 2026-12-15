@@ -469,7 +469,7 @@ pub fn send_offer(gs: &mut GuiState, prep: &Preparing, ready: Prepared) -> bool 
     if let Some(why) = cannot_offer(gs, &prep.peer) {
         return fail(gs, why);
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     // The pass names the address this app opened (C8), never the server's own word for itself.
     let (Some(keys), Some(audience)) = (gs.identity.identity_keys.clone(), crate::engine::dm::pass_audience(gs)) else {
         return fail(gs, "this server has not finished signing you in yet.");
@@ -524,7 +524,7 @@ pub fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !fo::is_note(&inner.text) {
         return false;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let Some(store) = gs.dm_store.as_mut() else { return true };
     let applied = apply_in(store, &me, inner);
     store.save();
@@ -549,7 +549,7 @@ pub fn screens_dm_parked(gs: &GuiState, store: &mut DmStore, inner: &DmInner) ->
     if !fo::is_note(&inner.text) {
         return false;
     }
-    apply_in(store, &gs.profile_public_key, inner);
+    apply_in(store, &gs.profile.profile_public_key, inner);
     true
 }
 
@@ -854,7 +854,7 @@ fn start_link(gs: &mut GuiState, peer: &str, relay: Option<Relay>) {
         return;
     }
     let ids: HashSet<String> = transfers.iter().map(|t| t.id.clone()).collect();
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let bind = gs.files_flow.transfers.bind.clone().unwrap_or_else(|| "0.0.0.0:0".to_string());
     let pair = gs.files_flow.transfers.pair(peer);
     let setup = Setup {
@@ -933,7 +933,7 @@ pub fn on_signal(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
                 log::info!("file transfer: a dial for a transfer this device is not offering them was not answered");
                 return true;
             }
-            let me = gs.profile_public_key.clone();
+            let me = gs.profile.profile_public_key.clone();
             let pair = gs.files_flow.transfers.pair(&from);
             let dialling = pair.dialer && (pair.link.is_some() || matches!(pair.phase, Phase::Asking(_)));
             if dialling && me > from {

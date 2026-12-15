@@ -430,7 +430,7 @@ mod tests {
         let mut gs = crate::gui::GuiState::default();
         let (client, sent) = crate::net::ws_client::WsClient::recording();
         gs.ws_client = Some(client);
-        gs.profile_public_key = "me".into();
+        gs.profile.profile_public_key = "me".into();
         gs.chat_channels.push(crate::gui::ChatChannel { id: "12".into(), name: "lounge".into(), voice_joined: true, ..Default::default() });
         (gs, sent)
     }

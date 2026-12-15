@@ -403,7 +403,7 @@ fn check_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Bea's app (seed 7) on a server whose member list says Ada (seed 9) is the owner.
 fn bea_app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let (mut gs, sent) = owner_app(tag);
-    gs.profile_public_key = key_of(7);
+    gs.profile.profile_public_key = key_of(7);
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![7; 32]);
     (gs, sent)
 }

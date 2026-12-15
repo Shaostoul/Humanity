@@ -335,7 +335,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         // matching chat_edit_target). Otherwise render the regular row.
         let is_editing = state.chat_edit_target
             .as_ref()
-            .map(|(ts, _)| *ts == msg.timestamp_ms && msg.sender_key == state.profile_public_key)
+            .map(|(ts, _)| *ts == msg.timestamp_ms && msg.sender_key == state.profile.profile_public_key)
             .unwrap_or(false);
 
         let need_text_row = show_header || !display_text.trim().is_empty();
@@ -490,7 +490,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                     pill_rect_for_msg,
                     &msg.timestamp,
                     &reactions,
-                    &state.profile_public_key,
+                    &state.profile.profile_public_key,
                     msg.timestamp_ms,
                     msg.sender_key.clone(),
                     &mut pending_reactions,
@@ -505,7 +505,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
 
             // Right-click context menu — same actions as the inline
             // pill buttons but quicker to reach.
-            let is_own = msg.sender_key == state.profile_public_key;
+            let is_own = msg.sender_key == state.profile.profile_public_key;
             // v0.281.0: derive my role from the populated user list.
             // chat_users is the authoritative client-side mirror of
             // server-known roles (driven by relay's user_list /
@@ -515,7 +515,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // frames) — the Delete entry just won't render those
             // frames; harmless.
             let my_role = state.chat_users.iter()
-                .find(|u| u.public_key == state.profile_public_key)
+                .find(|u| u.public_key == state.profile.profile_public_key)
                 .map(|u| u.role.clone())
                 .unwrap_or_default();
             let is_admin_or_mod = crate::net::roles::is_staff_role(&my_role); // the owner too (BUG-332)
@@ -611,7 +611,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // whom there (BUG-178), so the popup offers none.
             let top_reactions: &'static [String] = if is_private_channel(&msg.channel) { &[] } else { humanity_core::reactions::top() };
             let all_reactions: &'static [String] = if is_private_channel(&msg.channel) { &[] } else { humanity_core::reactions::all() };
-            let is_own = msg.sender_key == state.profile_public_key;
+            let is_own = msg.sender_key == state.profile.profile_public_key;
 
             // Estimated popup geometry — needed for the sticky
             // hover region. Function buttons are now text labels
@@ -958,7 +958,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             super::voice_note::draw_attachment(ui, theme, &mut state.calls.voice_notes, &mut state.image_cache, &mut state.image_viewer_url, msg, att, &plan, row_bg);
         }
         if let Some(inv) = invite.as_ref().filter(|_| !pictures_hidden) {
-            let mine = msg.sender_key == state.profile_public_key;
+            let mine = msg.sender_key == state.profile.profile_public_key;
             if super::people::group_invite::draw(ui, theme, state, inv, &msg.sender_name, mine, row_bg) {
                 pending_join = Some(inv.clone());
             }
@@ -970,7 +970,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             warnings::apply(&mut state.warnings, act); // "Got it" or Open, for the session
         }
         // The server has this message of mine: its quiet mark, beside its time (chat/outbox.rs).
-        if outbox::shows_mark(msg, &state.profile_public_key) && pill_rect_for_msg != egui::Rect::NOTHING {
+        if outbox::shows_mark(msg, &state.profile.profile_public_key) && pill_rect_for_msg != egui::Rect::NOTHING {
             outbox::draw_mark(ui, theme, pill_rect_for_msg, egui::Id::unique(("sent_mark", &msg.channel, msg.timestamp_ms)));
         }
         // A line of mine not (yet) posted: "Sending...", or "Not sent" with why (line_limit.rs).
@@ -1036,7 +1036,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             if client.is_connected() {
                 let msg = serde_json::json!({
                     "type": "edit",
-                    "from": state.profile_public_key,
+                    "from": state.profile.profile_public_key,
                     "timestamp": ts,
                     "new_content": new_content.clone(),
                     "channel": state.chat_active_channel,
@@ -1046,7 +1046,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         }
         // Optimistic local update so the UI shows the new text immediately.
         for m in state.chat_messages.iter_mut() {
-            if m.sender_key == state.profile_public_key && m.timestamp_ms == ts {
+            if m.sender_key == state.profile.profile_public_key && m.timestamp_ms == ts {
                 m.content = new_content;
                 break;
             }
@@ -1102,8 +1102,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     for (target_from, target_ts, emoji) in pending_reactions {
         if let Some(ref client) = state.ws_client {
             if client.is_connected() {
-                let from_name = if !state.user_name.is_empty() {
-                    state.user_name.clone()
+                let from_name = if !state.profile.user_name.is_empty() {
+                    state.profile.user_name.clone()
                 } else {
                     "Anonymous".to_string()
                 };
@@ -1112,7 +1112,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                     "target_from": target_from,
                     "target_timestamp": target_ts,
                     "emoji": emoji,
-                    "from": state.profile_public_key,
+                    "from": state.profile.profile_public_key,
                     "from_name": from_name,
                     "channel": state.chat_active_channel,
                 });

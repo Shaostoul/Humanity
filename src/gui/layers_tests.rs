@@ -385,9 +385,9 @@ fn cases() -> Vec<Case> {
         },
         Case {
             name: "the privacy choice",
-            open: |s| s.privacy_tier_prompt_open = true,
+            open: |s| s.profile.privacy_tier_prompt_open = true,
             draw: |c, t, s| crate::gui::pages::privacy::draw_privacy_tier_modal(c, t, s),
-            is_open: |s| s.privacy_tier_prompt_open,
+            is_open: |s| s.profile.privacy_tier_prompt_open,
             decide: true,
         },
         Case {

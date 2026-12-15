@@ -17,7 +17,7 @@ const ARIA: &str = "aria1111111111111111111111111111ffff";
 /// us), Aria in the member list.
 fn app(tag: &str) -> GuiState {
     let mut gs = GuiState::default();
-    gs.profile_public_key = ME.into();
+    gs.profile.profile_public_key = ME.into();
     gs.server_url = "http://127.0.0.1:9".into();
     gs.chat_users = vec![
         ChatUser { name: "You".into(), public_key: ME.into(), role: String::new(), status: "online".into() },

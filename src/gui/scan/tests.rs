@@ -480,7 +480,7 @@ fn the_device_link_restores_this_device_as_the_typed_words_do() {
     let mut typed = GuiState::default();
     let seed = crate::net::identity::seed_from_phrase(&phrase).unwrap().to_vec();
     crate::gui::pages::title::recover_from_seed(&mut typed, seed, true);
-    assert_eq!(state.profile_public_key, typed.profile_public_key, "the scanned account is the typed one");
+    assert_eq!(state.profile.profile_public_key, typed.profile.profile_public_key, "the scanned account is the typed one");
     assert!(!state.first_minutes.phrase_written && typed.first_minutes.phrase_written, "only typed words say they are on paper");
 }
 

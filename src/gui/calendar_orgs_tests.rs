@@ -15,9 +15,9 @@ use crate::gui::calendar_month::{build, grid_first};
 pub(crate) fn person(n: u8) -> GuiState {
     let seed = vec![n; 32];
     let mut gs = GuiState::default();
-    gs.profile_public_key = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key());
+    gs.profile.profile_public_key = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key());
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     assert!(gs.orgs_page.ensure_store_with(&me, gs.identity.identity_keys.clone().as_ref()));
     calendar_mine::sync(&mut gs);
     gs
@@ -28,7 +28,7 @@ pub(crate) fn now() -> u64 {
 }
 
 pub(crate) fn key(gs: &GuiState) -> Vec<u8> {
-    hex::decode(&gs.profile_public_key).unwrap()
+    hex::decode(&gs.profile.profile_public_key).unwrap()
 }
 
 pub(crate) fn seed(gs: &GuiState) -> crate::net::keys::IdentityKeys {
@@ -141,7 +141,7 @@ fn an_organisers_event_is_signed_and_queued_for_every_member_and_my_own_mailbox(
     assert_eq!(rec.event, dig);
     let mut to: Vec<String> = (before..me.orgs_page.outbox_len()).filter_map(|i| me.orgs_page.outbox_item(i)).filter(|o| o.ids.contains(&rec.entry)).map(|o| o.to).collect();
     to.sort();
-    let mut want = vec![me.profile_public_key.clone(), bo.profile_public_key.clone()];
+    let mut want = vec![me.profile.profile_public_key.clone(), bo.profile.profile_public_key.clone()];
     want.sort();
     assert_eq!(to, want, "queued for Bo and my own mailbox, once each");
     assert_eq!(me.calendar.events().count(), 0, "not in my own events");

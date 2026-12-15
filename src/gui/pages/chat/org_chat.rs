@@ -41,7 +41,7 @@ fn now_ms() -> u64 {
 }
 
 fn my_key(state: &GuiState) -> Vec<u8> {
-    hex::decode(&state.profile_public_key).unwrap_or_default()
+    hex::decode(&state.profile.profile_public_key).unwrap_or_default()
 }
 
 /// The organisation of an `org:<id>` channel.
@@ -173,7 +173,7 @@ fn rows_of(state: &GuiState, org: &str, channel: &str) -> Vec<ChatMessage> {
             conversation: channel.to_string(),
             private: true,
         });
-        let mine = sender_key == state.profile_public_key;
+        let mine = sender_key == state.profile.profile_public_key;
         rows.push(ChatMessage {
             sender_name: name,
             sender_key,

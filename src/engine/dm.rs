@@ -39,13 +39,13 @@ pub(crate) fn ensure_dm_store(gui_state: &mut GuiState) -> bool {
     // typed into the Server field: the connection it was typed over reconnects with the draft
     // there (BUG-160's follow-up), and a store loaded under the draft would take its DMs.
     let Some(address) = gui_state.dial_address() else { return false };
-    if gui_state.profile_public_key.is_empty() {
+    if gui_state.profile.profile_public_key.is_empty() {
         return false;
     }
     let server = crate::gui::pages::chat::norm_server_url(address);
     gui_state.dm_store = Some(crate::net::dm_store::DmStore::load(
         &keys,
-        &gui_state.profile_public_key.clone(),
+        &gui_state.profile.profile_public_key.clone(),
         &server,
     ));
     true
@@ -144,8 +144,8 @@ pub(crate) fn reload_dm_channel(gui_state: &mut GuiState, peer: &str) {
         .conversation(peer)
         .iter()
         .map(|m| crate::gui::ChatMessage {
-            sender_name: if m.from == gui_state.profile_public_key {
-                if gui_state.user_name.is_empty() { "You".to_string() } else { gui_state.user_name.clone() }
+            sender_name: if m.from == gui_state.profile.profile_public_key {
+                if gui_state.profile.user_name.is_empty() { "You".to_string() } else { gui_state.profile.user_name.clone() }
             } else {
                 dm_display_name(gui_state, &m.from)
             },
@@ -156,7 +156,7 @@ pub(crate) fn reload_dm_channel(gui_state: &mut GuiState, peer: &str) {
             channel: dm_channel.clone(),
             server: server.clone(),
             // Mine: waiting, on its way, refused or with the server (gui/pages/chat/outbox.rs).
-            send_state: if m.from == gui_state.profile_public_key { crate::gui::pages::chat::outbox::dm_state(gui_state, peer, m.ts) } else { Default::default() },
+            send_state: if m.from == gui_state.profile.profile_public_key { crate::gui::pages::chat::outbox::dm_state(gui_state, peer, m.ts) } else { Default::default() },
             ..Default::default()
         })
         .collect();
@@ -192,13 +192,13 @@ pub(crate) fn load_scratchpad(gui_state: &mut GuiState) {
         return;
     }
     let Some(store) = gui_state.dm_store.as_ref() else { return };
-    let name = if gui_state.user_name.is_empty() { "You".to_string() } else { gui_state.user_name.clone() };
+    let name = if gui_state.profile.user_name.is_empty() { "You".to_string() } else { gui_state.profile.user_name.clone() };
     let notes: Vec<crate::gui::ChatMessage> = store
         .scratch_notes()
         .iter()
         .map(|n| crate::gui::ChatMessage {
             sender_name: name.clone(),
-            sender_key: gui_state.profile_public_key.clone(),
+            sender_key: gui_state.profile.profile_public_key.clone(),
             content: n.text.clone(),
             timestamp: crate::gui::pages::chat::format_timestamp(n.ts),
             timestamp_ms: n.ts,
@@ -308,7 +308,7 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
     };
     let dm_channel = format!("dm:{peer}");
     let dm_is_open = gui_state.chat_active_channel == dm_channel;
-    let is_from_me = inner.from == gui_state.profile_public_key;
+    let is_from_me = inner.from == gui_state.profile.profile_public_key;
     if dm_is_open {
         // Mark read immediately so the dot never flashes on an open chat.
         if let Some(store) = gui_state.dm_store.as_mut() {
@@ -317,7 +317,7 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
         let server = crate::gui::pages::chat::norm_server_url(&gui_state.server_url);
         gui_state.chat_messages.push(crate::gui::ChatMessage {
             sender_name: if is_from_me {
-                if gui_state.user_name.is_empty() { "You".to_string() } else { gui_state.user_name.clone() }
+                if gui_state.profile.user_name.is_empty() { "You".to_string() } else { gui_state.profile.user_name.clone() }
             } else {
                 dm_display_name(gui_state, &inner.from)
             },
@@ -350,7 +350,7 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
 /// any device can withdraw it; an unfollow from our side withdraws what we gave, and one from
 /// theirs drops the pass they gave us (they withdrew it).
 fn ingest_control(gui_state: &mut GuiState, inner: &DmInner) {
-    let me = gui_state.profile_public_key.clone();
+    let me = gui_state.profile.profile_public_key.clone();
     let from_me = inner.from == me;
     let peer = if from_me { inner.to.clone() } else { inner.from.clone() };
     let mut want_cert_for: Option<String> = None;
@@ -504,7 +504,7 @@ pub(crate) fn control_puts(gui_state: &GuiState, peer: &str, text: &str, cert: O
 /// [`control_puts`] signed at `ts`.
 pub(crate) fn control_puts_at(gui_state: &GuiState, peer: &str, text: &str, cert: Option<&str>, ts: u64) -> Option<(serde_json::Value, serde_json::Value)> {
     let keys = gui_state.identity.identity_keys.as_ref()?;
-    let me = &gui_state.profile_public_key;
+    let me = &gui_state.profile.profile_public_key;
     // Only a key from their key card, checked and pinned here (engine/key_cards.rs): the sweep
     // that calls this again once the card has arrived is what sends it.
     let Some(peer_kyber) = gui_state.identity.peer_kyber_keys.get(peer) else {
@@ -646,7 +646,7 @@ pub(crate) fn mint_pass(gui_state: &GuiState, peer: &str, may: &[&str]) -> Optio
     let serial = new_friend_cert_serial()?;
     // The minting step lives with its check in relay::core::pq_crypto, so both feature sets can
     // reach it (the relay's own tests mint passes too).
-    match keys.lend_secret(crate::net::keys::Signing::Pass, |s| build_friend_cert(s, &audience, &gui_state.profile_public_key, peer, &serial, may)) {
+    match keys.lend_secret(crate::net::keys::Signing::Pass, |s| build_friend_cert(s, &audience, &gui_state.profile.profile_public_key, peer, &serial, may)) {
         Ok(cert) => Some((cert, SentPass { serial, may: FriendMay::from_words(may.iter().copied()).ok()?.wire() })),
         Err(e) => {
             log::warn!("friendship pass not minted: {e:?}");
@@ -1012,7 +1012,7 @@ mod pass_tests {
         let (_cy_seed, cy) = identity(83);
         let server = "relay.example";
         let mut gs = GuiState::default();
-        gs.profile_public_key = me.clone();
+        gs.profile.profile_public_key = me.clone();
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = crate::net::dm_store::DmStore::load(&my_seed, &me, &format!("wss://pass-test-{nanos}.example"));
         store.set_pass_server(server);

@@ -99,7 +99,7 @@ fn every_frame_type_with_hostile_text_leaves_the_app_voice_alone() {
     let (client, _sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]); // this device's account, unlocked (32 bytes, the real format)
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     assert!(!crate::gui::pages::chat::send_composed_content(&mut gs, "hello"), "nothing can be sealed to them: not sent");
     let app_lines: Vec<&ChatMessage> = gs.chat_messages.iter().filter(|m| m.origin.is_app()).collect();
     assert!(app_lines.len() >= 2, "the first app line and the not-sent line: {:?} (status {:?})", app_lines.iter().map(|m| m.content.as_str()).collect::<Vec<_>>(), gs.ws_status);

@@ -8,7 +8,7 @@ use super::*;
 /// preset loaded. No DM store, so nobody counts as a friend.
 fn protected_app() -> GuiState {
     let mut gs = GuiState::default();
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     assert!(crate::engine::protected::ensure_preset(&mut gs), "the preset loads");
     let preset = gs.protected.preset.clone().unwrap();
     let pin = crate::net::protected::PinVerifier::with_salt("1234", &[5u8; 16], 1_000);

@@ -43,7 +43,7 @@ fn signed_in_on(base: &str, role: &str) -> GuiState {
     let (seed, key) = seed_and_key();
     let mut state = GuiState::default();
     state.server_url = base.to_string();
-    state.profile_public_key = key.clone();
+    state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
     state.files.requested = true;
     apply_list(&mut state.files, answer_of(vec![rich_item(("k2", "Ann"))]), false);

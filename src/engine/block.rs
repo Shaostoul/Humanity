@@ -56,21 +56,21 @@ fn now_ms() -> u64 {
 /// Make sure the block list of the identity unlocked now is loaded (and reload it when another
 /// identity has been unlocked since). False while there is no identity to key it by.
 pub(crate) fn ensure_block_list(gs: &mut GuiState) -> bool {
-    if gs.profile_public_key.is_empty() {
+    if gs.profile.profile_public_key.is_empty() {
         return false;
     }
-    if gs.block_list.as_ref().is_some_and(|l| l.identity() == gs.profile_public_key) {
+    if gs.block_list.as_ref().is_some_and(|l| l.identity() == gs.profile.profile_public_key) {
         return true;
     }
     let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
-    gs.block_list = Some(BlockList::load(keys, &gs.profile_public_key));
+    gs.block_list = Some(BlockList::load(keys, &gs.profile.profile_public_key));
     true
 }
 
 /// Is `key` someone we blocked? Never our own key, never an empty one. Read on every message
 /// drawn, so it does no loading (`ensure_block_list` runs with the DM store, engine/dm.rs).
 pub(crate) fn is_blocked(gs: &GuiState, key: &str) -> bool {
-    !key.is_empty() && key != gs.profile_public_key && gs.block_list.as_ref().is_some_and(|l| l.is_blocked(key))
+    !key.is_empty() && key != gs.profile.profile_public_key && gs.block_list.as_ref().is_some_and(|l| l.is_blocked(key))
 }
 
 /// Is `player` someone we blocked? Their figure is not drawn and their name is not shown in the
@@ -91,7 +91,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         apply_note(gs, inner);
         return true;
     }
-    if inner.from == gs.profile_public_key && is_blocked(gs, &inner.to) {
+    if inner.from == gs.profile.profile_public_key && is_blocked(gs, &inner.to) {
         let Some(store) = gs.dm_store.as_mut() else { return false };
         if !own_echo_for_blocked(store, inner) {
             return false;
@@ -101,7 +101,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         crate::engine::dm::refresh_social_mirrors(gs);
         return true;
     }
-    inner.from != gs.profile_public_key && is_blocked(gs, &inner.from)
+    inner.from != gs.profile.profile_public_key && is_blocked(gs, &inner.from)
 }
 
 /// The same rule on a parked server's store (engine/bg_connections.rs): a note to ourselves is
@@ -116,10 +116,10 @@ pub(crate) fn screens_dm_parked(gs: &mut GuiState, store: &mut DmStore, inner: &
         }
         return true;
     }
-    if inner.from == gs.profile_public_key && is_blocked(gs, &inner.to) {
+    if inner.from == gs.profile.profile_public_key && is_blocked(gs, &inner.to) {
         return own_echo_for_blocked(store, inner);
     }
-    inner.from != gs.profile_public_key && is_blocked(gs, &inner.from)
+    inner.from != gs.profile.profile_public_key && is_blocked(gs, &inner.from)
 }
 
 /// Our own follow, pass or contact request for someone we have since blocked, echoed from a
@@ -152,7 +152,7 @@ pub(crate) fn own_echo_for_blocked(store: &mut DmStore, inner: &DmInner) -> bool
 /// new note is sent: this one already went where it needed to). Returns the note when it
 /// changed the list.
 fn apply_note(gs: &mut GuiState, inner: &DmInner) -> Option<BlockNote> {
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     if inner.from != me || inner.to != me {
         log::warn!("a block note not from us to us was ignored");
         return None;
@@ -216,14 +216,14 @@ pub(crate) fn visible_reactions<'a>(gs: &GuiState, reactions: &'a HashMap<String
 /// them). Only a request still waiting on us; a trade already under way or finished stays, so a
 /// completed trade still settles.
 pub(crate) fn hides_trade(gs: &GuiState, t: &crate::gui::GuiTrade) -> bool {
-    t.status == "pending" && t.recipient_key == gs.profile_public_key && is_blocked(gs, &t.initiator_key)
+    t.status == "pending" && t.recipient_key == gs.profile.profile_public_key && is_blocked(gs, &t.initiator_key)
 }
 
 // ── Block and Unblock ───────────────────────────────────────────────────────────────────────
 
 /// Block `key` (every Block button). No confirmation: it is undoable.
 pub(crate) fn block(gs: &mut GuiState, key: &str) {
-    if key.is_empty() || key == gs.profile_public_key {
+    if key.is_empty() || key == gs.profile.profile_public_key {
         return;
     }
     if !ensure_block_list(gs) {
@@ -333,7 +333,7 @@ fn forget_live(gs: &mut GuiState, key: &str) {
             webrtc.close_peer(key.to_string());
         }
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     gs.market.trades.retain(|t| !(t.status == "pending" && t.recipient_key == me && t.initiator_key == key));
 }
 
@@ -350,7 +350,7 @@ pub(crate) fn note_put(gs: &GuiState, note: &BlockNote, at: u64) -> Option<(serd
 /// travel exactly the way block notes do.
 pub(crate) fn note_put_text(gs: &GuiState, text: &str, at: u64) -> Option<(serde_json::Value, String)> {
     let keys = gs.identity.identity_keys.as_ref()?;
-    let me = &gs.profile_public_key;
+    let me = &gs.profile.profile_public_key;
     let mine = keys.dm_keypair().ok()?;
     let inner = crate::net::dm_pq::build_signed_inner(keys, me, me, at, text).ok()?;
     let id = crate::net::dm_pq::parse_verify_inner(&inner).ok()?.dedupe_key();
@@ -472,7 +472,7 @@ pub(crate) mod tests {
     /// (unique files, the list in the temp directory).
     pub(crate) fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
-        gs.profile_public_key = me.to_string();
+        gs.profile.profile_public_key = me.to_string();
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));

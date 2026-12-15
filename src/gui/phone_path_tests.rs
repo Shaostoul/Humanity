@@ -265,7 +265,7 @@ fn scenes() -> Vec<Scene> {
             s.onboarding_step = 2;
             s.settings.seed_phrase_visible = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-            s.profile_public_key = "ab".repeat(32);
+            s.profile.profile_public_key = "ab".repeat(32);
         }),
         first_run("first_run_restore", |s| {
             s.onboarding_step = 2;
@@ -407,8 +407,8 @@ fn scenes() -> Vec<Scene> {
         s.server_url = "https://united-humanity.us".into();
         s.server_connected = true;
         s.chat_active_channel = "general".into();
-        s.profile_public_key = "ab".repeat(32);
-        s.user_name = "Tester".into();
+        s.profile.profile_public_key = "ab".repeat(32);
+        s.profile.user_name = "Tester".into();
         s.chat_users = ["Ana Reyes", "Ben", "Corazon Dela Cruz", "Dan"]
             .iter()
             .enumerate()
@@ -541,7 +541,7 @@ fn scenes() -> Vec<Scene> {
             volunteer.day = Some(format!("{y:04}-{m:02}-{:02}", d - 6));
             volunteer.repeat = Some(Repeat::Weekly);
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-            s.profile_public_key = "ab".repeat(32);
+            s.profile.profile_public_key = "ab".repeat(32);
             s.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&"ab".repeat(32), vec![harvest, volunteer]);
             s.go(GuiPage::Calendar, crate::gui::How::Replace);
         }),
@@ -573,8 +573,8 @@ fn scenes() -> Vec<Scene> {
             me.orgs_page.answer(&seed(&me), &bank, &"b".repeat(32), 0, Say::Maybe).unwrap();
             s.orgs_page = std::mem::take(&mut me.orgs_page);
             s.identity.identity_keys = me.identity.identity_keys.clone();
-            s.profile_public_key = me.profile_public_key.clone();
-            s.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile_public_key, Vec::new());
+            s.profile.profile_public_key = me.profile.profile_public_key.clone();
+            s.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile.profile_public_key, Vec::new());
             s.go(GuiPage::Calendar, crate::gui::How::Replace);
         }),
         draw: page_draw(GuiPage::Calendar),

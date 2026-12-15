@@ -679,7 +679,7 @@ mod tests {
     #[test]
     fn nothing_configured_lists_nothing_and_never_the_viewers_own_wallet() {
         let mut state = GuiState::default();
-        state.profile_public_key = "11".repeat(32);
+        state.profile.profile_public_key = "11".repeat(32);
         let listed = build_donation_sources(&state);
         assert_eq!(listed.len(), 0, "listed: {:?}", listed.iter().map(|s| (&s.network, &s.value)).collect::<Vec<_>>());
     }

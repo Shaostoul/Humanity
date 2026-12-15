@@ -39,11 +39,11 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
     if state.gui_state.may_auto_connect() {
         let address = state.gui_state.dial_address().unwrap_or_default().to_string();
         let ws_url = crate::gui::pages::chat::derive_ws_url(&address);
-        let name = state.gui_state.user_name.clone();
-        let pubkey = if state.gui_state.profile_public_key.is_empty() {
+        let name = state.gui_state.profile.user_name.clone();
+        let pubkey = if state.gui_state.profile.profile_public_key.is_empty() {
             crate::gui::pages::chat::generate_random_hex_key()
         } else {
-            state.gui_state.profile_public_key.clone()
+            state.gui_state.profile.profile_public_key.clone()
         };
 
         // Full-PQ: send our key card (our Kyber768 key signed by
@@ -87,11 +87,11 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
             // (`dial_address`), never to an address still being typed.
             let address = state.gui_state.dial_address().unwrap_or_default().to_string();
             let ws_url = crate::gui::pages::chat::derive_ws_url(&address);
-            let name = state.gui_state.user_name.clone();
-            let pubkey = if state.gui_state.profile_public_key.is_empty() {
+            let name = state.gui_state.profile.user_name.clone();
+            let pubkey = if state.gui_state.profile.profile_public_key.is_empty() {
                 crate::gui::pages::chat::generate_random_hex_key()
             } else {
-                state.gui_state.profile_public_key.clone()
+                state.gui_state.profile.profile_public_key.clone()
             };
             log::info!("Attempting WebSocket reconnect (attempt {})", state.gui_state.ws_reconnect_attempts + 1);
             // Full-PQ: backoff reconnect must also carry the
@@ -163,11 +163,11 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
             .ws_client
             .as_ref()
             .map_or(false, |c| c.is_connected());
-        let have_key = !state.gui_state.profile_public_key.is_empty();
+        let have_key = !state.gui_state.profile.profile_public_key.is_empty();
 
         // Lazy start.
         if ws_connected && have_key && state.gui_state.calls.webrtc.is_none() {
-            let my_key = state.gui_state.profile_public_key.clone();
+            let my_key = state.gui_state.profile.profile_public_key.clone();
             // The server's own STUN entry comes from the server
             // this session is connected to (ws/wss URL -> http/https
             // base, /ws suffix dropped), not a hardcoded host. Call

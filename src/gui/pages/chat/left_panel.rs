@@ -112,8 +112,8 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
 
                 // No server is written here (BUG-160): an empty address shows the official
                 // server as a suggestion in the field, and Connect uses it (`connect_target`).
-                if state.user_name.is_empty() {
-                    state.user_name = "DesktopUser".to_string();
+                if state.profile.user_name.is_empty() {
+                    state.profile.user_name = "DesktopUser".to_string();
                 }
 
                 // This identity erased its account on the server Connect dials (BUG-135; the
@@ -145,7 +145,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 ui.label(RichText::new(t("chat.left_panel.name_label")).size(theme.font_size_small).color(theme.text_muted()));
                 // A name may hold emoji: drawn as the pack's pictures (emoji.md rung 5).
                 widgets::emoji::text_box::show(
-                    egui::TextEdit::singleline(&mut state.user_name)
+                    egui::TextEdit::singleline(&mut state.profile.user_name)
                         .desired_width(ui.available_width() - 24.0)
                         .font(egui::TextStyle::Small)
                         .layouter(&mut widgets::emoji::text_box::in_font(egui::TextStyle::Small, false)),
@@ -161,19 +161,19 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     // it would register a keyless name-squatter on the relay.
                     if state.identity.identity_keys.is_none() {
                         state.ws_status = t("chat.left_panel.unlock_first").to_string();
-                    } else if crate::engine::warnings::holds_own_phrase(state, &[&state.user_name]) {
+                    } else if crate::engine::warnings::holds_own_phrase(state, &[&state.profile.user_name]) {
                         state.ws_status = crate::net::warnings::GUARD_LINE.to_string(); // step F: the name is sent at connect
-                        state.user_name = crate::config::AppConfig::load().user_name; // back to the name last saved
+                        state.profile.user_name = crate::config::AppConfig::load().user_name; // back to the name last saved
                     } else {
                         // The server the note above was about: the field's address, or for
                         // an empty field the official server, its suggestion (BUG-160).
                         state.server_url = connect_target(&state.server_url).to_string();
                         let ws_url = derive_ws_url(&state.server_url);
-                        let name = state.user_name.clone();
-                        let pubkey = if state.profile_public_key.is_empty() {
+                        let name = state.profile.user_name.clone();
+                        let pubkey = if state.profile.profile_public_key.is_empty() {
                             generate_random_hex_key()
                         } else {
-                            state.profile_public_key.clone()
+                            state.profile.profile_public_key.clone()
                         };
                         log::info!("Connecting to {} as {} (key: {})", ws_url, name, humanity_core::text::prefix(&pubkey, 8));
                         // If another server's live state is still resident
@@ -1668,7 +1668,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                     // Voice roster (v0.484): a clicked participant (name, public_key)
                     // opens the per-user control modal; local key marks our own row.
                     let mut voice_user_click: Option<(String, String)> = None;
-                    let my_voice_key = state.profile_public_key.clone();
+                    let my_voice_key = state.profile.profile_public_key.clone();
 
                     for (idx, ch) in channels.iter().enumerate() {
                         // Field test 4: bridged rooms live ONLY in COMMONS and do not
@@ -1876,7 +1876,7 @@ mod tests {
     fn an_empty_field_shows_the_erase_note_of_the_server_connect_dials() {
         let mut state = GuiState::default();
         state.server_url.clear();
-        state.profile_public_key = "ab12cd34".to_string();
+        state.profile.profile_public_key = "ab12cd34".to_string();
         let erased = crate::gui::erased_entry("ab12cd34", OFFICIAL_SERVER);
         state.identity.account_erased_on.insert(erased, crate::gui::EraseOutcome::Erased);
         let out = draw_once(&mut state);

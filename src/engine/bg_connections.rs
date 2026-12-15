@@ -28,7 +28,7 @@ pub(crate) fn pump_background_connections(state: &mut EngineState, dt: f32) {
     // random throwaway key would squat names on every saved server at once.
     if !state.gui_state.onboarding_complete
         || state.gui_state.identity.identity_keys.is_none()
-        || state.gui_state.profile_public_key.is_empty()
+        || state.gui_state.profile.profile_public_key.is_empty()
     {
         return;
     }
@@ -89,7 +89,7 @@ pub(crate) fn redial_due(conn: &crate::gui::ServerConnection) -> bool {
 /// start the next queued channel. Same worker-thread + mpsc + short-timeout
 /// shape as net_route::chat_history_pump (never blocks the render thread).
 fn pump_carrier_history(state: &mut EngineState) {
-    let my_key = state.gui_state.profile_public_key.clone();
+    let my_key = state.gui_state.profile.profile_public_key.clone();
     let keys = state.gui_state.identity.identity_keys.clone();
     for conn in state.gui_state.connections.iter_mut() {
         // Drain a finished fetch.
@@ -244,8 +244,8 @@ fn dial_missing_saved_servers(state: &mut EngineState) {
     if targets.is_empty() {
         return;
     }
-    let name = state.gui_state.user_name.clone();
-    let pubkey = state.gui_state.profile_public_key.clone();
+    let name = state.gui_state.profile.user_name.clone();
+    let pubkey = state.gui_state.profile.profile_public_key.clone();
     let card = state.gui_state.identity.own_key_card.clone();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     for url in targets {
@@ -291,8 +291,8 @@ pub(crate) fn erased_link(gui: &crate::gui::GuiState, url: &str) -> Option<crate
 
 /// Redial dropped background links whose backoff countdown expired.
 fn redial_dropped(state: &mut EngineState) {
-    let name = state.gui_state.user_name.clone();
-    let pubkey = state.gui_state.profile_public_key.clone();
+    let name = state.gui_state.profile.user_name.clone();
+    let pubkey = state.gui_state.profile.profile_public_key.clone();
     let card = state.gui_state.identity.own_key_card.clone();
     for conn in state.gui_state.connections.iter_mut() {
         if redial_due(conn) {
@@ -322,13 +322,13 @@ fn redial_dropped(state: &mut EngineState) {
 /// store on GuiState.
 fn bg_dm_store(gs: &GuiState, ci: usize) -> Option<crate::net::dm_store::DmStore> {
     let keys = gs.identity.identity_keys.as_ref()?;
-    if gs.profile_public_key.is_empty() {
+    if gs.profile.profile_public_key.is_empty() {
         return None;
     }
     let conn = gs.connections.get(ci)?;
     Some(crate::net::dm_store::DmStore::load(
         keys,
-        &gs.profile_public_key,
+        &gs.profile.profile_public_key,
         &conn.url,
     ))
 }
@@ -378,12 +378,12 @@ fn bg_screen(gs: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner
     if inner.text.starts_with(crate::net::reach::CONTACT_REQUEST_MARKER) {
         // The protected setup is the device's, so it holds on a parked server too (10h).
         let may_complete = gs.protected.setup.pass_allowed(&inner.from);
-        crate::engine::reach::contact_request_in(store, &gs.profile_public_key, inner, may_complete);
+        crate::engine::reach::contact_request_in(store, &gs.profile.profile_public_key, inner, may_complete);
         return true;
     }
     // A report about a group (10j) waits in that server's store, checked once it is the active one.
     if crate::net::group_report::is_report_text(&inner.text) {
-        crate::engine::group_report::take_into(store, &gs.profile_public_key, inner);
+        crate::engine::group_report::take_into(store, &gs.profile.profile_public_key, inner);
         return true;
     }
     if crate::engine::reach::file_if_refused_in(store, inner) {
@@ -416,10 +416,10 @@ fn bg_apply_dm(
             .unwrap_or_else(|| partner.chars().take(8).collect())
     };
     let sender_display = if is_from_me {
-        if gs.user_name.is_empty() {
+        if gs.profile.user_name.is_empty() {
             "You".to_string()
         } else {
-            gs.user_name.clone()
+            gs.profile.user_name.clone()
         }
     } else {
         display.clone()
@@ -559,7 +559,7 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
     // A live organisation note's line or news (rung 3g, engine/org_chat.rs).
     let heard = crate::engine::org_chat::take_heard(gs);
     let Some(inner) = fresh else { return heard }; // taken, or a duplicate (an echo, a refetch)
-    let is_from_me = inner.from == gs.profile_public_key;
+    let is_from_me = inner.from == gs.profile.profile_public_key;
     bg_apply_dm(gs, ci, &inner, is_from_me);
     // A notification candidate (engine/notify.rs); the rule drops my own.
     Some(crate::engine::notify::dm(gs, &server, &inner))
@@ -592,7 +592,7 @@ pub(crate) fn bg_dm_batch(gs: &mut GuiState, ci: usize, val: &serde_json::Value)
     crate::engine::org_chat::drop_heard(gs); // a page's lines show as unread and ring nothing (rung 3g)
     store.set_high_water(last_id);
     store.save();
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     for inner in &fresh {
         bg_apply_dm(gs, ci, inner, inner.from == me);
     }
@@ -624,7 +624,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
                 return;
             };
             if let Some(ws) = state.gui_state.connections[ci].ws.as_ref() {
-                match keys.identify_response(ws.server_url(), nonce, &state.gui_state.profile_public_key) {
+                match keys.identify_response(ws.server_url(), nonce, &state.gui_state.profile.profile_public_key) {
                     // A busy server's puzzle is solved quietly here: a background connection has no card.
                     Ok(response) => ws.answer_challenge(&response, &val),
                     Err(why) => log::warn!("background connection: identify_challenge not signed: {why}"),
@@ -637,7 +637,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             // A new sign-in: this server's own copy from before may be stale; the fresh one follows.
             if !state.gui_state.connections[ci].identified {
                 let url = state.gui_state.connections[ci].url.clone();
-                state.gui_state.own_profile.copies.remove(&url);
+                state.gui_state.profile.own_profile.copies.remove(&url);
             }
             let conn = &mut state.gui_state.connections[ci];
             conn.identified = true;
@@ -740,10 +740,10 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             // Our own echo from a session on this server before it was
             // parked: the sent-timestamps list rode along into the park.
             // A Commons line sent through this carrier is posted ("Sending..." goes, line_limit.rs).
-            if sender_key == state.gui_state.profile_public_key {
+            if sender_key == state.gui_state.profile.profile_public_key {
                 crate::gui::pages::chat::line_limit::confirm(&mut conn.messages, &sender_key, ts);
             }
-            if sender_key == state.gui_state.profile_public_key
+            if sender_key == state.gui_state.profile.profile_public_key
                 && conn.sent_timestamps.contains(&ts)
             {
                 return;
@@ -967,7 +967,7 @@ mod tests {
     #[test]
     fn a_saved_server_with_an_erased_account_is_listed_closed_not_dialed() {
         let mut gui = crate::gui::GuiState::default();
-        gui.profile_public_key = "ab12cd34".to_string();
+        gui.profile.profile_public_key = "ab12cd34".to_string();
         gui.identity.account_erased_on.insert(
             crate::gui::erased_entry("ab12cd34", "https://a.example"),
             crate::gui::EraseOutcome::Erased,

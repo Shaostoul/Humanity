@@ -284,7 +284,7 @@ pub(crate) fn open_by_number(state: &mut GuiState, id: i64) {
     }
     // Signed when this person is signed in here, so a member is answered members-only items too.
     let filters = api::Filters { id: Some(id), ..Default::default() };
-    let req = api::list_request(&filters, None, 1, &state.profile_public_key, super::signer_here(state).as_ref());
+    let req = api::list_request(&filters, None, 1, &state.profile.profile_public_key, super::signer_here(state).as_ref());
     spawn(state, Job::Item { id }, req);
 }
 
@@ -312,7 +312,7 @@ pub(crate) fn files_of(item: &Item) -> Vec<ItemFile> {
 
 /// Whether this person put `item` on the Files page.
 pub(crate) fn own(state: &GuiState, item: &Item) -> bool {
-    !item.uploader_key.is_empty() && item.uploader_key == state.profile_public_key
+    !item.uploader_key.is_empty() && item.uploader_key == state.profile.profile_public_key
 }
 
 /// Whether this person may edit `item`: its uploader or an admin, signed in to this server

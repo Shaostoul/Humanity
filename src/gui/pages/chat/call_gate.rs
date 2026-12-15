@@ -169,7 +169,7 @@ fn start(state: &mut GuiState, intent: CallIntent) {
 /// already going (the person card's Call and the phone conversation menu's Call share it).
 pub(crate) fn may_ring(state: &GuiState, key: &str) -> bool {
     !key.is_empty()
-        && key != state.profile_public_key
+        && key != state.profile.profile_public_key
         && state.calls.call_active.is_none()
         && state.calls.call_outgoing.is_none()
         && state.calls.call_incoming.is_none()
@@ -191,7 +191,7 @@ pub(crate) fn ring(state: &mut GuiState, key: &str, name: &str) {
     if let Some(ref client) = state.ws_client {
         let mut ring = serde_json::json!({
             "type": "voice_call",
-            "from": state.profile_public_key,
+            "from": state.profile.profile_public_key,
             "to": key,
             "action": "ring",
         });
@@ -215,7 +215,7 @@ pub(crate) fn reply_to_ring(state: &mut GuiState, key: String, name: String, acc
     if let Some(ref client) = state.ws_client {
         let _ = client.send(&serde_json::json!({
             "type": "voice_call",
-            "from": state.profile_public_key,
+            "from": state.profile.profile_public_key,
             "to": key,
             "action": action,
         }).to_string());

@@ -19,8 +19,8 @@ const OTHER: &str = "http://127.0.0.1:19";
 fn two_servers(active: &str) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut s = GuiState::default();
-    s.user_name = "Ada".into();
-    s.profile_public_key = "me".into();
+    s.profile.user_name = "Ada".into();
+    s.profile.profile_public_key = "me".into();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let saved = |name: &str, url: &str| ChatServer { name: name.into(), channels: Vec::new(), voice_channels: Vec::new(), id: format!("srv_{url}"), url: url.into(), connected: true };
     s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];

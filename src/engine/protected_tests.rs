@@ -29,7 +29,7 @@ fn identity_bytes(n: u8) -> (Vec<u8>, String) {
 /// directory, and the preset loaded. Returns the app and what its socket sent.
 fn app(me: &str, seed: &[u8], tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
-    gs.profile_public_key = me.to_string();
+    gs.profile.profile_public_key = me.to_string();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://{tag}-{nanos}.example");
@@ -65,7 +65,7 @@ fn preset(gs: &GuiState) -> Preset {
 fn protect(gs: &mut GuiState, pin: &str, approved: &[&str]) {
     let quick = PinVerifier::with_salt(pin, &[3u8; 16], 1_000);
     let kept = approved.iter().map(|k| k.to_string()).collect();
-    gs.protected.setup = ProtectedSetup::applied(&preset(gs), quick, &gs.profile_public_key.clone(), kept);
+    gs.protected.setup = ProtectedSetup::applied(&preset(gs), quick, &gs.profile.profile_public_key.clone(), kept);
 }
 
 /// Enter `pin` in the PIN prompt now.
@@ -680,7 +680,7 @@ fn forgot_the_pin_takes_this_identitys_recovery_phrase() {
     // A new identity made on this device: its own phrase does not open a setup turned on under
     // the first one. A locked identity cannot be checked at all.
     let (other_seed, other) = identity(171);
-    gs.profile_public_key = other;
+    gs.profile.profile_public_key = other;
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(other_seed.secret());
     open_forgot(&mut gs);
     gs.protected.forgot_phrase = crate::net::identity::mnemonic_from_seed(other_seed.secret()).unwrap();
@@ -698,7 +698,7 @@ fn forgot_the_pin_takes_this_identitys_recovery_phrase() {
         cancel_prompt(&mut gs);
     }
     gs.protected.setup.identity = me.clone();
-    gs.profile_public_key = me;
+    gs.profile.profile_public_key = me;
     gs.identity.identity_keys = None;
     gs.protected.forgot_phrase = phrase.clone();
     assert!(!submit_phrase(&mut gs), "a locked identity cannot be checked");
@@ -833,7 +833,7 @@ fn a_request_from_someone_followed_is_listed_for_the_pin() {
     let mine = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed.secret()).unwrap();
     let request_from = |asker_seed: &[u8], key: &str, tag: &str| {
         let (mut asker, _s) = app(key, asker_seed, tag);
-        asker.user_name = "Asker".into();
+        asker.profile.user_name = "Asker".into();
         asker.identity.peer_kyber_keys.insert(me.clone(), mine.public_base64());
         let (theirs, _ours, _pass) = crate::engine::reach::contact_request_puts(&asker, &me).expect("a request");
         tidy(&asker);

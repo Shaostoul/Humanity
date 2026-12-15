@@ -112,7 +112,7 @@ fn a_give_is_checked_before_it_goes() {
 #[test]
 fn loaves_promised_to_a_confirmed_trade_are_not_free_to_give() {
     let mut gs = GuiState::default();
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     gs.inventory_items = vec![bread_slot(7)];
     let offer = crate::gui::GuiTradeItem { item_type: "item".into(), name: "Bread".into(), quantity: 5, reference_id: Some("bread_0".into()), ..Default::default() };
     gs.market.trades = vec![crate::gui::GuiTrade {

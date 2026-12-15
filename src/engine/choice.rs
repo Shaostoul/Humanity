@@ -108,7 +108,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !ChoiceNote::is_note(&inner.text) {
         return false;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let blocked = ChoiceNote::parse(&inner.text).is_some_and(|n| crate::engine::block::is_blocked(gs, &n.key));
     let Some(store) = gs.dm_store.as_mut() else { return true };
     if apply_in(store, &me, inner, blocked) {
@@ -128,7 +128,7 @@ pub(crate) fn screens_dm_parked(gs: &mut GuiState, store: &mut DmStore, inner: &
     }
     crate::engine::block::ensure_block_list(gs);
     let blocked = ChoiceNote::parse(&inner.text).is_some_and(|n| crate::engine::block::is_blocked(gs, &n.key));
-    apply_in(store, &gs.profile_public_key, inner, blocked);
+    apply_in(store, &gs.profile.profile_public_key, inner, blocked);
     true
 }
 

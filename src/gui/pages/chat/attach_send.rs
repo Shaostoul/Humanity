@@ -113,7 +113,7 @@ impl KeepSigner {
     /// The signer for the identity signed in now; None while it is locked.
     pub(crate) fn of(state: &GuiState) -> Option<Self> {
         let keys = state.identity.identity_keys.clone()?;
-        (!state.profile_public_key.is_empty()).then(|| KeepSigner { keys, me: state.profile_public_key.clone() })
+        (!state.profile.profile_public_key.is_empty()).then(|| KeepSigner { keys, me: state.profile.profile_public_key.clone() })
     }
 
     /// The `keep` choice (its JSON) for the file whose BLAKE3 is `blake3_hex`, signed now: Dilithium3
@@ -160,7 +160,7 @@ impl Limits {
     /// nothing (the fallback) when it told them to someone else or about another server.
     pub(crate) fn of(state: &GuiState) -> Self {
         let l = &state.upload_limits;
-        if l.server != super::norm_server_url(&state.server_url) || l.key != state.profile_public_key {
+        if l.server != super::norm_server_url(&state.server_url) || l.key != state.profile.profile_public_key {
             return Limits::default();
         }
         Limits { room: l.room, private: l.private }
@@ -203,7 +203,7 @@ pub(crate) fn limit_for(limits: Limits, to: Destination) -> u64 {
 /// they are for: limits told to another server or identity before are dropped first. Another
 /// entry, or none, changes nothing.
 pub(crate) fn note_upload_limit(state: &mut GuiState, peer_list: &serde_json::Value) {
-    let me = state.profile_public_key.clone();
+    let me = state.profile.profile_public_key.clone();
     let here = super::norm_server_url(&state.server_url);
     if state.upload_limits.server != here || state.upload_limits.key != me {
         state.upload_limits = UploadLimits { server: here, key: me.clone(), room: None, private: None };

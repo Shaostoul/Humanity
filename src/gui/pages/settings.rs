@@ -692,10 +692,10 @@ fn mode_words(
     if let Some(key) = humanity_core::auto_unlock::mode_words(mode, kind) {
         ui.label(RichText::new(t(key)).color(theme.text_muted()).size(theme.font_size_small));
     }
-    if state.identity.auto_unlock_mode != mode || state.profile_public_key.is_empty() {
+    if state.identity.auto_unlock_mode != mode || state.profile.profile_public_key.is_empty() {
         return;
     }
-    if let Some(info) = humanity_core::auto_unlock::key_info(slot, &state.profile_public_key) {
+    if let Some(info) = humanity_core::auto_unlock::key_info(slot, &state.profile.profile_public_key) {
         let p = info.protection;
         let kind = if p == humanity_core::platform::key_wrap::Protection::Software { widgets::AlertKind::Warning } else { widgets::AlertKind::Info };
         widgets::alert(ui, theme, kind, t(p.words_key()));
@@ -734,7 +734,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 // socket ceiling. An export is a file download, so it is one.
                 match (state.identity.identity_keys.clone(), state.server_url.clone()) {
                     (Some(seed), server) if !server.is_empty() => {
-                        let key = state.profile_public_key.clone();
+                        let key = state.profile.profile_public_key.clone();
                         let (tx, rx) = std::sync::mpsc::channel();
                         std::thread::spawn(move || {
                             let _ = tx.send(fetch_account_export_blocking(&server, &key, &seed));
@@ -803,7 +803,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             .hint("settings.account.erase_confirm_hint");
             let armed = connected
                 && !state.identity.account_delete_confirm_input.trim().is_empty()
-                && state.identity.account_delete_confirm_input.trim() == state.user_name;
+                && state.identity.account_delete_confirm_input.trim() == state.profile.user_name;
             if armed
                 && widgets::Button::danger(t("settings.account.erase")).hint("settings.account.erase_hint").show(ui, theme)
             {
@@ -825,7 +825,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, t("settings.account.display_name"), |ui| {
             // A name may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
-            let resp = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.user_name).desired_width(200.0).layouter(&mut widgets::emoji::text_box::one_line))
+            let resp = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile.user_name).desired_width(200.0).layouter(&mut widgets::emoji::text_box::one_line))
                 .hint("settings.account.display_name_hint");
             // Commit on Enter or the Save button. WITHOUT this the name was
             // session-only: it never saved to config (so a restart bounced to a
@@ -834,18 +834,18 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             let save = widgets::Button::secondary(t("common.save")).hint("settings.account.display_name_save_hint").show(ui, theme);
             if enter || save {
-                let cleaned: String = state.user_name.trim().chars()
+                let cleaned: String = state.profile.user_name.trim().chars()
                     .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
                     .take(24)
                     .collect();
                 // Step F's recovery-phrase guard, on what was typed (the cleaning drops the spaces
                 // between words): a name holding the phrase is never saved or registered, and the
                 // field goes back to the name last saved.
-                let typed = state.user_name.clone();
+                let typed = state.profile.user_name.clone();
                 if crate::engine::warnings::guard_stops(state, &[&typed, &cleaned]) {
-                    state.user_name = crate::config::AppConfig::load().user_name;
+                    state.profile.user_name = crate::config::AppConfig::load().user_name;
                 } else if !cleaned.is_empty() {
-                    state.user_name = cleaned;
+                    state.profile.user_name = cleaned;
                     // Persist immediately, then reconnect so the relay
                     // re-registers this name to our key.
                     state.save_settings();
@@ -883,19 +883,19 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         start_at_sign_in::row(ui, theme, state);
 
         widgets::form_row(ui, theme, t("settings.account.public_key"), |ui| {
-            let key_display = if state.profile_public_key.is_empty() {
+            let key_display = if state.profile.profile_public_key.is_empty() {
                 t("settings.account.no_key").to_string()
-            } else if state.profile_public_key.len() > 16 {
-                format!("{}…{}", humanity_core::text::prefix(&state.profile_public_key, 8), humanity_core::text::suffix(&state.profile_public_key, 8))
+            } else if state.profile.profile_public_key.len() > 16 {
+                format!("{}…{}", humanity_core::text::prefix(&state.profile.profile_public_key, 8), humanity_core::text::suffix(&state.profile.profile_public_key, 8))
             } else {
-                state.profile_public_key.clone()
+                state.profile.profile_public_key.clone()
             };
             // Monospace: a public key is read character by character when
             // someone verifies it against another screen.
             ui.label(RichText::new(&key_display).monospace().color(theme.text_muted()).size(theme.font_size_small));
             ui.add_space(theme.spacing_sm);
             if widgets::Button::secondary(t("common.copy")).hint("settings.account.copy_key_hint").show(ui, theme) {
-                ui.ctx().copy_text(state.profile_public_key.clone());
+                ui.ctx().copy_text(state.profile.profile_public_key.clone());
             }
         });
         own_fingerprint::draw(ui, theme, state);
@@ -1048,7 +1048,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 // NAVIGATES to the chat page instead of searching the seed. See
                 // net::identity::device_link_url.
                 let payload = state.identity.identity_keys.as_ref()
-                    .map(|keys| keys.device_link_url(&state.user_name));
+                    .map(|keys| keys.device_link_url(&state.profile.user_name));
                 match payload {
                     Some(payload) => {
                         let stale = match &state.identity.link_device_qr {
@@ -1164,8 +1164,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     Ok(()) => {
                         let key = format!(
                             "{}…{}",
-                            humanity_core::text::prefix(&state.profile_public_key, 8),
-                            humanity_core::text::suffix(&state.profile_public_key, 8)
+                            humanity_core::text::prefix(&state.profile.profile_public_key, 8),
+                            humanity_core::text::suffix(&state.profile.profile_public_key, 8)
                         );
                         state.settings.seed_phrase_recovery_status = tf("settings.account.recovered", &[("key", &key)]);
                         // Clear the input
@@ -1282,7 +1282,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // Switching INTO Keychain. Need the seed in memory; stash it (a Quick PIN set up
             // before is forgotten with it).
             if let Some(ref kb) = state.identity.identity_keys {
-                if !state.profile_public_key.is_empty() {
+                if !state.profile.profile_public_key.is_empty() {
                     let mut seed = *kb.secret();
                     // A failure is said on the screen, not only in the log (state.unlock_alert,
                     // below): on a phone Android's key store can refuse in ways a desktop's never

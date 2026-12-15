@@ -92,8 +92,8 @@ pub(crate) static DRAFTS: &[Draft] = &[
         files: &["src/gui/pages/profile.rs"],
         unsent: |gs| {
             crate::gui::pages::own_profile::unsent_bio(gs)
-                || words(&gs.profile_interest_input)
-                || words(&gs.profile_links.add_text)
+                || words(&gs.profile.profile_interest_input)
+                || words(&gs.profile.profile_links.add_text)
         },
     },
     Draft {
@@ -215,9 +215,9 @@ mod tests {
         state.market.listing_new_title = "Ladder to lend".into();
         assert!(unsent_words(&state), "a Market listing's title alone is not words left behind");
         state.market.listing_new_title.clear();
-        state.profile_links.add_text = "https://example.org/me".into();
+        state.profile.profile_links.add_text = "https://example.org/me".into();
         assert!(unsent_words(&state), "a link typed on the profile and not added is not words left behind");
-        state.profile_links.add_text.clear();
+        state.profile.profile_links.add_text.clear();
         // The Stuff page writes a thing's fields as typed; a name in its add box is kept nowhere yet,
         // and nor is a list whose write failed.
         crate::gui::pages::stuff::set_new_name_for_test("Torque wrench");

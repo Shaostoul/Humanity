@@ -387,7 +387,7 @@ fn fetch(state: &mut GuiState, id: i64) {
     }
     state.files.cards.insert(id, CardState::Loading);
     let filters = api::Filters { id: Some(id), ..Default::default() };
-    let req = api::list_request(&filters, None, 1, &state.profile_public_key, super::signer_here(state).as_ref());
+    let req = api::list_request(&filters, None, 1, &state.profile.profile_public_key, super::signer_here(state).as_ref());
     super::spawn(state, super::Job::Card { id }, req);
 }
 

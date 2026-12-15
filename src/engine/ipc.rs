@@ -4960,14 +4960,14 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
         state.gui_state.server_url = url.to_string();
     }
     if let Some(n) = req.get("user_name").and_then(|v| v.as_str()) {
-        state.gui_state.user_name = n.to_string();
+        state.gui_state.profile.user_name = n.to_string();
     }
     if let Some(n) = req.get("character_name").and_then(|v| v.as_str()) {
         state.gui_state.character_name = n.to_string();
     }
-    if state.gui_state.user_name.trim().is_empty() {
+    if state.gui_state.profile.user_name.trim().is_empty() {
         // The auto-connect gate requires a non-empty chat name.
-        state.gui_state.user_name = "Autopilot".to_string();
+        state.gui_state.profile.user_name = "Autopilot".to_string();
     }
     state.gui_state.onboarding_complete = true;
     // A rig, not a new player: no first-entry controls hint over its captures
@@ -4978,19 +4978,19 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     let enter = req.get("enter").and_then(|v| v.as_bool()).unwrap_or(true);
     if enter { state.gui_state.enter_world() } else { state.gui_state.show_title() }
     let key_prefix: String =
-        state.gui_state.profile_public_key.chars().take(12).collect();
+        state.gui_state.profile.profile_public_key.chars().take(12).collect();
     log::info!(
         "Autopilot: {} as '{}' (chat name '{}') on {} (identity {}...)",
         if enter { "entering the world" } else { "connecting from the title screen" },
         state.gui_state.character_name,
-        state.gui_state.user_name,
+        state.gui_state.profile.user_name,
         state.gui_state.server_url,
         key_prefix
     );
     let done = serde_json::json!({
         "ok": true,
         "server_url": state.gui_state.server_url,
-        "user_name": state.gui_state.user_name,
+        "user_name": state.gui_state.profile.user_name,
         "character_name": state.gui_state.character_name,
         "public_key_prefix": key_prefix,
         "entered": enter,
@@ -6614,7 +6614,7 @@ mod household_ipc_tests {
         let me = "ab".repeat(16);
         let (ada, bo) = ("cd".repeat(16), "ef".repeat(16));
         let mut gs = GuiState::default();
-        gs.profile_public_key = me.clone();
+        gs.profile.profile_public_key = me.clone();
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
         let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[78u8; 32]).expect("32 bytes"), &me, &format!("https://household-probe-{nanos}.example"));
         store.set_pass_server("did:hum:ProbeServer");
@@ -6794,7 +6794,7 @@ mod home_session_ipc_tests {
         crate::save_load::put_ship_meals(&mut data, &ShipMeals { taken: 1, next_at_game_s: 3600.0, water_l: 1.0 });
 
         let mut gs = GuiState::default();
-        gs.profile_public_key = me.clone();
+        gs.profile.profile_public_key = me.clone();
         gs.server_url = server.clone();
         gs.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
         gs.save_slot = slot.clone();

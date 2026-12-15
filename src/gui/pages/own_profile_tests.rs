@@ -73,8 +73,8 @@ fn a_save_sends_the_whole_profile_and_keeps_the_websites_privacy_choices() {
     let (mut gs, sent) = ann_on(ONE);
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
     pump(&mut gs);
-    gs.profile_network_bio = "Beekeeper and baker".into();
-    gs.profile_directory_listed = true;
+    gs.profile.profile_network_bio = "Beekeeper and baker".into();
+    gs.profile.profile_directory_listed = true;
     want_save(&mut gs);
     pump(&mut gs);
     let sent_now = updates(&sent);
@@ -94,9 +94,9 @@ fn a_save_sends_the_whole_profile_and_keeps_the_websites_privacy_choices() {
         "listed now (the word, BUG-241), the website's choice for location kept, each field's word written"
     );
     assert!(f.get("accepts_files").is_none(), "the stored word is left to the server");
-    assert_eq!(gs.profile_network_saved_note, "Saving to the server...");
+    assert_eq!(gs.profile.profile_network_saved_note, "Saving to the server...");
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
-    assert_eq!(gs.profile_network_saved_note, "Saved to server.", "said once the server's copy comes back");
+    assert_eq!(gs.profile.profile_network_saved_note, "Saved to server.", "said once the server's copy comes back");
 }
 
 /// THE DIRECTORY CHOICE IS A WORD, AND NEVER CHOSEN IS UNLISTED (BUG-241, 2026-11-03). A server
@@ -131,17 +131,17 @@ fn the_directory_choice_is_written_as_a_word_and_never_chosen_is_unlisted() {
 
     // The box: unticked until a copy says listed.
     let (mut gs, _sent) = ann_on(ONE);
-    assert!(!gs.profile_directory_listed, "a fresh app draws the directory unticked");
+    assert!(!gs.profile.profile_directory_listed, "a fresh app draws the directory unticked");
     let mut never = anns_own_copy();
     never["privacy"] = r#"{"location":"friends"}"#.into();
     keep_copy(&mut gs, ONE, own_copy(&never, "Ann").unwrap());
     pump(&mut gs);
-    assert!(!gs.profile_directory_listed, "a copy with no word (never chose, or saved before the fix) leaves it unticked");
+    assert!(!gs.profile.profile_directory_listed, "a copy with no word (never chose, or saved before the fix) leaves it unticked");
     let mut listed = anns_own_copy();
     listed["privacy"] = r#"{"directory":"listed"}"#.into();
     keep_copy(&mut gs, ONE, own_copy(&listed, "Ann").unwrap());
     pump(&mut gs);
-    assert!(gs.profile_directory_listed, "a copy saying listed ticks it");
+    assert!(gs.profile.profile_directory_listed, "a copy saying listed ticks it");
 }
 
 /// A copy coming in fills the Profile page's fields she has not touched, and leaves an unsaved edit.
@@ -150,18 +150,18 @@ fn a_copy_coming_in_fills_untouched_fields_and_keeps_an_unsaved_edit() {
     let (mut gs, _sent) = ann_on(ONE);
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
     pump(&mut gs);
-    assert_eq!(gs.profile_network_bio, "Beekeeper", "filled on connect");
-    assert_eq!(gs.profile_network_avatar, "https://a.example/ann.png");
-    assert!(!gs.profile_directory_listed, "her server says unlisted");
+    assert_eq!(gs.profile.profile_network_bio, "Beekeeper", "filled on connect");
+    assert_eq!(gs.profile.profile_network_avatar, "https://a.example/ann.png");
+    assert!(!gs.profile.profile_directory_listed, "her server says unlisted");
 
-    gs.profile_network_bio = "Half-typed".into();
+    gs.profile.profile_network_bio = "Half-typed".into();
     let mut newer = anns_own_copy();
     newer["bio"] = "Changed on her phone".into();
     newer["avatar_url"] = "https://a.example/new.png".into();
     keep_copy(&mut gs, ONE, own_copy(&newer, "Ann").unwrap());
     pump(&mut gs);
-    assert_eq!(gs.profile_network_bio, "Half-typed", "an unsaved edit stays");
-    assert_eq!(gs.profile_network_avatar, "https://a.example/new.png", "an untouched field follows the server");
+    assert_eq!(gs.profile.profile_network_bio, "Half-typed", "an unsaved edit stays");
+    assert_eq!(gs.profile.profile_network_avatar, "https://a.example/new.png", "an untouched field follows the server");
     assert_eq!(current_copy(&gs).unwrap().bio, "Changed on her phone", "the server's copy is the newest");
 }
 
@@ -181,11 +181,11 @@ fn each_server_has_its_own_copy_and_a_save_waits_for_it() {
     on_two["pronouns"] = "they/them".into();
     keep_copy(&mut gs, TWO, own_copy(&on_two, "Ann").unwrap()); // from the background socket
     pump(&mut gs);
-    assert_eq!(gs.profile_network_bio, "Beekeeper");
+    assert_eq!(gs.profile.profile_network_bio, "Beekeeper");
 
     gs.server_url = TWO.into(); // the switch: a parked socket, no fresh connect
     pump(&mut gs);
-    assert_eq!(gs.profile_network_bio, "Ann on two", "the second server's profile is shown");
+    assert_eq!(gs.profile.profile_network_bio, "Ann on two", "the second server's profile is shown");
     want_save(&mut gs);
     pump(&mut gs);
     let f = updates(&sent).pop().expect("a save");
@@ -195,7 +195,7 @@ fn each_server_has_its_own_copy_and_a_save_waits_for_it() {
     // A third server has sent no copy: asked for, and the save waits.
     let three = "https://three.example";
     gs.server_url = three.into();
-    gs.profile_network_bio = "Typed for three".into();
+    gs.profile.profile_network_bio = "Typed for three".into();
     want_save(&mut gs);
     pump(&mut gs);
     let sent_now = frames(&sent);
@@ -220,14 +220,14 @@ fn saves_close_together_go_as_one_within_the_servers_limit() {
     want_save(&mut gs);
     pump(&mut gs);
     assert_eq!(updates(&sent).len(), 1);
-    gs.profile_network_bio = "Second".into();
+    gs.profile.profile_network_bio = "Second".into();
     want_save(&mut gs);
     pump(&mut gs);
-    gs.profile_network_bio = "Third".into();
+    gs.profile.profile_network_bio = "Third".into();
     want_save(&mut gs);
     pump(&mut gs);
     assert!(updates(&sent).is_empty(), "not within 31 seconds");
-    gs.own_profile.last_sent.insert(current_server(&gs), Instant::now() - Duration::from_secs(40));
+    gs.profile.own_profile.last_sent.insert(current_server(&gs), Instant::now() - Duration::from_secs(40));
     pump(&mut gs);
     let sent_now = updates(&sent);
     assert_eq!(sent_now.len(), 1, "then one update");
@@ -258,7 +258,7 @@ fn a_new_socket_or_identity_drops_the_old_copy() {
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
     gs.apply_pq_identity();
-    assert!(gs.own_profile.copies.is_empty(), "a new identity starts with no copy");
+    assert!(gs.profile.own_profile.copies.is_empty(), "a new identity starts with no copy");
 }
 
 /// The Profile page's note: a save the server never answers says so, instead of "Saved" when some
@@ -270,12 +270,12 @@ fn a_save_the_server_does_not_take_says_so() {
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
     want_save(&mut gs);
     pump(&mut gs);
-    assert_eq!(gs.profile_network_saved_note, "Saving to the server...");
-    gs.own_profile.awaiting_echo = Some((current_server(&gs), Instant::now() - Duration::from_secs(20)));
+    assert_eq!(gs.profile.profile_network_saved_note, "Saving to the server...");
+    gs.profile.own_profile.awaiting_echo = Some((current_server(&gs), Instant::now() - Duration::from_secs(20)));
     pump(&mut gs);
-    assert_eq!(gs.profile_network_saved_note, NOT_TAKEN, "not taken");
+    assert_eq!(gs.profile.profile_network_saved_note, NOT_TAKEN, "not taken");
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap()); // a later copy
-    assert_eq!(gs.profile_network_saved_note, NOT_TAKEN, "a later copy does not say Saved");
+    assert_eq!(gs.profile.profile_network_saved_note, NOT_TAKEN, "a later copy does not say Saved");
 }
 
 // ── The copy other servers keep (BUG-191, 2026-10-12, plan 3.10) ──
@@ -298,10 +298,10 @@ fn what_the_page_edits_reaches_the_signed_profile_and_comes_back() {
     let (mut gs, sent, key) = ann_unlocked_on(ONE);
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
     pump(&mut gs);
-    gs.profile_network_bio = "Keeps bees above Lisbon".into();
-    gs.profile_pronouns = "they/them".into();
-    gs.profile_location = "Porto".into();
-    gs.profile_website = "https://bees.example".into();
+    gs.profile.profile_network_bio = "Keeps bees above Lisbon".into();
+    gs.profile.profile_pronouns = "they/them".into();
+    gs.profile.profile_location = "Porto".into();
+    gs.profile.profile_website = "https://bees.example".into();
     assert!(unsent_bio(&gs), "an edit not saved yet is unsent (the phone's install waits for it)");
     want_save(&mut gs);
     pump(&mut gs);
@@ -328,7 +328,7 @@ fn what_the_page_edits_reaches_the_signed_profile_and_comes_back() {
     let (mut again, _sent) = ann_on(ONE);
     keep_copy(&mut again, ONE, own_copy(&echo, "Ann").unwrap());
     pump(&mut again);
-    let back = (again.profile_network_bio.as_str(), again.profile_pronouns.as_str(), again.profile_location.as_str(), again.profile_website.as_str());
+    let back = (again.profile.profile_network_bio.as_str(), again.profile.profile_pronouns.as_str(), again.profile.profile_location.as_str(), again.profile.profile_website.as_str());
     assert_eq!(back, ("Keeps bees above Lisbon", "they/them", "Porto", "https://bees.example"), "they come back after a restart");
 }
 
@@ -345,7 +345,7 @@ fn a_new_location_goes_as_friends_only_unless_opened_up() {
     let fresh = serde_json::json!({ "type": "profile_data", "name": "Ann", "bio": "", "socials": "{}", "privacy": "{}" });
     keep_copy(&mut gs, ONE, own_copy(&fresh, "Ann").unwrap());
     pump(&mut gs);
-    gs.profile_location = "Porto".into();
+    gs.profile.profile_location = "Porto".into();
     want_save(&mut gs);
     pump(&mut gs);
     let f = updates(&sent).pop().expect("a save");
@@ -355,8 +355,8 @@ fn a_new_location_goes_as_friends_only_unless_opened_up() {
     assert!(profile_copy::kept_for_friends(f["privacy"].as_str().unwrap(), "location"), "the relay and the copy read it as kept for friends");
 
     // Opened up: the box unticked, the next save sends "public", and the copy saying so keeps it.
-    gs.own_profile.friends_only.0[1] = false;
-    gs.own_profile.last_sent.clear();
+    gs.profile.own_profile.friends_only.0[1] = false;
+    gs.profile.own_profile.last_sent.clear();
     want_save(&mut gs);
     pump(&mut gs);
     let f = updates(&sent).pop().expect("a second save");
@@ -366,7 +366,7 @@ fn a_new_location_goes_as_friends_only_unless_opened_up() {
     echo["privacy"] = f["privacy"].clone();
     keep_copy(&mut gs, ONE, own_copy(&echo, "Ann").unwrap());
     pump(&mut gs);
-    assert!(!gs.own_profile.friends_only.0[1], "the box stays open once the server's copy says public");
+    assert!(!gs.profile.own_profile.friends_only.0[1], "the box stays open once the server's copy says public");
 }
 
 /// A FIELD THE SERVER WOULD REFUSE NEVER TAKES THE SAVE DOWN (2026-11-28, the review of BUG-427):
@@ -383,14 +383,14 @@ fn a_field_the_server_would_refuse_never_takes_the_save_down() {
     listed["privacy"] = r#"{"directory":"listed","location":"public"}"#.into();
     keep_copy(&mut gs, ONE, own_copy(&listed, "Ann").unwrap());
     pump(&mut gs);
-    assert!(gs.profile_directory_listed);
-    gs.profile_website = "united-humanity.us".into();
-    gs.profile_pronouns = "x".repeat(profile_copy::PRONOUNS_MAX_CHARS + 1);
-    assert_eq!(field_problem("website", &gs.profile_website).as_deref(), Some(humanity_core::i18n::t("profile.check_https")), "the box says why");
-    assert!(field_problem("pronouns", &gs.profile_pronouns).is_some(), "too long, said");
+    assert!(gs.profile.profile_directory_listed);
+    gs.profile.profile_website = "united-humanity.us".into();
+    gs.profile.profile_pronouns = "x".repeat(profile_copy::PRONOUNS_MAX_CHARS + 1);
+    assert_eq!(field_problem("website", &gs.profile.profile_website).as_deref(), Some(humanity_core::i18n::t("profile.check_https")), "the box says why");
+    assert!(field_problem("pronouns", &gs.profile.profile_pronouns).is_some(), "too long, said");
     assert!(field_problem("website", "https://ann.example").is_none() && field_problem("website", "").is_none(), "a good link and an empty box are fine");
     // The Privacy page's switch: off, and a save asked for.
-    gs.profile_directory_listed = false;
+    gs.profile.profile_directory_listed = false;
     want_save(&mut gs);
     pump(&mut gs);
     let f = updates(&sent).pop().expect("the save goes");
@@ -399,12 +399,12 @@ fn a_field_the_server_would_refuse_never_takes_the_save_down() {
     let privacy: serde_json::Value = serde_json::from_str(f["privacy"].as_str().unwrap()).unwrap();
     assert_eq!(privacy["directory"], "unlisted", "the directory choice goes all the same");
     let fields = format!("{}, {}", humanity_core::i18n::t("profile.pronouns_label"), humanity_core::i18n::t("profile.website_label"));
-    assert_eq!(gs.profile_network_saved_note, humanity_core::i18n::tf("profile.saving_without", &[("fields", &fields)]), "the note names what it went without");
+    assert_eq!(gs.profile.profile_network_saved_note, humanity_core::i18n::tf("profile.saving_without", &[("fields", &fields)]), "the note names what it went without");
     let mut echo = listed.clone();
     echo["privacy"] = f["privacy"].clone();
     keep_copy(&mut gs, ONE, own_copy(&echo, "Ann").unwrap());
-    assert_eq!(gs.profile_network_saved_note, humanity_core::i18n::tf("profile.saved_without", &[("fields", &fields)]), "and again once saved");
-    assert_eq!(gs.profile_website, "united-humanity.us", "the words typed stay in their box");
+    assert_eq!(gs.profile.profile_network_saved_note, humanity_core::i18n::tf("profile.saved_without", &[("fields", &fields)]), "and again once saved");
+    assert_eq!(gs.profile.profile_website, "united-humanity.us", "the words typed stay in their box");
 }
 
 /// The 32-byte seed `[7; 32]` every Rust fixture signs with, and its Dilithium3 key in hex.
@@ -424,7 +424,7 @@ fn ann_unlocked_on(server: &str) -> (GuiState, std::sync::mpsc::Receiver<String>
     let (mut gs, sent) = ann_on(server);
     let (seed, key) = seed_and_key();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
-    gs.profile_public_key = key.clone();
+    gs.profile.profile_public_key = key.clone();
     (gs, sent, key)
 }
 
@@ -510,9 +510,9 @@ fn a_copy_that_asks_is_signed_once_for_its_own_server() {
     let ahead = at + 90_000;
     let at_two = at_of(take_own_copy(&mut gs, TWO, &anns_copy_asking(&key, ahead), "Ann"));
     assert_eq!(at_two, ahead + 1, "dated after the copy the second server holds");
-    assert_eq!(gs.own_profile.signed_here.get(&two), Some(&at_two), "recorded under the server it came from");
-    assert_eq!(gs.own_profile.signed_here.get(&one), Some(&at), "the first server's time untouched");
-    assert!(gs.own_profile.copies.contains_key(&two), "filed under the second server");
+    assert_eq!(gs.profile.own_profile.signed_here.get(&two), Some(&at_two), "recorded under the server it came from");
+    assert_eq!(gs.profile.own_profile.signed_here.get(&one), Some(&at), "the first server's time untouched");
+    assert!(gs.profile.own_profile.copies.contains_key(&two), "filed under the second server");
 }
 
 /// The desktop signs each of the shared fixture's own copies to the fixture's time and signature
@@ -539,7 +539,7 @@ fn the_desktop_signs_the_fixtures_copies_byte_for_byte() {
         let mut gs = GuiState::default();
         gs.server_url = ONE.to_string();
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-        gs.profile_public_key = key.clone();
+        gs.profile.profile_public_key = key.clone();
         let signed = take_own_copy_at(&mut gs, ONE, frame, "ann", now_ms).unwrap_or_else(|| panic!("case {i}: asked, so signed"));
         let f: serde_json::Value = serde_json::from_str(&signed).unwrap();
         assert_eq!(f["type"], "profile_sign", "case {i}");
@@ -595,7 +595,7 @@ fn each_edit_is_dated_after_the_newest_seen_on_that_server() {
 fn a_locked_identity_signs_nothing() {
     let (mut gs, sent) = ann_on(ONE);
     let (seed, key) = seed_and_key();
-    gs.profile_public_key = key.clone(); // the app knows who she is; the seed stays locked away
+    gs.profile.profile_public_key = key.clone(); // the app knows who she is; the seed stays locked away
     let asking = anns_copy_asking(&key, 0);
     assert!(take_own_copy(&mut gs, ONE, &asking, "Ann").is_none(), "locked: nothing signed");
     assert!(current_copy(&gs).is_some(), "the copy is filed all the same");
@@ -603,12 +603,12 @@ fn a_locked_identity_signs_nothing() {
     assert!(gs.identity.identity_keys.is_none(), "16 bytes make no key holder, so the app stays locked");
     assert!(take_own_copy(&mut gs, ONE, &asking, "Ann").is_none(), "a seed that is not 32 bytes signs nothing");
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
-    gs.profile_public_key = String::new();
+    gs.profile.profile_public_key = String::new();
     assert!(take_own_copy(&mut gs, ONE, &asking, "Ann").is_none(), "no key, nothing signed");
     pump(&mut gs);
     assert!(frames(&sent).iter().all(|f| f["type"] != "profile_sign"), "nothing sent");
-    assert!(gs.own_profile.signed_here.is_empty(), "no time recorded");
-    gs.profile_public_key = key;
+    assert!(gs.profile.own_profile.signed_here.is_empty(), "no time recorded");
+    gs.profile.profile_public_key = key;
     assert!(take_own_copy(&mut gs, ONE, &asking, "Ann").is_some(), "unlocked, the same ask is signed");
 }
 
@@ -679,13 +679,13 @@ fn the_links_are_saved_in_two_sets_and_an_edit_stays() {
     let (mut gs, sent) = ann_on(ONE);
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
     pump(&mut gs);
-    let urls: Vec<(&str, bool, bool)> = gs.profile_links.links.iter().map(|l| (l.url.as_str(), l.friends_only, l.stream)).collect();
+    let urls: Vec<(&str, bool, bool)> = gs.profile.profile_links.links.iter().map(|l| (l.url.as_str(), l.friends_only, l.stream)).collect();
     assert_eq!(urls, vec![("https://www.twitch.tv/ann", false, true), ("https://www.facebook.com/ann", true, false)], "the server's links, public first");
 
-    gs.profile_links.add_text = "example.org/ann".into();
-    assert!(gs.profile_links.add(&[]), "added");
-    assert!(gs.profile_links.links[2].friends_only, "a new link starts friends only");
-    gs.profile_links.live = Some(1_764_400_000_000);
+    gs.profile.profile_links.add_text = "example.org/ann".into();
+    assert!(gs.profile.profile_links.add(&[]), "added");
+    assert!(gs.profile.profile_links.links[2].friends_only, "a new link starts friends only");
+    gs.profile.profile_links.live = Some(1_764_400_000_000);
     want_save(&mut gs);
     pump(&mut gs);
     let f = updates(&sent).pop().expect("an update");
@@ -696,14 +696,14 @@ fn the_links_are_saved_in_two_sets_and_an_edit_stays() {
     // Kick channel): the two are put together link by link (the critic's review of 2026-11-29). Her
     // edits stand (Facebook removed, example.org added, live on); what she left alone follows the
     // copy (Twitch gone, Kick there).
-    gs.profile_links.links.remove(1);
+    gs.profile.profile_links.links.remove(1);
     let mut elsewhere = anns_own_copy();
     elsewhere["socials"] = serde_json::Value::String(r#"{"links":[{"url":"https://kick.com/ann","stream":true}]}"#.into());
     keep_copy(&mut gs, ONE, own_copy(&elsewhere, "Ann").unwrap());
     pump(&mut gs);
-    let urls: Vec<(&str, bool, bool)> = gs.profile_links.links.iter().map(|l| (l.url.as_str(), l.friends_only, l.stream)).collect();
+    let urls: Vec<(&str, bool, bool)> = gs.profile.profile_links.links.iter().map(|l| (l.url.as_str(), l.friends_only, l.stream)).collect();
     assert_eq!(urls, vec![("https://kick.com/ann", false, true), ("https://example.org/ann", true, false)], "her edits and the other device's, link by link");
-    assert_eq!(gs.profile_links.live, Some(1_764_400_000_000), "her live time stands");
+    assert_eq!(gs.profile.profile_links.live, Some(1_764_400_000_000), "her live time stands");
 
     // A server still holding the old shape: it reads as no links, and goes back as none.
     let (mut old, sent_old) = ann_on(TWO);
@@ -711,7 +711,7 @@ fn the_links_are_saved_in_two_sets_and_an_edit_stays() {
     copy["socials"] = serde_json::Value::String(r#"{"github":"ann","twitter":"ann"}"#.into());
     keep_copy(&mut old, TWO, own_copy(&copy, "Ann").unwrap());
     pump(&mut old);
-    assert!(old.profile_links.links.iter().all(|l| l.friends_only), "only her friends' link: the old shape is no links");
+    assert!(old.profile.profile_links.links.iter().all(|l| l.friends_only), "only her friends' link: the old shape is no links");
     want_save(&mut old);
     pump(&mut old);
     assert_eq!(updates(&sent_old).pop().expect("an update")["socials"], "{}", "never the old shape back");
@@ -735,8 +735,8 @@ fn under_a_placeholder_name_nothing_is_asked_for_or_sent() {
     want_save(&mut gs);
     pump(&mut gs);
     assert!(frames(&sent).is_empty(), "nothing is asked for under Player");
-    assert!(gs.profile_network_saved_note.starts_with("Not saved") && gs.profile_network_saved_note.contains("Player"), "{}", gs.profile_network_saved_note);
-    assert!(gs.own_profile.wanted.is_none(), "the save is dropped, not left waiting");
+    assert!(gs.profile.profile_network_saved_note.starts_with("Not saved") && gs.profile.profile_network_saved_note.contains("Player"), "{}", gs.profile.profile_network_saved_note);
+    assert!(gs.profile.own_profile.wanted.is_none(), "the save is dropped, not left waiting");
 }
 
 /// A LINK SET THE SERVER WOULD REFUSE GOES AS THE SERVER HOLDS IT (2026-11-29), as a refused field
@@ -751,15 +751,15 @@ fn a_link_set_the_server_would_refuse_goes_as_the_server_holds_it() {
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
     pump(&mut gs);
     for i in 0..50 {
-        gs.profile_links.links.push(crate::gui::pages::profile_links::EditLink { url: format!("https://e{i}.example"), friends_only: false, stream: false });
+        gs.profile.profile_links.links.push(crate::gui::pages::profile_links::EditLink { url: format!("https://e{i}.example"), friends_only: false, stream: false });
     }
-    assert!(crate::gui::pages::profile_links::problem(&gs.profile_links).is_some(), "the page says why beside the list");
+    assert!(crate::gui::pages::profile_links::problem(&gs.profile.profile_links).is_some(), "the page says why beside the list");
     want_save(&mut gs);
     pump(&mut gs);
     let f = updates(&sent).pop().expect("an update");
     assert_eq!(f["socials"], ANN_PUBLIC_LINKS, "the save goes without them");
-    assert_eq!(gs.own_profile.left_out, vec!["links"]);
-    assert!(gs.profile_network_saved_note.contains(humanity_core::i18n::t("profile_links.title")), "{}", gs.profile_network_saved_note);
+    assert_eq!(gs.profile.own_profile.left_out, vec!["links"]);
+    assert!(gs.profile.profile_network_saved_note.contains(humanity_core::i18n::t("profile_links.title")), "{}", gs.profile.profile_network_saved_note);
 }
 
 /// THE WORDS UNDER UNFOLLOW AND BLOCK NAME THIS ACCOUNT'S OTHER DEVICES (2026-11-29, BUG-437): each
@@ -782,7 +782,7 @@ fn the_other_devices_are_named_under_unfollow_and_block() {
         { "public_key": "cccccccccccccccc", "label": null, "is_current": false, "registered_at": 3, "is_online": false },
     ] });
     note_devices(&mut gs, &list);
-    assert_eq!(gs.own_profile.other_devices.as_ref().map(|(_, n)| n.clone()), Some(vec!["Phone".to_string(), "cccccccc".to_string()]), "this device is not one of the others");
+    assert_eq!(gs.profile.own_profile.other_devices.as_ref().map(|(_, n)| n.clone()), Some(vec!["Phone".to_string(), "cccccccc".to_string()]), "this device is not one of the others");
     let words = other_devices_words(&gs).expect("words with other devices");
     assert!(words.contains("Phone, cccccccc"), "{words}");
     gs.server_url = TWO.to_string();
@@ -804,7 +804,7 @@ fn the_other_devices_are_named_under_unfollow_and_block() {
 fn the_name_the_server_settled_on_counts_not_the_one_offered() {
     let mut gs = GuiState::default();
     gs.server_url = ONE.to_string();
-    gs.profile_public_key = "ann_key".to_string();
+    gs.profile.profile_public_key = "ann_key".to_string();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("DesktopUser_1234");
     gs.ws_client = Some(client);
     gs.ws_identified = true;

@@ -217,7 +217,7 @@ pub(crate) fn submit_phrase(gs: &mut GuiState) -> bool {
     // web chat follows the same rule (`protectedIdentityMatches`, 10h as built).
     let recorded = gs.protected.setup.identity.trim().to_ascii_lowercase();
     let well_formed = !recorded.is_empty() && recorded.chars().all(|c| c.is_ascii_hexdigit());
-    let same_identity = !gs.profile_public_key.is_empty() && (!well_formed || recorded == gs.profile_public_key.to_ascii_lowercase());
+    let same_identity = !gs.profile.profile_public_key.is_empty() && (!well_formed || recorded == gs.profile.profile_public_key.to_ascii_lowercase());
     let derived = gs.identity.identity_keys.as_ref().map(|keys| keys.recovery_phrase());
     let matched = same_identity && derived.as_deref().is_some_and(|d| crate::net::protected::phrase_matches(&typed, d));
     if !matched {
@@ -491,7 +491,7 @@ pub(crate) fn apply(gs: &mut GuiState) {
         client.send(&frame.to_string());
     }
     gs.reach.asked = Some((settings, std::time::Instant::now()));
-    gs.protected.setup = ProtectedSetup::applied(&preset, pin, &gs.profile_public_key, kept);
+    gs.protected.setup = ProtectedSetup::applied(&preset, pin, &gs.profile.profile_public_key, kept);
     gs.protected.step = None;
     gs.protected.line.clear();
     gs.settings.warnings_on_messages = true;
@@ -555,7 +555,7 @@ pub(crate) fn picture_friend(gs: &GuiState, key: &str) -> bool {
 /// Are the pictures and files in a message from `sender` left out altogether (10h: from someone
 /// who is not a friend, while the setup's pictures rule is on)? Never our own.
 pub(crate) fn hides_pictures_from(gs: &GuiState, sender: &str) -> bool {
-    if sender.is_empty() || sender == gs.profile_public_key {
+    if sender.is_empty() || sender == gs.profile.profile_public_key {
         return false;
     }
     gs.protected.setup.hides_pictures(picture_friend(gs, sender))

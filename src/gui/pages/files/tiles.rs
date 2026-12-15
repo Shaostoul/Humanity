@@ -173,7 +173,7 @@ pub(crate) fn card_counts(item: &Item) -> String {
 
 /// Decide what `item`'s tile shows (see the file header).
 pub(crate) fn show_of(state: &GuiState, item: &Item) -> Show {
-    let own = !item.uploader_key.is_empty() && item.uploader_key == state.profile_public_key;
+    let own = !item.uploader_key.is_empty() && item.uploader_key == state.profile.profile_public_key;
     if crate::engine::protected::hides_pictures_from(state, &item.uploader_key) {
         let line = state.protected.preset.as_ref().map(|p| p.picture_hidden_line.clone()).unwrap_or_default();
         return Show::Hidden(line);
@@ -410,7 +410,7 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &I
     if !signed_in_here(state) {
         return;
     }
-    let own = item.uploader_key == state.profile_public_key;
+    let own = item.uploader_key == state.profile.profile_public_key;
     let admin = super::is_admin(state);
     let keeper = super::may_keep(state);
     let small = widgets::ButtonSize::Small;

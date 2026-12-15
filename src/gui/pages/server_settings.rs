@@ -262,7 +262,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
         // chat identity since the full-PQ cutover (v0.262+). The old "ed25519"
         // label here was crypto doc-drift: the VALUE shown has been the Dilithium
         // hex since Inc3 (fixed 2026-07-04, snapshot sweep tail).
-        kv_row_with_definition(ui, theme, "Your identity", "dilithium3", short_key(&state.profile_public_key));
+        kv_row_with_definition(ui, theme, "Your identity", "dilithium3", short_key(&state.profile.profile_public_key));
         kv_row(ui, theme, "Network status", state.ws_status.clone());
         kv_row(ui, theme, "Your role", role_label(role));
 
@@ -276,7 +276,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
             {
                 // The Profile page IS the profile editor, so land there directly on the
                 // Identity section. How::From, so Escape returns to ServerSettings.
-                state.active_profile_section = "identity".to_string();
+                state.profile.active_profile_section = "identity".to_string();
                 state.go(GuiPage::Profile, crate::gui::How::From);
             }
             ui.add_space(theme.spacing_sm);
@@ -3056,8 +3056,8 @@ pub(crate) fn send_slash(state: &mut GuiState, command: &str) {
                 .as_millis() as u64;
             let msg = serde_json::json!({
                 "type": "chat",
-                "from": state.profile_public_key,
-                "from_name": state.user_name,
+                "from": state.profile.profile_public_key,
+                "from_name": state.profile.user_name,
                 "content": command,
                 "timestamp": ts,
                 "channel": state.chat_active_channel,
@@ -3073,7 +3073,7 @@ fn current_user_role(state: &GuiState) -> String {
     state
         .chat_users
         .iter()
-        .find(|u| u.public_key == state.profile_public_key)
+        .find(|u| u.public_key == state.profile.profile_public_key)
         .map(|u| u.role.clone())
         .unwrap_or_default()
 }
@@ -3210,7 +3210,7 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.profile_public_key = "a".repeat(64);
+        state.profile.profile_public_key = "a".repeat(64);
         state.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "a".repeat(64), role: "admin".into(), status: "online".into() });
         for i in 0..120u32 {
             state.chat_users.push(crate::gui::ChatUser { name: format!("Walker {i:03}"), public_key: format!("{i:064x}"), role: "member".into(), status: "offline".into() });

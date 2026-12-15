@@ -446,7 +446,7 @@ pub(crate) fn signer_or_say(state: &mut GuiState) -> Option<api::Signer> {
 
 /// This person's role on this server, as its member list says ('' when it does not).
 fn my_role(state: &GuiState) -> &str {
-    let me = &state.profile_public_key;
+    let me = &state.profile.profile_public_key;
     if me.is_empty() {
         return "";
     }
@@ -469,7 +469,7 @@ pub(crate) fn may_keep(state: &GuiState) -> bool {
 /// connected one ([`server_here`]), never an address being typed.
 pub(crate) fn sync_server(state: &mut GuiState) -> bool {
     let here = server_here(state);
-    if state.files.server == here && state.files.key == state.profile_public_key {
+    if state.files.server == here && state.files.key == state.profile.profile_public_key {
         return false;
     }
     let old = std::mem::take(&mut state.files);
@@ -477,7 +477,7 @@ pub(crate) fn sync_server(state: &mut GuiState) -> bool {
     // Your folders and the HumanityOS folder belong to this computer, not to a server: they stay as
     // they were, shown if one was.
     let place = if old.place.on_this_computer() { old.place } else { Place::default() };
-    state.files = FilesState { server: here, key: state.profile_public_key.clone(), unfinished: old.unfinished, folders: old.folders, app_folder: old.app_folder, place, ..Default::default() };
+    state.files = FilesState { server: here, key: state.profile.profile_public_key.clone(), unfinished: old.unfinished, folders: old.folders, app_folder: old.app_folder, place, ..Default::default() };
     true
 }
 
@@ -778,7 +778,7 @@ pub(crate) fn list_owner(state: &GuiState) -> Place {
 /// shown again); for everyone's, the filters picked.
 pub(crate) fn list_filters(state: &GuiState) -> Filters {
     if state.files.list_place == Place::Yours {
-        Filters { by: Some(state.profile_public_key.clone()), ..Default::default() }
+        Filters { by: Some(state.profile.profile_public_key.clone()), ..Default::default() }
     } else {
         state.files.filters.clone()
     }
@@ -799,7 +799,7 @@ pub(crate) fn reload_list(state: &mut GuiState) {
         state.files.list.items.clear();
         state.files.list.next_cursor = None;
         state.files.answered = false;
-        let me = state.profile_public_key.clone();
+        let me = state.profile.profile_public_key.clone();
         let others = owner == Place::Yours && state.files.item.as_ref().is_some_and(|p| p.edit.is_none() && p.item.as_ref().is_some_and(|i| i.uploader_key != me));
         if others {
             state.files.item = None;
@@ -809,7 +809,7 @@ pub(crate) fn reload_list(state: &mut GuiState) {
     state.files.list_place = owner;
     // A fresh list starts with its next page askable again.
     state.files.more_paused = false;
-    let req = api::list_request(&list_filters(state), None, api::PAGE, &state.profile_public_key, signer_here(state).as_ref());
+    let req = api::list_request(&list_filters(state), None, api::PAGE, &state.profile.profile_public_key, signer_here(state).as_ref());
     let generation = state.files.generation;
     spawn(state, Job::List { append: false, generation }, req);
 }
@@ -830,7 +830,7 @@ pub(crate) fn reload_featured(state: &mut GuiState) {
 /// are the same shelf's.
 fn featured_page(state: &mut GuiState, cursor: Option<&str>, pages: u32) {
     let f = Filters { featured: true, category: state.files.shelf_asked, ..Default::default() };
-    let req = api::list_request(&f, cursor, api::PAGE, &state.profile_public_key, signer_here(state).as_ref());
+    let req = api::list_request(&f, cursor, api::PAGE, &state.profile.profile_public_key, signer_here(state).as_ref());
     let generation = state.files.featured_generation;
     spawn(state, Job::Featured { generation, pages }, req);
 }
@@ -859,7 +859,7 @@ fn more(state: &mut GuiState) {
         return;
     }
     let Some(cursor) = state.files.list.next_cursor.clone() else { return };
-    let req = api::list_request(&list_filters(state), Some(&cursor), api::PAGE, &state.profile_public_key, signer_here(state).as_ref());
+    let req = api::list_request(&list_filters(state), Some(&cursor), api::PAGE, &state.profile.profile_public_key, signer_here(state).as_ref());
     let generation = state.files.generation;
     spawn(state, Job::List { append: true, generation }, req);
 }

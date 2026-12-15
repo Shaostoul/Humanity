@@ -111,8 +111,8 @@ async fn owners_connection() {
     // The owner key from the page's settings (the identity the page notes each frame), through the
     // plan's environment, as start() hands it over, to the relay's own reading of it.
     let mut page = GuiState::default();
-    page.profile_public_key = key.clone();
-    let plan = plan_start_for(&n, Some(page.profile_public_key.clone())).expect("a valid form");
+    page.profile.profile_public_key = key.clone();
+    let plan = plan_start_for(&n, Some(page.profile.profile_public_key.clone())).expect("a valid form");
     apply_env(&plan.env);
     let names = crate::relay::audience::from_env(main.local_addr().unwrap());
     apply_env(&plan.env.iter().map(|(k, _)| (*k, None)).collect::<Vec<_>>());

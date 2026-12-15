@@ -140,7 +140,7 @@ impl World {
 
     /// The window answered: the level applied and kept, the window not drawn.
     fn assert_answered(&self, after: &egui::FullOutput, what: &str) {
-        assert!(!self.state.privacy_tier_prompt_open, "{what}: the click closed the window");
+        assert!(!self.state.profile.privacy_tier_prompt_open, "{what}: the click closed the window");
         assert_eq!(self.state.settings.privacy_tier, "private", "{what}: the click applied the level picked (Private, the default)");
         assert!(World::apply_button(after).is_none(), "{what}: the window is not drawn on the frames after the click");
     }
@@ -154,7 +154,7 @@ impl World {
 fn a_click_on_use_this_privacy_level_closes_the_first_run_window_over_the_world() {
     let mut w = World::new();
     let out = w.settle(5);
-    assert!(w.state.privacy_tier_prompt_open, "a new identity in the world is asked");
+    assert!(w.state.profile.privacy_tier_prompt_open, "a new identity in the world is asked");
     let rect = World::apply_button(&out).expect("the window draws its button");
     let after = w.click(rect.center());
     w.assert_answered(&after, "nothing over the window");

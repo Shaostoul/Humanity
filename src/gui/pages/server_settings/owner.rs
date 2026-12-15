@@ -216,7 +216,7 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let members: Vec<(String, String)> = state
         .chat_users
         .iter()
-        .filter(|u| u.public_key != state.profile_public_key && !u.public_key.is_empty())
+        .filter(|u| u.public_key != state.profile.profile_public_key && !u.public_key.is_empty())
         .filter(|u| needle.is_empty() || u.name.to_lowercase().contains(&needle))
         .take(PICK_ROWS)
         .map(|u| (u.public_key.clone(), u.name.clone()))

@@ -229,7 +229,7 @@ fn the_desktop_app_end_to_end_against_the_real_routes() {
     let phrase = crate::net::identity::mnemonic_from_seed(&rebuilt).unwrap();
     crate::gui::pages::settings::restore_from_phrase(&mut device, &phrase).unwrap();
     let want = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&holder)).public_key());
-    assert_eq!(device.profile_public_key, want, "restoring gives back the same account");
+    assert_eq!(device.profile.profile_public_key, want, "restoring gives back the same account");
     net::close_ask(&base, &live);
     assert_eq!(net::poll_ask(&base, &live).unwrap(), Poll::Ended);
 

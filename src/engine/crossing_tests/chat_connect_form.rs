@@ -111,15 +111,15 @@ fn nowhere(n: usize) -> Vec<String> {
 fn opening(address: &str) -> GuiState {
     let mut state = GuiState::default();
     state.onboarding_complete = true;
-    state.user_name = "Ada".to_string();
+    state.profile.user_name = "Ada".to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.apply_pq_identity();
     state.server_url = address.to_string();
     state.connected_server_url = address.to_string();
     let socket = crate::net::ws_client::WsClient::connect_with_key_card(
         &derive_ws_url(address),
-        &state.user_name,
-        &state.profile_public_key,
+        &state.profile.user_name,
+        &state.profile.profile_public_key,
         &state.identity.own_key_card,
     );
     state.ws_client = Some(socket);

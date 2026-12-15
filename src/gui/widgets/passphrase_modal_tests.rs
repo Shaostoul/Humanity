@@ -55,7 +55,7 @@ const PK: &str = "abcdef0123456789abcdef0123456789abcdef";
 fn state(pk: &str) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut s = GuiState::default();
-    s.profile_public_key = pk.into();
+    s.profile.profile_public_key = pk.into();
     s
 }
 

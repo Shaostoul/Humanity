@@ -258,7 +258,7 @@ pub fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !hh::is_note(&inner.text) {
         return false;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let to_blocked = crate::engine::block::is_blocked(gs, &inner.to);
     let Some(store) = gs.dm_store.as_mut() else { return true };
     let arrived = take_note(store, &me, inner, now_s(), to_blocked);
@@ -300,7 +300,7 @@ pub fn screens_dm_parked(gs: &mut GuiState, store: &mut DmStore, inner: &DmInner
         return false;
     }
     let to_blocked = crate::engine::block::is_blocked(gs, &inner.to);
-    if let Arrived::Dropped(why) = take_note(store, &gs.profile_public_key.clone(), inner, now_s(), to_blocked) {
+    if let Arrived::Dropped(why) = take_note(store, &gs.profile.profile_public_key.clone(), inner, now_s(), to_blocked) {
         log_dropped(inner, why);
     }
     true
@@ -323,7 +323,7 @@ pub fn give(gs: &mut GuiState, peer: &str, days: u64) -> Result<(), String> {
 /// `expiry` when it runs out.
 fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(), String> {
     let name = crate::engine::dm::dm_display_name(gs, peer);
-    if gs.identity.identity_keys.is_none() || gs.profile_public_key.is_empty() {
+    if gs.identity.identity_keys.is_none() || gs.profile.profile_public_key.is_empty() {
         return Err(LOCKED.into());
     }
     if !gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) || !crate::engine::dm::ensure_dm_store(gs) {
@@ -362,7 +362,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
         log::warn!("Household: a permit for {plot} was not made ({e:?})");
         NOT_MADE.to_string()
     })?;
-    let permit = Permit { issuer: gs.profile_public_key.clone(), aud, plot: plot.clone(), grantee, serial: serial.clone(), expiry, sig };
+    let permit = Permit { issuer: gs.profile.profile_public_key.clone(), aud, plot: plot.clone(), grantee, serial: serial.clone(), expiry, sig };
     // Theirs carries the pass they gave me, so it rides the friend lane past their gate; ours,
     // the self-copy, waits for the server's answer.
     let Some((mut theirs, ours)) = crate::engine::dm::control_puts_at(gs, peer, &hh::note_text(&permit), None, at) else {

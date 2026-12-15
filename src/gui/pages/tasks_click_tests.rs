@@ -45,7 +45,7 @@ fn mine_count(state: &GuiState) -> usize {
 fn the_pages_controls_do_what_they_say() {
     set_for_snapshot(Kind::Mine, None, &[]);
     let mut state = GuiState::default();
-    state.profile_public_key = "me".into();
+    state.profile.profile_public_key = "me".into();
     state.mine_tasks = Some(MineTasks::in_memory("me"));
     state.board_tasks = vec![task_from_server(&serde_json::json!({ "id": 5, "title": "Translate the Library", "status": "todo" }))];
     let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
@@ -91,7 +91,7 @@ fn the_page_says_when_my_saved_tasks_did_not_open() {
     let damaged = std::env::temp_dir().join(format!("hum-tasks-test-notice-{nanos}.mine"));
     std::fs::write(&damaged, b"not a sealed file").unwrap();
     let mut state = GuiState::default();
-    state.profile_public_key = "me".into();
+    state.profile.profile_public_key = "me".into();
     state.mine_tasks = Some(MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", damaged.clone()));
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.mine_kept_aside")), "the page says the file was kept aside");
     if let Some(humanity_core::sealed_file::Problem::KeptAside(aside)) = state.mine_tasks.as_ref().and_then(|m| m.problem()).cloned() {

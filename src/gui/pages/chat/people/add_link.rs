@@ -107,7 +107,7 @@ pub(crate) fn code_of_hash(hash: &str) -> Option<String> {
 pub(crate) fn mine(state: &GuiState) -> Option<(String, bool)> {
     let origin = super::super::channel_link::server_origin(&state.server_url)?;
     let public = url::Url::parse(&origin).ok().and_then(|u| u.host_str().map(super::super::channel_link::is_public_host)).unwrap_or(false);
-    Some((link(&origin, &state.profile_public_key)?, public))
+    Some((link(&origin, &state.profile.profile_public_key)?, public))
 }
 
 /// Someone this app already knows whose key's code is `code`: their key and the name it knows.
@@ -142,7 +142,7 @@ pub(crate) fn open_code(ctx: &egui::Context, state: &mut GuiState, code: &str) {
         state.toast(t("chat.add_link.bad_code"), ToastKind::Error, now);
         return;
     }
-    if code_of_key(&state.profile_public_key).as_deref() == Some(code) {
+    if code_of_key(&state.profile.profile_public_key).as_deref() == Some(code) {
         super::my_code::open(ctx);
         return;
     }

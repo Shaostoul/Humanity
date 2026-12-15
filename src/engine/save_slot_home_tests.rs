@@ -117,7 +117,7 @@ fn switching_servers_swaps_saves_before_the_join() {
     let saves = humanity_core::test_temp::dir("switching_servers");
     let mut data = data_store();
     let mut gui = GuiState::default();
-    gui.profile_public_key = "AB".repeat(32);
+    gui.profile.profile_public_key = "AB".repeat(32);
     gui.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
     gui.connected_server_url = "https://a.example/".into();
     let mut world = hecs::World::new();
@@ -227,7 +227,7 @@ fn the_look_crosses_at_every_entry() {
 #[test]
 fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     let mut gui = GuiState::default();
-    gui.profile_public_key = "ab".repeat(32);
+    gui.profile.profile_public_key = "ab".repeat(32);
     gui.connected_server_url = "https://a.example".into();
     gui.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data_dir(), None).unwrap());
     gui.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("an identity on a server");

@@ -223,7 +223,7 @@ fn node() -> &'static Mutex<LocalNode> {
 /// answer in (engine/launch_focus.rs `launch_in_background`), because this page
 /// is the GUI crate's and the policy is the engine's (crate split rung 0, part B).
 pub fn autostart_if_configured(state: &crate::gui::GuiState, background: bool) {
-    note_owner_key(&state.profile_public_key);
+    note_owner_key(&state.profile.profile_public_key);
     let Ok(mut n) = node().lock() else { return };
     autostart(&mut n, state, background);
 }
@@ -233,7 +233,7 @@ pub fn autostart_if_configured(state: &crate::gui::GuiState, background: bool) {
 /// using this copy of the app after all, so start the saved node autostart
 /// held back. Does nothing when nothing was held back.
 pub fn autostart_on_first_click(state: &crate::gui::GuiState) {
-    note_owner_key(&state.profile_public_key);
+    note_owner_key(&state.profile.profile_public_key);
     let Ok(mut n) = node().lock() else { return };
     resume_held_autostart(&mut n, state);
 }
@@ -1000,7 +1000,7 @@ fn dot(ui: &mut egui::Ui, color: egui::Color32) {
 
 /// Draw the "Host a node" section. Rendered inside the Relays page's scroll.
 pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    note_owner_key(&state.profile_public_key);
+    note_owner_key(&state.profile.profile_public_key);
     let mut n = match node().lock() {
         Ok(n) => n,
         // A poisoned lock means a previous panic happened while state was held.

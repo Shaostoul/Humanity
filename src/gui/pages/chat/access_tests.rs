@@ -18,7 +18,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<e
 /// is `role`.
 fn chat_on(channel: &str, read: ReadLevel, post: PostLevel, role: &str) -> GuiState {
     let mut state = GuiState::default();
-    state.profile_public_key = ME.into();
+    state.profile.profile_public_key = ME.into();
     state.chat_active_channel = channel.into();
     state.chat_channels.push(crate::gui::ChatChannel { id: channel.into(), name: channel.into(), read_level: read, post_level: post, ..Default::default() });
     state.chat_users.push(crate::gui::ChatUser { name: "me".into(), public_key: ME.into(), role: role.into(), status: "online".into() });

@@ -46,7 +46,7 @@ fn server_state() -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let (ws, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(ws);
     gs.ws_identified = true;
-    gs.profile_public_key = "ab".repeat(32);
+    gs.profile.profile_public_key = "ab".repeat(32);
     gs.launcher_where_kind = LauncherWhere::Server;
     gs.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
     let cache_id = format!("{CONNECTED_SERVER_ID}:{}", gs.server_url);
@@ -75,7 +75,7 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
     gs.server_url = "https://united-humanity.us".into();
     gs.ws_client = Some(ws);
     gs.ws_identified = true;
-    gs.profile_public_key = "ab".repeat(32);
+    gs.profile.profile_public_key = "ab".repeat(32);
     let saved = |name: &str, url: &str| crate::gui::ChatServer {
         id: format!("srv_{url}"),
         name: name.into(),
@@ -369,7 +369,7 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     assert_eq!(present(&out, &[t("where_you_live.asking").to_string()]), Vec::<String>::new());
 
     // No identity: no home to ask for.
-    gs.profile_public_key.clear();
+    gs.profile.profile_public_key.clear();
     HERE.with(|h| *h.borrow_mut() = HereCard::default());
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     assert_eq!(missing(&out, &[t("where_you_live.needs_identity").to_string()]), Vec::<String>::new());

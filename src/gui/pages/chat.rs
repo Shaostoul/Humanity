@@ -1459,9 +1459,9 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     if !is_p2p_group && !is_scratchpad && carrier_idx.is_none() && !is_dm {
         let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
         if connected || line_limit::measured(&channel) {
-            let display_name = if !state.user_name.is_empty() {
-                state.user_name.clone()
-            } else if let Some(me) = state.chat_users.iter().find(|u| u.public_key == state.profile_public_key) {
+            let display_name = if !state.profile.user_name.is_empty() {
+                state.profile.user_name.clone()
+            } else if let Some(me) = state.chat_users.iter().find(|u| u.public_key == state.profile.profile_public_key) {
                 if !me.name.is_empty() && me.name != "Anonymous" { me.name.clone() } else { "Anonymous".to_string() }
             } else {
                 "Anonymous".to_string()
@@ -1480,7 +1480,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                 // into the bare room name (wire_channel).
                 let mut chat_obj = serde_json::json!({
                     "type": "chat",
-                    "from": state.profile_public_key,
+                    "from": state.profile.profile_public_key,
                     "from_name": display_name,
                     "content": content,
                     "timestamp": ts,
@@ -1530,14 +1530,14 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     // The echo goes into the CARRIER's buffer so the merged Commons view
     // shows it exactly once (the default active-buffer echo is skipped).
     if let Some(ci) = carrier_idx {
-        let display_name = if !state.user_name.is_empty() {
-            state.user_name.clone()
+        let display_name = if !state.profile.user_name.is_empty() {
+            state.profile.user_name.clone()
         } else {
             "Anonymous".to_string()
         };
         let mut chat_obj = serde_json::json!({
             "type": "chat",
-            "from": state.profile_public_key,
+            "from": state.profile.profile_public_key,
             "from_name": display_name,
             "content": content,
             "timestamp": ts,
@@ -1557,7 +1557,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
             );
         }
         let json_str = chat_obj.to_string();
-        let my_key = state.profile_public_key.clone();
+        let my_key = state.profile.profile_public_key.clone();
         let local_reply = reply::made_in(state, &channel);
         let now = chrono_now_str();
         let conn = &mut state.connections[ci];
@@ -1595,9 +1595,9 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
 
     // Local echo so the sender sees their message immediately.
     let now = chrono_now_str();
-    let local_name = if !state.user_name.is_empty() {
-        state.user_name.clone()
-    } else if let Some(me) = state.chat_users.iter().find(|u| u.public_key == state.profile_public_key) {
+    let local_name = if !state.profile.user_name.is_empty() {
+        state.profile.user_name.clone()
+    } else if let Some(me) = state.chat_users.iter().find(|u| u.public_key == state.profile.profile_public_key) {
         if !me.name.is_empty() && me.name != "Anonymous" { me.name.clone() } else { "You".to_string() }
     } else {
         "You".to_string()
@@ -1619,7 +1619,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     }
     state.chat_messages.push(ChatMessage {
         sender_name: local_name,
-        sender_key: state.profile_public_key.clone(),
+        sender_key: state.profile.profile_public_key.clone(),
         content: content.to_string(),
         timestamp: now,
         timestamp_ms: ts,
@@ -1890,11 +1890,11 @@ fn draw_click_to_load(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, indent:
 
 /// Get the viewer's own role by matching their public key in the user list.
 fn viewer_role(state: &GuiState) -> String {
-    if state.profile_public_key.is_empty() {
+    if state.profile.profile_public_key.is_empty() {
         return String::new();
     }
     state.chat_users.iter()
-        .find(|u| u.public_key == state.profile_public_key)
+        .find(|u| u.public_key == state.profile.profile_public_key)
         .map(|u| u.role.clone())
         .unwrap_or_default()
 }
@@ -2368,8 +2368,8 @@ pub(crate) fn send_typing(state: &mut GuiState, now: std::time::Instant) {
     let Some(client) = state.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
     let m = serde_json::json!({
         "type": "typing",
-        "from": state.profile_public_key,
-        "from_name": state.user_name,
+        "from": state.profile.profile_public_key,
+        "from_name": state.profile.user_name,
     });
     client.send(&m.to_string());
     state.chat_typing_last_sent = Some(now);
@@ -2530,8 +2530,8 @@ pub(crate) fn send_slash_command(state: &mut GuiState, command: &str) {
                 .as_millis() as u64;
             let mut msg = serde_json::json!({
                 "type": "chat",
-                "from": state.profile_public_key,
-                "from_name": state.user_name,
+                "from": state.profile.profile_public_key,
+                "from_name": state.profile.user_name,
                 "content": command,
                 "timestamp": ts,
                 "channel": state.chat_active_channel,
@@ -2577,7 +2577,7 @@ fn build_dm_puts(
     let peer_kyber = state.identity.peer_kyber_keys.get(partner_key)
         .ok_or("missing_peer_key")?;
     let inner_json = crate::net::dm_pq::build_signed_inner(
-        keys, &state.profile_public_key, partner_key, ts, content,
+        keys, &state.profile.profile_public_key, partner_key, ts, content,
     )
     .map_err(|_| "encryption_failed")?;
     let inner = crate::net::dm_pq::parse_verify_inner(&inner_json)
@@ -2607,7 +2607,7 @@ fn build_dm_puts(
         put_recipient["gift"] = serde_json::Value::Bool(true);
     }
     let put_self =
-        serde_json::json!({ "type": "dm_put", "to": state.profile_public_key, "content": env_self })
+        serde_json::json!({ "type": "dm_put", "to": state.profile.profile_public_key, "content": env_self })
             .to_string();
     Ok((put_recipient.to_string(), put_self, inner))
 }
@@ -2781,12 +2781,12 @@ mod scratchpad_tests {
         crate::config::keep_saves_off_disk();
         let mut state = GuiState::default();
         state.onboarding_complete = true;
-        state.user_name = "Ada".to_string();
+        state.profile.user_name = "Ada".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]);
         state.apply_pq_identity();
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         state.server_url = format!("https://scratch-{nanos}.example");
-        state.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]).unwrap(), &state.profile_public_key, "scratch"));
+        state.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]).unwrap(), &state.profile.profile_public_key, "scratch"));
         let (client, sent) = crate::net::ws_client::WsClient::recording();
         state.ws_client = Some(client);
         let (ctx, theme) = (crate::gui::headless::context(), crate::gui::theme::load_theme());

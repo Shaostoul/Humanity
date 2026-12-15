@@ -49,7 +49,7 @@ fn now_ms() -> u64 {
 
 /// Make the page's store the unlocked identity's. False while no identity is unlocked.
 pub(crate) fn ensure(gs: &mut GuiState) -> bool {
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let keys = gs.identity.identity_keys.clone();
     gs.orgs_page.ensure_store_with(&me, keys.as_ref())
 }
@@ -66,7 +66,7 @@ fn connected(gs: &GuiState) -> bool {
 pub(crate) fn puts_for(gs: &GuiState, item: &OutItem, notes: &[mail::StepNote], at: u64) -> Option<Vec<(serde_json::Value, Option<String>)>> {
     let mut out = Vec::new();
     for note in notes.iter().map(|n| &n.note) {
-        if item.to == gs.profile_public_key {
+        if item.to == gs.profile.profile_public_key {
             let (mut put, _id) = crate::engine::block::note_put_text(gs, &note.text, at)?;
             crate::engine::org_door::door_of(gs, item, &mut put, false);
             out.push((put, None));
@@ -116,7 +116,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
     if gs.orgs_page.outbox_len() == 0 {
         return;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let burst = crate::net::put_pacer::BURST as usize;
     let mut i = 0;
     while let Some(item) = gs.orgs_page.outbox_item(i) {
@@ -223,10 +223,10 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
 /// organisation's events that are not over yet (`org_answers::coming`), so a newcomer learns them
 /// from the note that brings my pass, with no extra note (the 3e row of section 8c.10).
 fn rsvp_for(gs: &mut GuiState, item: &OutItem, passes: &[crate::gui::org_door::NotePass]) -> Vec<Rsvp> {
-    if item.to == gs.profile_public_key || !passes.iter().any(|p| p.from.is_none() && p.to.is_none()) {
+    if item.to == gs.profile.profile_public_key || !passes.iter().any(|p| p.from.is_none() && p.to.is_none()) {
         return item.rsvp.clone();
     }
-    let did = humanity_protocol::did::did_for_pubkey(&hex::decode(&gs.profile_public_key).unwrap_or_default());
+    let did = humanity_protocol::did::did_for_pubkey(&hex::decode(&gs.profile.profile_public_key).unwrap_or_default());
     let zone = crate::gui::calendar_month::FrameZone::new(&crate::gui::pages::calendar::zone_offset);
     let Some(st) = gs.orgs_page.state_of(&item.org).cloned() else { return item.rsvp.clone() };
     let Some(book) = gs.orgs_page.answers(&item.org) else { return item.rsvp.clone() };
@@ -314,7 +314,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !mail::is_note(&inner.text) {
         return false;
     }
-    if inner.to != gs.profile_public_key {
+    if inner.to != gs.profile.profile_public_key {
         return true; // not to me: there is no self-copy of a note to someone else
     }
     let Some((org_id, objects)) = mail::parse_note(&inner.text) else {
@@ -325,7 +325,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         return true;
     }
     let st = org::fold(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok();
-    let verdict = gs.orgs_page.door().map_or(crate::gui::org_door::Gate::Take, |rec| crate::gui::org_door::ordinary_gate(rec, &gs.profile_public_key, &org_id, st.as_ref(), &inner.from, now_ms()));
+    let verdict = gs.orgs_page.door().map_or(crate::gui::org_door::Gate::Take, |rec| crate::gui::org_door::ordinary_gate(rec, &gs.profile.profile_public_key, &org_id, st.as_ref(), &inner.from, now_ms()));
     match verdict {
         crate::gui::org_door::Gate::Take => {}
         crate::gui::org_door::Gate::Drop(why) => {
@@ -362,7 +362,7 @@ pub(crate) fn take_note(gs: &mut GuiState, org_id: &str, from_hex: &str, objects
 /// only (`org_answers::take`, `org_chat::take`); a note parked or not taken keeps none (a light
 /// item is never set aside).
 fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>, rsvp: Vec<Rsvp>, say: Vec<Line>) {
-    let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
+    let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
     let from = hex::decode(from_hex).unwrap_or_default();
     let now = now_ms();
     let mine = gs.orgs_page.objects(org_id).to_vec();

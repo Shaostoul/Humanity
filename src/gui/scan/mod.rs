@@ -355,8 +355,8 @@ pub(crate) fn take_code(state: &mut GuiState, mut text: String) -> bool {
         Some(ScanFor::ThisAccount) => match crate::net::identity::device_link_seed(&text) {
             Some(link) => {
                 log::info!("scan: a device-link code restores this device's account");
-                if state.user_name.trim().is_empty() {
-                    state.user_name = link.name.clone();
+                if state.profile.user_name.trim().is_empty() {
+                    state.profile.user_name = link.name.clone();
                 }
                 crate::gui::pages::title::recover_from_seed(state, link.take_seed(), false);
                 true

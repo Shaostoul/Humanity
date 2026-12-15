@@ -111,15 +111,15 @@ fn tiers_kept(reuse: bool, loaded: bool) -> bool {
 }
 
 fn ensure_tiers_loaded(state: &mut GuiState) {
-    if !tiers_kept(humanity_core::reuse::enabled(), !state.privacy_tiers_cache.is_empty()) {
+    if !tiers_kept(humanity_core::reuse::enabled(), !state.profile.privacy_tiers_cache.is_empty()) {
         let (default_id, tiers) = load_tiers();
         // A last level the file no longer has (Spotlight, taken out 2026-11-03, BUG-238)
         // pre-selects the default: picked, not applied, until the person presses the button.
         let chosen = &state.settings.privacy_tier;
         let known = tiers.iter().any(|t| &t.id == chosen);
-        state.privacy_tiers_cache = tiers;
-        if state.privacy_tier_selection.is_empty() {
-            state.privacy_tier_selection = if known { chosen.clone() } else { default_id };
+        state.profile.privacy_tiers_cache = tiers;
+        if state.profile.privacy_tier_selection.is_empty() {
+            state.profile.privacy_tier_selection = if known { chosen.clone() } else { default_id };
         }
     }
 }
@@ -128,7 +128,7 @@ fn ensure_tiers_loaded(state: &mut GuiState) {
 /// the file no longer has it.
 fn current_tier_name(state: &GuiState) -> Option<&'static str> {
     state
-        .privacy_tiers_cache
+        .profile.privacy_tiers_cache
         .iter()
         .find(|t| t.id == state.settings.privacy_tier)
         .map(|t| humanity_core::i18n::t_dyn(&t.name))
@@ -138,8 +138,8 @@ fn current_tier_name(state: &GuiState) -> Option<&'static str> {
 /// persistence. Safe to call repeatedly.
 pub fn apply_tier(state: &mut GuiState, tier_id: &str) {
     ensure_tiers_loaded(state);
-    let Some(tier) = state.privacy_tiers_cache.iter().find(|t| t.id == tier_id).cloned() else {
-        log::warn!("privacy: no level {tier_id:?} among {} loaded; nothing applied", state.privacy_tiers_cache.len());
+    let Some(tier) = state.profile.privacy_tiers_cache.iter().find(|t| t.id == tier_id).cloned() else {
+        log::warn!("privacy: no level {tier_id:?} among {} loaded; nothing applied", state.profile.privacy_tiers_cache.len());
         return;
     };
     log::info!("privacy: level {:?} applied", tier.id);
@@ -155,12 +155,12 @@ pub fn apply_tier(state: &mut GuiState, tier_id: &str) {
     // 2) Directory listing rides the profile privacy JSON, in the whole profile every save sends
     // (own_profile.rs `pump`, BUG-194 and BUG-196; it holds Step F's recovery-phrase guard, so
     // holding the phrase the profile is not sent while the presence flag still is).
-    state.profile_directory_listed = !tier.directory_unlisted;
+    state.profile.profile_directory_listed = !tier.directory_unlisted;
     crate::gui::pages::own_profile::want_save(state);
     state.settings.online_status_visible = !tier.hide_presence;
     // 3) Persist the choice so the first-connect prompt never re-asks.
     state.settings.privacy_tier = tier.id.clone();
-    state.privacy_tier_selection = tier.id.clone();
+    state.profile.privacy_tier_selection = tier.id.clone();
     state.save_settings();
 }
 
@@ -218,15 +218,15 @@ fn draw_tier_chooser(
     apply_hint: &'static str,
 ) -> Option<String> {
     ensure_tiers_loaded(state);
-    let tiers = state.privacy_tiers_cache.clone();
-    let mut selection = state.privacy_tier_selection.clone();
+    let tiers = state.profile.privacy_tiers_cache.clone();
+    let mut selection = state.profile.privacy_tier_selection.clone();
     for tier in &tiers {
         if tier_card(ui, theme, tier, selection == tier.id) {
             selection = tier.id.clone();
         }
         ui.add_space(theme.spacing_xs);
     }
-    state.privacy_tier_selection = selection.clone();
+    state.profile.privacy_tier_selection = selection.clone();
     ui.add_space(theme.spacing_sm);
     let mut applied = None;
     ui.horizontal(|ui| {
@@ -242,10 +242,10 @@ fn draw_tier_chooser(
 /// chosen. Default selection = maximum privacy; the relay keeps the account presence-hidden until
 /// a choice lands (fail-private).
 pub fn first_connect_prompt(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.ws_identified && state.settings.privacy_tier.is_empty() && !state.privacy_tier_prompt_open {
-        state.privacy_tier_prompt_open = true;
+    if state.ws_identified && state.settings.privacy_tier.is_empty() && !state.profile.privacy_tier_prompt_open {
+        state.profile.privacy_tier_prompt_open = true;
     }
-    if state.privacy_tier_prompt_open {
+    if state.profile.privacy_tier_prompt_open {
         draw_privacy_tier_modal(ctx, theme, state);
     }
 }
@@ -253,7 +253,7 @@ pub fn first_connect_prompt(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
 /// First-connect modal: shown (through `first_connect_prompt`, over any page) the first time
 /// this identity is connected and no tier has ever been chosen.
 pub fn draw_privacy_tier_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if !state.privacy_tier_prompt_open {
+    if !state.profile.privacy_tier_prompt_open {
         return;
     }
     let mut applied: Option<String> = None;
@@ -285,7 +285,7 @@ pub fn draw_privacy_tier_modal(ctx: &egui::Context, theme: &Theme, state: &mut G
     }
     if let Some(tier_id) = applied {
         apply_tier(state, &tier_id);
-        state.privacy_tier_prompt_open = false;
+        state.profile.privacy_tier_prompt_open = false;
     }
 }
 
@@ -347,7 +347,7 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     ui.add_space(theme.spacing_xs);
     // Directory listing (same switch as the Profile page).
     if ui
-        .checkbox(&mut state.profile_directory_listed, t("privacy.directory_label"))
+        .checkbox(&mut state.profile.profile_directory_listed, t("privacy.directory_label"))
         .hint("privacy.directory_hint")
         .changed()
     {
@@ -548,7 +548,7 @@ mod tests {
     #[test]
     fn the_save_note_shows_beside_the_directory_switch() {
         let mut gs = GuiState::default();
-        gs.profile_network_saved_note = crate::gui::pages::own_profile::NOT_TAKEN.to_string();
+        gs.profile.profile_network_saved_note = crate::gui::pages::own_profile::NOT_TAKEN.to_string();
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();

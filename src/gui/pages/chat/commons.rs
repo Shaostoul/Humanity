@@ -201,7 +201,7 @@ pub(crate) fn commons_room_read_only(state: &GuiState, room: &str) -> Option<boo
             let role = conn
                 .users
                 .iter()
-                .find(|u| u.public_key == state.profile_public_key)
+                .find(|u| u.public_key == state.profile.profile_public_key)
                 .map(|u| u.role.clone())
                 .unwrap_or_default();
             Some(ro && !is_mod(&role))

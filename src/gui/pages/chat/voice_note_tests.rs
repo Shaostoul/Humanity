@@ -24,7 +24,7 @@ fn tone(ms: u64) -> Vec<f32> {
 fn in_dm() -> GuiState {
     let mut gs = GuiState::default();
     gs.server_url = SERVER.into();
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     gs.chat_active_channel = DM.into();
     gs.upload_token = Some((SERVER.into(), "tok".into()));
     gs

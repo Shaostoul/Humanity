@@ -12,7 +12,7 @@ const FAKE_URL: &str = "/uploads/0123abcd.enc";
 fn viewing(channel: &str) -> GuiState {
     let mut gs = GuiState::default();
     gs.server_url = "https://chat.example".into();
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     gs.chat_active_channel = channel.into();
     // Signed in: the server sent this connection its upload token (2026-10-11).
     gs.upload_token = Some(("https://chat.example".into(), "tok-chat-example".into()));
@@ -266,7 +266,7 @@ fn each_file_gets_the_limit_for_where_it_is_going() {
     assert_eq!(private_ceiling(), 1024 * mb, "the relay's own top of the range, 1 GB");
 
     let mut gs = viewing("global");
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     note_upload_limit(&mut gs, &serde_json::json!({ "type": "peer_list", "peers": [
         { "public_key": "someone", "upload_limit_mb": 999, "private_limit_mb": 999 },
         { "public_key": "me", "upload_limit_mb": 300, "private_limit_mb": 20 },
@@ -310,7 +310,7 @@ fn the_limits_belong_to_one_server_and_one_identity() {
 
     gs.server_url = "https://chat.example".into();
     note_upload_limit(&mut gs, &serde_json::json!({ "peers": [{ "public_key": "me", "private_limit_mb": 20 }] }));
-    gs.profile_public_key = "restored".into();
+    gs.profile.profile_public_key = "restored".into();
     assert_eq!(Limits::of(&gs), Limits::default(), "another identity: the fallback");
 }
 

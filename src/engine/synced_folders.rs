@@ -122,20 +122,20 @@ impl SyncedFolders {
 /// Make sure the synced folders of the identity unlocked now are loaded. False while no identity
 /// is unlocked.
 pub(crate) fn ensure(gs: &mut GuiState) -> bool {
-    if gs.profile_public_key.is_empty() {
+    if gs.profile.profile_public_key.is_empty() {
         return false;
     }
-    if gs.synced_folders.state.as_ref().is_some_and(|s| s.identity() == gs.profile_public_key) {
+    if gs.synced_folders.state.as_ref().is_some_and(|s| s.identity() == gs.profile.profile_public_key) {
         return true;
     }
     let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
     // Test builds never read or write the person's real state (a test sets its own).
     #[cfg(not(test))]
-    let state = Synced::load(keys, &gs.profile_public_key, &home());
+    let state = Synced::load(keys, &gs.profile.profile_public_key, &home());
     #[cfg(test)]
     let state = {
         let _ = keys;
-        Synced::in_memory(&gs.profile_public_key)
+        Synced::in_memory(&gs.profile.profile_public_key)
     };
     gs.synced_folders = SyncedFolders { state: Some(state), ..SyncedFolders::default() };
     true
@@ -699,7 +699,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !sf::is_note(&inner.text) {
         return false;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     if me.is_empty() || inner.from != me || inner.to != me {
         log::warn!("a synced-folder note not from us to us was dropped unread");
         return true;

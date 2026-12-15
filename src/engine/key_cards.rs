@@ -93,19 +93,19 @@ pub fn on_identity(gs: &mut GuiState) {
 /// Make sure the pins of the identity unlocked now are loaded, and their keys are in
 /// `peer_kyber_keys`. False while there is no identity to key them by.
 pub fn ensure_pins(gs: &mut GuiState) -> bool {
-    if gs.profile_public_key.is_empty() {
+    if gs.profile.profile_public_key.is_empty() {
         return false;
     }
-    if gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.identity() == gs.profile_public_key) {
+    if gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.identity() == gs.profile.profile_public_key) {
         return true;
     }
     let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
     #[cfg(not(test))]
-    let pins = KeyPins::load(keys, &gs.profile_public_key);
+    let pins = KeyPins::load(keys, &gs.profile.profile_public_key);
     // Tests never read or write the real pins folder: a test identity's pins from an earlier run
     // would change what this one sees.
     #[cfg(test)]
-    let pins = KeyPins::in_temp(keys, &gs.profile_public_key, "engine");
+    let pins = KeyPins::in_temp(keys, &gs.profile.profile_public_key, "engine");
     for (person, kyber) in pins.sealable() {
         gs.identity.peer_kyber_keys.insert(person, kyber);
     }
@@ -118,7 +118,7 @@ pub fn ensure_pins(gs: &mut GuiState) -> bool {
 /// Ask for `person`'s card (unless it was asked for within a minute). `update`: ask even when a
 /// key for them is pinned (a list showed a newer card).
 pub fn want(gs: &mut GuiState, person: &str, update: bool) {
-    if person.is_empty() || person == gs.profile_public_key || !key_card::is_key_text(person) {
+    if person.is_empty() || person == gs.profile.profile_public_key || !key_card::is_key_text(person) {
         return;
     }
     if !update && gs.identity.peer_kyber_keys.contains_key(person) {
@@ -176,7 +176,7 @@ pub fn want_people(gs: &mut GuiState) {
 /// none). Asks for the card when it is newer than the pinned one, or when none is pinned and this
 /// app may seal to them. No key ever comes from a list.
 pub fn note_listed(gs: &mut GuiState, person: &str, at: Option<u64>) {
-    if person.is_empty() || person == gs.profile_public_key {
+    if person.is_empty() || person == gs.profile.profile_public_key {
         return;
     }
     let Some(at) = at else {
@@ -312,7 +312,7 @@ fn ingest(gs: &mut GuiState, value: &serde_json::Value) -> Option<Seen> {
         }
         return None;
     }
-    if card.key == gs.profile_public_key || !ensure_pins(gs) {
+    if card.key == gs.profile.profile_public_key || !ensure_pins(gs) {
         return None;
     }
     let pins = gs.identity.key_cards.pins.as_mut()?;

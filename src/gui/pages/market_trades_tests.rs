@@ -78,7 +78,7 @@ fn listing(id: &str, title: &str, seller: &str) -> GuiListing {
 
 fn market_state() -> GuiState {
     let mut gs = GuiState::default();
-    gs.profile_public_key = ME.into();
+    gs.profile.profile_public_key = ME.into();
     gs
 }
 

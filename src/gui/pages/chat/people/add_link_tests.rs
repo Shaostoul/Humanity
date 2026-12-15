@@ -66,7 +66,7 @@ fn a_link_round_trips() {
         }
     }
     let mut state = GuiState::default();
-    state.profile_public_key = key_of(&f["keys"][0]);
+    state.profile.profile_public_key = key_of(&f["keys"][0]);
     state.server_url = "wss://united-humanity.us/ws".into();
     let (mine_link, public) = mine(&state).expect("a link on a server");
     assert_eq!(mine_link, "https://united-humanity.us/add#2gbQypG7iyWWdpwEJyFu7e");

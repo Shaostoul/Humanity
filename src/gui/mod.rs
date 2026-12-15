@@ -770,8 +770,8 @@ pub struct GuiState {
     /// Human-readable error from the last failed reachability check (empty
     /// if the last check succeeded or none has run yet).
     pub server_check_error: String,
-    /// User display name input.
-    pub user_name: String,
+    /// Profile and people (src/gui/areas/profile.rs; docs/design/base-service.md, prep B).
+    pub profile: crate::gui::areas::profile::ProfileArea,
     // v0.197.0: removed `context_real`. Real/Sim toggle deleted —
     // pages commit to Real, game-mode equivalents live inside the
     // game loop (FPS) rather than as toggleable views.
@@ -809,46 +809,11 @@ pub struct GuiState {
     pub task_open_id: Option<u32>,
 
     // ── Profile state ──
-    pub profile_name: String,
-    pub profile_public_key: String,
-    pub profile_section: ProfileSection,
     // Body & Measurements: kept on this device, encrypted (`private_profile`, with the notes below).
-    pub profile_height: String,
-    pub profile_weight: String,
-    pub profile_eye_color: String,
-    pub profile_blood_type: String,
-    pub profile_hair_color: String,
-    pub profile_hair_length: String,
-    pub profile_hair_style: String,
-    pub profile_hair_texture: String,
-    pub profile_neck: String,
-    pub profile_shoulders: String,
-    pub profile_chest: String,
-    pub profile_waist: String,
-    pub profile_hips: String,
-    pub profile_thighs: String,
-    pub profile_inseam: String,
-    pub profile_shoe_size: String,
-    pub profile_shirt_size: String,
-    pub profile_pants_size: String,
     // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
-    pub profile_pronouns: String,
-    pub profile_location: String,
-    pub profile_website: String,
-    pub profile_private_notes: String, // kept on this device, encrypted (`private_profile`)
-    /// The private sections' file: which identity's it holds, what was last written (`private_profile`).
-    pub private_profile: crate::gui::private_profile::Keep,
     /// Your stuff (the Stuff page): what you own and where it is kept, and whose file it came from
     /// (`stuff_store`, encrypted on this device, never sent).
     pub stuff: crate::gui::stuff_store::Keep,
-    pub profile_network_bio: String,
-    pub profile_network_avatar: String,
-    /// Whether to appear in the server's public member directory. On sends profile privacy
-    /// `directory:"listed"`, off `directory:"unlisted"`; only "listed" lists (BUG-241).
-    /// Defaults to unlisted, as every server keeps someone who never chose (2026-11-03; it
-    /// defaulted to listed while a server listed everyone); since 2026-10-11 the server's own copy
-    /// sets it (pages/own_profile.rs `show`) unless the person changed it since.
-    pub profile_directory_listed: bool,
     /// Floating machine labels in the 3D home (v0.428), populated by load_world.
     pub machine_labels: Vec<MachineLabel>,
     /// What blocks sight for the HUD's labels and the walk-up target (v0.975; in three
@@ -1004,20 +969,8 @@ pub struct GuiState {
     pub npc_talk_index: Option<usize>,
     /// The talk card: its choices, "Say anything" box and the way it shows (gui/talk/, 2026-11-12).
     pub talk: crate::gui::talk::TalkCard,
-    /// Transient confirmation shown after a "Save to server" click.
-    pub profile_network_saved_note: String,
     // Interests
-    pub profile_interests: Vec<String>,
-    pub profile_interest_input: String,
     // Skills
-    pub profile_skills: Vec<(String, f32)>,
-    /// Social links and "I'm live" being edited on the Profile page (2026-11-29, BUG-436: until then
-    /// a list of platform and address pairs, a streaming address and a LIVE switch kept in memory
-    /// only, saved nowhere). Saved with the profile on the server (own_profile.rs).
-    pub profile_links: crate::gui::pages::profile_links::LinksEditor,
-    /// The links of the person whose profile card is open, as their server sent them
-    /// (pages/profile_links.rs `take_viewed`), None until it answers.
-    pub viewed_profile_links: Option<crate::gui::pages::profile_links::ViewedLinks>,
     /// Each member's public "I'm live" time by key, from the member list (`full_user_list`'s `live`):
     /// the member list's and the profile card's live badge.
     pub chat_live: std::collections::HashMap<String, u64>,
@@ -1100,10 +1053,6 @@ pub struct GuiState {
     /// (`own_home::refresh_own_home`), so a backpack that paid for a machine is never saved
     /// beside a home without it.
     pub own_home_live: bool,
-    /// Which part the Profile page shows: a profile section id ("body", "identity", "notes", ...)
-    /// or a page it folds in ("wallet", "market", "orgs"). Drives `profile::draw`'s delegate.
-    /// (`profile_section` is the profile part's own enum, set from this when it names one.)
-    pub active_profile_section: String,
     /// The Dev page's open part, an id from `pages::dev_tab::SECTIONS` (the Dev row's items open
     /// them since navigation rung 2; the Humanity page has no parts since then).
     pub active_dev_section: String,
@@ -2089,8 +2038,6 @@ pub struct GuiState {
     pub files_flow: crate::gui::pages::chat::FilesFlow,
     /// Messages written while not connected, and the DMs on their way (pages/chat/outbox.rs).
     pub chat_outbox: crate::gui::pages::chat::ChatOutbox,
-    /// The person's own profile copy per server and the saves waiting (pages/own_profile.rs).
-    pub own_profile: crate::gui::pages::own_profile::OwnProfile,
     /// Open file-attach picker modal (v0.708, in-app file browser).
     /// Some = the chat attach picker is open.
     pub chat_attach_picker: Option<crate::gui::widgets::file_browser::FilePickerState>,
@@ -2237,9 +2184,6 @@ pub struct GuiState {
     /// What arrived from outside the app: a join link's question, notices' taps waiting (src/links).
     pub links: crate::links::Links,
 
-    pub privacy_tiers_cache: Vec<crate::gui::pages::privacy::PrivacyTier>, // reuse: site: read again with it off (privacy::tiers_kept)
-    pub privacy_tier_selection: String,
-    pub privacy_tier_prompt_open: bool,
     /// Local encrypted DM history for the ACTIVE server (sealed-sender
     /// cutover, 2026-08-23). The relay's mailbox is a delivery window
     /// that expires and carries no sender; this store is the archive.
@@ -2728,7 +2672,7 @@ impl GuiState {
         self.market.wallet_address = keys.wallet_address();
         match keys.pq_identity() {
             Ok(pq) => {
-                self.profile_public_key = pq.dilithium_hex;
+                self.profile.profile_public_key = pq.dilithium_hex;
                 // Our key card, and the pins of THIS identity (another identity's pinned keys
                 // must never seal anything for this one).
                 crate::engine::key_cards::on_identity(self);
@@ -2746,7 +2690,7 @@ impl GuiState {
                 // reconnect fresh when visited or, later, by the
                 // connect-to-all pass.
                 self.connections.clear();
-                self.own_profile = Default::default(); // the old identity's copies never go under the new key
+                self.profile.own_profile = Default::default(); // the old identity's copies never go under the new key
                 // Governance vote tracking is PER IDENTITY (adversarial review
                 // 2026-07-01): a different seed is a different voter DID, so the
                 // previous identity's session votes must not label rows or
@@ -2754,7 +2698,7 @@ impl GuiState {
                 self.governance.governance_my_votes.clear();
                 self.governance.governance_vote_rx = None;
                 self.governance.governance_vote_status.clear();
-                let kp = humanity_core::text::prefix(&self.profile_public_key, 16);
+                let kp = humanity_core::text::prefix(&self.profile.profile_public_key, 16);
                 log::info!("PQ identity applied (Dilithium {kp}…); reconnecting to send its key card");
             }
             Err(e) => log::error!("apply_pq_identity: PQ derivation failed: {e}"),
@@ -2812,7 +2756,7 @@ impl GuiState {
     /// past the labels, which is how the HUD decides) does not count.
     pub fn in_world_panel_open(&self) -> bool {
         self.vendor_open
-            || self.privacy_tier_prompt_open
+            || self.profile.privacy_tier_prompt_open
             || self.selected_machine.is_some_and(|i| i < self.machine_labels.len())
     }
 
@@ -2978,7 +2922,7 @@ impl Default for GuiState {
             server_check_rx: None,
             history_rx: None,
             server_check_error: String::new(),
-            user_name: "Player".to_string(),
+            profile: Default::default(),
             concept_tour_seen: false,
             controls_hint_shown: false,
             first_minutes: first_minutes::FirstMinutes::default(),
@@ -3000,36 +2944,7 @@ impl Default for GuiState {
             task_open_id: None,
 
             // Profile defaults
-            profile_name: String::new(),
-            profile_public_key: String::new(),
-            profile_section: ProfileSection::Identity,
-            profile_height: String::new(),
-            profile_weight: String::new(),
-            profile_eye_color: String::new(),
-            profile_blood_type: String::new(),
-            profile_hair_color: String::new(),
-            profile_hair_length: String::new(),
-            profile_hair_style: String::new(),
-            profile_hair_texture: String::new(),
-            profile_neck: String::new(),
-            profile_shoulders: String::new(),
-            profile_chest: String::new(),
-            profile_waist: String::new(),
-            profile_hips: String::new(),
-            profile_thighs: String::new(),
-            profile_inseam: String::new(),
-            profile_shoe_size: String::new(),
-            profile_shirt_size: String::new(),
-            profile_pants_size: String::new(),
-            profile_pronouns: String::new(),
-            profile_location: String::new(),
-            profile_website: String::new(),
-            profile_private_notes: String::new(),
-            private_profile: Default::default(),
             stuff: Default::default(),
-            profile_network_bio: String::new(),
-            profile_network_avatar: String::new(),
-            profile_directory_listed: false, // BUG-241: nobody is listed until they choose it
             machine_labels: Vec::new(),
             sight_blockers: Default::default(),
             targeted_machine: None,
@@ -3084,14 +2999,8 @@ impl Default for GuiState {
             npc_talk_greetings: Vec::new(),
             npc_talk_index: None,
             talk: crate::gui::talk::TalkCard::default(),
-            profile_network_saved_note: String::new(),
-            profile_interests: Vec::new(),
-            profile_interest_input: String::new(),
             // Populated from data/skills/default_profile.json at startup
             // (see lib.rs `load_default_player_skills`). Empty at construction.
-            profile_skills: Vec::new(),
-            profile_links: Default::default(),
-            viewed_profile_links: None,
             chat_live: std::collections::HashMap::new(),
 
             places: Vec::new(),
@@ -3114,7 +3023,6 @@ impl Default for GuiState {
             // Must be an id that EXISTS in profile_page.rs's section_nav list, or the
             // Profile page opens with no sidebar item highlighted (the old
             // "inventory" default was removed from the list long ago).
-            active_profile_section: "body".to_string(),
             active_dev_section: crate::gui::pages::dev_tab::FIRST_SECTION.to_string(),
 
             // Market defaults
@@ -3545,7 +3453,6 @@ impl Default for GuiState {
             clipboard_upload: None,
             files_flow: Default::default(),
             chat_outbox: Default::default(),
-            own_profile: Default::default(),
             chat_attach_picker: None,
             ffmpeg_picker: None,
             chat_user_modal_open: false,
@@ -3568,9 +3475,6 @@ impl Default for GuiState {
             notif_quiet_mentions: false,
             notif_prefs_loaded: false,
             links: Default::default(),
-            privacy_tiers_cache: Vec::new(),
-            privacy_tier_selection: String::new(),
-            privacy_tier_prompt_open: false,
             dm_store: None,
             dm_fetch: Default::default(),
             reach: Default::default(),

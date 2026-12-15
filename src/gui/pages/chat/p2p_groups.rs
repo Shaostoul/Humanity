@@ -84,7 +84,7 @@ fn replace_p2p_messages(
     channel: &str,
     msgs: Vec<crate::net::api_v2::GroupMessage>,
 ) {
-    let my_key = state.profile_public_key.clone();
+    let my_key = state.profile.profile_public_key.clone();
     // My author fingerprint = BLAKE3(my Dilithium pubkey)[..16]. profile_public_key
     // IS the Dilithium pubkey hex (set in mod.rs from the PQ identity), so we
     // compute it with a cheap hex-decode + hash instead of derive_pq_identity —
@@ -157,7 +157,7 @@ fn replace_p2p_messages(
                 .unwrap_or_else(|| m.author_fp.clone())
         };
         let sender_name = if is_me {
-            if !state.user_name.is_empty() { state.user_name.clone() } else { "You".to_string() }
+            if !state.profile.user_name.is_empty() { state.profile.user_name.clone() } else { "You".to_string() }
         } else {
             state
                 .p2p_group_fp_to_name
@@ -590,7 +590,7 @@ pub(crate) fn ensure_group_mesh(state: &GuiState) {
     };
     // The roster (fp → pubkey hex) is populated by apply_group_load.
     for peer_hex in state.p2p_group_fp_to_key.values() {
-        if peer_hex.is_empty() || *peer_hex == state.profile_public_key {
+        if peer_hex.is_empty() || *peer_hex == state.profile.profile_public_key {
             continue; // skip self
         }
         // offer_to is idempotent + enforces the offerer rule internally.
@@ -624,7 +624,7 @@ pub(crate) fn broadcast_group_obj(state: &GuiState, group_id: &str, submission_j
     })
     .to_string();
     for peer_hex in state.p2p_group_fp_to_key.values() {
-        if peer_hex.is_empty() || *peer_hex == state.profile_public_key {
+        if peer_hex.is_empty() || *peer_hex == state.profile.profile_public_key {
             continue;
         }
         webrtc.send_text(peer_hex.clone(), frame.clone());
@@ -722,7 +722,7 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
     // "HH:MM UTC" formatter so the timestamp matches the poll-rendered copy.
     state.p2p_group_seen_obj_ids.insert(verified.object_id.clone());
 
-    let my_key = state.profile_public_key.clone();
+    let my_key = state.profile.profile_public_key.clone();
     let is_me = verified.author_pubkey_hex == my_key;
     let sender_key = if is_me {
         my_key.clone()
@@ -734,7 +734,7 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
             .unwrap_or_else(|| verified.author_pubkey_hex.clone())
     };
     let sender_name = if is_me {
-        if !state.user_name.is_empty() { state.user_name.clone() } else { "You".to_string() }
+        if !state.profile.user_name.is_empty() { state.profile.user_name.clone() } else { "You".to_string() }
     } else {
         state
             .p2p_group_fp_to_name

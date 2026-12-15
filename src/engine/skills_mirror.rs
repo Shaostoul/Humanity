@@ -143,7 +143,7 @@ pub(crate) fn frame(world: &hecs::World, data: &DataStore, out: &mut Vec<GuiSkil
 /// This frame's rows, for the main screen's page and the wall screens framed last tick.
 pub(crate) fn run(state: &mut EngineState) {
     let gs = &state.gui_state;
-    let read = read_this_frame(gs.active_page, &state.screens.framed_pages, &gs.active_profile_section);
+    let read = read_this_frame(gs.active_page, &state.screens.framed_pages, &gs.profile.active_profile_section);
     let reuse = humanity_core::reuse::enabled();
     KEPT.with(|k| frame(&state.game_world.world, &state.data_store, &mut state.gui_state.skills, &mut k.borrow_mut(), reuse, read));
 }

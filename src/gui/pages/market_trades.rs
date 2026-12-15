@@ -186,7 +186,7 @@ pub(crate) fn promised_to_trades(gs: &GuiState, item_id: &str) -> u32 {
     gs.market.trades
         .iter()
         .filter(|t| t.status == "active")
-        .filter_map(|t| my_side(t, &gs.profile_public_key))
+        .filter_map(|t| my_side(t, &gs.profile.profile_public_key))
         .filter(|(_, confirmed)| *confirmed)
         .flat_map(|(mine, _)| mine.iter())
         .filter(|i| i.reference_id.as_deref() == Some(item_id))
@@ -210,7 +210,7 @@ fn withdrawals(gs: &GuiState) -> Vec<(String, String, String)> {
         .iter()
         .filter(|t| t.status == "active")
         .filter_map(|t| {
-            let (mine, confirmed) = my_side(t, &gs.profile_public_key)?;
+            let (mine, confirmed) = my_side(t, &gs.profile.profile_public_key)?;
             if !confirmed {
                 return None;
             }
@@ -231,7 +231,7 @@ fn guard_confirmed_offers(gs: &mut GuiState) {
     let still_confirmed: Vec<String> = gs
         .market.trades
         .iter()
-        .filter(|t| t.status == "active" && my_side(t, &gs.profile_public_key).is_some_and(|(_, c)| c))
+        .filter(|t| t.status == "active" && my_side(t, &gs.profile.profile_public_key).is_some_and(|(_, c)| c))
         .map(|t| t.id.clone())
         .collect();
     with_state(|ts| ts.withdrawn.retain(|id| still_confirmed.contains(id)));
@@ -447,7 +447,7 @@ pub(crate) fn settle_completed(
     known: impl Fn(&str) -> bool,
 ) -> Option<Moved> {
     let t = gs.market.trades.iter().find(|t| t.id == trade_id && t.status == "completed")?;
-    my_side(t, &gs.profile_public_key)?;
+    my_side(t, &gs.profile.profile_public_key)?;
     let player = player_entity(world)?;
     if world.get::<&TradeSettlements>(player).is_err() {
         world.insert_one(player, TradeSettlements::default()).ok()?;
@@ -457,7 +457,7 @@ pub(crate) fn settle_completed(
         return None;
     }
     let inv = world.get::<&Inventory>(player).ok()?;
-    let (mut ops, unmovable) = trade_transfers(t, &gs.profile_public_key, known);
+    let (mut ops, unmovable) = trade_transfers(t, &gs.profile.profile_public_key, known);
     // Removals already on their way out of the backpack (an earlier trade, a
     // move to storage this frame) are not there to give twice.
     let leaving = |id: &str| -> u32 {
@@ -723,7 +723,7 @@ fn counts(tr: &GuiTrade, me: &str) -> (usize, usize) {
 /// My trade in progress with `key`, if there is one: the listing's detail opens it instead of
 /// offering a second one.
 pub(crate) fn in_progress_with(gs: &GuiState, key: &str) -> Option<String> {
-    let me = gs.profile_public_key.as_str();
+    let me = gs.profile.profile_public_key.as_str();
     gs.market.trades.iter().find(|tr| in_progress(tr) && partner(tr, me) == key).map(|tr| tr.id.clone())
 }
 
@@ -790,7 +790,7 @@ fn send_request(gs: &mut GuiState, target: &str, note: &str) -> bool {
 /// The trade an offer or a request just asked for opens as soon as the relay sends it back: the
 /// first pending trade I started with that person.
 fn open_when_it_arrives(gs: &GuiState) {
-    let me = gs.profile_public_key.as_str();
+    let me = gs.profile.profile_public_key.as_str();
     with_state(|ts| {
         let Some(who) = ts.open_next_with.as_deref() else { return };
         if let Some(tr) = gs.market.trades.iter().find(|tr| tr.status == "pending" && tr.initiator_key == me && tr.recipient_key == who) {
@@ -812,7 +812,7 @@ fn send_frame(gs: &GuiState, frame: serde_json::Value) {
 pub(crate) fn draw_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     open_when_it_arrives(state);
     let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
-    let me = state.profile_public_key.clone();
+    let me = state.profile.profile_public_key.clone();
     let (live, done): (Vec<GuiTrade>, Vec<GuiTrade>) = state.market.trades.iter().cloned().partition(in_progress);
 
     ui.horizontal(|ui| {
@@ -963,7 +963,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
         with_state(|ts| ts.selected = None);
         return false;
     };
-    let my_key = state.profile_public_key.clone();
+    let my_key = state.profile.profile_public_key.clone();
     let i_am_initiator = tr.initiator_key == my_key;
     let (my_items, their_items) = if i_am_initiator {
         (&tr.initiator_items, &tr.recipient_items)
@@ -1240,7 +1240,7 @@ pub(crate) mod trade_moves_tests {
     fn a_completed_trade_moves_each_side_once() {
         let (mut world, p) = world_with_player();
         let mut gs = GuiState::default();
-        gs.profile_public_key = "bob".into();
+        gs.profile.profile_public_key = "bob".into();
         carry(&mut world, p, "wheat_0", 5);
         gs.market.trades.push(GuiTrade {
             id: "t-1".into(),
@@ -1281,7 +1281,7 @@ pub(crate) mod trade_moves_tests {
     fn trade_wrappers_arrive_as_system_frames_and_settle() {
         let (mut world, p) = world_with_player();
         let mut gs = GuiState::default();
-        gs.profile_public_key = "bob".into();
+        gs.profile.profile_public_key = "bob".into();
         carry(&mut world, p, "wheat_0", 5);
         let known = |_: &str| true;
         let hammer = || vec![relay_item(Some("hammer_0"), "Hammer", 1)];
@@ -1321,7 +1321,7 @@ pub(crate) mod trade_moves_tests {
     fn a_trade_completed_while_away_settles_from_the_list_once() {
         let (mut world, p) = world_with_player();
         let mut gs = GuiState::default();
-        gs.profile_public_key = "bob".into();
+        gs.profile.profile_public_key = "bob".into();
         carry(&mut world, p, "wheat_0", 9);
         let known = |_: &str| true;
         let list = || {
@@ -1359,7 +1359,7 @@ pub(crate) mod trade_moves_tests {
     fn a_trade_request_from_someone_blocked_is_not_listed() {
         let (mut world, p) = world_with_player();
         let mut gs = GuiState::default();
-        gs.profile_public_key = "bob".into();
+        gs.profile.profile_public_key = "bob".into();
         let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[72u8; 32]).unwrap(), "bob", "trade");
         list.block("alice", 1);
         gs.block_list = Some(list);
@@ -1384,7 +1384,7 @@ pub(crate) mod trade_moves_tests {
     #[test]
     fn a_confirmation_the_backpack_no_longer_covers_is_withdrawn() {
         let mut gs = GuiState::default();
-        gs.profile_public_key = "alice".into();
+        gs.profile.profile_public_key = "alice".into();
         let rope = GuiTradeItem { wear: 3, quality: 1, ..offered(Some("rope_0"), "Rope", 2) };
         gs.market.trades.push(GuiTrade {
             id: "t-1".into(),
@@ -1448,7 +1448,7 @@ pub(crate) mod trade_moves_tests {
     fn settling_takes_only_what_the_backpack_still_holds() {
         let (mut world, p) = world_with_player();
         let mut gs = GuiState::default();
-        gs.profile_public_key = "alice".into();
+        gs.profile.profile_public_key = "alice".into();
         carry(&mut world, p, "rope_0", 2);
         // One of the two is on its way to storage this frame.
         gs.pending_inventory_transfers.push(op("rope_0", 1, false));
@@ -1538,7 +1538,7 @@ pub(crate) mod trade_moves_tests {
         carry(&mut world, p, "wheat_0", 9);
         carry(&mut world, p, "rope_0", 1);
         let mut gs = GuiState::default();
-        gs.profile_public_key = "bob".into();
+        gs.profile.profile_public_key = "bob".into();
         let list = delivered(trade_list(vec![
             payload("t-1", "completed", vec![relay_item(Some("hammer_0"), "Hammer", 1)], vec![relay_item(Some("wheat_0"), "Wheat", 2)]),
             payload("t-2", "completed", vec![relay_item(Some("nail_0"), "Nail", 3)], vec![relay_item(Some("rope_0"), "Rope", 1)]),

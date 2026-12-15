@@ -245,7 +245,7 @@ pub fn log_words(st: &OrgState, line: &org::LogLine, actor: &Shown, subject: Opt
 impl OrgsPage {
     /// Load this identity's store when the identity changes.
     fn ensure_store(&mut self, state: &GuiState) {
-        let me = state.profile_public_key.clone();
+        let me = state.profile.profile_public_key.clone();
         self.ensure_store_with(&me, state.identity.identity_keys.as_ref());
     }
 
@@ -629,7 +629,7 @@ impl OrgsPage {
 
 /// The viewer's public key bytes.
 fn my_key(state: &GuiState) -> Vec<u8> {
-    hex::decode(&state.profile_public_key).unwrap_or_default()
+    hex::decode(&state.profile.profile_public_key).unwrap_or_default()
 }
 
 /// Whether the page holds words not yet sent: a new organisation's name or About, a pasted card or

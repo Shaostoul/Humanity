@@ -67,11 +67,11 @@ macro_rules! body_fields {
     ($($name:literal => $field:ident),* $(,)?) => {
         fn body_of(state: &GuiState) -> BTreeMap<String, String> {
             let mut m = BTreeMap::new();
-            $(if !state.$field.is_empty() { m.insert($name.to_string(), state.$field.clone()); })*
+            $(if !state.profile.$field.is_empty() { m.insert($name.to_string(), state.profile.$field.clone()); })*
             m
         }
         fn set_body(state: &mut GuiState, m: &BTreeMap<String, String>) {
-            $(state.$field = m.get($name).cloned().unwrap_or_default();)*
+            $(state.profile.$field = m.get($name).cloned().unwrap_or_default();)*
         }
     };
 }
@@ -134,28 +134,28 @@ pub(crate) enum Save {
 
 /// The record of the sections as they stand, as the JSON text the file holds.
 pub(crate) fn record_text(state: &GuiState) -> String {
-    let r = Record { v: BODY_VERSION, notes: state.profile_private_notes.clone(), body: body_of(state), interests: state.profile_interests.clone() };
+    let r = Record { v: BODY_VERSION, notes: state.profile.profile_private_notes.clone(), body: body_of(state), interests: state.profile.profile_interests.clone() };
     serde_json::to_string(&r).unwrap_or_default()
 }
 
 /// Put what a record holds into the sections (every field, so a field the record lacks is empty).
 fn apply(state: &mut GuiState, r: &Record) {
-    state.profile_private_notes = r.notes.clone();
+    state.profile.profile_private_notes = r.notes.clone();
     set_body(state, &r.body);
-    state.profile_interests = r.interests.clone();
+    state.profile.profile_interests = r.interests.clone();
 }
 
 /// The unlocked identity: its key holder and its public key (hex). None while locked or before
 /// an identity exists.
 fn identity(state: &GuiState) -> Option<(crate::net::keys::IdentityKeys, String)> {
     let keys = state.identity.identity_keys.clone()?;
-    let key = state.profile_public_key.trim();
+    let key = state.profile.profile_public_key.trim();
     (!key.is_empty()).then(|| (keys, key.to_lowercase()))
 }
 
 /// Whether the sections may be written now: the identity is unlocked and its file was read.
 pub fn ready(state: &GuiState) -> bool {
-    identity(state).is_some_and(|(_, key)| state.private_profile.loaded_for.as_deref() == Some(key.as_str()))
+    identity(state).is_some_and(|(_, key)| state.profile.private_profile.loaded_for.as_deref() == Some(key.as_str()))
 }
 
 /// The folder the files live in (beside config.json).
@@ -172,7 +172,7 @@ pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
 /// into every field (an absent file is an empty start); a file that does not open is set aside.
 pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
     let Some((keys, key)) = identity(state) else { return };
-    if state.private_profile.loaded_for.as_deref() == Some(key.as_str()) {
+    if state.profile.private_profile.loaded_for.as_deref() == Some(key.as_str()) {
         return;
     }
     let file_key = keys.file_key(FILE_KEY_DOMAIN);
@@ -181,33 +181,33 @@ pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
         Err(problem) => (Record::default(), Some(problem)),
     };
     apply(state, &record);
-    state.private_profile = Keep { loaded_for: Some(key), last: Some(record_text(state)), problem, failed: None };
+    state.profile.private_profile = Keep { loaded_for: Some(key), last: Some(record_text(state)), problem, failed: None };
 }
 
 /// Write the sections to this identity's file in `dir` when they changed since the last read or
 /// write. Nothing while locked, before the file was read, or after it could not be read.
 pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
-    if !ready(state) || state.private_profile.problem.as_ref().is_some_and(Problem::blocks_saving) {
+    if !ready(state) || state.profile.private_profile.problem.as_ref().is_some_and(Problem::blocks_saving) {
         return Save::Nothing;
     }
     let Some((keys, key)) = identity(state) else { return Save::Nothing };
     let text = record_text(state);
     // Unchanged since the last write, or this same record already failed: once per change, not
     // every frame (it re-encrypted, retried and warned every frame until 2026-11-28).
-    if state.private_profile.last.as_deref() == Some(text.as_str())
-        || state.private_profile.failed.as_ref().is_some_and(|(t, _)| *t == text)
+    if state.profile.private_profile.last.as_deref() == Some(text.as_str())
+        || state.profile.private_profile.failed.as_ref().is_some_and(|(t, _)| *t == text)
     {
         return Save::Nothing;
     }
     match sealed_file::write(&path_in(dir, &key), &keys.file_key(FILE_KEY_DOMAIN), text.as_bytes()) {
         Ok(_) => {
-            state.private_profile.last = Some(text);
-            state.private_profile.failed = None;
+            state.profile.private_profile.last = Some(text);
+            state.profile.private_profile.failed = None;
             Save::Written
         }
         Err(e) => {
             log::warn!("[profile] could not save the private profile file: {e}");
-            state.private_profile.failed = Some((text, e.to_string()));
+            state.profile.private_profile.failed = Some((text, e.to_string()));
             Save::Failed
         }
     }
@@ -218,8 +218,8 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
 pub fn sync(state: &mut GuiState) {
     if cfg!(test) {
         if let Some((_, key)) = identity(state) {
-            if state.private_profile.loaded_for.as_deref() != Some(key.as_str()) {
-                state.private_profile = Keep { loaded_for: Some(key), last: Some(record_text(state)), problem: None, failed: None };
+            if state.profile.private_profile.loaded_for.as_deref() != Some(key.as_str()) {
+                state.profile.private_profile = Keep { loaded_for: Some(key), last: Some(record_text(state)), problem: None, failed: None };
             }
         }
         return;
@@ -257,13 +257,13 @@ mod tests {
         std::fs::write(path_in(&dir, "frozen"), &raw).unwrap();
         let mut s = unlocked(7, "frozen");
         sync_at(&mut s, &dir);
-        assert_eq!(s.private_profile.problem(), None, "the frozen file opens");
-        assert_eq!(s.profile_private_notes, "sealed before the upgrade");
-        assert_eq!(s.profile_height, "180 cm");
+        assert_eq!(s.profile.private_profile.problem(), None, "the frozen file opens");
+        assert_eq!(s.profile.profile_private_notes, "sealed before the upgrade");
+        assert_eq!(s.profile.profile_height, "180 cm");
         let mut other = unlocked(8, "frozen");
         sync_at(&mut other, &dir);
-        assert!(matches!(other.private_profile.problem(), Some(Problem::KeptAside(_))), "another seed opens nothing: {:?}", other.private_profile.problem());
-        assert!(other.profile_private_notes.is_empty());
+        assert!(matches!(other.profile.private_profile.problem(), Some(Problem::KeptAside(_))), "another seed opens nothing: {:?}", other.profile.private_profile.problem());
+        assert!(other.profile.profile_private_notes.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -280,7 +280,7 @@ mod tests {
     fn unlocked(seed: u8, key: &str) -> GuiState {
         let mut s = GuiState::default();
         s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![seed; 32]);
-        s.profile_public_key = key.to_string();
+        s.profile.profile_public_key = key.to_string();
         s
     }
 
@@ -294,9 +294,9 @@ mod tests {
         let mut a = unlocked(7, "abc123");
         sync_at(&mut a, &dir);
         assert!(ready(&a), "the sections are ready once the file is read");
-        a.profile_private_notes = "Allergic to penicillin.".into();
-        a.profile_inseam = "32 in".into();
-        a.profile_interests = vec!["Beekeeping".into(), "Fire spinning".into()];
+        a.profile.profile_private_notes = "Allergic to penicillin.".into();
+        a.profile.profile_inseam = "32 in".into();
+        a.profile.profile_interests = vec!["Beekeeping".into(), "Fire spinning".into()];
         save_if_changed_at(&mut a, &dir);
 
         let raw = std::fs::read(path_in(&dir, "abc123")).expect("the file was written");
@@ -305,10 +305,10 @@ mod tests {
 
         let mut b = unlocked(7, "abc123");
         sync_at(&mut b, &dir);
-        assert_eq!(b.profile_private_notes, "Allergic to penicillin.", "the note comes back");
-        assert_eq!(b.profile_inseam, "32 in", "the measurement comes back");
-        assert_eq!(b.profile_interests, vec!["Beekeeping".to_string(), "Fire spinning".to_string()], "the interests come back, in order");
-        assert_eq!(b.private_profile.problem(), None);
+        assert_eq!(b.profile.profile_private_notes, "Allergic to penicillin.", "the note comes back");
+        assert_eq!(b.profile.profile_inseam, "32 in", "the measurement comes back");
+        assert_eq!(b.profile.profile_interests, vec!["Beekeeping".to_string(), "Fire spinning".to_string()], "the interests come back, in order");
+        assert_eq!(b.profile.private_profile.problem(), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -318,8 +318,8 @@ mod tests {
     fn locked_nothing_moves_and_a_file_that_does_not_open_is_kept_aside() {
         let dir = temp_dir("aside");
         let mut locked = GuiState::default();
-        locked.profile_public_key = "abc123".into();
-        locked.profile_private_notes = "typed while locked".into();
+        locked.profile.profile_public_key = "abc123".into();
+        locked.profile.profile_private_notes = "typed while locked".into();
         sync_at(&mut locked, &dir);
         save_if_changed_at(&mut locked, &dir);
         assert!(!ready(&locked), "locked is never ready");
@@ -327,15 +327,15 @@ mod tests {
 
         let mut a = unlocked(1, "abc123");
         sync_at(&mut a, &dir);
-        a.profile_private_notes = "Mine.".into();
+        a.profile.profile_private_notes = "Mine.".into();
         save_if_changed_at(&mut a, &dir);
         // The same file name opened with another seed (a damaged file reads the same way).
         let mut other = unlocked(2, "abc123");
-        other.profile_private_notes = "left over".into();
+        other.profile.profile_private_notes = "left over".into();
         sync_at(&mut other, &dir);
-        let Some(Problem::KeptAside(aside)) = other.private_profile.problem().cloned() else { panic!("set aside: {:?}", other.private_profile.problem()) };
+        let Some(Problem::KeptAside(aside)) = other.profile.private_profile.problem().cloned() else { panic!("set aside: {:?}", other.profile.private_profile.problem()) };
         assert!(aside.exists() && !path_in(&dir, "abc123").exists(), "renamed aside, never written over");
-        assert_eq!(other.profile_private_notes, "", "the sections start empty, nothing of the last identity left");
+        assert_eq!(other.profile.profile_private_notes, "", "the sections start empty, nothing of the last identity left");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -345,13 +345,13 @@ mod tests {
         let dir = temp_dir("switch");
         let mut s = unlocked(3, "aaa");
         sync_at(&mut s, &dir);
-        s.profile_private_notes = "Ann's".into();
+        s.profile.profile_private_notes = "Ann's".into();
         save_if_changed_at(&mut s, &dir);
         s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[4u8; 32]);
-        s.profile_public_key = "bbb".into();
+        s.profile.profile_public_key = "bbb".into();
         assert!(!ready(&s), "not ready for the new identity until its file is read");
         sync_at(&mut s, &dir);
-        assert_eq!(s.profile_private_notes, "", "Bob does not see Ann's notes");
+        assert_eq!(s.profile.profile_private_notes, "", "Bob does not see Ann's notes");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -367,17 +367,17 @@ mod tests {
         std::fs::write(&blocked, b"a file where the folder would be").expect("the blocking file");
         let mut s = unlocked(5, "ccc");
         sync_at(&mut s, &blocked);
-        s.profile_private_notes = "Remember the seed order.".into();
+        s.profile.profile_private_notes = "Remember the seed order.".into();
         assert_eq!(save_if_changed_at(&mut s, &blocked), Save::Failed, "the folder cannot be made");
-        assert!(s.private_profile.write_error().is_some(), "the reason is kept for the page");
+        assert!(s.profile.private_profile.write_error().is_some(), "the reason is kept for the page");
         assert_eq!(save_if_changed_at(&mut s, &blocked), Save::Nothing, "the same words are not tried again");
-        s.profile_private_notes.push_str(" Twice.");
+        s.profile.profile_private_notes.push_str(" Twice.");
         assert_eq!(save_if_changed_at(&mut s, &blocked), Save::Failed, "a change tries once more");
         // The folder can be made again: the next change is written and the reason goes.
         std::fs::remove_file(&blocked).expect("unblocked");
-        s.profile_private_notes.push_str(" Done.");
+        s.profile.profile_private_notes.push_str(" Done.");
         assert_eq!(save_if_changed_at(&mut s, &blocked), Save::Written);
-        assert!(s.private_profile.write_error().is_none(), "a write that succeeds clears it");
+        assert!(s.profile.private_profile.write_error().is_none(), "a write that succeeds clears it");
         let _ = std::fs::remove_dir_all(&base);
     }
 }

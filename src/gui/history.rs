@@ -353,7 +353,7 @@ impl GuiState {
                 self.settings.scroll_to_section = Some(*c);
             }
             At::Section(id) if place.page == GuiPage::Dev => self.active_dev_section = id.clone(),
-            At::Section(id) => self.active_profile_section = id.clone(),
+            At::Section(id) => self.profile.active_profile_section = id.clone(),
             At::Chat { server, channel } => self.return_to_channel(server, channel),
             At::Files { place: p, item } => {
                 crate::gui::pages::files::sync_server(self);
@@ -436,7 +436,7 @@ impl GuiState {
             GuiPage::HowTo => self.how_to.open.clone().map_or(At::Page, At::HowTo),
             GuiPage::Maps => At::Maps(self.maps.view),
             GuiPage::Dev => At::Section(self.active_dev_section.clone()),
-            GuiPage::Profile => At::Section(self.active_profile_section.clone()),
+            GuiPage::Profile => At::Section(self.profile.active_profile_section.clone()),
             _ => return None,
         })
     }

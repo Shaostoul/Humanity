@@ -233,22 +233,22 @@ fn the_card_takes_their_links_and_keeps_the_friends_set_on_a_public_copy() {
         "socials_for_friends": r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#,
     });
     take_viewed(&mut gs, &serde_json::json!({ "type": "profile_data", "name": "Bob", "socials": "{}" }));
-    assert!(gs.viewed_profile_links.is_none(), "someone else's profile");
+    assert!(gs.profile.viewed_profile_links.is_none(), "someone else's profile");
     take_viewed(&mut gs, &answer);
-    let v = gs.viewed_profile_links.clone().expect("hers");
+    let v = gs.profile.viewed_profile_links.clone().expect("hers");
     assert_eq!((v.public.links.len(), v.friends.links.len()), (1, 1));
     assert!(live_now(&gs, "ann_key", 1_764_400_000_000 + 60_000), "live a minute later, from her card");
     assert!(!live_now(&gs, "ann_key", 1_764_400_000_000 + profile_links::LIVE_SHOWN_FOR_MS), "not after 12 hours");
 
     let public_copy = serde_json::json!({ "type": "profile_data", "name": "Ann", "socials": r#"{"links":[{"url":"https://kick.com/ann","stream":true}]}"# });
     take_viewed(&mut gs, &public_copy);
-    let v = gs.viewed_profile_links.clone().unwrap();
+    let v = gs.profile.viewed_profile_links.clone().unwrap();
     assert_eq!(v.public.links[0].url, "https://kick.com/ann", "her new public links");
     assert_eq!(v.friends.links.len(), 1, "the public copy of her save keeps what friends see");
 
     let answer_without = serde_json::json!({ "type": "profile_data", "name": "Ann", "target": "me", "socials": "{}" });
     take_viewed(&mut gs, &answer_without);
-    assert!(gs.viewed_profile_links.unwrap().friends.links.is_empty(), "an answer to this app without them: none for this app");
+    assert!(gs.profile.viewed_profile_links.unwrap().friends.links.is_empty(), "an answer to this app without them: none for this app");
 
     let mut listed = GuiState::default();
     listed.chat_live.insert("ann_key".into(), 1_764_400_000_000);

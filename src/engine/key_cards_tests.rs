@@ -27,7 +27,7 @@ fn kyber_of(b: u8) -> Vec<u8> {
 fn app(me: u8) -> GuiState {
     let mut gs = GuiState::default();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![me; 32]);
-    gs.profile_public_key = key_of(me);
+    gs.profile.profile_public_key = key_of(me);
     on_identity(&mut gs);
     gs
 }
@@ -209,9 +209,9 @@ fn a_changed_key_raises_the_change_notice() {
 #[test]
 fn our_own_card_rides_every_sign_in() {
     let gs = app(37);
-    let frame = crate::net::ws_client::identify_frame(&gs.profile_public_key, "Me", &gs.identity.own_key_card, false);
+    let frame = crate::net::ws_client::identify_frame(&gs.profile.profile_public_key, "Me", &gs.identity.own_key_card, false);
     let card = humanity_protocol::key_card::parse_card(&frame["key_card"]).expect("the identify carries our card");
-    assert!(humanity_protocol::key_card::card_for(&card, &gs.profile_public_key));
+    assert!(humanity_protocol::key_card::card_for(&card, &gs.profile.profile_public_key));
     assert_eq!(humanity_protocol::key_card::kyber_bytes(&card), Some(kyber_of(37)));
 }
 

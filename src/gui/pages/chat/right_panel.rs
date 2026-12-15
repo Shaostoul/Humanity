@@ -157,7 +157,7 @@ fn draw_user_row(
         // I follow them, left arrow = they follow me (not followed back).
         // Painted shapes, NOT text glyphs — the U+2190 "←" char renders as
         // tofu in the app font (screenshot-confirmed). No badge on my own row.
-        if public_key != state.profile_public_key {
+        if public_key != state.profile.profile_public_key {
             let i_follow = state.chat_following_keys.contains(public_key)
                 || state.chat_friends.iter().any(|f| f.public_key == public_key);
             let follows_me = state.chat_followers.contains(public_key);
@@ -182,7 +182,7 @@ fn draw_user_row(
         let follows_me = state.chat_followers.contains(public_key);
         if crate::engine::block::is_blocked(state, public_key) {
             response.clone().on_hover_text(humanity_core::i18n::t("chat.right_panel.blocked_tip"));
-        } else if public_key != state.profile_public_key && (i_follow || follows_me) {
+        } else if public_key != state.profile.profile_public_key && (i_follow || follows_me) {
             let txt = match (i_follow, follows_me) {
                 (true, true) => humanity_core::i18n::t("chat.right_panel.friends_tip"),
                 (true, false) => humanity_core::i18n::t("chat.right_panel.you_follow_tip"),
@@ -199,7 +199,7 @@ fn draw_user_row(
     }
     // Right-click: Report (step D) and Block or Unblock (step C) this person; their profile has
     // both too.
-    if !public_key.is_empty() && public_key != state.profile_public_key {
+    if !public_key.is_empty() && public_key != state.profile.profile_public_key {
         response.context_menu(|ui| {
             super::report_dialog::member_menu(ui, state, public_key);
             super::blocking::member_menu(ui, state, public_key);
@@ -292,7 +292,7 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         {
             // Resolve a target: prefer the modal-open user, else first online
             // non-self user from the sorted list.
-            let me = state.profile_public_key.clone();
+            let me = state.profile.profile_public_key.clone();
             let target: Option<(String, String)> = {
                 let modal_key = if state.chat_user_modal_open {
                     Some(state.chat_user_modal_key.clone())

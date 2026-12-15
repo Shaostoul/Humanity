@@ -55,7 +55,7 @@ impl Cal {
 
 /// My public key's bytes.
 fn my_key(state: &GuiState) -> Vec<u8> {
-    hex::decode(state.profile_public_key.trim()).unwrap_or_default()
+    hex::decode(state.profile.profile_public_key.trim()).unwrap_or_default()
 }
 
 /// The calendars the Calendar offers: mine, then each organisation I belong to, A to Z. Opens the
@@ -63,7 +63,7 @@ fn my_key(state: &GuiState) -> Vec<u8> {
 /// changed, so the folds are ready for [`sources`] this frame.
 pub fn calendars(state: &mut GuiState) -> Vec<Cal> {
     let mut out = vec![Cal { id: MINE.into(), name: t("calendar.mine").to_string(), edit: true, shown: state.calendar.shows(MINE) }];
-    let me_hex = state.profile_public_key.trim().to_string();
+    let me_hex = state.profile.profile_public_key.trim().to_string();
     let keys = state.identity.identity_keys.clone();
     if !state.orgs_page.ensure_store_with(&me_hex, keys.as_ref()) {
         return out;

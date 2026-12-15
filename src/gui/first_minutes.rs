@@ -133,8 +133,8 @@ pub fn step_done(state: &GuiState, step: &Step) -> bool {
     match step.done_when.as_deref() {
         Some("phrase_written") => state.first_minutes.phrase_written,
         Some("message_sent") => {
-            !state.profile_public_key.is_empty()
-                && state.chat_messages.iter().any(|m| m.sender_key == state.profile_public_key)
+            !state.profile.profile_public_key.is_empty()
+                && state.chat_messages.iter().any(|m| m.sender_key == state.profile.profile_public_key)
         }
         Some("entered_world") => state.controls_hint_shown,
         _ => false,

@@ -67,7 +67,7 @@ pub(crate) fn limit_here(state: &GuiState) -> Option<usize> {
     if let Some(n) = state.chat_line_limits.get(&target_server(state)) {
         return Some(*n);
     }
-    let admin = state.chat_users.iter().any(|u| u.public_key == state.profile_public_key && crate::net::roles::is_admin_role(&u.role));
+    let admin = state.chat_users.iter().any(|u| u.public_key == state.profile.profile_public_key && crate::net::roles::is_admin_role(&u.role));
     Some(if admin { 10_000 } else { 2_000 })
 }
 
@@ -112,7 +112,7 @@ pub(crate) fn on_refused(state: &mut GuiState, server: &str, frame: &serde_json:
     if parked.is_none() && super::outbox::on_line_refused(state, ts, &reason) {
         return;
     }
-    let me = state.profile_public_key.clone();
+    let me = state.profile.profile_public_key.clone();
     let messages = match parked {
         Some(ci) => &mut state.connections[ci].messages,
         None => &mut state.chat_messages,
@@ -192,7 +192,7 @@ mod tests {
         let mut gs = GuiState::default();
         gs.server_url = server.to_string();
         gs.chat_active_channel = "global".to_string();
-        gs.profile_public_key = "me".to_string();
+        gs.profile.profile_public_key = "me".to_string();
         gs
     }
 

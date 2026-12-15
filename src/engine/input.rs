@@ -324,7 +324,7 @@ mod tests {
         let mut vendor = in_world();
         vendor.vendor_open = true;
         let mut privacy = in_world();
-        privacy.privacy_tier_prompt_open = true;
+        privacy.profile.privacy_tier_prompt_open = true;
         let mut pinned = in_world();
         pinned.machine_labels.push(a_label());
         pinned.selected_machine = Some(0);
@@ -367,7 +367,7 @@ mod tests {
         g.vendor_open = true;
         cases.push(g);
         let mut g = in_world();
-        g.privacy_tier_prompt_open = true;
+        g.profile.privacy_tier_prompt_open = true;
         cases.push(g);
         let mut g = in_world();
         g.machine_labels.push(a_label());

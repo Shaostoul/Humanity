@@ -38,9 +38,9 @@ fn kyber(seed: &[u8]) -> String {
 /// name is on the member list, and whose friendship pass to me is held.
 fn app(seed: &[u8], me: &str, tag: &str, friends: &[(&[u8], &str, &str)]) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
-    gs.profile_public_key = me.to_string();
+    gs.profile.profile_public_key = me.to_string();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-    gs.user_name = "Me".into();
+    gs.profile.user_name = "Me".into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://household-{tag}-{nanos}.example");
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));

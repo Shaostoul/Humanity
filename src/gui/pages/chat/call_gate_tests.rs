@@ -134,7 +134,7 @@ impl Screen {
 /// A person signed in on the village's server, with Pat's card open.
 fn with_card() -> GuiState {
     let mut state = GuiState::default();
-    state.profile_public_key = "my_key".into();
+    state.profile.profile_public_key = "my_key".into();
     state.connected_server_url = "https://village.example".into();
     state.chat_user_modal_open = true;
     state.chat_user_modal_key = "pat_key".into();

@@ -102,7 +102,7 @@ thread_local! {
 /// Send one action on a worker thread.
 fn send(p: &mut Panel, state: &GuiState, action: &str, params: String, busy: &str) {
     let base = state.server_url.trim_end_matches('/').to_string();
-    let key = state.profile_public_key.clone();
+    let key = state.profile.profile_public_key.clone();
     let keys = state.identity.identity_keys.clone();
     let action = action.to_string();
     let (tx, rx) = mpsc::channel();

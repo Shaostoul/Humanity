@@ -91,23 +91,23 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_sm);
 
             if let Some(clicked) =
-                widgets::section_nav(ui, theme, Some("Profile"), &items, &state.active_profile_section)
+                widgets::section_nav(ui, theme, Some("Profile"), &items, &state.profile.active_profile_section)
             {
-                state.active_profile_section = clicked;
+                state.profile.active_profile_section = clicked;
             }
         }));
 
     // ── Content: delegate to the selected section ──
     // Clone the id so the match doesn't hold a borrow of `state` while the
     // delegate mutates it.
-    let section = state.active_profile_section.clone();
+    let section = state.profile.active_profile_section.clone();
     match section.as_str() {
         "wallet" => wallet::draw(ctx, theme, state),
         "market" => market::draw(ctx, theme, state),
         "orgs" => orgs::draw(ctx, theme, state),
         // Anything else is a Profile section — point Profile at it + render.
         other => {
-            state.profile_section = profile::section_from_id(other);
+            state.profile.profile_section = profile::section_from_id(other);
             ctx.root_ui(|root| egui::CentralPanel::default()
                 .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
                 .show(root, |ui| {

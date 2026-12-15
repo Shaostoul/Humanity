@@ -172,7 +172,7 @@ fn delete_shared_blocking(
 /// their key. Admins can remove any file; everyone can remove their own. The server enforces this
 /// regardless of what the button shows.
 fn admin_here(state: &GuiState) -> bool {
-    let me = &state.profile_public_key;
+    let me = &state.profile.profile_public_key;
     state.chat_users.iter().find(|u| &u.public_key == me).is_some_and(|u| crate::net::roles::is_admin_role(&u.role))
 }
 
@@ -266,7 +266,7 @@ fn is_mine(row: &SharedFileRow, me: &str) -> bool {
 
 /// The rows the place lists: every file, or with `mine` only this person's.
 pub(crate) fn rows_of(state: &GuiState, mine: bool) -> Vec<SharedFileRow> {
-    let me = state.profile_public_key.as_str();
+    let me = state.profile.profile_public_key.as_str();
     state.files.shared.shared_files.iter().filter(|r| !mine || is_mine(r, me)).cloned().collect()
 }
 
@@ -414,7 +414,7 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
 /// someone else's chosen in Shared files is not shown under Your shared files).
 fn chosen(state: &GuiState, mine: bool) -> Option<SharedFileRow> {
     let url = state.files.shared.selected.as_deref()?;
-    let me = state.profile_public_key.as_str();
+    let me = state.profile.profile_public_key.as_str();
     // Found in place, not through `rows_of`, so the middle and right panes copy one row a frame, not the list.
     state.files.shared.shared_files.iter().find(|r| r.url == url && (!mine || is_mine(r, me))).cloned()
 }
@@ -449,7 +449,7 @@ fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine:
         super::viewer::nothing_chosen(ui, theme, HINT);
         return;
     };
-    let my_key = state.profile_public_key.clone();
+    let my_key = state.profile.profile_public_key.clone();
     let mut remove = false;
     let mut put = false;
     crate::gui::widgets::fling::vertical(ui, "shared_file_details", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
@@ -558,7 +558,7 @@ mod tests {
     #[test]
     fn the_owner_removes_any_shared_file_as_an_admin_does() {
         let mut gs = GuiState::default();
-        gs.profile_public_key = "me".into();
+        gs.profile.profile_public_key = "me".into();
         let me = |role: &str| crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: role.into(), status: String::new() };
         gs.chat_users.push(me("owner"));
         assert!(admin_here(&gs), "the owner removes any shared file");

@@ -100,7 +100,7 @@ pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::Pa
     use serde_json::json;
     let store = gs.dm_store.as_ref();
     let household = &gs.household;
-    let me = gs.profile_public_key.as_str();
+    let me = gs.profile.profile_public_key.as_str();
     let friend_rows: Vec<serde_json::Value> = friends(gs)
         .iter()
         .map(|r| {

@@ -211,7 +211,7 @@ fn a_fresh_server_save_carries_only_the_look() {
 #[test]
 fn the_slot_follows_the_pairing_not_a_step_out() {
     let mut gui = crate::gui::GuiState::default();
-    gui.profile_public_key = "AB".repeat(32);
+    gui.profile.profile_public_key = "AB".repeat(32);
     gui.server_url = "https://united-humanity.us/".into();
     gui.connected_server_url = String::new();
     let official = SaveSlot::Server { server: "https://united-humanity.us".into(), identity: "ab".repeat(32) };
@@ -238,7 +238,7 @@ fn the_slot_follows_the_pairing_not_a_step_out() {
         wanted(&gui),
         SaveSlot::Server { server: "https://other.example.test".into(), identity: "ab".repeat(32) }
     );
-    gui.profile_public_key = String::new();
+    gui.profile.profile_public_key = String::new();
     assert_eq!(wanted(&gui), SaveSlot::Offline, "no identity, no server save");
 }
 

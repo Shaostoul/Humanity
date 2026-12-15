@@ -32,7 +32,7 @@ use crate::net::reach::ReachKind;
 /// Does the card show the section for `key`: someone else (not a bot), with an identity unlocked
 /// to keep the choices under?
 pub(crate) fn applies(state: &GuiState, key: &str) -> bool {
-    !key.is_empty() && !state.profile_public_key.is_empty() && !key.eq_ignore_ascii_case(&state.profile_public_key) && !key.starts_with("bot_")
+    !key.is_empty() && !state.profile.profile_public_key.is_empty() && !key.eq_ignore_ascii_case(&state.profile.profile_public_key) && !key.starts_with("bot_")
 }
 
 /// Keep `c` as this identity's choice for `key` (the defaults as no entry), to be saved.
@@ -45,7 +45,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: 
     if !applies(state, key) {
         return;
     }
-    let me = state.profile_public_key.clone();
+    let me = state.profile.profile_public_key.clone();
     let mut c = state.settings.person_controls.get(&me, key);
     let before = c;
 

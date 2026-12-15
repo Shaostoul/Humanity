@@ -121,7 +121,7 @@ fn level_badge(ui: &mut egui::Ui, theme: &Theme, read: ReadLevel, post: PostLeve
 /// Nothing for a direct message, a group or the scratchpad.
 pub(crate) fn draw_audience_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let Some(ch) = active_channel(state) else { return };
-    let (who_reads, more) = audience_words(ch.read_level, ch.post_level, rank_of(state, &state.profile_public_key));
+    let (who_reads, more) = audience_words(ch.read_level, ch.post_level, rank_of(state, &state.profile.profile_public_key));
     ui.horizontal_wrapped(|ui| {
         ui.add_space(12.0);
         ui.spacing_mut().item_spacing.x = theme.spacing_xs;
@@ -137,7 +137,7 @@ pub(crate) fn draw_audience_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiSt
 /// badge and who reads, on one line cut short; the badge says it all under the pointer.
 pub(crate) fn draw_audience_compact(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let Some(ch) = active_channel(state) else { return };
-    let (who_reads, _) = audience_words(ch.read_level, ch.post_level, rank_of(state, &state.profile_public_key));
+    let (who_reads, _) = audience_words(ch.read_level, ch.post_level, rank_of(state, &state.profile.profile_public_key));
     ui.spacing_mut().item_spacing.x = theme.spacing_xs;
     level_badge(ui, theme, ch.read_level, ch.post_level);
     ui.add(egui::Label::new(RichText::new(who_reads).size(theme.font_size_small).color(theme.text_muted())).truncate());
@@ -146,7 +146,7 @@ pub(crate) fn draw_audience_compact(ui: &mut egui::Ui, theme: &Theme, state: &Gu
 /// Who reads and what I may post, as words only (a phone's About this room, chat/phone_header.rs).
 pub(crate) fn draw_audience_words(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let Some(ch) = active_channel(state) else { return };
-    let (who_reads, more) = audience_words(ch.read_level, ch.post_level, rank_of(state, &state.profile_public_key));
+    let (who_reads, more) = audience_words(ch.read_level, ch.post_level, rank_of(state, &state.profile.profile_public_key));
     ui.add(egui::Label::new(RichText::new(who_reads).color(theme.text_primary())).wrap());
     if let Some(more) = more {
         widgets::glossary_words(ui, theme, more, theme.font_size_body, theme.text_secondary());

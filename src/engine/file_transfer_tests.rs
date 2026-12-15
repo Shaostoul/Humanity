@@ -38,7 +38,7 @@ struct App {
 fn app(n: u8, tag: &str, peer: &(crate::net::keys::IdentityKeys, String), peer_name: &str, peer_online: bool) -> App {
     let (seed, key) = identity(n);
     let mut gs = GuiState::default();
-    gs.profile_public_key = key.clone();
+    gs.profile.profile_public_key = key.clone();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     // The process id too: two test programs running at once (two checkouts verifying) share the
     // temporary folder, so a name from the clock alone can be another program's. With three copies

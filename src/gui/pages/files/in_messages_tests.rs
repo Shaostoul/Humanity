@@ -14,7 +14,7 @@ const SERVER: &str = "https://files.example";
 fn app(word: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
     gs.server_url = SERVER.into();
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("Ada");
     gs.ws_client = Some(client);
     gs.ws_identified = true;
@@ -62,7 +62,7 @@ fn a_choice_made_here_goes_with_the_whole_profile_and_waits_for_the_server() {
     assert!(gs.settings.files_in_messages.accept_unsent, "still waiting until the server's copy carries it");
 
     // No echo (the server turned it down): not sent again, even after the server's limit.
-    gs.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
+    gs.profile.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
     own_profile::pump(&mut gs);
     assert!(updates(&sent).is_empty(), "not sent again and again");
 
@@ -116,7 +116,7 @@ fn a_choice_made_again_goes_again() {
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "taken here");
     gs.settings.files_in_messages.accept_from = AcceptFrom::Nobody; // and Nobody again, here
     gs.settings.files_in_messages.accept_unsent = true;
-    gs.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
+    gs.profile.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
     own_profile::pump(&mut gs);
     let f = updates(&sent).pop().expect("made again, it goes again");
     assert_eq!(f["accepts_files"], "nobody");
@@ -237,7 +237,7 @@ fn switching_between_two_servers_flips_nothing() {
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "nor back");
     gs.server_url = TWO.into();
-    gs.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
+    gs.profile.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone);
     assert!(updates(&sent).is_empty(), "not sent again on switching back");
@@ -290,8 +290,8 @@ fn a_different_person_on_this_device_starts_with_no_word_seen() {
     assert!(updates(&sent).is_empty(), "test setup: settled for the first person");
 
     // Restored as Bea: the copies were the old identity's (apply_pq_identity resets them).
-    gs.profile_public_key = "bea".into();
-    gs.own_profile = Default::default();
+    gs.profile.profile_public_key = "bea".into();
+    gs.profile.own_profile = Default::default();
     own_profile::keep_copy(&mut gs, SERVER, no_profile_copy());
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "the device's choice stands for the new person");

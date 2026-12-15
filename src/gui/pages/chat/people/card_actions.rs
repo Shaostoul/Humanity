@@ -43,7 +43,7 @@ pub(crate) enum Standing {
 
 /// How you stand with `key`.
 pub(crate) fn standing(state: &GuiState, key: &str) -> Standing {
-    if key == state.profile_public_key {
+    if key == state.profile.profile_public_key {
         return Standing::Me;
     }
     let following = state.chat_following_keys.contains(key) || state.chat_friends.iter().any(|f| f.public_key == key);

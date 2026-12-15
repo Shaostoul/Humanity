@@ -194,7 +194,7 @@ pub(crate) fn on_frame(
                 // Signed for the address THIS socket opened, never one the server names
                 // (net::identity::identify_response, 2026-11-21).
                 if let Some(ref ws_client) = gs.ws_client {
-                    match keys.identify_response(ws_client.server_url(), nonce, &gs.profile_public_key) {
+                    match keys.identify_response(ws_client.server_url(), nonce, &gs.profile.profile_public_key) {
                         // With the puzzle's answer first when a busy server asks (net/puzzle_solve.rs).
                         Ok(response) => ws_client.answer_challenge(&response, val),
                         Err(why) => {
@@ -217,13 +217,13 @@ pub(crate) fn on_frame(
                 .and_then(|v| v.as_u64())
                 .unwrap_or(0);
             // My own line came back: it was posted ("Sending..." goes, chat/line_limit.rs).
-            if sender_key == gs.profile_public_key {
+            if sender_key == gs.profile.profile_public_key {
                 crate::gui::pages::chat::line_limit::confirm(&mut gs.chat_messages, &sender_key, msg_timestamp);
             }
             // Skip only messages WE sent from THIS client
             // (already added locally). Check by matching
             // our key + exact timestamp in recent sent list.
-            if sender_key == gs.profile_public_key
+            if sender_key == gs.profile.profile_public_key
                 && gs.chat_sent_timestamps.contains(&msg_timestamp)
             {
                 gs.chat_sent_timestamps.retain(|&t| t != msg_timestamp);
@@ -284,7 +284,7 @@ pub(crate) fn on_frame(
                 || crate::gui::pages::chat::commons_room_of(
                     &gs.chat_active_channel,
                 ) == Some(channel.as_str());
-            if sender_key != gs.profile_public_key
+            if sender_key != gs.profile.profile_public_key
                 && !room_is_open
             {
                 if let Some(c) = gs.chat_channels.iter_mut().find(|c| c.id == channel) {
@@ -299,7 +299,7 @@ pub(crate) fn on_frame(
             // quiet hours (engine/notify.rs).
             let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
             let reply_from = reply_to.as_ref().map(|r| r.sender_key.as_str());
-            if let Some(c) = crate::engine::notify::room_line(gs, &server, &gs.user_name, &channel, &sender_key, &sender_name, &content, reply_from) {
+            if let Some(c) = crate::engine::notify::room_line(gs, &server, &gs.profile.user_name, &channel, &sender_key, &sender_name, &content, reply_from) {
                 out.push(Deferred::Notify(c));
             }
             gs.chat_messages.push(
@@ -414,12 +414,12 @@ pub(crate) fn on_frame(
                     // the one pinned (engine/key_cards.rs). No key comes from here.
                     crate::engine::key_cards::note_listed(gs, &key, peer.get("key_card_at").and_then(|v| v.as_u64()));
                     // If this peer is us and our local name is empty, adopt the server's display_name
-                    if key == gs.profile_public_key
-                        && gs.user_name.is_empty()
+                    if key == gs.profile.profile_public_key
+                        && gs.profile.user_name.is_empty()
                         && name != "Anonymous"
                     {
                         log::info!("Adopting display name from server: {}", name);
-                        gs.user_name = name.clone();
+                        gs.profile.user_name = name.clone();
                         gs.save_settings();
                     }
                     gs.chat_users.push(
@@ -801,7 +801,7 @@ pub(crate) fn on_frame(
                 // Later joiners will offer to us instead.
                 if let Some(room_id) = gs.calls.voice_active_room.clone() {
                     if !gs.calls.voice_incumbents_captured {
-                        let my_key = gs.profile_public_key.clone();
+                        let my_key = gs.profile.profile_public_key.clone();
                         let mut me_present = false;
                         let mut incumbents: Vec<String> = Vec::new();
                         for vc in channels {
@@ -842,7 +842,7 @@ pub(crate) fn on_frame(
             use crate::gui::pages::own_profile;
             if own_profile::names_socket(&val, &socket_name) {
                 if let Some(name) = val.get("name").and_then(|v| v.as_str()) {
-                    gs.profile_name = name.to_string();
+                    gs.profile.profile_name = name.to_string();
                 }
                 // The bio goes to the Profile page through the own copy below (own_profile.rs
                 // `show`, into the one bio box); a second, Identity-section copy filled here and
@@ -1033,7 +1033,7 @@ pub(crate) fn on_frame(
             // we'd otherwise see "Shaostoul is typing…" every time we
             // touched the input on a different tab.
             let from = val.get("from").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            if from.is_empty() || from == gs.profile_public_key {
+            if from.is_empty() || from == gs.profile.profile_public_key {
                 // Continue silently — own echoes are noise.
             } else {
                 let from_name = val.get("from_name").and_then(|v| v.as_str())
@@ -1279,7 +1279,7 @@ pub(crate) fn on_frame(
                     // (engine/notify.rs `federated_line`).
                     let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
                     let now_ms = (crate::notifications::now_secs().max(0) as u64) * 1000;
-                    if let Some(c) = crate::engine::notify::federated_line(gs, &server, &gs.user_name, &val, now_ms) {
+                    if let Some(c) = crate::engine::notify::federated_line(gs, &server, &gs.profile.user_name, &val, now_ms) {
                         out.push(Deferred::Notify(c));
                     }
                     let ts_str = {
@@ -1437,7 +1437,7 @@ pub(crate) fn on_frame(
                 .unwrap_or_default()
                 .subsec_nanos() % 10000) as u16;
             let fallback = format!("DesktopUser_{:04}", suffix);
-            gs.profile_name = fallback.clone();
+            gs.profile.profile_name = fallback.clone();
             // Persist the fallback as the user_name + save the
             // config so the NEXT launch reuses this name (relay
             // accepts re-registration from the same key, so no
@@ -1448,7 +1448,7 @@ pub(crate) fn on_frame(
             // (operator reported 6+ entries on one key).
             // The user can rename back to a preferred name from
             // Settings once the conflicting registration clears.
-            gs.user_name = fallback.clone();
+            gs.profile.user_name = fallback.clone();
             gs.save_settings();
 
             // Disconnect current connection
@@ -1466,7 +1466,7 @@ pub(crate) fn on_frame(
             // name-collision reconnect — the 3-arg connect()
             // sent empty kyber, which silently broke DMs for
             // any DesktopUser-fallback session.
-            let new_client = crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &fallback, &gs.profile_public_key, &gs.identity.own_key_card);
+            let new_client = crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &fallback, &gs.profile.profile_public_key, &gs.identity.own_key_card);
             gs.ws_client = Some(new_client);
             gs.connected_server_url = url.clone();
             // Fresh socket: identify handshake not yet complete (v0.794).
@@ -1499,7 +1499,7 @@ pub(crate) fn on_frame(
         Some("listing_new") | Some("listing_updated") => {
             if let Some(l) = val.get("listing") {
                 let gl = crate::gui::GuiListing::from_relay_json(l);
-                if gl.seller_key == gs.profile_public_key {
+                if gl.seller_key == gs.profile.profile_public_key {
                     gs.market.listing_status = "Listing published.".to_string();
                 }
                 if let Some(slot) = gs
@@ -1678,15 +1678,15 @@ mod name_held_tests {
     #[test]
     fn a_name_held_keeps_the_name_and_waits_for_the_person() {
         let mut gs = GuiState::default();
-        gs.user_name = "Mia".to_string();
-        gs.profile_name = "Mia".to_string();
+        gs.profile.user_name = "Mia".to_string();
+        gs.profile.profile_name = "Mia".to_string();
         let (client, _sent) = crate::net::ws_client::WsClient::recording_as("Mia");
         gs.ws_client = Some(client);
         let mut world = hecs::World::new();
         let mut out = Vec::new();
         let frame = serde_json::json!({ "type": "name_held", "message": "An admin of this server released the name 'Mia' from this identity." });
         super::on_frame(&mut gs, &mut world, &|_: &str| true, &frame, "Mia", 0.0, &mut out);
-        assert_eq!((gs.user_name.as_str(), gs.profile_name.as_str()), ("Mia", "Mia"), "the name is kept");
+        assert_eq!((gs.profile.user_name.as_str(), gs.profile.profile_name.as_str()), ("Mia", "Mia"), "the name is kept");
         assert!(gs.ws_client.is_none() && gs.ws_manually_disconnected, "no redial by itself");
         assert!(gs.ws_status.contains("released the name 'Mia'"), "the server's words: {}", gs.ws_status);
     }
@@ -1703,7 +1703,7 @@ mod name_held_tests {
     #[test]
     fn a_passing_fault_is_no_refusal_and_the_backoff_waits_for_sign_in() {
         let mut gs = GuiState::default();
-        gs.user_name = "Mia".to_string();
+        gs.profile.user_name = "Mia".to_string();
         let (client, _sent) = crate::net::ws_client::WsClient::recording_as("Mia");
         gs.ws_client = Some(client);
         let mut world = hecs::World::new();
@@ -1711,7 +1711,7 @@ mod name_held_tests {
         let frame = serde_json::json!({ "type": "retry_later", "message": "The server could not check your name just now." });
         super::on_frame(&mut gs, &mut world, &|_: &str| true, &frame, "Mia", 0.0, &mut out);
         assert!(gs.ws_status.contains("could not check your name"), "the server's words: {}", gs.ws_status);
-        assert!(gs.user_name == "Mia" && gs.ws_client.is_some() && !gs.ws_manually_disconnected, "no refusal: the name kept, nothing stopped");
+        assert!(gs.profile.user_name == "Mia" && gs.ws_client.is_some() && !gs.ws_manually_disconnected, "no refusal: the name kept, nothing stopped");
         let net = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/frame_net.rs")).unwrap();
         let reset = net.find("ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS").expect("the reset");
         let guard = &net[net[..reset].rfind("if !state.gui_state.ws_rate_limited").expect("its guard")..reset];

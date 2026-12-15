@@ -133,7 +133,7 @@ pub struct RecoveryState {
 fn my_account(state: &GuiState) -> Option<(Vec<u8>, String)> {
     let secret = state.identity.identity_keys.as_ref()?.secret().to_vec();
     // The account id from the key already derived (drawn every frame: no key derivation here).
-    let key = hex::decode(state.profile_public_key.trim()).ok().filter(|k| !k.is_empty())?;
+    let key = hex::decode(state.profile.profile_public_key.trim()).ok().filter(|k| !k.is_empty())?;
     Some((secret, humanity_protocol::did::did_for_pubkey(&key)))
 }
 

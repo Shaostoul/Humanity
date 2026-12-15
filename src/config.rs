@@ -1722,8 +1722,8 @@ impl AppConfig {
     pub fn from_gui_state(state: &crate::gui::GuiState) -> Self {
         Self {
             server_url: state.server_url.clone(),
-            user_name: state.user_name.clone(),
-            public_key_hex: state.profile_public_key.clone(),
+            user_name: state.profile.user_name.clone(),
+            public_key_hex: state.profile.profile_public_key.clone(),
             // v0.197.0: context_real removed from GuiState. Always
             // serialize true so old binaries on the same machine still
             // see "real mode" if they read the config.
@@ -1950,10 +1950,10 @@ impl AppConfig {
         state.server_url = self.server_url.clone();
         // Only overwrite if config has non-empty values (preserve defaults)
         if !self.user_name.is_empty() {
-            state.user_name = self.user_name.clone();
+            state.profile.user_name = self.user_name.clone();
         }
         if !self.public_key_hex.is_empty() {
-            state.profile_public_key = self.public_key_hex.clone();
+            state.profile.profile_public_key = self.public_key_hex.clone();
         }
         // v0.197.0: context_real removed from GuiState — apply step skipped.
         state.onboarding_complete = self.completed_onboarding;
@@ -3456,7 +3456,7 @@ mod server_address_tests {
     fn player(address: &str) -> GuiState {
         let mut s = GuiState::default();
         s.onboarding_complete = true;
-        s.user_name = "Ada".to_string();
+        s.profile.user_name = "Ada".to_string();
         s.server_url = address.to_string();
         s
     }

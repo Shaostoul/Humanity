@@ -24,13 +24,13 @@ fn now_ms() -> u64 {
 
 /// Is `key` on my list now?
 pub(crate) fn allows(gs: &GuiState, key: &str) -> bool {
-    gs.settings.notifications.always_allows(&gs.profile_public_key, key)
+    gs.settings.notifications.always_allows(&gs.profile.profile_public_key, key)
 }
 
 /// Put `key` on my always-allow list (`on`) or take them off: here at once, and on my other devices
 /// through a note to myself. Never myself, and nothing before an identity is unlocked.
 pub(crate) fn set(gs: &mut GuiState, key: &str, on: bool) {
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     if me.is_empty() || key.is_empty() || key.eq_ignore_ascii_case(&me) {
         return;
     }
@@ -68,7 +68,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !allow::is_note(&inner.text) {
         return false;
     }
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     if inner.from != me || inner.to != me {
         log::warn!("an always-allow note not from us to us was ignored");
         return true;
@@ -97,7 +97,7 @@ mod tests {
     #[test]
     fn notes_to_myself_carry_the_list_and_nobody_else_can_write_it() {
         let mut gs = GuiState::default();
-        gs.profile_public_key = "me".into();
+        gs.profile.profile_public_key = "me".into();
         assert!(screens_dm(&mut gs, &note("me", "me", 100, &allow::note_text("ab12", true))));
         assert!(allows(&gs, "ab12"));
         assert!(screens_dm(&mut gs, &note("ee55", "me", 200, &allow::note_text("ee55", true))), "never shown");

@@ -1909,14 +1909,14 @@ mod tests {
     #[test]
     fn the_follow_reads_the_erase_on_the_connected_server_not_the_typed_one() {
         let mut gui = crate::gui::GuiState::default();
-        gui.profile_public_key = "ab12cd34".into();
+        gui.profile.profile_public_key = "ab12cd34".into();
         gui.server_url = "https://erased.example".into();
         gui.connected_server_url = "https://erased.example".into();
         gui.account_erased_on_active(crate::gui::EraseOutcome::Erased);
         gui.server_url = "https://being-typed.example".into();
         assert!(erased_on_followed_server(&gui), "an erase on the connected server was missed while another address was typed");
         let mut gui = crate::gui::GuiState::default();
-        gui.profile_public_key = "ab12cd34".into();
+        gui.profile.profile_public_key = "ab12cd34".into();
         gui.server_url = "https://erased.example".into();
         gui.connected_server_url = "https://erased.example".into();
         gui.account_erased_on_active(crate::gui::EraseOutcome::Erased);

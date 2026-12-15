@@ -62,7 +62,7 @@ pub(crate) fn page_state(answer: ListAnswer, signed_in: bool) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
     state.server_url = SERVER.to_string();
-    state.profile_public_key = "me".to_string();
+    state.profile.profile_public_key = "me".to_string();
     sync_server(&mut state);
     state.files.requested = true;
     state.files.featured = answer.items.iter().filter(|i| i.featured.is_on()).cloned().collect();
@@ -394,7 +394,7 @@ fn a_report_names_the_item() {
     assert_eq!(d.fixed_text, "Fibonacci homestead", "the dialog names the item");
 
     let seed = [9u8; 32];
-    state.profile_public_key = crate::net::identity::derive_pq_identity(&seed).expect("derive").dilithium_hex;
+    state.profile.profile_public_key = crate::net::identity::derive_pq_identity(&seed).expect("derive").dilithium_hex;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     state.reports.dialog.as_mut().unwrap().reason = "spam".into();
     let (frame, _) = crate::engine::report::prepare_send(&state, 1_791_700_000_000).expect("the report is built");
@@ -454,7 +454,7 @@ fn another_identity_forgets_the_page() {
     state.files.mine = Some(Mine::default());
     state.files.unfinished = vec![resumable::Unfinished { id: "abc".into(), server: state.files.server.clone(), key: "me".into(), ..Default::default() }];
     assert!(!sync_server(&mut state), "the same server and person keep everything");
-    state.profile_public_key = "someone else".into();
+    state.profile.profile_public_key = "someone else".into();
     assert!(sync_server(&mut state), "another identity is a change");
     assert!(state.files.list.items.is_empty() && state.files.mine.is_none() && state.files.featured.is_empty(), "another person's page is forgotten");
     assert_eq!(state.files.unfinished.iter().map(|u| u.key.as_str()).collect::<Vec<_>>(), vec!["me"], "the unfinished upload's record stays");

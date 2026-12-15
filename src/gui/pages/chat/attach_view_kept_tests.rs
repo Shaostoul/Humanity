@@ -34,7 +34,7 @@ fn painted_texts(ctx: &egui::Context, cache: &mut ImageCache, att: &DmAttachment
 fn a_file_its_sender_could_not_check_says_so() {
     let (att, _) = sealed(b"%PDF-1.4 notes", "/uploads/u.enc", "clip.mp4", "video/mp4");
     let mut gs = GuiState::default();
-    gs.profile_public_key = "me".into();
+    gs.profile.profile_public_key = "me".into();
     gs.server_url = "http://127.0.0.1:9".into();
     gs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Anyone;
     let msg = ChatMessage { sender_name: "Ann".into(), sender_key: "ann".into(), content: build_file_marker_unchecked(&att), channel: "dm:ann".into(), ..Default::default() };

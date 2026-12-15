@@ -98,7 +98,7 @@ impl Look {
 /// again (Connect), when a fresh save is made.
 pub fn wanted(gui: &GuiState) -> SaveSlot {
     let server = gui.active_server_key();
-    slot_for(&gui.launcher_last_world, &gui.profile_public_key, &server, gui.account_erased_here(&server))
+    slot_for(&gui.launcher_last_world, &gui.profile.profile_public_key, &server, gui.account_erased_here(&server))
 }
 
 /// The save the config asks for at startup (`wanted`, from the config before it is applied: its

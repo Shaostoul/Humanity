@@ -78,7 +78,7 @@ fn state_on(server: &str, answer: ListAnswer, admin: bool) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
     state.server_url = server.to_string();
-    state.profile_public_key = "me".to_string();
+    state.profile.profile_public_key = "me".to_string();
     sync_server(&mut state);
     state.files.requested = true;
     state.files.featured = answer.items.iter().filter(|i| i.featured.is_on()).cloned().collect();

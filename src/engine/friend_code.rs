@@ -121,7 +121,7 @@ fn on_result(gs: &mut GuiState, frame: &serde_json::Value) {
         return;
     }
     let owner = frame.get("owner_key").and_then(|k| k.as_str()).unwrap_or("").trim().to_string();
-    if owner.is_empty() || owner.eq_ignore_ascii_case(&gs.profile_public_key) {
+    if owner.is_empty() || owner.eq_ignore_ascii_case(&gs.profile.profile_public_key) {
         return;
     }
     let name = frame.get("name").and_then(|n| n.as_str()).filter(|n| !n.trim().is_empty()).map(str::to_string).unwrap_or_else(|| crate::engine::dm::dm_display_name(gs, &owner));

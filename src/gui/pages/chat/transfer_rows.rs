@@ -133,7 +133,7 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &OfferRecord,
         let friend = crate::engine::protected::picture_friend(state, &r.peer);
         let hides = crate::engine::protected::hides_pictures_from(state, &r.peer);
         // What the sender's profile card chose for files from them (per-person controls 3.2).
-        let mine = state.settings.person_controls.get(&state.profile_public_key, &r.peer);
+        let mine = state.settings.person_controls.get(&state.profile.profile_public_key, &r.peer);
         let person = crate::net::person_controls::file_verdict(&mine, r.offer.size, crate::engine::protected::is_on(state));
         let q = fo::question(prefs.accept_from, friend, hides, r.let_in, person, name, &r.offer.name, r.offer.size);
         match q {

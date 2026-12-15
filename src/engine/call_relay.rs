@@ -35,7 +35,7 @@ pub(crate) fn wanted_scope(gs: &GuiState) -> Option<CallScope> {
     }
     let room = gs.calls.voice_active_room.as_ref()?;
     let scope = CallScope::Room(room.clone());
-    let me = &gs.profile_public_key;
+    let me = &gs.profile.profile_public_key;
     let listed = gs
         .chat_channels
         .iter()
@@ -187,7 +187,7 @@ pub(crate) fn ring_out_timeout(gs: &mut GuiState, now: Instant) {
     let Some((key, name)) = gs.calls.call_outgoing.take() else { return };
     if let Some(client) = &gs.ws_client {
         let _ = client.send(
-            &serde_json::json!({"type": "voice_call", "from": gs.profile_public_key, "to": key, "action": "hangup"}).to_string(),
+            &serde_json::json!({"type": "voice_call", "from": gs.profile.profile_public_key, "to": key, "action": "hangup"}).to_string(),
         );
     }
     gs.pending_notices.push(humanity_core::i18n::tf("calls.no_answer", &[("name", &name)]));
@@ -318,7 +318,7 @@ mod tests {
 
     fn app() -> GuiState {
         let mut gs = GuiState::default();
-        gs.profile_public_key = "me".into();
+        gs.profile.profile_public_key = "me".into();
         gs
     }
 

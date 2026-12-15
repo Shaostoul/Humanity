@@ -70,7 +70,7 @@ pub(crate) fn room_line(
     if !crate::engine::protected::lists_commons_room(gs, room) {
         return None;
     }
-    let me = gs.profile_public_key.as_str();
+    let me = gs.profile.profile_public_key.as_str();
     let kind = if n::is_mention(content, my_name) {
         "mention"
     } else if !me.is_empty() && reply_to_from == Some(me) {
@@ -129,12 +129,12 @@ pub(crate) fn federated_line(gs: &GuiState, server: &str, my_name: &str, frame: 
 
 /// Is `key` on this identity's always-allow list (rung 3, `notifications::allow`)?
 fn always_allowed(gs: &GuiState, key: &str) -> bool {
-    gs.settings.notifications.always_allows(&gs.profile_public_key, key)
+    gs.settings.notifications.always_allows(&gs.profile.profile_public_key, key)
 }
 
 /// A DM candidate, for a DM newly taken in from `server`'s mailbox.
 pub(crate) fn dm(gs: &GuiState, server: &str, inner: &crate::net::dm_pq::DmInner) -> Candidate {
-    let from_me = inner.from == gs.profile_public_key;
+    let from_me = inner.from == gs.profile.profile_public_key;
     let peer = if from_me { &inner.to } else { &inner.from };
     let server = crate::gui::pages::chat::norm_server_url(server);
     Candidate {
@@ -159,7 +159,7 @@ pub(crate) fn call(gs: &GuiState, from: &str, from_name: &str) -> Candidate {
     let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
     Candidate {
         kind: "call".into(),
-        from_me: from == gs.profile_public_key,
+        from_me: from == gs.profile.profile_public_key,
         from_friend: is_friend(gs, &server, from),
         from_allowed: always_allowed(gs, from),
         from_level: person_level(gs, from),
@@ -184,7 +184,7 @@ pub(crate) fn task(gs: &GuiState, server: &str, frame: &serde_json::Value) -> Op
     }
     Some(Candidate {
         kind: "task".into(),
-        from_me: !by_key.is_empty() && by_key == gs.profile_public_key,
+        from_me: !by_key.is_empty() && by_key == gs.profile.profile_public_key,
         server: crate::gui::pages::chat::norm_server_url(server),
         room: None,
         conversation: format!("task:{id}"),
@@ -217,7 +217,7 @@ pub(crate) fn game(f: &n::game::Folded) -> Candidate {
 pub(crate) fn contact_request(gs: &GuiState, server: &str, from: &str) -> Candidate {
     Candidate {
         kind: "contact_request".into(),
-        from_me: from == gs.profile_public_key,
+        from_me: from == gs.profile.profile_public_key,
         from_allowed: always_allowed(gs, from),
         from_level: person_level(gs, from),
         server: crate::gui::pages::chat::norm_server_url(server),
@@ -509,8 +509,8 @@ mod tests {
     fn gs() -> GuiState {
         let mut gs = GuiState::default();
         gs.server_url = "https://a.example".into();
-        gs.user_name = "Ann".into();
-        gs.profile_public_key = "me".into();
+        gs.profile.user_name = "Ann".into();
+        gs.profile.profile_public_key = "me".into();
         gs
     }
 

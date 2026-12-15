@@ -13,7 +13,7 @@ fn temp_dir(tag: &str) -> PathBuf {
 fn unlocked(seed: u8, key: &str) -> GuiState {
     let mut s = GuiState::default();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![seed; 32]);
-    s.profile_public_key = key.to_string();
+    s.profile.profile_public_key = key.to_string();
     s
 }
 
@@ -50,7 +50,7 @@ fn what_is_added_comes_back_after_a_restart() {
 fn locked_nothing_moves_and_a_file_that_does_not_open_is_kept_aside() {
     let dir = temp_dir("aside");
     let mut locked = GuiState::default();
-    locked.profile_public_key = "abc123".into();
+    locked.profile.profile_public_key = "abc123".into();
     locked.stuff.items = vec![Item::new("typed while locked", 1)];
     sync_at(&mut locked, &dir);
     assert_eq!(save_if_changed_at(&mut locked, &dir), Save::Nothing);
@@ -78,7 +78,7 @@ fn another_identity_reads_its_own_file() {
     s.stuff.items = vec![Item::new("Ann's bike", 5)];
     save_if_changed_at(&mut s, &dir);
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[4u8; 32]);
-    s.profile_public_key = "bbb".into();
+    s.profile.profile_public_key = "bbb".into();
     assert!(!ready(&s), "not ready for the new identity until its file is read");
     sync_at(&mut s, &dir);
     assert!(s.stuff.items.is_empty(), "Bob does not see Ann's stuff");

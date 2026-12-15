@@ -307,7 +307,7 @@ pub(crate) fn open_link(state: &mut GuiState, url: &str, now: f64) -> bool {
             open_pending(state, now);
         }
         ChatLink::Dm { key, .. } => {
-            if key != state.profile_public_key {
+            if key != state.profile.profile_public_key {
                 super::open_dm_conversation(state, &key);
             }
         }

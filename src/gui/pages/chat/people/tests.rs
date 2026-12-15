@@ -23,7 +23,7 @@ fn user(name: &str, k: &str, status: &str) -> ChatUser {
 /// (offline).
 fn village() -> GuiState {
     let mut s = GuiState::default();
-    s.profile_public_key = key(1);
+    s.profile.profile_public_key = key(1);
     s.connected_server_url = "https://united-humanity.us".into();
     s.chat_users = vec![user("Me", &key(1), "online"), user("Ana", &key(2), "online"), user("Ben", &key(3), "offline"), user("Cora", &key(4), "online"), user("Dan", &key(5), "offline")];
     s.chat_friends = vec![user("Ben", &key(3), "offline"), user("Cora", &key(4), "online")];
@@ -195,7 +195,7 @@ fn add_sends_the_request_only_when_tapped() {
     let (ann_seed, ann) = crate::engine::reach::tests::identity(121);
     let (ben_seed, ben) = crate::engine::reach::tests::identity(122);
     let mut s = crate::engine::reach::tests::app(&ann, &ann_seed, "people-add");
-    s.user_name = "Ann".into();
+    s.profile.user_name = "Ann".into();
     s.identity.peer_kyber_keys.insert(ben.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ben_seed.secret()).unwrap().public_base64());
     s.chat_users.push(user("Ben", &ben, "online"));
     let (client, sent) = crate::net::ws_client::WsClient::recording();

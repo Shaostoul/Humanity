@@ -107,7 +107,7 @@ pub(crate) fn open_for_message(gs: &mut GuiState, msg: &crate::gui::ChatMessage)
 /// `pressed_ts` (or else the most recent) ticked, and "Also block them" ticked.
 pub(crate) fn open_for_dm(gs: &mut GuiState, peer: &str, pressed_ts: Option<u64>) {
     crate::engine::dm::ensure_dm_store(gs);
-    let me = gs.profile_public_key.clone();
+    let me = gs.profile.profile_public_key.clone();
     let candidates = gs
         .dm_store
         .as_ref()
@@ -151,7 +151,7 @@ pub(crate) fn open_for_person(gs: &mut GuiState, key: &str) {
 }
 
 fn open(gs: &mut GuiState, mut dialog: ReportDialog) {
-    if dialog.target.is_empty() || dialog.target == gs.profile_public_key {
+    if dialog.target.is_empty() || dialog.target == gs.profile.profile_public_key {
         return;
     }
     ensure_reasons(gs);
@@ -184,10 +184,10 @@ pub(crate) fn prepare_send(gs: &GuiState, ts: u64) -> Result<(String, Option<Str
     let d = gs.reports.dialog.as_ref().ok_or(DraftProblem::NoTarget)?;
     // Locked: the draft is still checked first, so its own problem is the one said (as before).
     let Some(keys) = gs.identity.identity_keys.as_ref() else {
-        report::check_draft(&draft_of(d, ts), &gs.profile_public_key)?;
+        report::check_draft(&draft_of(d, ts), &gs.profile.profile_public_key)?;
         return Err(DraftProblem::Locked);
     };
-    let frame = report::build_report_frame(keys, &gs.profile_public_key, &draft_of(d, ts))?;
+    let frame = report::build_report_frame(keys, &gs.profile.profile_public_key, &draft_of(d, ts))?;
     Ok((frame, d.also_block.then(|| d.target.clone())))
 }
 
@@ -313,7 +313,7 @@ mod tests {
     /// An app signed in as `me`, with a DM store held in memory (never saved by these tests).
     fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
-        gs.profile_public_key = me.to_string();
+        gs.profile.profile_public_key = me.to_string();
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         gs.dm_store = Some(DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example")));

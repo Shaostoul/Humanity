@@ -31,7 +31,7 @@ fn temp_dir(tag: &str) -> std::path::PathBuf {
 fn unlocked(seed: u8) -> GuiState {
     let mut s = GuiState::default();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![seed; 32]);
-    s.profile_public_key = format!("{seed:02x}").repeat(32);
+    s.profile.profile_public_key = format!("{seed:02x}").repeat(32);
     s.notif_prefs_loaded = true;
     s
 }

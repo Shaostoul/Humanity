@@ -369,22 +369,22 @@ fn demo_state() -> GuiState {
     s.market.wallet_transactions = vec![WalletTransaction { signature: "5gH...zP".into(), direction: "in".into(), amount: 2.0, counterparty: "Ada".into(), timestamp: "2026-06-20".into() }];
 
     // ── Profile ──
-    s.profile_name = "Shaostoul".into();
-    s.profile_network_bio = "Building HumanityOS to end poverty and unite humanity.".into();
-    s.profile_pronouns = "he/him".into();
-    s.profile_location = "Silverdale, WA".into();
-    s.profile_website = "https://united-humanity.us".into(); // a link the server takes (own_profile.rs `field_problem`)
-    s.profile_public_key = "ed25519:abc...def".into();
+    s.profile.profile_name = "Shaostoul".into();
+    s.profile.profile_network_bio = "Building HumanityOS to end poverty and unite humanity.".into();
+    s.profile.profile_pronouns = "he/him".into();
+    s.profile.profile_location = "Silverdale, WA".into();
+    s.profile.profile_website = "https://united-humanity.us".into(); // a link the server takes (own_profile.rs `field_problem`)
+    s.profile.profile_public_key = "ed25519:abc...def".into();
     // Show the Body & Measurements section so the two-column layout is visible.
-    s.profile_section = crate::gui::ProfileSection::BodyMeasurements;
-    s.profile_height = "5'10\"".into();
-    s.profile_weight = "170 lb".into();
-    s.profile_eye_color = "Brown".into();
-    s.profile_blood_type = "O+".into();
-    s.profile_hair_color = "Brown".into();
-    s.profile_shoe_size = "10".into();
-    s.profile_shirt_size = "L".into();
-    s.profile_pants_size = "32x32".into();
+    s.profile.profile_section = crate::gui::ProfileSection::BodyMeasurements;
+    s.profile.profile_height = "5'10\"".into();
+    s.profile.profile_weight = "170 lb".into();
+    s.profile.profile_eye_color = "Brown".into();
+    s.profile.profile_blood_type = "O+".into();
+    s.profile.profile_hair_color = "Brown".into();
+    s.profile.profile_shoe_size = "10".into();
+    s.profile.profile_shirt_size = "L".into();
+    s.profile.profile_pants_size = "32x32".into();
 
     s
 }
@@ -972,7 +972,7 @@ fn account_link_device_qr_is_discoverable_and_builds() {
     // show/hide button (the passphrase-gated branch is the same proven
     // lockable_gate the seed reveal uses). user_name feeds the QR payload.
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.user_name = "Tester".to_string();
+    state.profile.user_name = "Tester".to_string();
     state.identity.encrypted_private_key = String::new();
     state.identity.key_salt = String::new();
     state.identity.link_device_qr_show = false;
@@ -1116,7 +1116,7 @@ fn settings_panel(
 fn snapshot_notification_settings() {
     render_page_png("notification_settings", 960, 2300, |ctx, theme, state| {
         let now = crate::notifications::now_secs();
-        state.profile_public_key = "me".into();
+        state.profile.profile_public_key = "me".into();
         let n = &mut state.settings.notifications;
         if n.mutes.servers.is_empty() {
             n.mutes.mute_everything(now, 3600);
@@ -1365,7 +1365,7 @@ fn snapshot_settings_privacy() {
         if state.dm_store.is_none() {
             use crate::net::dm_store::SentPass;
             use crate::net::reach::{intended_may_wire, Audience, ContactRequest, FriendTicks, ReachSettings};
-            state.profile_public_key = "me".to_string();
+            state.profile.profile_public_key = "me".to_string();
             let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "wss://snapshot.safety.invalid");
             store.set_reach_settings(ReachSettings { message: Audience::Chosen, ..ReachSettings::default() });
             let t = |message, call, trade| FriendTicks { message, call, trade };
@@ -1402,7 +1402,7 @@ fn snapshot_settings_privacy() {
     fn snapshot_safety_blocked() {
     render_page_png("safety_blocked", 960, 520, |ctx, theme, state| {
         if state.block_list.is_none() {
-            state.profile_public_key = "me".to_string();
+            state.profile.profile_public_key = "me".to_string();
             let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "snapshot");
             list.block("dana", 1_791_504_000_000); // 2026-10-09
             list.block("e1f2a3b4c5d6", 1_790_726_400_000); // 2026-09-30
@@ -1422,7 +1422,7 @@ fn snapshot_settings_privacy() {
 fn protected_fixture(state: &mut GuiState, on: bool) {
     use crate::net::dm_store::SentPass;
     use crate::net::reach::{ContactRequest, ReachSettings};
-    state.profile_public_key = "me".to_string();
+    state.profile.profile_public_key = "me".to_string();
     let preset = crate::net::protected::parse_presets(humanity_core::embedded_data::SAFETY_PRESETS_JSON.as_bytes()).expect("the built-in presets");
     if on {
         let quick = crate::net::protected::PinVerifier::with_salt("1234", &[1u8; 16], 1_000);
@@ -2115,7 +2115,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
     render_page_png("report_dialog", 760, 980, |ctx, theme, state| {
         if state.reports.dialog.is_none() {
             use crate::net::report::{DmCandidate, Evidence, ReportContext, ReportDialog};
-            state.profile_public_key = "me".to_string();
+            state.profile.profile_public_key = "me".to_string();
             state.reports.reasons = snapshot_report_reasons();
             let msg = |ts: u64, text: &str, ticked: bool| DmCandidate {
                 item: Evidence::Dm { from: "dana".into(), to: "me".into(), ts, text: text.into(), sig: "c2ln".into() },
@@ -2155,7 +2155,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
     render_page_png("report_dialog_outside_help", 760, 900, |ctx, theme, state| {
         if state.reports.dialog.is_none() {
             use crate::net::report::{ReportContext, ReportDialog};
-            state.profile_public_key = "me".to_string();
+            state.profile.profile_public_key = "me".to_string();
             state.reports.reasons = snapshot_report_reasons();
             state.reports.outside_help = Some(
                 crate::net::outside_help::parse(humanity_core::embedded_data::OUTSIDE_HELP_JSON.as_bytes()).expect("the shipped outside help"),
@@ -2187,7 +2187,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
             use crate::net::group_report::{GroupTarget, Item};
             use crate::net::report::{Evidence, ReportContext, ReportDialog};
             let (me, cy, ben) = ("a1".repeat(32), "c3".repeat(32), "b2".repeat(32));
-            state.profile_public_key = me;
+            state.profile.profile_public_key = me;
             state.reports.reasons = snapshot_report_reasons();
             let text = "Nobody here wants you. Leave or I will make you.";
             let ts = 1_791_503_600_000;
@@ -2228,7 +2228,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
             use crate::net::group_report::{CheckedItem, KeptReport};
             let (me, ann, cy, dee) = ("a1".repeat(32), "b2".repeat(32), "c3".repeat(32), "d4".repeat(32));
             let g = "ab".repeat(32);
-            state.profile_public_key = me.clone();
+            state.profile.profile_public_key = me.clone();
             state.reports.reasons = snapshot_report_reasons();
             for (name, key) in [("Ann Lindqvist", &ann), ("Cy Moreau", &cy), ("Dee Park", &dee)] {
                 state.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.clone(), role: String::new(), status: "online".into() });
@@ -2299,7 +2299,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
     fn snapshot_reports_page() {
     render_page_png("reports_page", 960, 900, |ctx, theme, state| {
         if state.reports.list.is_empty() {
-            state.profile_public_key = "me".to_string();
+            state.profile.profile_public_key = "me".to_string();
             state.reports.reasons = snapshot_report_reasons();
             state.reports.requested = true;
             state.reports.list = crate::net::report::parse_reports(&serde_json::json!({ "type": "reports", "items": [
@@ -2328,7 +2328,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
 fn snapshot_reports_partly_held() {
     render_page_png("reports_partly_held", 960, 900, |ctx, theme, state| {
         if state.reports.list.is_empty() {
-            state.profile_public_key = "me".to_string();
+            state.profile.profile_public_key = "me".to_string();
             state.reports.reasons = snapshot_report_reasons();
             state.reports.requested = true;
             state.reports.list = crate::net::report::parse_reports(&serde_json::json!({ "type": "reports", "items": [
@@ -2357,7 +2357,7 @@ fn snapshot_reports_partly_held() {
 fn snapshot_reports_hold_waiting() {
     render_page_png("reports_hold_waiting", 960, 500, |ctx, theme, state| {
         if state.reports.status.is_empty() {
-            state.profile_public_key = "me".to_string();
+            state.profile.profile_public_key = "me".to_string();
             state.reports.reasons = snapshot_report_reasons();
             state.reports.requested = true;
             crate::engine::held::on_private(state, "Report #12 decided: hide_and_keep. 1 post(s) and 1 file(s) taken out of view. Their sealed copy WAITS for the owner change in progress: it is made as soon as that change is carried out or rolled back, sealed to whoever then holds the role, and kept 365 days from now unless the owner places a legal hold. Until then it waits on the server unsealed, out of every view.");
@@ -2378,7 +2378,7 @@ fn snapshot_reports_hold_waiting() {
     fn snapshot_admin_erase_confirm() {
     render_page_png("admin_erase_confirm", 960, 640, |ctx, theme, state| {
         if state.identity.admin_erase.confirm.is_none() {
-            state.profile_public_key = "me".to_string();
+            state.profile.profile_public_key = "me".to_string();
             state.server_settings_tab = 1;
             let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
             state.chat_users = vec![
@@ -3522,7 +3522,7 @@ fn snapshot_files_places() {
             // asked of the network).
             state.files.place = media::Place::Yours;
             state.files.list_place = media::Place::Yours;
-            let me = state.profile_public_key.clone();
+            let me = state.profile.profile_public_key.clone();
             state.files.list.items.retain(|i| i.uploader_key == me);
         }
         media_snapshot_pictures(ctx, state);
@@ -4204,7 +4204,7 @@ fn snapshot_onboarding_identity() {
         // (v0.673): a fixed seed makes the rendered words deterministic.
         state.onboarding_complete = false;
         state.onboarding_step = 2;
-        state.user_name = "Explorer".to_string();
+        state.profile.user_name = "Explorer".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.settings.seed_phrase_visible = true;
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -4220,7 +4220,7 @@ fn snapshot_onboarding_ready() {
     render_page_png("onboarding_ready", 1280, 900, |ctx, theme, state| {
         state.onboarding_complete = false;
         state.onboarding_step = 3;
-        state.user_name = "Explorer".to_string();
+        state.profile.user_name = "Explorer".to_string();
         state.server_connected = false;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
@@ -4880,8 +4880,8 @@ fn snapshot_chat_voice_messages() {
     render_page_png("chat_voice_messages", 1280, 900, |ctx, theme, state| {
         // The closure runs once per frame: seed on the first only.
         if state.chat_active_channel != "dm:dlth3:pat" {
-            state.profile_public_key = "dlth3:me".into();
-            state.profile_name = "Me".into();
+            state.profile.profile_public_key = "dlth3:me".into();
+            state.profile.profile_name = "Me".into();
             state.server_url = "https://chat.example".into();
             state.upload_token = Some(("https://chat.example".into(), "tok".into()));
             state.chat_dms = vec![ChatDm { user_name: "Pat".into(), user_key: "dlth3:pat".into(), last_message: String::new(), timestamp: String::new(), unread: false }];
@@ -4965,7 +4965,7 @@ fn snapshot_chat_commons() {
 fn snapshot_chat_warning() {
     render_page_png("chat_warning", 1280, 900, |ctx, theme, state| {
         if state.chat_active_channel != "dm:dana0" {
-            state.profile_public_key = "me".into();
+            state.profile.profile_public_key = "me".into();
             state.warnings.list = Some(
                 crate::net::warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).expect("the shipped warnings"),
             );
@@ -4998,8 +4998,8 @@ fn snapshot_chat_group_private_files() {
         if state.chat_active_channel != "p2pgroup:g7" {
             use crate::net::dm_pq::{build_file_marker, encrypt_attachment, DmAttachment};
             let (me, cy) = ("a1".repeat(32), "c3".repeat(32));
-            state.profile_public_key = me.clone();
-            state.user_name = "Shaostoul".into();
+            state.profile.profile_public_key = me.clone();
+            state.profile.user_name = "Shaostoul".into();
             state.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g7".into(), name: "Riverside Hikers".into(), members: vec![me.clone(), cy.clone()], is_creator: true });
             state.p2p_group_active_id = "g7".into();
             state.p2p_group_chat_epoch = 1;
@@ -5311,7 +5311,7 @@ fn user_profile_fixture(ctx: &egui::Context, theme: &crate::gui::theme::Theme, s
     use crate::relay::storage::RoleDef;
     let me = "me00000000000000000000000000000000".to_string();
     let target = "aria1111111111111111111111111111ffff".to_string();
-    state.profile_public_key = me.clone();
+    state.profile.profile_public_key = me.clone();
     state.chat_users = vec![
         crate::gui::ChatUser { name: "You".into(),  public_key: me.clone(),     role: "admin".into(),    status: "online".into() },
         crate::gui::ChatUser { name: "Aria".into(), public_key: target.clone(), role: "verified".into(), status: "online".into() },
@@ -5661,7 +5661,7 @@ fn snapshot_dev_ai() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_settings_recovery() {
     render_page_png("settings_recovery", 960, 900, |ctx, theme, state| {
-        state.profile_public_key = "07".repeat(1952);
+        state.profile.profile_public_key = "07".repeat(1952);
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::settings::recovery::draw(ui, theme, state, theme.info())
         });
@@ -6000,7 +6000,7 @@ fn snapshot_tasks_board() {
 fn snapshot_market() {
     render_page_png("market", 1280, 900, |ctx, theme, state| {
         if state.market.trades.is_empty() {
-            let me = state.profile_public_key.clone();
+            let me = state.profile.profile_public_key.clone();
             let trade = |id: &str, from: &str, to: &str, status: &str| crate::gui::GuiTrade {
                 id: id.into(),
                 initiator_key: from.into(),
@@ -6393,7 +6393,7 @@ fn snapshot_profile() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_profile_skills() {
     render_page_png("profile_skills", 1280, 1400, |ctx, theme, state| {
-        state.active_profile_section = "skills".to_string();
+        state.profile.active_profile_section = "skills".to_string();
         crate::gui::pages::profile_page::draw(ctx, theme, state);
     });
 }
@@ -6407,9 +6407,9 @@ fn snapshot_profile_skills() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_profile_links() {
     render_page_png("profile_links", 1280, 1700, |ctx, theme, state| {
-        state.active_profile_section = "social".to_string();
+        state.profile.active_profile_section = "social".to_string();
         let link = |url: &str, friends_only: bool, stream: bool| crate::gui::pages::profile_links::EditLink { url: url.into(), friends_only, stream };
-        state.profile_links.links = vec![
+        state.profile.profile_links.links = vec![
             link("https://www.twitch.tv/shaostoul", false, true),
             link("https://www.youtube.com/@shaostoul", false, true),
             link("https://www.youtube.com/watch?v=abc123", true, false),
@@ -7032,11 +7032,11 @@ fn calendar_sample(state: &mut GuiState) {
     use humanity_protocol::org_answers::{Rsvp, Say};
     me.orgs_page.answer(&seed(&me), &crew, &"e".repeat(32), 0, Say::Yes).unwrap();
     me.orgs_page.answer(&seed(&me), &garden, &"f".repeat(32), 0, Say::Maybe).unwrap();
-    let them_did = humanity_protocol::did::did_for_pubkey(&hex::decode(&them.profile_public_key).unwrap());
+    let them_did = humanity_protocol::did::did_for_pubkey(&hex::decode(&them.profile.profile_public_key).unwrap());
     me.orgs_page.answers_edit(&crew, |b| b.keep(&them_did, &Rsvp { event: "e".repeat(32), n: 0, say: Say::Yes, at: 1 }));
     state.orgs_page = std::mem::take(&mut me.orgs_page);
     state.identity.identity_keys = me.identity.identity_keys.clone();
-    state.profile_public_key = me.profile_public_key.clone();
+    state.profile.profile_public_key = me.profile.profile_public_key.clone();
     state.cal_year = 2026;
     state.cal_month = 6;
     state.cal_selected_day = 21;
@@ -7067,7 +7067,7 @@ fn calendar_sample(state: &mut GuiState) {
     fair.day = Some("2026-06-19".into());
     fair.last_day = Some("2026-06-21".into());
     fair.color = Some("#9b59b6".into());
-    state.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile_public_key, vec![harvest, volunteer, market, fair]);
+    state.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile.profile_public_key, vec![harvest, volunteer, market, fair]);
 }
 
 #[test]
@@ -7102,7 +7102,7 @@ page_snapshot!(snapshot_notes, "notes", notes, 1280, 900);
 fn stuff_sample(state: &mut GuiState) {
     use crate::gui::stuff_store::{Item, Keep};
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.profile_public_key = "ab12cd34".into();
+    state.profile.profile_public_key = "ab12cd34".into();
     let mut drill = Item::new("Cordless drill", 1);
     drill.id = "a".repeat(32);
     drill.place = "Garage, shelf 3".into();
@@ -8025,7 +8025,7 @@ fn orgs_snapshot_page(state: &mut GuiState, tab: crate::gui::pages::orgs::Tab) {
     page.view = View::Org;
     page.selected = Some(org);
     page.tab = tab;
-    state.profile_public_key = me;
+    state.profile.profile_public_key = me;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed(1));
     state.orgs_page = page;
 }
@@ -8107,7 +8107,7 @@ fn owner_snapshot_state(state: &mut GuiState) {
     // Keys in hex, as Dilithium3 keys are. No member's fingerprint is drawn on the owner's page
     // (the fifth review's H1): the person reads their own groups from their own screen.
     let key = |byte: &str| byte.repeat(1952);
-    state.profile_public_key = key("5a");
+    state.profile.profile_public_key = key("5a");
     let user = |name: &str, key: String, role: &str| crate::gui::ChatUser { name: name.into(), public_key: key, role: role.into(), status: "online".into() };
     state.chat_users = vec![user("Sam", key("5a"), "owner"), user("Bea", key("b0"), "member"), user("Bea", key("b1"), "member"), user("Cy", key("c0"), "admin"), user("Dee", key("d0"), "member")];
     state.reports.held.requested = true;
@@ -8214,7 +8214,7 @@ fn snapshot_owner_mismatch() {
 fn snapshot_settings_own_fingerprint() {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         // Always this key (the snapshot's demo state holds a key of its own).
-        state.profile_public_key = "b0".repeat(1952);
+        state.profile.profile_public_key = "b0".repeat(1952);
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::settings::own_fingerprint::draw(ui, theme, state));
         }));
@@ -8268,7 +8268,7 @@ fn snapshot_owner_rewrapping() {
 fn snapshot_owner_check() {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         if state.reports.owner.check.is_none() {
-            state.profile_public_key = "b0".repeat(1952);
+            state.profile.profile_public_key = "b0".repeat(1952);
             state.reports.owner.check = Some(crate::net::owner::Check {
                 grant: "e7".repeat(32),
                 round: "r1".into(),

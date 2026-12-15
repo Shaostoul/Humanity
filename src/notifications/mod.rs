@@ -96,7 +96,7 @@ pub struct Ringing {
 /// organisation's chat (engine/org_chat.rs, the GUI's crate in scripts/crate-layers.json) reads it
 /// as engine/notify.rs does, and the GUI's crate never reaches up into the engine's.
 pub(crate) fn person_level(gs: &crate::gui::GuiState, key: &str) -> Option<Level> {
-    gs.settings.person_controls.level_of(&gs.profile_public_key, key).map(|l| Level::from_id(l.id()))
+    gs.settings.person_controls.level_of(&gs.profile.profile_public_key, key).map(|l| Level::from_id(l.id()))
 }
 
 /// Seconds since the Unix epoch, now.

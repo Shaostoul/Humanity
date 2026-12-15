@@ -48,7 +48,7 @@ fn people(n: u8) -> People {
 /// temp files, which `done` removes.
 fn app(who: &(crate::net::keys::IdentityKeys, String), p: &People, tag: &str, creator: bool) -> GuiState {
     let mut gs = GuiState::default();
-    gs.profile_public_key = who.1.clone();
+    gs.profile.profile_public_key = who.1.clone();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(who.0.secret());
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("wss://{tag}-{nanos}.example");
