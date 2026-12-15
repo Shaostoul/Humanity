@@ -1961,6 +1961,10 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     }
                 }
             });
+            // The band the notices bell stands on, at the end of Society's corner (13.12).
+            if color_row(ui, t("settings.theme_realm_bell"), &mut theme.realm_bell, label_color) {
+                any_color_changed = true;
+            }
 
             ui.add_space(theme.spacing_md);
             ui.separator();
@@ -2492,6 +2496,11 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                 any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_font_size"), &mut theme.nav_secondary_font_size, 10.0..=28.0, label_color);
                 // The four corners' triangle when their words are at 45 degrees (13.8).
                 any_changed |= styled_slider(ui, &ss, t("settings.theme_realm_corner_size"), &mut theme.realm_corner_size, 64.0..=200.0, label_color);
+                // The tint round the page in the colour of the realm you are in (13.12): how strong at
+                // the edges, and how far in it fades.
+                any_changed |= styled_slider(ui, &ss, t("settings.theme_realm_area_alpha"), &mut theme.realm_area_alpha, 0.0..=0.6, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.theme_realm_area_depth"), &mut theme.realm_area_depth, 0.0..=0.5, label_color);
+                ui.label(RichText::new(t("settings.theme_realm_area_note")).size(theme.font_size_small).color(theme.text_muted()));
             });
 
             ui.add_space(spacing_sm);

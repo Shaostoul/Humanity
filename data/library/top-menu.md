@@ -83,7 +83,9 @@ Each of the four parts looks like this (shortened):
 - `corner`: `top_left`, `top_right`, `bottom_left` or `bottom_right`, each used once. Swap two
   parts' corners to move them.
 - `colour`: one of `realm_life`, `realm_system`, `realm_play`, `realm_society`, theme colours you
-  can change in **Settings**, **Appearance**, under **The four corners**.
+  can change in **Settings**, **Appearance**, under **The four corners** (or in
+  `data/gui/theme.ron`). A corner's word and icon are white, so pick a colour dark enough to read
+  white on.
 - `items`: the `id`s of entries elsewhere in the file. To move a page to another group, or to
   another part, cut its id from one `items` list and paste it into another. **Every category and
   every item must be in exactly one group**: the file is refused if one is missing or listed twice.

@@ -65,17 +65,27 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
         }
     }
-    // The room kept at each end with the corners: the top two corners' cells.
-    let (left_room, right_room) = if corners { super::corners::top_insets(ctx, theme, &menu) } else { (0.0, 0.0) };
+    // The room kept at the left with the corners: the top-left corner's cell (at the right, the
+    // top-right corner's section and its WIP badge: corners::top_right_start).
+    let left_room = if corners { super::corners::top_insets(ctx, theme, &menu).0 } else { 0.0 };
     let sep = super::prefs::separator_text(&menu, &state.nav.separator).to_string();
+    // With the corners the bar is the page's own colour but for the top two corners' sections, which
+    // corners.rs paints here (13.11): no line runs across it.
+    let fill = if corners { theme.bg_primary() } else { theme.bg_card() };
     ctx.root_ui(|root| egui::Panel::top("nav_menu_bar")
         .exact_size(em::primary_height(ctx, theme))
-        .frame(Frame::NONE.fill(theme.bg_card()).inner_margin(egui::Margin::symmetric(8, 0)))
-        // The RGB line under the bar is the divider; the panel's own grey line would double it.
+        .frame(Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(8, 0)))
+        // The RGB line under the bar is the divider (the sections' edges with the corners); the
+        // panel's own grey line would double it.
         .show_separator_line(false)
         .show(root, |ui| {
             let full = ui.max_rect();
             let screen = ctx.content_rect();
+            // The sections' fills go under everything the bar draws: their place is kept now, their
+            // shapes set once the breadcrumb's end is known. The painter reaches the window's edges,
+            // past the bar's margins.
+            let p = ui.painter().with_clip_rect(Rect::from_x_y_ranges(screen.x_range(), full.y_range()));
+            let under = corners.then(|| p.add(egui::Shape::Noop));
             let bh = em::primary_button_height(ctx, theme);
             let top = full.center().y - bh / 2.0;
             let mut x = if left_room > 0.0 { (screen.left() + left_room + GAP).max(full.left()) } else { full.left() };
@@ -88,15 +98,26 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let r = menu_button(ui, theme, state, egui::pos2(x, top), bh);
             x = r.right() + GAP + SEP_PAD;
             let right = if corners {
-                (screen.right() - right_room - BELL_ROOM).min(full.right())
+                // Clear of the top-right corner's section and its WIP badge, with room for the
+                // top-left section's own slanted end (the bar's height) after the breadcrumb.
+                let bar = em::primary_height(ctx, theme);
+                (super::corners::top_right_start(ctx, theme, &menu) - bar - 2.0 * GAP).min(full.right())
             } else {
                 full.right() - em::corner_size(ctx, theme) - BELL_ROOM
             };
-            breadcrumb(ui, theme, state, &path, &sep, x, right.max(x), top, bh);
+            let end = breadcrumb(ui, theme, state, &path, &sep, x, right.max(x), top, bh);
+            if let Some(under) = under {
+                // The top-left section ends just after the breadcrumb's last word (the operator: "end
+                // after \"Notes\" and curve up in a 45 degree angle").
+                let system = super::corners::paint_sections(ctx, theme, state, &p, under, true, end + GAP);
+                // The WIP badge on the band outside System's slanted end.
+                if let Some(section) = system.filter(|_| super::wip_badge::shown()) {
+                    let band = super::wip_badge::band(ctx, theme, &section);
+                    super::wip_badge::draw(ui, theme, state, &band);
+                }
+            }
         }));
-    if corners {
-        super::corners::bar_line(ctx, theme, state);
-    } else {
+    if !corners {
         em::rgb_separator(ctx, theme, "nav_menu_bar_sep", state.attack_pulse_active);
     }
 }
@@ -246,11 +267,12 @@ fn fit(widths: &[f32], parent: Option<usize>, sep_w: f32, ell_w: f32, room: f32)
     pieces
 }
 
-/// Draw the breadcrumb from `x0` to at most `right`, buttons `bh` tall at `top`.
+/// Draw the breadcrumb from `x0` to at most `right`, buttons `bh` tall at `top`. Returns where it
+/// ends: the right edge of its last piece (`x0` when the path is empty).
 #[allow(clippy::too_many_arguments)]
-fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Crumb], sep: &str, x0: f32, right: f32, top: f32, bh: f32) {
+fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Crumb], sep: &str, x0: f32, right: f32, top: f32, bh: f32) -> f32 {
     if path.is_empty() {
-        return;
+        return x0;
     }
     let mode = state.nav.display;
     let least = em::least_width(ui.ctx());
@@ -317,6 +339,7 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
             }
         }
     }
+    x
 }
 
 /// A breadcrumb button's face: the rows' quiet fill, lighter under the pointer.

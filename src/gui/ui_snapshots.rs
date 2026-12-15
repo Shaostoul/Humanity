@@ -8382,6 +8382,17 @@ fn snapshot_corners_realm() {
     render_page_png("corners_realm", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, Some("play")));
 }
 
+/// The four corners' WIP badge pressed, on the TV over Notes: the warning open under it, with What
+/// this means (docs/design/navigation-redesign.md 13.11).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_wip() {
+    render_page_png("corners_wip", 2560, 1440, |ctx, theme, state| {
+        crate::gui::pages::menu::wip_badge::open_for_snapshot(ctx);
+        corners_frame(ctx, theme, state, None)
+    });
+}
+
 /// The four corners with their words slanted at 45 degrees (`"label_style": "diagonal"`, question 1
 /// of navigation-redesign.md 13.9), over Notes on the TV, beside `corners.png`'s level words, so the
 /// two can be compared. The shipped file is copied with that one word changed into a scratch folder

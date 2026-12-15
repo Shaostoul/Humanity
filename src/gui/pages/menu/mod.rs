@@ -36,6 +36,7 @@ pub mod bar;
 pub mod corners;
 pub mod crumbs;
 pub mod prefs;
+pub mod wip_badge;
 
 use egui::{CornerRadius, FontId, Frame, Id, Rect, RichText, Sense, Stroke, Vec2};
 use humanity_core::i18n::{t, t_dyn, tf};

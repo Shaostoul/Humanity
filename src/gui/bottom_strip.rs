@@ -146,7 +146,11 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     // sideways): the warning steps aside until the box is left, so the box shows (2026-11-27,
     // docs/design/phone-tester-path.md; the website's strip does the same, web/shared/theme.css).
     let typing_on_phone = crate::gui::widgets::touch::target(ctx).is_some() && ctx.egui_wants_keyboard_input();
-    if wip_shown(version) && !muted {
+    // With the four corners the warning stands as the WIP badge on System's corner instead, on every
+    // page that draws them (docs/design/navigation-redesign.md 13.11, pages/menu/wip_badge.rs): the
+    // title screen keeps the strip, as a phone and the other top bars do.
+    let badge = state.active_page != GuiPage::Title && crate::gui::pages::menu::corners::on(state);
+    if wip_shown(version) && !muted && !badge {
         if typing_on_phone {
             step_aside(ctx);
         } else {
@@ -232,8 +236,9 @@ fn draw_warning(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, versio
     add_height(ctx, panel.response.rect.height());
 }
 
-/// The warning's words: the sign and the line, wrapping in the width they are given.
-fn warning_words(ui: &mut egui::Ui, theme: &Theme, size: f32) {
+/// The warning's words: the sign and the line, wrapping in the width they are given. The four
+/// corners' WIP badge shows them too, when it is opened (pages/menu/wip_badge.rs).
+pub(crate) fn warning_words(ui: &mut egui::Ui, theme: &Theme, size: f32) {
     // The warning sign is one of the glyphs the app's font draws (tests/icon_glyph_lint.rs).
     ui.label(RichText::new("⚠").size(size).color(theme.warning()));
     widgets::glossary_words(ui, theme, t_marked("wip.line"), size, theme.text_primary());
@@ -351,8 +356,9 @@ pub(crate) fn setup_window_slug(ctx: &egui::Context) -> Option<String> {
     details_window_doc(ctx).map(|(slug, _)| slug)
 }
 
-/// What this means: the Library, open on the page about the warning ([`open_library_doc`]).
-fn open_details(ctx: &egui::Context, state: &mut GuiState) {
+/// What this means: the Library, open on the page about the warning ([`open_library_doc`]), from the
+/// strip or from the four corners' WIP badge (pages/menu/wip_badge.rs).
+pub(crate) fn open_details(ctx: &egui::Context, state: &mut GuiState) {
     open_library_doc(ctx, state, DETAILS_SLUG, "wip.line");
 }
 

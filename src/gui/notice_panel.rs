@@ -45,6 +45,9 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     }
     let unseen = state.notify.list.unseen();
     let open = state.notify.panel_open;
+    // With the four corners the bell stands on a band of its own at the end of Society's corner
+    // (docs/design/navigation-redesign.md 13.12), in the theme's `realm_bell`.
+    let band = if crate::gui::pages::menu::corners::on(state) { crate::gui::pages::menu::corners::bell_band(ctx, theme) } else { None };
     // Part of the primary menu (layer 10, gui/layers.rs): drawn on its row, under any popup's shade.
     let area = layers::area(ctx, egui::Id::unique("notice_bell_button"), Layer::Primary)
         // Centred in the top menu's primary row, beside help (navigation rung 2), placed from the
@@ -56,7 +59,16 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         .sense(egui::Sense::hover())
         .show(ctx, |ui| {
             let label = widgets::notice_bell::label_for(unseen);
-            widgets::notice_bell::notice_bell(ui, theme, crate::gui::pages::escape_menu::corner_size(ctx, theme), unseen, open, &label)
+            let size = crate::gui::pages::escape_menu::corner_size(ctx, theme);
+            let Some(band) = band else {
+                return widgets::notice_bell::notice_bell(ui, theme, size, unseen, open, &label);
+            };
+            // The band goes under the bell; its edge turns white once the bell says it is hovered.
+            let p = ui.painter().with_clip_rect(ctx.content_rect());
+            let under = p.add(egui::Shape::Noop);
+            let resp = widgets::notice_bell::notice_bell_on(ui, theme, size, unseen, open, &label, theme.realm_bell());
+            p.set(under, crate::gui::pages::menu::corners::band_shape(theme, &band, theme.realm_bell(), resp.hovered() || open));
+            resp
         });
     let anchor = area.response.rect;
     let mut just_opened = false;

@@ -2,7 +2,8 @@
 
 **Status (2026-10-30):** planned whole; **rung 1 built** (the warning, both apps, its Library
 page); **its mute built 2026-11-02** (section 3.5, from his answer to decision 1); **the chat
-footer, rungs 2 and 3, built 2026-11-15 on the desktop** (section 4.7). The Overview page waits for
+footer, rungs 2 and 3, built 2026-11-15 on the desktop** (section 4.7); **with the four corners the
+warning is a WIP badge at the top right instead, since 2026-12-14** (section 3.7). The Overview page waits for
 the plan for the top menu (decision 5). Decisions for the operator are in section 7; nothing here is
 decided for him except where his own words say so.
 
@@ -235,6 +236,27 @@ footer's height is part of `bottom_strip::height`, so it comes off the room the 
 it is placed clear of the page's own controls, or shown as a slim tab where it would cover them; on
 the Chat page it sits at the side of the message list instead. The two stack: the footer across the
 bottom, the dock above it at the right.
+
+### 3.7 With the four corners, a WIP badge instead of the strip (operator, 2026-12-14)
+
+Checked against the code 2026-12-14: `src/gui/bottom_strip.rs` (`draw_at`),
+`src/gui/pages/menu/wip_badge.rs`.
+
+The operator, on the four corners' first rung: "Then we can move the WIP notice to the settings
+button. Have the text just be WIP and the background/border yellow. ... That way we can get rid of
+the big yellow bar but, still have the WIP logo always present. Hovering/clicking on it could bring
+up a popup with the exact warning and a button leading to the library page with full information
+about the meaning of being WIP." (His whole message is in docs/design/navigation-redesign.md,
+section 13.11.)
+
+So on a computer whose top bar is the four corners, `draw_at` leaves the warning out on every page
+the corners draw on, and the badge stands in for it: a yellow band with the letters WIP on the
+slanted end of System's corner, whose hint is this warning's sentence and whose press opens it with
+What this means, the same Library page. What stays as it was: the title screen shows the whole
+strip every time the app opens; a phone, the two rows and the one-row bar show the strip on every
+page; the update offer and the chat footer still stand at the bottom. The badge is not muted (a mute
+gives back the strip's room, and the badge takes none of the page's), and it goes at version 1.0
+with the strip (`wip_shown`).
 
 ## 4. The chat footer (rungs 2 and 3, BUILT 2026-11-15, desktop)
 

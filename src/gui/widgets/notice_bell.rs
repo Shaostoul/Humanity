@@ -29,23 +29,45 @@ pub fn count_text(unseen: usize) -> Option<String> {
 /// panel. `label` is what a screen reader says (the bell's name and, with notices waiting, how
 /// many).
 pub fn notice_bell(ui: &mut Ui, theme: &Theme, size: f32, unseen: usize, open: bool, label: &str) -> Response {
+    bell(ui, theme, size, unseen, open, label, None)
+}
+
+/// The bell standing on a band of colour `band` (the four corners' bell band, pages/menu/corners.rs
+/// `bell_band`, docs/design/navigation-redesign.md 13.12): no button face of its own (the band is
+/// its face, edged white while it is hovered or open), the icon in whichever of white or black
+/// stands out more on the band, and its hint where the pointer is: it stands at the bottom of the
+/// window, far from the top menu's rows.
+pub fn notice_bell_on(ui: &mut Ui, theme: &Theme, size: f32, unseen: usize, open: bool, label: &str, band: Color32) -> Response {
+    bell(ui, theme, size, unseen, open, label, Some(band))
+}
+
+fn bell(ui: &mut Ui, theme: &Theme, size: f32, unseen: usize, open: bool, label: &str, band: Option<Color32>) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
-    // Its hint under both rows of the top menu, never over the secondary row (escape_menu.rs).
-    let resp = resp.hint_below(crate::gui::pages::escape_menu::rows_height(ui.ctx(), theme), "notifications.bell_hint");
+    // Its hint under both rows of the top menu, never over the secondary row (escape_menu.rs); on a
+    // band at the window's bottom, by the bell itself.
+    let resp = if band.is_some() {
+        resp.hint("notifications.bell_hint")
+    } else {
+        resp.hint_below(crate::gui::pages::escape_menu::rows_height(ui.ctx(), theme), "notifications.bell_hint")
+    };
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     if !ui.is_rect_visible(rect) {
         return resp;
     }
-    let (fill, ink) = if open {
-        (theme.accent(), theme.text_on_accent())
-    } else if resp.hovered() {
-        (theme.bg_secondary(), theme.text_primary())
-    } else {
-        (theme.bg_secondary(), theme.text_muted())
-    };
     let p = ui.painter();
-    p.rect(rect, egui::CornerRadius::same(theme.border_radius as u8), fill, Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
-    crate::gui::widgets::icons::paint_bell(p, rect.shrink(size * 0.22), ink);
+    if let Some(band) = band {
+        crate::gui::widgets::icons::paint_bell(p, rect.shrink(size * 0.22), Theme::ink_on(band));
+    } else {
+        let (fill, ink) = if open {
+            (theme.accent(), theme.text_on_accent())
+        } else if resp.hovered() {
+            (theme.bg_secondary(), theme.text_primary())
+        } else {
+            (theme.bg_secondary(), theme.text_muted())
+        };
+        p.rect(rect, egui::CornerRadius::same(theme.border_radius as u8), fill, Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
+        crate::gui::widgets::icons::paint_bell(p, rect.shrink(size * 0.22), ink);
+    }
     if let Some(text) = count_text(unseen) {
         paint_count(ui, theme, rect, &text);
     }

@@ -4,9 +4,9 @@
 //! would stay consistent for what they're for. Instead of squares we could have the buttons at right
 //! angles at the corners icon in the very corner".
 //!
-//! `[◤ Life] [Back][Forward] [= Menu] H · Parent · Page ............ [System ◥]`
+//! `[◤ Life] [Back][Forward] [= Menu] H · Parent · Page /    \WIP\ [System ◥]`
 //! `                         (the page)                                       `
-//! `[◣ Play] ...................................................... [bell][Society ◢]`
+//! `[◣ Play] \                                              /bell/ [Society ◢]`
 //!
 //! - **A choice of the top bar** (prefs.rs `TopBar::Corners`, a computer's only): the one-row bar
 //!   (bar.rs) runs between the top two corners, and a bar along the bottom holds the bottom two, the
@@ -16,10 +16,28 @@
 //! - **A corner opens its realm's table of contents**: the Menu page holding that realm alone, its
 //!   groups and their pages A to Z in the language shown ([`sorted`]). The Menu button still opens
 //!   every page, grouped by realm while the corners are chosen (mod.rs).
+//! - **Each corner holds its part of a bar, its section** ([`section`], 13.11, the operator's words of
+//!   2026-12-14: "What if we got rid of the full line and instead added slanted end caps to the
+//!   life/play/etc. sections"): edged in its realm's colour along the bar's inner side, then up (or
+//!   down) to the window's edge at 45 degrees. The top-left one holds the top bar's buttons and its
+//!   breadcrumb and ends just after the breadcrumb's last word, so it grows and shrinks with the path;
+//!   the other three end at their corner's word. The bars between the sections are the page's own
+//!   colour, with no line across them. Two bands ([`sliver`]) lie along slanted ends: the
+//!   unfinished-software warning as a yellow WIP band on the top-right one (wip_badge.rs) instead of
+//!   the strip along the bottom, and the notices bell on a light cyan band on the bottom-right one
+//!   ([`bell_band`], 13.12: "the bell could be in a slanted sliver like the WIP badge").
+//! - **White words and icons on every corner** ([`ink`], 13.12: "Let's do white text on all text by
+//!   default"), the realm colours dark enough to hold them; the two bands keep dark ink, which is what
+//!   reads on yellow and light cyan.
+//! - **The page takes the lit realm's colour at its edges** ([`vignette`], 13.12: "add a vignette to
+//!   the interior window area of the color of the page"): a colour bleed from the edge ring, the first
+//!   of the designs 13.12 plans; its strength and depth are the theme's.
 //! - **The realm you are in** ([`Menu::realm_of`] the page on screen, or the realm the Menu shows) has
-//!   its corner in full colour with its word strong and underlined, and its colour is the line under
-//!   the top bar ([`bar_line`]); the other corners are their colour dimmed toward the bar's. Colour is
-//!   never the only sign: the word, the underline and the screen reader's "selected" say it too.
+//!   its corner in full colour with its word underlined and in the menu's channeling colour (the RGB
+//!   cycle by default, [`lit_word`], 13.12), and its section's edge in full colour and the theme's
+//!   active width; the other corners and edges are their colour dimmed toward
+//!   the bar's, the edges the theme's border width. Colour is never the only sign: the word, the
+//!   underline, the edge's width and the screen reader's "selected" say it too.
 //! - **Two ways to set the word** (the file's `realms.label_style`, question 1 of 13.9): `level`, the
 //!   icon in the very corner of a triangle the bar's height and the word beside its slope inside the
 //!   bar, so nothing covers the page; or `diagonal`, the operator's drawing, the word at 45 degrees on
@@ -30,17 +48,20 @@
 //! WHAT IS DATA: the realms, their words, icons, colour tokens, corners and groups are
 //! `data/gui/navigation.json` (`realms`, navigation.rs reads it once and on save); the colours are the
 //! theme's `realm_life`, `realm_system`, `realm_play`, `realm_society`, the sizes the theme's
-//! `nav_primary_height` (the bars and the level triangle), `nav_icon_size` and `realm_corner_size`. A
-//! corner's icon and its slanted word take the light or dark text colour, whichever stands out more
-//! against the fill ([`ink_on`]).
+//! `nav_primary_height` (the bars and the level triangle), `nav_icon_size` and `realm_corner_size`;
+//! the bell's band `realm_bell`, the page's tint `realm_area_alpha` and `realm_area_depth`. A corner's
+//! icon and its slanted word are the theme's `text_strong` ([`ink`]); a band's ink is whichever of the
+//! light or dark text colour stands out more on it ([`ink_on`]).
 //!
 //! COST (13.8's budget, under 0.1 ms a frame): one bottom panel and four Areas, each one filled
-//! triangle, one icon of a few strokes and one word whose layout egui keeps between frames, on frames
-//! the app draws anyway. Nothing animates and nothing asks for a repaint, so an idle app stays idle;
+//! triangle, one icon of a few strokes and one word whose layout egui keeps between frames, four
+//! sections of four points and an edge of three, two bands, and the page's tint (one mesh of eight
+//! points), on frames the app draws anyway (a computer draws every frame, so the lit word's colour
+//! cycle asks for none). Nothing animates and nothing asks for a repaint, so an idle app stays idle;
 //! no file is read per frame. corners_tests.rs measures it headless and holds the idle frame to no
 //! repaint request.
 
-use egui::{Align2, Color32, FontId, Frame, Id, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use egui::{Align2, Color32, FontId, Frame, Id, Painter, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use humanity_core::i18n::{t_dyn, tf};
 
 use super::prefs;
@@ -64,8 +85,10 @@ const SLOPE_GAP: f32 = 4.0;
 const STEPS: usize = 6;
 /// How far an unlit corner's colour is dimmed toward the bar's (0: none, 1: the bar's own).
 const DIM: f32 = 0.45;
-/// Between the bell and Society's corner.
-const BELL_GAP: f32 = 6.0;
+/// Inside a band, beside what stands on it (the bell's band; the WIP band has its own, wip_badge.rs).
+const BAND_PAD: f32 = 4.0;
+/// The vignette's paint-only layer, by egui id.
+const VIGNETTE_ID: &str = "nav_realm_vignette";
 
 /// Whether the corners show: a computer whose top bar is the four corners (prefs.rs).
 pub fn on(state: &GuiState) -> bool {
@@ -183,21 +206,183 @@ pub fn bottom_height(ctx: &egui::Context, theme: &Theme) -> f32 {
     em::primary_height(ctx, theme)
 }
 
-/// Where the notices bell stands while the corners show: in the bottom bar, just inside Society's
-/// corner (the bottom-right one), centred in the bar, the size of the top bar's corner buttons.
-pub fn bell_rect(ctx: &egui::Context, theme: &Theme) -> Rect {
+/// A corner's section (13.11): the part of a bar `bar` tall it holds, from its side of the window to
+/// `reach` along the bar's inner side, then back to the window's edge at 45 degrees, so the edge along
+/// the window is `bar` longer. The window's corner first, then the far end of the window's edge, the
+/// turn, and the near end of the inner side: its edge runs from point 3 through 2 to 1.
+pub fn section(screen: Rect, c: Corner, bar: f32, reach: f32) -> [Pos2; 4] {
+    let p = corner_point(screen, c);
+    let d = inward(c);
+    [p, p + Vec2::new(d.x * (reach + bar), 0.0), p + Vec2::new(d.x * reach, d.y * bar), p + Vec2::new(0.0, d.y * bar)]
+}
+
+/// A band `w` wide along the outside of a section's slanted end, its inner side the slant itself: the
+/// WIP badge on the top-right corner's section (wip_badge.rs). Its points in the order of
+/// [`section`]'s: the slant's window end, the band's, then the band's and the slant's inner ends.
+pub fn sliver(section: &[Pos2; 4], c: Corner, w: f32) -> [Pos2; 4] {
+    let out = Vec2::new(inward(c).x * w, 0.0);
+    [section[1], section[1] + out, section[2] + out, section[2]]
+}
+
+/// How far a corner's section reaches from its side of the window: its cell, and further where the bar
+/// holds more of it: the top-left one holds the top bar's contents up to `top_left_end` (the end of
+/// the breadcrumb, bar.rs). The WIP badge and the bell stand on bands outside the top-right and
+/// bottom-right ones' slanted ends ([`sliver`]).
+fn reach(screen: Rect, c: Corner, cell: Rect, top_left_end: f32) -> f32 {
+    match c {
+        Corner::TopLeft => cell.width().max(top_left_end - screen.left()),
+        Corner::TopRight | Corner::BottomLeft | Corner::BottomRight => cell.width(),
+    }
+}
+
+/// Where the top-right corner's section meets the window's top edge, the WIP badge on its slanted end
+/// included while it shows: the top bar's contents keep left of it (bar.rs).
+pub fn top_right_start(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> f32 {
+    let screen = ctx.content_rect();
+    let (_, room) = top_insets(ctx, theme, menu);
+    let badge = if super::wip_badge::shown() { super::wip_badge::width(ctx, theme) } else { 0.0 };
+    screen.right() - room - em::primary_height(ctx, theme) - badge
+}
+
+/// A section's edge: its realm's colour, full and the theme's active width where its realm is lit,
+/// else dimmed toward the bar as its corner is, and the theme's border width.
+fn edge(theme: &Theme, r: &NavRealm, lit: bool) -> Stroke {
+    let full = colour(theme, r);
+    if lit {
+        Stroke::new(theme.nav_active_border_width, full)
+    } else {
+        Stroke::new(theme.border_width, full.lerp_to_gamma(theme.bg_card(), DIM))
+    }
+}
+
+/// The ink on every corner, its icon and its slanted words: the theme's strong text colour, white
+/// (13.12, the operator: "Let's do white text on all text by default so they're all consistent
+/// looking"). The realm colours are chosen dark enough to hold it (corners_tests.rs holds them to 4.5
+/// to 1). The bands keep the ink that stands out on them ([`ink_on`]): white cannot be read on yellow
+/// or light cyan.
+pub fn ink(theme: &Theme) -> Color32 {
+    theme.text_strong()
+}
+
+/// The lit corner's word (13.12, the operator: "The active page text and/or icon could also do the
+/// animated RGB effect"): the menu's channeling colour, the one the two rows' active button takes
+/// (escape_menu.rs `channeling_color`: the RGB cycle by default; the theme's active border animation
+/// and its animations switch decide, white when it is solid or off), lifted toward white until it
+/// reads at 4.5 to 1 on the section. A computer draws every frame, so the cycle moves with no frame
+/// asked for; the icon stays white on its triangle, where a cycling colour would not read.
+pub fn lit_word(ctx: &egui::Context, theme: &Theme, attack_pulse: bool) -> Color32 {
+    let c = em::channeling_color(theme, em::menu_time(ctx, attack_pulse), attack_pulse, theme.text_strong());
+    readable(c, theme.text_strong(), theme.bg_card())
+}
+
+/// `c`, lifted toward `light` a tenth at a time until it stands out from `bg` at 4.5 to 1 (WCAG's for
+/// words); `light` itself when no step does.
+fn readable(c: Color32, light: Color32, bg: Color32) -> Color32 {
+    (0..=10).map(|k| c.lerp_to_gamma(light, k as f32 / 10.0)).find(|&m| contrast(m, bg) >= 4.5).unwrap_or(light)
+}
+
+/// A band's middle ([`sliver`]): as wide as the band and as tall as its bar, where its badge stands
+/// (the WIP letters, the bell) and takes clicks.
+pub fn band_rect(band: &[Pos2; 4]) -> Rect {
+    let (top, bottom) = (band[0].y.min(band[3].y), band[0].y.max(band[3].y));
+    let mid = band.iter().map(|p| p.x).sum::<f32>() / 4.0;
+    let half = (band[1].x - band[0].x).abs() / 2.0;
+    Rect::from_x_y_ranges(mid - half..=mid + half, top..=bottom)
+}
+
+/// A band's shape: `fill`, edged in its own colour, or in white at the active width while `strong`
+/// (under the pointer, or what it opens is open).
+pub fn band_shape(theme: &Theme, band: &[Pos2; 4], fill: Color32, strong: bool) -> Shape {
+    let edge = if strong { Stroke::new(theme.nav_active_border_width, theme.text_strong()) } else { Stroke::new(theme.border_width, fill) };
+    Shape::convex_polygon(band.to_vec(), fill, edge)
+}
+
+/// The notices bell's band (13.12, the operator: "the bell could be in a slanted sliver like the WIP
+/// badge"): along the outside of the bottom-right corner's slanted end, wide enough for the bell's
+/// square to stand inside its slant. None while no realm holds that corner.
+pub fn bell_band(ctx: &egui::Context, theme: &Theme) -> Option<[Pos2; 4]> {
     let menu = navigation::menu();
     let screen = ctx.content_rect();
+    let (r, cell) = menu.realms.iter().zip(cells(ctx, theme, &menu)).find(|(r, _)| r.corner == Corner::BottomRight)?;
+    let s = section(screen, r.corner, bottom_height(ctx, theme), cell.width());
     let size = em::corner_size(ctx, theme);
-    let room = menu
-        .realms
-        .iter()
-        .zip(cells(ctx, theme, &menu))
-        .find(|(r, _)| r.corner == Corner::BottomRight)
-        .map_or(0.0, |(_, c)| c.width());
-    let bar = bottom_height(ctx, theme);
-    let right = screen.right() - room - BELL_GAP;
-    Rect::from_min_size(Pos2::new(right - size, screen.bottom() - bar + (bar - size) * 0.5), Vec2::splat(size))
+    Some(sliver(&s, r.corner, 2.0 * size + 2.0 * BAND_PAD))
+}
+
+/// The tint round the page in the lit realm's colour (13.12, the operator: "add a vignette to the
+/// interior window area of the color of the page"; the first of the designs 13.12 plans, a colour
+/// bleed from the edge ring): the colour at the theme's `realm_area_alpha` along the page's four
+/// edges between the bars, fading to nothing `realm_area_depth` of the page's shorter side in. One
+/// mesh of eight points on the page's paint-only layer (gui/layers.rs `painter`): over the page,
+/// under its windows and popups, taking no clicks. Nothing on a page in no realm, or at 0.
+fn vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
+    let menu = navigation::menu();
+    let Some(r) = lit(&menu, state).and_then(|i| menu.realms.get(i)) else {
+        return;
+    };
+    let (alpha, depth) = (theme.realm_area_alpha.clamp(0.0, 1.0), theme.realm_area_depth.clamp(0.0, 0.5));
+    if alpha <= 0.0 || depth <= 0.0 {
+        return;
+    }
+    let screen = ctx.content_rect();
+    let page = Rect::from_x_y_ranges(screen.x_range(), screen.top() + em::primary_height(ctx, theme)..=screen.bottom() - bottom_height(ctx, theme));
+    layers::painter(ctx, Id::unique(VIGNETTE_ID), Layer::Page).add(Shape::mesh(vignette_mesh(page, colour(theme, r), alpha, depth)));
+}
+
+/// The vignette's mesh: `page`'s corners in `c` at `alpha`, the corners of a rect `depth` of the
+/// page's shorter side inside it clear, and the four trapezoids between them.
+pub fn vignette_mesh(page: Rect, c: Color32, alpha: f32, depth: f32) -> egui::Mesh {
+    let inner = page.shrink(page.width().min(page.height()) * depth);
+    let edge = c.gamma_multiply(alpha);
+    let mut m = egui::Mesh::default();
+    for p in [page.left_top(), page.right_top(), page.right_bottom(), page.left_bottom()] {
+        m.colored_vertex(p, edge);
+    }
+    for p in [inner.left_top(), inner.right_top(), inner.right_bottom(), inner.left_bottom()] {
+        m.colored_vertex(p, Color32::TRANSPARENT);
+    }
+    for k in 0..4_u32 {
+        let n = (k + 1) % 4;
+        m.add_triangle(k, n, 4 + k);
+        m.add_triangle(n, 4 + n, 4 + k);
+    }
+    m
+}
+
+/// The sections of the corners in one bar (the top one, or the bottom), painted on that bar's painter
+/// `p`: their fills at `under` (a shape the bar kept before drawing on itself, so what it draws stands
+/// on them), their edges over everything. `top_left_end`: the top bar's breadcrumb's end ([`reach`]).
+/// Returns the top-right corner's section, where the WIP badge stands, when painting the top bar.
+#[allow(clippy::too_many_arguments)]
+pub fn paint_sections(ctx: &egui::Context, theme: &Theme, state: &GuiState, p: &Painter, under: egui::layers::ShapeIdx, top: bool, top_left_end: f32) -> Option<[Pos2; 4]> {
+    let menu = navigation::menu();
+    let screen = ctx.content_rect();
+    let bar = if top { em::primary_height(ctx, theme) } else { bottom_height(ctx, theme) };
+    let lit = lit(&menu, state);
+    let mut fills = Vec::new();
+    let mut top_right = None;
+    for (i, (r, cell)) in menu.realms.iter().zip(cells(ctx, theme, &menu)).enumerate() {
+        if r.corner.top() != top {
+            continue;
+        }
+        let s = section(screen, r.corner, bar, reach(screen, r.corner, cell, top_left_end));
+        fills.push(Shape::convex_polygon(s.to_vec(), theme.bg_card(), Stroke::NONE));
+        p.add(Shape::line(vec![s[3], s[2], s[1]], edge(theme, r, lit == Some(i))));
+        if r.corner == Corner::TopRight {
+            top_right = Some(s);
+        }
+    }
+    p.set(under, Shape::Vec(fills));
+    top_right
+}
+
+/// Where the notices bell stands while the corners show: on its band at the end of Society's corner
+/// (the bottom-right one, [`bell_band`]), centred in it, the size of the top bar's corner buttons.
+pub fn bell_rect(ctx: &egui::Context, theme: &Theme) -> Rect {
+    let screen = ctx.content_rect();
+    let size = em::corner_size(ctx, theme);
+    let centre = bell_band(ctx, theme).map_or(screen.right_bottom() - Vec2::splat(size), |b| band_rect(&b).center());
+    Rect::from_center_size(centre, Vec2::splat(size))
 }
 
 /// The realm lit this frame: the one the Menu shows, on the Menu page; else the page on screen's.
@@ -241,13 +426,17 @@ pub fn sorted(r: &NavRealm) -> Vec<(&'static str, Vec<&NavButton>)> {
 
 /// The light or dark text colour, whichever stands out more against `fill` (WCAG's contrast ratio).
 pub fn ink_on(fill: Color32, light: Color32, dark: Color32) -> Color32 {
-    let ratio = |a: f32, b: f32| (a.max(b) + 0.05) / (a.min(b) + 0.05);
-    let f = luminance(fill);
-    if ratio(luminance(light), f) >= ratio(luminance(dark), f) {
+    if contrast(light, fill) >= contrast(dark, fill) {
         light
     } else {
         dark
     }
+}
+
+/// WCAG's contrast ratio between two colours: 1 (the same) to 21 (black on white).
+fn contrast(a: Color32, b: Color32) -> f32 {
+    let (x, y) = (luminance(a), luminance(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
 }
 
 /// A colour's relative luminance (WCAG 2.x), from its sRGB.
@@ -261,12 +450,14 @@ fn luminance(c: Color32) -> f32 {
 /// [`bell_rect`]. escape_menu.rs `draw_nav_bar` calls it when [`on`].
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let menu = navigation::menu();
-    bottom_bar(ctx, theme);
+    bottom_bar(ctx, theme, state);
+    vignette(ctx, theme, state);
     let lit = lit(&menu, state);
+    let word = lit_word(ctx, theme, state.attack_pulse_active);
     let rows = em::rows_height(ctx, theme);
     let mut chosen: Option<String> = None;
     for (i, (r, cell)) in menu.realms.iter().zip(cells(ctx, theme, &menu)).enumerate() {
-        if corner(ctx, theme, &menu, r, cell, lit == Some(i), rows) {
+        if corner(ctx, theme, &menu, r, cell, (lit == Some(i)).then_some(word), rows) {
             chosen = Some(r.id.clone());
         }
     }
@@ -275,9 +466,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// The bar along the bottom: room for the bottom two corners and the bell, its middle free. Added
-/// before the warning strip (gui/bottom_strip.rs), so egui stacks it outermost, at the window's edge.
-fn bottom_bar(ctx: &egui::Context, theme: &Theme) {
+/// The bar along the bottom: room for the bottom two corners and the bell, its middle free, the page's
+/// own colour but for the two corners' sections ([`paint_sections`]). Added before the warning strip
+/// (gui/bottom_strip.rs), so egui stacks it outermost, at the window's edge.
+fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     let h = bottom_height(ctx, theme);
     // Windows anchored to the screen's bottom (dialogs, toasts, the chat videos' dock, the first
     // minutes' card) stand on `bottom_strip::height`: the bar counts in it, so they stand on it too.
@@ -285,36 +477,20 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme) {
     ctx.root_ui(|root| {
         egui::Panel::bottom(BOTTOM_ID)
             .exact_size(h)
-            .frame(Frame::NONE.fill(theme.bg_card()))
+            .frame(Frame::NONE.fill(theme.bg_primary()))
             .show_separator_line(false)
             .show(root, |ui| {
-                let r = ui.max_rect();
-                ui.painter().hline(r.x_range(), r.top(), Stroke::new(theme.border_width, theme.border()));
+                let p = ui.painter().with_clip_rect(ui.max_rect());
+                let under = p.add(Shape::Noop);
+                paint_sections(ctx, theme, state, &p, under, false, 0.0);
             })
-    });
-}
-
-/// The line under the top bar while the corners show: the lit realm's colour, else (a page in no
-/// realm) the top menu's own line.
-pub fn bar_line(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
-    let menu = navigation::menu();
-    let Some(r) = lit(&menu, state).and_then(|i| menu.realms.get(i)) else {
-        em::rgb_separator(ctx, theme, "nav_corners_bar_sep", state.attack_pulse_active);
-        return;
-    };
-    let c = colour(theme, r);
-    ctx.root_ui(|root| {
-        egui::Panel::top("nav_corners_bar_sep")
-            .frame(Frame::NONE.fill(c).inner_margin(0.0))
-            .exact_size(theme.nav_separator_height)
-            .show_separator_line(false)
-            .show(root, |_| {})
     });
 }
 
 /// One corner: its triangle, icon and word, its click area, its hint and its screen-reader name.
 /// True when clicked.
-fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: Rect, lit: bool, rows: f32) -> bool {
+/// `lit`: the lit word's colour ([`lit_word`]) when this corner's realm is the one you are in.
+fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: Rect, lit: Option<Color32>, rows: f32) -> bool {
     let style = menu.file.realms.label_style;
     let screen = ctx.content_rect();
     let s = side(ctx, theme, style);
@@ -333,7 +509,7 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
             let id = |k: usize| Id::unique(("nav_corner_part", r.id.as_str(), k));
             // The first part is the corner's one keyboard stop, named; the rest only take the pointer.
             let stop = ui.interact(parts[0], id(0), Sense::click());
-            let stop = em::named(stop, true, Some(lit), words);
+            let stop = em::named(stop, true, Some(lit.is_some()), words);
             let stop = if r.corner.top() { stop.hint_dyn_below(rows, &r.hint) } else { stop.hint_dyn(&r.hint) };
             let (mut hovered, mut clicked, focused) = (stop.hovered(), stop.clicked(), stop.has_focus());
             for (k, part) in parts.iter().enumerate().skip(1) {
@@ -348,12 +524,13 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
     area.inner
 }
 
-/// Paint one corner. `strong`: lit, hovered or holding the keyboard (full colour); `focused` adds the
-/// keyboard ring round the triangle.
+/// Paint one corner. `lit`: the lit word's colour while its realm is the one you are in; `hover`:
+/// under the pointer or holding the keyboard (full colour); `focused` adds the keyboard ring round the
+/// triangle.
 #[allow(clippy::too_many_arguments)]
-fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: LabelStyle, s: f32, cell: Rect, lit: bool, hover: bool, focused: bool) {
+fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: LabelStyle, s: f32, cell: Rect, lit: Option<Color32>, hover: bool, focused: bool) {
     let full = colour(theme, r);
-    let fill = if lit || hover { full } else { full.lerp_to_gamma(theme.bg_card(), DIM) };
+    let fill = if lit.is_some() || hover { full } else { full.lerp_to_gamma(theme.bg_card(), DIM) };
     let tri = triangle(screen, r.corner, s);
     if hover && style == LabelStyle::Level {
         p.rect_filled(cell, 0.0, theme.bg_tertiary());
@@ -362,7 +539,7 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: La
     if focused {
         p.add(Shape::closed_line(tri.to_vec(), Stroke::new(2.0, theme.border_focus())));
     }
-    let ink = ink_on(fill, theme.text_strong(), theme.text_on_accent());
+    let ink = ink(theme);
     let d = inward(r.corner);
     let corner = tri[0];
     // The icon in the very corner, well inside the slope.
@@ -379,7 +556,11 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: La
     let words = t_dyn(&r.label);
     match style {
         LabelStyle::Level => {
-            let colour = if lit || hover { theme.text_strong() } else { theme.text_secondary() };
+            let colour = match lit {
+                Some(word) => word,
+                None if hover => theme.text_strong(),
+                None => theme.text_secondary(),
+            };
             let g = p.layout_no_wrap(words.to_string(), font(theme), colour);
             let x_off = word_offset(s, g.size().y);
             let cy = corner.y + d.y * s * 0.5;
@@ -387,7 +568,7 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: La
             let at = Pos2::new(x, cy - g.size().y * 0.5);
             let size = g.size();
             p.galley(at, g, colour);
-            if lit {
+            if lit.is_some() {
                 // The realm you are in, said without colour too: its word underlined.
                 p.hline(at.x..=at.x + size.x, at.y + size.y + 1.0, Stroke::new(2.0, full));
             }
@@ -404,9 +585,10 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: La
             let pos = centre - g.size() * 0.5;
             let shape = egui::epaint::TextShape::new(pos, g, ink).with_angle_and_anchor(angle, Align2::CENTER_CENTER);
             p.add(shape);
-            if lit {
-                // The realm you are in, said without colour too: an edge along its slope.
-                p.line_segment([tri[1], tri[2]], Stroke::new(3.0, theme.text_strong()));
+            if let Some(word) = lit {
+                // The realm you are in, said without colour too: an edge along its slope, in the lit
+                // word's colour (the words themselves stay white on the triangle).
+                p.line_segment([tri[1], tri[2]], Stroke::new(3.0, word));
             }
         }
     }

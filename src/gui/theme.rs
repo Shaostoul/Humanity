@@ -439,10 +439,12 @@ pub struct Theme {
     pub nav_cat_settings: C,
     // ── The four corners (docs/design/navigation-redesign.md 13.8, rung 1, 2026-12-14) ──
     // One colour per realm of data/gui/navigation.json's `realms` (the file names these tokens):
-    // its corner's triangle, the line under the top bar while a page of that realm is on screen, and
-    // its headings on the Menu page. The defaults are Paul Tol's "bright" scheme with a grey System
-    // corner (13.6): colour-blind safe, and the four differ in lightness as well as hue. Never alone:
-    // every corner carries its icon and its word.
+    // its corner's triangle, the border and slanted end of its corner's part of the bars, the tint
+    // round the page while you are in it, and its headings on the Menu page. The defaults are the
+    // operator's choice of 2026-12-14 (13.11): "The play button should be green and the chat should
+    // be blue. Settings is gray.", in shades that hold white words ("Let's do white text on all text
+    // by default", 13.12): Tol's high-contrast red, a mid grey, Tol's bright green and blue, each at
+    // least 4.5 to 1 under white. Never alone: every corner carries its icon and its word.
     #[serde(default = "default_realm_life")]
     pub realm_life: C,
     #[serde(default = "default_realm_system")]
@@ -451,6 +453,17 @@ pub struct Theme {
     pub realm_play: C,
     #[serde(default = "default_realm_society")]
     pub realm_society: C,
+    // The band the notices bell stands on, on the slanted end of Society's corner (13.12): Tol's
+    // bright cyan, the partner his scheme gives the blue, so the two stay apart for colour-blind eyes.
+    #[serde(default = "default_realm_bell")]
+    pub realm_bell: C,
+    // The tint round the page in the colour of the realm you are in (13.12, the operator: "add a
+    // vignette to the interior window area of the color of the page"): its strength at the edges (0 is
+    // none, 1 the full colour) and how far in it fades, as a share of the page's shorter side.
+    #[serde(default = "default_realm_area_alpha")]
+    pub realm_area_alpha: f32,
+    #[serde(default = "default_realm_area_depth")]
+    pub realm_area_depth: f32,
     // The triangle's side in points when the corners' words are at 45 degrees (the file's
     // `label_style: "diagonal"`); the level style's triangle is the top bar's height.
     #[serde(default = "default_realm_corner_size")]
@@ -690,6 +703,7 @@ impl Theme {
     pub fn realm_system(&self) -> Color32 { Self::c32(&self.realm_system) }
     pub fn realm_play(&self) -> Color32 { Self::c32(&self.realm_play) }
     pub fn realm_society(&self) -> Color32 { Self::c32(&self.realm_society) }
+    pub fn realm_bell(&self) -> Color32 { Self::c32(&self.realm_bell) }
     pub fn section_yellow_bg(&self) -> Color32 { Self::c32(&self.section_yellow_bg) }
     pub fn section_yellow(&self) -> Color32 { Self::c32(&self.section_yellow) }
     pub fn slider_track(&self) -> Color32 { Self::c32(&self.slider_track) }
@@ -1141,11 +1155,16 @@ fn default_nav_cat_dev()      -> C { default_nav_dev() }
 // Cheats (2026-12-11, docs/design/cheats.md): lime, the rules bent, unlike Dev's amber beside it.
 fn default_nav_cat_cheats()   -> C { (0.639, 0.902, 0.208, 1.0) } // #A3E635
 fn default_nav_cat_settings() -> C { default_nav_settings() }
-// The four corners (13.8): Tol's bright (https://sronpersonalpages.nl/~pault/), System grey.
-fn default_realm_life()    -> C { (0.933, 0.400, 0.467, 1.0) } // #EE6677
-fn default_realm_system()  -> C { (0.733, 0.733, 0.733, 1.0) } // #BBBBBB
-fn default_realm_play()    -> C { (0.267, 0.467, 0.667, 1.0) } // #4477AA
-fn default_realm_society() -> C { (0.400, 0.800, 0.933, 1.0) } // #66CCEE
+// The four corners (13.8, 13.11, 13.12): red, grey, green, blue, the operator's choice of
+// 2026-12-14, each holding white words at 4.5 to 1 or more; Tol's schemes at
+// https://sronpersonalpages.nl/~pault/ (the red from his high-contrast one, the rest his bright).
+fn default_realm_life()    -> C { (0.733, 0.333, 0.400, 1.0) } // #BB5566
+fn default_realm_system()  -> C { (0.463, 0.463, 0.463, 1.0) } // #767676
+fn default_realm_play()    -> C { (0.133, 0.533, 0.200, 1.0) } // #228833
+fn default_realm_society() -> C { (0.267, 0.467, 0.667, 1.0) } // #4477AA
+fn default_realm_bell()    -> C { (0.400, 0.800, 0.933, 1.0) } // #66CCEE, Tol's bright cyan
+fn default_realm_area_alpha() -> f32 { 0.18 }
+fn default_realm_area_depth() -> f32 { 0.12 }
 fn default_realm_corner_size() -> f32 { 96.0 }
 fn default_nav_separator_height() -> f32 { 3.0 }
 fn default_nav_active_border_width() -> f32 { 2.0 }
@@ -1180,7 +1199,8 @@ fn default_z_popup_controls() -> i32 { 1020 }
 fn default_z_urgent() -> i32 { 2000 }
 fn default_z_tooltip() -> i32 { 3000 }
 
-fn default_theme() -> Theme {
+/// The theme as shipped in code: every token's default (a test compares against it).
+pub(crate) fn default_theme() -> Theme {
     Theme {
         bg_primary: (0.039, 0.039, 0.047, 1.0),       // #0a0a0c
         bg_secondary: (0.078, 0.078, 0.094, 1.0),     // #141418
@@ -1361,6 +1381,9 @@ fn default_theme() -> Theme {
         realm_system: default_realm_system(),
         realm_play: default_realm_play(),
         realm_society: default_realm_society(),
+        realm_bell: default_realm_bell(),
+        realm_area_alpha: default_realm_area_alpha(),
+        realm_area_depth: default_realm_area_depth(),
         realm_corner_size: default_realm_corner_size(),
         nav_separator_height: default_nav_separator_height(),
         nav_active_border_width: default_nav_active_border_width(),

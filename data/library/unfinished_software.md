@@ -6,6 +6,12 @@ thin amber line:
 > Unfinished software: it can be wrong, break, or lose your work. Do not rely on
 > it for health, safety, food or water. It comes as is, with no warranty.
 
+In the desktop app with the four corners chosen as the top menu, the line is a
+small yellow mark with the letters WIP (work in progress) at the top right, beside
+the System corner. Rest the pointer on it to read the same line, or press it to
+open the line with a button to this page. The title screen still shows the whole
+line every time you open HumanityOS.
+
 This page says what that line means for you: what "unfinished" means here, what
 can go wrong, what stays yours all the same, what is not promised, why the line
 is there, how to mute it for a while, how to tell us about a problem, and where
@@ -181,6 +187,9 @@ What muting does not do:
   website, the front page) and this page always show it, mute or not. The title
   screen is the first thing you see each time you open HumanityOS, and keeping it
   there keeps things honest.
+- **It does not hide the WIP mark.** With the four corners chosen as the top
+  menu, the yellow WIP mark at the top right stays: it takes none of the page's
+  room, so there is nothing to give back.
 - **It is not shared.** A mute is kept on this device only: in the desktop app's
   own settings, or in this browser. It is never sent to a server.
 

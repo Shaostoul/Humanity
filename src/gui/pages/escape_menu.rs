@@ -113,7 +113,7 @@ const ONE_ROW_ID: &str = "nav_one_row_bar";
 /// section 4), so there only the bell is drawn, at the same corner of the Menu's header. With the
 /// four corners (pages/menu/corners.rs, 13.8 rung 1) the bar runs between the top two on every page,
 /// the Menu page included (the bar's Back is the Menu's), the bottom bar holds the other two and the
-/// bell stands just inside Society's corner ([`bell_rect`]).
+/// bell stands on its band at the end of Society's corner ([`bell_rect`], 13.12).
 pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
@@ -739,7 +739,7 @@ fn menu_moves(theme: &Theme, attack_pulse: bool, phone: bool) -> bool {
 
 /// The time the menu's colours are drawn at: the clock, or on a phone with no attack pulse a fixed
 /// moment, so the colour holds still between the frames a phone draws (`menu_moves`).
-fn menu_time(ctx: &egui::Context, attack_pulse: bool) -> f32 {
+pub(crate) fn menu_time(ctx: &egui::Context, attack_pulse: bool) -> f32 {
     if humanity_core::platform::device::phone() && !attack_pulse {
         0.0
     } else {

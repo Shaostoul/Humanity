@@ -3,8 +3,9 @@
 **Status (2026-11-30): rungs 1, 2 and 3 BUILT in the native app** (the data and words, the Menu
 page, the one-row top bar on a phone and by choice on a computer; section 11 says what was built and
 what the website needs to mirror it). Rungs 4 to 7 are still plan. **Section 13, the four corners on a computer: rung 1 built on
-2026-12-14 as a choice of the top bar (13.10), the rest planned (13.8), five questions for the
-operator (13.9).** Section 10's questions 1 to 4 and
+2026-12-14 as a choice of the top bar (13.10), its sections and WIP badge the same day (13.11), then
+white words, the bell's band, the page's tint and the lit word's colour cycle (13.12), the rest
+planned (13.8), three questions for the operator still open (13.9).** Section 10's questions 1 to 4 and
 6 were decided on 2026-11-30 by the orchestrator on the operator's "we need to get that menu fixed"
 (the doc's own recommendations), not in the operator's own words. First written 2026-11-23 from the
 operator's words on his phone
@@ -635,7 +636,7 @@ alphabetical. Non-alphabetical lists throw people off." (now principle 7 of
 Every page that exists on 2026-12-12, sorted into the four, groups and items A to Z ("planned" marks
 what is not built yet):
 
-| Life (red) | System (grey) | Play (blue) | Society (cyan) |
+| Life (red) | System (grey) | Play (green since 13.11; blue here) | Society (blue since 13.11; cyan here) |
 |---|---|---|---|
 | **Belongings:** Budget (planned), Files, Market, Wallet | **Cheats:** Fly, Spawn, Stock up, Travel | **Doing:** Crafting, Inventory, Quests | **Groups:** Directory, Organisations, People |
 | **Learning:** How-to, Library | **Dev:** AI, Bugs, Claude, Journal, Ops, Performance, Planet tuner, Testing, Widget playground | **In the world:** Compass, Hotbar, Vitals, World chat | **HumanityOS itself:** Devlog, Donate, Mission, Roadmap |
@@ -694,13 +695,13 @@ again when saved, a copy built into the exe, read by the website's generator), g
   45-degree words on a larger triangle). Question 1 below; one word in Notepad, read again on save.
 
 **The colours and sizes**, theme tokens in `data/gui/theme.ron` with accessors in `theme.rs` and
-rows in Settings > Appearance ("The four corners"): `realm_life` `#EE6677`, `realm_system`
-`#BBBBBB`, `realm_play` `#4477AA`, `realm_society` `#66CCEE` (Tol's bright with the grey System
-corner, question 3), and `realm_corner_size`, the diagonal style's triangle. Rung 3 adds
-`realm_area_alpha` (how strongly the page area takes its realm's colour, question 2) and
-`realm_grow_ms` (13.3). A corner's icon is drawn in whichever of the light or dark text colour
-stands out more against its fill, so the light cyan and grey corners get dark ink and the blue one
-light ink.
+rows in Settings > Appearance ("The four corners"): `realm_life` `#BB5566`, `realm_system`
+`#767676`, `realm_play` `#228833`, `realm_society` `#4477AA` (the operator's red, grey, green and
+blue of 2026-12-14, question 3 and 13.11, in shades that hold white words, 13.12), `realm_bell`
+`#66CCEE` (the bell's band, 13.12), `realm_corner_size` (the diagonal style's triangle), and
+`realm_area_alpha` and `realm_area_depth` (the page's tint, question 2, built early in 13.12). Rung
+3 adds `realm_grow_ms` (13.3). A corner's icon and slanted word are white (`text_strong`, 13.12);
+the two bands, yellow and light cyan, take the dark ink, the one that reads on them.
 
 **The choice.** The Top bar choice (the Menu's last chapter and Settings > Appearance) gains a
 third, "Four corners", on a computer: `nav_top_bar: "Corners"` in config.json. A phone is never
@@ -711,17 +712,20 @@ offered it (13.6), and a saved one draws the one-row bar there.
 1. **The map and the corners on a computer's pages, as a choice** (built 2026-12-14, 13.10): the
    data, tokens and words above; the four corners at the window's corners on every page but the
    world and the title screen; the one-row bar between Life and System, the line under it in the
-   colour of the realm the page on screen belongs to; a bar along the bottom with Play at its left
-   end and the bell and Society at its right; a corner opens its realm's table of contents, the
+   colour of the realm the page on screen belongs to (since 13.11, each corner's section with a
+   slanted end instead); a bar along the bottom with Play at its left end and the bell and Society
+   at its right; a corner opens its realm's table of contents, the
    Menu page holding that realm alone; the Menu page groups every page by realm while the corners
    are chosen.
 2. **The answers, and the corners the computer's own:** questions 1 to 3 applied; Four corners the
    default on a computer; the two rows and the Aa cycle removed (section 5's sweep, for computers);
-   the breadcrumb named by realm ("Life · Wallet"); the warning strip's words moved into the bottom
-   bar's empty middle on a computer, so the two bars cost the height of one.
+   the breadcrumb named by realm ("Life · Wallet"). (The plan to move the warning strip's words into
+   the bottom bar's middle is replaced by 13.11's WIP badge, built: the strip is gone with the
+   corners, and the bottom bar's middle stays free for the game's hotkeys.)
 3. **The area's colour and the growing zones:** the black background, the realm's colour as a
-   vignette kept out of the corners (`realm_area_alpha`), System taking a light tint of the part it
-   configures, zones growing out of their corner (13.3).
+   vignette (built early, 13.12: `realm_area_alpha` and `realm_area_depth`; its other designs are
+   planned there), System taking a light tint of the part it configures, zones growing out of their
+   corner (13.3).
 4. **The world:** the corners in the world with 13.4's moves (the vitals to the bottom left, the
    chat feed to the bottom right beside the bell, the map credit just above chat), Escape opening
    System, the game's panel from the bottom left.
@@ -737,9 +741,11 @@ offered it (13.6), and a saved one draws the one-row bar there.
 eight strokes, one word whose layout egui keeps between frames) and one bottom panel, on frames the
 app draws anyway. It reads no file per frame, animates nothing and never asks for a repaint, so an
 idle app stays idle (section 2.2's rule). Budget: under 0.1 ms a frame, measured headless by a
-test. Rung 3's growth redraws at full rate only while a zone moves (about a quarter of a second),
-one mesh of eight vertices a frame for the vignette; rung 9's border effects state their own budget
-before they are built.
+test. Rung 3's growth redraws at full rate only while a zone moves (about a quarter of a second);
+the vignette, built in 13.12, is one mesh of eight vertices a frame; rung 9's border effects and
+13.12's other vignette designs state their own budget before they are built. The lit word's colour
+cycle (13.12) asks for no frame: a computer draws every frame anyway (engine/redraw.rs), and the
+corners never show on a phone, the one device that draws only on change.
 
 **The website mirror** (rung 8): `scripts/gen-navigation.js` writes the realms into `shell.js`
 (`NAV_REALMS`: each realm's words, corner, colour token and groups, an entry left out where it has
@@ -759,15 +765,20 @@ website's phones keep the Menu page.
    `data/gui/navigation.json` shows the slanted ones (the file is read again when saved), and
    `realm_corner_size` in Settings > Appearance sets their triangle. `tests/snapshots/corners.png`
    and `corners_slanted.png` show the two side by side.
-2. **Large areas: a faint tint, or the full colour?** Recommendation: a faint tint, a vignette of
-   the realm's colour around the page on the black background and kept out of the corners, the full
-   colour only on the corners and the line under the bar. A screen of bright colour reads as an
-   alarm and tires the eyes, and the black background is what keeps the starry backdrop readable.
-   Rung 3 builds it with its strength as a slider (`realm_area_alpha`), so both can be seen.
-3. **Paul Tol's bright colours with a grey System corner, as the default?** Recommendation: yes
-   (rung 1 ships them): red Life, grey System, blue Play, cyan Society. Colour-blind people can tell
-   them apart, they differ in lightness too, and the grey corner takes the red-and-green pair out of
-   the top bar. Each is a colour in Settings > Appearance.
+2. **ANSWERED 2026-12-14 (13.12): "We can also add a vignette to the interior window area of the
+   color of the page".** Built the same day: a faint colour bleed from the page's edges in the
+   realm's colour, the full colour only on the corners and their sections' edges, its strength and
+   depth as sliders in Settings > Appearance (0 turns it off). The asked question was a faint tint
+   or the full colour; the recommendation was the tint, because a screen of bright colour reads as
+   an alarm and tires the eyes, and the black background keeps the starry backdrop readable.
+3. **ANSWERED 2026-12-14 (13.11): "The play button should be green and the chat should be blue.
+   Settings is gray."** Built the same day from Tol's bright scheme: red Life `#EE6677`, grey System
+   `#BBBBBB`, green Play `#228833`, blue Society `#4477AA`; then, for white words (13.12), Life
+   `#BB5566` (Tol's high-contrast red) and System `#767676`. The asked question was whether Paul
+   Tol's bright colours with a grey System corner should be the default (rung 1 had shipped blue
+   Play and cyan Society). Red and green now share no bar: red is at the top left and green at the
+   bottom left, they differ in lightness, and each corner carries its icon and word. Each is a
+   colour in Settings > Appearance.
 4. **When do the corners become the computer's own, the two rows removed?** Recommendation: as
    soon as 1 to 3 are answered (rung 2).
 5. **Should the phone's Menu page group its pages under the four realms, in their colours?**
@@ -790,13 +801,16 @@ gives it, is one word in a data file or one colour in Settings:
   category or item is in no group or in two, two realms share a corner, a colour has no token, or an
   id is no entry; the file is read again when saved, and a refused save keeps the menu it had. The
   order in the file does not matter: groups and pages are sorted A to Z in the words shown.
-- **The colours are tokens**: `realm_life`, `realm_system`, `realm_play`, `realm_society` (Paul
-  Tol's bright red, grey, blue and cyan) and `realm_corner_size` (the slanted corners' triangle), in
+- **The colours are tokens**: `realm_life`, `realm_system`, `realm_play`, `realm_society` (red,
+  grey, green and blue since 13.11, in shades that hold white words since 13.12; rung 1 shipped blue
+  Play and cyan Society) and
+  `realm_corner_size` (the slanted corners' triangle), in
   `data/gui/theme.ron`, editable in Settings > Appearance ("The four corners").
 - **A third choice of the top bar, "Four corners"**, a computer's only (a phone that has it saved
   shows its Menu bar). The one-row bar runs between the top two corners; a new bar along the bottom
   holds the bottom two, its middle free for the game's hotkeys later; the notices bell moves into it
-  just inside Society's corner, its list opening upward. Windows anchored to the bottom of the
+  just inside Society's corner (since 13.12, on its own band at Society's slanted end), its list
+  opening upward. Windows anchored to the bottom of the
   screen stand on the bottom bar (`bottom_strip::height` counts it).
 - **A corner** is a triangle in its realm's colour with the realm's icon in the very corner and its
   word beside the slope (`level`), or the word at 45 degrees on a larger triangle that reaches over
@@ -806,8 +820,10 @@ gives it, is one word in a data file or one colour in Settings:
   page), a step From the page under it, so Back returns there; a corner pressed on a table of
   contents switches the realm in place. The Menu button lists every realm's groups the same way
   while the corners are chosen. The breadcrumb names the realm on its table of contents.
-- **The realm you are in** has its corner in full colour, its word strong and underlined, and its
-  colour as the line under the top bar; the other three are dimmed toward the bar's colour.
+- **The realm you are in** has its corner in full colour, its word strong and underlined (since
+  13.12 in the menu's colour cycle), and its section's edge in full colour and at the active width
+  (13.11; rung 1 drew a line in its colour under the whole top bar); the other three are dimmed
+  toward the bar's colour.
 
 Not built yet, as 13.8 plans: the corners as the computer's default with the two rows and Aa removed
 (rung 2), the area colours and growing zones (3), the world (4), one chat (5), the title screen (6),
@@ -823,3 +839,159 @@ Tests: `src/gui/pages/menu/corners_tests.rs`, eleven tests, each seen red once (
 the test). Snapshots: `tests/snapshots/corners.png` (Notes under the level corners),
 `corners_slanted.png` (the same with the words at 45 degrees) and `corners_realm.png` (Play's
 table of contents), 2560 x 1440.
+
+### 13.11 The corners' sections and the WIP badge (operator, 2026-12-14; built the same day)
+
+The operator, on seeing rung 1, word for word:
+
+> The play button should be green and the chat should be blue. Settings is gray. Looking good so
+> far. What if we add a corner widget border. Like the top right now has a horizontal like that
+> goes all the way across. What if we got rid of the full line and instead added slanted end caps
+> to the life/play/etc. sections. Then we can move the WIP notice to the settings button. Have the
+> text just be WIP and the background/border yellow. Have it like an extended yellow sliver on the
+> left side of the system button. That way we can get rid of the big yellow bar but, still have the
+> WIP logo always present. Hovering/clicking on it could bring up a popup with the exact warning
+> and a button leading to the library page with full information about the meaning of being WIP.
+> So like the life bottom border would go to the end of the dynamic size but, end after "Notes" and
+> curve up in a 45 degree angle. The WIP notice would be that little 45 slant on system extended
+> yellow with the letters WIP. That should make screenshots a lot more pleasant.
+
+Checked against the code 2026-12-14: `src/gui/pages/menu/corners.rs` (`section`, `sliver`,
+`paint_sections`, `top_right_start`), `src/gui/pages/menu/wip_badge.rs`,
+`src/gui/pages/menu/bar.rs`, `src/gui/bottom_strip.rs` (`draw_at`), `data/gui/theme.ron`,
+`src/gui/theme.rs`, `data/i18n/en.json` (`wip.badge`, `wip.badge_heading`).
+
+What was built:
+
+- **The colours** (question 3, answered): Play green `#228833` and Society blue `#4477AA`, both
+  from Tol's bright scheme, as Life's red `#EE6677` and System's grey `#BBBBBB` were. Words on the
+  full green and blue took the light ink (4.6 and 4.7 to 1); on red and grey, the dark. (13.12 made
+  every corner's words white and darkened the red and grey to hold them.)
+- **No line across the bars.** Both bars are the page's own colour (`bg_primary`). Each corner
+  holds its part of a bar, its section: filled `bg_card`, edged in its realm's colour along the
+  bar's inner side, and ended by a turn back to the window's edge at 45 degrees, so its side along
+  the window is the bar's height longer than its inner side (`corners::section`). Life's section
+  holds Back, Forward, the Menu button and the breadcrumb, and ends just after the breadcrumb's last
+  word (5 points after it), so it grows and shrinks with the path. Society's held the bell (since
+  13.12 the bell stands on a band of its own outside Society's slanted end). System's and Play's end
+  at their corner's word. The lit realm's edge is its full colour at the theme's
+  `nav_active_border_width`; the other three are dimmed like their corners, at `border_width`, so
+  the edge's width says which realm you are in without colour too.
+- **The WIP badge** (`wip_badge.rs`): a yellow band (the theme's `warning`) along the outside of
+  System's slanted end, its far side parallel to the slant (`corners::sliver`), with the letters WIP
+  (`wip.badge`) in whichever ink stands out more on it (the dark: white on yellow is 1.7 to 1). Resting the pointer on it, or reaching it
+  with Tab, shows the warning's exact sentence as its hint. Pressing it opens, under it: "WIP: work
+  in progress" (`wip.badge_heading`), the sentence with the glossary's card on "warranty", the
+  version, and What this means. That button opens the Library's page on the warning
+  (`unfinished-software`), as the strip's link does. Escape, a click outside, or the badge again
+  closes it. It shows on every version before 1.0, as the strip does.
+- **The strip gives way to it** on every page the corners draw on (`bottom_strip::draw_at`). The
+  title screen keeps the whole strip, so the full sentence is still the first thing on screen every
+  time the app opens. A phone and the other top bars keep the strip on every page. A mute does not
+  hide the badge: a mute exists to give back the strip's room, and the badge takes none of the
+  page's.
+
+Why the warning may shrink here (a judgement call, for the record). The legal finding
+(`docs/reference/findings/2026-10-30-wip-warning-and-liability.md`) weighs how conspicuous a
+warning is. With the corners, the sentence shows in full on the title screen at every start, in the
+badge's hint, and one press away, and the yellow badge stays on every page. The operator chose this
+for cleaner screenshots; the two rows and phones keep the strip as it was.
+
+The website mirrors it with the corners (rung 8): the sections as polygons (CSS `clip-path`) and
+the badge in place of the strip while the corners are chosen.
+
+Tests: five more in `corners_tests.rs`, each seen red once: the operator's colours, the sections'
+45-degree ends, the bars holding sections and not a line across, the badge and its warning, and the
+strip giving way. The three snapshots above were drawn again, and a fourth added:
+`tests/snapshots/corners_wip.png`, Notes with the badge's warning open.
+
+### 13.12 White words, the bell's band, the page's tint and the lit word's colours (operator, 2026-12-14; built the same day)
+
+The operator, on reading 13.11's colours, word for word:
+
+> Let's do white text on all text by default so they're all consistent looking. We can also add a
+> vignette to the interior window area of the color of the page, IE: Life, system, etc. The active
+> page text and/or icon could also do the animated RGB effect. We could do different vignette
+> designs too. Like a simple color bleed coming from the edge ring. But we could have cooler effects
+> like lightning, fire with and without smoke (using our particle system? Whatever our heart
+> desires really and minds can imagine.
+
+And on "Society's section holds the bell":
+
+> Oh, the bell could be in a slanted sliver like the WIP badge. I'm not sure what color. Lighter
+> cyan color that pairs with colorblindness?
+
+Checked against the code 2026-12-14: `src/gui/pages/menu/corners.rs` (`ink`, `lit_word`,
+`bell_band`, `band_rect`, `band_shape`, `bell_rect`, `vignette`, `vignette_mesh`),
+`src/gui/notice_panel.rs`, `src/gui/widgets/notice_bell.rs` (`notice_bell_on`),
+`src/gui/pages/menu/wip_badge.rs`, `src/gui/pages/escape_menu.rs` (`menu_time`, `channeling_color`),
+`src/gui/pages/settings.rs` (the four corners' rows), `data/gui/theme.ron`, `src/gui/theme.rs`.
+
+What was built:
+
+- **White words and icons on every corner** (`corners::ink`, the theme's `text_strong`). White on
+  rung 1's light red read at 3.1 to 1 and on its grey at 1.9, below the 4.5 to 1 words need, so the
+  two were darkened: Life `#BB5566`, Tol's high-contrast red (4.6 to 1 under white), and System
+  `#767676`, a mid grey (4.5). Green and blue already held white (4.6 and 4.7). The four stay red,
+  grey, green and blue as the operator chose; each is a colour in Settings > Appearance, whose note
+  now says white words sit on them. **The two bands keep dark ink**: white on the WIP badge's yellow
+  is 1.7 to 1 and on the bell's light cyan 1.8, which nobody can read, so their letters and the
+  bell take whichever of the light or dark ink stands out more (the dark, 11 to 1).
+- **The lit realm's word cycles through the menu's colours**: the channeling colour the two rows'
+  active button takes (`escape_menu::channeling_color`, the RGB cycle by default), lifted toward
+  white whenever a hue is too dark to read on the section at 4.5 to 1 (`corners::readable`). The
+  theme's "active border animation" (Off, Solid, RGB cycle, Pulse) and its animations switch decide
+  it, as they do for the rows, so one switch stills both; Solid or animations off leave it white. In
+  the slanted style the lit slope's edge takes the colour. The icon stays white on its triangle: a
+  cycling colour on a coloured fill would pass through hues that cannot be read there.
+- **The bell on a band of its own** (`corners::bell_band`): a band along the outside of Society's
+  slanted end, its far side parallel to the slant, the same shape as the WIP badge's
+  (`corners::sliver`), in a new token `realm_bell`, `#66CCEE`. That is Paul Tol's bright cyan, the
+  colour his scheme pairs with the blue Society now has: his schemes are built to stay apart for
+  the common kinds of colour blindness, and cyan and blue also differ strongly in lightness. The
+  bell stands in the band's middle (`corners::bell_rect`), with no button face of its own: the band
+  is its face, edged white while the pointer is on it or its list is open
+  (`notice_bell::notice_bell_on`). Its hint now opens by the bell, at the bottom of the window,
+  instead of under the top menu's rows. Society's section now ends at its corner's word, as Play's
+  and System's do. The band's colour is a row in Settings > Appearance.
+- **The page's tint** (`corners::vignette`): a colour bleed from the edge ring, the operator's first
+  design, in the colour of the realm you are in. The page between the two bars takes the realm's
+  colour at `realm_area_alpha` (0.18) along its four edges, fading to nothing `realm_area_depth`
+  (0.12) of its shorter side in. It is one mesh of eight points on the page's paint-only layer
+  (`gui/layers.rs`): over the page, under its windows and popups, taking no clicks. It shows only
+  while a realm is lit, so the Menu page listing every realm has none. Strength and depth are
+  sliders in Settings > Appearance; strength 0 turns it off.
+
+Cost: the tint is one mesh of eight points, the bell's band one polygon, the lit word's colour one
+lookup a frame. None of it reads a file or asks for a frame. Graphics memory: none.
+
+**The other vignette designs: planned, not built** ("one working before many": the bleed is the
+one working first). Each design is data, so a new one is a file entry and not code:
+`data/gui/vignettes.ron`, read again when saved, holding for each design its words (en.json keys),
+what draws it, its strength and depth, and its stated cost. A chooser in Settings > Appearance and
+on the Menu's last chapter appears once a second design exists. The designs the operator named:
+
+| Design | How it is drawn | Budget a frame (computer) | Network |
+|---|---|---|---|
+| Colour bleed (built) | one egui mesh, eight points | under 0.01 ms | none |
+| Lightning | short-lived branching bolts along the edge ring, a few dozen line segments for a tenth of a second at random intervals, a brief brightening of the bleed | 0.05 ms | none |
+| Fire, no smoke | flame tongues rising from the bottom edge and up the sides, drawn by the game's GPU particles (`src/renderer/particles.rs` and `particles_gpu.rs`, emitters defined in `data/particles.ron`) into a texture egui lays over the page | 0.3 ms GPU, a few MB of video memory | none |
+| Fire with smoke | the same, with a smoke emitter rising and spreading under the top bar | 0.5 ms GPU | none |
+
+The rules each design follows before it is built: it says on screen what it costs on this
+computer (CLAUDE.md, graphics settings); a computer that cannot run the particle ones is told so
+and offered the bleed; every moving design stops when animations are off, and the bleed is the
+simplified mode of all of them (the dual-modes rule); all of it is cosmetic and local, never sent
+over the network; the fire ones use the same flame and smoke look as the world's fire props
+(`docs/design/fire-props-and-combustion.md`), never a separate flat imitation (realistic-first).
+
+The website mirrors the colours and the bell's band with the corners (rung 8): the band as a CSS
+`clip-path` polygon, the tint as four `linear-gradient` edges on the page's container, the lit
+word's cycle as the CSS animation the rows' active button already has, and none of it under
+`prefers-reduced-motion`.
+
+Tests: two more in `corners_tests.rs`, and three changed, each seen red once: white ink on every
+corner and dark ink on both bands in the shipped theme and the defaults (changed), the bell's band
+cyan (in the colours test), the bell on its band at Society's slanted end (changed), Society's
+section ending at its word (changed), the page's tint, and the lit word's colour cycle staying
+readable. The four snapshots were drawn again.

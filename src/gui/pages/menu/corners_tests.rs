@@ -1,10 +1,13 @@
 // Child of pages/menu/corners.rs (#[path]): the four corners (docs/design/navigation-redesign.md
-// 13.8, rung 1, 2026-12-14). The realms as data (every page in one realm's group, each realm in a
-// corner of its own), the corners drawn headless at the operator's TV (2560 x 1440) and read back
-// from egui's last pass, what a click on one opens, the bell's new place, the windows that stand on
-// the bottom bar, the slanted corners' click area, the ink on each colour, and the frame cost. Each
-// test was seen red once on 2026-12-14 (the first by an edit of the data file, the slanted corners'
-// by a real fault, the rest by one breakage each in one build); what it saw is at the test.
+// 13.8, rung 1, 2026-12-14; 13.11, the same day). The realms as data (every page in one realm's
+// group, each realm in a corner of its own), the corners drawn headless at the operator's TV (2560 x
+// 1440) and read back from egui's last pass, what a click on one opens, the bell's new place, the
+// windows that stand on the bottom bar, the slanted corners' click area, the ink on each colour, the
+// frame cost, and (13.11) the operator's colours, the corners' sections with their slanted ends in
+// place of a line across the bars, and the WIP badge that stands in for the warning strip; (13.12)
+// white words, the bell's band, the page's tint and the lit word's colour cycle. Each test
+// was seen red once on 2026-12-14 (the first by an edit of the data file, the slanted corners' by a
+// real fault, the rest by one breakage each in a build of its batch); what it saw is at the test.
 
 use super::*;
 use crate::gui::navigation::{parse, FILE};
@@ -84,7 +87,7 @@ fn shipped_text() -> String {
 
 /// THE FOUR REALMS ARE THE OPERATOR'S, EACH IN ITS OWN CORNER IN ITS OWN COLOUR, AND EVERY PAGE OF THE
 /// APP SITS IN ONE OF THEM (13.7). Life top left (red), System top right (grey), Play bottom left
-/// (blue), Society bottom right (cyan), in that order (the order screen readers meet them); every
+/// (green), Society bottom right (blue), in that order (the order screen readers meet them); every
 /// desktop page but the world, the title screen and the Menu itself has a realm, and the places 13.7
 /// gives are kept (a Dev part is System's, an unlisted Dev part the Dev page's). Seen red 2026-12-14
 /// with `wallet` moved from Life's Belongings to Society's Talk in the data file: "Wallet is Life's
@@ -248,19 +251,26 @@ fn the_realm_you_are_in_is_lit_and_the_menu_lists_every_realm() {
     }
 }
 
-/// THE BELL STANDS IN THE BOTTOM BAR JUST INSIDE SOCIETY'S CORNER (13.1: beside chat), and its list
-/// opens upward from there. Seen red 2026-12-14 with escape_menu.rs `bell_rect` still giving its top
-/// slot: "the bell is in the bottom bar: [[2526.0 11.0] - [2552.0 37.0]]".
+/// THE BELL STANDS IN THE BOTTOM BAR ON ITS OWN BAND AT THE END OF SOCIETY'S CORNER (13.1: beside chat;
+/// 13.12, the operator: "the bell could be in a slanted sliver like the WIP badge"): a light cyan band
+/// (`realm_bell`) along Society's slanted end, the bell in its middle; its list opens upward from
+/// there. Seen red 2026-12-14 with escape_menu.rs `bell_rect` still giving its top slot: "the bell is
+/// in the bottom bar: [[2526.0 11.0] - [2552.0 37.0]]"; the band's part seen red the same day with the
+/// band left unpainted: "the band is the theme's realm_bell".
 #[test]
-fn the_bell_stands_beside_societys_corner() {
+fn the_bell_stands_on_its_band_at_societys_end() {
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
-    settle(&ctx, &mut theme, &mut state);
+    let out = settle(&ctx, &mut theme, &mut state);
     let society = drawn(&ctx, corner_id("society")).expect("Society's corner");
     let bell = ctx.memory(|m| m.area_rect(Id::unique("notice_bell_button"))).expect("the bell is drawn");
     let bar = bottom_height(&ctx, &theme);
     assert!(bell.top() >= TV.y - bar && bell.bottom() <= TV.y, "the bell is in the bottom bar: {bell:?}");
-    assert!(bell.right() <= society.left() && society.left() - bell.right() < 20.0, "just inside Society's corner: {bell:?} {society:?}");
+    let band = bell_band(&ctx, &theme).expect("Society's corner has the bell's band");
+    assert_eq!((band[3], band[0]), (Pos2::new(society.left(), TV.y - bar), Pos2::new(society.left() - bar, TV.y)), "the band lies along Society's slanted end: {band:?}");
+    assert!(band_rect(&band).contains(bell.center()), "the bell stands on its band: {bell:?}, band {band:?}");
+    let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_bell()));
+    assert!(painted, "the band is the theme's realm_bell");
     state.notify.panel_open = true;
     settle(&ctx, &mut theme, &mut state);
     let panel = ctx.memory(|m| m.area_rect(Id::unique("notice_panel"))).expect("the list opens");
@@ -316,24 +326,31 @@ fn a_slanted_corner_takes_clicks_only_inside_its_triangle() {
     }
 }
 
-/// THE CORNERS' INK STANDS OUT ON EVERY COLOUR (WCAG's 4.5 to 1 for words, on the full colours; 3 to
-/// 1 for the icon on the dimmed ones), so Tol's light cyan and grey take dark ink and the blue light.
-/// Seen red 2026-12-14 with `ink_on` always giving the light colour: "the ink on realm_life is 3.1
-/// to 1".
+/// THE CORNERS' WORDS AND ICONS ARE WHITE AND STAND OUT (13.12, the operator: "Let's do white text
+/// on all text by default so they're all consistent looking"): the theme's `text_strong` on every
+/// corner, at WCAG's 4.5 to 1 on the full colours (the slanted words sit on them) and 3 to 1 on the
+/// dimmed ones (the icon), in the shipped theme and the defaults; the two bands, yellow and light
+/// cyan, take the ink that stands out on them. Seen red 2026-12-14 (rung 1's form, the ink picked per
+/// colour, with `ink_on` always light: "the ink on realm_life is 3.1 to 1"); in this form the same day
+/// with the shipped theme's System put back to rung 1's light grey: "the shipped theme: white on
+/// realm_system is 1.9 to 1".
 #[test]
-fn the_ink_on_each_corner_stands_out() {
-    let theme = load_theme();
-    let ratio = |a: Color32, b: Color32| {
-        let (x, y) = (luminance(a), luminance(b));
-        (x.max(y) + 0.05) / (x.min(y) + 0.05)
-    };
-    for (name, full) in [("realm_life", theme.realm_life()), ("realm_system", theme.realm_system()), ("realm_play", theme.realm_play()), ("realm_society", theme.realm_society())] {
-        let ink = ink_on(full, theme.text_strong(), theme.text_on_accent());
-        let r = ratio(ink, full);
-        assert!(r >= 4.5, "the ink on {name} is {r:.1} to 1");
-        let dim = full.lerp_to_gamma(theme.bg_card(), DIM);
-        let r = ratio(ink_on(dim, theme.text_strong(), theme.text_on_accent()), dim);
-        assert!(r >= 3.0, "the icon on dimmed {name} is {r:.1} to 1");
+fn the_ink_on_each_corner_is_white_and_stands_out() {
+    for (whose, theme) in [("the shipped theme", load_theme()), ("the defaults", crate::gui::theme::default_theme())] {
+        assert_eq!(ink(&theme), theme.text_strong(), "{whose}: white on every corner");
+        for (name, full) in [("realm_life", theme.realm_life()), ("realm_system", theme.realm_system()), ("realm_play", theme.realm_play()), ("realm_society", theme.realm_society())] {
+            let r = contrast(ink(&theme), full);
+            assert!(r >= 4.5, "{whose}: white on {name} is {r:.1} to 1");
+            let dim = full.lerp_to_gamma(theme.bg_card(), DIM);
+            let r = contrast(ink(&theme), dim);
+            assert!(r >= 3.0, "{whose}: white on dimmed {name} is {r:.1} to 1");
+        }
+        for (name, band) in [("warning", theme.warning()), ("realm_bell", theme.realm_bell())] {
+            let r = contrast(ink_on(band, theme.text_strong(), theme.text_on_accent()), band);
+            assert!(r >= 4.5, "{whose}: the WIP letters' ink on {name} is {r:.1} to 1");
+            let r = contrast(Theme::ink_on(band), band);
+            assert!(r >= 4.5, "{whose}: the bell's ink on {name} is {r:.1} to 1");
+        }
     }
 }
 
@@ -383,4 +400,325 @@ fn the_corners_ask_for_no_frames_and_cost_little() {
     println!("the four corners, 2560x1440: fastest {best:.3} ms a frame, median {median:.3} (test build)");
     assert!(best < 1.5, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
     assert_eq!(idle, std::time::Duration::MAX, "an idle frame with the corners asks for no repaint: {idle:?}");
+}
+
+// ── 13.11: the operator's colours, the sections, the WIP badge (2026-12-14) ─────────────────────
+
+/// Every shape of a pass, with its `Vec`s opened.
+fn shapes(out: &egui::FullOutput) -> Vec<Shape> {
+    fn open(s: &Shape, into: &mut Vec<Shape>) {
+        match s {
+            Shape::Vec(v) => v.iter().for_each(|s| open(s, into)),
+            s => into.push(s.clone()),
+        }
+    }
+    let mut all = Vec::new();
+    for c in &out.shapes {
+        open(&c.shape, &mut all);
+    }
+    all
+}
+
+/// The sections' edges in a pass: open lines of three points that start on a window's side at a
+/// bar's inner edge (a chevron of an arrow button starts nowhere near one).
+fn edges(out: &egui::FullOutput, bar: f32) -> Vec<(Vec<Pos2>, egui::epaint::PathStroke)> {
+    let on_edge = |p: Pos2| (p.x == 0.0 || p.x == TV.x) && ((p.y - bar).abs() < 0.01 || (p.y - (TV.y - bar)).abs() < 0.01);
+    shapes(out)
+        .into_iter()
+        .filter_map(|s| match s {
+            Shape::Path(p) if !p.closed && p.points.len() == 3 && on_edge(p.points[0]) => Some((p.points, p.stroke)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The words drawn in a pass, each with where.
+fn texts(out: &egui::FullOutput) -> Vec<(String, Rect)> {
+    shapes(out)
+        .into_iter()
+        .filter_map(|s| match s {
+            Shape::Text(t) => Some((t.galley.text().to_string(), t.visual_bounding_rect())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// THE CORNERS' COLOURS ARE THE OPERATOR'S (13.11, 2026-12-14: "The play button should be green and
+/// the chat should be blue. Settings is gray."), in the shipped theme and in the defaults: Life red,
+/// System grey, Play green, Society blue (not the cyan rung 1 shipped), and the bell's band light
+/// cyan (13.12: "Lighter cyan color that pairs with colorblindness?"). Seen red 2026-12-14 with
+/// data/gui/theme.ron's `realm_play` put back to rung 1's blue: "the shipped theme: Play is green:
+/// (68, 119, 170)".
+#[test]
+fn the_realm_colours_are_the_operators() {
+    for (whose, theme) in [("the shipped theme", load_theme()), ("the defaults", crate::gui::theme::default_theme())] {
+        let rgb = |c: Color32| (c.r() as i32, c.g() as i32, c.b() as i32);
+        let (r, g, b) = rgb(theme.realm_life());
+        assert!(r > g + 60 && r > b + 60, "{whose}: Life is red: {:?}", (r, g, b));
+        let (r, g, b) = rgb(theme.realm_system());
+        assert!(r == g && g == b, "{whose}: System is grey: {:?}", (r, g, b));
+        let (r, g, b) = rgb(theme.realm_play());
+        assert!(g > r + 60 && g > b + 60, "{whose}: Play is green: {:?}", (r, g, b));
+        let (r, g, b) = rgb(theme.realm_society());
+        assert!(b > r + 60 && b > g + 40, "{whose}: Society is blue, not cyan: {:?}", (r, g, b));
+        let (r, g, b) = rgb(theme.realm_bell());
+        assert!(g > r + 60 && b > r + 60 && g + b > 380, "{whose}: the bell's band is light cyan: {:?}", (r, g, b));
+    }
+}
+
+/// EACH CORNER'S SECTION ENDS AT 45 DEGREES BACK TO THE WINDOW'S EDGE (13.11: "end after \"Notes\"
+/// and curve up in a 45 degree angle"), in all four corners: its inner side runs `reach` along the
+/// bar, then turns away from its corner, the bar's height across for the bar's height up or down, so
+/// its side along the window is the longer; the WIP band lies along the outside of that slant, its
+/// far side parallel to it. Seen red 2026-12-14 with the window-edge end put at `reach` (a square
+/// end): "the TopLeft section's end is at 45 degrees: [0.0 -48.0]".
+#[test]
+fn each_corners_section_ends_at_45_degrees() {
+    let screen = Rect::from_min_size(Pos2::ZERO, TV);
+    let (bar, reach, w) = (48.0, 300.0, 30.0);
+    for c in Corner::ALL {
+        let s = section(screen, c, bar, reach);
+        let p = triangle(screen, c, 1.0)[0];
+        assert_eq!(s[0], p, "the {c:?} section starts in its corner");
+        assert!((s[3].y - s[2].y).abs() < 0.01 && ((s[3].y - p.y).abs() - bar).abs() < 0.01, "the {c:?} inner side is the bar's edge: {s:?}");
+        assert!(((s[2].x - s[3].x).abs() - reach).abs() < 0.01, "the {c:?} inner side is `reach` long: {s:?}");
+        let slant = s[1] - s[2];
+        assert!((slant.x.abs() - bar).abs() < 0.01 && (slant.y.abs() - bar).abs() < 0.01, "the {c:?} section's end is at 45 degrees: {slant:?}");
+        assert!((s[1].y - p.y).abs() < 0.01, "the {c:?} end reaches the window's edge: {s:?}");
+        assert!((s[1].x - p.x).abs() > (s[2].x - p.x).abs(), "the {c:?} end turns away from its corner: {s:?}");
+        let band = sliver(&s, c, w);
+        assert_eq!((band[0], band[3]), (s[1], s[2]), "the {c:?} band's inner side is the slant");
+        assert!(((band[1] - band[0]).x.abs() - w).abs() < 0.01 && (band[1] - band[0]).y == 0.0, "the {c:?} band is {w} wide: {band:?}");
+        assert_eq!(band[2] - band[1], band[3] - band[0], "the {c:?} band's far side is parallel to the slant");
+        assert!((band[1].x - p.x).abs() > (band[0].x - p.x).abs(), "the {c:?} band is outside the slant: {band:?}");
+    }
+}
+
+/// THE BARS HOLD THE CORNERS' SECTIONS, NOT A LINE ACROSS (13.11: "What if we got rid of the full
+/// line and instead added slanted end caps to the life/play/etc. sections"): nothing runs the width
+/// of either bar, both are the page's own colour, the top-left section ends just after the
+/// breadcrumb's last word and so moves with the path (on Notes and on Wallet), the bottom-right one
+/// ends at its corner's word, and the lit realm's edge is its full colour at the active width while
+/// the other three are dimmed at the border width. Seen red 2026-12-14 with the top menu's RGB line
+/// drawn under the bar with the corners again: "a line runs across a bar"; and with the bottom-right
+/// section reaching 40 points past its word: "Notes: the bottom-right section ends at its corner's
+/// word (the bell has a band of its own): [[2560.0 1392.0], [2412.1 1392.0], [2364.1 1440.0]]",
+/// left: 2412.125.
+#[test]
+fn the_bars_hold_sections_not_a_line_across() {
+    let (ctx, mut theme, _p) = app();
+    let menu = crate::gui::navigation::menu();
+    for page in [GuiPage::Notes, GuiPage::Wallet] {
+        let mut state = on(page);
+        let out = settle(&ctx, &mut theme, &mut state);
+        let bar = em::primary_height(&ctx, &theme);
+        for s in shapes(&out) {
+            let r = s.visual_bounding_rect();
+            let in_a_bar = r.center().y <= bar + 4.0 || r.center().y >= TV.y - bar - 4.0;
+            assert!(!(in_a_bar && r.width() >= TV.x * 0.9 && r.height() <= 4.0), "a line runs across a bar: {r:?}");
+            if let Shape::Rect(rs) = &s {
+                if rs.rect.width() >= TV.x * 0.9 && (rs.rect.top() == 0.0 || rs.rect.bottom() == TV.y) && rs.rect.height() <= bar + 0.5 {
+                    assert_eq!(rs.fill, theme.bg_primary(), "the bars are the page's own colour: {:?}", rs.rect);
+                }
+            }
+        }
+        let edges = edges(&out, bar);
+        let points: Vec<&Vec<Pos2>> = edges.iter().map(|(e, _)| e).collect();
+        assert_eq!(edges.len(), 4, "{page:?}: each corner's section has its edge: {points:?}");
+        let last = drawn(&ctx, Id::unique("nav_crumb_current")).expect("the breadcrumb's last word");
+        let life = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, bar)).expect("the top-left section's edge");
+        let turn = life.0[1].x - last.right();
+        assert!(turn > 0.0 && turn <= 12.0, "{page:?}: the top-left section ends just after the breadcrumb's last word: {:?}, last word {last:?}", life.0);
+        assert_eq!(life.0[2], Pos2::new(life.0[1].x + bar, 0.0), "{page:?}: and turns up at 45 degrees to the window's top");
+        let society = edges.iter().find(|(e, _)| e[0] == Pos2::new(TV.x, TV.y - bar)).expect("the bottom-right section's edge");
+        let corner = drawn(&ctx, corner_id("society")).expect("Society's corner");
+        assert_eq!(society.0[1].x, corner.left(), "{page:?}: the bottom-right section ends at its corner's word (the bell has a band of its own): {:?}", society.0);
+        // The lit realm's edge, and the rest.
+        let lit = lit(&menu, &state);
+        for (i, r) in menu.realms.iter().enumerate() {
+            let p = corner_point(Rect::from_min_size(Pos2::ZERO, TV), r.corner);
+            let start = Pos2::new(p.x, if r.corner.top() { bar } else { TV.y - bar });
+            let (_, stroke) = edges.iter().find(|(e, _)| e[0] == start).unwrap_or_else(|| panic!("{}'s edge", r.id));
+            let want = edge(&theme, r, lit == Some(i));
+            let colour = match &stroke.color {
+                egui::epaint::ColorMode::Solid(c) => *c,
+                _ => panic!("{}'s edge is one colour", r.id),
+            };
+            assert_eq!((stroke.width, colour), (want.width, want.color), "{page:?}: {}'s edge (lit: {})", r.id, lit == Some(i));
+        }
+        assert_eq!(lit, menu.realm_index("life"), "{page:?} is Life's");
+    }
+    let wanted = edge(&theme, &menu.realms[menu.realm_index("life").expect("life")], true);
+    assert_eq!((wanted.width, wanted.color), (theme.nav_active_border_width, theme.realm_life()), "the lit edge is the full colour at the active width");
+}
+
+/// THE WIP BADGE STANDS ON THE SLANTED END OF SYSTEM'S SECTION AND OPENS THE WARNING (13.11: "Have the
+/// text just be WIP and the background/border yellow ... Hovering/clicking on it could bring up a
+/// popup with the exact warning and a button leading to the library page"): left of System's corner,
+/// the bar's height, the letters WIP on it; a press opens the warning's sentence under it, What this
+/// means opens the Library on the warning's page and closes it, and Escape or a click outside closes
+/// it too. Shown on every version before 1.0, as the strip is. Seen red 2026-12-14 with a press
+/// leaving it shut: "a press opens the warning".
+#[test]
+fn the_wip_badge_stands_on_systems_end_and_opens_the_warning() {
+    use super::super::wip_badge;
+    let (ctx, mut theme, _p) = app();
+    let mut state = on(GuiPage::Notes);
+    state.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+    let out = settle(&ctx, &mut theme, &mut state);
+    let badge = drawn(&ctx, Id::unique("nav_wip_badge"));
+    assert_eq!(badge.is_some(), crate::gui::bottom_strip::wip_shown(crate::gui::VERSION), "the badge shows exactly when the warning does");
+    let Some(badge) = badge else { return };
+    let system = drawn(&ctx, corner_id("system")).expect("System's corner");
+    let bar = em::primary_height(&ctx, &theme);
+    assert!(badge.right() <= system.left() && badge.right() > system.left() - bar, "on the slanted end left of System's corner: {badge:?}, System {system:?}");
+    assert!(badge.top() == 0.0 && (badge.bottom() - bar).abs() < 0.5, "the bar's height: {badge:?}");
+    let letters = humanity_core::i18n::t("wip.badge");
+    assert!(texts(&out).iter().any(|(s, r)| s == letters && badge.contains(r.center())), "the letters {letters:?} are on it");
+    // A press opens the warning under it, with its sentence.
+    click(&ctx, &mut theme, &mut state, badge.center());
+    let out = settle(&ctx, &mut theme, &mut state);
+    assert!(wip_badge::is_open(&ctx), "a press opens the warning");
+    let popup = ctx.memory(|m| m.area_rect(Id::unique("nav_wip_popup"))).expect("the warning is drawn");
+    assert!(popup.top() >= bar && popup.left() >= 0.0 && popup.right() <= TV.x, "under the bar, on the window: {popup:?}");
+    let inside: String = texts(&out).into_iter().filter(|(_, r)| popup.contains(r.center())).map(|(s, _)| s).collect::<Vec<_>>().join(" ");
+    let line = humanity_core::i18n::t("wip.line");
+    assert!(inside.contains(line), "the warning's own sentence, {line:?}, is in it: {inside:?}");
+    // Escape closes it; so does a click outside it.
+    let esc = egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::default() };
+    frame(&ctx, &mut theme, &mut state, vec![esc]);
+    assert!(!wip_badge::is_open(&ctx), "Escape closes the warning");
+    click(&ctx, &mut theme, &mut state, badge.center());
+    assert!(wip_badge::is_open(&ctx), "it opens again");
+    click(&ctx, &mut theme, &mut state, Pos2::new(TV.x * 0.5, TV.y * 0.6));
+    assert!(!wip_badge::is_open(&ctx), "a click outside closes it");
+    // What this means opens the Library on the warning's page.
+    click(&ctx, &mut theme, &mut state, badge.center());
+    let out = settle(&ctx, &mut theme, &mut state);
+    let more = humanity_core::i18n::t("wip.more");
+    let at = texts(&out).into_iter().find(|(s, r)| s == more && popup.contains(r.center())).map(|(_, r)| r.center()).expect("What this means is in the warning");
+    click(&ctx, &mut theme, &mut state, at);
+    assert_eq!(state.active_page, GuiPage::Library, "What this means opens the Library");
+    assert_eq!(crate::gui::pages::library::shown_doc(&state).as_deref(), Some(crate::gui::bottom_strip::DETAILS_SLUG), "on the warning's page");
+    assert!(!wip_badge::is_open(&ctx), "and the warning closes");
+}
+
+/// WITH THE CORNERS THE STRIP GIVES WAY TO THE BADGE (13.11: "That way we can get rid of the big
+/// yellow bar but, still have the WIP logo always present"): no warning strip on a page the corners
+/// draw on; the title screen keeps it, and so do the other top bars. Seen red 2026-12-14 with the
+/// strip drawn whatever the top bar: "with the corners, the strip gives way to the badge".
+#[test]
+fn with_the_corners_the_strip_gives_way_to_the_badge() {
+    let (ctx, theme, _p) = app();
+    let strip = |state: &mut GuiState| {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, TV)), ..Default::default() };
+        let out = ctx.run_pass(input, |ctx| crate::gui::bottom_strip::draw_at(ctx, &theme, state, "0.9.0", 0));
+        shapes(&out).iter().any(|s| matches!(s, Shape::Rect(r) if r.fill == theme.warning_bg()))
+    };
+    let mut state = on(GuiPage::Notes);
+    state.onboarding_complete = true;
+    assert!(!strip(&mut state), "with the corners, the strip gives way to the badge");
+    state.nav.top_bar = Some(prefs::TopBar::Rows);
+    assert!(strip(&mut state), "with the two rows, the strip shows");
+    state.nav.top_bar = Some(prefs::TopBar::Menu);
+    assert!(strip(&mut state), "with the one-row bar, the strip shows");
+    let mut title = on(GuiPage::Title);
+    title.onboarding_complete = true;
+    assert!(strip(&mut title), "on the title screen the strip shows, the corners chosen or not");
+}
+
+// ── 13.12: the page's tint, the lit word's colour cycle (2026-12-14) ────────────────────────────
+
+/// The page's tints in a pass: meshes of eight points that cover `page` exactly.
+fn tints(out: &egui::FullOutput, page: Rect) -> Vec<egui::Mesh> {
+    shapes(out)
+        .into_iter()
+        .filter_map(|s| match s {
+            Shape::Mesh(m) if m.vertices.len() == 8 && m.calc_bounds() == page => Some((*m).clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// THE PAGE TAKES THE LIT REALM'S COLOUR AT ITS EDGES (13.12, the operator: "We can also add a vignette
+/// to the interior window area of the color of the page"): one tint between the bars, the realm's
+/// colour at the theme's `realm_area_alpha` along the four edges, clear `realm_area_depth` of the
+/// page's shorter side in; Life's on Notes, System's on Settings; none with every page listed (no
+/// realm lit) and none at strength 0. Seen red 2026-12-14 with the tint left undrawn: "one tint round
+/// the page between the bars", left: 0, right: 1.
+#[test]
+fn the_page_takes_the_lit_realms_colour_at_its_edges() {
+    let (ctx, mut theme, _p) = app();
+    let bar = em::primary_height(&ctx, &theme);
+    let page = Rect::from_x_y_ranges(0.0..=TV.x, bar..=TV.y - bottom_height(&ctx, &theme));
+    for (page_id, colour) in [(GuiPage::Notes, theme.realm_life()), (GuiPage::Settings, theme.realm_system())] {
+        let mut state = on(page_id);
+        let out = settle(&ctx, &mut theme, &mut state);
+        let found = tints(&out, page);
+        assert_eq!(found.len(), 1, "one tint round the page between the bars");
+        let m = &found[0];
+        let edge = colour.gamma_multiply(theme.realm_area_alpha);
+        assert!(m.vertices[..4].iter().all(|v| v.color == edge), "{page_id:?}: the realm's colour at the edges: {:?}", m.vertices[0].color);
+        assert!(m.vertices[4..].iter().all(|v| v.color == Color32::TRANSPARENT), "{page_id:?}: clear inside");
+        let inner = Rect::from_points(&m.vertices[4..].iter().map(|v| v.pos).collect::<Vec<_>>());
+        let depth = page.width().min(page.height()) * theme.realm_area_depth;
+        assert!((inner.top() - page.top() - depth).abs() < 0.5 && (page.right() - inner.right() - depth).abs() < 0.5, "{page_id:?}: it fades over {depth} points: {inner:?}");
+    }
+    let mut state = on(GuiPage::Notes);
+    crate::gui::pages::menu::open(&ctx, &mut state, false);
+    let out = settle(&ctx, &mut theme, &mut state);
+    assert!(tints(&out, page).is_empty(), "every page listed, no realm lit: no tint");
+    theme.realm_area_alpha = 0.0;
+    let mut state = on(GuiPage::Notes);
+    let out = settle(&ctx, &mut theme, &mut state);
+    assert!(tints(&out, page).is_empty(), "at strength 0: no tint");
+}
+
+/// THE LIT CORNER'S WORD TAKES THE MENU'S CHANNELING COLOUR (13.12, the operator: "The active page
+/// text and/or icon could also do the animated RGB effect"): with the RGB cycle it changes with the
+/// clock and always reads at 4.5 to 1 on its section; with the animation solid, or animations off,
+/// it is white. Seen red 2026-12-14 with `lit_word` giving white whatever the theme: "the lit word
+/// cycles: 1 colours over 4 moments".
+#[test]
+fn the_lit_corners_word_cycles_and_stays_readable() {
+    let (ctx, mut theme, _p) = app();
+    let mut state = on(GuiPage::Notes);
+    settle(&ctx, &mut theme, &mut state);
+    let bar = em::primary_height(&ctx, &theme);
+    let words = humanity_core::i18n::t("realm.life");
+    let mut word_at = |theme: &Theme, time: f64| -> Color32 {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, TV)), time: Some(time), ..Default::default() };
+        let out = ctx.run_pass(input, |ctx| {
+            crate::gui::history::frame(ctx, &mut state);
+            em::draw_nav_bar(ctx, theme, &mut state);
+        });
+        shapes(&out)
+            .into_iter()
+            .find_map(|s| match s {
+                Shape::Text(t) if t.galley.text() == words && t.pos.x < TV.x * 0.25 && t.pos.y < bar => Some(t.galley.job.sections[0].format.color),
+                _ => None,
+            })
+            .unwrap_or_else(|| {
+                let near: Vec<(String, Rect)> = texts(&out).into_iter().filter(|(_, r)| r.left() < TV.x * 0.25 && r.top() < bar).collect();
+                panic!("Life's word is drawn in its corner; the words there: {near:?}")
+            })
+    };
+    theme.animations_enabled = true;
+    theme.nav_active_border_animation = crate::gui::theme::anim::RGB_CYCLE;
+    theme.nav_separator_animation_speed = 1.0;
+    // The clock only moves forward, past settle's frames: egui fades an Area in from when it became
+    // visible (egui's area.rs), so a clock set back gives the corners no opacity and nothing is drawn.
+    let seen: Vec<Color32> = [100.0, 101.0, 102.0, 103.0].iter().map(|&t| word_at(&theme, t)).collect();
+    for c in &seen {
+        let r = contrast(*c, theme.bg_card());
+        assert!(r >= 4.5, "the lit word {c:?} reads at {r:.1} to 1 on its section");
+    }
+    let mut distinct = seen.clone();
+    distinct.dedup();
+    assert!(distinct.len() >= 3, "the lit word cycles: {} colours over {} moments", distinct.len(), seen.len());
+    theme.nav_active_border_animation = crate::gui::theme::anim::SOLID;
+    assert_eq!(word_at(&theme, 104.0), theme.text_strong(), "a solid animation leaves it white");
+    theme.nav_active_border_animation = crate::gui::theme::anim::RGB_CYCLE;
+    theme.animations_enabled = false;
+    assert_eq!(word_at(&theme, 105.0), theme.text_strong(), "animations off leave it white");
 }
