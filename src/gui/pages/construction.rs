@@ -26,48 +26,13 @@ pub(crate) mod storeys;
 pub use storeys::StoreyEditor;
 // A room's and a wall's finish (skirting, crown, trim material), in pages/construction/finishes.rs.
 mod finishes;
-
-/// A room's side by its wall index (0 north, 1 south, 2 west, 3 east), by key.
-fn wall_side_word(i: usize) -> &'static str {
-    match i {
-        0 => t("construction.page.side_north"),
-        1 => t("construction.page.side_south"),
-        2 => t("construction.page.side_west"),
-        _ => t("construction.page.side_east"),
-    }
-}
-
-/// A whole-wall kind's words, by key. (`WallKind::label` in humanity-ship keeps the English that
-/// logs and tools read; what a person reads comes from here.)
-fn wall_kind_word(k: WallKind) -> &'static str {
-    match k {
-        WallKind::Auto => t("construction.page.wall_kind_auto"),
-        WallKind::Solid => t("construction.page.wall_kind_solid"),
-        WallKind::Door => t("construction.page.wall_kind_door"),
-        WallKind::Window => t("construction.page.wall_kind_window"),
-        WallKind::Open => t("construction.page.wall_kind_open"),
-        WallKind::Mirror => t("construction.page.wall_kind_mirror"),
-    }
-}
-
-/// A placed opening's kind (the room editor's openings), by key.
-fn editor_opening_word(k: EditorOpeningKind) -> &'static str {
-    match k {
-        EditorOpeningKind::Door => t("construction.page.kind_door"),
-        EditorOpeningKind::Window => t("construction.page.kind_window"),
-        EditorOpeningKind::Airlock => t("construction.page.kind_airlock"),
-    }
-}
-
-/// A door lock's state, by key (was its Debug name).
-fn lock_state_word(s: humanity_ship::lock_types::LockState) -> &'static str {
-    use humanity_ship::lock_types::LockState;
-    match s {
-        LockState::Locked => t("construction.page.lock_locked"),
-        LockState::Unlocked => t("construction.page.lock_unlocked"),
-        LockState::Broken => t("construction.page.lock_broken"),
-    }
-}
+// The words for the kinds the page shows (wall sides, lock states, utilities, ...), in
+// pages/construction/words.rs.
+mod words;
+use words::{
+    editor_opening_word, kind_word, light_kind_word, lock_state_word, object_group_word, utility_word,
+    wall_kind_word, wall_side_word, OBJECT_GROUPS,
+};
 
 /// Door/window animation styles, loaded from `data/blueprints/opening_styles.ron` (v0.931,
 /// infinite-of-x: was a hardcoded array; rows since character animation rung 2b, 2026-11-10, read
@@ -1350,17 +1315,6 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         }));
 }
 
-/// A light type's kind, by key (was its Debug name).
-fn light_kind_word(k: crate::renderer::light::LightKind) -> &'static str {
-    use crate::renderer::light::LightKind;
-    match k {
-        LightKind::Point => t("construction.page.light_kind_point"),
-        LightKind::Spot => t("construction.page.light_kind_spot"),
-        LightKind::Bar => t("construction.page.light_kind_bar"),
-        LightKind::Emissive => t("construction.page.light_kind_emissive"),
-    }
-}
-
 /// Machines + connections for the wall editor (v0.536). Lists the machines placed in the box (place
 /// them from the footer palette) and lets you WIRE two of them with a resource -- each connection
 /// then routes as a conduit (potable water = rigid copper, power = a flexible cord, else a hose) with
@@ -1610,24 +1564,6 @@ fn held_machine_cost(state: &GuiState, machine_type: &str, name: &str) -> Option
         0 => tf("construction.page.held_machine_cost_none", &[("name", &name)]),
         n => tf("construction.page.held_machine_cost_some", &[("name", &name), ("n", &n)]),
     })
-}
-
-/// A utility's words by its id (`Utility::id`, also a connection's `kind`), by key. An id no utility
-/// has (a hand-edited home.ron) shows as written. Matching the enum makes a new utility a compile
-/// error here until it has its words.
-fn utility_word(id: &str) -> &str {
-    use humanity_core::utilities::Utility;
-    match Utility::ALL.into_iter().find(|u| u.id() == id) {
-        Some(Utility::Electricity) => t("construction.page.utility_power"),
-        Some(Utility::Water) => t("construction.page.utility_water"),
-        Some(Utility::HotWater) => t("construction.page.utility_hot_water"),
-        Some(Utility::Air) => t("construction.page.utility_air"),
-        Some(Utility::Data) => t("construction.page.utility_data"),
-        Some(Utility::Fuel) => t("construction.page.utility_fuel"),
-        Some(Utility::Nutrient) => t("construction.page.utility_nutrient"),
-        Some(Utility::Waste) => t("construction.page.utility_waste"),
-        None => id,
-    }
 }
 
 /// One human-readable line for a machine port: direction arrow + utility + label + the load/flow.
@@ -2224,19 +2160,6 @@ fn conduit_parse_end(k: &str) -> Option<humanity_ship::machines::ConduitEnd> {
 /// Human label for a zone type id (v0.631), falling back to the raw id.
 fn zone_label(type_id: &str) -> String {
     humanity_ship::structure::zone_type(type_id).map(|t| t.label.clone()).unwrap_or_else(|| type_id.to_string())
-}
-
-/// The words for a utility line's kind id: the kinds the wire and pipe tools below offer, by key.
-/// Any other kind a data file names shows as its id.
-fn kind_word(kind: &str) -> &str {
-    match kind {
-        "water" => t("construction.page.kind_water"),
-        "power" => t("construction.page.kind_power"),
-        "data" => t("construction.page.kind_data"),
-        "greywater" => t("construction.page.kind_greywater"),
-        "gas" => t("construction.page.kind_gas"),
-        other => other,
-    }
 }
 
 /// ZONES editor (v0.631, superstructure M1): add/list/resize the macro VOLUMES the structure is carved
@@ -3050,25 +2973,6 @@ fn draw_connection_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             state.build.construction_connection_selected = None;
         }
     });
-}
-
-/// The object browser's groups, by their row tag, in the order it lists them. The tags are code
-/// (the multi-select keys and the locked and hidden sets hold them); `object_group_word` gives
-/// each one's words.
-const OBJECT_GROUPS: [&str; 7] = ["Wall", "Floor", "Struct", "Machine", "Light", "Road", "Pipe"];
-
-/// The words for an object-browser group by its row tag; an unknown tag shows as itself.
-fn object_group_word(tag: &str) -> &str {
-    match tag {
-        "Wall" => t("construction.page.group_walls"),
-        "Floor" => t("construction.page.group_floors"),
-        "Struct" => t("construction.page.group_structures"),
-        "Machine" => t("construction.page.group_machines"),
-        "Light" => t("construction.page.group_lights"),
-        "Road" => t("construction.page.group_road_nodes"),
-        "Pipe" => t("construction.page.group_pipe_nodes"),
-        other => other,
-    }
 }
 
 /// Unified single-line OBJECT BROWSER (v0.596): every placed object -- walls, structures, machines,
@@ -4190,167 +4094,7 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 }
 
 #[cfg(test)]
-mod legend_tests {
-    use super::*;
-    use humanity_ship::pipe_marking::{contrast_ratio, marking, MarkingMode};
-
-    fn linear(c: egui::Color32) -> [f32; 4] {
-        use humanity_ship::pipe_materials::srgb_to_linear;
-        [srgb_to_linear(c.r()), srgb_to_linear(c.g()), srgb_to_linear(c.b()), 1.0]
-    }
-
-    /// The build editor's legend (the port lists, the connection inspector's header, the meters)
-    /// stays readable on the editor's black panels for every content, in both marking modes:
-    /// its text at WCAG's 4.5:1, its swatch's outline at the 3:1 for graphics, and the swatch
-    /// shows the very bands the pipes carry (2026-10-04 review: the text was coloured in the band
-    /// colour, and ISO 14726's black for waste, compost, grey water and the first food row was
-    /// 1.2:1 on the panel, effectively invisible).
-    ///
-    /// Seen red with the text in the band colour: "the `water` legend's text reads on the panel
-    /// (Simplified): 3.13:1" (blue was the first content checked; black waste is about 1.2:1).
-    #[test]
-    fn the_utility_legend_reads_on_the_editor_panels() {
-        let theme = crate::gui::theme::load_theme();
-        let ship = marking().default_scheme().expect("the ship's scheme");
-        let backgrounds = [theme.bg_panel(), theme.bg_primary(), theme.bg_card()];
-        let mut kinds: Vec<&str> = ship.contents.iter().map(|r| r.content.as_str()).collect();
-        kinds.push("no_such_utility");
-        for kind in kinds {
-            for mode in [MarkingMode::Simplified, MarkingMode::Full] {
-                let l = legend_look(&theme, kind, mode);
-                for bg in backgrounds {
-                    let t = contrast_ratio(linear(l.text), linear(bg));
-                    assert!(t >= 4.5, "the `{kind}` legend's text reads on the panel ({mode:?}): {t:.2}:1");
-                    let o = contrast_ratio(linear(l.outline), linear(bg));
-                    assert!(o >= 3.0, "the `{kind}` legend's swatch outline shows on the panel ({mode:?}): {o:.2}:1");
-                }
-                let want: Vec<egui::Color32> = ship
-                    .marker_colours(kind, mode)
-                    .unwrap_or_default()
-                    .iter()
-                    .map(|c| egui::Color32::from_rgb(c.srgb.0, c.srgb.1, c.srgb.2)) // theme-exempt: the scheme's band colours
-                    .collect();
-                assert_eq!(l.bands, want, "the `{kind}` swatch is the pipes' marker ({mode:?})");
-            }
-        }
-        // Full mode tells apart the contents Simplified groups under one main colour.
-        let full = |k: &str| legend_look(&theme, k, MarkingMode::Full).bands;
-        assert_ne!(full("waste"), full("greywater"));
-        assert_ne!(full("waste"), full("nutrient"));
-    }
-}
+mod legend_tests;
 
 #[cfg(test)]
-mod multi_select_tests {
-    use super::*;
-    use humanity_ship::machines::{MachineConnection, MachineDef, MachineHome, MachineInstance};
-    use std::collections::BTreeMap;
-
-    fn box_def() -> MachineDef {
-        MachineDef {
-            shape: "box".into(),
-            size: (1.0, 1.0, 1.0),
-            color: (0.5, 0.5, 0.5),
-            label: String::new(),
-            category: "Machines".into(),
-            stats: Vec::new(),
-            power: None,
-            ports: Vec::new(),
-            storage: Vec::new(),
-            outlet_media: BTreeMap::new(),
-            auto_recipe: None,
-            irrigates: false,
-            household_use: false,
-            auto_keep: None,
-            lights_crops: false,
-            pollinates_crops: false,
-            ventilation_m3_h: 0.0,
-            co2_setpoint_ppm: 0.0,
-            humidifies_l_h: 0.0,
-            dehumidifies_m3_h: 0.0,
-            scrubs_co2_kg_day: 0.0,
-            heats_w: 0.0,
-            heat_setpoint_c: 0.0,
-            heat_setpoint_range_c: None,
-            heat_cop: Vec::new(),
-            burns_fuel: None,
-            level_gauge: false,
-            container_type: None,
-            provides: None,
-            anchors: Vec::new(),
-            model: None,
-            model_yaw: 0.0,
-            clears_skirting: false,
-            screen: None,
-            camera: None,
-            camera_px: humanity_ship::machines::CAMERA_PX_DEFAULT,
-            mirror: None,
-        }
-    }
-
-    fn home_abc() -> MachineHome {
-        let mut catalog = BTreeMap::new();
-        catalog.insert("box".to_string(), box_def());
-        let inst = |id: &str| MachineInstance { id: id.into(), machine: "box".into(), room: "g".into(), offset: (0.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None };
-        MachineHome {
-            ship_machines: None,
-            ship_part: Default::default(),
-            catalog,
-            overrides: BTreeMap::new(),
-            instances: vec![inst("a"), inst("b"), inst("c")],
-            arrays: Vec::new(),
-            connections: vec![MachineConnection { from: "a".into(), to: "b".into(), kind: "power".into(), spec: None }],
-            loops: Vec::new(),
-            conduit_nodes: Vec::new(),
-            conduit_edges: Vec::new(),
-            screen_walls: Vec::new(),
-            grown: Default::default(),
-            paid: Default::default(),
-        }
-    }
-
-    /// v0.612: group_delete removes every selected machine + prunes connections that touched them.
-    #[test]
-    fn group_delete_removes_selected_machines_and_prunes_connections() {
-        let mut state = GuiState::default();
-        state.homes.home_machines = Some(home_abc());
-        state.build.construction_multi.insert("Machine:a".into());
-        state.build.construction_multi.insert("Machine:b".into());
-        group_delete(&mut state);
-        let h = state.homes.home_machines.as_ref().unwrap();
-        assert_eq!(h.instances.len(), 1, "a + b deleted, c remains");
-        assert_eq!(h.instances[0].id, "c");
-        assert!(h.connections.is_empty(), "the a-b connection was pruned");
-        assert!(state.build.construction_machines_dirty, "machines marked dirty");
-    }
-
-    /// v0.612: group_nudge shifts only the selected machines' floor offsets, keeping the rest put.
-    #[test]
-    fn group_nudge_shifts_only_selected_machines() {
-        let mut state = GuiState::default();
-        state.homes.home_machines = Some(home_abc());
-        state.build.construction_multi.insert("Machine:a".into());
-        group_nudge(&mut state, 0.5, -0.5);
-        let h = state.homes.home_machines.as_ref().unwrap();
-        let a = h.instances.iter().find(|i| i.id == "a").unwrap();
-        assert!((a.offset.0 - 0.5).abs() < 1e-6 && (a.offset.2 + 0.5).abs() < 1e-6, "selected 'a' nudged");
-        let b = h.instances.iter().find(|i| i.id == "b").unwrap();
-        assert!(b.offset.0.abs() < 1e-6 && b.offset.2.abs() < 1e-6, "unselected 'b' unchanged");
-    }
-
-    /// The exact descending-index removal pattern group_delete uses for index-keyed types
-    /// (walls/lights/structures): removing sorted-desc indices never shifts a not-yet-removed one.
-    #[test]
-    fn descending_index_removal_keeps_remaining_valid() {
-        let mut v = vec!['a', 'b', 'c', 'd', 'e'];
-        let mut idx = vec![3usize, 1, 1];
-        idx.sort_unstable();
-        idx.dedup();
-        for &i in idx.iter().rev() {
-            if i < v.len() {
-                v.remove(i);
-            }
-        }
-        assert_eq!(v, vec!['a', 'c', 'e'], "removed b (idx 1) + d (idx 3), order preserved");
-    }
-}
+mod multi_select_tests;
