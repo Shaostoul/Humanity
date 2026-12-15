@@ -1,0 +1,82 @@
+group,item,width_m,depth_m,height_m,clearance_m,level,power_w,water_l_day,source_id
+body,food: 2600 kcal and 75 g protein a day (0.681 kg dry); bare 2100 kcal,,,,,either,,,R3
+body,drinking 2.00 L and food preparation 0.50 L a day (inside the sink row's 20 L),,,,,either,,,R3
+body,oxygen breathed 0.762 kg a day; carbon dioxide out 0.924 kg a day,,,,,either,,,R3
+body,"metabolic heat, comfort tier (bare 102 W)",,,,,either,126,,R3
+body,water vapour out 2.946 kg a day (breath and skin),,,,,either,,,R3
+body,urine water 1.420 kg and faeces water 0.101 kg a day; nitrogen 4.65 kg a year,,,,,either,,,R3
+body,sleep: 7 hours or more a night,,,,,either,,,S7
+body,"eggs: 274 a year (US eating, 2024)",,,,,either,,,S30
+living,"trunk (power, water, drains, coolant, air, data; screens on its faces)",1,1,3,,surface,,,R1
+living,way between levels (stair or lift; sized by another scan),2,2,3,,surface,,,R1
+living,command seat at the trunk (desk and chair zone),1.05,0.5,1.2,0.75,surface,47,,S3
+living,"fridge-freezer, one person (Liebherr CNd 5204, 319 L)",0.597,0.675,1.855,1.2,surface,65.6,,S9;S6;S3
+living,sink base and sink,0.6,0.6,0.9,1.2,surface,,20,S5;S3;R3
+living,cooktop over oven,0.6,0.6,0.9,1.2,surface,23.2,,S5;S6;S3
+living,"worktop: prep and landing beside fridge, sink and cooktop",1.982,0.6,0.9,1.2,surface,,,S4;S5;S3
+living,"microwave (luxury, on the worktop)",,,,,surface,9.7,,S6
+living,"slimline dishwasher (luxury, under the worktop)",,,,,surface,7.5,0,S5;S6
+living,dining table for one and a guest,0.8,0.8,0.75,0.813,surface,,,S3;S4
+living,double bed (comfort; bare: single 0.9 x 1.9),1.5,2,0.68,0.75,surface,,,S3;R4
+living,bedside table,0.4,0.4,0.6,,surface,,,S3
+living,double wardrobe,1.2,0.6,2,0.75,surface,,,S3;R4
+living,chest of drawers,0.75,0.45,0.8,0.75,surface,,,S3
+living,armchair (luxury),0.85,0.85,0.9,,surface,,,S3
+living,turning space in living (may overlap the zones above),1.5,1.5,,,surface,,,S3;S1
+living,house lighting,,,,,surface,49.6,,S6
+wet,"urine-diverting dry toilet (Separett Villa, art. no 1067); no flush water",0.456,0.672,0.541,1.1,surface,2.5,0,S10;S3
+wet,"shower, 0.915 x 0.915 inside",0.915,0.915,2.1,0.915,surface,,35,S1;R3;R4
+wet,wash basin,0.6,0.45,0.865,1.22,surface,,5,S3;S1;R3
+wet,washer-dryer,0.6,0.6,0.85,0.76,surface,49.9,11,R4;S1;S6;R3
+wet,water heater (or a heat-pump unit below deck),0.55,0.55,1.5,0.6,either,162.8,,R4;S6
+wet,shared turning circle in the wet corner,1.5,1.5,,,surface,,,S3
+machines,"electrolyser (Proton OnSite HOGEN GC 600 class, in a vented cabinet)",0.6,0.6,1,0.9,below,54,0.23,S11;R1
+machines,metal powder-bed printer (Xact Metal XM200C),0.61,0.61,1.295,0.9,below,1500,,S14
+machines,"metal powder handling: sieve, depowdering, inert gas bottles (judgement)",1,0.6,1.2,0.9,below,,,J
+machines,CNC mill (Tormach PCNC 440 on its stand),1.1,0.9,1.8,0.9,below,560,,S15
+machines,ceramic printer (Lithoz CeraFab Lab L30),0.75,0.55,1.6,0.9,below,,,S17
+machines,sintering kiln (Nabertherm LHT 04/17) on a stand,0.6,0.6,0.61,0.9,below,3400,,S18
+machines,maker bench holding the three bench-top machines below,1.8,0.7,0.85,0.9,below,,,R4
+machines,"polymer printer (Prusa CORE One), bench-top",0.415,0.444,0.555,,below,110,,S16
+machines,"shredder (3devo SHR3D IT), bench-top",0.55,0.31,0.26,,below,1100,,S19
+machines,"filament extruder (3devo Filament Maker TWO), bench-top",0.606,0.258,0.526,,below,400,,S20
+machines,"refinery: crusher, bake-out kiln, hydrogen reduction, gas cleanup (no product; judged envelope)",3,2,2.5,0.9,below,,,J;S22;R1
+machines,greywater recycler (Hydraloop H300),0.8,0.36,1.99,0.9,below,31.9,,S23
+machines,drinking-water polisher,0.28,0.28,0.7,0.6,below,13,,R4
+machines,"CO2 scrubber, backup for crop failure (size unsourced)",0.8,0.4,1.2,0.9,below,,,R4
+machines,"garden condenser: fan coils (Carrier 42CT class), ceiling-hung, 343 L a day at 27 Wh/L",1.831,0.56,0.242,,below,386,-343.4,R4;R2
+machines,"composter (Joraform JK400, 400 L tumbler)",1.397,0.81,1.34,0.9,below,0,,S24
+machines,urine store for the bioreactor (judgement),0.6,0.6,0.9,0.6,below,,,J
+machines,mushroom cabinet 1 of 2 (North Spore BoomRoom class),0.69,0.48,1.6,0.9,below,,,S25;R2
+machines,"mushroom cabinet 2 of 2, one shelf under a UV lamp for vitamin D",0.69,0.48,1.6,0.9,below,,,S25;R2
+machines,electronics bench,1.8,0.7,0.85,0.9,below,150,,R4;S1
+machines,workbench,1.8,0.7,0.85,0.9,below,,,R4;S1
+machines,battery bank (about 4 kWh; sized by the power scan),0.6,0.5,0.9,0.9,below,,,R4
+garden,"soybean, 39 m2 of canopy",1,39,0.61,0.6,surface,4514,183.3,R2;S34;S35
+garden,"peanut, 18 m2 of canopy",1,18,0.46,0.6,surface,2083,49.9,R2;S34
+garden,"potato, 13 m2 of canopy",1,13,0.61,0.6,surface,1505,52,R2;S34
+garden,"cauliflower, 13 m2 of canopy",1,13,0.61,0.6,surface,1505,30.4,R2;S34
+garden,"tomato (indeterminate; prune to the house), 2 m2 of canopy",1,2,3.05,0.6,surface,231,5.5,R2;S34
+garden,"strawberry, 2 m2 of canopy",1,2,0.3,0.6,surface,231,4.4,R2;S34
+garden,"kale, 1 m2 of canopy",1,1,0.61,0.6,surface,116,4.5,R2;S34
+garden,"carrot, 1 m2 of canopy",1,1,0.91,0.6,surface,116,1.8,R2;S34
+garden,"onion, 1 m2 of canopy",1,1,0.46,0.6,surface,116,1.7,R2;S34
+garden,"garlic, 1 m2 of canopy",1,1,0.46,0.6,surface,116,2.5,R2;S34
+garden,"lettuce, 1 m2 of canopy",1,1,0.3,0.6,surface,116,2.1,R2;S34
+garden,"bell pepper, 1 m2 of canopy",1,1,1.12,0.6,surface,116,2.8,R2;S34
+garden,"bean (height unverified), 1 m2 of canopy",1,1,,0.6,surface,116,2.5,R2
+garden,"dwarf fig (Petite Negri) 1 of 2, in a 57 L (15 gal) or larger pot",1.5,1.5,1.83,,surface,260,,S32;J
+garden,dwarf fig 2 of 2,1.5,1.5,1.83,,surface,260,,S32;J
+garden,citrus on Flying Dragon rootstock 1 of 2 (height judged),1.8,1.8,2.1,,surface,375,,S33;J
+garden,citrus on Flying Dragon rootstock 2 of 2 (height judged),1.8,1.8,2.1,,surface,375,,S33;J
+garden,Dwarf Cavendish banana,2,2,4,,surface,463,,S31
+hens,"coop for 3 hens: one nest box, 0.9 m of perch",1,1,1.2,0.75,surface,,0.75,S27;S26;J
+hens,range for 3 hens at 10 m2 a hen (RSPCA floor: 5 m2),5,6,,,surface,,,R5;S26
+storage,"one year of dry food, 249 kg, on one rack",0.92,0.615,2.438,0.9,below,,,R3;R4;S38;S39
+storage,chest or upright freezer (cellar; luxury),0.84,0.57,1.8,0.9,below,61.5,,R4;S6
+storage,spare parts rack (judgement: one rack),0.92,0.615,2.438,0.9,below,,,R4;J
+storage,"feedstock rack: filament, pellets, metal powder, ceramic slurry (judgement: one rack)",0.92,0.615,2.438,0.9,below,,,R4;J
+storage,"rock bin, 1 m3 holds about 1.1 t (3 to 13 months)",1.048,1.256,1.202,1.2,below,,,R4;S36;R1
+storage,"water reserve, 1000 L tote (about 1.2 m3 wanted)",1.048,1.256,1.202,0.9,below,,,R4;S8;J
+storage,nutrient solution tote (judgement),1.048,1.256,1.202,0.9,below,,,R4;J
+computer,home server or computer (placeholder),0.4,0.5,0.6,0.6,either,30,,R4

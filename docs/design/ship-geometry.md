@@ -97,9 +97,11 @@ simplified mode keeps 1 g everywhere.
   (0.198 rad/s x 30 m), where docking is ordinary, while the floor moves at 49.5 m/s and is no
   place to come back to from outside. Craft that fly on thrusters alone keep to the bow hangars
   (master plan 3.9), since thruster wash inside the drum is unsafe (1.3). Proposal.
-- **Open: the atrium apartment block** (master plan 3.6) is 4 storeys: a shared ground floor and
-  homes on storeys 2 to 4. Under "homes 1 to 3 storeys" it either drops a storey (32 homes instead
-  of 48) or counts as a special building. It stays at 4 until the operator says.
+- **The atrium apartment block is set aside** (2026-12-15: "Let's avoid the apartment block for
+  now. Let's focus on the 1 story house for 1 person."), so its 4 storeys wait with it.
+- **How deep the band below level 0 is, for Drum 1:** 20 m is proposed in
+  [home-grid.md](home-grid.md) section 7 (a 5 m deck, 13 m clear, a 2 m floor zone). It moves the
+  hull from 250 m out to 270 m.
 
 ## 5. Real structure
 

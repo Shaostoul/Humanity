@@ -271,8 +271,8 @@ the detail):
   and forests are. We should technically allow some multi-story buildings on the top side. Maybe
   homes are only 1-3 stories. Special buildings can be taller, like top side spaceship hangars or
   other logistics stuff." So homes are 1 to 3 storeys, special buildings may be taller, and the
-  industry, storage and water of 1.3 sit at negative levels between the floor and the hull. Open
-  from it: the atrium apartment block of 3.6 is 4 storeys (ship-geometry.md, section 4).
+  industry, storage and water of 1.3 sit at negative levels between the floor and the hull. Its
+  open point, the atrium block's 4 storeys, was set aside with the block on 2026-12-15 (1.7).
 - **Physically accurate, damage included:** "Let's do our best to make everything look physically
   accurate. Obviously we can't put this stuff to the test but, if the simulated design can even
   handle deformation/damage way better than voxels and other methods, great. It'd be cool if a
@@ -280,6 +280,24 @@ the detail):
   steel for example the metal tears/bears properly." So plates carry their real material and
   thickness, members their real sections, and damage is a record whose hole, tearing and bending
   come from the load against the material (ship-geometry.md, sections 5 and 6).
+
+### 1.7 Decided 2026-12-15: one person, one plot, one lift; a tall underside
+
+His words, answering the atrium question and building on the levels of 1.6 (the detail and the
+sizes are in [home-grid.md](home-grid.md)): "Let's avoid the apartment block for now. Let's focus on
+the 1 story house for 1 person. Each homestead gets its own small elevator/ramp between the top and
+bottom floors. So each point on the drum would be a person and elevator. The bottom layer could be
+fairly tall to accomodate the industrial stuff like shipping battlemechs, spaceships, people, and
+literal tons of resources around." And: "People claiming a home claim an elevator. So, I'm guessing
+everything will be line a nice neat grid over the whole surface of the drum of elevators dotted
+about."
+
+- **The atrium block of 3.6 is set aside**, kept as a later variant, not deleted.
+- **The one-storey house for one person comes first**, each with its own lift down to the level
+  below; claiming a home claims its lift.
+- **The level below is tall and shared**: industry, freight, walkers, craft and goods. home-grid.md
+  proposes 13 m clear with the hull moving out to 270 m, and homes on a grid whose cells are each one
+  plot, one lift and one column of the deck. Those sizes are proposals.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -347,6 +365,10 @@ The aggregate tier of crowd-simulation.md counts them at no per-frame cost.
   circumference 1,571 m. The air of the whole drum is 393 million m3, so one home's leak or one
   fire is a small change to the ship's air (a buffer the per-home model in
   [ship-life-support.md](ship-life-support.md) does not yet have).
+- **With the underside (proposed 2026-12-15, [home-grid.md](home-grid.md) section 7):** the floor
+  stays at 250 m and 1.00 g, and a 20 m band below it (a 5 m deck, a 13 m clear underside, a 2 m
+  floor zone) puts the hull at 270 m. The hull's wall goes from 17.5 to 22.7 cm, and the drum holds
+  65 million m3 more air, 17% more (derived in the underside scan).
 - **Spoke lifts** run down the end caps, rim to axis 250 m: 100 s at 2.5 m/s, with about 0.1 g of
   sideways Coriolis push at that speed (ship-homes-and-logistics.md section 2.6). Full realism
   rides it; simplified mode fades through it.
@@ -473,7 +495,9 @@ about 262 m around by 263 m along, a third of its sector's half ring (3.15); run
 **Capacity of Drum 1** is the space program's (3.12): about 7,800 people at the default mix (8%
 homesteaders), about 11,500 with no homesteads (then the bow's parking spots for private craft are
 the limit), about 1,200 if everyone homesteads. The bands above are one way to lay that out; the
-program says how much of each band's area the population needs.
+program says how much of each band's area the population needs. (2026-12-15: the 1,200 is for the
+old 55 x 89 m acre. On the grid of one-person 21 x 34 m cells, [home-grid.md](home-grid.md)
+section 8, the two home bands hold about 2,816 homesteaders, derived.)
 
 The mix is a per-drum setting in data (`data/ship/space_program.toml`, the `share` of each home
 kind; ship-homes-and-logistics.md section 2.7). Food land and power set the dense ceiling: the
@@ -507,7 +531,8 @@ farms take 122.2 m2 a person fed (the comfortable garden, 3.10), and 10.8 kW a p
   increment 2), lit at night and furnished once the cosmetic tier carries lights and furniture
   (the-mothership.md: cosmetic crew are welcome first). Proposal.
 
-**The atrium apartment block** (the operator, 2026-11-06: "I wouldn't mind apartments and other
+**The atrium apartment block** (set aside 2026-12-15, section 1.7: "Let's avoid the apartment block
+for now"; kept here for when it comes back. The operator, 2026-11-06: "I wouldn't mind apartments and other
 tight packed arrangements being multiple stories. That way we could have like an atrium with trees
 and a common gathering area."). A template in data, `data/ship/blocks/apartment_atrium.toml`,
 which the space program reads and checks (`node scripts/space-program.js --block`) and rung 3's

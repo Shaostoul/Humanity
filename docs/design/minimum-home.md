@@ -2,7 +2,10 @@
 
 Status: **direction approved by the operator, 2026-12-11; two levels decided 2026-12-12; the details
 are a proposal.** Rung 1 of section 15, the data model, was built on 2026-12-12; the rest is not
-built yet. Section 16 lists what is decided and what is still open.
+built yet. Section 16 lists what is decided and what is still open. **2026-12-15:** one storey, one
+person, one lift, on a grid of cells over the drum with a tall shared underside
+([home-grid.md](home-grid.md)); it changes sections 5 and 12, and the one-person needs scan's
+corrections are carried into sections 3, 5.1, 6, 7, 12 and 13, each marked with its date.
 
 Checked against the code 2026-12-12 (rung 1): `data/machines/catalog.ron` and
 `crates/humanity-ship/src/machines/catalog.rs`, the designs' `trunk` and
@@ -121,6 +124,12 @@ arithmetic.
   Today's home main is a 3/4-inch copper pipe. It carries about 46 L a minute, 1/46th of the
   2,082 L a minute the sprinkler standard asks for a barn or workshop.
 
+- **Changed 2026-12-15 by the home grid ([home-grid.md](home-grid.md) section 5):** on the grid every
+  home is one cell that never grows past itself, so each cell's trunk is sized for that cell (a
+  1 1/4 in water pipe that also feeds its sprinklers, 100 A at 400 V, a 40 kW coolant pair), and these
+  big lines become the ship's mains in the deck. Seven joined cells, about the acre, again have about
+  500 kVA of service.
+
 ## 2. What is wrong today, measured from the data
 
 Counted on 2026-12-11 from the files themselves:
@@ -167,7 +176,7 @@ multiplied before one home worked.
 | Loop | What closes it | Machines (section 7) | What still leaks |
 |---|---|---|---|
 | **Food** | The decided start garden: 13 crops, 94 m2 of canopy, 122.2 m2 with paths (survival-garden.md, decided 2026-11-07). A UV-flashed mushroom shelf for vitamin D. B12 as a tablet from the ship's stores | garden array, mushroom cabinet | nothing, while the nutrient loop holds |
-| **Air** | The crops, sized for food, make all the oxygen and take up all the CO2 (closed-loop-test.md 6.3). The electrolyser makes up the small shortfall, about 0.2 kg a day at 6.5 kWh a kg (ship-life-support.md), and is the backup with the scrubber | air and water processor, electrolyser | **nitrogen, through the hull's leak** |
+| **Air** | The crops, sized for food, make all the oxygen (closed-loop-test.md 6.3). They take up 2.48 kg of CO2 a day against the person's 0.92 kg; the rest comes back only when the composter and the mushrooms eat the residue inside the same air, so their CO2 belongs in the balance (corrected 2026-12-15, the one-person needs scan). The electrolyser makes up the small shortfall, about 0.2 kg a day at 6.5 kWh a kg (ship-life-support.md), and is the backup with the scrubber; a real small unit makes 0.58 to 0.62 kg a day, 76 to 81% of what a person breathes, so a crop-failure backup needs two | air and water processor, electrolyser | **nitrogen, through the hull's leak** |
 | **Water** | The crops breathe out about 200 L a day and the condenser returns it. The purifier treats greywater and condensate. Brine and solids go to the bioreactor | air and water processor | at 98% recovery, 1.7 L a day; with the residue loop, only what leaks |
 | **Nutrients** | Urine (4.13 kg N, 0.40 kg P a year), faeces (0.52 kg N, 0.21 kg P) and inedible plants go back to the garden (person.ron). **This loop decides "forever"** | diverting toilet, bioreactor | phosphorus and nitrogen, at the loop's retention |
 | **Power** | The ship's reactor: about 10.8 kW a person delivered, 9.4 kW of it lighting the crops (closed-loop-test.md 6.3) | the trunk | none at home |
@@ -268,7 +277,7 @@ point the same way:
 - **Gravity.** At a fixed spin, gravity grows with the radius. If the surface stays at 250 m, a basement floor 4 m further out is at 1.016 g. If the hull stays at 250 m and the surface rises 4 m, the surface is at 0.984 g (derived).
 - **Structure.** The surface becomes a deck that carries soil: orchard beds about 1 m deep ("a depth of at least 3 feet", OSU), pasture less. It spans between columns on the squares' edges, and the trunk is the main column. The operator's "single strong center post" really carries the house.
 - **Fire.** The basement is its own fire zone with its own extraction, and has a second way out, onto the utility corridor.
-- **Between the levels:** a spiral stair beside the trunk (a 2 m square fits one about 1.5 m across, to be checked against the residential code's spiral-stair rules) and a small goods lift for harvests, feedstock and parts.
+- **Between the levels:** a spiral stair beside the trunk (a 2 m square fits one about 1.5 m across, to be checked against the residential code's spiral-stair rules) and a small goods lift for harvests, feedstock and parts. **Replaced 2026-12-15** ([home-grid.md](home-grid.md) section 4): each home has its own 1,600 kg lift (a 1.4 x 2.4 m car that takes a wheelchair, a stretcher or a pallet), with a 1.52 m spiral stair as its backup (the code check passed) and the trunk, each in its own shaft, one column 4.2 x 3.1 m. The basement below each home becomes the home pod on the floor of the shared underside, 13 m clear, at 1.07 g (home-grid.md sections 3 and 7).
 
 **The spiral on both levels.** The trunk stands at the same eye on both. The basement repeats the
 surface's squares, so each machine sits under what it serves.
@@ -326,6 +335,20 @@ Totals (derived):
 The hens' range: a pasture-raised hen takes 10 m2 (the 2026-11-13 sizes research in the master
 plan). How many hens one person keeps waits for an egg-yield source.
 
+**Updated 2026-12-15** (the [one-person needs scan](../reference/research/2026-12-15-one-person-needs/README.md),
+which sizes every item here from a source):
+
+- **Hens: three**, the fewest a flock should be; 1.1 to 1.4 hens would lay one person's eggs. A coop
+  of about 1 m2 with one nest box and 0.9 m of perch, and a 30 m2 range. Their feed, 105 to 164 kg of
+  grain a year, needs 36 to 90 m2 of grain in the open grass, or a delivery.
+- **Below deck needs only 46 m2**: the machines take 32.8 m2 with their working zones and the stores
+  12.5 m2. The squares' "below deck" column above was far larger than the need; on the home grid it
+  becomes an 8 x 8 m home pod on the shared underside's floor ([home-grid.md](home-grid.md) section 3).
+- **The command seat** needs 1.31 m2 with its zone against square B's 1 m2; it borrows 0.3 m2 from E,
+  which has 2.0 m2 to spare.
+- **The house is confirmed:** its 40 m2 passes England's space standard for one person ("39 (37)" m2,
+  2.3 m ceiling) and holds the furniture with its accessible-home zones in 33.0 m2.
+
 ## 6. One greenhouse per climate
 
 The operator, 2026-12-11: "We need to figure out how we can have multiple green houses for multiple
@@ -355,6 +378,14 @@ useful rows by those ranges gives five climates: four under glass and one in the
 |---|---|---|---|
 | Warm | soybean 39, peanut 18, tomato 2, bell pepper 1, bean 1 | 61 m2 | 79 m2 |
 | Cool | potato 13, cauliflower 13, strawberry 2; kale, carrot, onion, garlic, lettuce 1 each | 33 m2 | 43 m2 |
+
+**Corrected 2026-12-15** (the [one-person needs scan](../reference/research/2026-12-15-one-person-needs/README.md),
+correction 8): the bed block survival-garden.md section 7 actually lays out takes x1.68, not x1.3:
+102.5 m2 warm and 55.4 m2 cool. Both still fit (the warm house's 169 m2 with 23 m2 of trees, the cool
+house's 64 m2). And the 94 m2 of canopy holds only at NASA's hydroponic yields: at
+`data/plants.csv`'s field yields the same plots give 41% of the calories, so a soil garden needs 149
+to 229 m2 of canopy, 194 to 385 m2 of floor, and with the trees up to 408 m2 at x1.68, more than the
+361 m2 of glass (derived in the scan).
 
 Today the garden is one room at one compromise climate. Two houses let each crop grow at its own.
 **One working before many:** these two houses grow the whole start diet. The tropical and
@@ -545,6 +576,22 @@ medicine. Where pines fit:
 | 13 | Polymer and ceramic printer | F | seals, gaskets, containers, insulation, glass, ceramic | **no** |
 | 14 | Recycler | F | worn parts and scrap back into feedstock | **no** |
 | 15 | Electronics bench | F | assembles and repairs boards | yes |
+
+**Corrected 2026-12-15** (the [one-person needs scan](../reference/research/2026-12-15-one-person-needs/README.md),
+sections 3 and 9, real products with their datasheet sizes):
+
+- **The Square column is the one-level studio's** (section 4). The two-level homestead places them as
+  section 5.1 says, and the home grid puts every below-deck machine in the home pod
+  ([home-grid.md](home-grid.md) section 3).
+- **The metal printer-mill is two machines.** The one real powder printer that also mills (Matsuura
+  LUMEX Avance-25) is 3.2 x 4.65 m and 4.5 t, wider than the largest 3 x 5 m footprint. A small
+  powder-bed printer (Xact Metal XM200C class, 0.61 x 0.61 m) in a 1 x 2 and a small CNC mill
+  (Tormach PCNC 440 class, 1.1 x 0.9 m) in a 2 x 3 do the same two jobs.
+- **The bioreactor needs a JK400-class drum at least** (1.40 x 0.81 x 1.34 m, about 400 L): a
+  household tumbler takes 1.5 kg a day, and the garden alone leaves 679 g of dry residue a day.
+- **The diverting toilet exists** (the Separett Villa class, 0.46 x 0.67 m, no flush water).
+- **The electrolyser exists at this size** (the HOGEN GC 600 class, 0.37 x 0.52 x 0.23 m, 27 kg).
+- **The refinery has no real product at home scale**: a judged 3 x 2 m, 2.5 m tall, 3 to 10 kW.
 
 **6 pieces of furniture** (no ports): the command seat, the bed, a table and chair, a wardrobe, the
 workbench, the stock racks.
@@ -800,6 +847,13 @@ and Langdon 2008). There is one apple row, with no rootstock.
 **The rule: size every line for the largest home the plot can become, not for the studio.** The
 studio's trunk is built once and never moves, so it is sized for the acre.
 
+**Changed 2026-12-15 by the home grid ([home-grid.md](home-grid.md) sections 5 and 9):** on the
+grid the largest a cell becomes is itself, because a household joins cells rather than growing one.
+So each cell's trunk is sized for one cell from the codes (a 1 1/4 in water pipe that also feeds the
+house's sprinklers, a 3 in drain, two 1 1/4 in coolant pipes for 40 kW, 100 A at 400 V, 12 fibres),
+and the lines below become the ship's mains in the deck, along each row of cells. The table below
+stays as the acre's load, which seven joined cells (7 x 69 kVA, about 485 kVA) carry again.
+
 **The acre's design load (sealed, every gram lamp-grown):**
 
 | Load | Amount |
@@ -807,7 +861,7 @@ studio's trunk is built once and never moves, so it is sized for the acre.
 | five people, their gardens included | 54 kW |
 | one standard cattle unit's feed lighting | 144 to 273 kW |
 | the orchards | about 10 kW |
-| the makers at full tilt | about 30 kW (judgement; no source yet) |
+| the makers at full tilt | about 30 kW for the household's shared set (judgement). One person's makers, from datasheets: 8.7 kW at their peak, 11.7 to 18.7 kW with a refinery that has no real product (2026-12-15, the one-person needs scan) |
 | **total, with margin** | **238 to 367 kW: design for 500 kW** |
 
 On a drum, the pasture's light is the sunline's and the line carries much less. The trunk is still
@@ -862,6 +916,10 @@ How each row was worked out (derived):
 
 - 3 to 4 t of rock a person a year with today's recovery, and water runs out first
 - 1 to 2 t with a tight hull and a 99% residue loop, and nitrogen runs out first
+
+**As a volume** (2026-12-15, the one-person needs scan, at a loose simulant's "Bulk Density: 1.10
+g/cm3"): 3 to 4 t is 2.7 to 3.6 m3 a year, 1 to 2 t is 0.9 to 1.8 m3, and a household's 5 to 20 t is
+4.5 to 18 m3. One 1 m3 bin lasts one person 3 to 13 months.
 
 **Cattle add their own losses.** A standard unit cycles 151 kg of nitrogen and 28 kg of phosphorus a
 year through its manure (section 10.2). At 99% retention that is 1.5 kg N and 0.28 kg P to replace,
@@ -961,16 +1019,20 @@ Each rung leaves the game working.
 - several greenhouses, one per kind of plant, so the temperate one has its own winter (section 6)
 - two levels, 2026-12-12 ("Two levels"): growing, the grass and the house on the surface; industry,
   crafting, storage and freight below deck (section 5)
+- one storey, one person, one lift, 2026-12-15 ("Let's focus on the 1 story house for 1 person. Each
+  homestead gets its own small elevator/ramp between the top and bottom floors."), on a grid of
+  cells over the drum with a tall shared underside: [home-grid.md](home-grid.md)
 
 **Still open:**
 
-1. **The house's look.** The surface house is 40 m2 over the trunk. Its style, a second storey (a
-   bedroom loft would free more grass), and how the greenhouses join it are his to choose.
+1. **The house's look.** The surface house is 40 m2 over the trunk, one storey (decided 2026-12-15,
+   so no bedroom loft). Its style and how the greenhouses join it are his to choose.
 2. **Cattle per household or per neighbourhood.** A Dexter unit on the acre, or standard cattle in
    the farm band's shared pasture? The recommendation is both: the farm band as the default, because
    it shares light the drum pays for anyway, and the acre for a household that wants its own.
 3. **Hens on the one-person plot,** and how many. The range is sized (10 m2 a hen); the number waits
-   for an egg-yield source.
+   for an egg-yield source. *Answered by the 2026-12-15 needs scan: three hens* (section 5.1's
+   update), unless he wants more.
 
 **Kept, and why:** the Cabin start stays. It is the crew room with meals in the mess hall for a
 player who does not want to homestead, not a homestead design. The Apartment row stays as the
