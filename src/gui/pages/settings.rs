@@ -1953,18 +1953,17 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("realm.system"),  &mut theme.realm_system as *mut _),
                     (t("realm.play"),    &mut theme.realm_play as *mut _),
                     (t("realm.society"), &mut theme.realm_society as *mut _),
+                    // The band the notices bell stands on, at the end of Society's corner (13.12),
+                    // so it sits under Society in the second column.
+                    (t("settings.theme_realm_bell"), &mut theme.realm_bell as *mut _),
                 ];
                 for (i, (label, ptr)) in realms.into_iter().enumerate() {
                     let color_tuple = unsafe { &mut *ptr };
-                    if color_row(&mut cols[i / 2], label, color_tuple, label_color) {
+                    if color_row(&mut cols[(i / 2).min(1)], label, color_tuple, label_color) {
                         any_color_changed = true;
                     }
                 }
             });
-            // The band the notices bell stands on, at the end of Society's corner (13.12).
-            if color_row(ui, t("settings.theme_realm_bell"), &mut theme.realm_bell, label_color) {
-                any_color_changed = true;
-            }
 
             ui.add_space(theme.spacing_md);
             ui.separator();
