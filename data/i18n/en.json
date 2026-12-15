@@ -357,6 +357,8 @@
       "one": "{{n}} message waits: your server's daily allowance for organisation updates is used up, so it goes when the server's day turns.",
       "other": "{{n}} messages wait: your server's daily allowance for organisation updates is used up, so they go when the server's day turns."
     },
+    "p2p_sync_button": "Sync",
+    "p2p_sync_button_hint": "Copies your homes, notes, inventory, skills, quests and map data between this browser and your other devices connected right now. Only your own devices, never anyone else, and you are asked before anything is merged.",
     "p2p_sync_confirm": "Merge the homes, notes, inventory and map data from your other device ({{name}}) into this browser?",
     "people": {
       "blocked": "Blocked",
