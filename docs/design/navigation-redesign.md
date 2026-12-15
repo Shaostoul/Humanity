@@ -2,7 +2,9 @@
 
 **Status (2026-11-30): rungs 1, 2 and 3 BUILT in the native app** (the data and words, the Menu
 page, the one-row top bar on a phone and by choice on a computer; section 11 says what was built and
-what the website needs to mirror it). Rungs 4 to 7 are still plan. Section 10's questions 1 to 4 and
+what the website needs to mirror it). Rungs 4 to 7 are still plan. **Section 13, the four corners on a computer: rung 1 built on
+2026-12-14 as a choice of the top bar (13.10), the rest planned (13.8), five questions for the
+operator (13.9).** Section 10's questions 1 to 4 and
 6 were decided on 2026-11-30 by the orchestrator on the operator's "we need to get that menu fixed"
 (the doc's own recommendations), not in the operator's own words. First written 2026-11-23 from the
 operator's words on his phone
@@ -419,7 +421,7 @@ What it asks for, and where each part stands:
 4. **"Home plans"** for the homestead planner (`src/gui/pages/homes.rs`), so only the game's page
    is called "Your home": proposed, waiting on the Life page's design.
 
-## 13. Three corners: real life, the game and the system (operator, 2026-12-11; proposed)
+## 13. Three corners: real life, the game and the system (operator, 2026-12-11; rung 1 built 2026-12-14)
 
 Asked what people need from one app that has become their everything, he first wrote:
 
@@ -647,6 +649,177 @@ Cheats and Settings become System. The Settings page keeps its name inside Syste
 the menu still has its ten categories, and the rename of the top-right "Settings" category to
 "System" is waiting on the corner layout.
 
-Status: proposed; nothing built. A mock-up of the three states (in the world, real life opened,
-the system opened) was drawn in the conversation on 2026-12-11, and redrawn on 2026-12-12 with
-chat at the bottom right and the zones growing.
+Status: rung 1 of 13.8 built on 2026-12-14 (13.10); the rest is plan. A mock-up of the three
+states (in the world, real life opened, the system opened) was drawn in the conversation on
+2026-12-11, and redrawn on 2026-12-12 with chat at the bottom right and the zones growing.
+
+### 13.8 The rung plan (2026-12-14)
+
+Written from 13.1 to 13.7 before anything was built, the data shapes first (CLAUDE.md: plan the
+whole feature, then build it in rungs).
+
+**The data.** `data/gui/navigation.json`, the file the top menu already comes from (read once and
+again when saved, a copy built into the exe, read by the website's generator), gains `realms`:
+
+```json
+"realms": {
+  "label_style": "level",
+  "list": [
+    { "id": "life", "label": "realm.life", "hint": "realm.life_hint", "icon": "home",
+      "colour": "realm_life", "corner": "top_left",
+      "groups": [
+        { "id": "belongings", "label": "realm.group_belongings", "items": ["files", "market", "stuff", "wallet"] }
+      ] }
+  ]
+}
+```
+
+- A group's `items` are the ids of the file's own entries (the categories, their items and
+  `outside`), so a page's words, hint, icon, desktop page and website address stay in one place and
+  a realm only says where the page sits. Every category and every item is in exactly one group,
+  none lost and none twice (the check that holds every page to one place grows to cover it); an
+  `outside` entry may be in one.
+- One exception while the ten categories still draw the two rows: an item may be
+  `{ "id", "label", "hint" }` where the entry's words name its category rather than its page. Only
+  the own-life category needs it: its button says Life, and its page, the homestead planner, is
+  "Home plans" in 13.7 (section 12, item 4). It goes when the two rows go (rung 2).
+- What 13.7 lists that is no entry yet joins when it becomes one: the planned pages (Budget, Body
+  and health, Food and garden, Notices) and the parts of pages (Settings' sections, Cheats' four,
+  the world's Compass, Hotbar, Vitals and World chat), once an entry can open them with `section`,
+  as the Dev page's parts are opened today.
+- Order: the realms in the operator's order (Life, System, Play, Society); groups and their pages A
+  to Z in the language shown, sorted where they are drawn (ui-system.md principle 7), so the file's
+  own order only helps a person reading it in Notepad.
+- `label_style`: `level` (the icon in the corner, the word beside it) or `diagonal` (his
+  45-degree words on a larger triangle). Question 1 below; one word in Notepad, read again on save.
+
+**The colours and sizes**, theme tokens in `data/gui/theme.ron` with accessors in `theme.rs` and
+rows in Settings > Appearance ("The four corners"): `realm_life` `#EE6677`, `realm_system`
+`#BBBBBB`, `realm_play` `#4477AA`, `realm_society` `#66CCEE` (Tol's bright with the grey System
+corner, question 3), and `realm_corner_size`, the diagonal style's triangle. Rung 3 adds
+`realm_area_alpha` (how strongly the page area takes its realm's colour, question 2) and
+`realm_grow_ms` (13.3). A corner's icon is drawn in whichever of the light or dark text colour
+stands out more against its fill, so the light cyan and grey corners get dark ink and the blue one
+light ink.
+
+**The choice.** The Top bar choice (the Menu's last chapter and Settings > Appearance) gains a
+third, "Four corners", on a computer: `nav_top_bar: "Corners"` in config.json. A phone is never
+offered it (13.6), and a saved one draws the one-row bar there.
+
+**The rungs:**
+
+1. **The map and the corners on a computer's pages, as a choice** (built 2026-12-14, 13.10): the
+   data, tokens and words above; the four corners at the window's corners on every page but the
+   world and the title screen; the one-row bar between Life and System, the line under it in the
+   colour of the realm the page on screen belongs to; a bar along the bottom with Play at its left
+   end and the bell and Society at its right; a corner opens its realm's table of contents, the
+   Menu page holding that realm alone; the Menu page groups every page by realm while the corners
+   are chosen.
+2. **The answers, and the corners the computer's own:** questions 1 to 3 applied; Four corners the
+   default on a computer; the two rows and the Aa cycle removed (section 5's sweep, for computers);
+   the breadcrumb named by realm ("Life · Wallet"); the warning strip's words moved into the bottom
+   bar's empty middle on a computer, so the two bars cost the height of one.
+3. **The area's colour and the growing zones:** the black background, the realm's colour as a
+   vignette kept out of the corners (`realm_area_alpha`), System taking a light tint of the part it
+   configures, zones growing out of their corner (13.3).
+4. **The world:** the corners in the world with 13.4's moves (the vitals to the bottom left, the
+   chat feed to the bottom right beside the bell, the map credit just above chat), Escape opening
+   System, the game's panel from the bottom left.
+5. **One chat** at the bottom right, in the world and out of it (13.1, "One chat, not two").
+6. **The title screen** as the four realms' blocks, and the big screen's four cards (section 12).
+7. **Phones:** the Menu page grouped by the four realms in their colours (question 5).
+8. **The website** (below).
+9. **Making it yours:** corner shapes and border effects, corners movable on an ultrawide screen,
+   words along the edges, a key and a gamepad button for each corner, a count on each corner, peek,
+   a left-handed mirror (13.6's lists), each one data.
+
+**The per-frame budget.** Rung 1 adds four corners (each one filled triangle, one icon of at most
+eight strokes, one word whose layout egui keeps between frames) and one bottom panel, on frames the
+app draws anyway. It reads no file per frame, animates nothing and never asks for a repaint, so an
+idle app stays idle (section 2.2's rule). Budget: under 0.1 ms a frame, measured headless by a
+test. Rung 3's growth redraws at full rate only while a zone moves (about a quarter of a second),
+one mesh of eight vertices a frame for the vignette; rung 9's border effects state their own budget
+before they are built.
+
+**The website mirror** (rung 8): `scripts/gen-navigation.js` writes the realms into `shell.js`
+(`NAV_REALMS`: each realm's words, corner, colour token and groups, an entry left out where it has
+no website address); `scripts/gen-theme-css.js` gives the four colours as CSS custom properties
+(`--realm-life` and the rest); the shell draws the corners as four fixed elements at 768 pixels
+wide and more when chosen (`nav_top_bar: "corners"` in `humanity_settings`), the Play corner saying
+"In the desktop app" and opening /download (13.2, item 4); a realm's view is `/menu#life`; the same
+sort with `Intl.Collator` in the page's language; no motion under `prefers-reduced-motion`. The
+website's phones keep the Menu page.
+
+### 13.9 Questions for the operator (2026-12-14)
+
+1. **The corner words: level, or at 45 degrees?** Recommendation: level, the icon in the very
+   corner and the word just beside it, inside the bar. Slanted words are slower to read, blur at
+   small sizes, leave little room for longer words in other languages, and need a triangle big
+   enough to cover a corner of the page. Both are built: `"label_style": "diagonal"` in
+   `data/gui/navigation.json` shows the slanted ones (the file is read again when saved), and
+   `realm_corner_size` in Settings > Appearance sets their triangle. `tests/snapshots/corners.png`
+   and `corners_slanted.png` show the two side by side.
+2. **Large areas: a faint tint, or the full colour?** Recommendation: a faint tint, a vignette of
+   the realm's colour around the page on the black background and kept out of the corners, the full
+   colour only on the corners and the line under the bar. A screen of bright colour reads as an
+   alarm and tires the eyes, and the black background is what keeps the starry backdrop readable.
+   Rung 3 builds it with its strength as a slider (`realm_area_alpha`), so both can be seen.
+3. **Paul Tol's bright colours with a grey System corner, as the default?** Recommendation: yes
+   (rung 1 ships them): red Life, grey System, blue Play, cyan Society. Colour-blind people can tell
+   them apart, they differ in lightness too, and the grey corner takes the red-and-green pair out of
+   the top bar. Each is a colour in Settings > Appearance.
+4. **When do the corners become the computer's own, the two rows removed?** Recommendation: as
+   soon as 1 to 3 are answered (rung 2).
+5. **Should the phone's Menu page group its pages under the four realms, in their colours?**
+   Recommendation: yes, so a phone and a computer teach one map (13.6).
+
+### 13.10 Built: rung 1 (2026-12-14)
+
+Checked against the code 2026-12-14: `src/gui/pages/menu/corners.rs`, `src/gui/navigation.rs`,
+`src/gui/pages/menu/{mod,bar,prefs}.rs`, `src/gui/pages/escape_menu.rs`, `src/gui/notice_panel.rs`,
+`src/gui/bottom_strip.rs`, `data/gui/navigation.json`, `data/gui/theme.ron`.
+
+Rung 1 of 13.8, built with the recommended answers to 13.9 so that each answer, when the operator
+gives it, is one word in a data file or one colour in Settings:
+
+- **The map is data.** `data/gui/navigation.json` holds `realms` as 13.8 drew it: `label_style`
+  (`level`), then the four realms with their words, icons, colour tokens, corners and groups of the
+  file's own entry ids (13.7's table: Life's Belongings, Learning, Place, Tools and You; System's
+  Cheats, Dev, Server and Settings; Play's Doing, Start and Your place; Society's Groups, HumanityOS
+  itself, Rules, Share and Talk). navigation.rs refuses the whole file, saying what is wrong, when a
+  category or item is in no group or in two, two realms share a corner, a colour has no token, or an
+  id is no entry; the file is read again when saved, and a refused save keeps the menu it had. The
+  order in the file does not matter: groups and pages are sorted A to Z in the words shown.
+- **The colours are tokens**: `realm_life`, `realm_system`, `realm_play`, `realm_society` (Paul
+  Tol's bright red, grey, blue and cyan) and `realm_corner_size` (the slanted corners' triangle), in
+  `data/gui/theme.ron`, editable in Settings > Appearance ("The four corners").
+- **A third choice of the top bar, "Four corners"**, a computer's only (a phone that has it saved
+  shows its Menu bar). The one-row bar runs between the top two corners; a new bar along the bottom
+  holds the bottom two, its middle free for the game's hotkeys later; the notices bell moves into it
+  just inside Society's corner, its list opening upward. Windows anchored to the bottom of the
+  screen stand on the bottom bar (`bottom_strip::height` counts it).
+- **A corner** is a triangle in its realm's colour with the realm's icon in the very corner and its
+  word beside the slope (`level`), or the word at 45 degrees on a larger triangle that reaches over
+  the page (`diagonal`, the operator's drawing; its click area is the triangle itself, in steps).
+  Each is a keyboard stop with its hint, named "selected" for screen readers when lit.
+- **A corner opens its realm's table of contents**: the Menu page holding that realm alone (no new
+  page), a step From the page under it, so Back returns there; a corner pressed on a table of
+  contents switches the realm in place. The Menu button lists every realm's groups the same way
+  while the corners are chosen. The breadcrumb names the realm on its table of contents.
+- **The realm you are in** has its corner in full colour, its word strong and underlined, and its
+  colour as the line under the top bar; the other three are dimmed toward the bar's colour.
+
+Not built yet, as 13.8 plans: the corners as the computer's default with the two rows and Aa removed
+(rung 2), the area colours and growing zones (3), the world (4), one chat (5), the title screen (6),
+the phone's Menu by realm (7), the website (8), customisation (9).
+
+Cost: `corners_tests.rs` draws the corners headless at 2560 x 1440 and times them: fastest 0.29 to
+0.41 ms a frame over three runs, median about 0.46, in an unoptimized test build beside other
+compiles (egui itself is several times slower there). The release build was not measured, so
+13.8's budget of 0.1 ms is not yet shown; the test guards against a blow-up (1.5 ms in a test
+build). An idle frame with the corners asks for no repaint, so an idle app stays idle.
+
+Tests: `src/gui/pages/menu/corners_tests.rs`, eleven tests, each seen red once (what each saw is at
+the test). Snapshots: `tests/snapshots/corners.png` (Notes under the level corners),
+`corners_slanted.png` (the same with the words at 45 degrees) and `corners_realm.png` (Play's
+table of contents), 2560 x 1440.

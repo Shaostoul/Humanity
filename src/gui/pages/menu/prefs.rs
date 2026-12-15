@@ -9,7 +9,9 @@
 //!   2026-11-30 by the orchestrator on the operator's "get that menu fixed").
 //! - **Which top bar** (`top_bar`): `None` is this device's own: the Menu and breadcrumb on a phone,
 //!   the two rows on a computer (question 2, decided the same day the same way). Choosing one keeps
-//!   it on this device.
+//!   it on this device. The third, the four corners (docs/design/navigation-redesign.md 13.8, rung 1,
+//!   2026-12-14), is offered on a computer only; a phone keeps the Menu page (13.6), so a saved
+//!   corners choice draws the one-row bar there ([`top_bar`]).
 //! - **The last room on each server** (`last_rooms`): what Chat opens after a restart (question 6,
 //!   decided the same day: "a small per-server saved field"). Only a room the server listed is kept,
 //!   never a conversation, a group or the scratchpad (those are never in the server's room list), so
@@ -31,6 +33,9 @@ pub enum TopBar {
     Menu,
     /// The two rows of docs/design/navigation.md (pages/escape_menu.rs).
     Rows,
+    /// The four corners (pages/menu/corners.rs): Life, System, Play and Society in the window's
+    /// corners, the one-row bar between the top two. A computer's only.
+    Corners,
 }
 
 /// The top menu's saved choices (`GuiState::nav`).
@@ -47,11 +52,31 @@ pub struct NavPrefs {
     /// The room opened from `last_rooms` at start or on a switch, until the server's room list says
     /// whether it is still there. For the run only, never saved.
     pub restoring: Option<String>,
+    /// The realm whose table of contents the Menu page shows, by id: set by a corner, cleared by the
+    /// Menu button (every page). For the run only, never saved.
+    pub realm: Option<String>,
 }
 
-/// Whether the one-row bar (the Menu and breadcrumb) shows: the choice, else a phone's own.
+/// The top bar in force: the choice, else this device's own (the one-row bar on a phone, the two
+/// rows on a computer); the four corners only on a computer.
+pub fn top_bar(choice: Option<TopBar>, phone: bool) -> TopBar {
+    match choice {
+        Some(TopBar::Corners) if phone => TopBar::Menu,
+        Some(b) => b,
+        None if phone => TopBar::Menu,
+        None => TopBar::Rows,
+    }
+}
+
+/// Whether the one-row bar (the Menu and breadcrumb) shows: with the bar chosen, or the corners (the
+/// bar between the top two), or a phone's own.
 pub fn menu_bar_on(choice: Option<TopBar>, phone: bool) -> bool {
-    choice.map_or(phone, |b| b == TopBar::Menu)
+    top_bar(choice, phone) != TopBar::Rows
+}
+
+/// Whether the four corners show (a computer that chose them).
+pub fn corners_on(choice: Option<TopBar>, phone: bool) -> bool {
+    top_bar(choice, phone) == TopBar::Corners
 }
 
 /// The separator's character: the chosen one when the file has it, else the file's default (a

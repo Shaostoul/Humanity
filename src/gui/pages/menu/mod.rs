@@ -23,11 +23,17 @@
 //! - **The phone's own Back button** ([`phone_back`], engine/frame_keys.rs): closes what is open
 //!   nearest first, the Menu and the chat's rooms list included (question 4, decided the same day).
 //!
+//! - **With the four corners** (corners.rs, 13.8 rung 1, a computer's choice): the top bar stays
+//!   over the Menu (its Back is the Menu's, so the Menu draws no header of its own); a corner opens
+//!   the Menu holding its realm alone, its groups and their pages A to Z in the language shown; the
+//!   Menu button opens every realm that way in turn, then Help and How buttons show.
+//!
 //! Every word is a key; every row and radio has its hint by key and its screen-reader name; every
 //! colour a theme token. The website mirrors this page next (section 11 of the design says what it
 //! needs).
 
 pub mod bar;
+pub mod corners;
 pub mod crumbs;
 pub mod prefs;
 
@@ -51,7 +57,11 @@ const MAX_WIDTH: f32 = 960.0;
 /// was opened from the keyboard, so its first row takes the keyboard.
 pub fn open(ctx: &egui::Context, state: &mut GuiState, keyboard: bool) {
     ctx.data_mut(|d| d.insert_temp(Id::unique(FOCUS_FIRST), keyboard));
-    state.go(GuiPage::Menu, How::From);
+    // Every page, never one realm's (a corner opens one: corners.rs `open_realm`).
+    state.nav.realm = None;
+    if state.active_page != GuiPage::Menu {
+        state.go(GuiPage::Menu, How::From);
+    }
 }
 
 /// Whether the Menu button should take the keyboard back (the Menu closed while the keyboard was in
@@ -133,7 +143,10 @@ fn close_chat_sheet(ctx: &egui::Context) -> bool {
 /// frame's top menu, escape_menu.rs) and the one scroll of chapters.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let menu = crate::gui::navigation::menu();
-    header(ctx, theme, state);
+    // With the four corners the top bar stays over the Menu, its Back the Menu's.
+    if !corners::on(state) {
+        header(ctx, theme, state);
+    }
     let focus_first = ctx.data(|d| d.get_temp::<bool>(Id::unique(FOCUS_FIRST))).unwrap_or(false);
     if focus_first {
         ctx.data_mut(|d| d.insert_temp(Id::unique(FOCUS_FIRST), false));
@@ -207,24 +220,33 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, und
         let words = tf("menu.you_are_here", &[("path", &crumbs::path_words(&path, sep))]);
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_secondary()));
     }
-    let here = under.and_then(|(page, section)| menu.place_of(*page, section));
     let mut first = focus_first;
     let mut chosen: Option<NavButton> = None;
-    for (ci, cat) in menu.desktop.iter().enumerate() {
-        chapter_heading(ui, theme, t_dyn(&cat.button.label), em::colour(theme, cat));
-        let own = std::iter::once((None, &cat.button));
-        for (ii, b) in own.chain(cat.items.iter().enumerate().map(|(ii, b)| (Some(ii), b))) {
-            let is_here = here == Some((ci, ii));
-            let resp = page_row(ui, theme, state.nav.display, b, is_here);
-            if std::mem::take(&mut first) {
-                resp.request_focus();
-            }
-            if resp.clicked() {
-                chosen = Some(b.clone());
+    let corners = corners::on(state);
+    // One realm's table of contents (a corner opened it), or every page.
+    let one_realm = if corners { state.nav.realm.as_deref().and_then(|id| menu.realm_index(id)) } else { None };
+    if corners {
+        realm_chapters(ui, theme, state.nav.display, menu, under, one_realm, &mut first, &mut chosen);
+    } else {
+        let here = under.and_then(|(page, section)| menu.place_of(*page, section));
+        for (ci, cat) in menu.desktop.iter().enumerate() {
+            chapter_heading(ui, theme, t_dyn(&cat.button.label), em::colour(theme, cat));
+            let own = std::iter::once((None, &cat.button));
+            for (ii, b) in own.chain(cat.items.iter().enumerate().map(|(ii, b)| (Some(ii), b))) {
+                let is_here = here == Some((ci, ii));
+                let resp = page_row(ui, theme, state.nav.display, b, is_here);
+                if std::mem::take(&mut first) {
+                    resp.request_focus();
+                }
+                if resp.clicked() {
+                    chosen = Some(b.clone());
+                }
             }
         }
     }
-    for ch in &menu.file.menu.chapters_after {
+    // A realm's own table of contents is that realm alone; every page has the chapters after.
+    let after: &[crate::gui::navigation::Chapter] = if one_realm.is_some() { &[] } else { &menu.file.menu.chapters_after };
+    for ch in after {
         chapter_heading(ui, theme, t_dyn(&ch.label), theme.accent());
         ui.label(RichText::new(t_dyn(&ch.hint)).size(theme.font_size_body).color(theme.text_muted()));
         match ch.kind {
@@ -240,6 +262,52 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, und
     if let Some(b) = chosen {
         choose(state, &b);
     }
+}
+
+/// THE FOUR CORNERS' TABLE OF CONTENTS (corners.rs, 13.8 rung 1): with a realm chosen by its corner,
+/// that realm alone: its name over a line in its colour, a line saying what it holds, then its groups
+/// and their pages, A to Z in the language shown (corners.rs `sorted`). With none (the Menu button),
+/// every realm in turn the same way, in the operator's order (Life, System, Play, Society).
+#[allow(clippy::too_many_arguments)]
+fn realm_chapters(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, menu: &Menu, under: Option<&(GuiPage, String)>, one: Option<usize>, first: &mut bool, chosen: &mut Option<NavButton>) {
+    let here = under.and_then(|(page, section)| menu.realm_button(*page, section)).map(|(_, b)| b.id.clone());
+    let shown: Vec<usize> = match one {
+        Some(i) => vec![i],
+        None => {
+            ui.label(RichText::new(t("realm.all_note")).size(theme.font_size_body).color(theme.text_muted()));
+            (0..menu.realms.len()).collect()
+        }
+    };
+    for ri in shown {
+        let r = &menu.realms[ri];
+        let c = corners::colour(theme, r);
+        chapter_heading(ui, theme, t_dyn(&r.label), c);
+        if one.is_some() {
+            ui.label(RichText::new(corners::view_note(r)).size(theme.font_size_body).color(theme.text_muted()));
+        }
+        for (words, items) in corners::sorted(r) {
+            group_heading(ui, theme, words, c);
+            for b in items {
+                let resp = page_row(ui, theme, mode, b, here.as_deref() == Some(b.id.as_str()));
+                if std::mem::take(first) {
+                    resp.request_focus();
+                }
+                if resp.clicked() {
+                    *chosen = Some(b.clone());
+                }
+            }
+        }
+    }
+}
+
+/// A group's heading inside a realm: its words at the body size, strong, a thin line in the realm's
+/// colour under them. Not a control.
+fn group_heading(ui: &mut egui::Ui, theme: &Theme, words: &str, colour: egui::Color32) {
+    ui.add_space(theme.spacing_md);
+    let r = ui.label(RichText::new(words).size(theme.font_size_body).strong().color(theme.text_secondary())).rect;
+    let line = Rect::from_min_size(egui::pos2(r.left(), r.bottom() + 1.0), Vec2::new(ui.available_width(), 1.0));
+    ui.painter().rect_filled(line, CornerRadius::ZERO, colour);
+    ui.add_space(theme.spacing_sm);
 }
 
 /// A chapter's heading: its words at the heading size, a line in its colour under them. Not a
@@ -356,10 +424,16 @@ pub fn bar_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bo
         }
     }
     sub(ui, "nav.top_bar");
-    let one = em::menu_bar(state);
-    for (bar, on, id) in [(prefs::TopBar::Menu, one, "menu"), (prefs::TopBar::Rows, !one, "rows")] {
-        let name = format!("nav.top_bar_{id}");
-        if radio(ui, theme, &name, on, &name, &format!("{name}_hint")) {
+    let phone = humanity_core::platform::device::phone();
+    let current = prefs::top_bar(state.nav.top_bar, phone);
+    // The four corners are a computer's (13.6: a phone keeps the Menu page). A to Z in the words shown.
+    let mut bars = vec![(prefs::TopBar::Menu, "nav.top_bar_menu"), (prefs::TopBar::Rows, "nav.top_bar_rows")];
+    if !phone {
+        bars.push((prefs::TopBar::Corners, "nav.top_bar_corners"));
+    }
+    bars.sort_by_cached_key(|(_, name)| t_dyn(name).to_lowercase());
+    for (bar, name) in bars {
+        if radio(ui, theme, name, current == bar, name, &format!("{name}_hint")) {
             state.nav.top_bar = Some(bar);
             changed = true;
         }

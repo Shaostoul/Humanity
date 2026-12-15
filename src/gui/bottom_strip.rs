@@ -69,7 +69,8 @@ fn height_key() -> egui::Id {
 }
 
 /// How tall the bottom strip is on this frame, in points: the warning, the update line and the chat
-/// footer on it together; 0 when none drew (the first-person world, a 1.0 build or a mute in force
+/// footer on it together, and under them the four corners' bottom bar when the top menu is the four
+/// corners (pages/menu/corners.rs, which adds its height before the strip draws); 0 when none drew (the first-person world, a 1.0 build or a mute in force
 /// with no update to offer and the footer off, or a phone with a text box typed in and the footer
 /// folded) or the strip has not drawn yet this frame.
 ///
@@ -258,8 +259,9 @@ fn warning_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, vers
     }
 }
 
-/// Add a layer's height to the strip's for this frame ([`height`]): the warning's, then the footer's.
-fn add_height(ctx: &egui::Context, h: f32) {
+/// Add a layer's height to the strip's for this frame ([`height`]): the four corners' bottom bar
+/// (pages/menu/corners.rs, drawn first, so outermost), then the warning's, then the footer's.
+pub(crate) fn add_height(ctx: &egui::Context, h: f32) {
     let total = height(ctx) + h;
     let pass = ctx.cumulative_pass_nr();
     ctx.data_mut(|d| d.insert_temp(height_key(), (pass, total)));

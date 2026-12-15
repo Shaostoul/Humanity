@@ -1909,6 +1909,27 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                 }
             });
 
+            // The four corners (docs/design/navigation-redesign.md 13.8, rung 1, 2026-12-14), each row
+            // named with its realm's own words (data/gui/navigation.json's `realms` names these tokens).
+            ui.add_space(theme.spacing_md);
+            ui.label(RichText::new(t("settings.theme_realm_heading")).size(theme.font_size_body).color(theme.text_primary()).strong());
+            ui.label(RichText::new(t("settings.theme_realm_note")).size(theme.font_size_small).color(theme.text_muted()));
+            ui.add_space(theme.spacing_sm);
+            ui.columns(2, |cols| {
+                let realms = [
+                    (t("realm.life"),    &mut theme.realm_life as *mut _),
+                    (t("realm.system"),  &mut theme.realm_system as *mut _),
+                    (t("realm.play"),    &mut theme.realm_play as *mut _),
+                    (t("realm.society"), &mut theme.realm_society as *mut _),
+                ];
+                for (i, (label, ptr)) in realms.into_iter().enumerate() {
+                    let color_tuple = unsafe { &mut *ptr };
+                    if color_row(&mut cols[i / 2], label, color_tuple, label_color) {
+                        any_color_changed = true;
+                    }
+                }
+            });
+
             ui.add_space(theme.spacing_md);
             ui.separator();
             ui.add_space(theme.spacing_sm);
@@ -2438,6 +2459,8 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                 any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_height"), &mut theme.nav_secondary_height, 28.0..=72.0, label_color);
                 any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_button_height"), &mut theme.nav_secondary_button_height, 20.0..=64.0, label_color);
                 any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_font_size"), &mut theme.nav_secondary_font_size, 10.0..=28.0, label_color);
+                // The four corners' triangle when their words are at 45 degrees (13.8).
+                any_changed |= styled_slider(ui, &ss, t("settings.theme_realm_corner_size"), &mut theme.realm_corner_size, 64.0..=200.0, label_color);
             });
 
             ui.add_space(spacing_sm);
