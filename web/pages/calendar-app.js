@@ -5,9 +5,15 @@
 // Since 2026-12-10 (organisations rung 3a, docs/design/organisations.md section 8c) the events are
 // MY OWN EVENTS: one record (/shared/calendar-event.js, the twin of humanity_protocol::calendar,
 // the one an organisation's events will use too), kept encrypted in this browser per identity
-// (/shared/calendar-mine.js), never sent. Until then they sat in this browser's localStorage in
-// plain sight; that is no longer read (no migration before v1.0). Without the identity Chat keeps
-// in this browser, the page says my events open with it and adds nothing.
+// (/shared/calendar-mine.js). Until then they sat in this browser's localStorage in plain sight;
+// that is no longer read (no migration before v1.0). Without the identity Chat keeps in this
+// browser, the page says my events open with it and adds nothing.
+//
+// Since rung 3b (2026-12-14, docs/design/organisations.md section 8c.6) MY EVENTS TRAVEL BETWEEN
+// MY OWN DEVICES as my tasks do: each change goes as a sealed note to myself into my own mailbox
+// and my other devices' notes are merged in (calendar-mine.js notesOn), on this page's relay
+// session (startNotes), which the organisation engine shares. The page says so in one line
+// (#cal-travel), with what a device away longer than its server keeps mail misses.
 //
 // Since rung 3d (2026-12-10) ORGANISATIONS' EVENTS show here too, from the shared organisation
 // engine (/shared/org-engine.js, started by this page as by the Organisations page): a row of ticks
@@ -825,7 +831,7 @@ async function saveEvent() {
   }
   if (!store.saveEvent(ev, Date.now())) { showFormError('calendar.bad_event'); return; }
   if (!store.shows(CORG.MINE)) store.setShown(CORG.MINE, true);
-  store.save().then(showProblem);
+  keepAndSend();
   closeModal();
   render();
 }
@@ -865,7 +871,7 @@ async function deleteEvent() {
   if (!editingId || !store || editingCal) return;
   if (!await holdConfirm(i18n.t('calendar.delete_confirm'), { seconds: 3 })) return;
   store.remove(editingId, Date.now());
-  store.save().then(showProblem);
+  keepAndSend();
   closeModal();
   render();
 }
@@ -924,6 +930,7 @@ async function openMine() {
     await s.load();
     store = s;
     mineState = 'open';
+    await startNotes(id);
   } catch (e) {
     console.info('[calendar] my events are not open here:', e && e.message);
     mineState = 'locked';
@@ -934,6 +941,38 @@ async function openMine() {
   openFragment();
   render();
   if (store) startOrgs();
+}
+
+/** My events between my own devices (rung 3b): this page's relay session (the organisation engine
+ *  is handed it too) and the notes driver on it. Without the DM keys or the session's scripts the
+ *  events stay in this browser and the line saying they travel is not shown. */
+let session = null;
+let notes = null;
+async function startNotes(id) {
+  let dm = null;
+  try { dm = typeof window.getPqDmKeys === 'function' ? await window.getPqDmKeys() : null; } catch (e) {
+    console.info('[calendar] my events stay in this browser (no DM keys here):', e && e.message);
+  }
+  if (!dm || typeof window.createRelaySession !== 'function' || typeof window.pqDmSeal !== 'function' || !window.HosMineTasks) return;
+  session = window.createRelaySession({
+    getIdentity: async () => id,
+    signBytes: (secret, bytes) => window.pqSignMessage(secret, bytes),
+    WebSocket: window.WebSocket, location: window.location, storage: window.localStorage,
+  });
+  notes = MINE.notesOn(store, {
+    session,
+    ids: { me: id.dilithiumPublicHex, dilithiumSecret: id.dilithiumSecret, kyberPublicB64: dm.kyberPublicB64, kyberSecret: dm.kyberSecret },
+    host: window.location.host,
+    onChange: () => { showProblem(); render(); },
+  });
+  session.start();
+  document.getElementById('cal-travel').hidden = false;
+}
+
+/** A change to my own events was kept: written, then sent to my other devices (once written, so a
+ *  closed page loses nothing; what cannot go now goes on the next sign-in). */
+function keepAndSend() {
+  store.save().then(() => { showProblem(); if (notes) notes.sendKept(); });
 }
 
 /** The organisations I belong to, read through the engine: this tab's kept copy where it keeps
@@ -971,8 +1010,8 @@ async function readOrgs() {
   render();
 }
 
-/** Start the organisation engine (as the Organisations page does): it signs in on a relay session
- *  of its own and, in the tab holding its lock, delivers. A tab without the lock reads what the
+/** Start the organisation engine (as the Organisations page does): it signs in on this page's relay
+ *  session (startNotes; one of its own when there is none) and, in the tab holding its lock, delivers. A tab without the lock reads what the
  *  keeping tab writes (its `stored`) and waits in the background to keep the organisations once
  *  that tab is closed (no page did so by itself before this rung), so their mail does not stop. */
 let orgsStarted = false;
@@ -982,7 +1021,7 @@ async function startOrgs() {
   orgsStarted = true;
   E.subscribe((ev) => { if (ev.type === 'changed' || ev.type === 'stored') { loadOrgs(); if (answering) refreshAnswers(); } });
   try {
-    await E.start();
+    await E.start(session ? { session } : undefined);
     await loadOrgs();
     const m = await E.me();
     if (m && !(await E.keepsHere(m.did))) E.moveHere(m.did);

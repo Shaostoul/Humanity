@@ -833,8 +833,8 @@ description every Bluesky app publishes, BS-12), which names the app and holds n
   connected (platform and handle, no sign-in), so the other devices offer "Connect here too"; drafts
   and scheduled posts (with which device sends each); the read, done and keep choices, by platform
   message id. **Message content never travels between devices**: each fetches it from the platform.
-- **What exists to build on.** Notes to oneself work on both apps for tasks, choices and per-person
-  settings. The website's direct device-to-device data sync (`web/chat/chat-p2p.js`, held to the
+- **What exists to build on.** Notes to oneself work on both apps for tasks, choices, per-person
+  settings and, since 2026-12-14, my own Calendar events (`[[hum:cal:v1]]`). The website's direct device-to-device data sync (`web/chat/chat-p2p.js`, held to the
   person's own key by `scripts/tests/p2p-sync-own-devices.test.js` since 2026-10-09) is website-only
   and needs both devices online at once; the notes are the route that works on both apps and with
   one device asleep.

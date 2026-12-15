@@ -349,6 +349,10 @@ in `web/chat/chat-ui.js`); native says nothing.
    with your own devices (the peer key equals your key) and ask before
    merging; never answer a direct-connection offer from someone who is not a
    friend or a member of a group or voice room you are in.
+   (2026-12-14, organisations rung 3b: `hos_calendar_v1` is no longer among
+   the `SYNC_STORES` keys; my own events travel as sealed notes to myself,
+   docs/design/organisations.md section 8c.6. The list above is the one read
+   on 2026-10-09.)
 2. **Native answers anyone's direct-connection offer** (`cmd_signal` to
    `on_offer` in src/net/webrtc.rs; `frame_ws_poll.rs` passes every `dc_*`
    signal through). It carries no data on its own, but it hands over the

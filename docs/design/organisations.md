@@ -330,7 +330,7 @@ entries to bound the fold; rung 7 lifts the cap with checkpoints).
 
 ## 8c. Rung 3, planned 2026-12-10: events, announcements and the organisation's chat, in the pages that exist
 
-**Status:** 3w (the website's organisation engine shared) built 2026-12-10; 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, my own events kept per identity, sealed) built 2026-12-10; 3c (the fold learns `event` and `announce`, both permissions enforced, the limits, the two registry actions, the Changes used line, both apps) built 2026-12-10; 3d (organisations' events in the one Calendar of both apps: ticks per calendar kept with my own events, read-only without `calendar.edit`, Edit and Cancel event signed and sent to every member, the Calendar choice, the Coming up card and its fragment link, the month worked out once a frame inside 1 ms for 1,000 events (a median 0.40 ms in a release build, 2026-12-11, once the frame's zone remembered its span), the website Calendar on the shared engine and keeping the organisations once their keeping tab closes; one set of event rules, `calendar::Rules` `MINE` and `ORG`, used by `org.rs` and `org-log.js` with no format changed) built 2026-12-10; 3e (answers: the `rsvp` light item read strictly and alike in both apps, its outbox, the acceptance rule, counts and names on the event card of both apps, answers riding on the pass note to a newcomer for coming events, counted in the note's bytes, `orgs.answer` in the registry) built 2026-12-13; 3f (reminders: kind `event_reminder` and scope `device` in the data file and both rule twins, one set of due and rang-once rules in `crates/humanity-protocol/src/calendar_remind.rs` and `web/shared/calendar-remind.js` held to one fixture, the desktop's once-a-minute look in `src/engine/reminders.rs` (tray included), the website's in an open Chat tab, `web/chat/chat-reminders.js`, an organisation event's Remind me on its card, kept sealed with my own events) built 2026-12-14; 3g (the organisation's chat and announcements in the one Chat of both apps: the `say` light item read strictly and alike in both apps, one record per line on the device, the Groups row with its unread dot, the conversation under `org:<id>` with the ordinary rows and composer, the announcement tick and strip and the timeline's Announcement cards, the `org_line` and `org_news` notices, the conversation's menu with its download line, the accept card's words, the Latest announcement card on the organisation page, `orgs.say` in the registry) built 2026-12-14; the other rungs planned.
+**Status:** 3w (the website's organisation engine shared) built 2026-12-10; 3b (my own events between my own devices, both apps: `[[hum:cal:v1]]` notes to myself packed, sealed and merged the tasks' way, held to `scripts/tests/fixtures/calendar-note-v1.json`, a change waiting in the sealed record until it went, `CTL_CAL` swallowed by both chats, the calendar out of `chat-p2p.js`, the page's one line with the 30 days) built 2026-12-14; 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, my own events kept per identity, sealed) built 2026-12-10; 3c (the fold learns `event` and `announce`, both permissions enforced, the limits, the two registry actions, the Changes used line, both apps) built 2026-12-10; 3d (organisations' events in the one Calendar of both apps: ticks per calendar kept with my own events, read-only without `calendar.edit`, Edit and Cancel event signed and sent to every member, the Calendar choice, the Coming up card and its fragment link, the month worked out once a frame inside 1 ms for 1,000 events (a median 0.40 ms in a release build, 2026-12-11, once the frame's zone remembered its span), the website Calendar on the shared engine and keeping the organisations once their keeping tab closes; one set of event rules, `calendar::Rules` `MINE` and `ORG`, used by `org.rs` and `org-log.js` with no format changed) built 2026-12-10; 3e (answers: the `rsvp` light item read strictly and alike in both apps, its outbox, the acceptance rule, counts and names on the event card of both apps, answers riding on the pass note to a newcomer for coming events, counted in the note's bytes, `orgs.answer` in the registry) built 2026-12-13; 3f (reminders: kind `event_reminder` and scope `device` in the data file and both rule twins, one set of due and rang-once rules in `crates/humanity-protocol/src/calendar_remind.rs` and `web/shared/calendar-remind.js` held to one fixture, the desktop's once-a-minute look in `src/engine/reminders.rs` (tray included), the website's in an open Chat tab, `web/chat/chat-reminders.js`, an organisation event's Remind me on its card, kept sealed with my own events) built 2026-12-14; 3g (the organisation's chat and announcements in the one Chat of both apps: the `say` light item read strictly and alike in both apps, one record per line on the device, the Groups row with its unread dot, the conversation under `org:<id>` with the ordinary rows and composer, the announcement tick and strip and the timeline's Announcement cards, the `org_line` and `org_news` notices, the conversation's menu with its download line, the accept card's words, the Latest announcement card on the organisation page, `orgs.say` in the registry) built 2026-12-14; the other rungs planned.
 
 **The operator's rule** (2026-12-10, verbatim): "Is this going to result in a second calendar page or can we unify
 them all? I want to avoid as many duplicate pages as possible." So rung 3 adds no page and no tab:
@@ -625,6 +625,24 @@ against a cap, for one reader) and not the website's device-to-device sync (`cha
 open at once, unencrypted), which stops carrying the calendar. A device away longer than the mailbox keeps mail (30
 days) sees only the last 30 days of changes; the page says so.
 
+**As built (rung 3b, 2026-12-14).** Checked against the code on 2026-12-14. The desktop: `src/gui/calendar_mine.rs`
+(`note_texts`, `parse_note`, the `unsent` list) and `src/engine/calendar_notes.rs` (`pump` each frame after a
+change, `flush` on every member list, `screens_dm` in `engine/dm.rs` `ingest_dm` and `engine/bg_connections.rs`
+`bg_screen`); the website: `web/shared/calendar-mine.js` (`noteTexts`, `parseNote`, `notesOn`, the `unsent` and `hw`
+lists) on the Calendar page's relay session, which the organisation engine now shares (`web/pages/calendar-app.js`
+`startNotes`). The packing and the sealing are the tasks' own (`gui/mine_tasks.rs` `pack_notes`, `mine-tasks.js`
+`packNotes`, `sealSelfNote` and `openSelfNote`). A note is read strictly, alike in both apps: strict JSON, exactly
+`events`, each record exactly the event record's fields with `id` and `updated_at` always there and none written
+null, then the record's rules. A change is kept before it is sent: its id waits in `"unsent"` in the same sealed text
+(after `"rang"`, left out while empty, the same bytes in both apps) until its note went, so a closed app or page, or
+no connection, loses nothing; the website also keeps its mailbox read position per server there (`"hw"`, as the
+Tasks page does) and moves it by BUG-466's rule. ONLY the events travel, with their deletion markers: the ticks
+(8c.1), the reminder chosen for each organisation's event and what rang (8c.4) stay on each device, so a calendar
+ticked off on the phone still shows on the computer. Two limits, said here as the tasks' are: the website reads my
+mailbox for these notes only while the Calendar page is open (the Chat tab swallows them), so on the website an event
+made on another device rings its reminder once the Calendar page has been opened since; and two open website tabs
+that both made changes with no connection may leave one change to go with that event's next change, as with tasks.
+
 ### 8c.7 Words, hints and the registry
 
 Every word by key with `node scripts/i18n-add.js`, every control with a hint: `calendar.*` (the ticks, the Calendar
@@ -684,7 +702,7 @@ section's status line in its own commit.
 | Rung | What it builds | Needs | Proof (red first) |
 |---|---|---|---|
 | **3a** | One event record and its store, both apps: the 8c.2 fields; repeat expansion; the per-identity encrypted store (cryptography.md gets its two labels); desktop Edit, Delete, Place and Repeat; the phone stack; the website on the same record (Settings' export and clear lists updated) | none | `scripts/tests/fixtures/calendar-event-v1.json` read and written to the same bytes by both apps, repeats expanded (weekly across a daylight-saving change, monthly on the 31st, yearly on 29 February) and the merge cases; an event survives a restart; an unreadable file is set aside; edit and delete pass interaction tests; the Calendar's count in `tests/fixtures/phone-path-budget.txt` does not rise; snapshot |
-| **3b** | My own events between my devices (8c.6), both apps; `CTL_CAL` swallowed by both chats; the calendar removed from `chat-p2p.js` | 3a | An event made on one device arrives on the other and never on another person's, across both apps (`calendar-note-v1.json`); the frames hold no word of it, only a sealed `dm_put` to my own key; a `[[hum:cal:v1]]` note from another key is dropped; neither chat shows one |
+| **3b** | My own events between my devices (8c.6), both apps; `CTL_CAL` swallowed by both chats; the calendar removed from `chat-p2p.js`. Built 2026-12-14 (8c.6, As built) | 3a | An event made on one device arrives on the other and never on another person's, across both apps (`calendar-note-v1.json`); the frames hold no word of it, only a sealed `dm_put` to my own key; a `[[hum:cal:v1]]` note from another key is dropped; neither chat shows one |
 | **3c** | The fold learns `event` and `announce` (the shared crate and `org-log.js`): both permissions enforced, the limits, `OrgState.events` and `.announcements`, the two registry actions, the Changes used line | none | `org::tests`: a member's event refused, an admin's applied; a later entry replaces by id; a cancelled event kept and marked; an announcement needs `announce.post`; a removed admin's unseen event voided by the checkpoint; over-limit fields refused. The frozen log (`scripts/gen-org-fixture.mjs`) gains these and both apps fold it to the hand-written record; an event at the limits packs into one note |
 | **3w** | The website's organisation engine shared (8c.8); the Organisations page runs on it unchanged | the door finished | Every existing `org-*-web` test unchanged; with two tabs open only the lock holder sends and writes the state record, and a change signed in the other tab is sent exactly once |
 | **3d** | Organisation events in the one Calendar, both apps: the ticks, the Calendar choice, Edit and Cancel for `calendar.edit`, the read-only card, Coming up on the organisation page | 3a, 3c, 3w | Shows for a member, not a non-member; no Edit or organisation choice without `calendar.edit`; adding one signs an entry queued to every member and my own mailbox; two desktop apps end to end (`engine/org_mail_tests.rs`): made in A, shown in B's Calendar; Coming up opens the right day; the website link uses the fragment; phone budget held; snapshots |
@@ -717,7 +735,7 @@ need (that round's lesson) and lists the rest as later rungs; it reopens no rare
 | Yes or no with a threshold | Budget approvals, motions, rule changes (two thirds) | Simple questions | 6c, 6d |
 | Choose one of several | Officer elections | Where to dig the well | 6c, 6d |
 | A window that opens and closes | A week, or minutes during a meeting | At least three days | 6c, 6d |
-| A result nobody can quietly change | The board's minutes | Trust in the count | 6a, 6b |
+| A result nobody can quietly change | The board's minutes; the officers as co-founders | Trust in the count; co-founders from the village | 6a, 6b |
 | A reminder before the close | Helpful | Essential: news fetched from a mailbox does not ring | 6e |
 | Little data | Not a concern | Essential: the first build suits up to about 50 members on mobile data | 8d.6 |
 | A minute keeper whose device is on every day | The president or the secretary | The local administrator's computer | 6b |
@@ -727,28 +745,24 @@ build is 6a to 6d for Sponsor-a-Can, and 6e for the village.
 
 ### 8d.2 Not `proposal_v1`: the organisation's promise kept
 
-Today's voting (FEATURES "Governance") is a server's public governance: `proposal_v1` and `vote_v1` are posted to
-`/api/v2/objects`, stored in the clear on one server, weighted by trust score (capped at 0.95), counted against every
-member of the server, a voter's first vote kept. Right for a server's community, wrong for an organisation, whose promise
-(sections 3 and 4) is that no server holds who belongs, let alone what they decided. Sections 1.1 and 7 used to say rung 6
-scopes a `proposal_v1` to an organisation, which would have put its questions, voters and choices on a server in plain
-text. Instead:
+Today's voting (FEATURES "Governance") is a server's: `proposal_v1` and `vote_v1` posted to `/api/v2/objects`, stored
+in the clear, weighted by trust score (capped at 0.95), counted against the server's members. Right for a server's
+community, wrong for an organisation, whose promise (sections 3 and 4) is that no server holds who belongs, let alone
+what they decided; sections 1.1 and 7 used to plan exactly that. Instead:
 
-- An organisation's proposal and each vote are **acts of its own signed log** (`org_entry_v1`, acts `propose` and
-  `vote`), delivered as sealed notes like every change since rung 2, kept only on members' devices, and refused by the
-  relay like every `org_` object (`put_signed_object`).
-- **Nothing of it is ever a `proposal_v1` or `vote_v1`**, sent to `/api/v2/objects` or counted by the tally endpoint.
-  Each member's app counts the result from its own copy, by the same rules in both apps.
-- **The Governance page reads two sources**: the server's public proposals as today, and my organisations' proposals
-  from this device's copies, and says which is which. The public side does not change.
+- An organisation's proposal and each vote are **acts of its own signed log** (`org_entry_v1`), delivered as sealed
+  notes like every change since rung 2, kept only on members' devices, refused by the relay like every `org_` object.
+- **Never a `proposal_v1` or `vote_v1`**, never sent to `/api/v2/objects` or the tally: each member's app counts the
+  result from its own copy, by the same rules in both apps.
+- **The Governance page reads both**, the server's public proposals as today and my organisations' from this device,
+  and says which is which.
 
 ### 8d.3 What a person sees and does
 
 **Where, and why.** Votes go into the one Governance page (Humanity > Governance: `src/gui/pages/governance.rs`,
-`web/pages/governance.html` and `governance-app.js`), the way events went into the one Calendar. That page already
-lists proposals with an open or closed chip, shows the voting window ("closes in 2 days"), draws the tally, casts votes
-and has a New proposal form, in both apps; building those on the organisation's page would make a second voting page.
-The organisation's own page (Chat > Organisations) gets one short card, as it got Coming up. No new page, no new tab.
+`web/pages/governance-app.js`), as events went into the one Calendar: it already lists proposals, shows the window,
+draws the tally, casts votes and has a New proposal form in both apps, and building those on the organisation's page
+would make a second voting page. The organisation's page gets one short card. No new page, no new tab.
 
 **The Governance page (both apps).**
 
@@ -779,13 +793,23 @@ The organisation's own page (Chat > Organisations) gets one short card, as it go
 
 **The organisation's page.** A "Votes" card above the tabs, beside Coming up: the open proposals with their timers and
 whether I voted, the latest result, and "Open in Governance". Settings gains the minute book: "Minute keeper: the
-secretary (named by the owner)" with what a keeper can and cannot do (8d.7), "Last page: 40 minutes ago (page 37)", the owner's
-Name the minute keeper, and for the keeper, "Write the minute book on this device".
+secretary (named by the owner)" with what a keeper can and cannot do (8d.7), "Last page: 40 minutes ago (page 37)",
+the owner's Name the minute keeper, and for the keeper, "Write the minute book on this device".
 
-**Starting an organisation.** The form gains "Co-founders: who starts it with you" (at least one, three recommended;
-picked from people I know, or a pasted key). Each receives the founding as their invitation and joins as an admin on
-accepting. The form says, as the operator accepted on 2026-12-09 (Q1, "I'm happy with your suggestions"): until more
-than half of them accept, nothing is final and the organisation cannot be handed on.
+**Starting an organisation.** The form gains "Co-founders (optional): people who start it with you" (people I know, or
+a pasted key; three, an odd number, protect best). Co-founders are admins from the founding (round eight's B9) and
+accept it as their invitation. The form says, as the operator accepted on 2026-12-09 (Q1, "I'm happy with your
+suggestions"): until more than half of them accept, nothing is final and the organisation cannot be handed on; after
+that the founder cannot rewrite its start without at least half of them.
+
+**Starting alone** (the operator's choice, question 5) works at once: nothing waits, results can be final once members
+catch up, and the organisation can be handed on. What it cannot promise is said before Create: "Only you witness the
+start of the minute book. You, and only you, could later write a second version of its first pages, even after handing
+the organisation on. Members' apps could not choose between them, so no result would be final again: Disputed, never a
+different result. Two of your devices writing the book at once would do the same, so keep it on one. Co-founders
+prevent this and can be named only now." Settings and the invitation show "Started alone" (or "Co-founders: 2 of 3
+accepted") for good, so members see it before joining. Naming co-founders later or the first members joining cannot
+remove it without new rules (6j); a solo founder who finds people early can start again.
 
 **Notices.** A proposal opened and a result turned final ring as `org_news` (rung 3g's kind; only live arrivals ring).
 Before a close, if I am in the electorate with no vote recorded, my device rings `vote_reminder` (6e; scope `device`,
@@ -805,7 +829,7 @@ it, whatever date the voter's device wrote. That is how a recorded close becomes
 | `after` on every entry (B1a) | field `after` on every entry | The deepest page its signer's app followed; absent: the founding |
 | `clerk` | act `keeper {who}` | The owner names the minute keeper |
 | carry (P1 rule 8) | act `caught_up` | "This app has read up to page N": support for that page and those below |
-| co-founders (B9) | founding field `cofounders` | At least one, by key; page 1 is signed with the founding |
+| co-founders (B9) | founding field `cofounders` | None or more, by key; page 1 is signed with the founding |
 | question | act `propose` | 8d.5 |
 
 The names follow the screen's words (CLAUDE.md, the names rule).
@@ -816,11 +840,10 @@ someone else, is invalid: the new keeper writes the page that records their own 
 removal the owner's app writes the page that records it.
 
 **On the keeper's device** (desktop `src/engine/org_book.rs` beside the mail pump; website the keeping tab of
-`web/shared/org-engine.js`). Pages are written only where "Write the minute book on this device" is on: the founder's
-founding device to start; turning it on elsewhere sends my own devices a light item, `"book_on": {"device": "<32 hex>",
-"at": <ms>}` taken only from my own key, which turns it off there (the device id is a random number kept in the sealed
-organisations file, not a key); a device never writes a page while it holds a page of that number it did not write.
-It writes a page, never more than one a minute:
+`web/shared/org-engine.js`). Pages are written only where "Write the minute book on this device" is on (the founding device
+to start); turning it on elsewhere sends my own devices a light item, `"book_on": {"device": "<32 hex>", "at": <ms>}`,
+taken only from my own key, which turns it off there (the id is random, kept in the sealed organisations file); a device
+never writes a page while it holds a page of that number it did not write. At most one page a minute:
 
 - within an hour when anything other than a vote waits unrecorded (a proposal, a membership, role or settings change,
   an event, an announcement, a caught-up);
@@ -831,8 +854,8 @@ It writes a page, never more than one a minute:
 It records at most 128 of one member's entries a day (round eight's `RECORD_DAY`). The hours and the 128 are data
 (`data/orgs/decisions.json`, `book`): they are what an honest keeper's app does, and no verdict reads them. A page may
 name up to 256 heads in `prev` (other entries keep `PREV_MAX`, 16), so one page records every vote cast at once without
-round eight's merge entries, and nothing relies on a capped list of heads (lesson 4 of the critics' rules, memory
-`feedback_signed_log_rules`); at 256 heads a page is about 26 KB, one note.
+round eight's merge entries (lesson 4 of the critics' rules, memory `feedback_signed_log_rules`); at 256 heads a page
+is about 26 KB, one note.
 
 **On every member's device.** Every entry names `after`. When the app shows the organisation (its page, its votes on
 Governance, its chat) and holds a closing page it does not yet support and whose confirmation it does not yet hold, it
@@ -847,13 +870,15 @@ signs one `caught_up`, at most once in 12 hours (P1 rule 8). It is the only entr
 2. **Confirmed:** a page is confirmed when the past of one stored entry (for honest members, the keeper's next page)
    shows support from more than half of its base: the members of the world of its `after`, other than its writer. An
    entry supports a page when the `after` it names has that page on its chain. Page 1's base is the co-founders (B9).
+   **An empty base** (starting alone, each page up to the one recording someone else joining; or one member left)
+   needs no support: the page is confirmed once the page below is (new here: round eight's page 1 always had a co-founder).
 3. Give every entry its page: the first canonical page whose past holds it. Apply the log **page by page** (B3): an
    entry recorded on page s is judged against the world of page s-1 with its own past, so a removal voids nothing an
    earlier page recorded (section 2.5's checkpoint runs inside one page's batch, B4); date gates (an invitation's or a
    handover's `until`, a proposal's window) read the recording page's date (C1). Votes, acceptances, leaves, pages and
    caught-ups are never voided (C2').
 4. Entries not yet recorded are applied last, in today's causal order, and shown as not recorded.
-5. A handover's acceptance is refused while page 1 is unconfirmed (P1 rule 4; the operator's Q1 answer).
+5. A handover's acceptance is refused while page 1 is unconfirmed (P1 rule 4; Q1); alone, page 1 is confirmed at once.
 
 `OrgState` gains `book` (the canonical pages, how far confirmed, the keeper, the last page's date, any second version)
 and each line of the record of changes its page. Events and announcements (8c) are judged in the book's order too: a
@@ -863,18 +888,18 @@ removed organiser's event on a page before the removal's stays, so 8c.2's "voide
 page holding it dated at least five minutes after its close; its result is the count in that page's world (8d.5). The
 card says Provisional until that page is confirmed (more than half of its base have caught up, recorded by the keeper's
 next page), then Final; Disputed when two closing pages give different results. A Final result never becomes a
-different result, at worst Disputed. Round eight also asked that the confirmation lie inside an entry this install
-signed (the "own anchor"), and so a second caught-up per member: that protects a store that drops entries, which only
-volumes bring. This build never removes a stored entry, so one caught-up per member and closing page is enough; the
-anchor returns with volumes.
+different result, at worst Disputed. Round eight's "own anchor" (the confirmation inside an entry this install signed,
+so a second caught-up) protects a store that drops entries, which only volumes bring; it returns with them.
 
 **Keep this page (B5; P1 rules 1 and 9).** Two versions of one page arise only when two devices or two people write it at
 once. An app whose person supports neither stays on the page below and the card asks them to choose; Keep this page
 makes their app name the chosen version from then on (their earlier support still counts, as round eight says) and
-re-signs their votes on proposals still open. A founding with two first pages asks the co-founders.
+re-signs their votes on proposals still open. Two first pages ask the co-founders. Two versions of a page with an empty
+base tie for good (E_s is empty): the book stays below them, which is the solo start's weakness (8d.3).
 
-**Organisations started before 6a** have no co-founders and no pages. The founding changes outright (no backwards
-compatibility before launch): a founding without `cofounders` is malformed, and test organisations are started again.
+**Organisations started before 6a** have no pages. The founding changes outright (no backwards compatibility before
+launch): it always carries `cofounders`, empty when starting alone; without it a founding is malformed, and test
+organisations are started again.
 
 **Not taken from round eight** (8d.10): volumes (5.10), the no-book rules (5.4), the three-step handover (5.3; in the
 book's order a handover applies one way on every phone), the store's buckets and trimming (5.6), and asking a member for
@@ -897,11 +922,11 @@ editor, holds each kind `{id, method, quorum_pct, pass_pct, default_minutes}`, t
 and the keeper's `book` numbers. A new organisation copies the kinds (`{id, method, quorum_pct, pass_pct}`) into its
 signed founding as `decisions`, as it copies roles; `org.settings` may replace them with a `settings` change. A proposal
 is counted with its kind's numbers in the world of the page before its own, so editing kinds never moves an open vote.
-Whole percentages, because a signed payload holds no float (BUG-516). Not `data/governance/proposal_types.ron`: that is
-the server's file (fractions, trust-weighted votes, read by the relay's tally), the website has no reader for it, and an
-organisation's numbers must sit in its own signed log anyway, or two members with differently edited data files would
-count differently. Starting kinds: Motion and Budget (yes or no, more than half, quorum half, a week), Rule change (more
-than 66%, two weeks), Election (choose one, the most votes, a week), Poll (choose one, no quorum, 3 days).
+Whole percentages, because a signed payload holds no float (BUG-516). Not `data/governance/proposal_types.ron`: the
+server's file (fractions, read by the relay's tally), which the website cannot read; and numbers outside the signed log
+would let two members with differently edited files count differently. Starting kinds: Motion and Budget (yes or no,
+more than half, quorum half, a week), Rule change (more than 66%, two weeks), Election (choose one, the most votes, a
+week), Poll (choose one, no quorum, 3 days).
 
 **Methods.** What a method does is code; which kinds use it is data. 6c builds two, in whole-number arithmetic alike in
 both apps. `yes_no` passes when yes x 100 > `pass_pct` x (yes + no): 50 is a simple majority, 66 two thirds, 99
@@ -911,7 +936,9 @@ abstentions included, x 100 >= `quorum_pct` x the electorate. Ranked choice is a
 
 **The electorate (B7).** The members, in the world of the page before the proposal's page together with the proposal's
 own past, whose role grants `votes.cast`. It is fixed there: a later removal does not shrink it (the removed member stays
-in the quorum's count), and someone who joins later votes on the next proposal.
+in the quorum's count), and someone who joins later votes on the next proposal. A co-founder who has not accepted the
+founding by that page is not in it (the orchestrator's call, 2026-12-14): a named co-founder who never accepts must not
+hold a quorum out of reach, nor count as a member who never agreed to belong.
 
 **Which votes count (B3, B6).** Each electorate member's latest vote recorded on a canonical page dated from `opens_at`
 (or the proposal's own page) to `closes_at`, at or below the closing page. A vote counts only if it is recorded on a page
@@ -926,17 +953,16 @@ nobody closed ("Let's go with not yet.") is now the closing page: until it comes
 
 **Permissions.** `votes.open` becomes enforced (`roles.json`, `enforced_from: 6`, in owner and admin). A new `votes.cast`
 (enforced from 6), in owner, admin and member: every member votes by default, and a custom role without it (Sponsor-a-Can's
-volunteers, say) does not (question 7).
+volunteers, say) does not (question 7, decided 2026-12-14).
 
 **Votes are open.** Every member's app holds every vote, so who voted how is readable by members, named by the
-directory's rules; there is no secret ballot in this rung (question 6).
+directory's rules; there is no secret ballot in this rung (question 6, decided 2026-12-14).
 
 ### 8d.6 Delivery and its cost
 
-**Nothing new on the relay, and no new transport.** A proposal, a vote, a page and a caught-up are entries, each sent by
-its signer to every member and to my own devices (`org_mail::deliveries`), through the door or the ordinary path; pages
-go from the keeper's device. Each is about 8.5 KB, so about 45 KB a member sealed and padded (8c.3); a page naming many
-heads about 88 KB.
+**Nothing new on the relay, and no new transport.** Proposals, votes, pages and caught-ups are entries, each sent by its
+signer to every member and my own devices (`org_mail::deliveries`), through the door or the ordinary path: about 8.5 KB,
+so about 45 KB a member sealed and padded (8c.3); a page naming many heads about 88 KB.
 
 | One proposal open a week, everyone voting | 10 members | 50 members | 200 members |
 |---|---|---|---|
@@ -946,21 +972,19 @@ heads about 88 KB.
 | The keeper's device uploads, over the week | about 5 MB | about 75 MB | about 300 MB |
 | Twelve proposals a year, of the 10,000 changes | about 360 | about 1,300 | about 4,000 |
 
-- **The cap.** Votes, pages and caught-ups count toward the 10,000 changes with everything else; round eight measured a
-  book's pages and caught-ups at about a sixth of a group's life (Q4). A board with 8c.3's events and announcements uses
-  about 800 changes a year; a 200-member village voting monthly reaches the cap in about two and a half years, where
-  volumes come in. Settings' "Changes used" line shows it.
-- **Size.** The first build suits organisations up to about 50 members on mobile data. A 200-member village costs each
-  voter about 9 MB of upload a vote; rung 7 (one sealed copy per change, about 8 KB whatever the size) is the fix.
-- **The door's budget.** Pages, proposals and votes are signed changes, within `door_day_mib` (8c.3); 300 MB over a week
-  is about 43 MB a day.
+- **The cap.** All of it counts toward the 10,000 changes; round eight put pages and caught-ups at about a sixth of a
+  group's life (Q4). A board with 8c.3's events uses about 800 changes a year; a 200-member village voting monthly
+  reaches the cap in about two and a half years, where volumes come in. Settings' "Changes used" line shows it.
+- **Size.** The first build suits up to about 50 members on mobile data; at 200, each voter uploads about 9 MB a vote,
+  which rung 7 (one sealed copy per change, about 8 KB) fixes. The keeper's 300 MB a week is about 43 MB a day, within
+  `door_day_mib` (8c.3).
 - **Newcomers** receive the whole log with its pages (about 145 MB at the cap, Q8's figure) and see every result.
 
 ### 8d.7 Privacy, and what a minute keeper can and cannot do
 
 - **The relay** keeps no table, route or record (`organisations_leave_no_trace_on_the_relay`); it sees what 8c.5 lists,
-  now also a burst from each voter and from the keeper. It never learns that a vote exists, what it asks, who voted, or
-  the result. No organisation proposal or vote is ever sent to `/api/v2/proposals`, `/api/v2/objects` or the tally.
+  now also a burst from each voter and the keeper, and never learns that a vote exists, what it asks, who voted, or the
+  result.
 - **Members** see every vote by name, by the directory's rules (an organisers-only member shows as "a member"), said on
   the form and the card. Former members keep what they received.
 - **The minute keeper** sees nothing other members do not. Their app decides when pages are written, so it can delay a
@@ -973,9 +997,9 @@ heads about 88 KB.
 
 Every word by key with `node scripts/i18n-add.js`, every control with a hint: `governance.org_*` (the chips, the card's
 states, the timer lines, the open-ballot line, the form), `orgs.book_*` (minute book, minute keeper, last page, write on
-this device, Keep this page, co-founders), `orgs.decision.<id>` (each kind in the data file), `orgs.act.page`, `.keeper`,
-`.caught_up`, `.propose` and `.vote` (the record of changes folds a run of caught-ups into one line), and
-`notifications.kind_vote_reminder`. Glossary terms marked `[[...]]`: minute book, minute keeper, co-founder, quorum,
+this device, Keep this page, co-founders, started alone), `orgs.decision.<id>` (each kind in the data file),
+`orgs.act.page`, `.keeper`, `.caught_up`, `.propose` and `.vote` (the record of changes folds a run of caught-ups into
+one line), and `notifications.kind_vote_reminder`. Glossary terms marked `[[...]]`: minute book, minute keeper, co-founder, quorum,
 provisional. The screen says Proposal, Vote, Minute book, Minute keeper, Caught up, Provisional and Final; never clerk,
 carry, candidate or canonical. The two modes (CLAUDE.md): a simple result line and form by default, "Show votes" and
 "More options" for the rest. `data/admin/actions.json` (category `orgs`, run on the device) gains `orgs.propose` (needs
@@ -984,12 +1008,10 @@ carry, candidate or canonical. The two modes (CLAUDE.md): a simple result line a
 
 ### 8d.9 Reused, not rebuilt
 
-- **The Governance page:** its card, chips (`widgets::tab_bar`), tally bars, `fmt_window`, form and staleness guard (the
-  last for the public feed only); `governance-app.js` loads `web/shared/org-engine.js` as the Calendar does and signs
-  through it (any tab signs, the keeping tab sends: 8c.8).
-- **Organisations:** the fold, `OrgsPage::sign`, `org_mail::deliveries`, `pack_notes`, the outbox, the door and its
-  budget; `gui/calendar_orgs.rs`'s way of reading organisations into another page (here `gui/governance_orgs.rs`); the
-  Coming up card's shape.
+- **The Governance page:** its card, chips (`widgets::tab_bar`), tally bars, `fmt_window` and form;
+  `governance-app.js` loads `web/shared/org-engine.js` as the Calendar does (any tab signs, the keeping tab sends: 8c.8).
+- **Organisations:** the fold, `OrgsPage::sign`, `org_mail::deliveries`, `pack_notes`, the outbox, the door;
+  `gui/calendar_orgs.rs`'s way of reading organisations into another page (here `gui/governance_orgs.rs`); Coming up's card.
 - **Reminders:** rung 3f's `calendar_remind::is_due` (the close as the start), scope `device`, the desktop's once-a-minute
   look and the website's one Chat tab; what rang kept in the organisations' sealed record.
 - **Round seven's branch** (`worktree-agent-a767f697d305a0043`, never merged): its screens and words (`orgs/decide.rs`,
@@ -1000,24 +1022,21 @@ carry, candidate or canonical. The two modes (CLAUDE.md): a simple result line a
 
 - **Cut:** a `proposal_v1` scoped to an organisation (8d.2); a Votes tab or a decisions page; organisations without a
   minute book; a `close` act (B8: the closing page closes); weighted or paid votes.
-- **Later rungs:** standing proposals with no end (6f; the operator, 2026-11-30: "A vote could be set to last minutes,
-  hours, day, weeks, months, indefinitely. An indefinite vote could just shift as time passes"); ranked choice (6g); the
-  three-step handover (6h); asking a member for a missing entry (6i); volumes, with the own anchor; a secret ballot
-  (question 6); withdrawing a proposal; proposals in the chat timeline; printing the minute book as a board's minutes
-  (rung 9, Typst); standing votes in the game, "where to focus efforts or spend resources" (rung 8).
+- **Later:** rungs 6f to 6j (8d.11; 6f answers the operator's 2026-11-30 "A vote could be set to last minutes, hours,
+  day, weeks, months, indefinitely"); volumes, with the own anchor; a secret ballot (question 6); withdrawing a
+  proposal; proposals in the chat timeline; printing the minute book (rung 9, Typst); standing votes in the game,
+  "where to focus efforts or spend resources" (rung 8).
 
 ### 8d.11 The rungs: one agent each, every test seen red first
 
-6a and 6c change rules that every member's app decides on: before each merges, the rules critic attacks it with hostile
-entries (memory `feedback_signed_log_rules`: the convergence fuzz over random orders and batch splits in both apps, the
-monotonicity test `store(store(A) ∪ B) == store(A ∪ B)`, and the finality law). Every rung waits for rung 3g to merge
-(6a changes every test that founds an organisation, the others the engines and `notifications.json`). Each rung updates
-FEATURES, STATUS, PAGES and this section's status line in its own commit.
+6a and 6c change rules every member's app decides on: before each merges, the rules critic attacks it with hostile
+entries (memory `feedback_signed_log_rules`: the convergence fuzz in both apps, `store(store(A) ∪ B) == store(A ∪ B)`,
+the finality law). Every rung waits for 3g to merge, and updates FEATURES, STATUS, PAGES and this status line.
 
 | Rung | What it builds | Needs | Proof (red first) |
 |---|---|---|---|
-| **6a** | The minute book's rules, both twins: `after`, `page`, `keeper`, `caught_up`, `cofounders` with page 1; the canonical chain, confirmation, E_s and staying below a fork; the fold page by page; date gates by the page; P1 rule 4; `OrgState.book`. Both apps' founding form asks for co-founders, delivers the founding to them as their invitation and accepts it; every test that founds an organisation names a co-founder | 3g | A frozen book log (`scripts/tests/fixtures/org-book-v1.json`, built by the website's code, its state written by hand) folds alike in both apps: a removal on page 3 refuses the removed member's change recorded on page 4 though dated earlier; a change on page 2 survives a page-3 removal that did not see it; a page by someone not the keeper, or recording its writer's removal, invalid; two unconfirmed versions of page 5 stop the book at 4; E_s decides two confirmed ones; page 1 unconfirmed until more than half of the co-founders accept, and a handover acceptance refused until then; a founding without co-founders malformed. The law: a confirmed page stays confirmed and a canonical page changes only to disputed, whatever entries are added. The fuzz gives identical books in both apps. A fold of 10,000 entries with 1,000 pages, some of 256 heads, within budget |
-| **6b** | The book in both apps: the keeper's page writer and its schedule, the device switch, caught-ups, Settings' minute book and Name the minute keeper, Keep this page | 6a | Two desktop apps end to end (`engine/org_mail_tests.rs`) and the website's twin: page 1 confirmed after a co-founder accepts; a change recorded within the hour, votes within six hours; pages half a minute before a close and five minutes after; the keeper's second device writes nothing; a new keeper's first page records their appointment; one caught-up per closing page and none once it is confirmed; Keep this page moves support; no frame to the relay names the organisation |
+| **6a** | The minute book's rules, both twins: `after`, `page`, `keeper`, `caught_up`, `cofounders` (none or more) with page 1; the canonical chain, confirmation (an empty base included), E_s and staying below a fork; the fold page by page; date gates by the page; P1 rule 4; `OrgState.book`. Both apps' founding form offers co-founders and says what starting alone cannot promise (8d.3), delivers the founding to co-founders as their invitation and accepts it | 3g | A frozen book log (`scripts/tests/fixtures/org-book-v1.json`, built by the website's code, its state written by hand) folds alike in both apps: a removal on page 3 refuses the removed member's change recorded on page 4 though dated earlier; a change on page 2 survives a page-3 removal that did not see it; a page by someone not the keeper, or recording its writer's removal, invalid; two unconfirmed versions of page 5 stop the book at 4; E_s decides two confirmed ones; page 1 unconfirmed until more than half of the co-founders accept, and a handover acceptance refused until then; a founding without the `cofounders` field malformed. **Starting alone:** page 1 confirmed at once, a handover accepted at once, a result Final once members catch up; the founder's second version of an opening page, with its own closing page, turns that result Disputed, never different, and no member's Keep this page moves the book past it. The law: a confirmed page stays confirmed and a canonical page changes only to disputed, whatever entries are added. The fuzz gives identical books in both apps. A fold of 10,000 entries with 1,000 pages, some of 256 heads, within budget. **The signature cost:** the build measures one Dilithium3 / ML-DSA-65 verification per entry on the desktop and on the website, and corrects whichever of section 7's "about 0.3 ms" and 8c.2's "about 2.3 ms" is wrong (neither cites a measurement) |
+| **6b** | The book in both apps: the keeper's page writer and its schedule, the device switch, caught-ups, Settings' minute book and Name the minute keeper, Keep this page | 6a | Two desktop apps end to end (`engine/org_mail_tests.rs`) and the website's twin: page 1 confirmed once more than half of the co-founders accept, and at once when starting alone; a change recorded within the hour, votes within six hours; pages half a minute before a close and five minutes after; the keeper's second device writes nothing; a new keeper's first page records their appointment; one caught-up per closing page and none once it is confirmed; Keep this page moves support; no frame to the relay names the organisation |
 | **6c** | Proposals and votes in the rules, both twins: `propose`, `vote`, `decisions.json` and the founding's `decisions`, `votes.open` enforced, `votes.cast`, the electorate, both methods, the result states | 6a | `scripts/tests/fixtures/org-vote-v1.json` folds alike: a vote recorded on a page dated after the close not counted though dated before; a removed member's vote recorded on or after the removal's page not counted; a later vote replaces an earlier one; a newcomer outside the electorate; `pass_pct` 66 passes 2 of 3 and 50 fails 5 to 5; a choose-one tie is Tied; a kind edited during a vote does not move it. **The finality law:** a result shown Final keeps its outcome or turns Disputed, whatever entries are added (late and backdated votes, removals from old copies, second versions of pages). 100 proposals of 200 voters counted within budget |
 | **6d** | Votes on the Governance page and the organisation's page, both apps: the chips, the card and its states, voting, the form, the Votes card, the fragment link, `org_news` when a proposal opens and a result turns final, votes re-signed after Keep, the registry's actions, the words | 6b, 6c | A vote signs one entry queued to every member and my own mailbox; no form without `votes.open`, no buttons outside the electorate; Provisional then Final as caught-ups arrive (two apps end to end); the page reads and votes with no server; no organisation proposal or vote in any `/api/v2` request; the link opens the proposal; the phone budget held; snapshots |
 | **6e** | Reminders before a close: `vote_reminder` (scope `device`) in the data file and both rule twins, the choice on the card, what rang kept sealed | 6d, 3f | Rings once at its time, not after a restart or after voting; never for a proposal outside my electorate; quiet hours hold it; no frame carries its time |
@@ -1025,6 +1044,7 @@ FEATURES, STATUS, PAGES and this section's status line in its own commit.
 | **6g** | Ranked choice (`ranked`, instant runoff) | 6c | Known ballots give the published rounds |
 | **6h** | Round eight's three-step handover (5.3) | 6a | Its scripts' handover traces |
 | **6i** | Asking a member for a missing entry (round eight's 5.8; ask and answer members only) | 6b | A phone missing one vote gets it and confirms; a non-member's ask gets nothing |
+| **6j** | Witnesses for a solo start: the first members settle two versions of the pages written while the founder was alone, or (after volumes) a new founding with co-founders carries the organisation over | 6a | It changes B5, so the rules critic first: a solo founder's second opening page settled by the first members' support, and no Final result turned into a different one |
 
 **Budgets (section 7, row 6).** Each frame with the Governance page open on an organisation: under 1 ms for 100 proposals
 (the counts come from the fold's state, rebuilt on a change, and every frame with the reuse switch off). Fold, on a
@@ -1075,23 +1095,19 @@ accept card and the switches.
    organisation key, where organisers can hold entries only organisers read.
 4. **Should the owner be able to hand the organisation on?** Built in rung 2 as recommended: the
    owner's `transfer`, the new owner's `accept_transfer`, both in the log.
-5. **Can someone start an organisation alone?** (Votes, section 8d.4.) With the minute book the only
-   kind, the book's first page is confirmed by the co-founders (round eight's B9, which you accepted
-   on 2026-12-09 with Q1), so the founding must name at least one; the way out for someone alone was
-   "turn the book off", which went with the 2026-12-10 simplification. Recommendation: require at
-   least one co-founder (three recommended) and say on the form "An organisation starts with at least
-   two people"; both pilots start with several people, and someone alone has My tasks and the
-   Calendar until a second person is ready. The other way, founding alone with no minute book and no
-   votes or handovers until co-founders are named, brings back a second kind of organisation.
-6. **Open ballots in the first build?** Every member's app holds every vote, so members can see who
-   voted how, and a secret vote that every member can still check without a server counting it needs
-   cryptography the app does not have. Recommendation: open ballots for now, said on the form and the
-   card, which suits Sponsor-a-Can's board (board votes are minuted by name anyway); before the village
-   votes on anything where pressure on voters matters, a dated research scan of secret-ballot methods
-   (CLAUDE.md, compare before adopting), then a rung of its own.
-7. **Every member votes by default, with roles that do not?** A new permission, `votes.cast`, in the
-   owner, admin and member roles: a custom role without it does not vote, so Sponsor-a-Can can have
-   volunteers in the organisation while only the board votes on budgets. Recommendation: yes.
+5. **Can someone start an organisation alone?** (Section 8d.3.) Decided 2026-12-14 in a question
+   dialog: the operator picked "Allow starting alone" over the recommended "Need 1+ co-founder". Co-founders are
+   optional. A solo start works at once (results can be final, the organisation can be handed on), and
+   the founding form says before Create what it cannot promise: the founder alone could later write a
+   second version of the minute book's first pages, which would leave every result Disputed (never a
+   different result). Settings and the invitation show "Started alone" for good. Strengthening a solo
+   organisation later needs new rules (rung 6j).
+6. **Open ballots in the first build?** Decided 2026-12-14 in the same dialog: "Open ballots now", as
+   recommended. Members see who voted how, said on the form and the card; a dated research scan of
+   secret-ballot methods comes before the village votes on anything where pressure on voters matters.
+7. **Every member votes by default, with roles that do not?** Decided 2026-12-14 in the same dialog:
+   "Yes, add votes.cast", as recommended. The owner, admin and member roles hold it; a custom role
+   without it (Sponsor-a-Can's volunteers, say) belongs without voting.
 8. **Votes with no end (standing votes): first build or next?** Your 2026-11-30 idea: "A vote could be
    set to last minutes, hours, day, weeks, months, indefinitely." A standing vote is never final, and
    each change of mind is one of the 10,000 changes. Recommendation: right after the first build

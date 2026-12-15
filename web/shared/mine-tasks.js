@@ -140,17 +140,27 @@
 
   /** The notes that carry `records`, in order, as many in each as fit NOTE_TEXT_MAX bytes. */
   function noteTexts(records) {
-    const HEAD = '{"tasks":[';
+    return packNotes(CTL_TASK, 'tasks', records.map((r) => JSON.stringify(r)));
+  }
+
+  /**
+   * Notes to myself of the form `<marker>{"<field>":[...]}`, packing the JSON
+   * texts `jsons` in order, as many in each as fit NOTE_TEXT_MAX bytes of UTF-8
+   * (one too long for a note of its own still goes, alone). My tasks' notes and
+   * my events' notes (/shared/calendar-mine.js, rung 3b) are packed by it, as the
+   * desktop packs both with gui/mine_tasks.rs pack_notes.
+   */
+  function packNotes(marker, field, jsons) {
+    const HEAD = '{"' + field + '":[';
     const TAIL = ']}';
     const notes = [];
     let body = '';
     let bodyLen = 0;
-    const fixed = utf8Len(CTL_TASK) + HEAD.length + TAIL.length;
-    for (const r of records) {
-      const json = JSON.stringify(r);
+    const fixed = utf8Len(marker) + utf8Len(HEAD) + TAIL.length;
+    for (const json of jsons) {
       const len = utf8Len(json);
       if (body && fixed + bodyLen + 1 + len > NOTE_TEXT_MAX) {
-        notes.push(CTL_TASK + HEAD + body + TAIL);
+        notes.push(marker + HEAD + body + TAIL);
         body = '';
         bodyLen = 0;
       }
@@ -158,7 +168,7 @@
       body += json;
       bodyLen += len;
     }
-    if (body) notes.push(CTL_TASK + HEAD + body + TAIL);
+    if (body) notes.push(marker + HEAD + body + TAIL);
     return notes;
   }
 
@@ -436,26 +446,40 @@
    * `ids`: {me, kyberSecret}.
    */
   async function takeEnvelope(content, ids) {
+    const text = await openSelfNote(content, ids, isNote);
+    return text === null ? [] : parseNote(text);
+  }
+
+  /**
+   * Open one envelope from my mailbox: the text of a note from me to me that
+   * `isNoteFn` says is one of its kind, its signature checked through the one
+   * strict DM reader; null for anything else (another DM, such a note from
+   * someone else, one that does not open or whose signature fails). Only a note
+   * of the kind from me to me has its signature checked, so other mail costs one
+   * open. `ids`: {me, kyberSecret}. My tasks' notes and my events' notes
+   * (/shared/calendar-mine.js, rung 3b) are opened by it.
+   */
+  async function openSelfNote(content, ids, isNoteFn) {
     try {
-      if (typeof root.pqDmOpen !== 'function' || !ids || !ids.kyberSecret) return [];
+      if (typeof root.pqDmOpen !== 'function' || !ids || !ids.kyberSecret) return null;
       const S = sj();
       const env = S.dmEnvelope(content);
-      if (!env.ok) return [];
+      if (!env.ok) return null;
       const innerJson = await root.pqDmOpen(ids.kyberSecret, env.ek, env.nonce, env.ct);
-      if (!innerJson) return [];
+      if (!innerJson) return null;
       // The fields first (no signature checked), so other mail costs one open and no check.
       const fields = S.dmInner(innerJson);
-      if (!fields.ok || !isNote(fields.inner.text) || fields.inner.from !== ids.me || fields.inner.to !== ids.me) return [];
+      if (!fields.ok || !isNoteFn(fields.inner.text) || fields.inner.from !== ids.me || fields.inner.to !== ids.me) return null;
       const read = await S.dmVerify(innerJson, (pub, msg, sig) => root.pqVerifyMessage(pub, msg, sig));
-      return read.ok ? parseNote(read.inner.text) : [];
-    } catch { return []; }
+      return read.ok ? read.inner.text : null;
+    } catch { return null; }
   }
 
   const api = {
     CTL_TASK, TITLE_MAX, DESCRIPTION_MAX, LABELS_MAX, LABEL_MAX, NOTE_TEXT_MAX, STATUSES, PRIORITIES,
     DM_SIG_DOMAIN_V2, DM_PAD_BUCKETS,
-    isId, clampRecord, gone, wins, isNote, noteTexts, parseNote, newId, MineTasks,
-    openStore, sealSelfNote, takeEnvelope,
+    isId, clampRecord, gone, wins, isNote, noteTexts, packNotes, parseNote, newId, MineTasks,
+    openStore, sealSelfNote, takeEnvelope, openSelfNote,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   else root.HosMineTasks = api;

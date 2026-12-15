@@ -2083,6 +2083,14 @@ The events are the record the desktop keeps (`web/shared/calendar-event.js`, the
 store, IndexedDB `humanity_dms` / `meta`, AES-256-GCM under `hum/calendar-mine-web/v1`); without the identity
 Chat keeps in this browser the page says my events open with it. The old localStorage store is gone (no
 migration). Quests with a due day still show as chips.
+**Between my own devices (organisations rung 3b, 2026-12-14, docs/design/organisations.md 8c.6):** each change to
+my own events goes to my other devices, desktop or website, as my tasks do: a note to myself
+`[[hum:cal:v1]]{"events":[...]}`, signed and sealed to my own key, in my own mailbox (`calendar-mine.js`
+`notesOn`, on the page's relay session, which the organisation engine now shares); my other devices' notes are
+merged in (the later change wins, a deletion stays). A change waits in the sealed record (`unsent`) until its note
+went, so a closed page or no connection loses nothing. Only the events travel: the ticks, the reminder choices and
+what rang stay in this browser. The page says so in one line, with the 30 days a mailbox keeps mail. The Chat tab
+swallows these notes; the chat's old device-to-device Sync no longer carries the calendar.
 **Organisations' events (rung 3d, 2026-12-10):** the organisations I belong to show in this same Calendar
 (no calendar page of their own). A row of ticks above the views shows or hides each calendar (Mine, then each
 organisation A to Z; the choice kept, sealed, with my own events, `hidden`); each event says which calendar it is
@@ -2113,9 +2121,9 @@ they end. Nothing is sent to any server. An organisation's events and answers ar
 store without keeping it (`HosOrgEngine.peek`), as fresh as the Organisations or Calendar page last left them.
 The rules: `web/shared/calendar-remind.js`, the twin of `humanity_protocol::calendar_remind`, both held to
 `scripts/tests/fixtures/calendar-remind-v1.json`.
-- Web: `web/pages/calendar.html`, `web/pages/calendar-app.js`, `web/shared/calendar-event.js`, `web/shared/calendar-mine.js`, `web/shared/calendar-orgs.js` (rung 3d: `calendars`, `buckets`, `frameZone`, `comingUp`, `link`, `parseFragment`, `orgEventFrom`), `web/shared/calendar-remind.js` and `web/chat/chat-reminders.js` (rung 3f)
+- Web: `web/pages/calendar.html`, `web/pages/calendar-app.js`, `web/shared/calendar-event.js`, `web/shared/calendar-mine.js` (rung 3b: `noteTexts`, `parseNote`, `notesOn`, packed, sealed and opened by `web/shared/mine-tasks.js` `packNotes`, `sealSelfNote`, `openSelfNote`), `web/shared/calendar-orgs.js` (rung 3d: `calendars`, `buckets`, `frameZone`, `comingUp`, `link`, `parseFragment`, `orgEventFrom`), `web/shared/calendar-remind.js` and `web/chat/chat-reminders.js` (rung 3f)
 - Data: `data/calendar/event_form.json` (the reminder and colour choices, and an organisation event's default reminder, both apps)
-- Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, `scripts/tests/calendar-orgs-web.test.js` (rung 3d, on the real engine: member and non-member, read-only without calendar.edit, adding sends to every member, ticks kept, the fragment link, two tabs, the budget), `scripts/tests/calendar-remind-web.test.js` and `scripts/tests/chat-reminders-web.test.js` (rung 3f: once at its time and not after reopening, Going or Maybe only, quiet hours, no frame sent, the click), harnesses `scripts/tests/calendar-page-harness.js` and `scripts/tests/org-tabs-harness.js`, fixture `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes)
+- Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, `scripts/tests/calendar-orgs-web.test.js` (rung 3d, on the real engine: member and non-member, read-only without calendar.edit, adding sends to every member, ticks kept, the fragment link, two tabs, the budget), `scripts/tests/calendar-remind-web.test.js` and `scripts/tests/chat-reminders-web.test.js` (rung 3f: once at its time and not after reopening, Going or Maybe only, quiet hours, no frame sent, the click), `scripts/tests/calendar-notes-web.test.js` (rung 3b, real crypto: the desktop's note bytes, the strict cases, only sealed puts to my own key, a change kept until it goes, my other device and never anyone else's, only the events travel, BUG-466, the chat swallows a note, the page's wiring) and `scripts/tests/p2p-sync-own-devices.test.js` (the calendar out of the old Sync), harnesses `scripts/tests/calendar-page-harness.js` and `scripts/tests/org-tabs-harness.js`, fixtures `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes) and `scripts/tests/fixtures/calendar-note-v1.json` (rung 3b's note, both apps)
 
 ### Notes/Journal
 Local-first note editor with auto-save, search, markdown preview, export.
@@ -3817,6 +3825,13 @@ February skips other years). Kept per identity in `<data folder>/calendar/<name>
 `hum/calendar-mine/v1`; a file that does not open is set aside, never written over; locked, the page says my
 events open with the identity. The old `personal.json` calendar part is gone (no migration; it keeps the notes).
 On a phone the month and the day stack.
+**Between my own devices (organisations rung 3b, 2026-12-14):** each change to my own events (save, delete) is
+marked unsent in the sealed file and goes, on the next frame, as a note to myself `[[hum:cal:v1]]` to my own
+mailbox on every server I am connected to (`src/engine/calendar_notes.rs` `pump`; what waits goes on the next
+member list, `flush`); a note from my other device is merged in, never stored or shown as a message
+(`screens_dm` in `ingest_dm` and `bg_screen`), and one from anyone else is dropped unread. Only the events travel:
+the ticks, the reminder choices and what rang stay on this device. The page says so in one line under the alerts,
+with the 30 days a mailbox keeps mail.
 **Organisations' events (rung 3d, 2026-12-10):** the same in native UI: the ticks above the month (kept in the
 sealed file, `hidden`), each card naming its calendar, an organisation's read-only for anyone without
 `calendar.edit` and with Edit and Cancel event (asked first) or Put it back on for an organiser, each signed as an
@@ -3842,7 +3857,7 @@ tray's hidden tick too), whichever page is open; a reminder is a notice of kind 
 Calendar on that day). Each occurrence rings once: what rang is kept in the `.mine` file (`rang`, forgotten a day
 after it started), so a restart does not ring it again; one quiet hours held back rings when they end, while still
 due. No frame goes to any server. The rules: `crates/humanity-protocol/src/calendar_remind.rs`.
-- Native: `src/gui/pages/calendar.rs` (+ `calendar_tests.rs`), `src/gui/calendar_mine.rs` (+ `calendar_mine_tests.rs`), `src/gui/calendar_month.rs` (+ `calendar_month_tests.rs`: `FrameZone`, `build`, the budget), `src/gui/calendar_orgs.rs` (+ `calendar_orgs_tests.rs`: `calendars`, `sources`, `sign_event`, `set_cancelled`, `coming_up`, `open_day`), `src/gui/pages/orgs_coming_up.rs` (the Coming up card), `src/engine/reminders.rs` (+ `reminders_tests.rs`: rung 3f's look)
+- Native: `src/gui/pages/calendar.rs` (+ `calendar_tests.rs`), `src/gui/calendar_mine.rs` (+ `calendar_mine_tests.rs`; rung 3b's `note_texts`, `parse_note`, `unsent`), `src/engine/calendar_notes.rs` (+ `calendar_notes_tests.rs`: rung 3b's sending and arrival rule), `src/gui/calendar_month.rs` (+ `calendar_month_tests.rs`: `FrameZone`, `build`, the budget), `src/gui/calendar_orgs.rs` (+ `calendar_orgs_tests.rs`: `calendars`, `sources`, `sign_event`, `set_cancelled`, `coming_up`, `open_day`), `src/gui/pages/orgs_coming_up.rs` (the Coming up card), `src/engine/reminders.rs` (+ `reminders_tests.rs`: rung 3f's look)
 - Rules: `crates/humanity-protocol/src/calendar.rs` (the one event record, its limits, repeats and merge; since
   rung 3d also the ONE set of event rules both records use: `Fields`, `Rules` `MINE`/`ORG`, `shape_problem`,
   `limit_problem`; an organisation's three differences kept as rules: a timed event needs an end, its colour may

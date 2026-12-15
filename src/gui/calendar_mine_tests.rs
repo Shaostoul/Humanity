@@ -129,7 +129,7 @@ fn another_identity_reads_its_own_file() {
 fn the_file_holds_the_websites_bytes() {
     let f: serde_json::Value = serde_json::from_str(FIXTURE).expect("the fixture reads");
     let records: Vec<Event> = serde_json::from_value(f["records"].clone()).expect("records");
-    assert_eq!(body_text(&records, &[], &[], &[]), f["body"].as_str().expect("the body"));
+    assert_eq!(body_text(&records, Lists::default()), f["body"].as_str().expect("the body"));
 
     let dir = temp_dir("mixed");
     let s = unlocked(8, "fff");
@@ -201,7 +201,7 @@ fn the_ticks_are_kept_with_my_events() {
     let mut c = unlocked(7, "abc123");
     sync_at(&mut c, &dir);
     assert!(c.calendar.shows(&org), "ticked on again");
-    assert_eq!(body_text(c.calendar.records(), &[], &[], &[]), c.calendar.last.clone().unwrap_or_default(), "with nothing ticked off, the body is the fixture's shape");
+    assert_eq!(body_text(c.calendar.records(), Lists::default()), c.calendar.last.clone().unwrap_or_default(), "with nothing ticked off, the body is the fixture's shape");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -222,7 +222,7 @@ fn the_reminder_lists_ride_in_the_sealed_text_as_the_website_writes_them() {
     let choices = remind::read_choices(parts.get("org_remind"));
     let rang = remind::read_rang(parts.get("rang"));
     assert_eq!((choices.len(), rang.len()), (1, 1), "the fixture's lists read");
-    assert_eq!(body_text(&records, &hidden, &choices, &rang), f["body"].as_str().expect("the body"), "the website's bytes");
+    assert_eq!(body_text(&records, Lists { hidden: &hidden, org_remind: &choices, rang: &rang, unsent: &[] }), f["body"].as_str().expect("the body"), "the website's bytes");
 
     let dir = temp_dir("remind");
     let org = "1".repeat(64);
@@ -249,3 +249,103 @@ fn the_reminder_lists_ride_in_the_sealed_text_as_the_website_writes_them() {
     assert!(!c.calendar.has_rung(&Rang { cal: MINE.into(), event: "a".repeat(32), n: 0, start: 5 }), "the rang list refused whole");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ── Rung 3b: the note to myself that carries my events (2026-12-14) ───────────────────────────
+
+const NOTE_FIXTURE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/calendar-note-v1.json"));
+
+fn note_fixture() -> serde_json::Value {
+    serde_json::from_str(NOTE_FIXTURE).expect("the note fixture reads")
+}
+
+/// THE NOTE IS THE WEBSITE'S, BYTE FOR BYTE (scripts/tests/fixtures/calendar-note-v1.json, which
+/// scripts/tests/calendar-notes-web.test.js holds the website to): the fixture's records make its
+/// text and the text reads back to them; ten long events pack into the fixture's three notes, each
+/// within 19,000 bytes of UTF-8; and the marker is the website's. Red lines: written at the end of
+/// this block.
+#[test]
+fn the_calendar_note_is_the_shared_fixture() {
+    let f = note_fixture();
+    assert_eq!(f["marker"].as_str(), Some(CTL_CAL), "the marker is fixed (the website matches it)");
+    assert_eq!(CTL_CAL, "[[hum:cal:v1]]");
+    assert_eq!(f["note_text_max"].as_u64(), Some(crate::gui::mine_tasks::NOTE_TEXT_MAX as u64));
+    let records: Vec<Event> = serde_json::from_value(f["records"].clone()).expect("records");
+    assert_eq!(note_texts(&records), vec![f["text"].as_str().expect("the text").to_string()], "one note, the website's bytes");
+    assert_eq!(parse_note(f["text"].as_str().unwrap()), records, "and it reads back whole");
+
+    let big: Vec<Event> = serde_json::from_value(f["pack"]["records"].clone()).expect("the long records");
+    let want: Vec<String> = serde_json::from_value(f["pack"]["texts"].clone()).expect("the packed texts");
+    let texts = note_texts(&big);
+    assert_eq!(texts, want, "packed as the website packs them, counted in bytes");
+    assert!(texts.iter().all(|t| t.len() <= crate::gui::mine_tasks::NOTE_TEXT_MAX), "every note within the limit");
+    assert_eq!(texts.iter().flat_map(|t| parse_note(t)).collect::<Vec<_>>(), big, "every record carried once, in order");
+
+    assert!(is_note("[[hum:cal:v1]]anything"), "a text starting with the marker is never a message");
+    assert!(!is_note("I wrote [[hum:cal:v1]] in a message"));
+}
+
+/// NOTES READ AS THE SHARED FIXTURE SAYS, the same in both apps: each of its notes reads to exactly
+/// its records (strict JSON, exactly `events`, each record exactly the event's fields with `id` and
+/// `updated_at`, none null, then the record's rules).
+#[test]
+fn calendar_notes_read_as_the_shared_fixture_says() {
+    let f = note_fixture();
+    let notes = f["notes"].as_array().expect("notes");
+    assert!(notes.len() >= 15, "the fixture's cases are all here");
+    for n in notes {
+        let got = serde_json::to_value(parse_note(n["text"].as_str().expect("a text"))).unwrap();
+        assert_eq!(got, n["records"], "{}", n["name"].as_str().unwrap_or("?"));
+    }
+}
+
+/// A CHANGE WAITS IN THE FILE UNTIL IT WENT: making or deleting an event marks its id unsent, the
+/// sealed text carries the ids as the website writes them (the fixture's `body`), they survive a
+/// restart and ask to be sent again, a merge from another device marks nothing, and `sent` clears
+/// them.
+#[test]
+fn what_waits_to_go_is_kept_in_the_file() {
+    let f = note_fixture();
+    let parts = &f["body_parts"];
+    let records: Vec<Event> = serde_json::from_value(parts["events"].clone()).expect("records");
+    let unsent: Vec<String> = serde_json::from_value(parts["unsent"].clone()).expect("unsent");
+    assert_eq!(body_text(&records, Lists { unsent: &unsent, ..Lists::default() }), f["body"].as_str().expect("the body"), "the website's bytes");
+
+    let dir = temp_dir("unsent");
+    let mut a = unlocked(6, "abc123");
+    sync_at(&mut a, &dir);
+    assert!(!a.calendar.take_send_due(), "nothing waits at first");
+    a.calendar.save_event(event('a', "Seeds", "2026-03-01"), 100).expect("kept");
+    a.calendar.save_event(event('b', "Water", "2026-03-02"), 101).expect("kept");
+    assert!(a.calendar.delete(&"b".repeat(32), 102));
+    assert_eq!(a.calendar.unsent(), ["a".repeat(32), "b".repeat(32)], "each changed id waits once, oldest first");
+    assert!(a.calendar.take_send_due() && !a.calendar.take_send_due(), "the next look tries once");
+    let mut phone = event('c', "From my phone", "2026-03-03");
+    phone.updated_at = 500;
+    assert!(a.calendar.apply(vec![phone]));
+    assert_eq!(a.calendar.unsent().len(), 2, "what came from another device is not sent back");
+    assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written);
+
+    let mut b = unlocked(6, "abc123");
+    sync_at(&mut b, &dir);
+    assert_eq!(b.calendar.unsent(), ["a".repeat(32), "b".repeat(32)], "kept across a restart");
+    assert!(b.calendar.take_send_due(), "and tried again on the next look");
+    b.calendar.sent(&["a".repeat(32), "b".repeat(32)]);
+    assert!(b.calendar.unsent().is_empty());
+    assert_eq!(save_if_changed_at(&mut b, &dir), Save::Written, "clearing them is a change");
+    let mut c = unlocked(6, "abc123");
+    sync_at(&mut c, &dir);
+    assert!(c.calendar.unsent().is_empty() && !c.calendar.take_send_due(), "nothing waits after they went");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// Red first for rung 3b, 2026-12-14: one compile with seven deliberate breaks, each tripping only
+// its own test (the other 22 calendar tests passed), then put back and the files touched:
+//  - note_texts writing each record pretty-printed: the_calendar_note_is_the_shared_fixture, "one
+//    note, the website's bytes" (left: the record over several lines).
+//  - parse_note without its "none written null" check: calendar_notes_read_as_the_shared_fixture_says,
+//    "a field written null leaves its record out" (left: two records, right: one).
+//  - BodyOut's "unsent" never written (#[serde(skip)]): what_waits_to_go_is_kept_in_the_file, "the
+//    website's bytes" (left: no "unsent").
+//  - the Calendar page's travel line drawn never: pages/calendar_tests.rs
+//    the_page_says_my_events_travel_and_a_change_waits_to_go, "says so".
+//  The three in engine/calendar_notes_tests.rs are written there.

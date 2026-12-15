@@ -970,6 +970,13 @@ const CTL_PERMIT = '[[hum:permit:v1]]';
 // a message. Pinned to native CTL_TASK and to /shared/mine-tasks.js by
 // scripts/tests/tasks-mine-web.test.js.
 const CTL_TASK = '[[hum:task:v1]]';
+// My own events between my own devices (organisations rung 3b, 2026-12-14, docs/design/
+// organisations.md section 8c.6): a note to myself carrying my Calendar events,
+// [[hum:cal:v1]]{"events":[...]}. The Calendar page reads them from my mailbox itself
+// (/shared/calendar-mine.js notesOn); the chat swallows them (chat-social.js ingestDmControl), so
+// one is never stored, listed, notified or shown as a message. Pinned to native CTL_CAL and to
+// /shared/calendar-mine.js by scripts/tests/calendar-notes-web.test.js.
+const CTL_CAL = '[[hum:cal:v1]]';
 // Synced folders (docs/design/synced-folders.md, 2026-12-10): a note to myself carrying versions
 // of files in a folder the desktop app keeps the same on all my devices, or a manifest of one,
 // [[hum:files:v1]]{"folder":...}. The website keeps no folders (a web page cannot keep a folder

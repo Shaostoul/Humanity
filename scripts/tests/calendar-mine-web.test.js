@@ -291,7 +291,7 @@ test('the page\'s markup: the new controls carry hints, the scripts load in orde
  *  only this tab's rang (no union): "both tabs' reminders are remembered" lost A's. */
 test('the reminders\' lists ride in the sealed text as the desktop writes them, and two tabs lose none', async () => {
   const p = FR.body_parts;
-  assert.equal(M.bodyText(p.events, p.hidden, p.org_remind, p.rang), FR.body, 'the desktop\'s bytes');
+  assert.equal(M.bodyText(p.events, { hidden: p.hidden, orgRemind: p.org_remind, rang: p.rang }), FR.body, 'the desktop\'s bytes');
   const idb = fakeIdb();
   const a = await opened(idb, 5);
   const b = await opened(idb, 5);

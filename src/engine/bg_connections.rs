@@ -358,6 +358,10 @@ fn bg_screen(gs: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner
     if crate::engine::mine_tasks::screens_dm(gs, inner) {
         return true;
     }
+    // My own events (rung 3b): a note to myself (my events are the identity's, not a server's).
+    if crate::engine::calendar_notes::screens_dm(gs, inner) {
+        return true;
+    }
     // Synced folders: a note to myself (the folders are the identity's, not a server's).
     if crate::engine::synced_folders::screens_dm(gs, inner) {
         return true;

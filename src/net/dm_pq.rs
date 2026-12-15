@@ -255,6 +255,12 @@ pub const CTL_QUIET_ALLOW: &str = "[[hum:quiet-allow:v1]]";
 /// `[[hum:task:v1]]{"tasks":[...]}` (gui/mine_tasks.rs). Never shown as a message by either app.
 /// Must match the web client exactly (web/shared/mine-tasks.js, web/chat/crypto.js CTL_TASK).
 pub const CTL_TASK: &str = "[[hum:task:v1]]";
+/// My own events between my own devices (organisations rung 3b, 2026-12-14, docs/design/
+/// organisations.md section 8c.6): a note a person sends only to themselves, the tasks' way,
+/// carrying one or more of their own calendar events: `[[hum:cal:v1]]{"events":[...]}`
+/// (gui/calendar_mine.rs). Never shown as a message by either app. Must match the web client
+/// exactly (web/shared/calendar-mine.js CTL_CAL, web/chat/crypto.js CTL_CAL).
+pub const CTL_CAL: &str = "[[hum:cal:v1]]";
 /// Synced folders (docs/design/synced-folders.md, 2026-12-10): a note a person sends only to
 /// themselves, carrying versions of files in a folder kept the same on all their devices, or a
 /// manifest of one: `[[hum:files:v1]]{"folder":...}` (net/synced_folders.rs). Never shown as a

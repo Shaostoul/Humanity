@@ -274,15 +274,24 @@ pub fn is_note(text: &str) -> bool {
 
 /// The notes that carry `records`, in order, as many records in each as fit `NOTE_TEXT_MAX`.
 pub fn note_texts(records: &[Record]) -> Vec<String> {
-    const HEAD: &str = "{\"tasks\":[";
+    pack_notes(CTL_TASK, "tasks", records.iter().filter_map(|r| serde_json::to_string(r).ok()))
+}
+
+/// Notes to myself that carry records, `<marker>{"<field>":[<record>,...]}`, in order, as many
+/// records in each as fit `NOTE_TEXT_MAX` bytes of UTF-8 (a record larger than that alone still goes,
+/// alone; the limits of every record carried keep it far below). `jsons` is each record's written
+/// JSON. Shared by my tasks (`note_texts`) and my own events (gui/calendar_mine.rs, organisations
+/// rung 3b, `[[hum:cal:v1]]{"events":[...]}`); the website's `packNotes` in web/shared/mine-tasks.js
+/// is its twin.
+pub fn pack_notes(marker: &str, field: &str, jsons: impl IntoIterator<Item = String>) -> Vec<String> {
+    let head = format!("{{\"{field}\":[");
     const TAIL: &str = "]}";
     let mut notes = Vec::new();
     let mut body = String::new();
-    for record in records {
-        let Ok(json) = serde_json::to_string(record) else { continue };
-        let fits = CTL_TASK.len() + HEAD.len() + body.len() + 1 + json.len() + TAIL.len() <= NOTE_TEXT_MAX;
+    for json in jsons {
+        let fits = marker.len() + head.len() + body.len() + 1 + json.len() + TAIL.len() <= NOTE_TEXT_MAX;
         if !body.is_empty() && !fits {
-            notes.push(format!("{CTL_TASK}{HEAD}{body}{TAIL}"));
+            notes.push(format!("{marker}{head}{body}{TAIL}"));
             body.clear();
         }
         if !body.is_empty() {
@@ -291,7 +300,7 @@ pub fn note_texts(records: &[Record]) -> Vec<String> {
         body.push_str(&json);
     }
     if !body.is_empty() {
-        notes.push(format!("{CTL_TASK}{HEAD}{body}{TAIL}"));
+        notes.push(format!("{marker}{head}{body}{TAIL}"));
     }
     notes
 }

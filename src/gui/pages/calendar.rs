@@ -25,6 +25,12 @@
 //! (gui/calendar_mine.rs); until one is picked, the file's `org_remind_default` applies, and it
 //! rings only for an occurrence I answered Going or Maybe to. The ringing is engine/reminders.rs.
 //!
+//! BETWEEN MY OWN DEVICES (rung 3b, 2026-12-14, docs/design/organisations.md section 8c.6). Each
+//! change to my own events (save, delete) waits in the sealed file and goes to my other devices as
+//! a note to myself (engine/calendar_notes.rs); theirs arrive the same way. The page says so in one
+//! line under the alerts (`calendar.travel`), with what a device away longer than its server keeps
+//! mail misses. The ticks, the organisations' reminder choices and what rang stay on this device.
+//!
 //! Wide, the month and the day's column sit side by side; narrower than both (a phone held
 //! upright), they stack: the month first, then the day's events and the form, each the whole width,
 //! with day cells a finger's height. Web mirror: web/pages/calendar.html + calendar-app.js.
@@ -365,6 +371,12 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     if let Some((_, why)) = &state.calendar.failed {
         widgets::alert(ui, theme, AlertKind::Error, &tf("calendar.not_saved", &[("why", why)]));
+    }
+    if ready {
+        // My own events go to my other devices as sealed notes to myself (rung 3b,
+        // engine/calendar_notes.rs), and a mailbox keeps them only for its server's time: said
+        // plainly, as 8c.6 asks.
+        ui.label(RichText::new(t("calendar.travel")).color(theme.text_secondary()));
     }
 
     // The calendars (mine, then each organisation I belong to) and their ticks, then the month
