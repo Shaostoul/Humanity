@@ -151,8 +151,13 @@ fn styled_slider(
             Vec2::new(desired_width, widget_height),
             egui::Sense::click_and_drag(),
         );
-        // A hint waiting from `with_hint` (the emoji outline's width) goes on the track.
-        let response = crate::gui::widgets::hint::apply_pending(ui, response);
+        // A hint waiting from `with_hint` (the emoji outline's width) goes on the track; any other
+        // track (Settings > Widgets' sizes) says what dragging it does.
+        use crate::gui::widgets::Hint;
+        let response = match crate::gui::widgets::hint::pending(ui) {
+            Some(key) => response.hint(key),
+            None => response.hint("settings.widgets.slider_hint"),
+        };
         let old_val = *value;
         if response.dragged() || response.clicked() {
             if let Some(pos) = response.interact_pointer_pos() {
@@ -184,8 +189,10 @@ fn styled_slider(
     changed
 }
 
-/// The Settings sections, in the sidebar's order, with their names. Also what a How-to's go step
-/// may open (pages/how_to.rs `app_pages`, by the name in lower case: "account", "data").
+/// The Settings sections, in the sidebar's order, with their English names. Also what a How-to's go
+/// step may open (pages/how_to.rs `app_pages`, by the section's id in lower case: "account", "data"),
+/// and what the phone sweep names its scenes by (gui/phone_path_tests.rs). The words a person reads
+/// are [`section_name`]'s, from data/i18n/.
 pub const SECTIONS: &[(&str, SettingsCategory)] = &[
     ("Account", SettingsCategory::Account),
     ("Appearance", SettingsCategory::Appearance),
@@ -207,6 +214,32 @@ pub const SECTIONS: &[(&str, SettingsCategory)] = &[
     ("Credits", SettingsCategory::Credits),
 ];
 
+/// A section's name in the person's language: the sidebar's, the narrow screen's list and each
+/// section's heading. Where Settings already had the same words by key, that key.
+pub(crate) fn section_name(cat: SettingsCategory) -> &'static str {
+    use humanity_core::i18n::t;
+    match cat {
+        SettingsCategory::Account => t("settings.sections.account"),
+        SettingsCategory::Appearance => t("settings.sections.appearance"),
+        SettingsCategory::Animations => t("settings.sections.animations"),
+        SettingsCategory::Widgets => t("settings.sections.widgets"),
+        SettingsCategory::Notifications => t("settings.notifications"),
+        SettingsCategory::Wallet => t("settings.sections.wallet"),
+        SettingsCategory::Audio => t("settings.sections.audio"),
+        SettingsCategory::Music => t("settings.music.title"),
+        SettingsCategory::Graphics => t("settings.sections.graphics"),
+        SettingsCategory::Gameplay => t("settings.sections.gameplay"),
+        SettingsCategory::Controls => t("settings.sections.controls"),
+        SettingsCategory::Privacy => t("settings.privacy"),
+        SettingsCategory::Safety => t("settings.sections.safety"),
+        SettingsCategory::Media => t("settings.sections.media"),
+        SettingsCategory::Ai => t("settings.sections.ai"),
+        SettingsCategory::Data => t("settings.sections.data"),
+        SettingsCategory::Updates => t("settings.sections.updates"),
+        SettingsCategory::Credits => t("settings.sections.credits"),
+    }
+}
+
 /// The sections on a narrow screen: their names in one box across the top, a tap jumps to one (the
 /// sidebar's job on a wider screen, and a step of the history the same way).
 fn draw_sections_narrow(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -220,14 +253,14 @@ fn draw_sections_narrow(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
         .show(root, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
-                let current = SECTIONS.iter().find(|(_, c)| *c == state.settings.category).map_or("", |(l, _)| *l);
+                let current = section_name(state.settings.category);
                 let mut chosen = None;
                 egui::ComboBox::from_id_salt("settings_section_pick")
                     .selected_text(current)
                     .width(ui.available_width() - ui.spacing().item_spacing.x)
                     .show_ui(ui, |ui| {
-                        for (label, cat) in SECTIONS {
-                            if ui.selectable_label(state.settings.category == *cat, *label).hint("settings.section_option_hint").clicked() {
+                        for (_, cat) in SECTIONS {
+                            if ui.selectable_label(state.settings.category == *cat, section_name(*cat)).hint("settings.section_option_hint").clicked() {
                                 chosen = Some(*cat);
                             }
                         }
@@ -263,7 +296,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
             .inner_margin(egui::Margin::symmetric(8, 12))
             .stroke(Stroke::new(1.0_f32, theme.border())))
         .show_collapsible(root, &mut wide, |ui| {
-            ui.label(RichText::new("Settings").size(theme.font_size_heading).color(theme.text_primary()));
+            ui.label(RichText::new(humanity_core::i18n::t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
             ui.add_space(theme.spacing_md);
 
             let categories = SECTIONS;
@@ -275,7 +308,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
             // set in Animations).
             let time = ui.ctx().input(|i| i.time) as f32;
             let attack_pulse = state.attack_pulse_active;
-            for (label, cat) in categories {
+            for (_, cat) in categories {
                 let is_active = state.settings.category == *cat;
                 let accent = section_accent(*cat, theme);
                 // Inactive items wear their section colour; the active one goes
@@ -298,15 +331,17 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                     Stroke::NONE
                 };
 
-                let btn = egui::Button::new(
-                    RichText::new(*label).size(theme.font_size_body).color(text_color),
+                use crate::gui::widgets::Hint;
+                let clicked = ui.add(egui::Button::new(
+                    RichText::new(section_name(*cat)).size(theme.font_size_body).color(text_color),
                 )
                 .fill(bg)
                 .stroke(stroke)
                 .corner_radius(CornerRadius::same(4))
-                .min_size(Vec2::new(ui.available_width(), 28.0));
-
-                if ui.add(btn).clicked() {
+                .min_size(Vec2::new(ui.available_width(), 28.0)))
+                .hint("settings.section_option_hint")
+                .clicked();
+                if clicked {
                     // A section chosen is a step of the history (Back returns to the one before;
                     // scrolling to one is not a step: gui/history.rs).
                     state.go_to(crate::gui::history::Place::settings(*cat), crate::gui::How::Beside);
@@ -349,26 +384,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                         }
 
                         // Section heading text
-                        let heading_text = match cat {
-                            SettingsCategory::Account => "Account",
-                            SettingsCategory::Appearance => "Appearance",
-                            SettingsCategory::Animations => "Animations",
-                            SettingsCategory::Widgets => "Widgets",
-                            SettingsCategory::Notifications => "Notifications",
-                            SettingsCategory::Wallet => "Wallet",
-                            SettingsCategory::Audio => "Audio",
-                            SettingsCategory::Music => "Music",
-                            SettingsCategory::Graphics => "Graphics",
-                            SettingsCategory::Gameplay => "Gameplay",
-                            SettingsCategory::Controls => "Controls",
-                            SettingsCategory::Privacy => "Privacy",
-                            SettingsCategory::Safety => "Safety",
-                            SettingsCategory::Media => "Media",
-                            SettingsCategory::Ai => "AI",
-                            SettingsCategory::Data => "Data",
-                            SettingsCategory::Credits => "Credits",
-                            SettingsCategory::Updates => "Updates",
-                        };
+                        let heading_text = section_name(*cat);
 
                         // Each section sits in a faint accent-tinted band with a
                         // coloured edge and a coloured title, so a long scroll
@@ -489,13 +505,20 @@ pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<
         ws.disconnect();
     }
     state.apply_pq_identity();
-    state.ws_status = "Reconnecting with recovered identity...".to_string();
+    state.ws_status = humanity_core::i18n::t("settings.account.reconnecting").to_string();
     state.identity_recovered = true;
     state.history_fetched = false;
     // Prompt for passphrase to encrypt the recovered key
     state.passphrase_needed = true;
     state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
     Ok(())
+}
+
+/// Does the line under Recover Identity say it failed? It begins with the failure's own words
+/// (`settings.account.recover_error` with its reason left out), in whatever language is shown.
+fn recover_failed(status: &str) -> bool {
+    let prefix = humanity_core::i18n::tf("settings.account.recover_error", &[("reason", &"")]);
+    !prefix.trim().is_empty() && status.starts_with(prefix.trim_end())
 }
 
 /// The identity on this device, as Settings, Account sees it.
@@ -684,11 +707,12 @@ fn mode_words(
 }
 
 pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::t;
+    use humanity_core::i18n::{t, t_marked, tf};
+    use crate::gui::widgets::Hint;
     let accent = section_accent(SettingsCategory::Account, theme);
 
     // ── Your data: export + erase (sovereignty, 2026-08-23) ──
-    widgets::subsection_header(ui, theme, accent, "Your data", "");
+    widgets::subsection_header(ui, theme, accent, t("settings.account.your_data"), "");
     widgets::card(ui, theme, |ui| {
         // This used to say "download everything ... or erase it all". It was not
         // true in either half: the export named two tables that do not exist and
@@ -696,18 +720,12 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         // than the export list. Both are fixed, but the copy stays specific
         // rather than absolute, because "everything" is a promise that quietly
         // breaks every time a table is added.
-        widgets::body_hint(
-            ui, theme,
-            "Download what this server holds about you: your profile, messages, \
-             uploads, settings sync, reactions, codes, and the moderation and \
-             reputation records it keeps on you. Data on this device is yours and \
-             stays.",
-        );
+        widgets::glossary_words(ui, theme, t_marked("settings.account.export_note"), theme.font_size_small, theme.text_muted());
         let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
         // Wrapping (BUG-432, 2026-11-29): the button and the words beside it ran past a phone's edge,
         // the first thing on the Settings page to do so, and every row after it was laid out wider.
         ui.horizontal_wrapped(|ui| {
-            if connected && widgets::secondary_button(ui, theme, "Export my data") {
+            if connected && widgets::Button::secondary(t("settings.account.export")).hint("settings.account.export_hint").show(ui, theme) {
                 // POST /api/account/export, signed, on a worker thread. This was
                 // a WebSocket request until 2026-09-06; the reply came back as
                 // one broadcast message that every connected client's task
@@ -721,17 +739,16 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                             let _ = tx.send(fetch_account_export_blocking(&server, &key, &seed));
                         });
                         state.account_export_rx = Some(rx);
-                        state.account_export_status = "Requesting your export...".to_string();
+                        state.account_export_status = t("settings.account.export_requesting").to_string();
                     }
                     _ => {
-                        state.account_export_status =
-                            "Unlock your identity first, then try again.".to_string();
+                        state.account_export_status = t("settings.account.export_unlock_first").to_string();
                     }
                 }
             }
             if !connected {
                 ui.label(
-                    egui::RichText::new("Connect to a server to export or erase.")
+                    egui::RichText::new(t("settings.account.connect_first"))
                         .color(theme.text_muted())
                         .size(theme.font_size_small),
                 );
@@ -743,14 +760,13 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             match rx.try_recv() {
                 Ok(result) => {
                     state.account_export_status = match result {
-                        Ok(path) => format!("Export saved: {path}"),
-                        Err(e) => format!("Export failed: {e}"),
+                        Ok(path) => tf("settings.account.export_saved", &[("path", &path)]),
+                        Err(e) => tf("settings.account.export_failed", &[("reason", &e)]),
                     };
                     state.account_export_rx = None;
                 }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    state.account_export_status =
-                        "Export failed: the request thread stopped unexpectedly.".to_string();
+                    state.account_export_status = t("settings.account.export_thread_stopped").to_string();
                     state.account_export_rx = None;
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => {}
@@ -764,16 +780,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             );
         }
         ui.add_space(theme.spacing_sm);
-        widgets::body_hint(
-            ui, theme,
-            "Erase removes your account from this server: your messages, uploads, \
-             profile, settings sync, mailbox, reactions, codes and membership, your \
-             progress in the shared world, what you built in the shared world, and \
-             your home's plot on the ship (it goes to the next player; if you come \
-             back you get a free plot or a guest place). Your profile is also taken \
-             off the servers this one is linked with. Type your display name \
-             exactly to arm the button.",
-        );
+        widgets::body_hint(ui, theme, t("settings.account.erase_note"));
         ui.add_space(theme.spacing_sm);
         // Saying what SURVIVES is the part that was missing, and it is the part a
         // person is entitled to know before they press the button. The old copy
@@ -789,14 +796,15 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.horizontal_wrapped(|ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut state.account_delete_confirm_input).touch(ui)
-                    .hint_text("type your name to confirm")
+                    .hint_text(t("settings.account.erase_confirm_placeholder"))
                     .desired_width(180.0),
-            );
+            )
+            .hint("settings.account.erase_confirm_hint");
             let armed = connected
                 && !state.account_delete_confirm_input.trim().is_empty()
                 && state.account_delete_confirm_input.trim() == state.user_name;
             if armed
-                && widgets::Button::danger("Erase my account on this server").show(ui, theme)
+                && widgets::Button::danger(t("settings.account.erase")).hint("settings.account.erase_hint").show(ui, theme)
             {
                 // With the withdrawal of the copy of their profile that other servers keep,
                 // signed here, so the server takes it off its linked servers first (BUG-191).
@@ -812,17 +820,18 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     ui.add_space(theme.spacing_md);
 
     // ── Identity: who you are (name, key, recovery phrase, device linking) ──
-    widgets::subsection_header(ui, theme, accent, "Identity", "");
+    widgets::subsection_header(ui, theme, accent, t("settings.account.identity"), "");
     widgets::card(ui, theme, |ui| {
-        widgets::form_row(ui, theme, "Display name", |ui| {
+        widgets::form_row(ui, theme, t("settings.account.display_name"), |ui| {
             // A name may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
-            let resp = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.user_name).desired_width(200.0).layouter(&mut widgets::emoji::text_box::one_line));
+            let resp = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.user_name).desired_width(200.0).layouter(&mut widgets::emoji::text_box::one_line))
+                .hint("settings.account.display_name_hint");
             // Commit on Enter or the Save button. WITHOUT this the name was
             // session-only: it never saved to config (so a restart bounced to a
             // DesktopUser_NNNN default) and never re-registered with the relay, so
             // the name never actually stuck (operator-reported, 2026-07-13).
             let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            let save = widgets::secondary_button(ui, theme, "Save");
+            let save = widgets::Button::secondary(t("common.save")).hint("settings.account.display_name_save_hint").show(ui, theme);
             if enter || save {
                 let cleaned: String = state.user_name.trim().chars()
                     .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
@@ -872,9 +881,9 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         // When the computer opens it at all: the start-up entry (2026-12-09).
         start_at_sign_in::row(ui, theme, state);
 
-        widgets::form_row(ui, theme, "Public key", |ui| {
+        widgets::form_row(ui, theme, t("settings.account.public_key"), |ui| {
             let key_display = if state.profile_public_key.is_empty() {
-                "No key generated".to_string()
+                t("settings.account.no_key").to_string()
             } else if state.profile_public_key.len() > 16 {
                 format!("{}…{}", humanity_core::text::prefix(&state.profile_public_key, 8), humanity_core::text::suffix(&state.profile_public_key, 8))
             } else {
@@ -884,7 +893,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // someone verifies it against another screen.
             ui.label(RichText::new(&key_display).monospace().color(theme.text_muted()).size(theme.font_size_small));
             ui.add_space(theme.spacing_sm);
-            if widgets::secondary_button(ui, theme, "Copy") {
+            if widgets::Button::secondary(t("common.copy")).hint("settings.account.copy_key_hint").show(ui, theme) {
                 ui.ctx().copy_text(state.profile_public_key.clone());
             }
         });
@@ -898,7 +907,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         // import. The old "ECDH public / Import JSON" panel was removed.
 
         // Account & recovery phrase
-        ui.label(RichText::new("Account & Recovery Phrase").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.account.phrase_heading")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
 
         // What is on this device decides what this section offers (BUG-213). An identity that is
@@ -912,16 +921,15 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // No identity on this device — let the user CREATE one. This
             // is the primitive native was missing entirely (web had it):
             // without it a first-time native user can never get a seed.
-            ui.label(RichText::new("No identity on this device yet. Generate one (it gives you a new 24-word recovery phrase, your only backup), or restore one from its recovery phrase below.").color(theme.text_muted()).size(theme.font_size_small));
+            widgets::glossary_words(ui, theme, t_marked("settings.account.no_identity_note"), theme.font_size_small, theme.text_muted());
             ui.add_space(theme.spacing_xs);
-            if widgets::primary_button(ui, theme, "  Generate New Identity  ") {
+            if widgets::Button::primary(t("settings.account.generate")).hint("settings.account.generate_hint").show(ui, theme) {
                 let seed = crate::net::identity::generate_new_seed();
                 state.private_key_bytes = Some(seed);
                 // Derive Dilithium+Kyber + reconnect to advertise it.
                 state.apply_pq_identity();
                 state.settings.seed_phrase_visible = true;
-                state.settings.seed_phrase_recovery_status =
-                    "New identity generated. WRITE DOWN the 24 words below (covered until you show them), they are the ONLY way to recover this account.".to_string();
+                state.settings.seed_phrase_recovery_status = t("settings.account.generated_below").to_string();
                 // Prompt to encrypt the new seed with a passphrase.
                 state.passphrase_needed = true;
                 state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
@@ -931,7 +939,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 ui.label(RichText::new(&state.settings.seed_phrase_recovery_status).color(theme.success()).size(theme.font_size_small));
             }
         } else {
-            ui.label(RichText::new("Your 24-word recovery phrase backs up your account and wallet. Anyone who has it can use your account, so never share it.").color(theme.text_muted()).size(theme.font_size_small));
+            widgets::glossary_words(ui, theme, t_marked("settings.account.phrase_note"), theme.font_size_small, theme.text_muted());
             ui.add_space(theme.spacing_xs);
 
             // Passphrase-gated reveal (v0.356). The seed is your account's master
@@ -966,7 +974,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 // previously a stub that always said "not generated yet").
                 let phrase = state.private_key_bytes.as_ref()
                     .and_then(|s| crate::net::identity::mnemonic_from_seed(s))
-                    .unwrap_or_else(|| "(this identity has no recovery phrase to show)".to_string());
+                    .unwrap_or_else(|| t("settings.account.no_phrase").to_string());
                 // Recovery-phrase box: a warm wash of the warning token (it holds the
                 // single most dangerous string in the app), derived from the token
                 // via alpha rather than a hardcoded brown.
@@ -995,7 +1003,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                         // would put them on the clipboard, which the cover's hold prevents.
                         if shown {
                             ui.add_space(theme.spacing_xs);
-                            if widgets::secondary_button(ui, theme, "Copy") {
+                            if widgets::Button::secondary(t("common.copy")).hint("settings.account.copy_phrase_hint").show(ui, theme) {
                                 ui.ctx().copy_text(phrase.clone());
                             }
                         }
@@ -1009,7 +1017,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // OWN passphrase gate (the QR encodes your seed, so it must still be
             // gated). A phone scans it to bring this identity onto it.
             ui.add_space(theme.spacing_lg);
-            ui.label(RichText::new("Link a Device").color(theme.text_secondary()).strong());
+            ui.label(RichText::new(t("settings.account.link_heading")).color(theme.text_secondary()).strong());
             ui.add_space(theme.spacing_xs);
             // The phone app scans it on its first screen since 2026-12-08 (gui/scan/, gap C11 (c)).
             ui.label(RichText::new(humanity_core::i18n::t("settings.link_device_how")).color(theme.text_muted()).size(theme.font_size_small));
@@ -1023,11 +1031,12 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 false
             } else if !enc.is_empty() && !salt.is_empty() {
                 let lock = state.section_locks.entry("link_device_qr".to_string()).or_default();
-                widgets::lockable_gate(ui, theme, lock, "Show device-link QR", |pass| {
+                widgets::lockable_gate(ui, theme, lock, t("settings.account.link_show_gate"), |pass| {
                     crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
                 })
             } else {
-                if widgets::secondary_button(ui, theme, if state.link_device_qr_show { "Hide device-link QR" } else { "Show device-link QR (scan from a phone)" }) {
+                let words = if state.link_device_qr_show { t("settings.account.link_hide") } else { t("settings.account.link_show") };
+                if widgets::Button::secondary(words).hint("settings.account.link_toggle_hint").show(ui, theme) {
                     state.link_device_qr_show = !state.link_device_qr_show;
                     if !state.link_device_qr_show { state.link_device_qr = None; }
                 }
@@ -1057,13 +1066,13 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                                 ui.image(egui::load::SizedTexture::from_handle(tex));
                             });
                             ui.add_space(theme.spacing_xs);
-                            ui.label(RichText::new("Anyone who scans this becomes you. Only show it to your own devices, in private.").color(theme.warning()).size(theme.font_size_small));
+                            ui.label(RichText::new(t("settings.account.link_warning")).color(theme.warning()).size(theme.font_size_small));
                         } else {
-                            ui.label(RichText::new("(Could not build the QR code.)").color(theme.text_muted()).size(theme.font_size_small));
+                            ui.label(RichText::new(t("settings.account.qr_failed")).color(theme.text_muted()).size(theme.font_size_small));
                         }
                     }
                     None => {
-                        ui.label(RichText::new("(Cannot build the QR code for this identity.)").color(theme.text_muted()).size(theme.font_size_small));
+                        ui.label(RichText::new(t("settings.account.qr_impossible")).color(theme.text_muted()).size(theme.font_size_small));
                     }
                 }
             }
@@ -1075,26 +1084,25 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // first run -- there was no in-app way to ROTATE, e.g. away from a
             // compromised/exposed key. Two-click confirm since it replaces the key.
             ui.add_space(theme.spacing_lg);
-            ui.label(RichText::new("Replace Identity").color(theme.text_secondary()).strong());
+            ui.label(RichText::new(t("settings.account.replace_heading")).color(theme.text_secondary()).strong());
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new("Generate a brand-new identity (a new recovery phrase and keys) on this device, replacing the current one, for moving away from a key that was exposed. Write down your current recovery phrase above first if you still need it.").color(theme.text_muted()).size(theme.font_size_small));
+            ui.label(RichText::new(t("settings.account.replace_note")).color(theme.text_muted()).size(theme.font_size_small));
             ui.add_space(theme.spacing_xs);
             let regen_id = egui::Id::unique("regen_identity_confirm");
             let regen_confirming = ui.ctx().data(|d| d.get_temp::<bool>(regen_id).unwrap_or(false));
             if !regen_confirming {
-                if widgets::secondary_button(ui, theme, "Generate New Identity (replace current)") {
+                if widgets::Button::secondary(t("settings.account.replace")).hint("settings.account.replace_hint").show(ui, theme) {
                     ui.ctx().data_mut(|d| d.insert_temp(regen_id, true));
                 }
             } else {
-                ui.label(RichText::new("This permanently replaces the identity on THIS device. Your current identity is gone unless you wrote down its recovery phrase. Continue?").color(theme.warning()).size(theme.font_size_small));
+                ui.label(RichText::new(t("settings.account.replace_confirm_note")).color(theme.warning()).size(theme.font_size_small));
                 ui.add_space(theme.spacing_xs);
-                if widgets::primary_button(ui, theme, "  Yes, generate a new identity  ") {
+                if widgets::Button::primary(t("settings.account.replace_yes")).hint("settings.account.replace_yes_hint").show(ui, theme) {
                     let seed = crate::net::identity::generate_new_seed();
                     state.private_key_bytes = Some(seed);
                     state.apply_pq_identity();
                     state.settings.seed_phrase_visible = true;
-                    state.settings.seed_phrase_recovery_status =
-                        "New identity generated. WRITE DOWN the 24 words above (covered until you show them): they are the ONLY backup.".to_string();
+                    state.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
                     state.passphrase_needed = true;
                     state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
                     // Drop the cached device-link QR so it rebuilds for the NEW identity.
@@ -1102,7 +1110,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     state.link_device_qr_show = false;
                     ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
                 }
-                if widgets::secondary_button(ui, theme, "Cancel") {
+                if widgets::Button::secondary(t("common.cancel")).hint("settings.account.replace_cancel_hint").show(ui, theme) {
                     ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
                 }
             }
@@ -1111,23 +1119,24 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.add_space(theme.spacing_lg);
 
         // ── Restore from Recovery Phrase ──
-        ui.label(RichText::new("Restore Your Account from Your Recovery Phrase").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.account.restore_heading")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new("Paste your 24-word recovery phrase to restore your account from the website or another device.").color(theme.text_muted()).size(theme.font_size_small));
+        ui.label(RichText::new(t("settings.account.restore_note")).color(theme.text_muted()).size(theme.font_size_small));
         if on_device != IdentityOnDevice::None {
             // A restore puts the phrase's identity in place of this one, locked or not.
             ui.label(RichText::new(t("settings.restore_replaces")).color(theme.warning()).size(theme.font_size_small));
         }
         ui.add_space(theme.spacing_xs);
 
-        if widgets::secondary_button(ui, theme, if state.settings.seed_phrase_show_recover { "Cancel Recovery" } else { "Restore from Recovery Phrase" }) {
+        let words = if state.settings.seed_phrase_show_recover { t("settings.account.restore_cancel") } else { t("settings.account.restore_open") };
+        if widgets::Button::secondary(words).hint("settings.account.restore_toggle_hint").show(ui, theme) {
             state.settings.seed_phrase_show_recover = !state.settings.seed_phrase_show_recover;
             state.settings.seed_phrase_recovery_status.clear();
         }
 
         if state.settings.seed_phrase_show_recover {
             ui.add_space(theme.spacing_sm);
-            ui.label(RichText::new("Enter your 24-word recovery phrase:").color(theme.text_secondary()).size(theme.font_size_small));
+            ui.label(RichText::new(t("settings.account.restore_enter")).color(theme.text_secondary()).size(theme.font_size_small));
             ui.add_space(theme.spacing_xs);
 
             // TextEdit takes no RichText, so monospace is selected with
@@ -1138,7 +1147,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 .font(egui::FontId::monospace(theme.font_size_small))
                 .desired_width(ui.available_width())
                 .desired_rows(3)
-                .hint_text("word1 word2 word3 ... (24 words)"));
+                .hint_text(t("settings.account.restore_placeholder")))
+                .hint("settings.account.restore_box_hint");
             // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
             crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
             // Above a phone's keyboard, and the words numbered under it (2026-11-22).
@@ -1147,28 +1157,29 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
             ui.add_space(theme.spacing_sm);
 
-            if widgets::primary_button(ui, theme, "  Recover Identity  ") {
+            if widgets::Button::primary(t("settings.account.recover")).hint("settings.account.recover_hint").show(ui, theme) {
                 let phrase = state.settings.seed_phrase_input.trim().to_string();
                 match restore_from_phrase(state, &phrase) {
                     Ok(()) => {
-                        state.settings.seed_phrase_recovery_status = format!(
-                            "Identity recovered! {}…{}",
+                        let key = format!(
+                            "{}…{}",
                             humanity_core::text::prefix(&state.profile_public_key, 8),
                             humanity_core::text::suffix(&state.profile_public_key, 8)
                         );
+                        state.settings.seed_phrase_recovery_status = tf("settings.account.recovered", &[("key", &key)]);
                         // Clear the input
                         state.settings.seed_phrase_input.clear();
                         state.settings.seed_phrase_show_recover = false;
                     }
                     Err(e) => {
-                        state.settings.seed_phrase_recovery_status = format!("Error: {}", e);
+                        state.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &e)]);
                     }
                 }
             }
 
             if !state.settings.seed_phrase_recovery_status.is_empty() {
                 ui.add_space(theme.spacing_xs);
-                let color = if state.settings.seed_phrase_recovery_status.starts_with("Error") {
+                let color = if recover_failed(&state.settings.seed_phrase_recovery_status) {
                     theme.danger()
                 } else {
                     theme.success()
@@ -1181,29 +1192,27 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     ui.add_space(theme.spacing_md);
 
     // ── Security: how the key is protected at rest and at launch ──
-    widgets::subsection_header(ui, theme, accent, "Security", "");
+    widgets::subsection_header(ui, theme, accent, t("settings.account.security"), "");
 
     // Change Passphrase section
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new("Key Encryption").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.account.key_heading")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
 
         if !state.encrypted_private_key.is_empty() && state.private_key_bytes.is_some() {
             // Key is encrypted AND unlocked
-            ui.label(RichText::new("Your private key is encrypted and unlocked.")
-                .color(theme.text_muted()).size(theme.font_size_small));
+            widgets::glossary_words(ui, theme, t_marked("settings.account.key_unlocked"), theme.font_size_small, theme.text_muted());
             ui.add_space(theme.spacing_sm);
-            if widgets::secondary_button(ui, theme, "Change Passphrase") {
+            if widgets::Button::secondary(t("settings.account.change_passphrase")).hint("settings.account.change_passphrase_hint").show(ui, theme) {
                 state.passphrase_needed = true;
                 state.passphrase_mode = crate::gui::PassphraseMode::Change;
                 state.passphrase_status.clear();
             }
         } else if !state.encrypted_private_key.is_empty() && state.private_key_bytes.is_none() {
             // Key is encrypted but NOT unlocked (limited mode)
-            ui.label(RichText::new("Your private key is locked. Unlock to enable signing and wallet features.")
-                .color(theme.warning()).size(theme.font_size_small));
+            widgets::glossary_words(ui, theme, t_marked("settings.account.key_locked"), theme.font_size_small, theme.warning());
             ui.add_space(theme.spacing_sm);
-            if widgets::primary_button(ui, theme, "Unlock Key") {
+            if widgets::Button::primary(t("settings.account.unlock_key")).hint("settings.account.unlock_key_hint").show(ui, theme) {
                 state.passphrase_needed = true;
                 state.passphrase_mode = crate::gui::PassphraseMode::Unlock;
                 state.passphrase_status.clear();
@@ -1214,13 +1223,13 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             ui.label(RichText::new(humanity_core::i18n::t("settings.key_not_kept"))
                 .color(theme.warning()).size(theme.font_size_small));
             ui.add_space(theme.spacing_sm);
-            if widgets::primary_button(ui, theme, "Set Passphrase") {
+            if widgets::Button::primary(t("settings.account.set_passphrase")).hint("settings.account.set_passphrase_hint").show(ui, theme) {
                 state.passphrase_needed = true;
                 state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
                 state.passphrase_status.clear();
             }
         } else {
-            ui.label(RichText::new("No private key loaded.")
+            ui.label(RichText::new(t("settings.account.no_key_loaded"))
                 .color(theme.text_muted()).size(theme.font_size_small));
         }
     });
@@ -1229,11 +1238,9 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // Three opt-in modes that coexist alongside the always-available
     // passphrase. UI mirrors the auto_unlock::AutoUnlockMode enum.
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new("Unlock on App Launch").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.account.unlock_heading")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(
-            "Skip typing your passphrase every launch. Your passphrase remains the recovery option in all modes, these are just shortcuts.")
-            .color(theme.text_muted()).size(theme.font_size_small));
+        widgets::glossary_words(ui, theme, t_marked("settings.account.unlock_note"), theme.font_size_small, theme.text_muted());
         ui.add_space(theme.spacing_sm);
 
         let current = state.auto_unlock_mode;
@@ -1245,13 +1252,13 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
         // Mode 1: Always prompt
         let mut sel_always = current == AutoUnlockMode::AlwaysPrompt;
-        if ui.radio_value(&mut sel_always, true, "Always ask for passphrase").clicked() {
+        if ui.radio_value(&mut sel_always, true, t("settings.account.always_ask")).hint("settings.account.always_ask_hint").clicked() {
             // Switching INTO AlwaysPrompt: forget every remembered secret and the PIN blob, so
             // nothing the person thinks they revoked stays behind; a failure is said, not dropped.
             // Clicked when already chosen, it forgets again (the retry the alert offers).
             let _ = unlock::set_unlock_mode(state, AutoUnlockMode::AlwaysPrompt, None, None);
         }
-        ui.label(RichText::new("Most secure. Use on shared or public machines.")
+        ui.label(RichText::new(t("settings.account.always_ask_note"))
             .color(theme.text_muted()).size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
 
@@ -1267,8 +1274,9 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         let key_locked = state.private_key_bytes.is_none();
         let resp = ui.add_enabled(
             !key_locked, // can only enable Keychain when seed is in memory
-            egui::RadioButton::new(sel_keychain, "Remember on this device"),
-        );
+            egui::RadioButton::new(sel_keychain, t("settings.account.remember")),
+        )
+        .hint("settings.account.remember_hint");
         if resp.clicked() && !sel_keychain {
             // Switching INTO Keychain. Need the seed in memory; stash it (a Quick PIN set up
             // before is forgotten with it).
@@ -1298,7 +1306,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             }
         }
         if key_locked && current != AutoUnlockMode::Keychain {
-            ui.label(RichText::new("(Unlock with passphrase first to enable.)")
+            ui.label(RichText::new(t("settings.account.unlock_first"))
                 .color(theme.text_muted()).size(theme.font_size_small));
         } else {
             mode_words(ui, theme, state, AutoUnlockMode::Keychain, kind, KeychainSlot::Seed);
@@ -1309,8 +1317,9 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         let sel_pin = current == AutoUnlockMode::KeychainPin;
         let resp_pin = ui.add_enabled(
             !key_locked,
-            egui::RadioButton::new(sel_pin, "Quick PIN (4-12 digits)"),
-        );
+            egui::RadioButton::new(sel_pin, t("settings.account.quick_pin")),
+        )
+        .hint("settings.account.quick_pin_hint");
         if resp_pin.clicked() && !sel_pin {
             // Switching INTO KeychainPin: open the PinSetup modal so
             // the user can pick a PIN. Mode flips only after a
@@ -1323,7 +1332,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         }
         let _ = sel_pin;
         if key_locked && current != AutoUnlockMode::KeychainPin {
-            ui.label(RichText::new("(Unlock with passphrase first to enable.)")
+            ui.label(RichText::new(t("settings.account.unlock_first"))
                 .color(theme.text_muted()).size(theme.font_size_small));
         } else {
             mode_words(ui, theme, state, AutoUnlockMode::KeychainPin, kind, KeychainSlot::DeviceKey);
@@ -1334,7 +1343,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         // PIN management buttons, only relevant in KeychainPin mode
         if current == AutoUnlockMode::KeychainPin {
             ui.horizontal(|ui| {
-                if widgets::secondary_button(ui, theme, "Change PIN") {
+                if widgets::Button::secondary(t("settings.account.change_pin")).hint("settings.account.change_pin_hint").show(ui, theme) {
                     state.passphrase_needed = true;
                     state.passphrase_mode = crate::gui::PassphraseMode::PinChange;
                     state.pin_status.clear();
@@ -1356,23 +1365,25 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
     // ── Donation addresses (admin/owner): the header carries the title, so
     // the card no longer repeats it inside ──
-    widgets::subsection_header(ui, theme, accent, "Donation addresses", "");
+    widgets::subsection_header(ui, theme, accent, t("settings.account.donations"), "");
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new("Configure donation addresses shown on the Donate page. Supports any cryptocurrency or URL.")
+        ui.label(RichText::new(t("settings.account.donations_note"))
             .color(theme.text_muted()).size(theme.font_size_small));
         ui.add_space(theme.spacing_sm);
 
         // Legacy fields (kept for backward compatibility)
-        widgets::form_row(ui, theme, "Solana (SOL)", |ui| {
+        widgets::form_row(ui, theme, "Solana (SOL)", |ui| { // i18n-exempt: a coin's name and its ticker
             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_solana_address)
                 .desired_width(280.0)
-                .hint_text("Base58 Solana address"));
+                .hint_text(t("settings.account.solana_placeholder")))
+                .hint("settings.account.solana_hint");
         });
 
-        widgets::form_row(ui, theme, "Bitcoin (BTC)", |ui| {
+        widgets::form_row(ui, theme, "Bitcoin (BTC)", |ui| { // i18n-exempt: a coin's name and its ticker
             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_btc_address)
                 .desired_width(280.0)
-                .hint_text("Bitcoin address (bc1...)"));
+                .hint_text(t("settings.account.btc_placeholder")))
+                .hint("settings.account.btc_hint");
         });
 
         ui.add_space(theme.spacing_md);
@@ -1380,7 +1391,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.add_space(theme.spacing_sm);
 
         // Dynamic addresses list
-        ui.label(RichText::new("Additional Addresses").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.account.more_addresses")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
 
         let mut remove_idx: Option<usize> = None;
@@ -1397,37 +1408,34 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     ui.label(RichText::new(format!("{}.", i + 1)).color(theme.text_muted()).size(theme.font_size_small));
 
                     ui.vertical(|ui| {
-                        widgets::form_row(ui, theme, "Network", |ui| {
+                        widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
                             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.network)
                                 .desired_width(150.0)
-                                .hint_text("e.g. Ethereum (ETH)"));
+                                .hint_text(t("settings.account.network_placeholder")))
+                                .hint("settings.account.network_hint");
                         });
-                        widgets::form_row(ui, theme, "Value", |ui| {
+                        widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
                             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.value)
                                 .desired_width(250.0)
-                                .hint_text("Address or URL"));
+                                .hint_text(t("settings.account.value_placeholder")))
+                                .hint("settings.account.value_hint");
                         });
-                        widgets::form_row(ui, theme, "Label", |ui| {
+                        widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
                             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.label)
                                 .desired_width(200.0)
-                                .hint_text("Short description"));
+                                .hint_text(t("settings.account.label_placeholder")))
+                                .hint("settings.account.label_hint");
                         });
-                        widgets::form_row(ui, theme, "Type", |ui| {
-                            egui::ComboBox::from_id_salt(format!("donate_type_{}", i))
-                                .selected_text(&addr.addr_type)
-                                .width(100.0)
-                                .show_ui(ui, |ui| {
-                                    ui.selectable_value(&mut addr.addr_type, "address".into(), "address");
-                                    ui.selectable_value(&mut addr.addr_type, "url".into(), "url");
-                                });
+                        widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
+                            donate_type_combo(ui, format!("donate_type_{}", i), &mut addr.addr_type);
                         });
                     });
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if crate::gui::widgets::touch::small_button(ui, "X").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "X").hint("settings.account.remove_hint").clicked() {
                             remove_idx = Some(i);
                         }
-                        if i > 0 && crate::gui::widgets::touch::small_button(ui, "Up").clicked() {
+                        if i > 0 && crate::gui::widgets::touch::small_button(ui, t("settings.account.up")).hint("settings.account.up_hint").clicked() {
                             swap_up_idx = Some(i);
                         }
                     });
@@ -1447,35 +1455,32 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.add_space(theme.spacing_sm);
 
         // Add new address form
-        ui.label(RichText::new("Add Address").color(theme.text_muted()).size(theme.font_size_small));
+        ui.label(RichText::new(t("settings.account.add_address")).color(theme.text_muted()).size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
-        widgets::form_row(ui, theme, "Network", |ui| {
+        widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_new_network)
                 .desired_width(150.0)
-                .hint_text("e.g. Monero (XMR)"));
+                .hint_text(t("settings.account.network_new_placeholder")))
+                .hint("settings.account.network_hint");
         });
-        widgets::form_row(ui, theme, "Value", |ui| {
+        widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_new_value)
                 .desired_width(250.0)
-                .hint_text("Address or URL"));
+                .hint_text(t("settings.account.value_placeholder")))
+                .hint("settings.account.value_hint");
         });
-        widgets::form_row(ui, theme, "Label", |ui| {
+        widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_new_label)
                 .desired_width(200.0)
-                .hint_text("Short description"));
+                .hint_text(t("settings.account.label_placeholder")))
+                .hint("settings.account.label_hint");
         });
-        widgets::form_row(ui, theme, "Type", |ui| {
-            egui::ComboBox::from_id_salt("donate_new_type")
-                .selected_text(&state.donate_new_type)
-                .width(100.0)
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut state.donate_new_type, "address".into(), "address");
-                    ui.selectable_value(&mut state.donate_new_type, "url".into(), "url");
-                });
+        widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
+            donate_type_combo(ui, "donate_new_type", &mut state.donate_new_type);
         });
 
         ui.add_space(theme.spacing_xs);
-        if widgets::secondary_button(ui, theme, "Add Address") && !state.donate_new_network.is_empty() {
+        if widgets::Button::secondary(t("settings.account.add_address")).hint("settings.account.add_address_hint").show(ui, theme) && !state.donate_new_network.is_empty() {
             state.donate_addresses.push(crate::gui::DonateAddress {
                 network: state.donate_new_network.clone(),
                 addr_type: state.donate_new_type.clone(),
@@ -1485,15 +1490,45 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             state.donate_new_network.clear();
             state.donate_new_value.clear();
             state.donate_new_label.clear();
-            state.donate_new_type = "address".into();
+            state.donate_new_type = DONATE_ADDRESS.to_string();
         }
 
         ui.add_space(theme.spacing_sm);
 
-        if widgets::secondary_button(ui, theme, "Save All Addresses") {
+        if widgets::Button::secondary(t("settings.account.save_addresses")).hint("settings.account.save_addresses_hint").show(ui, theme) {
             crate::config::AppConfig::from_gui_state(state).save();
         }
     });
+}
+
+/// A donation address's kind as config.json saves it (`DonateAddress::addr_type`): an address to
+/// send to, or a web link. These are ids; the words shown are [`donate_type_words`]'.
+const DONATE_ADDRESS: &str = "address";
+const DONATE_URL: &str = "url";
+
+/// The words for a donation address's kind. A kind written into config.json by hand shows as written.
+fn donate_type_words(kind: &str) -> &str {
+    match kind {
+        DONATE_ADDRESS => humanity_core::i18n::t("settings.account.type_address"),
+        DONATE_URL => humanity_core::i18n::t("settings.account.type_url"),
+        other => other,
+    }
+}
+
+/// The Type box of a donation address (each saved one, and the one being added).
+fn donate_type_combo(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, kind: &mut String) {
+    use humanity_core::i18n::t;
+    use crate::gui::widgets::Hint;
+    let shown = donate_type_words(kind).to_string();
+    egui::ComboBox::from_id_salt(id)
+        .selected_text(shown)
+        .width(100.0)
+        .show_ui(ui, |ui| {
+            ui.selectable_value(kind, DONATE_ADDRESS.to_string(), t("settings.account.type_address")).hint("settings.account.type_address_hint");
+            ui.selectable_value(kind, DONATE_URL.to_string(), t("settings.account.type_url")).hint("settings.account.type_url_hint");
+        })
+        .response
+        .hint("settings.account.type_hint");
 }
 
 pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) {
@@ -1625,7 +1660,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
 
     // ── Theme colors: live-edit every color token; saves to data/gui/theme.ron.
     // The subsection header above the frame carries the title now. ──
-    widgets::subsection_header(ui, theme, accent, "Theme colors", "");
+    widgets::subsection_header(ui, theme, accent, t("settings.appearance.theme_colors"), "");
     let mut any_color_changed = false;
     let card_bg = theme.bg_card();
     let card_border = theme.border();
@@ -1642,10 +1677,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
         .stroke(Stroke::new(1.0_f32, card_border))
         .show(ui, |ui| {
             ui.label(
-                RichText::new(
-                    "Live-edit every color token. Click a swatch to open the picker. \
-                     Changes apply instantly across every page; click Save to persist.",
-                )
+                RichText::new(t("settings.appearance.theme_colors_note"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
             );
@@ -1653,18 +1685,18 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
 
             ui.columns(2, |cols| {
                 let labels_left = [
-                    ("Background (primary)", &mut theme.bg_primary as *mut _),
-                    ("Background (secondary)", &mut theme.bg_secondary as *mut _),
-                    ("Background (tertiary)", &mut theme.bg_tertiary as *mut _),
-                    ("Background (card)", &mut theme.bg_card as *mut _),
-                    ("Row stripe (odd rows)", &mut theme.row_stripe as *mut _),
-                    ("Background (modal overlay)", &mut theme.bg_modal as *mut _),
-                    ("Accent", &mut theme.accent as *mut _),
-                    ("Accent (hover)", &mut theme.accent_hover as *mut _),
-                    ("Accent (pressed)", &mut theme.accent_pressed as *mut _),
-                    ("Text on accent", &mut theme.text_on_accent as *mut _),
-                    ("Border", &mut theme.border as *mut _),
-                    ("Border (focus)", &mut theme.border_focus as *mut _),
+                    (t("settings.appearance.colors.bg_primary"), &mut theme.bg_primary as *mut _),
+                    (t("settings.appearance.colors.bg_secondary"), &mut theme.bg_secondary as *mut _),
+                    (t("settings.appearance.colors.bg_tertiary"), &mut theme.bg_tertiary as *mut _),
+                    (t("settings.appearance.colors.bg_card"), &mut theme.bg_card as *mut _),
+                    (t("settings.appearance.colors.row_stripe"), &mut theme.row_stripe as *mut _),
+                    (t("settings.appearance.colors.bg_modal"), &mut theme.bg_modal as *mut _),
+                    (t("settings.appearance.colors.accent"), &mut theme.accent as *mut _),
+                    (t("settings.appearance.colors.accent_hover"), &mut theme.accent_hover as *mut _),
+                    (t("settings.appearance.colors.accent_pressed"), &mut theme.accent_pressed as *mut _),
+                    (t("settings.appearance.colors.text_on_accent"), &mut theme.text_on_accent as *mut _),
+                    (t("settings.appearance.colors.border"), &mut theme.border as *mut _),
+                    (t("settings.appearance.colors.border_focus"), &mut theme.border_focus as *mut _),
                 ];
                 for (label, ptr) in labels_left {
                     let ui_l = &mut cols[0];
@@ -1676,21 +1708,21 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     }
                 }
                 let labels_right = [
-                    ("Text (primary)", &mut theme.text_primary as *mut _),
-                    ("Text (secondary)", &mut theme.text_secondary as *mut _),
-                    ("Text (muted)", &mut theme.text_muted as *mut _),
-                    ("Text (strong / emphasis)", &mut theme.text_strong as *mut _),
-                    ("Success", &mut theme.success as *mut _),
-                    ("Warning", &mut theme.warning as *mut _),
-                    ("Warning background (the unfinished-software strip)", &mut theme.warning_bg as *mut _),
-                    ("Danger", &mut theme.danger as *mut _),
-                    ("Danger background (past a limit)", &mut theme.danger_bg as *mut _),
-                    ("Info", &mut theme.info as *mut _),
-                    ("Sky: orbit lines", &mut theme.orbit_line as *mut _),
-                    ("Sky: constellation lines", &mut theme.constellation_line as *mut _),
-                    ("Badge: admin", &mut theme.badge_admin as *mut _),
-                    ("Badge: mod", &mut theme.badge_mod as *mut _),
-                    ("Badge: verified", &mut theme.badge_verified as *mut _),
+                    (t("settings.appearance.colors.text_primary"), &mut theme.text_primary as *mut _),
+                    (t("settings.appearance.colors.text_secondary"), &mut theme.text_secondary as *mut _),
+                    (t("settings.appearance.colors.text_muted"), &mut theme.text_muted as *mut _),
+                    (t("settings.appearance.colors.text_strong"), &mut theme.text_strong as *mut _),
+                    (t("settings.appearance.colors.success"), &mut theme.success as *mut _),
+                    (t("settings.appearance.colors.warning"), &mut theme.warning as *mut _),
+                    (t("settings.appearance.colors.warning_bg"), &mut theme.warning_bg as *mut _),
+                    (t("settings.appearance.colors.danger"), &mut theme.danger as *mut _),
+                    (t("settings.appearance.colors.danger_bg"), &mut theme.danger_bg as *mut _),
+                    (t("settings.appearance.colors.info"), &mut theme.info as *mut _),
+                    (t("settings.appearance.colors.orbit_line"), &mut theme.orbit_line as *mut _),
+                    (t("settings.appearance.colors.constellation_line"), &mut theme.constellation_line as *mut _),
+                    (t("settings.appearance.colors.badge_admin"), &mut theme.badge_admin as *mut _),
+                    (t("settings.appearance.colors.badge_mod"), &mut theme.badge_mod as *mut _),
+                    (t("settings.appearance.colors.badge_verified"), &mut theme.badge_verified as *mut _),
                 ];
                 for (label, ptr) in labels_right {
                     let ui_r = &mut cols[1];
@@ -1705,24 +1737,24 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             ui.separator();
             ui.add_space(theme.spacing_sm);
             ui.label(
-                RichText::new("Maps colors")
+                RichText::new(t("settings.appearance.maps_colors"))
                     .size(theme.font_size_body)
                     .color(theme.text_primary())
                     .strong(),
             );
             ui.label(
-                RichText::new("The Maps page's space, orbit lines, names, belts and overlays. The bodies keep their own real colours.")
+                RichText::new(t("settings.appearance.maps_colors_note"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
             ui.add_space(theme.spacing_sm);
             ui.columns(2, |cols| {
                 let labels_left = [
-                    ("Maps: space", &mut theme.map_space as *mut _),
-                    ("Maps: planet orbits", &mut theme.map_orbit_planet as *mut _),
-                    ("Maps: moon orbits", &mut theme.map_orbit_moon as *mut _),
-                    ("Maps: minor-body orbits", &mut theme.map_orbit_minor as *mut _),
-                    ("Maps: reference rings and Lagrange points", &mut theme.map_reference as *mut _),
+                    (t("settings.appearance.colors.map_space"), &mut theme.map_space as *mut _),
+                    (t("settings.appearance.colors.map_orbit_planet"), &mut theme.map_orbit_planet as *mut _),
+                    (t("settings.appearance.colors.map_orbit_moon"), &mut theme.map_orbit_moon as *mut _),
+                    (t("settings.appearance.colors.map_orbit_minor"), &mut theme.map_orbit_minor as *mut _),
+                    (t("settings.appearance.colors.map_reference"), &mut theme.map_reference as *mut _),
                 ];
                 for (label, ptr) in labels_left {
                     // SAFETY: as above, we hold &mut theme and each pointer is a distinct field.
@@ -1732,19 +1764,19 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     }
                 }
                 let labels_right = [
-                    ("Maps: names", &mut theme.map_label as *mut _),
-                    ("Maps: moon and minor names", &mut theme.map_label_minor as *mut _),
-                    ("Maps: name edge", &mut theme.map_label_halo as *mut _),
-                    ("Maps: belt dust (rock)", &mut theme.map_belt as *mut _),
-                    ("Maps: belt dust (ice)", &mut theme.map_belt_outer as *mut _),
-                    ("Maps: room fill (a room with no type colour)", &mut theme.map_room_fill as *mut _),
-                    ("Maps: room edges and walls", &mut theme.map_room_edge as *mut _),
-                    ("Model inspector: x axis", &mut theme.axis_x as *mut _),
-                    ("Model inspector: y axis (up)", &mut theme.axis_y as *mut _),
-                    ("Model inspector: z axis (front)", &mut theme.axis_z as *mut _),
-                    ("Model inspector: bounds", &mut theme.inspect_bounds as *mut _),
-                    ("Model inspector: catalog box", &mut theme.inspect_box as *mut _),
-                    ("Model inspector: collision shapes", &mut theme.inspect_collision as *mut _),
+                    (t("settings.appearance.colors.map_label"), &mut theme.map_label as *mut _),
+                    (t("settings.appearance.colors.map_label_minor"), &mut theme.map_label_minor as *mut _),
+                    (t("settings.appearance.colors.map_label_halo"), &mut theme.map_label_halo as *mut _),
+                    (t("settings.appearance.colors.map_belt"), &mut theme.map_belt as *mut _),
+                    (t("settings.appearance.colors.map_belt_outer"), &mut theme.map_belt_outer as *mut _),
+                    (t("settings.appearance.colors.map_room_fill"), &mut theme.map_room_fill as *mut _),
+                    (t("settings.appearance.colors.map_room_edge"), &mut theme.map_room_edge as *mut _),
+                    (t("settings.appearance.colors.axis_x"), &mut theme.axis_x as *mut _),
+                    (t("settings.appearance.colors.axis_y"), &mut theme.axis_y as *mut _),
+                    (t("settings.appearance.colors.axis_z"), &mut theme.axis_z as *mut _),
+                    (t("settings.appearance.colors.inspect_bounds"), &mut theme.inspect_bounds as *mut _),
+                    (t("settings.appearance.colors.inspect_box"), &mut theme.inspect_box as *mut _),
+                    (t("settings.appearance.colors.inspect_collision"), &mut theme.inspect_collision as *mut _),
                 ];
                 for (label, ptr) in labels_right {
                     let color_tuple = unsafe { &mut *ptr };
@@ -1775,13 +1807,13 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             ui.separator();
             ui.add_space(theme.spacing_sm);
             ui.label(
-                RichText::new("Panel & chat-section colors")
+                RichText::new(t("settings.appearance.panel_colors"))
                     .size(theme.font_size_body)
                     .color(theme.text_primary())
                     .strong(),
             );
             ui.label(
-                RichText::new("Tints for the side panels and the DM/Group/Server lanes in the chat 3-panel layout.")
+                RichText::new(t("settings.appearance.panel_colors_note"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -1789,15 +1821,15 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
 
             ui.columns(2, |cols| {
                 let labels_left = [
-                    ("Panel background",          &mut theme.bg_panel as *mut _),
-                    ("Sidebar background",        &mut theme.bg_sidebar as *mut _),
-                    ("Sidebar (dark)",            &mut theme.bg_sidebar_dark as *mut _),
-                    ("DM lane background",        &mut theme.dm_bg as *mut _),
-                    ("DM row background",         &mut theme.dm_row_bg as *mut _),
-                    ("DM row (hover)",            &mut theme.dm_row_hover as *mut _),
-                    ("Group lane background",     &mut theme.group_bg as *mut _),
-                    ("Group row background",      &mut theme.group_row_bg as *mut _),
-                    ("DM accent (bar + header)",  &mut theme.dm_accent as *mut _),
+                    (t("settings.appearance.colors.bg_panel"),          &mut theme.bg_panel as *mut _),
+                    (t("settings.appearance.colors.bg_sidebar"),        &mut theme.bg_sidebar as *mut _),
+                    (t("settings.appearance.colors.bg_sidebar_dark"),            &mut theme.bg_sidebar_dark as *mut _),
+                    (t("settings.appearance.colors.dm_bg"),        &mut theme.dm_bg as *mut _),
+                    (t("settings.appearance.colors.dm_row_bg"),         &mut theme.dm_row_bg as *mut _),
+                    (t("settings.appearance.colors.dm_row_hover"),            &mut theme.dm_row_hover as *mut _),
+                    (t("settings.appearance.colors.group_bg"),     &mut theme.group_bg as *mut _),
+                    (t("settings.appearance.colors.group_row_bg"),      &mut theme.group_row_bg as *mut _),
+                    (t("settings.appearance.colors.dm_accent"),  &mut theme.dm_accent as *mut _),
                 ];
                 for (label, ptr) in labels_left {
                     let ui_l = &mut cols[0];
@@ -1807,15 +1839,15 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     }
                 }
                 let labels_right = [
-                    ("Group row (hover)",         &mut theme.group_row_hover as *mut _),
-                    ("Server lane background",    &mut theme.server_bg as *mut _),
-                    ("Server row background",     &mut theme.server_row_bg as *mut _),
-                    ("Server row (hover)",        &mut theme.server_row_hover as *mut _),
-                    ("Group accent (header)",     &mut theme.group_accent as *mut _),
-                    ("Scratchpad accent",         &mut theme.scratchpad_accent as *mut _),
-                    ("Slider track",              &mut theme.slider_track as *mut _),
-                    ("Badge: donor",              &mut theme.badge_donor as *mut _),
-                    ("Badge: live",               &mut theme.badge_live as *mut _),
+                    (t("settings.appearance.colors.group_row_hover"),         &mut theme.group_row_hover as *mut _),
+                    (t("settings.appearance.colors.server_bg"),    &mut theme.server_bg as *mut _),
+                    (t("settings.appearance.colors.server_row_bg"),     &mut theme.server_row_bg as *mut _),
+                    (t("settings.appearance.colors.server_row_hover"),        &mut theme.server_row_hover as *mut _),
+                    (t("settings.appearance.colors.group_accent"),     &mut theme.group_accent as *mut _),
+                    (t("settings.appearance.colors.scratchpad_accent"),         &mut theme.scratchpad_accent as *mut _),
+                    (t("settings.appearance.colors.slider_track"),              &mut theme.slider_track as *mut _),
+                    (t("settings.appearance.colors.badge_donor"),              &mut theme.badge_donor as *mut _),
+                    (t("settings.appearance.colors.badge_live"),               &mut theme.badge_live as *mut _),
                 ];
                 for (label, ptr) in labels_right {
                     let ui_r = &mut cols[1];
@@ -1830,13 +1862,13 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             ui.separator();
             ui.add_space(theme.spacing_sm);
             ui.label(
-                RichText::new("Nav category colors")
+                RichText::new(t("settings.appearance.nav_colors"))
                     .size(theme.font_size_body)
                     .color(theme.text_primary())
                     .strong(),
             );
             ui.label(
-                RichText::new("Top-tier categories in the two-tier nav (Reality / Sim / Tools / Settings) and the legacy single-row nav groups (red / green / blue).")
+                RichText::new(t("settings.appearance.nav_colors_note"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -1844,11 +1876,11 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
 
             ui.columns(2, |cols| {
                 let labels_left = [
-                    ("Nav: Reality (red)",   &mut theme.nav_reality as *mut _),
-                    ("Nav: Sim (purple)",    &mut theme.nav_sim as *mut _),
-                    ("Nav: Tools (blue)",    &mut theme.nav_tools as *mut _),
-                    ("Nav: Settings (gray)", &mut theme.nav_settings as *mut _),
-                    ("Nav: Dev (amber)",     &mut theme.nav_dev as *mut _),
+                    (t("settings.appearance.colors.nav_reality"),   &mut theme.nav_reality as *mut _),
+                    (t("settings.appearance.colors.nav_sim"),    &mut theme.nav_sim as *mut _),
+                    (t("settings.appearance.colors.nav_tools"),    &mut theme.nav_tools as *mut _),
+                    (t("settings.appearance.colors.nav_settings"), &mut theme.nav_settings as *mut _),
+                    (t("settings.appearance.colors.nav_dev"),     &mut theme.nav_dev as *mut _),
                 ];
                 for (label, ptr) in labels_left {
                     let ui_l = &mut cols[0];
@@ -1858,16 +1890,16 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     }
                 }
                 let labels_right = [
-                    ("Nav legacy: red group",   &mut theme.nav_legacy_red as *mut _),
-                    ("Nav legacy: green group", &mut theme.nav_legacy_green as *mut _),
-                    ("Nav legacy: blue group",  &mut theme.nav_legacy_blue as *mut _),
+                    (t("settings.appearance.colors.nav_legacy_red"),   &mut theme.nav_legacy_red as *mut _),
+                    (t("settings.appearance.colors.nav_legacy_green"), &mut theme.nav_legacy_green as *mut _),
+                    (t("settings.appearance.colors.nav_legacy_blue"),  &mut theme.nav_legacy_blue as *mut _),
                     // The Apps page's cyan, magenta and yellow parts (2026-10-19).
-                    ("Section: cyan",            &mut theme.section_cyan as *mut _),
-                    ("Section: cyan background", &mut theme.section_cyan_bg as *mut _),
-                    ("Section: magenta",         &mut theme.section_magenta as *mut _),
-                    ("Section: magenta background", &mut theme.section_magenta_bg as *mut _),
-                    ("Section: yellow",          &mut theme.section_yellow as *mut _),
-                    ("Section: yellow background", &mut theme.section_yellow_bg as *mut _),
+                    (t("settings.appearance.colors.section_cyan"),            &mut theme.section_cyan as *mut _),
+                    (t("settings.appearance.colors.section_cyan_bg"), &mut theme.section_cyan_bg as *mut _),
+                    (t("settings.appearance.colors.section_magenta"),         &mut theme.section_magenta as *mut _),
+                    (t("settings.appearance.colors.section_magenta_bg"), &mut theme.section_magenta_bg as *mut _),
+                    (t("settings.appearance.colors.section_yellow"),          &mut theme.section_yellow as *mut _),
+                    (t("settings.appearance.colors.section_yellow_bg"), &mut theme.section_yellow_bg as *mut _),
                 ];
                 for (label, ptr) in labels_right {
                     let ui_r = &mut cols[1];
@@ -1913,13 +1945,13 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             ui.separator();
             ui.add_space(theme.spacing_sm);
             ui.label(
-                RichText::new("Studio source colors")
+                RichText::new(t("settings.appearance.studio_colors"))
                     .size(theme.font_size_body)
                     .color(theme.text_primary())
                     .strong(),
             );
             ui.label(
-                RichText::new("Fill colors for each source type on the Broadcasting Studio's Program/Preview canvases, plus the source outline/label, AFK timer, and audio-meter trough.")
+                RichText::new(t("settings.appearance.studio_colors_note"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -1927,12 +1959,12 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
 
             ui.columns(2, |cols| {
                 let labels_left = [
-                    ("Studio: camera source",     &mut theme.studio_source_camera as *mut _),
-                    ("Studio: screen source",     &mut theme.studio_source_screen as *mut _),
-                    ("Studio: microphone source", &mut theme.studio_source_microphone as *mut _),
-                    ("Studio: chat overlay",      &mut theme.studio_source_chat as *mut _),
-                    ("Studio: image source",      &mut theme.studio_source_image as *mut _),
-                    ("Studio: text source",       &mut theme.studio_source_text as *mut _),
+                    (t("settings.appearance.colors.studio_source_camera"),     &mut theme.studio_source_camera as *mut _),
+                    (t("settings.appearance.colors.studio_source_screen"),     &mut theme.studio_source_screen as *mut _),
+                    (t("settings.appearance.colors.studio_source_microphone"), &mut theme.studio_source_microphone as *mut _),
+                    (t("settings.appearance.colors.studio_source_chat"),      &mut theme.studio_source_chat as *mut _),
+                    (t("settings.appearance.colors.studio_source_image"),      &mut theme.studio_source_image as *mut _),
+                    (t("settings.appearance.colors.studio_source_text"),       &mut theme.studio_source_text as *mut _),
                 ];
                 for (label, ptr) in labels_left {
                     let ui_l = &mut cols[0];
@@ -1942,11 +1974,11 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     }
                 }
                 let labels_right = [
-                    ("Studio: timer source",  &mut theme.studio_source_timer as *mut _),
-                    ("Studio: source outline", &mut theme.studio_source_border as *mut _),
-                    ("Studio: source label",  &mut theme.studio_source_label as *mut _),
-                    ("Studio: AFK timer",     &mut theme.studio_afk as *mut _),
-                    ("Studio: meter trough",  &mut theme.studio_meter_bg as *mut _),
+                    (t("settings.appearance.colors.studio_source_timer"),  &mut theme.studio_source_timer as *mut _),
+                    (t("settings.appearance.colors.studio_source_border"), &mut theme.studio_source_border as *mut _),
+                    (t("settings.appearance.colors.studio_source_label"),  &mut theme.studio_source_label as *mut _),
+                    (t("settings.appearance.colors.studio_afk"),     &mut theme.studio_afk as *mut _),
+                    (t("settings.appearance.colors.studio_meter_bg"),  &mut theme.studio_meter_bg as *mut _),
                 ];
                 for (label, ptr) in labels_right {
                     let ui_r = &mut cols[1];
@@ -1980,14 +2012,14 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             ui.add_space(theme.spacing_md);
             ui.horizontal_wrapped(|ui| {
                 let now = ui.ctx().input(|i| i.time);
-                if widgets::Button::primary("Save Theme").show(ui, theme) {
+                if widgets::Button::primary(t("settings.appearance.save_theme")).hint("settings.appearance.save_theme_hint").show(ui, theme) {
                     theme.save();
-                    state.toast("Theme saved", crate::gui::ToastKind::Success, now);
+                    state.toast(t("settings.appearance.theme_saved"), crate::gui::ToastKind::Success, now);
                 }
-                if widgets::Button::secondary("Reset Colors").show(ui, theme) {
+                if widgets::Button::secondary(t("settings.appearance.reset_colors")).hint("settings.appearance.reset_colors_hint").show(ui, theme) {
                     theme.reset_color_defaults();
                     any_color_changed = true;
-                    state.toast("Colors reset to defaults", crate::gui::ToastKind::Info, now);
+                    state.toast(t("settings.appearance.colors_reset"), crate::gui::ToastKind::Info, now);
                 }
             });
         });
@@ -2010,9 +2042,15 @@ fn color_row(
     let mut rgba = [color_tuple.0, color_tuple.1, color_tuple.2, color_tuple.3];
     let mut changed = false;
     ui.horizontal(|ui| {
-        // A hint waiting from `with_hint` (the emoji outline's row) goes on the swatch.
+        // A hint waiting from `with_hint` (the emoji outline's row) goes on the swatch; any other
+        // swatch says what clicking it does.
+        use crate::gui::widgets::Hint;
         let swatch = ui.color_edit_button_rgba_unmultiplied(&mut rgba);
-        if crate::gui::widgets::hint::apply_pending(ui, swatch).changed() {
+        let swatch = match crate::gui::widgets::hint::pending(ui) {
+            Some(key) => swatch.hint(key),
+            None => swatch.hint("settings.appearance.swatch_hint"),
+        };
+        if swatch.changed() {
             color_tuple.0 = rgba[0];
             color_tuple.1 = rgba[1];
             color_tuple.2 = rgba[2];
@@ -2034,6 +2072,8 @@ fn color_row(
 /// for reduced motion, action gamers can pick yellow-pulse over red, etc.
 pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) {
     use crate::gui::theme::attack as atk;
+    use humanity_core::i18n::t;
+    use crate::gui::widgets::with_hint;
     let mut changed = false;
     // Copy the description-display mode into a local so the per-control hints
     // below don't re-borrow `state` inside the card closures (which already
@@ -2074,13 +2114,9 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
 
     // ── Master switch ──
     frame().show(ui, |ui| {
-        ui.label(RichText::new("Master switch").size(body_size).color(text_primary).strong());
-        ui.label(RichText::new(
-            "Off freezes every animation, RGB cycles hold their last frame, \
-             attack pulses become a solid danger color. Use for reduced-motion \
-             accessibility or to focus while you work."
-        ).size(small_size).color(text_muted));
-        if widgets::toggle(ui, theme, "Animations enabled", &mut anim_enabled) {
+        ui.label(RichText::new(t("settings.animations.master")).size(body_size).color(text_primary).strong());
+        ui.label(RichText::new(t("settings.animations.master_note")).size(small_size).color(text_muted));
+        if with_hint(ui, "settings.animations.enabled_hint", |ui| widgets::toggle(ui, theme, t("settings.animations.enabled"), &mut anim_enabled)) {
             changed = true;
         }
     });
@@ -2088,50 +2124,47 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
 
     // ── Nav separator style + speed ──
     frame().show(ui, |ui| {
-        ui.label(RichText::new("Nav separator (colored line under the top + sub menus)")
+        ui.label(RichText::new(t("settings.animations.separator"))
             .size(body_size).color(text_primary).strong());
         ui.add_space(xs);
-        if anim_style_picker(ui, theme, "Style", &mut sep_anim) { changed = true; }
-        if widgets::labeled_slider(ui, theme, "Speed", &mut sep_speed, 0.0..=3.0) {
+        if anim_style_picker(ui, theme, t("settings.animations.style"), &mut sep_anim) { changed = true; }
+        if widgets::labeled_slider(ui, theme, t("settings.animations.speed"), &mut sep_speed, 0.0..=3.0) {
             changed = true;
         }
-        widgets::setting_hint(ui, theme, hint, "1.0 = normal. Higher = faster color movement; 0 holds it still.");
+        widgets::setting_hint(ui, theme, hint, t("settings.animations.separator_speed_note"));
     });
     ui.add_space(md);
 
     // ── Active button border style ──
     frame().show(ui, |ui| {
-        ui.label(RichText::new("Active button border (current page / category highlight)")
+        ui.label(RichText::new(t("settings.animations.border"))
             .size(body_size).color(text_primary).strong());
         ui.add_space(xs);
-        if anim_style_picker(ui, theme, "Style", &mut border_anim) { changed = true; }
+        if anim_style_picker(ui, theme, t("settings.animations.style"), &mut border_anim) { changed = true; }
     });
     ui.add_space(md);
 
     // ── Attack indicator style + speed + test button ──
     frame().show(ui, |ui| {
-        ui.label(RichText::new("Attack indicator (in-menu alert when you take damage)")
+        ui.label(RichText::new(t("settings.animations.attack"))
             .size(body_size).color(text_primary).strong());
-        ui.label(RichText::new(
-            "Most games only play sound when you're hit while in menus. \
-             This gives you a visual too, pick a style."
-        ).size(small_size).color(text_muted));
+        ui.label(RichText::new(t("settings.animations.attack_note")).size(small_size).color(text_muted));
         ui.add_space(xs);
         let attack_options = [
-            (atk::NONE,         "None (sound only)"),
-            (atk::PULSE_RED,    "Pulse red"),
-            (atk::PULSE_YELLOW, "Pulse yellow"),
-            (atk::FLASH_WHITE,  "Flash white"),
-            (atk::BORDER_ONLY,  "Solid (no motion)"),
+            (atk::NONE,         t("settings.animations.attack_none"),         "settings.animations.attack_none_hint"),
+            (atk::PULSE_RED,    t("settings.animations.attack_pulse_red"),    "settings.animations.attack_pulse_red_hint"),
+            (atk::PULSE_YELLOW, t("settings.animations.attack_pulse_yellow"), "settings.animations.attack_pulse_yellow_hint"),
+            (atk::FLASH_WHITE,  t("settings.animations.attack_flash_white"),  "settings.animations.attack_flash_white_hint"),
+            (atk::BORDER_ONLY,  t("settings.animations.attack_solid"),        "settings.animations.attack_solid_hint"),
         ];
-        if u8_radio_picker(ui, theme, "Style", &mut atk_style, &attack_options) {
+        if u8_radio_picker(ui, theme, t("settings.animations.style"), &mut atk_style, &attack_options) {
             changed = true;
         }
-        if widgets::labeled_slider(ui, theme, "Speed", &mut atk_speed, 0.0..=3.0) {
+        if widgets::labeled_slider(ui, theme, t("settings.animations.speed"), &mut atk_speed, 0.0..=3.0) {
             changed = true;
         }
-        widgets::setting_hint(ui, theme, hint, "1.0 = normal. Higher = faster, more urgent pulsing; lower = a slow fade.");
-        if widgets::Button::secondary("Test attack pulse for 3s").show(ui, theme) {
+        widgets::setting_hint(ui, theme, hint, t("settings.animations.attack_speed_note"));
+        if widgets::Button::secondary(t("settings.animations.test_attack")).hint("settings.animations.test_attack_hint").show(ui, theme) {
             state.attack_pulse_active = true;
             state.attack_pulse_last_hit_at = ui.ctx().input(|i| i.time);
         }
@@ -2140,13 +2173,9 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     // ── Developer mode (lives here for borrow-checker geometry; will
     // move to its own Settings → Developer section at v1.0). ──
     frame().show(ui, |ui| {
-        ui.label(RichText::new("Developer mode").size(body_size).color(text_primary).strong());
-        ui.label(RichText::new(
-            "Show the Dev top-tier category in the nav bar (Testing / Bugs / \
-             Agents / AI Usage / Files). On by default during the development \
-             period; turn off if you want a cleaner production-style nav."
-        ).size(small_size).color(text_muted));
-        if widgets::toggle(ui, theme, "Show Dev menu", &mut dev_visible) {
+        ui.label(RichText::new(t("settings.animations.dev")).size(body_size).color(text_primary).strong());
+        ui.label(RichText::new(t("settings.animations.dev_note")).size(small_size).color(text_muted));
+        if with_hint(ui, "settings.animations.show_dev_hint", |ui| widgets::toggle(ui, theme, t("settings.animations.show_dev"), &mut dev_visible)) {
             changed = true;
         }
     });
@@ -2173,10 +2202,10 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     }
 
     ui.add_space(md);
-    if widgets::Button::primary("Save Animations").show(ui, theme) {
+    if widgets::Button::primary(t("settings.animations.save")).hint("settings.animations.save_hint").show(ui, theme) {
         theme.save();
         let now = ui.ctx().input(|i| i.time);
-        state.toast("Animation settings saved", crate::gui::ToastKind::Success, now);
+        state.toast(t("settings.animations.saved"), crate::gui::ToastKind::Success, now);
     }
 
     if changed {
@@ -2188,30 +2217,31 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
 /// (off / solid / rgb_cycle / pulse). Returns true if value changed.
 fn anim_style_picker(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &mut u8) -> bool {
     use crate::gui::theme::anim;
+    use humanity_core::i18n::t;
     let options = [
-        (anim::OFF,       "Off"),
-        (anim::SOLID,     "Solid"),
-        (anim::RGB_CYCLE, "RGB cycle"),
-        (anim::PULSE,     "Pulse"),
+        (anim::OFF,       t("settings.animations.style_off"),       "settings.animations.style_off_hint"),
+        (anim::SOLID,     t("settings.animations.style_solid"),     "settings.animations.style_solid_hint"),
+        (anim::RGB_CYCLE, t("settings.animations.style_rgb_cycle"), "settings.animations.style_rgb_cycle_hint"),
+        (anim::PULSE,     t("settings.animations.style_pulse"),     "settings.animations.style_pulse_hint"),
     ];
     u8_radio_picker(ui, theme, label, value, &options)
 }
 
 /// Generic horizontal-radio picker for a u8 enum token. Each option is
 /// rendered as a small toggle button; clicking sets the value. Returns
-/// true if value changed.
+/// true if value changed. An option is (value, its words, its hint's key).
 fn u8_radio_picker(
     ui: &mut egui::Ui,
     theme: &Theme,
     label: &str,
     value: &mut u8,
-    options: &[(u8, &str)],
+    options: &[(u8, &str, &'static str)],
 ) -> bool {
     let mut changed = false;
     widgets::settings_row(ui, theme, label, |ui| {
-        for (code, name) in options {
+        for (code, name, hint_key) in options {
             let active = *value == *code;
-            if widgets::Button::secondary(*name).active(active).show(ui, theme) {
+            if widgets::Button::secondary(name).hint(*hint_key).active(active).show(ui, theme) {
                 if !active {
                     *value = *code;
                     changed = true;
@@ -2299,6 +2329,8 @@ fn hint_display_picker(
 }
 
 pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) {
+    use humanity_core::i18n::{t, tf};
+    use crate::gui::widgets::{with_hint, Hint};
     // Capture card styling values before mutable borrows
     let card_bg = theme.bg_card();
     let card_border = theme.border();
@@ -2324,7 +2356,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
         if col == 0 {
             let mut any_changed = false;
 
-            ui.label(RichText::new("All values are in pixels (fonts in points). Drag a slider and watch the Live Preview on the right update; click Save Theme to keep the look.")
+            ui.label(RichText::new(t("settings.widgets.intro"))
                 .size(ss.font_sm).color(label_color));
             ui.add_space(spacing_sm);
 
@@ -2342,96 +2374,95 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
             };
 
             // Sizing card
-            make_card(ui, "Sizing", &mut |ui| {
-                any_changed |= styled_slider(ui, &ss, "Icon Size", &mut theme.icon_size, 8.0..=64.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Icon Small", &mut theme.icon_small, 8.0..=32.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Avatar Size", &mut theme.avatar_size, 16.0..=64.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Avatar Gap", &mut theme.avatar_gap, 0.0..=24.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Pill Radius", &mut theme.pill_radius, 0.0..=20.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Row Height", &mut theme.row_height, 12.0..=48.0, label_color);
-                any_changed |= styled_slider(ui, &ss, humanity_core::i18n::t("settings.row_accent_width"), &mut theme.row_accent_width, 0.0..=8.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Header Height", &mut theme.header_height, 16.0..=64.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Button Height", &mut theme.button_height, 16.0..=48.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Input Height", &mut theme.input_height, 16.0..=48.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Status Dot", &mut theme.status_dot_size, 2.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Checkbox Size", &mut theme.checkbox_size, 10.0..=28.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Stat Name Width", &mut theme.stat_name_width, 40.0..=160.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Stat Value Width", &mut theme.stat_value_width, 40.0..=160.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Status Bar Width", &mut theme.status_bar_width, 80.0..=400.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Status Bar Height", &mut theme.status_bar_height, 2.0..=20.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Compact Button Height", &mut theme.compact_button_height, 12.0..=36.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Maps: Orbit Line Width", &mut theme.map_orbit_width, 0.5..=4.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Maps: Name Size", &mut theme.map_label_size, 8.0..=24.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Maps: Room Fill Opacity", &mut theme.map_room_fill_alpha, 0.0..=1.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Cell Narrow Width", &mut theme.cell_narrow_width, 30.0..=120.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Cell Short Width", &mut theme.cell_short_width, 40.0..=180.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Cell Name Width", &mut theme.cell_name_width, 80.0..=300.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Sidebar Width", &mut theme.sidebar_width, 150.0..=400.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Settings Label Width", &mut theme.settings_label_width, 100.0..=300.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Modal Width", &mut theme.modal_width, 300.0..=800.0, label_color);
+            make_card(ui, t("settings.widgets.card_sizing"), &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.icon_size"), &mut theme.icon_size, 8.0..=64.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.icon_small"), &mut theme.icon_small, 8.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.avatar_size"), &mut theme.avatar_size, 16.0..=64.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.avatar_gap"), &mut theme.avatar_gap, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.pill_radius"), &mut theme.pill_radius, 0.0..=20.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.row_height"), &mut theme.row_height, 12.0..=48.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.row_accent_width"), &mut theme.row_accent_width, 0.0..=8.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.header_height"), &mut theme.header_height, 16.0..=64.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.button_height"), &mut theme.button_height, 16.0..=48.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.input_height"), &mut theme.input_height, 16.0..=48.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.status_dot_size"), &mut theme.status_dot_size, 2.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.checkbox_size"), &mut theme.checkbox_size, 10.0..=28.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.stat_name_width"), &mut theme.stat_name_width, 40.0..=160.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.stat_value_width"), &mut theme.stat_value_width, 40.0..=160.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.status_bar_width"), &mut theme.status_bar_width, 80.0..=400.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.status_bar_height"), &mut theme.status_bar_height, 2.0..=20.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.compact_button_height"), &mut theme.compact_button_height, 12.0..=36.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.map_orbit_width"), &mut theme.map_orbit_width, 0.5..=4.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.map_label_size"), &mut theme.map_label_size, 8.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.map_room_fill_alpha"), &mut theme.map_room_fill_alpha, 0.0..=1.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.cell_narrow_width"), &mut theme.cell_narrow_width, 30.0..=120.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.cell_short_width"), &mut theme.cell_short_width, 40.0..=180.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.cell_name_width"), &mut theme.cell_name_width, 80.0..=300.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.sidebar_width"), &mut theme.sidebar_width, 150.0..=400.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.settings_label_width"), &mut theme.settings_label_width, 100.0..=300.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.modal_width"), &mut theme.modal_width, 300.0..=800.0, label_color);
             });
             ui.add_space(spacing_sm);
 
             // Spacing card
-            make_card(ui, "Spacing", &mut |ui| {
-                any_changed |= styled_slider(ui, &ss, "Row Gap", &mut theme.row_gap, 0.0..=8.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Section Gap", &mut theme.section_gap, 0.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Item Padding", &mut theme.item_padding, 0.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Panel Margin", &mut theme.panel_margin, 0.0..=24.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Card Padding", &mut theme.card_padding, 0.0..=32.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Button Padding H", &mut theme.button_padding_h, 0.0..=24.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Button Padding V", &mut theme.button_pad_y, 0.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, &humanity_core::i18n::t("settings.widgets.touch_target"), &mut theme.touch_target, 24.0..=72.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Spacing XS", &mut theme.spacing_xs, 0.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Spacing SM", &mut theme.spacing_sm, 0.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Spacing MD", &mut theme.spacing_md, 0.0..=24.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Spacing LG", &mut theme.spacing_lg, 0.0..=32.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Spacing XL", &mut theme.spacing_xl, 0.0..=48.0, label_color);
+            make_card(ui, t("settings.widgets.card_spacing"), &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.row_gap"), &mut theme.row_gap, 0.0..=8.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.section_gap"), &mut theme.section_gap, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.item_padding"), &mut theme.item_padding, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.panel_margin"), &mut theme.panel_margin, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.card_padding"), &mut theme.card_padding, 0.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.button_padding_h"), &mut theme.button_padding_h, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.button_pad_y"), &mut theme.button_pad_y, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.touch_target"), &mut theme.touch_target, 24.0..=72.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.spacing_xs"), &mut theme.spacing_xs, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.spacing_sm"), &mut theme.spacing_sm, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.spacing_md"), &mut theme.spacing_md, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.spacing_lg"), &mut theme.spacing_lg, 0.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.spacing_xl"), &mut theme.spacing_xl, 0.0..=48.0, label_color);
             });
             ui.add_space(spacing_sm);
 
             // Fonts card
-            make_card(ui, "Fonts", &mut |ui| {
-                any_changed |= styled_slider(ui, &ss, "Small Font", &mut theme.small_size, 8.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Body Font", &mut theme.body_size, 10.0..=24.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Name Font", &mut theme.name_size, 10.0..=24.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Heading Size", &mut theme.heading_size, 12.0..=32.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Title Size", &mut theme.title_size, 14.0..=48.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Font Small", &mut theme.font_size_small, 8.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Font Body", &mut theme.font_size_body, 10.0..=24.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Font Heading", &mut theme.font_size_heading, 12.0..=32.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Font Title", &mut theme.font_size_title, 14.0..=48.0, label_color);
+            make_card(ui, t("settings.widgets.card_fonts"), &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.small_size"), &mut theme.small_size, 8.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.body_size"), &mut theme.body_size, 10.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.name_size"), &mut theme.name_size, 10.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.heading_size"), &mut theme.heading_size, 12.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.title_size"), &mut theme.title_size, 14.0..=48.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.font_size_small"), &mut theme.font_size_small, 8.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.font_size_body"), &mut theme.font_size_body, 10.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.font_size_heading"), &mut theme.font_size_heading, 12.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.font_size_title"), &mut theme.font_size_title, 14.0..=48.0, label_color);
             });
             ui.add_space(spacing_sm);
 
             // Borders & Radii card
-            make_card(ui, "Borders & Radii", &mut |ui| {
-                any_changed |= styled_slider(ui, &ss, "Border Width", &mut theme.border_width, 0.0..=4.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Border Radius", &mut theme.border_radius, 0.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Border Radius LG", &mut theme.border_radius_lg, 0.0..=24.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Widget Radius", &mut theme.border_radius_widget, 0.0..=12.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Badge Radius", &mut theme.badge_radius, 0.0..=12.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Badge Pad H", &mut theme.badge_padding_h, 0.0..=16.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Badge Pad V", &mut theme.badge_padding_v, 0.0..=8.0, label_color);
+            make_card(ui, t("settings.widgets.card_borders"), &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.border_width"), &mut theme.border_width, 0.0..=4.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.border_radius"), &mut theme.border_radius, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.border_radius_lg"), &mut theme.border_radius_lg, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.border_radius_widget"), &mut theme.border_radius_widget, 0.0..=12.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.badge_radius"), &mut theme.badge_radius, 0.0..=12.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.badge_padding_h"), &mut theme.badge_padding_h, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.badge_padding_v"), &mut theme.badge_padding_v, 0.0..=8.0, label_color);
             });
             ui.add_space(spacing_sm);
 
             // Slider & Checkbox card
-            make_card(ui, "Controls", &mut |ui| {
-                any_changed |= styled_slider(ui, &ss, "Slider Track H", &mut theme.slider_track_height, 1.0..=12.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Slider Thumb R", &mut theme.slider_thumb_radius, 3.0..=16.0, label_color);
+            make_card(ui, t("settings.widgets.card_controls"), &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.slider_track_height"), &mut theme.slider_track_height, 1.0..=12.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.slider_thumb_radius"), &mut theme.slider_thumb_radius, 3.0..=16.0, label_color);
             });
             ui.add_space(spacing_sm);
 
             // Nav card (v0.176.0): RGB separator height + active/hover border
             // widths used by the two-tier and legacy nav. Editing these
             // re-styles the nav immediately.
-            make_card(ui, "Nav", &mut |ui| {
-                any_changed |= styled_slider(ui, &ss, "Separator Height", &mut theme.nav_separator_height, 1.0..=10.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Active Border Width", &mut theme.nav_active_border_width, 1.0..=5.0, label_color);
-                any_changed |= styled_slider(ui, &ss, "Hover Border Width", &mut theme.nav_hover_border_width, 1.0..=5.0, label_color);
+            make_card(ui, t("settings.widgets.card_nav"), &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.nav_separator_height"), &mut theme.nav_separator_height, 1.0..=10.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.nav_active_border_width"), &mut theme.nav_active_border_width, 1.0..=5.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.nav_hover_border_width"), &mut theme.nav_hover_border_width, 1.0..=5.0, label_color);
                 // The two rows' sizes (navigation rung 2), in points: the Font Size grows them further.
-                use humanity_core::i18n::t;
                 any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_primary_height"), &mut theme.nav_primary_height, 32.0..=80.0, label_color);
                 any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_primary_button_height"), &mut theme.nav_primary_button_height, 24.0..=72.0, label_color);
                 any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_icon_size"), &mut theme.nav_icon_size, 10.0..=36.0, label_color);
@@ -2445,14 +2476,14 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
             // Save / Reset buttons (wrapping: a phone's column has no room for both on one line)
             ui.horizontal_wrapped(|ui| {
                 let now = ui.ctx().input(|i| i.time);
-                if widgets::primary_button(ui, theme, "Save Theme") {
+                if widgets::Button::primary(t("settings.appearance.save_theme")).hint("settings.widgets.save_theme_hint").show(ui, theme) {
                     theme.save();
-                    state.toast("Theme saved", crate::gui::ToastKind::Success, now);
+                    state.toast(t("settings.appearance.theme_saved"), crate::gui::ToastKind::Success, now);
                 }
-                if widgets::secondary_button(ui, theme, "Reset to Defaults") {
+                if widgets::Button::secondary(t("settings.widgets.reset")).hint("settings.widgets.reset_hint").show(ui, theme) {
                     theme.reset_widget_defaults();
                     any_changed = true;
-                    state.toast("Widget styles reset to defaults", crate::gui::ToastKind::Info, now);
+                    state.toast(t("settings.widgets.reset_done"), crate::gui::ToastKind::Info, now);
                 }
             });
 
@@ -2473,20 +2504,20 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                 .inner_margin(8.0)
                 .stroke(Stroke::new(1.0_f32, theme.border()))
                 .show(ui, |ui| {
-                    ui.label(RichText::new("Live Preview").size(heading_sz).color(text_color));
+                    ui.label(RichText::new(t("settings.widgets.preview")).size(heading_sz).color(text_color));
                     ui.add_space(spacing_sm);
 
                     // Sample message row (uses actual widget)
-                    ui.label(RichText::new("Message Row").size(theme.small_size).color(label_color).strong());
+                    ui.label(RichText::new(t("settings.widgets.preview_message_row")).size(theme.small_size).color(label_color).strong());
                     ui.add_space(theme.row_gap);
                     crate::gui::widgets::row::message_row(
                         ui,
                         theme,
                         'A',
                         preview_avatar,
-                        "Alice",
-                        "12:34 PM",
-                        "This is a sample message to preview how the row widget looks with the current theme settings.",
+                        "Alice", // i18n-exempt: a sample person's name
+                        "12:34 PM", // i18n-exempt: a sample time
+                        t("settings.widgets.preview_message"),
                         true,
                         preview_row_bg,
                         false,
@@ -2501,9 +2532,9 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                         theme,
                         'A',
                         preview_avatar,
-                        "Alice",
+                        "Alice", // i18n-exempt: a sample person's name
                         "",
-                        "A continuation message from the same user.",
+                        t("settings.widgets.preview_continuation"),
                         false,
                         preview_row_bg_alt,
                         false,
@@ -2515,7 +2546,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                     ui.add_space(spacing_md);
 
                     // Sample channel list item
-                    ui.label(RichText::new("Channel List Item").size(theme.small_size).color(label_color).strong());
+                    ui.label(RichText::new(t("settings.widgets.preview_channel_item")).size(theme.small_size).color(label_color).strong());
                     ui.add_space(theme.row_gap);
                     ui.allocate_ui_with_layout(
                         Vec2::new(ui.available_width(), theme.row_height),
@@ -2533,7 +2564,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                             ui.painter().rect_filled(full_rect, 0.0, fill);
                             ui.add_space(theme.item_padding * 2.0);
                             ui.label(
-                                RichText::new("# global")
+                                RichText::new("# global") // i18n-exempt: a sample channel's name
                                     .size(theme.body_size)
                                     .color(text_color),
                             );
@@ -2543,7 +2574,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                     ui.add_space(spacing_md);
 
                     // Sample user list items
-                    ui.label(RichText::new("User List Item").size(theme.small_size).color(label_color).strong());
+                    ui.label(RichText::new(t("settings.widgets.preview_user_item")).size(theme.small_size).color(label_color).strong());
                     ui.add_space(theme.row_gap);
                     ui.horizontal(|ui| {
                         ui.add_space(theme.item_padding);
@@ -2551,7 +2582,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                         let (rect, _) = ui.allocate_exact_size(Vec2::splat(dot_sz), egui::Sense::hover());
                         ui.painter().circle_filled(rect.center(), dot_sz / 2.0, theme.success());
                         ui.label(
-                            RichText::new("Bob")
+                            RichText::new("Bob") // i18n-exempt: a sample person's name
                                 .size(theme.body_size)
                                 .color(text_color),
                         );
@@ -2562,7 +2593,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                         let (rect, _) = ui.allocate_exact_size(Vec2::splat(dot_sz), egui::Sense::hover());
                         ui.painter().circle_filled(rect.center(), dot_sz / 2.0, preview_offline);
                         ui.label(
-                            RichText::new("Charlie")
+                            RichText::new("Charlie") // i18n-exempt: a sample person's name
                                 .size(theme.body_size)
                                 .color(preview_offline),
                         );
@@ -2579,12 +2610,8 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     // "fired (demo)" flash. (Operator asked for a place to confirm the widget
     // effects work without triggering functional buttons.)
     ui.add_space(theme.spacing_lg);
-    widgets::section_header(ui, theme, "Effects test bench");
-    widgets::body_hint(
-        ui,
-        theme,
-        "Everything below is INERT - click, toggle and hold anything to watch the effect. Nothing here triggers a real action.",
-    );
+    widgets::section_header(ui, theme, t("settings.widgets.bench"));
+    widgets::body_hint(ui, theme, t("settings.widgets.bench_note"));
     ui.add_space(theme.spacing_sm);
 
     let now = ui.input(|i| i.time);
@@ -2592,13 +2619,13 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     let flash_l_id = egui::Id::unique("widget_bench_flash_l");
 
     // Buttons: every variant, inert.
-    ui.label(RichText::new("Buttons").size(theme.body_size).strong().color(theme.text_primary()));
+    ui.label(RichText::new(t("settings.widgets.bench_buttons")).size(theme.body_size).strong().color(theme.text_primary()));
     let mut hit: Option<&str> = None;
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::primary("Primary").show(ui, theme) { hit = Some("Primary button"); }
-        if widgets::Button::secondary("Secondary").show(ui, theme) { hit = Some("Secondary button"); }
-        if widgets::Button::ghost("Ghost").show(ui, theme) { hit = Some("Ghost button"); }
-        if widgets::Button::danger("Danger").show(ui, theme) { hit = Some("Danger button"); }
+        if widgets::Button::primary(t("settings.widgets.bench_primary")).hint("settings.widgets.bench_primary_hint").show(ui, theme) { hit = Some(t("settings.widgets.bench_primary_fired")); }
+        if widgets::Button::secondary(t("settings.widgets.bench_secondary")).hint("settings.widgets.bench_secondary_hint").show(ui, theme) { hit = Some(t("settings.widgets.bench_secondary_fired")); }
+        if widgets::Button::ghost(t("settings.widgets.bench_ghost")).hint("settings.widgets.bench_ghost_hint").show(ui, theme) { hit = Some(t("settings.widgets.bench_ghost_fired")); }
+        if widgets::Button::danger(t("settings.widgets.bench_danger")).hint("settings.widgets.bench_danger_hint").show(ui, theme) { hit = Some(t("settings.widgets.bench_danger_fired")); }
     });
     if let Some(l) = hit {
         ui.ctx().data_mut(|d| { d.insert_temp(flash_t_id, now); d.insert_temp(flash_l_id, l.to_string()); });
@@ -2607,50 +2634,51 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
 
     // Toggle: state parked in egui memory so it survives frames without a
     // GuiState field (it's a demo, not a real setting).
-    ui.label(RichText::new("Toggle").size(theme.body_size).strong().color(theme.text_primary()));
+    ui.label(RichText::new(t("settings.widgets.bench_toggle")).size(theme.body_size).strong().color(theme.text_primary()));
     let toggle_id = egui::Id::unique("widget_bench_toggle");
     let mut demo_on = ui.ctx().data_mut(|d| d.get_temp(toggle_id).unwrap_or(false));
-    if widgets::toggle(ui, theme, "Sample toggle (inert)", &mut demo_on) {
+    if with_hint(ui, "settings.widgets.bench_sample_toggle_hint", |ui| widgets::toggle(ui, theme, t("settings.widgets.bench_sample_toggle"), &mut demo_on)) {
         ui.ctx().data_mut(|d| d.insert_temp(toggle_id, demo_on));
     }
     ui.add_space(theme.spacing_sm);
 
     // Press-and-hold confirm: the exact gate the destructive chat actions use.
-    ui.label(RichText::new("Press-and-hold confirm").size(theme.body_size).strong().color(theme.text_primary()));
-    widgets::body_hint(ui, theme, "The gate on destructive actions. Hold to the end to fire; release early to cancel.");
+    ui.label(RichText::new(t("settings.widgets.bench_hold")).size(theme.body_size).strong().color(theme.text_primary()));
+    widgets::body_hint(ui, theme, t("settings.widgets.bench_hold_note"));
     if crate::gui::pages::chat::hold_to_confirm_button(
         ui, theme, egui::Id::unique("bench_hold_3s"),
-        "Hold-to-confirm ring (3s)", "Hold to fire…", 3.0,
-        "Demo only - completing this fires nothing.",
+        t("settings.widgets.bench_hold_ring_3"), t("settings.widgets.bench_hold_held"), 3.0,
+        t("settings.widgets.bench_hold_tooltip"),
     ) {
-        ui.ctx().data_mut(|d| { d.insert_temp(flash_t_id, now); d.insert_temp(flash_l_id, "Hold bar (3s)".to_string()); });
+        ui.ctx().data_mut(|d| { d.insert_temp(flash_t_id, now); d.insert_temp(flash_l_id, t("settings.widgets.bench_hold_3_fired").to_string()); });
     }
     ui.add_space(theme.spacing_xs);
     if crate::gui::pages::chat::hold_to_confirm_button(
         ui, theme, egui::Id::unique("bench_hold_5s"),
-        "Hold-to-confirm ring (5s)", "Hold to fire…", 5.0,
-        "Demo only - completing this fires nothing.",
+        t("settings.widgets.bench_hold_ring_5"), t("settings.widgets.bench_hold_held"), 5.0,
+        t("settings.widgets.bench_hold_tooltip"),
     ) {
-        ui.ctx().data_mut(|d| { d.insert_temp(flash_t_id, now); d.insert_temp(flash_l_id, "Hold bar (5s)".to_string()); });
+        ui.ctx().data_mut(|d| { d.insert_temp(flash_t_id, now); d.insert_temp(flash_l_id, t("settings.widgets.bench_hold_5_fired").to_string()); });
     }
     ui.add_space(theme.spacing_xs);
     // The icon-sized pinwheel variant (used e.g. on the forget-server X).
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Pinwheel (2s):").size(theme.font_size_small).color(theme.text_muted()));
-        if widgets::hold_to_confirm(ui, theme, egui::Id::unique("bench_hold_wheel"), "\u{00B7}", 2.0, "Demo pinwheel - fires nothing.") {
-            ui.ctx().data_mut(|d| { d.insert_temp(flash_t_id, now); d.insert_temp(flash_l_id, "Pinwheel (2s)".to_string()); });
+        ui.label(RichText::new(t("settings.widgets.bench_pinwheel")).size(theme.font_size_small).color(theme.text_muted()));
+        // Its hint is its tooltip argument, which hold_to_confirm shows on hover.
+        if widgets::hold_to_confirm(ui, theme, egui::Id::unique("bench_hold_wheel"), "\u{00B7}", 2.0, t("settings.widgets.bench_pinwheel_tooltip")) { // hint-exempt: its tooltip argument is its hint
+            ui.ctx().data_mut(|d| { d.insert_temp(flash_t_id, now); d.insert_temp(flash_l_id, t("settings.widgets.bench_pinwheel_fired").to_string()); });
         }
     });
     ui.add_space(theme.spacing_sm);
 
     // Channeling: the cycling border on active/attacking things. Uses the real
     // channeling_color so it reflects the user's Animations setting.
-    ui.label(RichText::new("Channeling animation").size(theme.body_size).strong().color(theme.text_primary()));
-    widgets::body_hint(ui, theme, "The cycling border on active/attacking things. Reflects your Animations setting (Settings > Animations).");
+    ui.label(RichText::new(t("settings.widgets.bench_channeling")).size(theme.body_size).strong().color(theme.text_primary()));
+    widgets::body_hint(ui, theme, t("settings.widgets.bench_channeling_note"));
     let ch_idle = crate::gui::pages::escape_menu::channeling_color(theme, now as f32, false, theme.accent());
     let ch_attack = crate::gui::pages::escape_menu::channeling_color(theme, now as f32, true, theme.danger());
     ui.horizontal_wrapped(|ui| {
-        for (label, col) in [("idle", ch_idle), ("attack", ch_attack)] {
+        for (label, col) in [(t("settings.widgets.bench_idle"), ch_idle), (t("settings.widgets.bench_attack"), ch_attack)] {
             let (rect, _) = ui.allocate_exact_size(Vec2::splat(44.0), egui::Sense::hover());
             ui.painter().rect_filled(rect, egui::CornerRadius::same(6), theme.bg_card());
             ui.painter().rect_stroke(rect, egui::CornerRadius::same(6), Stroke::new(2.5_f32, col), egui::epaint::StrokeKind::Inside);
@@ -2667,8 +2695,8 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     // 9999 it chains in base-10000. Marks are painted in the ACCENT colour and
     // the stave in the text colour, so retheming in Appearance recolours it
     // live - the bench doubles as a theme preview (operator 2026-08-25).
-    ui.label(RichText::new("Cistercian numerals (experimental)").size(theme.body_size).strong().color(theme.text_primary()));
-    widgets::body_hint(ui, theme, "One glyph = a number 0-9999 (a digit in each corner: units top-right, tens top-left, hundreds bottom-right, thousands bottom-left). Bigger numbers chain in base-10000. Shown beside decimal and binary, with a 0-9 key. Retheme in Appearance to recolour it live.");
+    ui.label(RichText::new(t("settings.widgets.cistercian")).size(theme.body_size).strong().color(theme.text_primary()));
+    widgets::body_hint(ui, theme, t("settings.widgets.cistercian_note"));
 
     let cis_id = egui::Id::unique("bench_cistercian_n");
     let cis_dec_id = egui::Id::unique("bench_cistercian_dec");
@@ -2681,14 +2709,14 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
 
     // Wrapping (BUG-432, 2026-11-29): this bench's rows ran past a phone's edge and widened Settings.
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Number:").size(theme.font_size_small).color(theme.text_muted()));
-        if ui.add(egui::DragValue::new(&mut cis_n).range(0..=999_999_999).speed(1.0)).changed() {
+        ui.label(RichText::new(t("settings.widgets.cistercian_number")).size(theme.font_size_small).color(theme.text_muted()));
+        if ui.add(egui::DragValue::new(&mut cis_n).range(0..=999_999_999).speed(1.0)).hint("settings.widgets.cistercian_number_hint").changed() {
             ui.ctx().data_mut(|d| d.insert_temp(cis_id, cis_n));
         }
         ui.add_space(theme.spacing_md);
-        if ui.checkbox(&mut cis_dec, "Decimal").changed() { ui.ctx().data_mut(|d| d.insert_temp(cis_dec_id, cis_dec)); }
-        if ui.checkbox(&mut cis_bin, "Binary").changed() { ui.ctx().data_mut(|d| d.insert_temp(cis_bin_id, cis_bin)); }
-        if ui.checkbox(&mut cis_key, "Key 0-9").changed() { ui.ctx().data_mut(|d| d.insert_temp(cis_key_id, cis_key)); }
+        if ui.checkbox(&mut cis_dec, t("settings.widgets.cistercian_decimal")).hint("settings.widgets.cistercian_decimal_hint").changed() { ui.ctx().data_mut(|d| d.insert_temp(cis_dec_id, cis_dec)); }
+        if ui.checkbox(&mut cis_bin, t("settings.widgets.cistercian_binary")).hint("settings.widgets.cistercian_binary_hint").changed() { ui.ctx().data_mut(|d| d.insert_temp(cis_bin_id, cis_bin)); }
+        if ui.checkbox(&mut cis_key, t("settings.widgets.cistercian_key")).hint("settings.widgets.cistercian_key_hint").changed() { ui.ctx().data_mut(|d| d.insert_temp(cis_key_id, cis_key)); }
     });
 
     let cis_n = cis_n.clamp(0, 999_999_999) as u64;
@@ -2714,15 +2742,16 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
         ui.add_space(theme.spacing_md);
         ui.vertical(|ui| {
             if cis_dec {
-                ui.label(RichText::new(format!("Decimal  {}", cis_n)).size(theme.font_size_small).color(theme.text_primary()));
+                ui.label(RichText::new(tf("settings.widgets.cistercian_decimal_value", &[("n", &cis_n)])).size(theme.font_size_small).color(theme.text_primary()));
             }
             if cis_bin {
-                ui.label(RichText::new(format!("Binary  {:b}", cis_n)).size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(tf("settings.widgets.cistercian_binary_value", &[("n", &format!("{cis_n:b}"))])).size(theme.font_size_small).color(theme.text_muted()));
             }
             let low = (cis_n % 10000) as u32;
-            ui.label(RichText::new(format!("thousands {}   hundreds {}   tens {}   units {}",
-                (low / 1000) % 10, (low / 100) % 10, (low / 10) % 10, low % 10))
-                .size(theme.font_size_small).color(theme.text_muted()));
+            let digits = tf("settings.widgets.cistercian_digits", &[
+                ("thousands", &((low / 1000) % 10)), ("hundreds", &((low / 100) % 10)), ("tens", &((low / 10) % 10)), ("units", &(low % 10)),
+            ]);
+            ui.label(RichText::new(digits).size(theme.font_size_small).color(theme.text_muted()));
         });
     });
     // Symbol key: digits 0-9 as small glyphs (0 = the bare stave).
@@ -2751,7 +2780,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     if last_t > 0.0 && now - last_t < 2.0 {
         let l: String = ui.ctx().data(|d| d.get_temp(flash_l_id).unwrap_or_default());
         ui.label(
-            RichText::new(format!("\u{2713} {} fired (demo, nothing happened)", l))
+            RichText::new(tf("settings.widgets.bench_fired", &[("what", &l)]))
                 .size(theme.font_size_small)
                 .color(theme.success()),
         );
@@ -2837,13 +2866,15 @@ pub(crate) fn draw_notifications_content(ui: &mut egui::Ui, theme: &Theme, state
 }
 
 pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    use crate::gui::widgets::Hint;
     let hint = state.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         // Solana address
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Solana Address:").color(theme.text_secondary()));
+            ui.label(RichText::new(t("settings.wallet.address")).color(theme.text_secondary()));
             let addr = if state.wallet_address.is_empty() {
-                "Not generated".to_string()
+                t("settings.wallet.not_generated").to_string()
             } else if state.wallet_address.len() > 12 {
                 format!("{}...{}", humanity_core::text::prefix(&state.wallet_address, 6), humanity_core::text::suffix(&state.wallet_address, 6))
             } else {
@@ -2851,7 +2882,7 @@ pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             };
             ui.label(RichText::new(&addr).color(theme.text_muted()).size(theme.font_size_small));
             if !state.wallet_address.is_empty() {
-                if widgets::secondary_button(ui, theme, "Copy") {
+                if widgets::Button::secondary(t("common.copy")).hint("settings.wallet.copy_hint").show(ui, theme) {
                     ui.ctx().copy_text(state.wallet_address.clone());
                 }
             }
@@ -2860,7 +2891,7 @@ pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui.add_space(theme.spacing_md);
 
         // Network selector
-        ui.label(RichText::new("Network").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.wallet.network")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
 
         // v0.980 (dead-fields audit): this selector used to edit a Settings
@@ -2874,15 +2905,22 @@ pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                 let is_sel = state.wallet_network == n;
                 let text_color = if is_sel { theme.text_on_accent() } else { theme.text_secondary() };
                 let fill = if is_sel { theme.accent() } else { Color32::TRANSPARENT };
-                let btn = egui::Button::new(RichText::new(n.label()).color(text_color).size(theme.font_size_body))
+                let tip = match n {
+                    WalletNetwork::Mainnet => "settings.wallet.mainnet_hint",
+                    WalletNetwork::Devnet => "settings.wallet.devnet_hint",
+                    WalletNetwork::Testnet => "settings.wallet.testnet_hint",
+                };
+                let clicked = ui.add(egui::Button::new(RichText::new(n.label()).color(text_color).size(theme.font_size_body))
                     .fill(fill)
-                    .corner_radius(CornerRadius::same(4));
-                if ui.add(btn).clicked() && !is_sel {
+                    .corner_radius(CornerRadius::same(4)))
+                    .hint(tip)
+                    .clicked();
+                if clicked && !is_sel {
                     state.wallet_network = n;
                 }
             }
         });
-        widgets::setting_hint(ui, theme, hint, "Mainnet is the real Solana network where coins have value. Devnet and Testnet are free practice networks for trying things safely.");
+        widgets::setting_hint(ui, theme, hint, t("settings.wallet.network_note"));
     });
 }
 
@@ -2928,38 +2966,38 @@ fn video_start_choices(ui: &mut egui::Ui, theme: &Theme, hint: crate::gui::HintD
 }
 
 pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    use crate::gui::widgets::{with_hint, Hint};
     let hint = state.settings.hint_display;
     let accent = section_accent(SettingsCategory::Audio, theme);
-    widgets::subsection_header(ui, theme, accent, "Volumes", "");
+    widgets::subsection_header(ui, theme, accent, t("settings.audio.volumes"), "");
     widgets::card(ui, theme, |ui| {
-        if widgets::labeled_slider(ui, theme, "Master Volume", &mut state.settings.master_volume, 0.0..=1.0) {
+        if widgets::labeled_slider(ui, theme, t("settings.audio.master"), &mut state.settings.master_volume, 0.0..=1.0) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, "Overall loudness of everything the app plays. Far left = silent, far right = full volume.");
-        if widgets::labeled_slider(ui, theme, "Music Volume", &mut state.settings.music_volume, 0.0..=1.0) {
+        widgets::setting_hint(ui, theme, hint, t("settings.audio.master_desc"));
+        if widgets::labeled_slider(ui, theme, t("settings.audio.music"), &mut state.settings.music_volume, 0.0..=1.0) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, "Background music only. Scales together with Master Volume.");
-        if widgets::labeled_slider(ui, theme, "SFX Volume", &mut state.settings.sfx_volume, 0.0..=1.0) {
+        widgets::setting_hint(ui, theme, hint, t("settings.audio.music_desc"));
+        if widgets::labeled_slider(ui, theme, t("settings.audio.sfx"), &mut state.settings.sfx_volume, 0.0..=1.0) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, "Game sound effects like footsteps and machines. Scales together with Master Volume. Interface clicks have their own control below.");
+        widgets::setting_hint(ui, theme, hint, t("settings.audio.sfx_desc"));
         // Interface sounds (v0.1112): button clicks and other UI feedback ride
         // their own "ui" bus, so they can be quieted or silenced without
         // touching game SFX. The toggle is the master switch; the slider is the
         // level. Answers "clicking makes a sound even if I don't click anything
         // is fairly loud" - the click is now gentle by default and fully
         // adjustable here.
-        if widgets::toggle(ui, theme, "Interface sounds", &mut state.settings.ui_sounds_enabled) {
+        if widgets::toggle(ui, theme, t("settings.audio.ui_sounds"), &mut state.settings.ui_sounds_enabled) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, "Play a soft click when you press a button or toggle. Turn off for silent interface.");
-        if widgets::labeled_slider(ui, theme, "UI Volume", &mut state.settings.ui_volume, 0.0..=1.0) {
+        widgets::setting_hint(ui, theme, hint, t("settings.audio.ui_sounds_desc"));
+        if widgets::labeled_slider(ui, theme, t("settings.audio.ui_volume"), &mut state.settings.ui_volume, 0.0..=1.0) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, "Loudness of interface clicks only. Separate from game sound effects; scales together with Master Volume.");
-        use humanity_core::i18n::t;
-        use crate::gui::widgets::with_hint;
+        widgets::setting_hint(ui, theme, hint, t("settings.audio.ui_volume_desc"));
         // Notifications (2026-11-07, BUG-265; docs/design/loudness.md rung 4): every notice's chime
         // rides its own bus, so the clicks above can go silent without silencing a notice.
         if with_hint(ui, "settings.notifications_volume_hint", |ui| widgets::labeled_slider(ui, theme, t("settings.notifications_volume"), &mut state.settings.notifications_volume, 0.0..=1.0)) {
@@ -2988,7 +3026,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     // Voice (v0.485). Device selectors + a mic loopback test (toggle) with a live
     // level meter, so you can confirm capture + playback and pick devices. The
     // full in-app voice transport is being built in phases.
-    widgets::subsection_header(ui, theme, accent, "Voice", "");
+    widgets::subsection_header(ui, theme, accent, t("settings.audio.voice"), "");
     widgets::card(ui, theme, |ui| {
         // Enumerate audio devices once (cpal enumeration is slow, and the active
         // test repaints at 60fps, so never enumerate per frame). Refresh on demand.
@@ -3004,40 +3042,44 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         // device selection silently failed to save; wiring-audit fix).
         let mut dev_changed = false;
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Input (microphone)").size(theme.font_size_small).color(theme.text_secondary()));
+            ui.label(RichText::new(t("settings.audio.input")).size(theme.font_size_small).color(theme.text_secondary()));
             egui::ComboBox::from_id_salt("audio_in_dev")
-                .selected_text(if state.audio_input_device.is_empty() { "System default".to_string() } else { state.audio_input_device.clone() })
+                .selected_text(if state.audio_input_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.audio_input_device.clone() })
                 .show_ui(ui, |ui| {
-                    if ui.selectable_value(&mut state.audio_input_device, String::new(), "System default").changed() {
+                    if ui.selectable_value(&mut state.audio_input_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.input_default_hint").changed() {
                         dev_changed = true;
                     }
                     for d in &in_devs {
-                        if ui.selectable_value(&mut state.audio_input_device, d.clone(), d).changed() {
+                        if ui.selectable_value(&mut state.audio_input_device, d.clone(), d).hint("settings.audio.input_device_hint").changed() {
                             dev_changed = true;
                         }
                     }
-                });
+                })
+                .response
+                .hint("settings.audio.input_hint");
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Output (speakers)").size(theme.font_size_small).color(theme.text_secondary()));
+            ui.label(RichText::new(t("settings.audio.output")).size(theme.font_size_small).color(theme.text_secondary()));
             egui::ComboBox::from_id_salt("audio_out_dev")
-                .selected_text(if state.audio_output_device.is_empty() { "System default".to_string() } else { state.audio_output_device.clone() })
+                .selected_text(if state.audio_output_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.audio_output_device.clone() })
                 .show_ui(ui, |ui| {
-                    if ui.selectable_value(&mut state.audio_output_device, String::new(), "System default").changed() {
+                    if ui.selectable_value(&mut state.audio_output_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.output_default_hint").changed() {
                         dev_changed = true;
                     }
                     for d in &out_devs {
-                        if ui.selectable_value(&mut state.audio_output_device, d.clone(), d).changed() {
+                        if ui.selectable_value(&mut state.audio_output_device, d.clone(), d).hint("settings.audio.output_device_hint").changed() {
                             dev_changed = true;
                         }
                     }
-                });
+                })
+                .response
+                .hint("settings.audio.output_hint");
         });
         if dev_changed {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, "Which microphone and speakers voice uses. A change takes effect the next time a call or mic test starts.");
-        if widgets::Button::ghost("Refresh devices").show(ui, theme) {
+        widgets::setting_hint(ui, theme, hint, t("settings.audio.devices_desc"));
+        if widgets::Button::ghost(t("settings.audio.refresh")).hint("settings.audio.refresh_hint").show(ui, theme) {
             state.audio_devices_loaded = false;
         }
 
@@ -3045,20 +3087,20 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         ui.add_space(theme.spacing_sm);
         // Mic gain, 0-200% (100% = unchanged). Stored as a 0.0..=2.0 multiplier.
         let mut gain_pct = state.voice_gain * 100.0;
-        if widgets::labeled_slider(ui, theme, "Mic gain %", &mut gain_pct, 0.0..=200.0) {
+        if widgets::labeled_slider(ui, theme, t("settings.audio.gain"), &mut gain_pct, 0.0..=200.0) {
             state.voice_gain = (gain_pct / 100.0).clamp(0.0, 2.0);
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, "How loud your microphone sounds to others. 100% = unchanged; raise it if people say you are quiet, lower it if your voice crackles or distorts.");
+        widgets::setting_hint(ui, theme, hint, t("settings.audio.gain_desc"));
 
         // Noise filter mode.
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new("Noise filter").size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("settings.audio.noise_filter")).size(theme.font_size_small).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
             for m in crate::net::voice::VoiceFilterMode::ALL {
                 let selected = state.voice_filter_mode == m;
                 // Each choice's words say "No AI" or "AI" (the AI rule: only RNNoise is AI).
-                if ui.selectable_label(selected, humanity_core::i18n::t(m.label_key())).clicked() && !selected {
+                if ui.selectable_label(selected, t(m.label_key())).hint(m.hint_key()).clicked() && !selected {
                     state.voice_filter_mode = m;
                     state.settings_dirty = true;
                 }
@@ -3078,11 +3120,18 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
 
         // Transmit mode.
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new("Transmit mode").size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("settings.audio.transmit")).size(theme.font_size_small).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
-            for m in crate::net::voice::VoiceTransmitMode::ALL {
+            use crate::net::voice::VoiceTransmitMode;
+            for m in VoiceTransmitMode::ALL {
                 let selected = state.voice_transmit_mode == m;
-                if ui.selectable_label(selected, m.label()).clicked() && !selected {
+                let tip = match m {
+                    VoiceTransmitMode::OpenMic => "settings.audio.transmit_open_mic_hint",
+                    VoiceTransmitMode::PushToTalk => "settings.audio.transmit_push_to_talk_hint",
+                    VoiceTransmitMode::VoiceActivated => "settings.audio.transmit_voice_activated_hint",
+                    VoiceTransmitMode::PushToMute => "settings.audio.transmit_push_to_mute_hint",
+                };
+                if ui.selectable_label(selected, m.label()).hint(tip).clicked() && !selected {
                     state.voice_transmit_mode = m;
                     state.settings_dirty = true;
                 }
@@ -3101,28 +3150,23 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         // Activation threshold (voice-activated only). Stored 0.0..=1.0, shown as %.
         if state.voice_transmit_mode == crate::net::voice::VoiceTransmitMode::VoiceActivated {
             let mut vad_pct = state.voice_vad_threshold * 100.0;
-            if widgets::labeled_slider(ui, theme, "Activation threshold %", &mut vad_pct, 0.0..=30.0) {
+            if widgets::labeled_slider(ui, theme, t("settings.audio.threshold"), &mut vad_pct, 0.0..=30.0) {
                 state.voice_vad_threshold = (vad_pct / 100.0).clamp(0.0, 1.0);
                 state.settings_dirty = true;
             }
-            widgets::setting_hint(ui, theme, hint, "How loud you must be before your mic opens. Lower = opens at a whisper but may pick up background noise; higher = needs a clearer, louder voice.");
+            widgets::setting_hint(ui, theme, hint, t("settings.audio.threshold_desc"));
         }
 
         ui.add_space(theme.spacing_sm);
-        widgets::body_hint(
-            ui, theme,
-            "Test microphone plays your own mic back to you so you can confirm capture and \
-             playback (use headphones to avoid feedback). It stays on until you stop it. Gain, \
-             filter, and transmit mode all apply live while the test runs.",
-        );
+        widgets::body_hint(ui, theme, t("settings.audio.test_note"));
         ui.add_space(theme.spacing_xs);
 
         // Toggle button. While active it gets an animated RGB border (same channeling
         // color as the nav) so it is unmistakably live, and the section repaints so
         // the meter stays live.
         let active = state.mic_test_active;
-        let label = if active { "Stop test" } else { "Test microphone" };
-        let btn = ui.horizontal(|ui| widgets::Button::secondary(label).active(active).show(ui, theme));
+        let label = if active { t("settings.audio.test_stop") } else { t("settings.audio.test_start") };
+        let btn = ui.horizontal(|ui| widgets::Button::secondary(label).hint("settings.audio.test_hint").active(active).show(ui, theme));
         if active {
             let time = ui.ctx().input(|i| i.time) as f32;
             let col = crate::gui::pages::escape_menu::channeling_color(theme, time, false, theme.accent());
@@ -3159,9 +3203,9 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         // so push-to-talk / voice-activated modes are visibly working.
         if state.mic_test_active {
             let (txt, col) = if crate::net::voice::is_transmitting() {
-                ("Transmitting", theme.success())
+                (t("settings.audio.transmitting"), theme.success())
             } else {
-                ("Silent (transmit gate closed)", theme.text_muted())
+                (t("settings.audio.silent"), theme.text_muted())
             };
             ui.label(RichText::new(txt).size(theme.font_size_small).color(col));
         }
@@ -3263,6 +3307,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
 /// dehydration time. I keep getting killed and its annoying").
 pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
+    use crate::gui::widgets::Hint;
     let hint = state.settings.hint_display;
     // ── Play mode (task #50): Normal | Creative | Dev ──
     // The one ladder every cheat/scope gate hangs off; see
@@ -3270,16 +3315,8 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
     // Applies LIVE: the gates (construction scope, Dev page, creative flag,
     // fly/FTL) read the mode per frame, no world reload needed.
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new("Play mode").color(theme.text_secondary()).strong());
-        widgets::setting_hint(
-            ui,
-            theme,
-            hint,
-            "Who gets which powers. Applies immediately: building scope, \
-             the Dev page, and free materials all follow the mode. When \
-             the mode is not Normal, a CREATIVE / DEV tag shows on the \
-             HUD so screenshots stay honest.",
-        );
+        ui.label(RichText::new(t("settings.gameplay.play_mode")).color(theme.text_secondary()).strong());
+        widgets::setting_hint(ui, theme, hint, t("settings.gameplay.play_mode_desc"));
         for mode in crate::config::PlayMode::ALL {
             let selected = state.settings.play_mode == mode;
             if ui.radio(selected, RichText::new(mode.label()).color(theme.text_primary())).clicked()
@@ -3307,14 +3344,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // survival play.
         if state.copresence_active {
             ui.label(
-                RichText::new(
-                    "You are in a shared world. Its ship belongs to the server, so \
-                     here even the Dev mode builds only on your own plot and edits \
-                     only your home, not the ship's zones, corridors or plots: a \
-                     ship changed here would no longer match the server's. Offline \
-                     (Characters > Your Homes) the Dev mode edits the whole ship. \
-                     The mode tag stays visible on the HUD.",
-                )
+                RichText::new(t("settings.gameplay.shared_world_note"))
                 .color(theme.warning())
                 .size(theme.font_size_small),
             );
@@ -3322,7 +3352,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
     });
     ui.add_space(theme.spacing_md);
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new("Survival").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.gameplay.survival")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
         // The settings with levels (2026-11-11): hostile wildlife, the vitals drain, body heat,
         // illness and injury, farm animals, the walking pace, animation, carrying weight, death and
@@ -3345,11 +3375,11 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // Survival bars on the HUD (2026-09-25): the simple and full modes of
         // the same readout, plus the default that shows a need when it matters.
         ui.add_space(theme.spacing_sm);
-        ui.label(RichText::new("Survival bars on the HUD").color(theme.text_secondary()));
+        ui.label(RichText::new(t("settings.gameplay.hud_vitals")).color(theme.text_secondary()));
         ui.horizontal(|ui| {
             for mode in crate::config::HudVitals::ALL {
                 let selected = state.settings.hud_vitals == mode;
-                if ui.radio(selected, RichText::new(mode.label()).color(theme.text_primary())).clicked()
+                if ui.radio(selected, RichText::new(mode.label()).color(theme.text_primary())).hint("settings.gameplay.hud_vitals_desc").clicked()
                     && !selected
                 {
                     state.settings.hud_vitals = mode;
@@ -3357,14 +3387,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
                 }
             }
         });
-        widgets::setting_hint(
-            ui,
-            theme,
-            hint,
-            "Food, water, energy, air, body temperature and waste under the health \
-             bar. \"When low\" shows each one only once it needs attention; air and \
-             body temperature show whenever they are outside the safe range.",
-        );
+        widgets::setting_hint(ui, theme, hint, t("settings.gameplay.hud_vitals_desc"));
 
         ui.add_space(theme.spacing_lg);
         // The garden's and the ship's levels (2026-11-12): garden pests, pollination, soil pH,
@@ -3383,35 +3406,17 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // from the default home, so what you see is what a new player gets. Off
         // by default since 2026-10-04 (progress is kept between launches).
         ui.add_space(theme.spacing_sm);
-        if widgets::toggle(ui, theme, "Start every session from the default home", &mut state.settings.fresh_world_each_launch) {
+        if widgets::toggle(ui, theme, t("settings.gameplay.fresh_world"), &mut state.settings.fresh_world_each_launch) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(
-            ui,
-            theme,
-            hint,
-            "Your own home only: a home on a server always keeps its progress. On: each \
-             launch starts your own home from the home a new player gets, and only your \
-             character (name, look, outfit) carries over. Your saved progress is \
-             kept on disk untouched and comes back when you turn this off. Off by \
-             default: your progress is kept between launches. Applies at the next launch.",
-        );
+        widgets::setting_hint(ui, theme, hint, t("settings.gameplay.fresh_world_desc"));
         // Offline progression (operator, 2026-09-21). The companion to 1x: at
         // real agricultural time the wait happens while you are away.
         ui.add_space(theme.spacing_sm);
-        if widgets::toggle(ui, theme, "Keep growing while away", &mut state.settings.offline_progression) {
+        if widgets::toggle(ui, theme, t("settings.gameplay.offline"), &mut state.settings.offline_progression) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(
-            ui,
-            theme,
-            hint,
-            "Your character keeps living while the game is closed, so crops grow by \
-             the time you were away, at the speed above. The garden stays watered and \
-             hunger does not drain, but a campfire keeps burning its logs. Applies \
-             the next time your home loads, and only while progress is kept (the \
-             setting above is off).",
-        );
+        widgets::setting_hint(ui, theme, hint, t("settings.gameplay.offline_desc"));
 
         ui.add_space(theme.spacing_lg);
         // Where you live (ship homes increment 6, lane 1E, where_you_live.rs): the live save's
@@ -3423,15 +3428,18 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // Pipe markings (2026-10-04, engine::pipe_markers; the dual-mode house rule). The
         // colours are the ship's scheme, ISO 14726 (data/piping/marking_schemes.ron).
         ui.add_space(theme.spacing_lg);
-        ui.label(RichText::new("Pipe markings").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.gameplay.pipes")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
         // The explanation is built from the scheme's data (its name, the marker interval, the
         // colours), so it cannot drift from what the pipes show (2026-10-04 review).
         widgets::setting_hint(ui, theme, hint, humanity_ship::pipe_marking::settings_hint_text());
         ui.horizontal(|ui| {
-            for (full, label) in [(false, "Simplified"), (true, "Full")] {
+            for (full, label, tip) in [
+                (false, t("settings.gameplay.pipes_simplified"), "settings.gameplay.pipes_simplified_hint"),
+                (true, t("settings.gameplay.pipes_full"), "settings.gameplay.pipes_full_hint"),
+            ] {
                 let selected = state.settings.pipe_marking_full == full;
-                if ui.radio(selected, RichText::new(label).color(theme.text_primary())).clicked() && !selected {
+                if ui.radio(selected, RichText::new(label).color(theme.text_primary())).hint(tip).clicked() && !selected {
                     state.settings.pipe_marking_full = full;
                     state.settings_dirty = true;
                 }
@@ -3441,23 +3449,23 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
 }
 
 pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
     let hint = state.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         // Range max 1.0 keeps the slider in the usable band AND selects the widget's
         // 2-decimal display (max <= 1.0), so a low value like 0.11 is visible and tunable
         // instead of rounding to "0.1". 1.0 here is a fast 0.01 rad per mouse-pixel.
-        if widgets::labeled_slider(ui, theme, "Mouse Sensitivity", &mut state.settings.mouse_sensitivity, 0.02..=1.0) {
+        if widgets::labeled_slider(ui, theme, t("settings.controls.mouse_sensitivity"), &mut state.settings.mouse_sensitivity, 0.02..=1.0) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, "How fast the camera turns when you move the mouse. Lower = steadier, more precise aim; higher = faster turns.");
-        if widgets::toggle(ui, theme, "Invert Y-Axis", &mut state.settings.invert_y) {
+        widgets::setting_hint(ui, theme, hint, t("settings.controls.mouse_sensitivity_desc"));
+        if widgets::toggle(ui, theme, t("settings.controls.invert_y"), &mut state.settings.invert_y) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, "On = pushing the mouse forward looks down, like an aircraft stick. Off = forward looks up.");
+        widgets::setting_hint(ui, theme, hint, t("settings.controls.invert_y_desc"));
         // Aim assist on in-world screens (2026-11-06, docs/design/in-world-screens.md): on by
         // default; the cone's range is data/gui/screens.json's.
         {
-            use humanity_core::i18n::t;
             if widgets::toggle(ui, theme, t("settings.screen_aim_assist"), &mut state.settings.screen_aim_assist) {
                 state.settings_dirty = true;
             }
@@ -3495,6 +3503,7 @@ pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
 }
 
 pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
     let hint = state.settings.hint_display;
     // Privacy tiers (2026-08-23): the preset chooser + the server-enforced
     // presence switch live in pages::privacy (shared with the first-connect
@@ -3521,22 +3530,10 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // exactly what leaves the machine, per the GUI-first rule: nobody should
     // have to read a design doc to know what a switch sends.
     widgets::card(ui, theme, |ui| {
-        if widgets::toggle(ui, theme, "Read websites inside HumanityOS", &mut state.settings.readable_web) {
+        if widgets::toggle(ui, theme, t("settings.readable_web.toggle"), &mut state.settings.readable_web) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(
-            ui,
-            theme,
-            hint,
-            // One string, wrapped with `\` continuations: egui draws whitespace
-            // as written, so a literal run of spaces here would show as a gap.
-            "Off (default): Websites-page sites open in your system browser and the app never \
-             fetches a web page. On: the site opens inside the app as readable text, links, \
-             images and tables, with no scripts, cookies or trackers. What leaves your \
-             machine is only the address of the page you open (plus the images that scroll \
-             into view), sent from your own connection, never through our server. \
-             Independent of the privacy tier.",
-        );
+        widgets::setting_hint(ui, theme, hint, t("settings.readable_web.desc"));
     });
 }
 
@@ -3548,20 +3545,23 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 /// own error text names this section ("set its path in Settings > Media"),
 /// so the label and the section name must not drift apart.
 pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    use crate::gui::widgets::Hint;
     let hint = state.settings.hint_display;
     widgets::card(ui, theme, |ui| {
-        widgets::form_row(ui, theme, "ffmpeg path", |ui| {
+        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| {
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut state.settings.ffmpeg_path).touch(ui)
                     .desired_width(320.0)
-                    .hint_text("auto-detect (PATH and the usual install folders)"),
-            );
+                    .hint_text(t("settings.media.ffmpeg_placeholder")),
+            )
+            .hint("settings.media.ffmpeg_box_hint");
             // Commit on Enter, on leaving the field, or with Save: the
             // value is read live by the next conversion, so it is written
             // to config as soon as it settles.
             let enter = resp.lost_focus();
-            let save = widgets::secondary_button(ui, theme, "Save");
-            if widgets::secondary_button(ui, theme, "Browse") {
+            let save = widgets::Button::secondary(t("common.save")).hint("settings.media.save_hint").show(ui, theme);
+            if widgets::Button::secondary(t("settings.media.browse")).hint("settings.media.browse_hint").show(ui, theme) {
                 // The picker lists executables on Windows and everything on
                 // other platforms (a Linux ffmpeg has no extension).
                 let exts: &[&str] = if cfg!(target_os = "windows") { &["exe"] } else { &[] };
@@ -3572,7 +3572,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 state.ffmpeg_picker = Some(
                     crate::gui::widgets::file_browser::FilePickerState::new(exts, 0)
                         .starting_in(start)
-                        .with_pick_verb("Use"),
+                        .with_pick_verb(t("settings.media.pick_verb")),
                 );
             }
             if enter || save {
@@ -3593,7 +3593,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     // The ffmpeg picker modal (take/put keeps the borrow simple).
     if let Some(mut picker) = state.ffmpeg_picker.take() {
         use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult};
-        match file_picker_modal(ui.ctx(), theme, &mut picker, "Choose the ffmpeg program") {
+        match file_picker_modal(ui.ctx(), theme, &mut picker, t("settings.media.pick_title")) {
             FilePickerResult::Open => state.ffmpeg_picker = Some(picker),
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => {
@@ -3648,10 +3648,12 @@ pub(crate) fn open_in_file_manager(path: &std::path::Path) {
 /// One "label: path [Open]" row for the Storage section. The Open button
 /// only renders when the path exists (nothing to show otherwise).
 fn storage_path_row(ui: &mut egui::Ui, theme: &Theme, label: &str, path: &std::path::Path) {
+    use humanity_core::i18n::{t, tf};
+    use crate::gui::widgets::with_hint;
     // Wrapping (BUG-432): a long folder path ran past a phone's edge.
     ui.horizontal_wrapped(|ui| {
         ui.label(
-            RichText::new(format!("{label}:"))
+            RichText::new(tf("settings.data.path_label", &[("label", &label)]))
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
         );
@@ -3660,7 +3662,7 @@ fn storage_path_row(ui: &mut egui::Ui, theme: &Theme, label: &str, path: &std::p
                 .size(theme.font_size_small)
                 .color(theme.text_primary()),
         );
-        if path.exists() && widgets::compact_button(ui, theme, "Open", widgets::ButtonVariant::Secondary) {
+        if path.exists() && with_hint(ui, "settings.data.open_hint", |ui| widgets::compact_button(ui, theme, t("settings.data.open"), widgets::ButtonVariant::Secondary)) {
             open_in_file_manager(path);
         }
     });
@@ -3673,21 +3675,22 @@ type SnapshotListing = (f64, Vec<(String, Vec<humanity_systems::persistence::Sav
 /// "12 min ago" for a snapshot row. A snapshot stamped in the future (the
 /// clock was set back since) reads as "just now" rather than a negative age.
 fn snapshot_age(now_ms: u64, taken_ms: u64) -> String {
+    use humanity_core::i18n::{t, tn};
     let secs = now_ms.saturating_sub(taken_ms) / 1000;
     match secs {
-        0..=59 => "just now".to_string(),
-        60..=3_599 => format!("{} min ago", secs / 60),
-        3_600..=86_399 => format!("{} h ago", secs / 3_600),
-        _ => format!("{} days ago", secs / 86_400),
+        0..=59 => t("settings.data.age_just_now").to_string(),
+        60..=3_599 => tn("settings.data.age_minutes", (secs / 60) as i64, &[]),
+        3_600..=86_399 => tn("settings.data.age_hours", (secs / 3_600) as i64, &[]),
+        _ => tn("settings.data.age_days", (secs / 86_400) as i64, &[]),
     }
 }
 
 /// "545 KB" / "1.2 MB" for a snapshot row.
 fn snapshot_size(bytes: u64) -> String {
     if bytes >= 1_048_576 {
-        format!("{:.1} MB", bytes as f64 / 1_048_576.0)
+        format!("{:.1} MB", bytes as f64 / 1_048_576.0) // i18n-exempt: a unit
     } else {
-        format!("{} KB", bytes.div_ceil(1024))
+        format!("{} KB", bytes.div_ceil(1024)) // i18n-exempt: a unit
     }
 }
 
@@ -3699,24 +3702,17 @@ fn snapshot_size(bytes: u64) -> String {
 /// live on this device, and the website has no game save to mirror.
 fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_systems::persistence;
+    use humanity_core::i18n::{t, tf};
+    use crate::gui::widgets::with_hint;
     let hint = state.settings.hint_display;
-    ui.label(RichText::new("Save snapshots").color(theme.text_secondary()).strong());
+    ui.label(RichText::new(t("settings.data.snapshots")).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
-    widgets::setting_hint(
-        ui,
-        theme,
-        hint,
-        &format!(
-            "Before the game saves over your home it keeps a copy of the previous save: the newest {} copies, at most one every {} minutes. \
-             Restore puts a copy back and keeps the save it replaces among the snapshots, so a restore can be undone. \
-             Snapshot now keeps a copy of your home as it was last saved (the game saves every 2 minutes and when you quit), \
-             unless your home has not changed since the last copy: pressing it twice keeps one copy, not two. \
-             With Offline progression on, the time since a copy was taken passes like time away.",
-            persistence::SNAPSHOTS_KEPT,
-            persistence::SNAPSHOT_SPACING_SECS / 60
-        ),
-    );
-    storage_path_row(ui, theme, "Backups", &persistence::backups_dir());
+    let desc = tf("settings.data.snapshots_desc", &[
+        ("kept", &persistence::SNAPSHOTS_KEPT),
+        ("minutes", &(persistence::SNAPSHOT_SPACING_SECS / 60)),
+    ]);
+    widgets::setting_hint(ui, theme, hint, &desc);
+    storage_path_row(ui, theme, t("settings.data.backups"), &persistence::backups_dir());
 
     // The listing reads a folder per save slot plus each file's size, so it
     // is re-read every 2 seconds (and right after any action here), not on
@@ -3738,24 +3734,23 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if humanity_systems::persistence::live_save::restored_save_waiting() {
         ui.add_space(theme.spacing_xs);
         ui.label(
-            RichText::new("A restored save is waiting: it loads when you enter the world, and the game does not save over it until then.")
+            RichText::new(t("settings.data.restored_waiting"))
                 .size(theme.font_size_small)
                 .color(theme.accent()),
         );
     }
 
     ui.add_space(theme.spacing_xs);
-    if widgets::secondary_button(ui, theme, "Snapshot now") {
+    if widgets::Button::secondary(t("settings.data.snapshot_now")).hint("settings.data.snapshot_now_hint").show(ui, theme) {
         use humanity_systems::persistence::live_save::SnapshotNow;
-        let line = match humanity_systems::persistence::live_save::snapshot_active_home_now() {
-            Ok(SnapshotNow::Kept(_)) => "Kept a snapshot of your home as it was last saved.".to_string(),
+        // The line under the buttons, and whether it says something failed (its colour).
+        let line: (String, bool) = match humanity_systems::persistence::live_save::snapshot_active_home_now() {
+            Ok(SnapshotNow::Kept(_)) => (t("settings.data.snapshot_kept").to_string(), false),
             // Not an error: the newest copy already holds this save, and a
             // second identical copy would only push the oldest one out.
-            Ok(SnapshotNow::AlreadyKept) => {
-                "Already kept: your home has not changed since the last snapshot.".to_string()
-            }
-            Ok(SnapshotNow::NotSavedYet) => "Nothing to keep yet: your home has not been saved.".to_string(),
-            Err(e) => format!("Nothing was changed: could not keep a snapshot: {e}"),
+            Ok(SnapshotNow::AlreadyKept) => (t("settings.data.snapshot_already").to_string(), false),
+            Ok(SnapshotNow::NotSavedYet) => (t("settings.data.snapshot_not_saved").to_string(), false),
+            Err(e) => (tf("settings.data.snapshot_failed", &[("reason", &e)]), true),
         };
         ui.data_mut(|d| {
             d.insert_temp(result_id, line);
@@ -3766,7 +3761,7 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if slots.is_empty() {
         ui.add_space(theme.spacing_xs);
         ui.label(
-            RichText::new("No snapshots yet. The first is kept the next time the game saves over your home.")
+            RichText::new(t("settings.data.no_snapshots"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -3784,7 +3779,7 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // saves/servers/<slot>.json (ship homes increment 6), so the live server save is titled
         // "Your home" and a restore puts its snapshot back where the game reads it.
         let save_path = persistence::snapshot_slot_save(&saves, slot);
-        let title = if save_path == active { format!("Your home ({slot})") } else { slot.clone() };
+        let title = if save_path == active { tf("settings.data.your_home", &[("slot", slot)]) } else { slot.clone() };
         ui.add_space(theme.spacing_sm);
         ui.label(
             RichText::new(title)
@@ -3806,19 +3801,19 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .color(theme.text_secondary()),
                 );
                 if is_confirming {
-                    if widgets::compact_button(ui, theme, "Yes, restore", widgets::ButtonVariant::Primary) {
+                    if with_hint(ui, "settings.data.restore_yes_hint", |ui| widgets::compact_button(ui, theme, t("settings.data.restore_yes"), widgets::ButtonVariant::Primary)) {
                         restore = Some((snap.path.clone(), save_path.clone()));
                     }
-                    if widgets::compact_button(ui, theme, "Cancel", widgets::ButtonVariant::Secondary) {
+                    if with_hint(ui, "settings.data.restore_cancel_hint", |ui| widgets::compact_button(ui, theme, t("common.cancel"), widgets::ButtonVariant::Secondary)) {
                         cancel = true;
                     }
-                } else if widgets::compact_button(ui, theme, "Restore", widgets::ButtonVariant::Secondary) {
+                } else if with_hint(ui, "settings.data.restore_hint", |ui| widgets::compact_button(ui, theme, t("settings.data.restore"), widgets::ButtonVariant::Secondary)) {
                     ui.data_mut(|d| d.insert_temp(confirm_id, snap.path.clone()));
                 }
             });
             if is_confirming {
                 ui.label(
-                    RichText::new("Your current save is kept as a snapshot first.")
+                    RichText::new(t("settings.data.restore_keeps"))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -3829,9 +3824,9 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.data_mut(|d| d.remove::<std::path::PathBuf>(confirm_id));
     }
     if let Some((snapshot, save_path)) = restore {
-        let line = match restore_snapshot_into_game(state, &snapshot, &save_path) {
-            Ok(msg) => msg,
-            Err(e) => format!("Nothing was changed: {e}"),
+        let line: (String, bool) = match restore_snapshot_into_game(state, &snapshot, &save_path) {
+            Ok(msg) => (msg, false),
+            Err(e) => (tf("settings.data.restore_failed", &[("reason", &e)]), true),
         };
         ui.data_mut(|d| {
             d.insert_temp(result_id, line);
@@ -3839,10 +3834,9 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             d.remove::<SnapshotListing>(cache_id);
         });
     }
-    if let Some(line) = ui.data_mut(|d| d.get_temp::<String>(result_id)) {
+    if let Some((line, failed)) = ui.data_mut(|d| d.get_temp::<(String, bool)>(result_id)) {
         if !line.is_empty() {
             ui.add_space(theme.spacing_xs);
-            let failed = line.starts_with("Nothing was changed");
             ui.label(
                 RichText::new(line)
                     .size(theme.font_size_small)
@@ -3888,19 +3882,18 @@ pub(crate) fn restore_snapshot_into_game(
         // progress in the file untouched), it just is not what you are playing.
         // (Never for a server's save, which always loads whole.)
         if gui.settings.fresh_world_each_launch && !active.is_server() {
-            Ok("Restored on disk. Because \"Start every session from the default home\" is on (Settings > Gameplay), only your character is loaded now; turn it off and the restored home is what you play. The save it replaced is kept among the snapshots.".to_string())
+            Ok(humanity_core::i18n::t("settings.data.restored_fresh").to_string())
         } else {
-            Ok("Restored. Your home is being loaded back into the game; the save it replaced is kept among the snapshots.".to_string())
+            Ok(humanity_core::i18n::t("settings.data.restored_loading").to_string())
         }
     } else {
-        Ok(format!(
-            "Restored {}. The save it replaced is kept among the snapshots.",
-            save_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
-        ))
+        let file = save_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        Ok(humanity_core::i18n::tf("settings.data.restored_other", &[("file", &file)]))
     }
 }
 
 pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::{t, tf};
     let hint = state.settings.hint_display;
     // "Send my log" (2026-12-03, pages/send_log.rs): first in this section, where a person in
     // trouble finds it without reading past the storage paths. Web: no mirror, the website has no
@@ -3912,27 +3905,15 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         // follow-up): show the ACTIVE storage mode + every real path, each with
         // an Open button, so nobody needs a terminal (or a doc) to find their
         // saves, identity, or modding data.
-        ui.label(RichText::new("Storage").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.data.storage")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
         let (mode_name, mode_note) = match humanity_core::storage::mode() {
-            humanity_core::storage::StorageMode::Portable => (
-                "Portable",
-                "Everything lives beside the app (USB-drive friendly). Delete portable.txt next to the exe and restart to switch to per-user storage.",
-            ),
-            humanity_core::storage::StorageMode::Installed => (
-                "Per-user",
-                "Your files live in your user folder, so they survive app updates and moves.",
-            ),
-            humanity_core::storage::StorageMode::LegacyBesideExe => (
-                "Beside the app (legacy)",
-                "A data folder sits next to the exe from an earlier setup; files stay there so nothing moves out from under you.",
-            ),
-            humanity_core::storage::StorageMode::Undecided => (
-                "Not chosen yet",
-                "The first-boot storage chooser runs before any files are written.",
-            ),
+            humanity_core::storage::StorageMode::Portable => (t("settings.data.mode_portable"), t("settings.data.mode_portable_note")),
+            humanity_core::storage::StorageMode::Installed => (t("settings.data.mode_installed"), t("settings.data.mode_installed_note")),
+            humanity_core::storage::StorageMode::LegacyBesideExe => (t("settings.data.mode_legacy"), t("settings.data.mode_legacy_note")),
+            humanity_core::storage::StorageMode::Undecided => (t("settings.data.mode_undecided"), t("settings.data.mode_undecided_note")),
         };
-        ui.label(RichText::new(format!("Mode: {mode_name}")).color(theme.text_primary()));
+        ui.label(RichText::new(tf("settings.data.mode", &[("mode", &mode_name)])).color(theme.text_primary()));
         ui.label(
             RichText::new(mode_note)
                 .size(theme.font_size_small)
@@ -3940,10 +3921,10 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         );
         ui.add_space(theme.spacing_sm);
         if let Some(p) = humanity_core::storage::writable_data_dir() {
-            storage_path_row(ui, theme, "Game data (modding)", &p);
+            storage_path_row(ui, theme, t("settings.data.game_data"), &p);
         }
-        storage_path_row(ui, theme, "Saves", &humanity_systems::persistence::saves_dir());
-        storage_path_row(ui, theme, "Settings + identity", &crate::config::AppConfig::config_path());
+        storage_path_row(ui, theme, t("settings.data.saves"), &humanity_systems::persistence::saves_dir());
+        storage_path_row(ui, theme, t("settings.data.settings_identity"), &crate::config::AppConfig::config_path());
 
         // Move-my-files (v0.742, the second v0.707 follow-up): switch modes WITH the file migration,
         // in-app. Copy-first, commit-last, originals kept (storage.rs's migration safety contract), on a
@@ -3965,28 +3946,28 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         // (Home Design moved to Settings > Gameplay in v0.791, and became Where you live, the
         // save's own household, in ship homes increment 6.)
 
-        ui.label(RichText::new("Export & Backup").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.data.export_heading")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
-        widgets::setting_hint(ui, theme, hint, "Export your data for backup or migration. (These buttons are not wired up yet; use the Open buttons above to copy files by hand.)");
+        widgets::setting_hint(ui, theme, hint, t("settings.data.export_desc"));
 
         ui.horizontal_wrapped(|ui| {
-            let _ = widgets::secondary_button(ui, theme, "Export Profile Data");
-            let _ = widgets::secondary_button(ui, theme, "Export Save Data");
+            let _ = widgets::Button::secondary(t("settings.data.export_profile")).hint("settings.data.not_working_yet_hint").show(ui, theme);
+            let _ = widgets::Button::secondary(t("settings.data.export_save")).hint("settings.data.not_working_yet_hint").show(ui, theme);
         });
 
         ui.add_space(theme.spacing_lg);
 
-        ui.label(RichText::new("Cache").color(theme.text_secondary()).strong());
+        ui.label(RichText::new(t("settings.data.cache")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
-        widgets::setting_hint(ui, theme, hint, "Clear cached data to free disk space. (Not wired up yet.)");
-        let _ = widgets::secondary_button(ui, theme, "Clear Cache");
+        widgets::setting_hint(ui, theme, hint, t("settings.data.cache_desc"));
+        let _ = widgets::Button::secondary(t("settings.data.clear_cache")).hint("settings.data.not_working_yet_hint").show(ui, theme);
 
         ui.add_space(theme.spacing_lg);
 
-        ui.label(RichText::new("Danger Zone").color(theme.danger()).strong());
+        ui.label(RichText::new(t("settings.data.danger")).color(theme.danger()).strong());
         ui.add_space(theme.spacing_xs);
-        widgets::setting_hint(ui, theme, hint, "Permanently delete your account and all associated data. (Not wired up yet; deleting your identity means removing your identity and data folders, see the paths above.)");
-        let _ = widgets::danger_button(ui, theme, "Delete Account");
+        widgets::setting_hint(ui, theme, hint, t("settings.data.danger_desc"));
+        let _ = widgets::Button::danger(t("settings.data.delete_account")).hint("settings.data.not_working_yet_hint").show(ui, theme);
     });
 }
 
@@ -4010,11 +3991,7 @@ pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             .color(theme.text_primary()),
     );
     ui.label(
-        RichText::new(
-            "The maps, the weather and the night sky are real measurements, not \
-             invented ones. These are the people and projects that made them \
-             freely available. Where a licence requires the credit, it says so.",
-        )
+        RichText::new(humanity_core::i18n::t("settings.credits.others_note"))
         .size(theme.font_size_small)
         .color(theme.text_secondary()),
     );
@@ -4022,10 +3999,7 @@ pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
     if state.credits.sources.is_empty() {
         ui.label(
-            RichText::new(
-                "Could not read data/credits.ron. That is a bug worth reporting: \
-                 attributions are not optional.",
-            )
+            RichText::new(humanity_core::i18n::t("settings.credits.read_failed"))
             .size(theme.font_size_small)
             .color(theme.warning()),
         );
@@ -4042,7 +4016,7 @@ pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             );
             if src.attribution_required {
                 ui.label(
-                    RichText::new("credit required")
+                    RichText::new(humanity_core::i18n::t("settings.credits.credit_required"))
                         .size(theme.font_size_small)
                         .color(theme.warning()),
                 );
@@ -4065,7 +4039,7 @@ pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         );
         if !src.shown_in.is_empty() {
             ui.label(
-                RichText::new(format!("Shown in: {}", src.shown_in.join(", ")))
+                RichText::new(humanity_core::i18n::tf("settings.credits.shown_in", &[("places", &src.shown_in.join(", "))]))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -4248,20 +4222,14 @@ pub(crate) fn body_heat_hint() -> String {
     // and where the real balance is when the reading reaches each line.
     let cold_read = Mode::Forgiving.shown(cold as f64);
     let (cold_real, heat_real) = (Mode::Forgiving.real(cold as f64), Mode::Forgiving.real(heat as f64));
-    format!(
-        "Your body makes heat and the weather takes it away: walking warms you, \
-         clothes and shelter keep the heat in, and wind, rain and wet clothes \
-         pull it out. Ordinary clothes are fine all day at 15 to 25 C. \
-         Realistic is the real heat balance: hours standing still in the cold \
-         wind, or hard work in the heat, can make you hypothermic or give you \
-         heatstroke, and below a {cold:.0} C core or above {heat:.0} C you take \
-         lasting harm. Forgiving uses the same weather, clothes and shelter, but \
-         your temperature moves only half as far from normal: where the real \
-         balance would put you at {cold:.0} C, you read {cold_read:.1} C. So harm \
-         waits until the real balance would have you below about {cold_real:.0} C \
-         or above about {heat_real:.0} C, and then comes at half the rate for \
-         each degree you read past {cold:.0} C or {heat:.0} C."
-    )
+    // The numbers are written here, rounded as the words need them; the words are data/i18n/'s.
+    humanity_core::i18n::tf("settings.gameplay.body_heat_desc", &[
+        ("cold", &format!("{cold:.0}")),
+        ("heat", &format!("{heat:.0}")),
+        ("cold_read", &format!("{cold_read:.1}")),
+        ("cold_real", &format!("{cold_real:.0}")),
+        ("heat_real", &format!("{heat_real:.0}")),
+    ])
 }
 
 /// The Death setting's hint (Settings > Gameplay, 2026-10-04): exactly what each mode does,
@@ -4270,17 +4238,7 @@ pub(crate) fn body_heat_hint() -> String {
 /// bound to.
 pub(crate) fn death_hint(rules: &humanity_systems::death_pack::DeathRules, interact: &str) -> String {
     let keep = humanity_systems::death_pack::minutes_words(rules.keep_minutes_of_play);
-    format!(
-        "What dying costs. Either way you wake in the respawner with full health. Simplified: \
-         you keep everything you carried, and nothing is lost. Realistic: everything in your \
-         backpack stays where you fell, in a pack marked on your screen; what you wear and what \
-         you have equipped stay on you, and so do your credits, skills and home storage. Walk \
-         back to it and press {interact} to take back as much as your backpack holds; the rest \
-         stays in the pack. If you fell where no one can stand, in open space or deep water, it \
-         lies at the nearest place you can walk to. It stays for {keep} of play, counted only \
-         while you are in the world and alive, never while the game is closed, then it is gone. \
-         On a shared server only you can see or take your pack."
-    )
+    humanity_core::i18n::tf("settings.gameplay.death_desc", &[("interact", &interact), ("keep", &keep)])
 }
 
 /// Format an instance count for a help line: 12,755 reads better than 12755
@@ -4768,7 +4726,7 @@ fn fetch_account_export_blocking(
             .header("Content-Type", "application/json")
             .send(&body.to_string()),
     ) {
-        Ok(resp) => crate::net::http::text(resp).map_err(|e| format!("read failed: {e}"))?,
+        Ok(resp) => crate::net::http::text(resp).map_err(|e| humanity_core::i18n::tf("settings.account.export_read_failed", &[("reason", &e)]))?,
         Err(crate::net::http::Failed::Refused(code, r)) => {
             let msg = crate::net::http::text(r).unwrap_or_default();
             return Err(format!("({code}) {msg}"));
@@ -4780,12 +4738,12 @@ fn fetch_account_export_blocking(
     let dir = humanity_core::storage::os_root()
         .map(|r| r.join("exports"))
         .unwrap_or_else(|| std::path::PathBuf::from("exports"));
-    std::fs::create_dir_all(&dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| humanity_core::i18n::tf("settings.account.export_create_failed", &[("path", &dir.display()), ("reason", &e)]))?;
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs();
     let path = dir.join(format!("account-export-{secs}.json"));
-    std::fs::write(&path, text).map_err(|e| format!("could not write {}: {e}", path.display()))?;
+    std::fs::write(&path, text).map_err(|e| humanity_core::i18n::tf("settings.account.export_write_failed", &[("path", &path.display()), ("reason", &e)]))?;
     Ok(path.display().to_string())
 }
