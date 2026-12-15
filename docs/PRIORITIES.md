@@ -2337,7 +2337,8 @@ base service started at sign-in if chosen, holding the key and the server connec
 opened from the tray drawing one page each with no 3D; the game as a SECOND program on Play, connected
 through the base and never holding the key, so a game crash leaves the tray, chat and remaps running;
 duties each off by default: messages and calls, reminders, synced folders, the server backup pull,
-remaps; 8 rungs) and `docs/design/hardware-customization.md` (inventory, a tester for any key or
+remaps; rungs 0 to 8, after a checked list of what the split must settle first: one writer per file, a
+signing policy for what the game asks, guards that count games not programs) and `docs/design/hardware-customization.md` (inventory, a tester for any key or
 button with a health report, layouts that carry over to new hardware and are kept per device and sent
 to it on Apply, accessibility, device settings through a read-and-back-up-first pipeline, one
 Notepad-editable file per device family; 8 rungs). His answers of 2026-12-14 are recorded in both

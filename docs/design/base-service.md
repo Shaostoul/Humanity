@@ -62,9 +62,10 @@ Steam down with it.
 - **The base service** is the exe started as `HumanityOS --background`: the identity, every connection
   to the person's servers, the duties, the tray icon and the tool windows. It never loads the renderer
   or the world.
-- **A tool window** is a small window inside the base service: a graphics device just big enough to draw
-  a flat egui page (or a software renderer on a computer with no usable graphics card), drawing that one
-  page from the base's `GuiState`. Closing it frees the window, the device and the page's loaded data.
+- **A tool window** is a small window inside the base service, drawing one flat egui page from the
+  base's `GuiState`. All tool windows share one graphics device, made when the first opens and dropped
+  when the last closes (or a software renderer on a computer with no usable graphics card), so a second
+  window costs a window, not a second device. Closing a window frees it and the page's loaded data.
   Tool windows can stay open beside the game (chat on a second screen while playing).
 - **The game** is the same exe, started by the base service as `HumanityOS --play`: the full renderer,
   the world and the full interface. Quitting it ends that program, so all of its memory and video memory
@@ -242,7 +243,63 @@ closed; push notifications cover it), the phone (its own service).
 
 ## 8. What is next: the rungs
 
+### Before rung 1: what the split must settle
+
+**Checked against the code, 2026-12-14.** Splitting one program into two touches more than the tray.
+Each of these is decided here, so rung 1 starts on solid ground:
+
+1. **One writer per file.** Today one program saves `config.json` (`AppConfig::save` and `save_soon` in
+   `src/config.rs`); with two programs saving it, one would overwrite the other's change. So the base
+   service owns `config.json`, `identity.json` and the person's other settings files, and the game owns
+   `saves/` and its world files. The game changes a setting by asking the base service over the pipe,
+   which writes it and tells every window. Each program writes its own log, named for it: `base.log`
+   and `game.log`, each with its `.prev.log` and its crash log (today's `run.log` and `crash.log` are
+   renamed in rung 1, with everything that reads them: CLAUDE.md, the incident playbook, the MCP link).
+2. **A signing policy, because the game can still ask.** Keeping the key out of the game stops a bad mod
+   from copying it, but the game can ask the base service to sign. Today about 46 places in the desktop
+   code sign something (messages, organisations, votes on the governance page, market listings, file
+   offers, update checks). So the base service signs what the game asks only for the kinds it expects
+   from the game (world actions, chat the person typed there) and at a sane rate. Anything with lasting
+   weight (a vote, an organisation's decision, a market listing, money, a change to the key card or the
+   devices list, recovery) is confirmed in the base service's own small window, which shows what is
+   being signed, the way a hardware wallet confirms on its own screen. **This policy lives in code, not
+   in a data file:** mods are edits in `data/`, and a mod must never be able to loosen it. The person can
+   change it only in the base service's own Settings window. (A deliberate exception to "moddable with a
+   text editor", because protecting the person comes first.)
+3. **What the split protects against, said honestly.** The pipe opens only to the person's own account.
+   A program already running as that person can read the memory of their other programs, so the split
+   protects the key from a bad mod or a hole inside the game, not from malware already on the computer.
+4. **The guards count games, not program names.** `scripts/lib/machine-guard.js` treats every
+   `HumanityOS.exe` as a game on the one graphics card, and CLAUDE.md's "at most ONE booted HumanityOS
+   instance" is checked with `tasklist` (about 60 such checks across `scripts/` and the justfile). After
+   the split, the operator's always-running base service would block every rig. So the guards tell
+   `--background` from `--play` by the command line, the rule becomes "at most one game", and a rig
+   boots its own sandboxed base service with its game. The MCP tools (`game_boot`, the log paths in
+   `src/engine/mcp/link.rs`), `just launch-bg`, `just play`, `tray-judge.js` and `boot-lock.js` move
+   with it.
+5. **Links and notice clicks go to the base service.** `humanityos://` links (`src/links/`) and clicks on
+   notices (`src/notifications/clicks.rs`) are handled by the base service, which opens the right tool
+   window, or the game when the link is for the game.
+6. **The pipe speaks the server's own messages.** The game's network code (`src/net/ws_client.rs`,
+   `src/net/client.rs`) talks to a server over a WebSocket today. It gains one more way to carry the
+   same messages, the pipe, so chat and the rest need no second protocol.
+7. **Android stays one program.** The phone build is the same library loaded by Android's NativeActivity
+   in one process (`src/android.rs`), with its Java stay-connected service as its base; the split is
+   desktop-only, behind a cfg, and the phone works as today.
+8. **Where no tray can be shown** (GNOME shows tray icons only with an extension; `tray_window.rs`
+   already detects this and makes closing quit), HumanityOS says so on screen, and the start-menu entry
+   per tool and the notices stand in for the tray menu.
+9. **Proof of the promise.** Besides tests of the pipe's messages in one process, a rig boots the base
+   service and the game, ends the game abruptly, and checks that the tray, a chat window and a call
+   carry on: the exact question the operator asked.
+
+### The rungs
+
 One working before many (CLAUDE.md): each rung makes one thing work completely before the next.
+
+0. **The skeleton, measured.** The real `src/base/` module (not a throwaway): `--background` with no
+   window, one Chat tool window on the shared device, and one signed round trip over the pipe, each
+   measured, so rule 5's budget becomes a measured number before anything is built on it.
 
 1. **The base service with one duty.** `--background` with no window, the tray icon, the pipe (one
    base service per person, "open the game"), the unlock rules, the Settings section replacing today's
@@ -329,7 +386,31 @@ The operator's answers (2026-12-14):
 6. **Tools first:** "Yes, tools first". The first download holds HumanityOS without the game, and
    Project Universe's data comes as a pack the first time the person presses Play (rung 3).
 
-## 10. Where to look
+## 10. What changes with it: documents, tools and words
+
+The split changes facts many documents state. Each is updated in the rung that changes the fact, never
+later (CLAUDE.md: fix the doc in the same change):
+
+- **For agents:** CLAUDE.md (Architecture: one exe, three ways to start it, `--background`, `--play` and
+  `--headless`; the operator's machine: one game, not one program; the log names), `docs/ai/game-boots.md`,
+  `docs/ai/mcp.md`, `docs/ai/release.md` (the bundle split for tools first), `docs/ai/code-patterns.md`
+  (signing through the base service), the generated `docs/ai/code-map.md` and the crate cards.
+- **Designs:** [gui-architecture.md](gui-architecture.md) (tool windows), [frame-loop.md](frame-loop.md),
+  [notifications.md](notifications.md) ("The tray"), [config-and-data-folders.md](config-and-data-folders.md)
+  (who writes which file), [platforms.md](platforms.md), [settings-page.md](settings-page.md),
+  [in-app-ops.md](in-app-ops.md) (the backup pull's command-line debt closes in rung 6),
+  [downloadable-packs.md](downloadable-packs.md), and `docs/reference/cryptography.md` if any key handling
+  changes (CLAUDE.md, Cryptography).
+- **Status:** FEATURES.md, STATUS.md, the incident playbook ("the game will not start", the log names).
+- **For people:** `docs/user/getting-started.md` and `docs/user/ONBOARDING.md`, new how-to guides in
+  `data/how_to/humanityos/` ("Open one tool from the tray", "Choose what starts when you sign in"), the
+  tour (`data/onboarding/tour.json`), the Download page and website words (tools first), and every new
+  word in `en.json` with its hint and any glossary card; then `node scripts/build-library.js`.
+- **Tools:** `scripts/lib/machine-guard.js`, `boot-lock.js`, `tray-judge.js`, `platform.js`, the probes
+  that check for a running game, the justfile's `play`, `launch` and `launch-bg`, and
+  `scripts/lib/release-files.js` (tools first).
+
+## 11. Where to look
 
 - The page dispatch and second-context drawing: [gui-architecture.md](gui-architecture.md);
   `src/gui/dispatch.rs`, `src/gui/screen_surface.rs`.
