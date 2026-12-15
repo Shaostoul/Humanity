@@ -7,8 +7,9 @@
 //! the WIP logo always present. Hovering/clicking on it could bring up a popup with the exact warning
 //! and a button leading to the library page with full information about the meaning of being WIP."
 //!
-//! - **Resting the pointer on it** shows the warning's own sentence as its hint (`wip.line`, the
-//!   strip's words, without their glossary marks); so does reaching it with Tab.
+//! - **Resting the pointer on it** shows the warning's own sentence as its hint (`wip.badge_hint`:
+//!   the strip's `wip.line` without its glossary mark, which a hover tip cannot be rested on, and
+//!   that a press opens the rest); so does reaching it with Tab.
 //! - **Pressing it** opens the warning under it: what WIP stands for, the sentence with the
 //!   glossary's card on "warranty", the version, and What this means, which opens the Library's page
 //!   on it (bottom_strip.rs `open_details`, the strip's own). Escape, a click outside it, or the
@@ -96,7 +97,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     let resp = em::named(ui.interact(rect, Id::unique(BADGE_ID), Sense::click()), true, Some(was_open), t("wip.label"));
     // Its hint is the warning's sentence itself; while the warning is open under it, the hint would
     // only say it again over it.
-    let resp = if was_open { resp } else { resp.hint_below(rect.bottom(), "wip.line") };
+    let resp = if was_open { resp } else { resp.hint_below(rect.bottom(), "wip.badge_hint") };
     paint(ui.painter(), theme, band, rect, resp.hovered() || was_open, resp.has_focus());
     let mut open = was_open;
     if resp.clicked() {

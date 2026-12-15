@@ -880,7 +880,9 @@ What was built:
 - **The WIP badge** (`wip_badge.rs`): a yellow band (the theme's `warning`) along the outside of
   System's slanted end, its far side parallel to the slant (`corners::sliver`), with the letters WIP
   (`wip.badge`) in whichever ink stands out more on it (the dark: white on yellow is 1.7 to 1). Resting the pointer on it, or reaching it
-  with Tab, shows the warning's exact sentence as its hint. Pressing it opens, under it: "WIP: work
+  with Tab, shows the warning's exact sentence as its hint (`wip.badge_hint`, the sentence without
+  its glossary mark, which a hover tip cannot be rested on, and that a press opens the rest).
+  Pressing it opens, under it: "WIP: work
   in progress" (`wip.badge_heading`), the sentence with the glossary's card on "warranty", the
   version, and What this means. That button opens the Library's page on the warning
   (`unfinished-software`), as the strip's link does. Escape, a click outside, or the badge again

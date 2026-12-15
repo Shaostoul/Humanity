@@ -6254,6 +6254,7 @@ window.HOS_I18N_EN = {
     "settings_web_hint": "The amber line at the bottom of every page, until version 1.0. Muting hides it for a while in this browser; it comes back on its own when the time is up and with every new version, and the front page always shows it.",
     "mute_unavailable": "The choices could not be loaded. Try again in a moment."
   },
+  "wip.badge_hint": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no warranty. Press it to read the warning and what it means.",
   "world_prep": {
     "cancel": "Stay on the pages",
     "cancel_hint": "Closes this card and keeps you on the pages. The 3D world goes on getting ready in the background, and Play opens it later.",

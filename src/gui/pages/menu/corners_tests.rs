@@ -582,8 +582,9 @@ fn the_wip_badge_stands_on_systems_end_and_opens_the_warning() {
     let popup = ctx.memory(|m| m.area_rect(Id::unique("nav_wip_popup"))).expect("the warning is drawn");
     assert!(popup.top() >= bar && popup.left() >= 0.0 && popup.right() <= TV.x, "under the bar, on the window: {popup:?}");
     let inside: String = texts(&out).into_iter().filter(|(_, r)| popup.contains(r.center())).map(|(s, _)| s).collect::<Vec<_>>().join(" ");
-    let line = humanity_core::i18n::t("wip.line");
-    assert!(inside.contains(line), "the warning's own sentence, {line:?}, is in it: {inside:?}");
+    // Drawn with its glossary mark (glossary_words), so its plain words are what shows.
+    let line = humanity_core::i18n::plain(humanity_core::i18n::t_marked("wip.line"));
+    assert!(inside.contains(&line), "the warning's own sentence, {line:?}, is in it: {inside:?}");
     // Escape closes it; so does a click outside it.
     let esc = egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::default() };
     frame(&ctx, &mut theme, &mut state, vec![esc]);
