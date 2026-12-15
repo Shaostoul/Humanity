@@ -3996,7 +3996,8 @@ changes (money-routing data: server A's addresses must never display as server B
 -- `GuiState::apply_server_funding` + tests), and the old hardcoded fake
 "$350 / $1000" progress bar is replaced by a card showing the server's REAL goal
 only when one exists. Preference order on the page: server list > local Settings
-list > the two legacy single-address Settings fields. Since 2026-10-04 the page
+list (the two single-address Settings fields for Solana and Bitcoin that stood
+beside it were removed on 2026-12-15; the list takes any network). Since 2026-10-04 the page
 leads with the giving routes (`data/donate/routes.json`, see "Donation Page"
 above), and the old fallback that offered an address derived from the VIEWER'S
 OWN key as the place to send money is gone.

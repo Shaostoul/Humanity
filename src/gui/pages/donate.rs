@@ -108,8 +108,8 @@ fn admit(
 /// Build the "More ways to give to the maintainer directly" list: the links in
 /// data/donate/methods.json first, then the CONNECTED server's funding list
 /// (fetched from /api/server-info on connect, v0.659), or failing that the
-/// locally-configured Settings list (a self-hosting operator's own), or failing
-/// that the two single-address Settings fields. Every entry passes `admit`.
+/// locally-configured Settings list (a self-hosting operator's own). Every entry
+/// passes `admit`.
 fn build_donation_sources(state: &GuiState) -> Vec<DonationSource> {
     let mut sources = Vec::new();
     let mut seen = std::collections::HashSet::new();
@@ -146,28 +146,6 @@ fn build_donation_sources(state: &GuiState) -> Vec<DonationSource> {
             icon_abbrev: network_abbrev(&addr.network),
             icon_color: network_color(&addr.network),
         });
-    }
-
-    // The two single-address Settings fields, used only when neither the server
-    // nor Settings has a list. Shown only when filled in: until 2026-10-04 an
-    // empty Solana field fell back to an address made from the VIEWER'S OWN key,
-    // offering people their own wallet as the place to send money.
-    if dynamic.is_empty() {
-        let legacy = [
-            ("Solana (SOL)", t("donate.send_sol_label"), &state.governance.donate_solana_address), // i18n-exempt: the network's name
-            ("Bitcoin (BTC)", t("donate.send_btc_label"), &state.governance.donate_btc_address), // i18n-exempt: the network's name
-        ];
-        for (network, label, value) in legacy {
-            if !admit(state, &sources, &mut seen, network, value) { continue; }
-            sources.push(DonationSource {
-                network: network.into(),
-                label: label.into(),
-                value: value.clone(),
-                is_url: false,
-                icon_abbrev: network_abbrev(network),
-                icon_color: network_color(network),
-            });
-        }
     }
 
     sources

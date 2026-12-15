@@ -5469,8 +5469,10 @@ fn snapshot_relay_control_host_node_running() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_donate() {
     render_page_png("donate", 1000, 1600, |ctx, theme, state| {
-        state.governance.donate_solana_address = "So1anaExampleAddress1111111111111111111111".into();
-        state.governance.donate_btc_address = "bc1qexamplebitcoinaddress00000000000000".into();
+        state.governance.donate_addresses = vec![
+            crate::gui::DonateAddress { network: "Solana (SOL)".into(), addr_type: "address".into(), value: "So1anaExampleAddress1111111111111111111111".into(), label: "Send SOL or SPL tokens".into() },
+            crate::gui::DonateAddress { network: "Bitcoin (BTC)".into(), addr_type: "address".into(), value: "bc1qexamplebitcoinaddress00000000000000".into(), label: "Send BTC".into() },
+        ];
         // The server's published monthly figures (2026-11-22): example numbers, to show the card.
         use crate::relay::storage::funding_figures::{FundingChannel, FundingCost, FundingFigures};
         state.governance.donate_figures = FundingFigures {

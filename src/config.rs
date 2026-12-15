@@ -1176,12 +1176,10 @@ pub struct AppConfig {
     #[serde(default = "default_panel_width")]
     pub chat_right_panel_width: f32,
 
-    // Donation addresses (admin-configurable)
-    #[serde(default)]
-    pub donate_solana_address: String,
-    #[serde(default)]
-    pub donate_btc_address: String,
-    /// Dynamic donation addresses (new flexible format).
+    /// Donation addresses (admin-configurable), shown on the Donate page when the connected server
+    /// publishes none. Two single-address fields, Solana and Bitcoin, stood beside this list until
+    /// 2026-12-15; the list holds any network, so they went (CLAUDE.md's no-compatibility rule). A
+    /// config.json that still carries them loads: serde skips fields AppConfig does not name.
     #[serde(default)]
     pub donate_addresses: Vec<DonateAddressConfig>,
 
@@ -1925,8 +1923,6 @@ impl AppConfig {
             chat_right_panel_locked: state.chat.chat_right_panel_locked,
             chat_left_panel_width: state.chat.chat_left_panel_width,
             chat_right_panel_width: state.chat.chat_right_panel_width,
-            donate_solana_address: state.governance.donate_solana_address.clone(),
-            donate_btc_address: state.governance.donate_btc_address.clone(),
             donate_addresses: state.governance.donate_addresses.iter().map(|a| DonateAddressConfig {
                 network: a.network.clone(),
                 addr_type: a.addr_type.clone(),
@@ -2326,9 +2322,6 @@ impl AppConfig {
         state.chat.chat_right_panel_locked = self.chat_right_panel_locked;
         state.chat.chat_left_panel_width = self.chat_left_panel_width;
         state.chat.chat_right_panel_width = self.chat_right_panel_width;
-        // Donation addresses
-        state.governance.donate_solana_address = self.donate_solana_address.clone();
-        state.governance.donate_btc_address = self.donate_btc_address.clone();
         state.shell.nav_two_tier = self.nav_two_tier;
         if !self.nav_top_category.is_empty() {
             state.shell.nav_top_category = self.nav_top_category.clone();
@@ -2735,12 +2728,16 @@ mod play_mode_tests {
         assert_eq!(back.font_size, 150.0);
         assert_eq!(back.onboarding_quest_progress.get("water:collect-rain"), Some(&true));
 
-        // A config written before BUG-235's removal still carries the field: it loads, the
-        // field is ignored (no compatibility code, CLAUDE.md), and the next save drops it.
-        let with_old_field = r#"{"server_url":"","user_name":"","public_key_hex":"","completed_onboarding":false,"profile_visible":false,"online_status_visible":false}"#;
-        let loaded: AppConfig = serde_json::from_str(with_old_field).expect("an old config with profile_visible still loads");
+        // A config written before a field's removal still carries it (BUG-235's profile_visible;
+        // the two single-address donation fields, 2026-12-15): it loads, the field is ignored (no
+        // compatibility code, CLAUDE.md), and the next save drops it.
+        let with_old_field = r#"{"server_url":"","user_name":"","public_key_hex":"","completed_onboarding":false,"profile_visible":false,"online_status_visible":false,"donate_solana_address":"So1anaExample","donate_btc_address":"bc1qexample"}"#;
+        let loaded: AppConfig = serde_json::from_str(with_old_field).expect("an old config with removed fields still loads");
         assert!(!loaded.online_status_visible, "the settings beside it still load");
-        assert!(!serde_json::to_string(&loaded).unwrap().contains("profile_visible"), "the next save drops it");
+        let saved = serde_json::to_string(&loaded).unwrap();
+        for gone in ["profile_visible", "donate_solana_address", "donate_btc_address"] {
+            assert!(!saved.contains(gone), "the next save drops {gone}");
+        }
     }
 
     /// THE VIDEO VOLUME CHOICES SURVIVE A RESTART (2026-11-06): the last volume a video was left

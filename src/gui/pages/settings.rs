@@ -1371,28 +1371,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             .color(theme.text_muted()).size(theme.font_size_small));
         ui.add_space(theme.spacing_sm);
 
-        // Legacy fields (kept for backward compatibility)
-        widgets::form_row(ui, theme, "Solana (SOL)", |ui| { // i18n-exempt: a coin's name and its ticker
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_solana_address)
-                .desired_width(280.0)
-                .hint_text(t("settings.account.solana_placeholder")))
-                .hint("settings.account.solana_hint");
-        });
-
-        widgets::form_row(ui, theme, "Bitcoin (BTC)", |ui| { // i18n-exempt: a coin's name and its ticker
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_btc_address)
-                .desired_width(280.0)
-                .hint_text(t("settings.account.btc_placeholder")))
-                .hint("settings.account.btc_hint");
-        });
-
-        ui.add_space(theme.spacing_md);
-        ui.separator();
-        ui.add_space(theme.spacing_sm);
-
-        // Dynamic addresses list
-        ui.label(RichText::new(t("settings.account.more_addresses")).color(theme.text_secondary()).strong());
-        ui.add_space(theme.spacing_xs);
+        // The address list: any network, coin or link. (A Solana field and a Bitcoin field stood
+        // above it until 2026-12-15, kept for compatibility; the list already did their job.)
 
         let mut remove_idx: Option<usize> = None;
         let mut swap_up_idx: Option<usize> = None;

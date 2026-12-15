@@ -65,8 +65,6 @@ const PRIVATE_KEYS = new Set([
   "auto_unlock_mode",
   "pin_encrypted_seed",
   "pin_salt",
-  "donate_solana_address",
-  "donate_btc_address",
   "donate_addresses",
   "default_character",
   "online_status_visible",

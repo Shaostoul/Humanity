@@ -13,10 +13,6 @@ pub struct GovernanceArea {
     pub civ_stats_loaded: bool,
     pub civ_stats_rx: Option<std::sync::mpsc::Receiver<Result<GuiCivStats, String>>>,
     pub civ_status: String,
-    /// Admin-configurable Solana donation address (legacy).
-    pub donate_solana_address: String,
-    /// Admin-configurable Bitcoin donation address (legacy).
-    pub donate_btc_address: String,
     /// Dynamic donation addresses configured LOCALLY in Settings (persisted to
     /// AppConfig -- this is a self-hosting operator's own list).
     pub donate_addresses: Vec<DonateAddress>,
@@ -128,8 +124,6 @@ impl Default for GovernanceArea {
             civ_stats_loaded: false,
             civ_stats_rx: None,
             civ_status: String::new(),
-            donate_solana_address: String::new(),
-            donate_btc_address: String::new(),
             donate_addresses: Vec::new(),
             donate_addresses_server: Vec::new(),
             donate_funding_goal: None,
