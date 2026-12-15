@@ -3,3 +3,4 @@
 //! The design's table sorts every field into one area; `GuiState` holds one field per area.
 
 pub mod calls;
+pub mod updates;

@@ -32,7 +32,7 @@ fn page_ends_at(set: impl Fn(&mut GuiState)) -> f32 {
 }
 
 fn offer(state: &mut GuiState) {
-    state.updater.state = UpdateState::Available {
+    state.updates.updater.state = UpdateState::Available {
         version: "v0.1580.0".into(),
         download_url: "https://example.invalid/HumanityOS-android-arm64.apk".into(),
         release_notes: String::new(),
@@ -53,17 +53,17 @@ fn the_line_takes_room_only_when_there_is_something_to_offer() {
     assert!(with_offer < screen_bottom - 20.0, "an offer took no room on the page: it ends at {with_offer}");
     assert!(with_offer > screen_bottom - 200.0, "the line is taller than a few lines: the page ends at {with_offer}");
     assert_eq!(page_ends_at(|_| {}), screen_bottom, "the line drew with nothing to offer");
-    assert_eq!(page_ends_at(|s| s.updater.state = UpdateState::UpToDate), screen_bottom, "the line drew for an up-to-date app");
-    assert_eq!(page_ends_at(|s| s.updater.state = UpdateState::Error("offline".into())), screen_bottom, "a failed check showed on the page");
+    assert_eq!(page_ends_at(|s| s.updates.updater.state = UpdateState::UpToDate), screen_bottom, "the line drew for an up-to-date app");
+    assert_eq!(page_ends_at(|s| s.updates.updater.state = UpdateState::Error("offline".into())), screen_bottom, "a failed check showed on the page");
     let hidden = page_ends_at(|s| {
         offer(s);
-        s.updater.hide_offer();
+        s.updates.updater.hide_offer();
     });
     assert_eq!(hidden, screen_bottom, "Not now did not hide the offer");
     let downloading = page_ends_at(|s| {
         offer(s);
-        s.updater.hide_offer();
-        s.updater.state = UpdateState::Downloading { version: "v0.1580.0".into(), progress: 0.4 };
+        s.updates.updater.hide_offer();
+        s.updates.updater.state = UpdateState::Downloading { version: "v0.1580.0".into(), progress: 0.4 };
     });
     assert!(downloading < screen_bottom - 20.0, "a download the person started did not show: the page ends at {downloading}");
 }
@@ -118,13 +118,13 @@ fn phone_sideways_strip(set: impl Fn(&mut GuiState), typing: bool) -> f32 {
 fn on_a_phone_the_line_steps_aside_while_a_box_is_typed_in() {
     let steps: [(&str, fn(&mut GuiState)); 4] = [
         ("an offer", offer),
-        ("a download under way", |s: &mut GuiState| s.updater.state = UpdateState::Downloading { version: "v0.1580.0".into(), progress: 0.4 }),
+        ("a download under way", |s: &mut GuiState| s.updates.updater.state = UpdateState::Downloading { version: "v0.1580.0".into(), progress: 0.4 }),
         ("a version waiting for Install", |s: &mut GuiState| {
-            s.updater.target = UpdateTarget::Phone;
-            s.updater.state = UpdateState::Ready { version: "v0.1580.0".into() };
+            s.updates.updater.target = UpdateTarget::Phone;
+            s.updates.updater.state = UpdateState::Ready { version: "v0.1580.0".into() };
         }),
         ("a stopped download", |s: &mut GuiState| {
-            s.updater.state = UpdateState::Failed { version: "v0.1580.0".into(), key: "app_update.failed_download", detail: "offline".into() }
+            s.updates.updater.state = UpdateState::Failed { version: "v0.1580.0".into(), key: "app_update.failed_download", detail: "offline".into() }
         }),
     ];
     for (step, set) in steps {
@@ -146,23 +146,23 @@ fn on_a_phone_the_line_steps_aside_while_a_box_is_typed_in() {
 fn not_now_hides_each_step_until_the_next_start() {
     let screen_bottom = 900.0;
     let waiting = |s: &mut GuiState| {
-        s.updater.target = UpdateTarget::Phone;
-        s.updater.state = UpdateState::Ready { version: "v0.1580.0".into() };
+        s.updates.updater.target = UpdateTarget::Phone;
+        s.updates.updater.state = UpdateState::Ready { version: "v0.1580.0".into() };
     };
-    let stopped = |s: &mut GuiState| s.updater.state = UpdateState::Failed { version: "v0.1580.0".into(), key: "app_update.failed_download", detail: String::new() };
+    let stopped = |s: &mut GuiState| s.updates.updater.state = UpdateState::Failed { version: "v0.1580.0".into(), key: "app_update.failed_download", detail: String::new() };
     let hidden_waiting = page_ends_at(|s| {
         waiting(s);
-        s.updater.hide_offer();
+        s.updates.updater.hide_offer();
     });
     assert_eq!(hidden_waiting, screen_bottom, "Not now did not hide a version waiting for Install: the page ends at {hidden_waiting}");
     let hidden_stopped = page_ends_at(|s| {
         stopped(s);
-        s.updater.hide_offer();
+        s.updates.updater.hide_offer();
     });
     assert_eq!(hidden_stopped, screen_bottom, "Not now did not hide a stopped download: the page ends at {hidden_stopped}");
     let next_step = page_ends_at(|s| {
         waiting(s);
-        s.updater.hide_offer();
+        s.updates.updater.hide_offer();
         stopped(s);
     });
     assert!(next_step < screen_bottom - 20.0, "hiding the waiting version hid the stop that came after it: the page ends at {next_step}");
@@ -176,16 +176,16 @@ fn not_now_hides_each_step_until_the_next_start() {
 #[test]
 fn after_an_update_the_line_says_updated_once() {
     let screen_bottom = 900.0;
-    let updated = |s: &mut GuiState| s.updater.updated_to = Some("0.1580.0".into());
+    let updated = |s: &mut GuiState| s.updates.updater.updated_to = Some("0.1580.0".into());
     let shown = page_ends_at(updated);
     assert!(shown < screen_bottom - 20.0, "the line did not say the app was updated: the page ends at {shown}");
     let mut state = GuiState::default();
     updated(&mut state);
-    let words = line_sentence(&state.updater);
+    let words = line_sentence(&state.updates.updater);
     assert!(words.contains("v0.1580.0") && !words.contains("app_update."), "the line's words: {words}");
     let closed = page_ends_at(|s| {
         updated(s);
-        s.updater.dismiss_updated();
+        s.updates.updater.dismiss_updated();
     });
     assert_eq!(closed, screen_bottom, "Close did not hide the Updated line");
 }
@@ -196,7 +196,7 @@ fn after_an_update_the_line_says_updated_once() {
 fn the_words_name_the_version_and_its_size() {
     let mut state = GuiState::default();
     offer(&mut state);
-    let words = sentence(&state.updater);
+    let words = sentence(&state.updates.updater);
     assert!(words.contains("v0.1580.0") && words.contains("87.0 MB"), "the offer does not say the version and its size: {words}");
     assert!(!words.contains("app_update."), "a key showed instead of its words: {words}");
     for (target, st) in [
@@ -209,9 +209,9 @@ fn the_words_name_the_version_and_its_size() {
         (UpdateTarget::Desktop, UpdateState::UpToDate),
         (UpdateTarget::Desktop, UpdateState::Error("e".into())),
     ] {
-        state.updater.target = target;
-        state.updater.state = st.clone();
-        let words = sentence(&state.updater);
+        state.updates.updater.target = target;
+        state.updates.updater.state = st.clone();
+        let words = sentence(&state.updates.updater);
         assert!(!words.is_empty() && !words.contains("app_update."), "{target:?} {st:?} says no words of its own: {words:?}");
     }
 }
@@ -226,7 +226,7 @@ fn drawn(set: impl Fn(&mut GuiState)) -> String {
     let mut state = GuiState::default();
     state.active_page = GuiPage::Humanity;
     state.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
-    state.updater.target = UpdateTarget::Desktop;
+    state.updates.updater.target = UpdateTarget::Desktop;
     set(&mut state);
     let mut words = String::new();
     for _ in 0..2 {
@@ -246,12 +246,12 @@ fn drawn(set: impl Fn(&mut GuiState)) -> String {
 #[test]
 fn restart_shows_only_while_the_version_may_be_installed() {
     let restart = humanity_core::i18n::t("app_update.restart");
-    let ready = |s: &mut GuiState| s.updater.state = UpdateState::Ready { version: "v0.1600.9".into() };
+    let ready = |s: &mut GuiState| s.updates.updater.state = UpdateState::Ready { version: "v0.1600.9".into() };
     let words = drawn(ready);
     assert!(words.contains(restart), "Restart was not offered for a version that may be installed: {words}");
     let words = drawn(|s| {
         ready(s);
-        s.updater.holds_pending = vec!["0.1600.9".into()];
+        s.updates.updater.holds_pending = vec!["0.1600.9".into()];
     });
     assert!(!words.contains(restart), "Restart was offered while a hold of the version waits to be read: {words}");
     assert!(words.contains("could not be read"), "the line does not say the version waits: {words}");
@@ -265,14 +265,14 @@ fn restart_shows_only_while_the_version_may_be_installed() {
 /// was rolled back".
 #[test]
 fn a_rolled_back_version_and_kept_edits_are_said() {
-    let words = drawn(|s| s.updater.rolled_back = Some("0.1600.9".into()));
+    let words = drawn(|s| s.updates.updater.rolled_back = Some("0.1600.9".into()));
     assert!(words.contains("v0.1600.9") && words.contains("held back"), "the line did not say the held version was rolled back: {words}");
     assert!(words.contains(humanity_core::i18n::t("app_update.restart")), "no Restart beside it: {words}");
-    let words = drawn(|s| s.updater.files_kept = Some((3, "C:/HumanityOS/kept-edits/v0.1600.9".into())));
+    let words = drawn(|s| s.updates.updater.files_kept = Some((3, "C:/HumanityOS/kept-edits/v0.1600.9".into())));
     assert!(words.contains("3 files") && words.contains("kept-edits"), "the line did not say where the person's copies are: {words}");
     let closed = drawn(|s| {
-        s.updater.files_kept = Some((3, "C:/HumanityOS/kept-edits/v0.1600.9".into()));
-        s.updater.dismiss_kept();
+        s.updates.updater.files_kept = Some((3, "C:/HumanityOS/kept-edits/v0.1600.9".into()));
+        s.updates.updater.dismiss_kept();
     });
     assert!(!closed.contains("kept-edits"), "Close did not hide it: {closed}");
 }
@@ -284,12 +284,12 @@ fn a_rolled_back_version_and_kept_edits_are_said() {
 /// Seen red 2026-11-29 with the row not drawn: "the line does not ask about the files left out".
 #[test]
 fn the_line_asks_about_the_files_left_out_with_their_size() {
-    let left = |s: &mut GuiState| s.updater.left_out = Some(crate::updater::desktop::LeftOut { version: "0.1600.9".into(), files: 4120, bytes: 557 * 1024 * 1024 });
+    let left = |s: &mut GuiState| s.updates.updater.left_out = Some(crate::updater::desktop::LeftOut { version: "0.1600.9".into(), files: 4120, bytes: 557 * 1024 * 1024 });
     let words = drawn(left);
     assert!(words.contains("557") && words.contains(humanity_core::i18n::t("app_update.download")), "the line does not ask about the files left out: {words}");
     let words = drawn(|s| {
         left(s);
-        s.updater.not_now_left_out();
+        s.updates.updater.not_now_left_out();
     });
     assert!(!words.contains("557"), "the line still asks after Not now: {words}");
 }

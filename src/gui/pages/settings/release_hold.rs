@@ -43,7 +43,7 @@ const VERSION_BOX_W: f32 = 140.0;
 /// The form under Settings > Updates: only where the release key is, never at a phone's layout
 /// (module notes).
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if humanity_core::platform::device::phone() || state.updater.target == crate::updater::UpdateTarget::Phone {
+    if humanity_core::platform::device::phone() || state.updates.updater.target == crate::updater::UpdateTarget::Phone {
         return;
     }
     let Some(vault) = crate::release_update::release_key_here() else { return };
@@ -52,9 +52,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// The form itself, the release key's vault at `vault`, laid out to fit whatever width `ui` gives it.
 pub(crate) fn form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, vault: std::path::PathBuf) {
-    let form = &mut state.updater.hold_form;
+    let form = &mut state.updates.updater.hold_form;
     form.poll();
-    let versions: Vec<String> = state.updater.available_releases.iter().filter(|r| !r.draft && r.tag_name.starts_with('v')).map(|r| r.tag_name.clone()).take(12).collect();
+    let versions: Vec<String> = state.updates.updater.available_releases.iter().filter(|r| !r.draft && r.tag_name.starts_with('v')).map(|r| r.tag_name.clone()).take(12).collect();
     ui.add_space(theme.spacing_md);
     widgets::card_with_header(ui, theme, t("release_hold.title"), |ui| {
         ui.label(RichText::new(t("release_hold.intro")).size(theme.font_size_small).color(theme.text_muted()));

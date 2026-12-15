@@ -64,8 +64,8 @@ pub(crate) fn suspended(state: &mut EngineState) {
     // would lose. src/updater.rs `left_app`, 2026-11-28. Whether Stay connected is on goes too: an
     // install by itself first posts a notice that staying connected stops until the app is opened.
     let busy = state.egui_ctx.egui_wants_keyboard_input() || crate::gui::drafts::unsent_words(&state.gui_state);
-    state.gui_state.updater.stay_connected = state.gui_state.settings.notifications.stay_connected;
-    state.gui_state.updater.left_app(busy);
+    state.gui_state.updates.updater.stay_connected = state.gui_state.settings.notifications.stay_connected;
+    state.gui_state.updates.updater.left_app(busy);
 }
 
 /// The app came back (a second `resumed`): a new surface on the same window, at the window's size
@@ -81,7 +81,7 @@ pub(crate) fn resumed(state: &mut EngineState) {
     state.tray.hidden = false;
     state.tray.next_tick = None;
     // In use again: nothing installs by itself until the person leaves (src/updater.rs `came_back`).
-    state.gui_state.updater.came_back();
+    state.gui_state.updates.updater.came_back();
     // The first frame back steps from now, not from when the app went away.
     state.last_frame = std::time::Instant::now();
     gpu!(state).window.request_redraw();

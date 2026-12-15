@@ -88,20 +88,20 @@ fn the_hold_is_read_every_hour_whatever_how_often_says() {
 fn how_often_is_kept_and_hourly_by_default() {
     assert_eq!(Updater::new("0.1578.0").check_every, "hourly");
     let mut state = crate::gui::GuiState::default();
-    state.updater.set_check_every("weekly");
+    state.updates.updater.set_check_every("weekly");
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("serialize the config");
     let reloaded: crate::config::AppConfig = serde_json::from_str(&json).expect("read it back");
     let mut fresh = crate::gui::GuiState::default();
     reloaded.apply_to_gui_state(&mut fresh);
-    assert_eq!(fresh.updater.check_every, "weekly", "How often came back as {} after a restart", fresh.updater.check_every);
-    assert_eq!(fresh.updater.check_interval, Some(std::time::Duration::from_secs(604_800)));
+    assert_eq!(fresh.updates.updater.check_every, "weekly", "How often came back as {} after a restart", fresh.updates.updater.check_every);
+    assert_eq!(fresh.updates.updater.check_interval, Some(std::time::Duration::from_secs(604_800)));
     let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
     assert_eq!(old.update_check_every, "hourly");
     let mut gone: crate::config::AppConfig = serde_json::from_str("{}").unwrap();
     gone.update_check_every = "every_fortnight".into();
     let mut s = crate::gui::GuiState::default();
     gone.apply_to_gui_state(&mut s);
-    assert_eq!(s.updater.check_every, "hourly");
+    assert_eq!(s.updates.updater.check_every, "hourly");
 }
 
 /// HOW OFTEN HAS A FLOOR (2026-11-29, the critic's third look: a check_every.json edited to one second

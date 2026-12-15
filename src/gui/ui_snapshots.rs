@@ -1139,7 +1139,7 @@ fn snapshot_notification_settings() {
 
 /// Notices seeded in the in-app list (rung 2): a DM, a mention, a reply and a contact request.
 fn seed_notices(state: &mut crate::gui::GuiState) {
-    if !state.notify.list.is_empty() {
+    if !state.updates.notify.list.is_empty() {
         return;
     }
     let now = crate::notifications::now_secs();
@@ -1155,10 +1155,10 @@ fn seed_notices(state: &mut crate::gui::GuiState) {
         ..Default::default()
     };
     let show = crate::notifications::Show::Name;
-    state.notify.list.add(&c("contact_request", "dm:k5", None, "Cy", ""), show, now - 3600);
-    state.notify.list.add(&c("reply", "builders", Some("builders"), "Dana", "agreed"), show, now - 600);
-    state.notify.list.add(&c("mention", "global", Some("global"), "Ben", "hey @you"), show, now - 120);
-    state.notify.list.add(&c("dm", "dm:k1", None, "Ben", "meet at noon"), show, now - 30);
+    state.updates.notify.list.add(&c("contact_request", "dm:k5", None, "Cy", ""), show, now - 3600);
+    state.updates.notify.list.add(&c("reply", "builders", Some("builders"), "Dana", "agreed"), show, now - 600);
+    state.updates.notify.list.add(&c("mention", "global", Some("global"), "Ben", "hey @you"), show, now - 120);
+    state.updates.notify.list.add(&c("dm", "dm:k1", None, "Ben", "meet at noon"), show, now - 30);
     state.active_page = crate::gui::GuiPage::Chat;
 }
 
@@ -1182,7 +1182,7 @@ fn snapshot_notification_bell() {
 fn snapshot_notification_panel() {
     render_page_png("notification_panel", 1280, 640, |ctx, theme, state| {
         seed_notices(state);
-        state.notify.panel_open = true;
+        state.updates.notify.panel_open = true;
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
     });
@@ -1195,7 +1195,7 @@ fn snapshot_notification_panel() {
 fn snapshot_notice_banner() {
     render_page_png("notice_banner", 1280, 360, |ctx, theme, state| {
         state.active_page = crate::gui::GuiPage::None;
-        state.notify.banner = Some(crate::notifications::clicks::Banner {
+        state.updates.notify.banner = Some(crate::notifications::clicks::Banner {
             title: "Ben mentioned you in #global".into(),
             body: "are you coming to the garden at noon?".into(),
             at: std::time::Instant::now(),
@@ -7571,7 +7571,7 @@ fn snapshot_nav_rows_720_200_preview() {
 fn snapshot_popup_over_menus() {
     render_page_png_at("popup_over_menus", 2560, 1440, 100.0, |ctx, theme, state| {
         state.active_page = crate::gui::GuiPage::Files;
-        state.notify.panel_open = true;
+        state.updates.notify.panel_open = true;
         state.calls.call_incoming = Some(("peer_key".to_string(), "Ada".to_string()));
         if state.toasts.is_empty() {
             state.toast("Saved", crate::gui::ToastKind::Success, ctx.input(|i| i.time));

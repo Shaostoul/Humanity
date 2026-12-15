@@ -1866,14 +1866,14 @@ impl AppConfig {
             ai_talk_mode: state.settings.ai_talk_mode.clone(),
             ai_brain: state.settings.ai_brain.clone(),
             ai_talk_offer_dismissed: state.settings.ai_talk_offer_dismissed,
-            update_channel: state.updater.channel,
-            update_install: state.updater.install_mode,
-            update_mobile_data: state.updater.on_mobile_data,
-            update_charging_only: state.updater.charging_only,
-            update_check_every: state.updater.check_every.clone(),
-            update_signed_seen: state.updater.signed_seen,
-            update_world_files: state.updater.world_files.clone(),
-            update_holds: state.updater.holds.clone(),
+            update_channel: state.updates.updater.channel,
+            update_install: state.updates.updater.install_mode,
+            update_mobile_data: state.updates.updater.on_mobile_data,
+            update_charging_only: state.updates.updater.charging_only,
+            update_check_every: state.updates.updater.check_every.clone(),
+            update_signed_seen: state.updates.updater.signed_seen,
+            update_world_files: state.updates.updater.world_files.clone(),
+            update_holds: state.updates.updater.holds.clone(),
             planet_surface_detail: state.settings.planet_surface_detail,
             water_fft: state.settings.water_fft,
             water_clarity: state.settings.water_clarity,
@@ -2228,14 +2228,14 @@ impl AppConfig {
         state.settings.ai_talk_mode = self.ai_talk_mode.clone();
         state.settings.ai_brain = self.ai_brain.clone();
         state.settings.ai_talk_offer_dismissed = self.ai_talk_offer_dismissed;
-        state.updater.channel = self.update_channel;
-        state.updater.install_mode = self.update_install;
-        state.updater.on_mobile_data = self.update_mobile_data;
-        state.updater.charging_only = self.update_charging_only;
-        state.updater.set_check_every(&self.update_check_every);
-        state.updater.signed_seen = self.update_signed_seen;
-        state.updater.world_files = self.update_world_files.clone();
-        state.updater.holds = self.update_holds.clone();
+        state.updates.updater.channel = self.update_channel;
+        state.updates.updater.install_mode = self.update_install;
+        state.updates.updater.on_mobile_data = self.update_mobile_data;
+        state.updates.updater.charging_only = self.update_charging_only;
+        state.updates.updater.set_check_every(&self.update_check_every);
+        state.updates.updater.signed_seen = self.update_signed_seen;
+        state.updates.updater.world_files = self.update_world_files.clone();
+        state.updates.updater.holds = self.update_holds.clone();
         state.settings.planet_surface_detail = self.planet_surface_detail;
         state.settings.water_fft = self.water_fft;
         state.settings.water_clarity = self.water_clarity;

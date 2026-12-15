@@ -251,12 +251,12 @@ fn the_download_stops_cleanly_when_the_charger_comes_out() {
 fn only_while_charging_is_kept_and_off_by_default() {
     assert!(!Updater::new("0.1578.0").charging_only, "a fresh install must not wait for the charger");
     let mut state = crate::gui::GuiState::default();
-    state.updater.charging_only = true;
+    state.updates.updater.charging_only = true;
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("serialize the config");
     let reloaded: crate::config::AppConfig = serde_json::from_str(&json).expect("read it back");
     let mut fresh = crate::gui::GuiState::default();
     reloaded.apply_to_gui_state(&mut fresh);
-    assert!(fresh.updater.charging_only, "Only while charging came back off after a restart");
+    assert!(fresh.updates.updater.charging_only, "Only while charging came back off after a restart");
     let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
     assert!(!old.update_charging_only);
 }

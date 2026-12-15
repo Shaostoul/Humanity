@@ -271,7 +271,7 @@ fn the_bell_stands_on_its_band_at_societys_end() {
     assert!(band_rect(&band).contains(bell.center()), "the bell stands on its band: {bell:?}, band {band:?}");
     let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_bell()));
     assert!(painted, "the band is the theme's realm_bell");
-    state.notify.panel_open = true;
+    state.updates.notify.panel_open = true;
     settle(&ctx, &mut theme, &mut state);
     let panel = ctx.memory(|m| m.area_rect(Id::unique("notice_panel"))).expect("the list opens");
     assert!(panel.bottom() <= bell.top(), "the list opens upward from the bell: {panel:?}");

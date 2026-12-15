@@ -724,9 +724,8 @@ pub struct GuiState {
     /// buttons force every branch for the current frame.
     pub trees_start_collapsed: bool,
     pub fps: f32,
-    pub updater: crate::updater::Updater,
-    /// Set true when an update notification toast should show.
-    pub update_toast_visible: bool,
+    /// Updates and notices (src/gui/areas/updates.rs; docs/design/base-service.md, prep B).
+    pub updates: crate::gui::areas::updates::UpdatesArea,
 
     // ── Onboarding state ──
 
@@ -2425,9 +2424,6 @@ pub struct GuiState {
     pub notif_quiet_friends: bool,
     pub notif_quiet_mentions: bool,
     pub notif_prefs_loaded: bool,
-    /// The notification system's run-only state: each conversation's last notice (the burst
-    /// guard) and what Settings asked for this frame (`crate::notifications::Runtime`).
-    pub notify: crate::notifications::Runtime,
     /// What arrived from outside the app: a join link's question, notices' taps waiting (src/links).
     pub links: crate::links::Links,
 
@@ -3245,8 +3241,7 @@ impl Default for GuiState {
             garden_selection: None,
             trees_start_collapsed: true,
             fps: 0.0,
-            updater: crate::updater::Updater::new(VERSION),
-            update_toast_visible: false,
+            updates: Default::default(),
 
             onboarding_complete: false,
             onboarding_step: crate::gui::pages::title::language::STEP,
@@ -3924,7 +3919,6 @@ impl Default for GuiState {
             notif_quiet_friends: false,
             notif_quiet_mentions: false,
             notif_prefs_loaded: false,
-            notify: crate::notifications::Runtime::default(),
             links: Default::default(),
             account_export_status: String::new(),
             account_export_rx: None,

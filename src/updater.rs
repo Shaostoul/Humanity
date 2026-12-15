@@ -3334,12 +3334,12 @@ mod tests {
     #[test]
     fn looking_off_is_kept_across_a_restart() {
         let mut state = crate::gui::GuiState::default();
-        state.updater.channel = UpdateChannel::Disabled;
+        state.updates.updater.channel = UpdateChannel::Disabled;
         let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("serialize the config");
         let reloaded: crate::config::AppConfig = serde_json::from_str(&json).expect("read it back");
         let mut fresh = crate::gui::GuiState::default();
         reloaded.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.updater.channel, UpdateChannel::Disabled, "looking turned off came back on after a restart");
+        assert_eq!(fresh.updates.updater.channel, UpdateChannel::Disabled, "looking turned off came back on after a restart");
         let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
         assert_eq!(old.update_channel, UpdateChannel::AlwaysLatest, "a config from before the setting does not look for updates");
     }
@@ -3356,12 +3356,12 @@ mod tests {
     fn the_install_choice_is_kept_across_a_restart_and_defaults_to_by_itself() {
         assert_eq!(Updater::new("0.1578.0").install_mode, InstallMode::ByItself, "a fresh install must install by itself");
         let mut state = crate::gui::GuiState::default();
-        state.updater.install_mode = InstallMode::AskFirst;
+        state.updates.updater.install_mode = InstallMode::AskFirst;
         let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("serialize the config");
         let reloaded: crate::config::AppConfig = serde_json::from_str(&json).expect("read it back");
         let mut fresh = crate::gui::GuiState::default();
         reloaded.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.updater.install_mode, InstallMode::AskFirst, "Ask me first came back as {:?} after a restart", fresh.updater.install_mode);
+        assert_eq!(fresh.updates.updater.install_mode, InstallMode::AskFirst, "Ask me first came back as {:?} after a restart", fresh.updates.updater.install_mode);
         let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
         assert_eq!(old.update_install, InstallMode::ByItself, "a config from before the setting must install by itself, the default");
     }
@@ -3377,12 +3377,12 @@ mod tests {
     fn the_mobile_data_choice_is_kept_and_off_by_default() {
         assert!(!Updater::new("0.1578.0").on_mobile_data, "a fresh install must not download on mobile data by itself");
         let mut state = crate::gui::GuiState::default();
-        state.updater.on_mobile_data = true;
+        state.updates.updater.on_mobile_data = true;
         let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("serialize the config");
         let reloaded: crate::config::AppConfig = serde_json::from_str(&json).expect("read it back");
         let mut fresh = crate::gui::GuiState::default();
         reloaded.apply_to_gui_state(&mut fresh);
-        assert!(fresh.updater.on_mobile_data, "Also download on mobile data came back off after a restart");
+        assert!(fresh.updates.updater.on_mobile_data, "Also download on mobile data came back off after a restart");
         let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
         assert!(!old.update_mobile_data, "a config from before the setting must not download on mobile data by itself");
     }
@@ -4091,12 +4091,12 @@ mod tests {
     fn the_signed_record_seen_is_kept_and_unseen_by_default() {
         assert!(!Updater::new("0.1578.0").signed_seen, "a fresh install has seen no signed record");
         let mut state = crate::gui::GuiState::default();
-        state.updater.signed_seen = true;
+        state.updates.updater.signed_seen = true;
         let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("serialize the config");
         let reloaded: crate::config::AppConfig = serde_json::from_str(&json).expect("read it back");
         let mut fresh = crate::gui::GuiState::default();
         reloaded.apply_to_gui_state(&mut fresh);
-        assert!(fresh.updater.signed_seen, "the signed record seen came back unseen after a restart");
+        assert!(fresh.updates.updater.signed_seen, "the signed record seen came back unseen after a restart");
         let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
         assert!(!old.update_signed_seen, "a config from before the setting has seen no signed record");
     }

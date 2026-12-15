@@ -181,9 +181,9 @@ fn the_phones_back_button_closes_the_nearest_thing_then_goes_back() {
     let ctx = crate::gui::headless::context();
     let mut state = on(GuiPage::Notes);
     state.go(GuiPage::Chat, How::Beside);
-    state.notify.panel_open = true;
+    state.updates.notify.panel_open = true;
     assert!(phone_back(&ctx, &mut state));
-    assert!(!state.notify.panel_open, "Back closes the bell's list first");
+    assert!(!state.updates.notify.panel_open, "Back closes the bell's list first");
     assert_eq!(state.active_page, GuiPage::Chat);
     open(&ctx, &mut state, false);
     assert!(phone_back(&ctx, &mut state));

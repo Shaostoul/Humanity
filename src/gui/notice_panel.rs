@@ -40,11 +40,11 @@ fn shows(state: &GuiState) -> bool {
 /// The bell, and the panel while it is open. Called right after the nav bar.
 pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     if !shows(state) {
-        state.notify.panel_open = false;
+        state.updates.notify.panel_open = false;
         return;
     }
-    let unseen = state.notify.list.unseen();
-    let open = state.notify.panel_open;
+    let unseen = state.updates.notify.list.unseen();
+    let open = state.updates.notify.panel_open;
     // With the four corners the bell stands on a band of its own at the end of Society's corner
     // (docs/design/navigation-redesign.md 13.12), in the theme's `realm_bell`.
     let band = if crate::gui::pages::menu::corners::on(state) { crate::gui::pages::menu::corners::bell_band(ctx, theme) } else { None };
@@ -73,14 +73,14 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     let anchor = area.response.rect;
     let mut just_opened = false;
     if area.inner.clicked() {
-        state.notify.panel_open = !open;
+        state.updates.notify.panel_open = !open;
         just_opened = !open;
     }
-    if state.notify.panel_open {
+    if state.updates.notify.panel_open {
         // Seen means the panel was opened; a notice arriving while it is open is seen at once.
-        state.notify.list.mark_seen();
+        state.updates.notify.list.mark_seen();
         if !draw_panel(ctx, theme, state, anchor, just_opened) {
-            state.notify.panel_open = false;
+            state.updates.notify.panel_open = false;
         }
     }
 }
@@ -110,7 +110,7 @@ fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::
                 ui.set_width(PANEL_WIDTH);
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(t("notifications.panel_heading")).size(theme.font_size_body).color(theme.text_primary()).strong());
-                    if !state.notify.list.is_empty() {
+                    if !state.updates.notify.list.is_empty() {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if widgets::Button::secondary(t("notifications.panel_clear")).hint("notifications.panel_clear_hint").show(ui, theme) {
                                 clear = true;
@@ -120,12 +120,12 @@ fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::
                 });
                 ui.label(RichText::new(t("notifications.panel_note")).size(theme.font_size_small).color(theme.text_muted()));
                 ui.add_space(theme.spacing_xs);
-                if state.notify.list.is_empty() {
+                if state.updates.notify.list.is_empty() {
                     ui.label(RichText::new(t("notifications.panel_empty")).size(theme.font_size_small).color(theme.text_secondary()));
                     return;
                 }
                 egui::ScrollArea::vertical().max_height(360.0).auto_shrink([false, true]).show(ui, |ui| {
-                    for (i, e) in state.notify.list.entries().enumerate() {
+                    for (i, e) in state.updates.notify.list.entries().enumerate() {
                         if entry_row(ui, theme, state, file, e, show, i) {
                             picked = Some(e.clone());
                         }
@@ -134,7 +134,7 @@ fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::
             });
         });
     if clear {
-        state.notify.list.clear();
+        state.updates.notify.list.clear();
     }
     if let Some(e) = picked {
         open_entry(state, &e);
@@ -273,7 +273,7 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
 /// which those pages never call).
 pub(crate) fn keep_to_header(state: &mut GuiState) {
     if !shows(state) {
-        state.notify.panel_open = false;
+        state.updates.notify.panel_open = false;
     }
 }
 
@@ -288,12 +288,12 @@ mod tests {
     fn the_panel_does_not_outlive_the_header() {
         let mut g = GuiState::default();
         g.active_page = GuiPage::Chat;
-        g.notify.panel_open = true;
+        g.updates.notify.panel_open = true;
         keep_to_header(&mut g);
-        assert!(g.notify.panel_open, "a page with the header keeps it open");
+        assert!(g.updates.notify.panel_open, "a page with the header keeps it open");
         g.active_page = GuiPage::None;
         keep_to_header(&mut g);
         g.active_page = GuiPage::Chat;
-        assert!(!g.notify.panel_open, "the world view shut it");
+        assert!(!g.updates.notify.panel_open, "the world view shut it");
     }
 }

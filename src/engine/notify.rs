@@ -280,7 +280,7 @@ pub(crate) fn outcome_at(gs: &GuiState, c: &Candidate, now: i64, minute: u16, fo
         minute,
         focused,
         on_screen: on_screen(gs, c),
-        last_notice: last_notice(&gs.notify, c),
+        last_notice: last_notice(&gs.updates.notify, c),
     };
     let out = n::decide(file, c, &synced, &gs.settings.notifications, &at);
     log::debug!("notifications: a {} -> {}", c.kind, out.why.code());
@@ -307,7 +307,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
     let cues = n::clicks::cues(window);
     let is_call = c.kind == "call";
     let (title, body) = n::decide::words(file, &c, show);
-    let rt = &mut state.gui_state.notify;
+    let rt = &mut state.gui_state.updates.notify;
     if out.list {
         rt.list.add(&c, show, now);
     }
@@ -334,7 +334,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
         // The ring repeats while it rings, and its notice is withdrawn when it ends (pump_ringing).
         let caller = c.conversation.strip_prefix("dm:").unwrap_or_default().to_string();
         let at = std::time::Instant::now();
-        state.gui_state.notify.ringing = Some(n::Ringing {
+        state.gui_state.updates.notify.ringing = Some(n::Ringing {
             key: caller,
             tag: tag.clone(),
             group: c.kind.clone(),
@@ -398,10 +398,10 @@ pub(crate) const RING_FOR: std::time::Duration = std::time::Duration::from_secs(
 pub(crate) fn pump(state: &mut EngineState) {
     // The panel shuts on a page without the header (rung 2 part 1's leftover).
     crate::gui::notice_panel::keep_to_header(&mut state.gui_state);
-    if std::mem::take(&mut state.gui_state.notify.test_requested) {
+    if std::mem::take(&mut state.gui_state.updates.notify.test_requested) {
         let t = humanity_core::i18n::t;
         // A click on it shows the window (it leads to no conversation).
-        let launch = state.gui_state.notify.targets.window_token();
+        let launch = state.gui_state.updates.notify.targets.window_token();
         n::toast::show(n::toast::Toast {
             title: t("notifications.test_title").to_string(),
             body: t("notifications.test_body").to_string(),
@@ -420,7 +420,7 @@ pub(crate) fn pump(state: &mut EngineState) {
             }
         }
     }
-    if let Some(id) = state.gui_state.notify.preview_sound.take() {
+    if let Some(id) = state.gui_state.updates.notify.preview_sound.take() {
         play(state, &id);
     }
     pump_ringing(state);
@@ -461,10 +461,10 @@ pub(crate) enum RingStep {
 /// once `call_incoming` no longer names the caller, which is what answering, declining, the
 /// caller's hang-up, a block and closing into the tray all do, or once [`RING_FOR`] has passed.
 pub(crate) fn ring_step(gs: &mut GuiState, now: std::time::Instant) -> RingStep {
-    let Some(r) = gs.notify.ringing.as_mut() else { return RingStep::Wait };
+    let Some(r) = gs.updates.notify.ringing.as_mut() else { return RingStep::Wait };
     let still = gs.calls.call_incoming.as_ref().is_some_and(|(k, _)| *k == r.key);
     if !still || now >= r.until {
-        return gs.notify.ringing.take().map_or(RingStep::Wait, RingStep::Ended);
+        return gs.updates.notify.ringing.take().map_or(RingStep::Wait, RingStep::Ended);
     }
     if now < r.next_ring {
         return RingStep::Wait;
@@ -483,7 +483,7 @@ fn pump_game_events(state: &mut EngineState) {
         .get::<std::sync::Mutex<Vec<(String, String)>>>(humanity_systems::GAME_EVENTS_KEY)
         .and_then(|m| m.lock().ok().map(|mut v| std::mem::take(&mut *v)))
         .unwrap_or_default();
-    let rt = &mut state.gui_state.notify;
+    let rt = &mut state.gui_state.updates.notify;
     for (event, place) in &raised {
         rt.game.offer(event, place, now);
     }
@@ -622,7 +622,7 @@ mod tests {
         let start = std::time::Instant::now();
         let ringing = |g: &mut GuiState| {
             g.calls.call_incoming = Some(("ann".into(), "Ann".into()));
-            g.notify.ringing = Some(n::Ringing {
+            g.updates.notify.ringing = Some(n::Ringing {
                 key: "ann".into(),
                 tag: "t".into(),
                 group: "call".into(),
@@ -638,7 +638,7 @@ mod tests {
         assert!(matches!(ring_step(&mut g, start + RING_EVERY), RingStep::Wait), "once per three seconds");
         g.calls.call_incoming = None; // answered or declined (the ringing screen), or hung up
         assert!(matches!(ring_step(&mut g, start + RING_EVERY), RingStep::Ended(_)), "answered: the notice ends");
-        assert!(g.notify.ringing.is_none() && matches!(ring_step(&mut g, start), RingStep::Wait));
+        assert!(g.updates.notify.ringing.is_none() && matches!(ring_step(&mut g, start), RingStep::Wait));
         ringing(&mut g);
         g.calls.call_incoming = Some(("cy".into(), "Cy".into()));
         assert!(matches!(ring_step(&mut g, start), RingStep::Ended(_)), "another caller's ring in its place");

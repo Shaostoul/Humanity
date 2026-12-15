@@ -371,7 +371,7 @@ fn scenes() -> Vec<Scene> {
         setup: Box::new(|s| {
             // Nothing above the form: FIT is measured from the top of the screen.
             s.active_page = GuiPage::Title;
-            s.updater.available_releases = ["v0.1582.0", "v0.1581.2", "v0.1581.1", "v0.1581.0", "v0.1580.0", "v0.1579.3"]
+            s.updates.updater.available_releases = ["v0.1582.0", "v0.1581.2", "v0.1581.1", "v0.1581.0", "v0.1580.0", "v0.1579.3"]
                 .iter()
                 .map(|tag| crate::updater::ReleaseInfo {
                     tag_name: tag.to_string(),
@@ -383,7 +383,7 @@ fn scenes() -> Vec<Scene> {
                     draft: false,
                 })
                 .collect();
-            s.updater.hold_form.last = Some(Err(
+            s.updates.updater.hold_form.last = Some(Err(
                 "gh release upload v0.1582.0 release-hold.json release-hold.json.sig.json: HTTP 404: Not Found (https://uploads.github.com/repos/Shaostoul/Humanity/releases)".into(),
             ));
         }),

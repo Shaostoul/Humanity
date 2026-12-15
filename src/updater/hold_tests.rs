@@ -152,11 +152,11 @@ fn a_hold_seen_is_remembered_until_a_newer_statement_lifts_it() {
     assert!(u.take_unsaved(), "a hold read was not saved with the settings");
 
     let mut state = crate::gui::GuiState::default();
-    state.updater.holds = u.holds.clone();
+    state.updates.updater.holds = u.holds.clone();
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
     let mut fresh = crate::gui::GuiState::default();
     serde_json::from_str::<crate::config::AppConfig>(&json).unwrap().apply_to_gui_state(&mut fresh);
-    assert_eq!(fresh.updater.holds, u.holds, "the holds came back otherwise after a restart");
+    assert_eq!(fresh.updates.updater.holds, u.holds, "the holds came back otherwise after a restart");
     assert!(serde_json::from_str::<crate::config::AppConfig>("{}").unwrap().update_holds.is_empty());
 
     u.hold_reader = lifted;

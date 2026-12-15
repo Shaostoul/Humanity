@@ -300,7 +300,7 @@ fn tell_still_running(state: &mut EngineState, voice_left: bool) {
     }
     log::info!("window: a notice says HumanityOS is still running in the tray{}", if voice_left { " and the call or voice room was left" } else { "" });
     let t = humanity_core::i18n::t;
-    let launch = state.gui_state.notify.targets.window_token();
+    let launch = state.gui_state.updates.notify.targets.window_token();
     let body = if voice_left { "notifications.tray_still_running_body_voice" } else { "notifications.tray_still_running_body" };
     n::toast::show(n::toast::Toast {
         title: t("notifications.tray_still_running_title").to_string(),
@@ -390,15 +390,15 @@ fn tick(state: &mut EngineState, now: Instant) {
     // The updater's news, as the frame takes it (frame_hud_voice.rs), and on a phone left by the
     // person an update that finished downloading meanwhile installs by itself when they chose that
     // (src/updater.rs `install_if_away`, 2026-11-28). Nothing on a desktop's tray but the news.
-    if state.gui_state.updater.poll() {
-        state.gui_state.update_toast_visible = true;
+    if state.gui_state.updates.updater.poll() {
+        state.gui_state.updates.update_toast_visible = true;
     }
     // A signed release record seen for the first time is kept on the device (config.json
     // `update_signed_seen`), saved now, before an install by itself can end the app.
-    if state.gui_state.updater.take_unsaved() {
+    if state.gui_state.updates.updater.take_unsaved() {
         state.gui_state.save_settings();
     }
-    state.gui_state.updater.install_if_away();
+    state.gui_state.updates.updater.install_if_away();
 }
 
 #[cfg(test)]

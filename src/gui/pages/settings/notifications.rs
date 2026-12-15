@@ -228,12 +228,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
             }
         });
         if preview.is_some() {
-            state.notify.preview_sound = preview;
+            state.updates.notify.preview_sound = preview;
         }
 
         let shown_at = egui::Id::unique("notify_test_shown_at");
         if widgets::Button::secondary(t("notifications.test")).hint("notifications.test_hint").show(ui, theme) {
-            state.notify.test_requested = true;
+            state.updates.notify.test_requested = true;
             let now_t = ui.ctx().input(|i| i.time);
             ui.ctx().data_mut(|d| d.insert_temp(shown_at, now_t));
         }

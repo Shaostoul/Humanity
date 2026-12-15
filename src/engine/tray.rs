@@ -351,14 +351,14 @@ fn poll_dev_request(state: &mut EngineState) {
             } else {
                 crate::engine::notify::outcome(state, &c, now)
             };
-            let before = state.gui_state.notify.targets.last_token();
+            let before = state.gui_state.updates.notify.targets.last_token();
             crate::engine::notify::act_on(state, c, out, now);
-            let token = state.gui_state.notify.targets.last_token().filter(|t| Some(t) != before.as_ref());
-            extra = serde_json::json!({ "why": out.why.code(), "toast": out.toast, "launch": token, "banner": state.gui_state.notify.banner.is_some() });
+            let token = state.gui_state.updates.notify.targets.last_token().filter(|t| Some(t) != before.as_ref());
+            extra = serde_json::json!({ "why": out.why.code(), "toast": out.toast, "launch": token, "banner": state.gui_state.updates.notify.banner.is_some() });
         }
         other => extra = serde_json::json!({ "error": format!("unknown action {other:?}: state, close, voice_close, menu, icon, click, notice, setting") }),
     }
-    let look = Look::of(&state.gui_state.settings.notifications.mutes, state.gui_state.notify.list.unseen(), n::now_secs());
+    let look = Look::of(&state.gui_state.settings.notifications.mutes, state.gui_state.updates.notify.list.unseen(), n::now_secs());
     let mut done = serde_json::json!({
         "ok": true,
         "allowed": allowed(),
@@ -426,7 +426,7 @@ fn save_settings(state: &mut EngineState) {
 
 /// A click on one of our notices: open its conversation, or only the window.
 fn open_click(state: &mut EngineState, launch: &str) {
-    match state.gui_state.notify.targets.resolve(launch) {
+    match state.gui_state.updates.notify.targets.resolve(launch) {
         n::clicks::Click::Open(entry) => {
             log::info!("notifications: a click opens a {} notice's conversation", entry.kind);
             crate::engine::tray_window::show(state, true);
@@ -440,7 +440,7 @@ fn open_click(state: &mut EngineState, launch: &str) {
 #[cfg(not(target_os = "android"))]
 fn make(state: &mut EngineState) {
     let base = base_picture();
-    let look = Look::of(&state.gui_state.settings.notifications.mutes, state.gui_state.notify.list.unseen(), n::now_secs());
+    let look = Look::of(&state.gui_state.settings.notifications.mutes, state.gui_state.updates.notify.list.unseen(), n::now_secs());
     let picture = n::tray::picture(&base, n::tray::ICON_PX, &look, &colours(state));
     let icon = tray_icon::Icon::from_rgba(picture, n::tray::ICON_PX, n::tray::ICON_PX).ok();
     let built = tray_icon::TrayIconBuilder::new()
@@ -468,7 +468,7 @@ fn make(state: &mut EngineState) {
 #[cfg(not(target_os = "android"))]
 fn refresh(state: &mut EngineState) {
     let Some(shown) = state.tray.icon.as_ref() else { return };
-    let look = Look::of(&state.gui_state.settings.notifications.mutes, state.gui_state.notify.list.unseen(), n::now_secs());
+    let look = Look::of(&state.gui_state.settings.notifications.mutes, state.gui_state.updates.notify.list.unseen(), n::now_secs());
     let lang = humanity_core::i18n::language();
     if look == shown.look && std::ptr::eq(lang, shown.lang) {
         return;

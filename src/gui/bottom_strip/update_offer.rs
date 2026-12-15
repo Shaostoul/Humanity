@@ -59,9 +59,9 @@ const PANEL: &str = "hos_update_offer";
 /// (a phone with a text box typed in: bottom_strip.rs `draw_at`). Returns its height in points, 0
 /// when it did not draw.
 pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, aside: bool) -> f32 {
-    state.updater.set_waker(ctx);
+    state.updates.updater.set_waker(ctx);
     draw_whats_new(ctx, theme, state);
-    let (main, left_out) = (state.updater.offer_shown(), state.updater.left_out_on_line());
+    let (main, left_out) = (state.updates.updater.offer_shown(), state.updates.updater.left_out_on_line());
     if !(main || left_out) {
         return 0.0;
     }
@@ -82,14 +82,14 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, asi
             if main {
                 // The words, then the buttons; on a narrow phone the buttons wrap under the words.
                 ui.horizontal_wrapped(|ui| {
-                    let color = if matches!(state.updater.state, UpdateState::Failed { .. }) { theme.warning() } else { theme.text_primary() };
-                    widgets::glossary_words(ui, theme, &line_sentence(&state.updater), theme.font_size_body, color);
+                    let color = if matches!(state.updates.updater.state, UpdateState::Failed { .. }) { theme.warning() } else { theme.text_primary() };
+                    widgets::glossary_words(ui, theme, &line_sentence(&state.updates.updater), theme.font_size_body, color);
                     actions(ui, theme, state, true);
                 });
-                if let Some(d) = detail(&state.updater) {
+                if let Some(d) = detail(&state.updates.updater) {
                     ui.label(RichText::new(d).size(theme.font_size_small).color(theme.text_muted()));
                 }
-                if let UpdateState::Downloading { progress, .. } = state.updater.state {
+                if let UpdateState::Downloading { progress, .. } = state.updates.updater.state {
                     widgets::progress_bar(ui, theme, progress, None);
                 }
             }
@@ -242,80 +242,80 @@ pub(crate) fn detail(u: &Updater) -> Option<&str> {
 /// each of those (and Close after "Updated to"). Settings > Updates draws the same ones beside its
 /// Check now (`on_line` false).
 pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on_line: bool) {
-    let phone = state.updater.target == UpdateTarget::Phone;
-    if on_line && only_rolled_back(&state.updater).is_some() {
+    let phone = state.updates.updater.target == UpdateTarget::Phone;
+    if on_line && only_rolled_back(&state.updates.updater).is_some() {
         if widgets::Button::primary(t("app_update.restart")).hint("app_update.restart_back_hint").show(ui, theme) {
-            state.updater.restart_into_update();
+            state.updates.updater.restart_into_update();
             state.quit_requested = true;
         }
         if widgets::Button::ghost(t("common.close")).hint("app_update.held_running_close_hint").show(ui, theme) {
-            state.updater.dismiss_rolled_back();
+            state.updates.updater.dismiss_rolled_back();
         }
         return;
     }
-    if on_line && only_updated(&state.updater).is_some() {
+    if on_line && only_updated(&state.updates.updater).is_some() {
         // What's new (2026-11-29, src/updater/whats_new.rs): the release's notes, in a window.
-        if state.updater.whats_new.as_ref().is_some_and(|w| !w.notes.is_empty())
+        if state.updates.updater.whats_new.as_ref().is_some_and(|w| !w.notes.is_empty())
             && widgets::Button::primary(t("app_update.whats_new")).hint("app_update.whats_new_hint").show(ui, theme)
         {
-            state.updater.whats_new_open = true;
+            state.updates.updater.whats_new_open = true;
         }
         if widgets::Button::ghost(t("common.close")).hint("app_update.updated_close_hint").show(ui, theme) {
-            state.updater.dismiss_updated();
+            state.updates.updater.dismiss_updated();
         }
         return;
     }
-    if on_line && only_unfinished(&state.updater) {
+    if on_line && only_unfinished(&state.updates.updater) {
         if widgets::Button::ghost(t("common.close")).hint("app_update.files_unfinished_close_hint").show(ui, theme) {
-            state.updater.dismiss_unfinished();
+            state.updates.updater.dismiss_unfinished();
         }
         return;
     }
-    if on_line && only_kept(&state.updater).is_some() {
+    if on_line && only_kept(&state.updates.updater).is_some() {
         if widgets::Button::ghost(t("common.close")).hint("app_update.files_kept_close_hint").show(ui, theme) {
-            state.updater.dismiss_kept();
+            state.updates.updater.dismiss_kept();
         }
         return;
     }
-    if on_line && only_held(&state.updater).is_some() {
+    if on_line && only_held(&state.updates.updater).is_some() {
         if widgets::Button::ghost(t("common.close")).hint("app_update.held_close_hint").show(ui, theme) {
-            state.updater.dismiss_held();
+            state.updates.updater.dismiss_held();
         }
         return;
     }
-    match state.updater.state.clone() {
+    match state.updates.updater.state.clone() {
         UpdateState::Available { version, .. } => {
             let hint = if phone { "app_update.download_hint_phone" } else { "app_update.download_hint_desktop" };
             if widgets::Button::primary(t("app_update.download")).hint(hint).show(ui, theme) {
-                state.updater.download_version(&version);
+                state.updates.updater.download_version(&version);
             }
         }
         // A release of files only: nothing to install (Not now still hides the line).
-        UpdateState::Ready { .. } if phone && state.updater.waiting_files_only() => {}
+        UpdateState::Ready { .. } if phone && state.updates.updater.waiting_files_only() => {}
         UpdateState::Ready { version } if phone => {
-            let hint = if state.updater.installs_without_asking(&version) { "app_update.install_now_hint" } else { "app_update.install_hint" };
+            let hint = if state.updates.updater.installs_without_asking(&version) { "app_update.install_now_hint" } else { "app_update.install_hint" };
             if widgets::Button::primary(t("app_update.install")).hint(hint).show(ui, theme) {
-                state.updater.install_downloaded();
+                state.updates.updater.install_downloaded();
             }
         }
         // A desktop's swap is done, but its version starts only when it may be installed: no Restart
         // while a hold of it waits to be read (the critic's third look, 2026-11-29).
-        UpdateState::Ready { version } if !state.updater.may_install(&version) => {}
+        UpdateState::Ready { version } if !state.updates.updater.may_install(&version) => {}
         UpdateState::Ready { .. } => {
             if widgets::Button::primary(t("app_update.restart")).hint("app_update.restart_hint").show(ui, theme) {
-                state.updater.restart_into_update();
+                state.updates.updater.restart_into_update();
                 state.quit_requested = true;
             }
         }
         UpdateState::Failed { version, .. } if !version.is_empty() => {
             if widgets::Button::primary(t("app_update.try_again")).hint("app_update.try_again_hint").show(ui, theme) {
-                state.updater.download_version(&version);
+                state.updates.updater.download_version(&version);
             }
         }
         _ => return,
     }
     if on_line && widgets::Button::ghost(t("app_update.not_now")).hint("app_update.not_now_hint").show(ui, theme) {
-        state.updater.hide_offer();
+        state.updates.updater.hide_offer();
     }
 }
 
@@ -326,15 +326,15 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
 /// update, which goes on whatever is answered here.
 fn left_out_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use crate::updater::LeftOutStep;
-    let size = state.updater.left_out.as_ref().map(|lo| widgets::file_browser::human_size(lo.bytes)).unwrap_or_default();
-    ui.horizontal_wrapped(|ui| match state.updater.left_out_step.clone() {
+    let size = state.updates.updater.left_out.as_ref().map(|lo| widgets::file_browser::human_size(lo.bytes)).unwrap_or_default();
+    ui.horizontal_wrapped(|ui| match state.updates.updater.left_out_step.clone() {
         LeftOutStep::Idle => {
             widgets::glossary_words(ui, theme, &fill(t_marked("app_update.left_out_offer"), &[("size", &size)]), theme.font_size_body, theme.text_primary());
             if widgets::Button::primary(t("app_update.download")).hint("app_update.left_out_download_hint").show(ui, theme) {
-                state.updater.download_left_out();
+                state.updates.updater.download_left_out();
             }
             if widgets::Button::ghost(t("app_update.not_now")).hint("app_update.left_out_not_now_hint").show(ui, theme) {
-                state.updater.not_now_left_out();
+                state.updates.updater.not_now_left_out();
             }
         }
         LeftOutStep::Downloading(p) => {
@@ -344,21 +344,21 @@ fn left_out_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         LeftOutStep::Done => {
             widgets::glossary_words(ui, theme, t_marked("app_update.left_out_done"), theme.font_size_body, theme.text_primary());
             if widgets::Button::ghost(t("common.close")).hint("app_update.left_out_close_hint").show(ui, theme) {
-                state.updater.close_left_out();
+                state.updates.updater.close_left_out();
             }
         }
         LeftOutStep::Failed(why) => {
             widgets::glossary_words(ui, theme, t_marked("app_update.left_out_failed"), theme.font_size_body, theme.warning());
             if widgets::Button::primary(t("app_update.try_again")).hint("app_update.left_out_download_hint").show(ui, theme) {
-                state.updater.download_left_out();
+                state.updates.updater.download_left_out();
             }
             if widgets::Button::ghost(t("common.close")).hint("app_update.left_out_close_hint").show(ui, theme) {
-                state.updater.close_left_out();
+                state.updates.updater.close_left_out();
             }
             ui.label(RichText::new(why).size(theme.font_size_small).color(theme.text_muted()));
         }
     });
-    if let crate::updater::LeftOutStep::Downloading(p) = state.updater.left_out_step {
+    if let crate::updater::LeftOutStep::Downloading(p) = state.updates.updater.left_out_step {
         widgets::progress_bar(ui, theme, p, None);
     }
 }
@@ -367,11 +367,11 @@ fn left_out_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Settings > Updates: the release's notes as plain text (their links not followed), and whether they
 /// are the signed ones or the release page's.
 pub(crate) fn draw_whats_new(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if !state.updater.whats_new_open {
+    if !state.updates.updater.whats_new_open {
         return;
     }
-    let Some(kept) = state.updater.whats_new.clone() else {
-        state.updater.whats_new_open = false;
+    let Some(kept) = state.updates.updater.whats_new.clone() else {
+        state.updates.updater.whats_new_open = false;
         return;
     };
     let title = humanity_core::i18n::tf("app_update.whats_new_title", &[("version", &format!("v{}", kept.version))]);
@@ -383,11 +383,11 @@ pub(crate) fn draw_whats_new(ctx: &egui::Context, theme: &Theme, state: &mut Gui
         widgets::markdown::render_markdown(ui, theme, &kept.notes);
         ui.add_space(theme.spacing_sm);
         if widgets::Button::secondary(t("common.close")).hint("app_update.whats_new_close_hint").show(ui, theme) {
-            state.updater.whats_new_open = false;
+            state.updates.updater.whats_new_open = false;
         }
     });
     if !open {
-        state.updater.whats_new_open = false;
+        state.updates.updater.whats_new_open = false;
     }
 }
 

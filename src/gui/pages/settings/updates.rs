@@ -31,38 +31,38 @@ use crate::updater::{InstallMode, UpdateChannel, UpdateState, UpdateTarget};
 
 pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.settings.hint_display;
-    let phone = state.updater.target == UpdateTarget::Phone;
+    let phone = state.updates.updater.target == UpdateTarget::Phone;
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(tf("app_update.current_version", &[("version", &VERSION)])).strong());
         // What's new in the version this start was updated to (2026-11-29, src/updater/whats_new.rs).
-        if state.updater.whats_new.as_ref().is_some_and(|w| !w.notes.is_empty())
+        if state.updates.updater.whats_new.as_ref().is_some_and(|w| !w.notes.is_empty())
             && widgets::Button::secondary(t("app_update.whats_new")).hint("app_update.whats_new_hint").show(ui, theme)
         {
-            state.updater.whats_new_open = true;
+            state.updates.updater.whats_new_open = true;
         }
         ui.add_space(theme.spacing_sm);
 
         // Look for updates: kept with the settings (config.rs `update_channel`).
         ui.label(RichText::new(t("app_update.look")).color(theme.text_secondary()));
-        let before = state.updater.channel;
-        ui.radio_value(&mut state.updater.channel, UpdateChannel::AlwaysLatest, t("app_update.look_latest"))
+        let before = state.updates.updater.channel;
+        ui.radio_value(&mut state.updates.updater.channel, UpdateChannel::AlwaysLatest, t("app_update.look_latest"))
             .hint("app_update.look_latest_hint");
-        ui.radio_value(&mut state.updater.channel, UpdateChannel::Disabled, t("app_update.look_off"))
+        ui.radio_value(&mut state.updates.updater.channel, UpdateChannel::Disabled, t("app_update.look_off"))
             .hint("app_update.look_off_hint");
-        if state.updater.channel != before {
+        if state.updates.updater.channel != before {
             state.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("app_update.look_note"));
 
         // How often (2026-11-29): the choices are data (data/updater/check_every.json), each with what
         // it means; the hold is read every hour whatever is chosen, and the note says so.
-        if state.updater.channel == UpdateChannel::AlwaysLatest {
+        if state.updates.updater.channel == UpdateChannel::AlwaysLatest {
             ui.add_space(theme.spacing_sm);
             ui.label(RichText::new(t("app_update.how_often")).color(theme.text_secondary()));
-            let chosen = state.updater.check_every.clone();
+            let chosen = state.updates.updater.check_every.clone();
             for choice in &crate::updater::choices::check_every().choices {
                 if ui.radio(chosen == choice.id, t_dyn(&choice.words)).hint_dyn(&choice.hint).clicked() && chosen != choice.id {
-                    state.updater.set_check_every(&choice.id);
+                    state.updates.updater.set_check_every(&choice.id);
                     state.settings_dirty = true;
                 }
             }
@@ -74,12 +74,12 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if phone {
             ui.add_space(theme.spacing_sm);
             ui.label(RichText::new(t("app_update.install_when")).color(theme.text_secondary()));
-            let before = state.updater.install_mode;
-            ui.radio_value(&mut state.updater.install_mode, InstallMode::ByItself, t("app_update.install_by_itself"))
+            let before = state.updates.updater.install_mode;
+            ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::ByItself, t("app_update.install_by_itself"))
                 .hint("app_update.install_by_itself_hint");
-            ui.radio_value(&mut state.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
+            ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
                 .hint("app_update.install_ask_hint");
-            if state.updater.install_mode != before {
+            if state.updates.updater.install_mode != before {
                 state.settings_dirty = true;
             }
             // Always shown, whatever the hints setting: what the default does, Wi-Fi and the size
@@ -88,19 +88,19 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // Also download on mobile data (off by default; the operator, 2026-11-28: "for people
             // with unlimited data they can have it auto-update on mobile data."). Its note names the
             // real size of an update, read from the newest release.
-            if state.updater.install_mode == InstallMode::ByItself {
+            if state.updates.updater.install_mode == InstallMode::ByItself {
                 ui.add_space(theme.spacing_xs);
-                if ui.checkbox(&mut state.updater.on_mobile_data, t("app_update.mobile_data")).hint("app_update.mobile_data_hint").changed() {
+                if ui.checkbox(&mut state.updates.updater.on_mobile_data, t("app_update.mobile_data")).hint("app_update.mobile_data_hint").changed() {
                     state.settings_dirty = true;
                 }
                 // Only while charging (off by default, 2026-11-29): saves battery; never stops a
                 // Download or Install the person taps.
-                if ui.checkbox(&mut state.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
+                if ui.checkbox(&mut state.updates.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
                     state.settings_dirty = true;
                 }
                 // The program alone when the newest release carries the update APK (2026-11-28,
                 // src/updater/data_sync.rs: what an update usually downloads), else the whole APK.
-                let size_words = match state.updater.newest_apk_size() {
+                let size_words = match state.updates.updater.newest_apk_size() {
                     Some((bytes, true)) => tf("app_update.mobile_data_size_program", &[("size", &widgets::file_browser::human_size(bytes))]),
                     Some((bytes, false)) => tf("app_update.mobile_data_size", &[("size", &widgets::file_browser::human_size(bytes))]),
                     None => t("app_update.mobile_data_size_unknown").to_string(),
@@ -112,48 +112,48 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // itself (the default) or ask first. It never restarts by itself.
             ui.add_space(theme.spacing_sm);
             ui.label(RichText::new(t("app_update.install_when")).color(theme.text_secondary()));
-            let before = state.updater.install_mode;
-            ui.radio_value(&mut state.updater.install_mode, InstallMode::ByItself, t("app_update.install_by_itself"))
+            let before = state.updates.updater.install_mode;
+            ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::ByItself, t("app_update.install_by_itself"))
                 .hint("app_update.install_by_itself_desktop_hint");
-            ui.radio_value(&mut state.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
+            ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
                 .hint("app_update.install_ask_desktop_hint");
-            if state.updater.install_mode != before {
+            if state.updates.updater.install_mode != before {
                 state.settings_dirty = true;
             }
             ui.label(RichText::new(t("app_update.install_note_desktop")).size(theme.font_size_small).color(theme.text_muted()));
-            if state.updater.files_left_alone {
+            if state.updates.updater.files_left_alone {
                 ui.label(RichText::new(t("app_update.files_left_alone")).size(theme.font_size_small).color(theme.warning()));
             }
             // The files an update left out because this install never had them (the operator,
             // 2026-11-29): always offered here, with their size, whatever was answered on the line.
-            if let Some(lo) = state.updater.left_out.clone() {
+            if let Some(lo) = state.updates.updater.left_out.clone() {
                 let size = widgets::file_browser::human_size(lo.bytes);
                 ui.add_space(theme.spacing_xs);
                 ui.label(RichText::new(tf("app_update.left_out_settings", &[("size", &size), ("count", &lo.files.to_string())])).size(theme.font_size_small).color(theme.text_primary()));
-                match state.updater.left_out_step.clone() {
+                match state.updates.updater.left_out_step.clone() {
                     crate::updater::LeftOutStep::Downloading(p) => widgets::progress_bar(ui, theme, p, None),
                     _ => {
                         let label = tf("app_update.left_out_download_size", &[("size", &size)]);
                         if widgets::Button::secondary(&label).hint("app_update.left_out_download_hint").show(ui, theme) {
-                            state.updater.download_left_out();
+                            state.updates.updater.download_left_out();
                         }
                     }
                 }
             }
-            if state.updater.left_out_step == crate::updater::LeftOutStep::Done {
+            if state.updates.updater.left_out_step == crate::updater::LeftOutStep::Done {
                 ui.label(RichText::new(t("app_update.left_out_done")).size(theme.font_size_small).color(theme.text_muted()));
             }
-            if state.updater.is_dev_build() {
+            if state.updates.updater.is_dev_build() {
                 ui.label(RichText::new(t("app_update.dev_build")).size(theme.font_size_small).color(theme.warning()));
             }
-            if state.updater.install_mode == InstallMode::ByItself {
+            if state.updates.updater.install_mode == InstallMode::ByItself {
                 ui.add_space(theme.spacing_xs);
-                if ui.checkbox(&mut state.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
+                if ui.checkbox(&mut state.updates.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
                     state.settings_dirty = true;
                 }
                 // What this computer says about its power, when that changes what the setting does
                 // (the hardware-notice rule): no battery, or a power state not read here.
-                if state.updater.charging_only {
+                if state.updates.updater.charging_only {
                     let words = match crate::updater::power::desktop() {
                         crate::updater::power::Power::NoBattery => Some(t("app_update.charging_no_battery")),
                         crate::updater::power::Power::Unknown => Some(t("app_update.charging_unknown")),
@@ -168,37 +168,37 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
         // What the updater has to say: the update line's own words, glossary marks kept.
         ui.add_space(theme.spacing_sm);
-        let color = match &state.updater.state {
+        let color = match &state.updates.updater.state {
             UpdateState::Available { .. } => theme.accent(),
             UpdateState::Error(_) | UpdateState::Failed { .. } => theme.danger(),
             UpdateState::Ready { .. } => theme.success(),
             _ => theme.text_secondary(),
         };
-        widgets::glossary_words(ui, theme, &update_offer::sentence(&state.updater), theme.font_size_body, color);
-        if let Some(d) = update_offer::detail(&state.updater) {
+        widgets::glossary_words(ui, theme, &update_offer::sentence(&state.updates.updater), theme.font_size_body, color);
+        if let Some(d) = update_offer::detail(&state.updates.updater) {
             ui.label(RichText::new(d).size(theme.font_size_small).color(theme.text_muted()));
         }
         // A newer version the project held back (2026-11-28, src/updater/hold.rs), whatever the line's
         // Close: the version and why.
-        if let Some(h) = state.updater.newest_held() {
+        if let Some(h) = state.updates.updater.newest_held() {
             widgets::glossary_words(ui, theme, &update_offer::held_words(h), theme.font_size_small, theme.warning());
         }
         ui.add_space(theme.spacing_sm);
 
         ui.horizontal_wrapped(|ui| {
             if widgets::Button::primary(t("app_update.check_now")).hint("app_update.check_now_hint").show(ui, theme) {
-                state.updater.check_now();
+                state.updates.updater.check_now();
             }
             update_offer::actions(ui, theme, state, false);
         });
 
-        if let UpdateState::Downloading { progress, .. } = &state.updater.state {
+        if let UpdateState::Downloading { progress, .. } = &state.updates.updater.state {
             ui.add_space(theme.spacing_sm);
             widgets::progress_bar(ui, theme, *progress, None);
         }
 
         // What changed in the offered version, as its release notes say.
-        if let UpdateState::Available { ref release_notes, .. } = &state.updater.state {
+        if let UpdateState::Available { ref release_notes, .. } = &state.updates.updater.state {
             if !release_notes.is_empty() {
                 ui.add_space(theme.spacing_md);
                 ui.label(RichText::new(t("app_update.notes")).color(theme.text_secondary()).strong());
@@ -222,14 +222,14 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             ui.label(RichText::new(t("app_update.versions_phone")).color(theme.text_muted()));
             return;
         }
-        let versions = state.updater.available_versions();
+        let versions = state.updates.updater.available_versions();
         if versions.is_empty() {
             ui.label(RichText::new(t("app_update.versions_none")).color(theme.text_muted()));
             return;
         }
         for (tag, date, is_current) in &versions {
             // A version held back is listed but offers no Install (src/updater/hold.rs).
-            let held = !state.updater.may_install(tag);
+            let held = !state.updates.updater.may_install(tag);
             ui.horizontal(|ui| {
                 let label = if *is_current {
                     RichText::new(tf("app_update.versions_current", &[("version", tag)])).strong().color(theme.success())
@@ -243,7 +243,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 } else if !is_current
                     && widgets::Button::secondary(t("app_update.versions_install")).hint("app_update.versions_install_hint").show(ui, theme)
                 {
-                    state.updater.download_version(tag);
+                    state.updates.updater.download_version(tag);
                 }
             });
         }
@@ -272,8 +272,8 @@ mod tests {
             crate::gui::install_fonts(&ctx);
             theme.apply_to_egui(&ctx);
             let mut state = GuiState::default();
-            state.updater.target = UpdateTarget::Desktop;
-            state.updater.files_left_alone = left_alone;
+            state.updates.updater.target = UpdateTarget::Desktop;
+            state.updates.updater.files_left_alone = left_alone;
             let mut out = None;
             for _ in 0..2 {
                 out = Some(ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 3000.0))), ..Default::default() }, |ctx| {
@@ -297,9 +297,9 @@ mod tests {
         crate::gui::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.updater.target = UpdateTarget::Desktop;
-        state.updater.left_out = Some(crate::updater::desktop::LeftOut { version: "0.1600.9".into(), files: 4120, bytes: 557 * 1024 * 1024 });
-        state.updater.not_now_left_out();
+        state.updates.updater.target = UpdateTarget::Desktop;
+        state.updates.updater.left_out = Some(crate::updater::desktop::LeftOut { version: "0.1600.9".into(), files: 4120, bytes: 557 * 1024 * 1024 });
+        state.updates.updater.not_now_left_out();
         let mut out = None;
         for _ in 0..2 {
             out = Some(ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 3000.0))), ..Default::default() }, |ctx| {

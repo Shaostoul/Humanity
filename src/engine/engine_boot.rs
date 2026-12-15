@@ -254,20 +254,20 @@ impl EngineState {
         if opts.services { crate::updater::Updater::cleanup_old_versions(); }
         // On a phone the last hand-off to Android may have updated this start: said once on the
         // update line, "Updated to v..." (src/updater/phone.rs `take_updated`, 2026-11-28).
-        if opts.services { gui_state.updater.take_updated_at_start(); }
+        if opts.services { gui_state.updates.updater.take_updated_at_start(); }
         // A restart after an update comes back behind when this launch was (launch_focus).
-        gui_state.updater.relaunch_behind = crate::engine::launch_focus::launch_in_background();
-        gui_state.updater.relaunch_quiet = crate::engine::launch_focus::quiet_asked();
+        gui_state.updates.updater.relaunch_behind = crate::engine::launch_focus::launch_in_background();
+        gui_state.updates.updater.relaunch_quiet = crate::engine::launch_focus::quiet_asked();
         // A version the project held back, rolled back at this start, never runs on: the app restarts
         // into the version before it at once (src/updater/desktop.rs `roll_back`, 2026-11-29).
-        if opts.services && gui_state.updater.leave_held_at_start() {
+        if opts.services && gui_state.updates.updater.leave_held_at_start() {
             gui_state.quit_requested = true;
         }
 
         // Auto-check for updates on startup (if enabled)
         // ("Look for updates" is kept with the settings, applied above; the updater asks it.)
         if opts.services {
-            gui_state.updater.check_at_start();
+            gui_state.updates.updater.check_at_start();
         }
 
         // Post-identity routing (v0.198.0, v0.220.0 boot page; v0.415.0 the

@@ -124,7 +124,7 @@ fn the_corner_buttons_stay_in_the_primary_row() {
     let now = crate::notifications::now_secs();
     for (i, who) in ["Ann", "Ben", "Cy", "Dana"].iter().enumerate() {
         let c = crate::notifications::Candidate { kind: "dm".into(), server: "https://united-humanity.us".into(), conversation: format!("dm:k{i}"), sender: who.to_string(), ..Default::default() };
-        state.notify.list.add(&c, crate::notifications::Show::Name, now - 60);
+        state.updates.notify.list.add(&c, crate::notifications::Show::Name, now - 60);
     }
     let row = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(PHONE.x, theme.nav_primary_height));
     for frame in 1..=4 {

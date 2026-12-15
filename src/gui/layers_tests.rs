@@ -70,7 +70,7 @@ impl App {
             ..Default::default()
         };
         let (theme, state, now) = (&self.theme, &mut self.state, self.t);
-        state.notify.panel_open = open.notices;
+        state.updates.notify.panel_open = open.notices;
         state.calls.call_incoming = open.call.then(|| ("peer_key".to_string(), "Ada".to_string()));
         if open.toast && state.toasts.is_empty() {
             state.toast("Saved", crate::gui::ToastKind::Success, now);

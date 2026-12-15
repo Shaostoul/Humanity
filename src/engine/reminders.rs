@@ -132,18 +132,18 @@ pub(crate) fn step(gs: &mut GuiState, now_ms: i64, minute: u16, focused: bool, o
 /// notice), and what rang saved with my events.
 pub(crate) fn pump(state: &mut EngineState) {
     let now = std::time::Instant::now();
-    match state.gui_state.notify.reminders_next {
+    match state.gui_state.updates.notify.reminders_next {
         // The first look of the run waits a minute for the server's switches (quiet hours) unless
         // they are here already: a reminder never waits for them (scope device), so this keeps one
         // from ringing in quiet hours in the second before they arrive.
         None if !state.gui_state.notif_prefs_loaded => {
-            state.gui_state.notify.reminders_next = Some(now + EVERY);
+            state.gui_state.updates.notify.reminders_next = Some(now + EVERY);
             return;
         }
         Some(at) if now < at => return,
         _ => {}
     }
-    state.gui_state.notify.reminders_next = Some(now + EVERY);
+    state.gui_state.updates.notify.reminders_next = Some(now + EVERY);
     let gs = &mut state.gui_state;
     calendar_mine::sync(gs);
     if !calendar_mine::ready(gs) {

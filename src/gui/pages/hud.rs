@@ -503,7 +503,7 @@ pub fn draw(
             // compass, for a few seconds (widgets/notice_banner.rs) ──
             // Never while broadcasting (Studio's Go Live sends what the window paints): a banner
             // that was already up when the broadcast began stops at once.
-            if let Some(b) = state.notify.banner.as_ref().filter(|_| !state.studio.is_live) {
+            if let Some(b) = state.updates.notify.banner.as_ref().filter(|_| !state.studio.is_live) {
                 crate::gui::widgets::notice_banner::paint(painter, theme, screen, b, b.opacity());
             }
 
@@ -1041,7 +1041,7 @@ pub fn draw(
             }
 
             // ── Update notification toast (top-right, below weather) ──
-            if let UpdateState::Available { ref version, .. } = state.updater.state {
+            if let UpdateState::Available { ref version, .. } = state.updates.updater.state {
                 let toast_rect = Rect::from_min_size(
                     Pos2::new(screen.right() - 260.0, 64.0),
                     Vec2::new(244.0, 44.0),
