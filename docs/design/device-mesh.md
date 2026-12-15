@@ -117,9 +117,13 @@ ONE way underneath. Nothing in this section is built yet beyond what "Today" lis
   by a strict reader in both apps held to one fixture, as tasks and calendar events are. Big things
   (files, saves) go the synced folders' way: versions and a manifest. No kind opens a channel of its
   own.
+- **Game and real life stay apart** (the operator, 2026-12-14: "We want to keep game stuff separate
+  from nongame stuff."): each kind is marked as the game's or real life's, and the list shows them
+  in two groups. Saves are the game's; settings are marked one setting at a time (the game's key
+  bindings and graphics are the game's); every other kind in the table below is real life's.
 - **A kind is a data entry, not code** ([infinite-of-x.md](infinite-of-x.md)): one file under
-  `data/` listing each kind, with its marker, its words and hint keys, its default (on or off) and
-  its size class (records or files). The code a kind needs is its merge and its reader.
+  `data/` listing each kind, with its marker, its words and hint keys, its default (on or off), its
+  realm (game or real life) and its size class (records or files). The code a kind needs is its merge and its reader.
 - **One place to see and switch them,** no new page ([organisations.md](organisations.md) and
   CLAUDE.md, no duplicate pages): the My Devices page of Phase A once it exists, Settings > Data
   until then. Each kind shows a tick, what it holds in plain words, when it last went, what waits to
@@ -173,8 +177,8 @@ once per change.
 1. Encryption key for backups: derive from the seed (zero extra UX, but a seed compromise exposes all backups) vs. a separate backup passphrase (more secure, more friction)? (For message history, `docs/design/dm-forward-secrecy.md` section 8.3 recommends both together: the recovery phrase and a backup password; its question 1 asks the operator.)
 2. Retention defaults per role, how many snapshots does a battle-station keep vs. an archive device?
 3. Should the dashboard show *real-time* device health (requires devices to stay connected + stream) or *last-report* (cheaper, devices report-then-disconnect)? Last-report is the cheaper default; real-time is a Phase A+ toggle.
-4. (2026-12-14, "What travels between my devices") Which kinds are on by default? Recommendation: every kind except saves, which are large.
-5. (2026-12-14) Should the website's Sync button go, once its stores travel as notes? Recommendation: yes. It is a second way that only the website has, it needs both devices online at once, and it keeps its data unsealed.
+4. DECIDED (operator, 2026-12-14: "Agreed"): every kind is on by default except saves, which are large.
+5. DECIDED (operator, 2026-12-14): the Sync button's stores move to the notes path, each a kind of its own, and the button goes once they have (nothing is left for it to carry). Verbatim: "Agreed. We want to keep game stuff separate from nongame stuff. The modularization seems to help us out with the infinite-of-x rule."
 
 ## Relationship to the shipped stopgap
 
