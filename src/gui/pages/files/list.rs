@@ -33,10 +33,10 @@ const THUMB: Vec2 = Vec2::new(88.0, 62.0);
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selected: Option<i64>, yours: bool) -> Option<Item> {
     let mut picked = None;
     crate::gui::widgets::fling::vertical(ui, "media_list", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
-        if !state.files.status.is_empty() {
-            ui.label(egui::RichText::new(&state.files.status).size(theme.font_size_small).color(theme.text_secondary()));
+        if !state.tools.files.status.is_empty() {
+            ui.label(egui::RichText::new(&state.tools.files.status).size(theme.font_size_small).color(theme.text_secondary()));
         }
-        if state.files.answered && !state.files.list.members_view {
+        if state.tools.files.answered && !state.tools.files.list.members_view {
             ui.label(egui::RichText::new(super::SIGN_IN_LINE).size(theme.font_size_small).color(theme.warning()));
         }
         super::uploading::draw_list(ui, theme, state);
@@ -46,7 +46,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selec
             super::draw_more(ui, theme, state);
             return;
         }
-        let featured = state.files.featured.clone();
+        let featured = state.tools.files.featured.clone();
         if !featured.is_empty() {
             widgets::subsection_label(ui, theme, &filters::shelf_heading(state));
             for item in &featured {
@@ -58,7 +58,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selec
         }
         filters::draw_filters(ui, theme, state);
         ui.add_space(theme.spacing_sm);
-        let empty = if state.files.filters != Filters::default() { "Nothing matches these filters." } else { super::EMPTY_LINE };
+        let empty = if state.tools.files.filters != Filters::default() { "Nothing matches these filters." } else { super::EMPTY_LINE };
         draw_rows(ui, theme, state, selected, &mut picked, empty);
         super::draw_more(ui, theme, state);
         super::takedown::draw_foot(ui, theme, state);
@@ -68,9 +68,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selec
 
 /// The list's rows, or while there are none "Loading..." until the first answer, then `empty`.
 fn draw_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selected: Option<i64>, picked: &mut Option<Item>, empty: &str) {
-    let items = state.files.list.items.clone();
+    let items = state.tools.files.list.items.clone();
     if items.is_empty() {
-        let line = if !state.files.answered { "Loading..." } else { empty };
+        let line = if !state.tools.files.answered { "Loading..." } else { empty };
         ui.label(egui::RichText::new(line).size(theme.font_size_body).color(theme.text_muted()));
         return;
     }

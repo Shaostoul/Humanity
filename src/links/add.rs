@@ -25,7 +25,7 @@ pub struct Pending {
 /// Keep a routed add link until [`pump`] can open it (replacing any earlier one).
 pub fn take(state: &mut GuiState, link: &Link) {
     let (Some(server), Some(code)) = (link.get("server"), link.get("code")) else { return };
-    state.links.add = Some(Pending { server: server.to_string(), code: code.to_string() });
+    state.tools.links.add = Some(Pending { server: server.to_string(), code: code.to_string() });
 }
 
 /// `scheme://host[:port]` of an address, lower case: what a server is, for comparing links.
@@ -40,10 +40,10 @@ pub fn origin_of(url: &str) -> String {
 /// Every frame (`links::pump`): open the waiting add link once the app is ready and no join
 /// question is up (the module docs).
 pub fn pump(ctx: &egui::Context, state: &mut GuiState) {
-    if !super::ready(state) || state.links.join_ask.is_some() {
+    if !super::ready(state) || state.tools.links.join_ask.is_some() {
         return;
     }
-    let Some(pending) = state.links.add.take() else { return };
+    let Some(pending) = state.tools.links.add.take() else { return };
     let origin = origin_of(&pending.server);
     if origin_of(&state.active_server()) != origin {
         let saved = state.chat_servers.iter().find(|s| origin_of(&s.url) == origin).map(|s| (s.url.clone(), s.name.clone()));
@@ -53,8 +53,8 @@ pub fn pump(ctx: &egui::Context, state: &mut GuiState) {
             }
             None => {
                 // Not joined here: the join question first; the add waits for the yes.
-                state.links.join_ask = Some(super::join::Ask { server: pending.server.clone(), name: super::join::host_of(&pending.server), named_by_link: false });
-                state.links.add = Some(pending);
+                state.tools.links.join_ask = Some(super::join::Ask { server: pending.server.clone(), name: super::join::host_of(&pending.server), named_by_link: false });
+                state.tools.links.add = Some(pending);
                 return;
             }
         }

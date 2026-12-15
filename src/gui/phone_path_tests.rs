@@ -192,15 +192,15 @@ fn seed_files(s: &mut GuiState) {
         uploader_name: "Ann".into(),
         ..Default::default()
     };
-    s.files.list.items = vec![
+    s.tools.files.list.items = vec![
         item(1, "Seed saving guide for the community garden", "file", "seed-saving.pdf", 2_400_000),
         item(2, "Rain barrel build, start to finish", "video", "rain-barrel.mp4", 48_000_000),
         item(3, "Planter box, printable parts", "model", "planter-box.glb", 900_000),
     ];
-    s.files.list.media_visibility = "public".into();
-    s.files.requested = true;
-    s.files.answered = true;
-    s.files.list_place = files::list_owner(s);
+    s.tools.files.list.media_visibility = "public".into();
+    s.tools.files.requested = true;
+    s.tools.files.answered = true;
+    s.tools.files.list_place = files::list_owner(s);
 }
 
 /// A page as the app draws it: the top menu, the bottom strip, the page (engine/frame_ui_run.rs).
@@ -252,7 +252,7 @@ fn scenes() -> Vec<Scene> {
                 s.active_page = GuiPage::Title;
                 s.onboarding_complete = false;
                 s.onboarding_step = 0;
-                s.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+                s.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
             }),
             draw: Box::new(|ctx, theme, state| {
                 crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::title::PROTECTED_SLUG, "protected_page.body");
@@ -291,7 +291,7 @@ fn scenes() -> Vec<Scene> {
             held: true,
             setup: Box::new(|s| {
                 s.onboarding_complete = true;
-                s.links.join_ask = Some(crate::links::join::Ask {
+                s.tools.links.join_ask = Some(crate::links::join::Ask {
                     server: "https://barangay-san-isidro-village-chat.example.ph".into(),
                     name: "Barangay San Isidro Community Server".into(),
                     named_by_link: true,
@@ -308,7 +308,7 @@ fn scenes() -> Vec<Scene> {
             setup: Box::new(|s| {
                 s.onboarding_complete = false;
                 s.onboarding_step = 0;
-                s.links.join_ask = Some(crate::links::join::Ask { server: "https://village.example".into(), name: "village.example".into(), named_by_link: false });
+                s.tools.links.join_ask = Some(crate::links::join::Ask { server: "https://village.example".into(), name: "village.example".into(), named_by_link: false });
             }),
             draw: Box::new(|ctx, theme, state| {
                 (first_run_draw())(ctx, theme, state);
@@ -445,7 +445,7 @@ fn scenes() -> Vec<Scene> {
         held: true,
         setup: Box::new(move |s| {
             village(s);
-            s.files_flow.step = Some(crate::gui::pages::chat::attach_step::phone_size_sample("general"));
+            s.tools.files_flow.step = Some(crate::gui::pages::chat::attach_step::phone_size_sample("general"));
         }),
         draw: page_draw(GuiPage::Chat),
     });
@@ -542,7 +542,7 @@ fn scenes() -> Vec<Scene> {
             volunteer.repeat = Some(Repeat::Weekly);
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.profile.profile_public_key = "ab".repeat(32);
-            s.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&"ab".repeat(32), vec![harvest, volunteer]);
+            s.tools.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&"ab".repeat(32), vec![harvest, volunteer]);
             s.go(GuiPage::Calendar, crate::gui::How::Replace);
         }),
         draw: page_draw(GuiPage::Calendar),
@@ -574,7 +574,7 @@ fn scenes() -> Vec<Scene> {
             s.orgs_page = std::mem::take(&mut me.orgs_page);
             s.identity.identity_keys = me.identity.identity_keys.clone();
             s.profile.profile_public_key = me.profile.profile_public_key.clone();
-            s.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile.profile_public_key, Vec::new());
+            s.tools.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile.profile_public_key, Vec::new());
             s.go(GuiPage::Calendar, crate::gui::How::Replace);
         }),
         draw: page_draw(GuiPage::Calendar),

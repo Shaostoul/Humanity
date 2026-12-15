@@ -1763,7 +1763,7 @@ impl AppConfig {
             outside_help_country: state.settings.outside_help_country.clone(),
             files_in_messages: state.settings.files_in_messages.clone(),
             person_controls: state.settings.person_controls.clone(),
-            files_unfinished_uploads: state.files.unfinished.clone(),
+            files_unfinished_uploads: state.tools.files.unfinished.clone(),
             files_folders: state.settings.files_folders.clone(),
             files_layout: state.settings.files_layout.clone(),
             apps_added: state.settings.apps_added.clone(),
@@ -1918,7 +1918,7 @@ impl AppConfig {
             chat_connected_server_collapsed: state.chat_connected_server_collapsed,
             chat_friends_collapsed: state.chat_friends_collapsed,
             chat_members_collapsed: state.chat_members_collapsed,
-            library_suggested_order: state.library_suggested_order,
+            library_suggested_order: state.tools.library_suggested_order,
             hud_chat_feed_visible: state.hud_chat_feed_visible,
             ingame_chat_panel_height: state.ingame_chat_panel_height,
             chat_left_panel_locked: state.chat_left_panel_locked,
@@ -1998,7 +1998,7 @@ impl AppConfig {
         state.settings.outside_help_country = self.outside_help_country.clone();
         state.settings.files_in_messages = self.files_in_messages.clone();
         state.settings.person_controls = self.person_controls.clone();
-        state.files.unfinished = self.files_unfinished_uploads.clone();
+        state.tools.files.unfinished = self.files_unfinished_uploads.clone();
         state.settings.files_folders = self.files_folders.clone();
         state.settings.files_layout = self.files_layout.checked();
         state.settings.apps_added = self.apps_added.clone();
@@ -2313,7 +2313,7 @@ impl AppConfig {
         state.chat_connected_server_collapsed = self.chat_connected_server_collapsed;
         state.chat_friends_collapsed = self.chat_friends_collapsed;
         state.chat_members_collapsed = self.chat_members_collapsed;
-        state.library_suggested_order = self.library_suggested_order;
+        state.tools.library_suggested_order = self.library_suggested_order;
         state.hud_chat_feed_visible = self.hud_chat_feed_visible;
         // Guard a corrupted saved value: a tiny/zero height would collapse the
         // in-world panel's message list into an unusable sliver.

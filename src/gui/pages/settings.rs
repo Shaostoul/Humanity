@@ -3600,7 +3600,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                     .parent()
                     .filter(|p| p.is_dir())
                     .map(|p| p.to_path_buf());
-                state.ffmpeg_picker = Some(
+                state.tools.ffmpeg_picker = Some(
                     crate::gui::widgets::file_browser::FilePickerState::new(exts, 0)
                         .starting_in(start)
                         .with_pick_verb(t("settings.media.pick_verb")),
@@ -3622,10 +3622,10 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         );
     });
     // The ffmpeg picker modal (take/put keeps the borrow simple).
-    if let Some(mut picker) = state.ffmpeg_picker.take() {
+    if let Some(mut picker) = state.tools.ffmpeg_picker.take() {
         use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult};
         match file_picker_modal(ui.ctx(), theme, &mut picker, t("settings.media.pick_title")) {
-            FilePickerResult::Open => state.ffmpeg_picker = Some(picker),
+            FilePickerResult::Open => state.tools.ffmpeg_picker = Some(picker),
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => {
                 if let Some(path) = paths.first() {

@@ -201,7 +201,7 @@ pub(super) fn written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ac
     let composers = choices(&scores, |e| score_words(e).1);
     let eras = choices(&scores, era_words);
     {
-        let q = &mut state.music_page.written_query;
+        let q = &mut state.tools.music_page.written_query;
         // Each control in a cell of its own, its label above it: as many cells a row as fit, one a row
         // on a phone (each then as wide as the screen allows). The row wraps with its cells' TOPS
         // aligned: horizontal_wrapped centres each cell on a row that grows as the cells arrive, which
@@ -235,10 +235,10 @@ pub(super) fn written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ac
         });
     }
     widgets::setting_hint(ui, theme, hint, t("music_page.written_hint"));
-    let order = catalogue(&scores, &state.music_page.written_query);
+    let order = catalogue(&scores, &state.tools.music_page.written_query);
     ui.label(RichText::new(t("music_page.written_count").replace("{{n}}", &order.len().to_string()).replace("{{total}}", &scores.len().to_string())).size(theme.font_size_small).color(theme.text_muted()));
     // The details show the piece chosen, else the one playing, else the first in the list.
-    let selected = state.music_page.written_selected.clone().filter(|id| scores.iter().any(|e| &e.id == id)).or_else(|| (!state.settings.music.written.is_empty()).then(|| state.settings.music.written.clone())).or_else(|| order.first().map(|&i| scores[i].id.clone()));
+    let selected = state.tools.music_page.written_selected.clone().filter(|id| scores.iter().any(|e| &e.id == id)).or_else(|| (!state.settings.music.written.is_empty()).then(|| state.settings.music.written.clone())).or_else(|| order.first().map(|&i| scores[i].id.clone()));
     let mut pick: Option<String> = None;
     // The list: true when Play or Stop changed the settings, and the row chosen.
     let list = |ui: &mut egui::Ui, state: &mut GuiState| -> (bool, Option<String>) {
@@ -309,7 +309,7 @@ pub(super) fn written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ac
         dirty |= detail(ui, state);
     }
     if let Some(id) = pick {
-        state.music_page.written_selected = Some(id);
+        state.tools.music_page.written_selected = Some(id);
     }
     if dirty {
         state.settings_dirty = true;
@@ -335,10 +335,10 @@ fn play_button(ui: &mut egui::Ui, state: &mut GuiState, e: &ScoreEntry) -> bool 
 /// be read when it could not.
 fn status(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, e: &ScoreEntry, accent: Color32) {
     if state.settings.music.written == e.id {
-        let now = if state.music_dev.readout.written.as_deref() == Some(e.id.as_str()) { t("music_page.written_playing") } else { t("music_page.written_starting") };
+        let now = if state.tools.music_dev.readout.written.as_deref() == Some(e.id.as_str()) { t("music_page.written_playing") } else { t("music_page.written_starting") };
         ui.label(RichText::new(now).color(accent));
     }
-    if let Some((id, why)) = &state.music_dev.readout.written_error {
+    if let Some((id, why)) = &state.tools.music_dev.readout.written_error {
         if *id == e.id {
             ui.label(RichText::new(t("music_page.written_error").replace("{{why}}", why)).color(theme.warning()));
         }
@@ -397,12 +397,12 @@ fn details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, e: &ScoreEntr
     // Save it as a music file (rung 2): MIDI from its notes, MEI as its own file.
     ui.horizontal_wrapped(|ui| {
         if ui.button(t("music_page.files_save_midi")).hint("music_page.detail_save_midi_hint").clicked() {
-            state.music_page.file_msg = Some(super::files::save_written(state, e, super::files::Format::Midi));
+            state.tools.music_page.file_msg = Some(super::files::save_written(state, e, super::files::Format::Midi));
         }
         if ui.button(t("music_page.files_save_mei")).hint("music_page.detail_save_mei_hint").clicked() {
-            state.music_page.file_msg = Some(super::files::save_written(state, e, super::files::Format::Mei));
+            state.tools.music_page.file_msg = Some(super::files::save_written(state, e, super::files::Format::Mei));
         }
-        if let Some(m) = &state.music_page.file_msg {
+        if let Some(m) = &state.tools.music_page.file_msg {
             ui.label(RichText::new(m).size(theme.font_size_small).color(accent));
         }
     });

@@ -109,8 +109,8 @@ impl EngineState {
         crate::config::keybinds_file::load_at_boot(&mut gui_state, &data_dir, &key_file);
 
         // Load data-driven catalogs into GUI state
-        gui_state.external_catalog = crate::gui::load_external_catalog(&data_dir);
-        gui_state.apps.own_tools = crate::gui::pages::apps::own_tools::load(&data_dir);
+        gui_state.tools.external_catalog = crate::gui::load_external_catalog(&data_dir);
+        gui_state.tools.apps.own_tools = crate::gui::pages::apps::own_tools::load(&data_dir);
         gui_state.help_registry = help_modal::load_help_registry(&data_dir);
         // Keymaps used to load lazily on the first F1 press. The top-right help
         // button can open the same panel without F1 ever being touched, so they
@@ -133,9 +133,9 @@ impl EngineState {
         gui_state.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(&data_dir), &data_dir);
         gui_state.grow_media = humanity_systems::grow_machines::load_grow_media(&data_dir);
         let lib = crate::gui::load_library(&data_dir);
-        gui_state.library = lib.sections;
-        gui_state.library_tags = lib.tag_groups;
-        gui_state.curriculum = crate::gui::load_curriculum(&data_dir);
+        gui_state.tools.library = lib.sections;
+        gui_state.tools.library_tags = lib.tag_groups;
+        gui_state.tools.curriculum = crate::gui::load_curriculum(&data_dir);
         gui_state.equipment_slots = crate::gui::load_equipment_slots(&data_dir);
         let (sevs, cats) = crate::gui::load_bug_taxonomy(&data_dir);
         gui_state.bug_severities = sevs;
@@ -176,9 +176,9 @@ impl EngineState {
         gui_state.governance.donate_methods = crate::gui::load_donate_methods(&data_dir);
         gui_state.governance.donate_charities = crate::gui::load_donate_charities(&data_dir);
         gui_state.governance.donate_routes = crate::gui::load_donate_routes(&data_dir);
-        gui_state.qa_test_tasks = crate::gui::load_qa_test_tasks(&data_dir);
-        gui_state.web_sites = crate::gui::load_web_sites(&data_dir); // data/web/sites.json, both clients
-        gui_state.web_view.rules = crate::gui::load_web_read_rules(&data_dir);
+        gui_state.tools.qa_test_tasks = crate::gui::load_qa_test_tasks(&data_dir);
+        gui_state.tools.web_sites = crate::gui::load_web_sites(&data_dir); // data/web/sites.json, both clients
+        gui_state.tools.web_view.rules = crate::gui::load_web_read_rules(&data_dir);
         // v0.197.0: ai_usage_filters loader removed.
         // v0.415.0: resource_categories + onboarding concepts/core-pages
         // loaders removed with their retired pages.

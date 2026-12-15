@@ -186,8 +186,8 @@ pub fn views(state: &GuiState, sender: &str, ts: u64, ids: &[i64]) -> (Vec<View>
         .iter()
         .map(|&id| {
             let key = key_of(sender, ts, id);
-            let open = state.files.cards_open.contains(&key);
-            let card = state.files.cards.get(&id).cloned();
+            let open = state.tools.files.cards_open.contains(&key);
+            let card = state.tools.files.cards.get(&id).cloned();
             if card.is_none() {
                 acts.push(Act::Fetch(id));
             }
@@ -342,31 +342,31 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, view: &View, acts: &mut Vec<Act>)
 
 /// Do what the cards asked (at the start of the chat's frame, when the state is free to change).
 pub fn apply(state: &mut GuiState) {
-    let acts = std::mem::take(&mut state.files.card_acts);
+    let acts = std::mem::take(&mut state.tools.files.card_acts);
     for act in acts {
         match act {
             Act::Fetch(id) => fetch(state, id),
             Act::Toggle(key) => {
-                if !state.files.cards_open.remove(&key) {
-                    state.files.cards_open.insert(key);
+                if !state.tools.files.cards_open.remove(&key) {
+                    state.tools.files.cards_open.insert(key);
                 }
             }
             // In a window of its own over the chat (item_view.rs `draw_window`): the person stays in
             // the conversation they were reading, with the item to fit and its details beside it.
-            Act::Open(id) => match state.files.cards.get(&id) {
+            Act::Open(id) => match state.tools.files.cards.get(&id) {
                 Some(CardState::Ready(item)) => {
                     let item = item.clone();
                     item_view::open_in_window(state, &item);
                 }
                 _ => {
                     item_view::open_by_number(state, id);
-                    if let Some(page) = state.files.item.as_mut().filter(|p| p.id == id) {
+                    if let Some(page) = state.tools.files.item.as_mut().filter(|p| p.id == id) {
                         page.window = true;
                     }
                 }
             },
             Act::Picture(id) => {
-                if let Some(CardState::Ready(item)) = state.files.cards.get(&id).cloned() {
+                if let Some(CardState::Ready(item)) = state.tools.files.cards.get(&id).cloned() {
                     if item.cover.is_some() {
                         tiles::request_cover(state, &item);
                     } else {
@@ -382,10 +382,10 @@ pub fn apply(state: &mut GuiState) {
 /// Ask the server for item `id`, once (signed when this person is signed in, so a member is
 /// answered members-only items too).
 fn fetch(state: &mut GuiState, id: i64) {
-    if state.files.cards.contains_key(&id) || super::server_here(state).is_empty() {
+    if state.tools.files.cards.contains_key(&id) || super::server_here(state).is_empty() {
         return;
     }
-    state.files.cards.insert(id, CardState::Loading);
+    state.tools.files.cards.insert(id, CardState::Loading);
     let filters = api::Filters { id: Some(id), ..Default::default() };
     let req = api::list_request(&filters, None, 1, &state.profile.profile_public_key, super::signer_here(state).as_ref());
     super::spawn(state, super::Job::Card { id }, req);
@@ -399,8 +399,8 @@ pub fn on_answer(state: &mut GuiState, id: i64, result: Result<Value, api::Refus
             // The server's names for its content labels, so a labelled card says "Flashing
             // lights", not "flashing", before the Files page has been opened (a review,
             // 2026-10-17). The Files page's own answer replaces them when it comes.
-            if state.files.list.labels.is_empty() {
-                state.files.list.labels = answer.labels.clone();
+            if state.tools.files.list.labels.is_empty() {
+                state.tools.files.list.labels = answer.labels.clone();
             }
             match answer.items.into_iter().find(|i| i.id == id) {
                 Some(item) => CardState::Ready(item),
@@ -409,7 +409,7 @@ pub fn on_answer(state: &mut GuiState, id: i64, result: Result<Value, api::Refus
         }
         Err(e) => CardState::Failed(e.words),
     };
-    state.files.cards.insert(id, card);
+    state.tools.files.cards.insert(id, card);
 }
 
 #[cfg(test)]

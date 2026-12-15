@@ -32,10 +32,10 @@ use humanity_ship::levels::{self, ShipLevel};
 /// open, a level shown (`ship_view::shown_level`: picked, or yours on the plan; aboard, near the
 /// ship, the System view) and the 3D world loaded.
 pub(crate) fn map_level(g: &GuiState) -> Option<ShipLevel> {
-    if g.active_page != GuiPage::Maps || !g.maps.me.as_ref().is_some_and(|m| m.world_loaded) {
+    if g.active_page != GuiPage::Maps || !g.tools.maps.me.as_ref().is_some_and(|m| m.world_loaded) {
         return None;
     }
-    let ordinal = crate::gui::pages::maps::ship_view::shown_level(&g.maps)?;
+    let ordinal = crate::gui::pages::maps::ship_view::shown_level(&g.tools.maps)?;
     levels::by_ordinal(&levels::ship_levels(g.ship_structure.as_ref()?), ordinal)
 }
 
@@ -59,7 +59,7 @@ pub(crate) fn map_level_meshes(g: &GuiState) -> Option<humanity_ship::fibonacci:
 /// is shown; the frame's machines, doors and plants are already left out by `HomeDraw::cut`).
 /// None when no level is shown: the frame's lists as they are.
 pub(crate) fn inside_lists(state: &EngineState, opaque: &[RenderObject], transparent: &[RenderObject], overlay: &[RenderObject]) -> Option<[Vec<RenderObject>; 3]> {
-    crate::gui::pages::maps::ship_view::shown_level(&state.gui_state.maps)?;
+    crate::gui::pages::maps::ship_view::shown_level(&state.gui_state.tools.maps)?;
     let lid: Vec<usize> = [state.homestead_ceiling, state.homestead_ceiling_opaque, state.homestead_roof_frame, state.homestead_hull].into_iter().flatten().map(|(m, _)| m).collect();
     let cut = &state.home_draw.cut;
     let keep = |o: &&RenderObject| !lid.contains(&o.mesh) && (o.position == glam::Vec3::ZERO || !cut.hides(o.position));

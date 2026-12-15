@@ -47,14 +47,14 @@ fn the_pages_controls_do_what_they_say() {
     let mut state = GuiState::default();
     state.profile.profile_public_key = "me".into();
     state.mine_tasks = Some(MineTasks::in_memory("me"));
-    state.board_tasks = vec![task_from_server(&serde_json::json!({ "id": 5, "title": "Translate the Library", "status": "todo" }))];
+    state.tools.board_tasks = vec![task_from_server(&serde_json::json!({ "id": 5, "title": "Translate the Library", "status": "todo" }))];
     let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
 
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.kind_mine_who")), "My tasks says who can see them");
     click(&ctx, &theme, &mut state, t("tasks.suggested_add"));
     assert_eq!(mine_count(&state), 1, "Add to my tasks made one of my own");
     assert!(state.mine_tasks.as_ref().unwrap().tasks()[0].chain.is_some(), "linked to its chain");
-    assert!(state.board_tasks.len() == 1, "and put nothing on the board");
+    assert!(state.tools.board_tasks.len() == 1, "and put nothing on the board");
 
     click(&ctx, &theme, &mut state, t("tasks.kind_board"));
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.kind_board_who")), "the board says who can see it");
@@ -64,11 +64,11 @@ fn the_pages_controls_do_what_they_say() {
 
     click(&ctx, &theme, &mut state, t("tasks.kind_mine"));
     click(&ctx, &theme, &mut state, t("tasks.new_task"));
-    assert!(state.task_show_new_form, "New task opens the form");
-    state.task_new_title = "Fix the gate".into();
+    assert!(state.tools.task_show_new_form, "New task opens the form");
+    state.tools.task_new_title = "Fix the gate".into();
     click(&ctx, &theme, &mut state, t("tasks.create"));
     assert_eq!(mine_count(&state), 2, "Create keeps it as one of mine");
-    assert!(!state.task_show_new_form, "and closes the form");
+    assert!(!state.tools.task_show_new_form, "and closes the form");
 
     // The five suggestions left fill the Todo column above my two tasks: hide them first.
     click(&ctx, &theme, &mut state, t("tasks.hide_suggestions"));

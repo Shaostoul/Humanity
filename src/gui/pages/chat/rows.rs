@@ -868,7 +868,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         continue;
                     }
                 }
-                if attach_mobile_data::pictures_wait(state) && attach_mobile_data::room_picture_waits(ui, theme, &mut state.files_flow.mobile, &mut state.image_cache, row_bg, THUMB_INDENT, &url) {
+                if attach_mobile_data::pictures_wait(state) && attach_mobile_data::room_picture_waits(ui, theme, &mut state.tools.files_flow.mobile, &mut state.image_cache, row_bg, THUMB_INDENT, &url) {
                     continue;
                 }
                 state.image_cache.request(&url);
@@ -950,8 +950,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         // Public files and Media items: a card each (chat/public_files.rs, files/chat_card.rs).
         public_files::draw_all(ui, theme, &mut state.image_cache, &mut state.chat_model_view, &mut state.chat_video, &state.settings.ffmpeg_path, &posted.files, &msg.server, &state.servers.server_url, row_bg);
         let (cards, needs) = crate::gui::pages::files::chat_card::views(state, &msg.sender_key, msg.timestamp_ms, &posted.items);
-        state.files.card_acts.extend(needs);
-        crate::gui::pages::files::chat_card::draw_all(ui, theme, &cards, row_bg, &mut state.files.card_acts);
+        state.tools.files.card_acts.extend(needs);
+        crate::gui::pages::files::chat_card::draw_all(ui, theme, &cards, row_bg, &mut state.tools.files.card_acts);
         // A private file (10k): its picture inline, or a card with Save; a voice message, its player.
         if let Some(ref att) = enc_att {
             let plan = attach_view::plan(state, msg, att);

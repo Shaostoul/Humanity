@@ -53,7 +53,7 @@ pub fn host_of(server: &str) -> String {
 pub fn ask(state: &mut GuiState, link: &Link) {
     let Some(server) = link.get("server") else { return };
     let given = link.get("name").map(str::to_string);
-    state.links.join_ask = Some(Ask {
+    state.tools.links.join_ask = Some(Ask {
         server: server.to_string(),
         name: given.clone().unwrap_or_else(|| host_of(server)),
         named_by_link: given.is_some(),
@@ -62,12 +62,12 @@ pub fn ask(state: &mut GuiState, link: &Link) {
 
 /// The person answered the question up now (the module docs). Nothing when none is up.
 pub fn answer(state: &mut GuiState, answer: Answer) {
-    let Some(ask) = state.links.join_ask.take() else { return };
+    let Some(ask) = state.tools.links.join_ask.take() else { return };
     if answer == Answer::NotNow {
         log::info!("links: a join link was turned down");
         // An add link that waited for this server's join goes with it (src/links/add.rs).
-        if state.links.add.as_ref().is_some_and(|p| super::add::origin_of(&p.server) == super::add::origin_of(&ask.server)) {
-            state.links.add = None;
+        if state.tools.links.add.as_ref().is_some_and(|p| super::add::origin_of(&p.server) == super::add::origin_of(&ask.server)) {
+            state.tools.links.add = None;
         }
         return;
     }
@@ -112,14 +112,14 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
 /// Draw the question when one is up, and the words about a refused link once (engine/
 /// frame_ui_run.rs, every frame). While the passphrase is being asked for, the question waits.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if let Some(key) = state.links.refused.take() {
+    if let Some(key) = state.tools.links.refused.take() {
         let now = ctx.input(|i| i.time);
         state.toast(humanity_core::i18n::t_dyn(key), crate::gui::ToastKind::Error, now);
     }
     if state.identity.passphrase_needed {
         return;
     }
-    let Some(ask) = state.links.join_ask.clone() else { return };
+    let Some(ask) = state.tools.links.join_ask.clone() else { return };
     let mut answered = None;
     // A popup of its own rather than `widgets::dialog`, whose close cross is 14 points, too small
     // for a finger (the phone path sweep's join_link_ask scene). Back and Escape are Not now; a

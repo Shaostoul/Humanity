@@ -166,7 +166,7 @@ fn a_file_dropped_on_the_chat_goes_to_the_open_conversation() {
     assert!(texts(&out).contains("Drop to send in Ann"), "the overlay names the conversation: {}", texts(&out));
     assert!(!texts(&out).contains("Drop to upload"), "a private conversation's file is never offered to a public upload");
     let _ = frame(&mut state, input(&[photo], &[]));
-    assert!(state.files_flow.step.is_some(), "the photo's attach step opens");
+    assert!(state.tools.files_flow.step.is_some(), "the photo's attach step opens");
 }
 
 /// A FILE DROPPED ON A CHANNEL OPENS THE UPLOAD WINDOW, POSTING IN THAT CHANNEL TICKED (operator,
@@ -200,9 +200,9 @@ fn a_file_dropped_on_a_channel_opens_the_upload_window_posting_ticked() {
     let out = frame(&mut state, input(&[], &[a.clone()]));
     assert!(texts(&out).contains("Drop to upload to Files and post in #global"), "{}", texts(&out));
     let _ = frame(&mut state, input(&[a], &[]));
-    let form = state.files.form.as_ref().expect("the upload window opens");
+    let form = state.tools.files.form.as_ref().expect("the upload window opens");
     assert!(form.post_on && form.post_to == "global", "posting in #global ticked");
-    assert!(state.files_flow.step.is_none() && state.files.uploads.is_empty(), "nothing goes until Upload");
+    assert!(state.tools.files_flow.step.is_none() && state.tools.files.uploads.is_empty(), "nothing goes until Upload");
 }
 
 /// A READ-ONLY CHANNEL DOES NOT OFFER TO POST IN ITSELF (2026-10-17, the website's rule): over
@@ -234,7 +234,7 @@ fn a_read_only_channel_does_not_offer_to_post_in_itself() {
     let t = texts(&out);
     assert!(t.contains(crate::gui::pages::files::DROP_TO_UPLOAD) && !t.contains("post in #announcements"), "{t}");
     let _ = frame(&mut state, input(&[a], &[]));
-    let form = state.files.form.as_ref().expect("the upload window opens");
+    let form = state.tools.files.form.as_ref().expect("the upload window opens");
     assert!(!form.post_on, "nothing ticked");
 }
 

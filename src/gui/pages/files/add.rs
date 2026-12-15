@@ -177,18 +177,18 @@ pub(crate) fn form_problem(state: &GuiState, form: &Form) -> Option<String> {
     let (name, len) = form.file();
     let mut files = vec![(name, len)];
     files.extend(form.more.iter().map(|m| (m.name.as_str(), m.size)));
-    api::room_problem_together(&files, state.files.mine.as_ref())
+    api::room_problem_together(&files, state.tools.files.mine.as_ref())
 }
 
 /// Add to Files was pressed: the file picker opens, and the person's own use is asked for.
 pub(crate) fn begin_add(state: &mut GuiState) {
     if signer_here(state).is_none() {
-        state.files.status = "Unlock your identity and sign in to this server to add to its Files page.".to_string();
+        state.tools.files.status = "Unlock your identity and sign in to this server to add to its Files page.".to_string();
         return;
     }
     // The role's largest Media file, when the server has said and there is one (0: no limit).
-    let limit = state.files.mine.as_ref().map(|m| m.file_limit_bytes.max(0) as u64).unwrap_or(0);
-    state.files.picker = Some(
+    let limit = state.tools.files.mine.as_ref().map(|m| m.file_limit_bytes.max(0) as u64).unwrap_or(0);
+    state.tools.files.picker = Some(
         widgets::file_browser::FilePickerState::new(crate::gui::pages::chat::ATTACH_EXTS, limit).with_pick_verb("Choose").multiple(),
     );
     super::refresh_mine(state);
@@ -202,19 +202,19 @@ pub(crate) fn picked(state: &mut GuiState, path: &std::path::Path) {
     let len = match std::fs::metadata(path) {
         Ok(m) => m.len(),
         Err(e) => {
-            state.files.status = format!("{name} could not be read ({e}).");
+            state.tools.files.status = format!("{name} could not be read ({e}).");
             return;
         }
     };
-    if let Some(problem) = api::room_problem(len, state.files.mine.as_ref()) {
-        state.files.status = problem;
+    if let Some(problem) = api::room_problem(len, state.tools.files.mine.as_ref()) {
+        state.tools.files.status = problem;
         return;
     }
     // What the file says is worked out on a worker while the form is filled in (2026-10-11).
     let looking = crate::gui::pages::chat::attach_step::Looking::of_file(path.to_path_buf(), name.clone());
     let form = Form { remove: crate::gui::pages::chat::attach_step::remove_at_start(state), ..Form::new(Source::Picked { path: path.to_path_buf(), name, len }) };
-    state.files.look = Some((form.id, looking));
-    state.files.form = Some(form);
+    state.tools.files.look = Some((form.id, looking));
+    state.tools.files.form = Some(form);
 }
 
 /// The picker chose `paths` (several at once, 2026-10-16): one item holds them all, the way a
@@ -229,7 +229,7 @@ pub(crate) fn picked_many(state: &mut GuiState, paths: &[std::path::PathBuf]) {
         match super::resumable::MoreFile::of(path) {
             Ok(m) => more.push(m),
             Err(words) => {
-                state.files.status = words;
+                state.tools.files.status = words;
                 return;
             }
         }
@@ -238,12 +238,12 @@ pub(crate) fn picked_many(state: &mut GuiState, paths: &[std::path::PathBuf]) {
     let first_name = first.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
     let mut files = vec![(first_name.as_str(), first_len)];
     files.extend(more.iter().map(|m| (m.name.as_str(), m.size)));
-    if let Some(problem) = api::room_problem_together(&files, state.files.mine.as_ref()) {
-        state.files.status = problem;
+    if let Some(problem) = api::room_problem_together(&files, state.tools.files.mine.as_ref()) {
+        state.tools.files.status = problem;
         return;
     }
     picked(state, first);
-    if let Some(form) = state.files.form.as_mut().filter(|f| f.is_picked()) {
+    if let Some(form) = state.tools.files.form.as_mut().filter(|f| f.is_picked()) {
         form.more = more;
     }
 }
@@ -255,17 +255,17 @@ pub(crate) fn picked_many(state: &mut GuiState, paths: &[std::path::PathBuf]) {
 pub(crate) fn put_on_files_page(state: &mut GuiState, filename: &str, name: &str, len: u64) {
     super::sync_server(state);
     let source = Source::Existing { filename: api::bare_name(filename).to_string(), name: name.to_string(), len };
-    state.files.form = Some(Form::new(source));
+    state.tools.files.form = Some(Form::new(source));
     super::refresh_mine(state);
     state.go(GuiPage::Files, crate::gui::How::From);
 }
 
 /// The picker, the form and the suggestion form, whichever are open.
 pub(crate) fn draw_dialogs(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if let Some(mut picker) = state.files.picker.take() {
+    if let Some(mut picker) = state.tools.files.picker.take() {
         use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult};
         match file_picker_modal(ctx, theme, &mut picker, "Add to Files: choose one or more files") {
-            FilePickerResult::Open => state.files.picker = Some(picker),
+            FilePickerResult::Open => state.tools.files.picker = Some(picker),
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => picked_many(state, &paths),
         }
@@ -281,17 +281,17 @@ pub(crate) const MORE_LEAD: &str = "Also on this item, each added once the item 
 
 /// The Add to Files or Put on the Files page form, while open.
 pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(mut form) = state.files.form.take() else { return };
+    let Some(mut form) = state.tools.files.form.take() else { return };
     let problem = if form.sending { None } else { form_problem(state, &form) };
     let members_server = super::members_only_server(state);
-    let mine = state.files.mine.clone();
-    let mine_failed = state.files.mine_failed;
-    let categories = state.files.list.categories.clone();
-    let labels = state.files.list.labels.clone();
-    let licences = state.files.list.licences.clone();
+    let mine = state.tools.files.mine.clone();
+    let mine_failed = state.tools.files.mine_failed;
+    let categories = state.tools.files.list.categories.clone();
+    let labels = state.tools.files.list.labels.clone();
+    let licences = state.tools.files.list.licences.clone();
     let title = if form.is_picked() { "Add to Files" } else { "Put on the Files page" };
     // A picked file's look (what is hidden in it), its switch, and whether it may go (2026-10-11).
-    let mut look = state.files.look.take().filter(|(id, _)| *id == form.id);
+    let mut look = state.tools.files.look.take().filter(|(id, _)| *id == form.id);
     if let (None, Source::Picked { path, name, .. }) = (&look, &form.source) {
         look = Some((form.id, crate::gui::pages::chat::attach_step::Looking::of_file(path.clone(), name.clone())));
     }
@@ -444,23 +444,23 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
         }
         return; // an upload started: it is in the list on the page now, and the form is done
     }
-    state.files.look = look;
+    state.tools.files.look = look;
     if dont_send {
-        state.files.status = humanity_core::i18n::t("upload_keep.not_sent").to_string();
+        state.tools.files.status = humanity_core::i18n::t("upload_keep.not_sent").to_string();
         return;
     }
     if cancel {
         // A Cancel while its publish is on its way undoes the publish when it lands.
         if form.sending {
             // Said first: when the answer is already in, the cancel itself says how it went.
-            state.files.status = "Cancelling...".to_string();
+            state.tools.files.status = "Cancelling...".to_string();
             publishing::cancel(state, form.id, form.stored().unwrap_or(""));
         }
         return;
     }
     // The window's own close does nothing while something is being sent: only Cancel stops it.
     if open || form.sending {
-        state.files.form = Some(form);
+        state.tools.files.form = Some(form);
     }
 }
 
@@ -481,12 +481,12 @@ pub(crate) fn upload_dropped(state: &mut GuiState, paths: &[std::path::PathBuf],
     // cleared by the match on the next frame.
     super::sync_server(state);
     // From another page the Files page's categories and licences may not be in yet.
-    if !state.files.requested && !super::server_here(state).is_empty() {
+    if !state.tools.files.requested && !super::server_here(state).is_empty() {
         super::reload(state);
     }
     super::refresh_mine(state);
     picked_many(state, paths);
-    if let (Some(form), Some(channel)) = (state.files.form.as_mut(), post_in) {
+    if let (Some(form), Some(channel)) = (state.tools.files.form.as_mut(), post_in) {
         form.post_on = true;
         form.post_to = channel;
     }
@@ -589,7 +589,7 @@ pub(crate) fn post_published(state: &mut GuiState, answer: &serde_json::Value, c
     } else {
         format!("Not posted in {name}: the chat could not send it.")
     };
-    state.files.status = format!("{} {words}", state.files.status).trim().to_string();
+    state.tools.files.status = format!("{} {words}", state.tools.files.status).trim().to_string();
 }
 
 /// The form's send button.
@@ -647,13 +647,13 @@ fn send_form(state: &mut GuiState, form: &mut Form, members_server: bool) -> boo
         Some(filename) => {
             form.sending = true;
             let of = if matches!(form.source, Source::Waiting { .. }) { Of::Waiting } else { Of::Shared };
-            let fields = fields_of(form, &filename, &state.files.list.categories, members_server);
+            let fields = fields_of(form, &filename, &state.tools.files.list.categories, members_server);
             publishing::publish(state, of, form.id, &signer, &fields);
             false
         }
         None => match uploading::start(state, form) {
             Ok(()) => {
-                state.files.status = format!("Uploading {name}: it is in the list on this page, and goes on the Files page when it is up.");
+                state.tools.files.status = format!("Uploading {name}: it is in the list on this page, and goes on the Files page when it is up.");
                 true
             }
             Err(words) => {
@@ -666,7 +666,7 @@ fn send_form(state: &mut GuiState, form: &mut Form, members_server: bool) -> boo
 
 /// The Suggest a category form, while open.
 fn draw_suggest(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some((mut name, mut note)) = state.files.suggest.take() else { return };
+    let Some((mut name, mut note)) = state.tools.files.suggest.take() else { return };
     let mut open = true;
     let mut send = false;
     let mut cancel = false;
@@ -690,6 +690,6 @@ fn draw_suggest(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }
     }
     if open && !cancel && !send {
-        state.files.suggest = Some((name, note));
+        state.tools.files.suggest = Some((name, note));
     }
 }

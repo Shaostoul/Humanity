@@ -43,7 +43,7 @@ pub(crate) fn report(gui: &mut crate::gui::GuiState, data: &humanity_core::hot_r
 /// "how_to:<id>". Pure on the GuiState.
 pub(crate) fn learned(gui: &mut crate::gui::GuiState) -> Vec<String> {
     let mut pages: Vec<String> = std::mem::take(&mut gui.quest_learned);
-    pages.extend(std::mem::take(&mut gui.how_to.opened).into_iter().map(|id| format!("how_to:{id}")));
+    pages.extend(std::mem::take(&mut gui.tools.how_to.opened).into_iter().map(|id| format!("how_to:{id}")));
     pages
 }
 

@@ -43,7 +43,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer:
         .map(|s| s.file_offers().iter().filter(|r| r.peer == peer).cloned().collect())
         .unwrap_or_default();
     let preparing: Vec<(String, String, u64, u64)> = state
-        .files_flow
+        .tools.files_flow
         .transfers
         .preparing
         .iter()
@@ -80,7 +80,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer:
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
         }
         for r in &records {
-            let live = state.files_flow.transfers.live.get(&r.offer.id);
+            let live = state.tools.files_flow.transfers.live.get(&r.offer.id);
             card(ui, theme, |ui| draw_row(ui, theme, state, r, live, &name, online, &mut acts));
         }
     });
@@ -172,7 +172,7 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &OfferRecord,
         }
         return;
     }
-    let phase = state.files_flow.transfers.phase(&r.peer);
+    let phase = state.tools.files_flow.transfers.phase(&r.peer);
     let not_set_up = matches!(phase, ft::Phase::NotSetUp(_));
     let words = ft::status_words(r, live, phase, name, online);
     let color = match &r.stage {

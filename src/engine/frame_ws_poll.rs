@@ -1399,7 +1399,7 @@ pub(crate) fn on_frame(
         Some("task_list_response") | Some("task_list") => {
             if let Some(tasks) = val.get("tasks").and_then(|v| v.as_array()) {
                 crate::gui::pages::tasks::take_board_list(gs, tasks);
-                log::info!("Received {} board tasks from the server", gs.board_tasks.len());
+                log::info!("Received {} board tasks from the server", gs.tools.board_tasks.len());
             }
         }
         // The name cannot be used just now (an admin released it from this identity for a day, or this

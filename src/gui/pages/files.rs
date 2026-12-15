@@ -108,7 +108,7 @@ mod viewer;
 /// The open item's video or sound gets its sound from the app's mixer (`open::sync_sound`); the
 /// engine calls this each frame it has a mixer.
 pub(crate) fn sync_sound(state: &mut GuiState, audio: &mut humanity_core::audio::AudioManager) {
-    if let Some(opened) = state.files.open.as_mut() {
+    if let Some(opened) = state.tools.files.open.as_mut() {
         open::sync_sound(opened, audio);
     }
 }
@@ -438,8 +438,8 @@ pub(crate) const UNLOCK_LINE: &str = "Unlock your identity and sign in to this s
 pub(crate) fn signer_or_say(state: &mut GuiState) -> Option<api::Signer> {
     let signer = signer_here(state);
     if signer.is_none() {
-        state.files.status = UNLOCK_LINE.to_string();
-        state.files.admin.status = UNLOCK_LINE.to_string();
+        state.tools.files.status = UNLOCK_LINE.to_string();
+        state.tools.files.admin.status = UNLOCK_LINE.to_string();
     }
     signer
 }
@@ -469,15 +469,15 @@ pub(crate) fn may_keep(state: &GuiState) -> bool {
 /// connected one ([`server_here`]), never an address being typed.
 pub(crate) fn sync_server(state: &mut GuiState) -> bool {
     let here = server_here(state);
-    if state.files.server == here && state.files.key == state.profile.profile_public_key {
+    if state.tools.files.server == here && state.tools.files.key == state.profile.profile_public_key {
         return false;
     }
-    let old = std::mem::take(&mut state.files);
+    let old = std::mem::take(&mut state.tools.files);
     uploading::abandon_all(&old.uploads);
     // Your folders and the HumanityOS folder belong to this computer, not to a server: they stay as
     // they were, shown if one was.
     let place = if old.place.on_this_computer() { old.place } else { Place::default() };
-    state.files = FilesState { server: here, key: state.profile.profile_public_key.clone(), unfinished: old.unfinished, folders: old.folders, app_folder: old.app_folder, place, ..Default::default() };
+    state.tools.files = FilesState { server: here, key: state.profile.profile_public_key.clone(), unfinished: old.unfinished, folders: old.folders, app_folder: old.app_folder, place, ..Default::default() };
     true
 }
 
@@ -502,7 +502,7 @@ pub(crate) fn spawn_with(state: &mut GuiState, job: Job, work: impl FnOnce() -> 
     std::thread::spawn(move || {
         let _ = tx.send(work());
     });
-    state.files.jobs.push((job, rx));
+    state.tools.files.jobs.push((job, rx));
 }
 
 /// Every frame, whatever page is open (src/lib.rs): forget another server's or person's state,
@@ -519,7 +519,7 @@ pub(crate) fn poll_upload(ctx: &egui::Context, state: &mut GuiState) {
     note_token(state);
     uploading::poll(ctx, state);
     // The item shown: its downloads finish, and its video or sound plays on, whatever is on screen.
-    if let Some(opened) = state.files.open.as_mut() {
+    if let Some(opened) = state.tools.files.open.as_mut() {
         open::poll(ctx, opened);
     }
 }
@@ -528,7 +528,7 @@ pub(crate) fn poll_upload(ctx: &egui::Context, state: &mut GuiState) {
 /// page and the Media section of Server Settings.
 pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
     let mut done = Vec::new();
-    state.files.jobs.retain(|(job, rx)| match rx.try_recv() {
+    state.tools.files.jobs.retain(|(job, rx)| match rx.try_recv() {
         Ok(result) => {
             done.push((job.clone(), result));
             false
@@ -539,7 +539,7 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
             false
         }
     });
-    if !state.files.jobs.is_empty() {
+    if !state.tools.files.jobs.is_empty() {
         ctx.request_repaint_after(std::time::Duration::from_millis(150));
     }
     for (job, result) in done {
@@ -552,15 +552,15 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
 fn note_token(state: &mut GuiState) {
     let token = token_here(state);
     let mark = token.as_deref().map(|t| humanity_core::text::prefix(&blake3::hash(t.as_bytes()).to_hex(), 16).to_string()).unwrap_or_default();
-    if mark != state.files.token_mark {
-        state.files.token_mark = mark;
+    if mark != state.tools.files.token_mark {
+        state.tools.files.token_mark = mark;
         let keys: Vec<String> =
-            state.files.list.items.iter().chain(state.files.featured.iter()).filter(|i| i.members_only()).map(|i| tiles::cache_key(state, i)).collect();
+            state.tools.files.list.items.iter().chain(state.tools.files.featured.iter()).filter(|i| i.members_only()).map(|i| tiles::cache_key(state, i)).collect();
         for key in keys {
             state.image_cache.retry(&key);
         }
     }
-    for e in &state.files.uploads {
+    for e in &state.tools.files.uploads {
         e.run.ctl.set_token(token.clone());
     }
 }
@@ -574,10 +574,10 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
     if let Err(r) = &result {
         if r.stale() && job.acts_on_item() {
             if job.from_admin() {
-                state.files.admin.status = STALE_LINE.to_string();
+                state.tools.files.admin.status = STALE_LINE.to_string();
                 refresh_usage(state);
             } else {
-                state.files.status = STALE_LINE.to_string();
+                state.tools.files.status = STALE_LINE.to_string();
             }
             reload(state);
             return;
@@ -585,31 +585,31 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
     }
     match (job, result) {
         (Job::List { append, generation }, Ok(v)) => {
-            if generation == state.files.generation {
-                apply_list(&mut state.files, api::parse_list(&v), append);
-                state.files.more_paused = false;
+            if generation == state.tools.files.generation {
+                apply_list(&mut state.tools.files, api::parse_list(&v), append);
+                state.tools.files.more_paused = false;
             }
         }
         (Job::List { append, generation }, Err(e)) => {
-            if generation == state.files.generation {
-                state.files.answered = true;
-                state.files.status = e.words;
+            if generation == state.tools.files.generation {
+                state.tools.files.answered = true;
+                state.tools.files.status = e.words;
                 // A next page that failed is asked again only when More is pressed: the end of
                 // the list stays in view, and would otherwise ask the failing server every frame.
                 if append {
-                    state.files.more_paused = true;
+                    state.tools.files.more_paused = true;
                 }
             }
         }
         (Job::Featured { generation, pages }, Ok(v)) => {
-            if generation == state.files.featured_generation {
+            if generation == state.tools.files.featured_generation {
                 let answer = api::parse_list(&v);
                 if pages == 1 {
-                    state.files.featured.clear();
+                    state.tools.files.featured.clear();
                     // The shelf now holds the category it was asked for (its heading follows).
-                    state.files.shelf_of = state.files.shelf_asked;
+                    state.tools.files.shelf_of = state.tools.files.shelf_asked;
                 }
-                state.files.featured.extend(answer.items);
+                state.tools.files.featured.extend(answer.items);
                 // Every featured item, page by page (a strip of more than 480 shows the first 480).
                 if let (Some(cursor), true) = (answer.next_cursor, pages < 10) {
                     featured_page(state, Some(&cursor), pages + 1);
@@ -618,37 +618,37 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
         }
         (Job::Featured { .. }, Err(e)) => log::warn!("Files: the featured items could not be read: {e}"),
         (Job::Mine, Ok(v)) => {
-            state.files.mine = Some(api::parse_mine(&v));
-            state.files.mine_failed = false;
+            state.tools.files.mine = Some(api::parse_mine(&v));
+            state.tools.files.mine_failed = false;
         }
         (Job::Mine, Err(e)) => {
             log::warn!("Files: this person's own use could not be read: {e}");
-            state.files.mine_failed = true;
+            state.tools.files.mine_failed = true;
         }
         (Job::Publish { of, filename, who }, result) => publishing::published(state, of, who, &filename, result),
         (Job::Remove { id, from_admin }, Ok(_)) => {
             if let Some(id) = id {
-                state.files.list.items.retain(|i| i.id != id);
-                state.files.featured.retain(|i| i.id != id);
+                state.tools.files.list.items.retain(|i| i.id != id);
+                state.tools.files.featured.retain(|i| i.id != id);
             }
             if from_admin {
-                state.files.admin.status = "Removed.".to_string();
+                state.tools.files.admin.status = "Removed.".to_string();
                 refresh_usage(state);
             } else {
-                state.files.status = "Removed from Files.".to_string();
+                state.tools.files.status = "Removed from Files.".to_string();
             }
             refresh_mine(state);
         }
         (Job::Remove { from_admin, .. }, Err(e)) => {
             if from_admin {
-                state.files.admin.status = e.words;
+                state.tools.files.admin.status = e.words;
             } else {
-                state.files.status = e.words;
+                state.tools.files.status = e.words;
             }
         }
         (Job::Pick { id, on }, Ok(v)) => {
             let picks = v.get("picks").and_then(Value::as_i64);
-            for item in state.files.list.items.iter_mut().chain(state.files.featured.iter_mut()).filter(|i| i.id == id) {
+            for item in state.tools.files.list.items.iter_mut().chain(state.tools.files.featured.iter_mut()).filter(|i| i.id == id) {
                 item.picked_by_me = on;
                 if let Some(n) = picks {
                     item.picks = n;
@@ -656,63 +656,63 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
             }
         }
         (Job::Feature { id, to }, Ok(_)) => {
-            for item in state.files.list.items.iter_mut().filter(|i| i.id == id) {
+            for item in state.tools.files.list.items.iter_mut().filter(|i| i.id == id) {
                 item.featured = to;
             }
             reload_featured(state);
         }
         (Job::Keep { id, on, from_admin }, Ok(_)) => {
-            for item in state.files.list.items.iter_mut().chain(state.files.featured.iter_mut()).filter(|i| i.id == id) {
+            for item in state.tools.files.list.items.iter_mut().chain(state.tools.files.featured.iter_mut()).filter(|i| i.id == id) {
                 item.kept = on;
             }
             let words = if on { "Kept on the server: it no longer counts against its uploader's share." } else { "No longer kept: it counts against its uploader's share again." };
             if from_admin {
-                state.files.admin.status = words.to_string();
+                state.tools.files.admin.status = words.to_string();
             } else {
-                state.files.status = words.to_string();
+                state.tools.files.status = words.to_string();
             }
-            if state.files.admin.requested {
+            if state.tools.files.admin.requested {
                 refresh_usage(state);
             }
         }
-        (Job::Keep { from_admin: true, .. }, Err(e)) => state.files.admin.status = e.words,
-        (Job::Pick { .. } | Job::Feature { .. } | Job::Keep { .. }, Err(e)) => state.files.status = e.words,
+        (Job::Keep { from_admin: true, .. }, Err(e)) => state.tools.files.admin.status = e.words,
+        (Job::Pick { .. } | Job::Feature { .. } | Job::Keep { .. }, Err(e)) => state.tools.files.status = e.words,
         (Job::Suggest, Ok(_)) => {
-            state.files.suggest = None;
-            state.files.status = SUGGESTION_SENT.to_string();
+            state.tools.files.suggest = None;
+            state.tools.files.status = SUGGESTION_SENT.to_string();
         }
-        (Job::Suggest, Err(e)) => state.files.status = e.words,
+        (Job::Suggest, Err(e)) => state.tools.files.status = e.words,
         (Job::Discard { id }, result) => uploading::cancel_answered(state, &id, result),
         (Job::AdminCategories, Ok(v)) => {
             let answer = api::parse_list(&v);
             // An admin's unsaved edits are never thrown away by an answer: Save or Discard decides.
-            if !state.files.admin.cats_dirty {
-                state.files.admin.cats = answer
+            if !state.tools.files.admin.cats_dirty {
+                state.tools.files.admin.cats = answer
                     .categories
                     .iter()
                     .map(|c| api::CategoryEdit { id: Some(c.id), name: c.name.clone(), description: c.description.clone() })
                     .collect();
             }
-            state.files.list.categories = answer.categories;
+            state.tools.files.list.categories = answer.categories;
         }
         (Job::SaveCategories, Ok(v)) => {
             let cats = api::parse_categories(v.get("categories"));
-            state.files.admin.cats = cats
+            state.tools.files.admin.cats = cats
                 .iter()
                 .map(|c| api::CategoryEdit { id: Some(c.id), name: c.name.clone(), description: c.description.clone() })
                 .collect();
-            state.files.admin.cats_dirty = false;
-            state.files.list.categories = cats;
-            state.files.admin.status = "Categories saved.".to_string();
+            state.tools.files.admin.cats_dirty = false;
+            state.tools.files.list.categories = cats;
+            state.tools.files.admin.status = "Categories saved.".to_string();
         }
-        (Job::Suggestions, Ok(v)) => state.files.admin.suggestions = api::parse_suggestions(&v),
+        (Job::Suggestions, Ok(v)) => state.tools.files.admin.suggestions = api::parse_suggestions(&v),
         (Job::Decide, Ok(_)) => {
-            state.files.admin.status = "Decided; the person who suggested it is told.".to_string();
+            state.tools.files.admin.status = "Decided; the person who suggested it is told.".to_string();
             refresh_admin(state);
         }
-        (Job::Usage, Ok(v)) => state.files.admin.usage = Some(api::parse_usage(&v)),
+        (Job::Usage, Ok(v)) => state.tools.files.admin.usage = Some(api::parse_usage(&v)),
         (Job::AdminCategories | Job::SaveCategories | Job::Suggestions | Job::Decide | Job::Usage, Err(e)) => {
-            state.files.admin.status = e.words;
+            state.tools.files.admin.status = e.words;
         }
         (Job::Card { id }, result) => chat_card::on_answer(state, id, result),
         (job @ (Job::Item { .. } | Job::Edit { .. } | Job::FileRemove { .. } | Job::FileRename { .. } | Job::FileCover { .. } | Job::Viewed { .. }), result) => {
@@ -766,7 +766,7 @@ pub(crate) fn reload(state: &mut GuiState) {
 /// Which list the page shows now: `Yours` while Yours on <server> is shown, else `Shared`
 /// (everyone's, which every other place leaves as it is).
 pub(crate) fn list_owner(state: &GuiState) -> Place {
-    if places::shown_place(state.files.place, places::admin_here(state)) == Place::Yours {
+    if places::shown_place(state.tools.files.place, places::admin_here(state)) == Place::Yours {
         Place::Yours
     } else {
         Place::Shared
@@ -777,10 +777,10 @@ pub(crate) fn list_owner(state: &GuiState) -> Place {
 /// newest first, whatever the filters picked for everyone's say (they stay for when that list is
 /// shown again); for everyone's, the filters picked.
 pub(crate) fn list_filters(state: &GuiState) -> Filters {
-    if state.files.list_place == Place::Yours {
+    if state.tools.files.list_place == Place::Yours {
         Filters { by: Some(state.profile.profile_public_key.clone()), ..Default::default() }
     } else {
-        state.files.filters.clone()
+        state.tools.files.filters.clone()
     }
 }
 
@@ -789,28 +789,28 @@ pub(crate) fn reload_list(state: &mut GuiState) {
     if server_here(state).is_empty() {
         return;
     }
-    state.files.generation += 1;
-    state.files.requested = true;
+    state.tools.files.generation += 1;
+    state.tools.files.requested = true;
     let owner = list_owner(state);
-    if state.files.list_place != owner {
+    if state.tools.files.list_place != owner {
         // The other list: the rows the last one held are not this one's (everyone's items are not
         // yours), so none is shown until its own answer comes. Under Yours on <server>, someone
         // else's item is not left open beside it (one being edited stays, its changes with it).
-        state.files.list.items.clear();
-        state.files.list.next_cursor = None;
-        state.files.answered = false;
+        state.tools.files.list.items.clear();
+        state.tools.files.list.next_cursor = None;
+        state.tools.files.answered = false;
         let me = state.profile.profile_public_key.clone();
-        let others = owner == Place::Yours && state.files.item.as_ref().is_some_and(|p| p.edit.is_none() && p.item.as_ref().is_some_and(|i| i.uploader_key != me));
+        let others = owner == Place::Yours && state.tools.files.item.as_ref().is_some_and(|p| p.edit.is_none() && p.item.as_ref().is_some_and(|i| i.uploader_key != me));
         if others {
-            state.files.item = None;
-            state.files.open = None;
+            state.tools.files.item = None;
+            state.tools.files.open = None;
         }
     }
-    state.files.list_place = owner;
+    state.tools.files.list_place = owner;
     // A fresh list starts with its next page askable again.
-    state.files.more_paused = false;
+    state.tools.files.more_paused = false;
     let req = api::list_request(&list_filters(state), None, api::PAGE, &state.profile.profile_public_key, signer_here(state).as_ref());
-    let generation = state.files.generation;
+    let generation = state.tools.files.generation;
     spawn(state, Job::List { append: false, generation }, req);
 }
 
@@ -821,17 +821,17 @@ pub(crate) fn reload_featured(state: &mut GuiState) {
     if server_here(state).is_empty() {
         return;
     }
-    state.files.featured_generation += 1;
-    state.files.shelf_asked = state.files.filters.category;
+    state.tools.files.featured_generation += 1;
+    state.tools.files.shelf_asked = state.tools.files.filters.category;
     featured_page(state, None, 1);
 }
 
 /// One page of the shelf asked for: of the category it was last asked for, so its later pages
 /// are the same shelf's.
 fn featured_page(state: &mut GuiState, cursor: Option<&str>, pages: u32) {
-    let f = Filters { featured: true, category: state.files.shelf_asked, ..Default::default() };
+    let f = Filters { featured: true, category: state.tools.files.shelf_asked, ..Default::default() };
     let req = api::list_request(&f, cursor, api::PAGE, &state.profile.profile_public_key, signer_here(state).as_ref());
-    let generation = state.files.featured_generation;
+    let generation = state.tools.files.featured_generation;
     spawn(state, Job::Featured { generation, pages }, req);
 }
 
@@ -839,7 +839,7 @@ fn featured_page(state: &mut GuiState, cursor: Option<&str>, pages: u32) {
 /// (`/api/files/mine`): after every upload, publish and remove, and when the form opens.
 pub(crate) fn refresh_mine(state: &mut GuiState) {
     let Some(signer) = signer_here(state) else { return };
-    if state.files.jobs.iter().any(|(j, _)| *j == Job::Mine) {
+    if state.tools.files.jobs.iter().any(|(j, _)| *j == Job::Mine) {
         return;
     }
     spawn(state, Job::Mine, api::mine_request(&signer));
@@ -848,7 +848,7 @@ pub(crate) fn refresh_mine(state: &mut GuiState) {
 /// Whether a page of the list is on its way: a next page, or a first page after the filters
 /// changed (whose answer the cursor held now does not belong to).
 pub(crate) fn page_on_its_way(state: &GuiState) -> bool {
-    state.files.jobs.iter().any(|(j, _)| matches!(j, Job::List { .. }))
+    state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::List { .. }))
 }
 
 /// Ask for the next page, once: nothing more is asked while a page of the list is on its way, so
@@ -858,16 +858,16 @@ fn more(state: &mut GuiState) {
     if page_on_its_way(state) {
         return;
     }
-    let Some(cursor) = state.files.list.next_cursor.clone() else { return };
+    let Some(cursor) = state.tools.files.list.next_cursor.clone() else { return };
     let req = api::list_request(&list_filters(state), Some(&cursor), api::PAGE, &state.profile.profile_public_key, signer_here(state).as_ref());
-    let generation = state.files.generation;
+    let generation = state.tools.files.generation;
     spawn(state, Job::List { append: true, generation }, req);
 }
 
 /// The end of the list came into view (3.9): the next page, unless one failed since the list was
 /// loaded, which waits for More.
 pub(crate) fn more_when_seen(state: &mut GuiState) {
-    if !state.files.more_paused {
+    if !state.tools.files.more_paused {
         more(state);
     }
 }
@@ -877,17 +877,17 @@ pub(crate) fn more_when_seen(state: &mut GuiState) {
 /// forgetting another server's state on its next frame.
 pub(crate) fn open_admin_tab(state: &mut GuiState) {
     sync_server(state);
-    state.files.place = Place::Admin;
+    state.tools.files.place = Place::Admin;
     state.go(GuiPage::Files, crate::gui::How::From);
 }
 
 /// The admins' section asks again for the categories, the suggestions and the usage.
 pub(crate) fn refresh_admin(state: &mut GuiState) {
     let Some(signer) = signer_here(state) else {
-        state.files.admin.status = "Sign in to this server to manage its Files page.".to_string();
+        state.tools.files.admin.status = "Sign in to this server to manage its Files page.".to_string();
         return;
     };
-    state.files.admin.requested = true;
+    state.tools.files.admin.requested = true;
     let cats = api::list_request(&Filters::default(), None, 1, &signer.key, Some(&signer));
     spawn(state, Job::AdminCategories, cats);
     spawn(state, Job::Suggestions, api::suggestions_request(&signer));
@@ -915,7 +915,7 @@ pub(crate) fn open_item_by_number(state: &mut GuiState, id: i64) {
     sync_server(state);
     // What is shared, not another place the person may have left open: the item is what was
     // asked for.
-    state.files.place = Place::Shared;
+    state.tools.files.place = Place::Shared;
     item_view::open_by_number(state, id);
     // Shown in the panes, wherever the page was left.
     panes::set_gallery(state, false);
@@ -925,8 +925,8 @@ pub(crate) fn open_item_by_number(state: &mut GuiState, id: i64) {
 /// Whether the whole Files page is members only on this server: its answer says, else its
 /// settings, else not known (public).
 pub(crate) fn members_only_server(state: &GuiState) -> bool {
-    if !state.files.list.media_visibility.is_empty() {
-        return state.files.list.media_visibility != "public";
+    if !state.tools.files.list.media_visibility.is_empty() {
+        return state.tools.files.list.media_visibility != "public";
     }
     state.servers.server_settings.as_ref().is_some_and(|s| s.media_visibility != "public")
 }
@@ -938,9 +938,9 @@ pub(crate) const EMPTY_LINE: &str = "Nothing is on this server's Files page yet.
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     poll_upload(ctx, state);
-    if !state.files.requested && !server_here(state).is_empty() {
+    if !state.tools.files.requested && !server_here(state).is_empty() {
         reload(state);
-    } else if state.files.requested && places::shows_the_list(places::shown_place(state.files.place, places::admin_here(state))) && state.files.list_place != list_owner(state) {
+    } else if state.tools.files.requested && places::shows_the_list(places::shown_place(state.tools.files.place, places::admin_here(state))) && state.tools.files.list_place != list_owner(state) {
         // Yours on <server> shown after everyone's, or the other way round: that list is asked
         // for (the item shown stays where it is).
         reload_list(state);
@@ -957,7 +957,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
     // Shared files and Your shared files take dropped files themselves (to Shared Files);
     // everywhere else on the page a drop opens Add to Files.
-    if !places::takes_drops(places::shown_place(state.files.place, places::admin_here(state))) {
+    if !places::takes_drops(places::shown_place(state.tools.files.place, places::admin_here(state))) {
         offer_drop(ctx, state);
     }
     add::draw_dialogs(ctx, theme, state);
@@ -977,17 +977,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// What an answered question asked for: another item shown once the changes were let go, or the
 /// item's window closed.
 pub(crate) fn after_questions(state: &mut GuiState) {
-    if let Some(next) = state.files.open_next.take() {
-        let window = state.files.item.as_ref().is_some_and(|p| p.window);
+    if let Some(next) = state.tools.files.open_next.take() {
+        let window = state.tools.files.item.as_ref().is_some_and(|p| p.window);
         if window {
             item_view::open_in_window(state, &next);
         } else {
             item_view::open(state, &next);
         }
     }
-    if std::mem::take(&mut state.files.close_window) {
-        state.files.item = None;
-        state.files.open = None;
+    if std::mem::take(&mut state.tools.files.close_window) {
+        state.tools.files.item = None;
+        state.tools.files.open = None;
     }
 }
 
@@ -1024,10 +1024,10 @@ pub fn offer_drop_anywhere(ctx: &egui::Context, state: &GuiState) {
 /// page (a card in chat, chat_card.rs) in its window over whatever is; or, when the page was left
 /// with an item's edit unsaved, the question about it.
 pub fn draw_item_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.active_page == GuiPage::Files || state.files.item.is_none() {
+    if state.active_page == GuiPage::Files || state.tools.files.item.is_none() {
         return;
     }
-    if state.files.item.as_ref().is_some_and(|p| p.window) {
+    if state.tools.files.item.as_ref().is_some_and(|p| p.window) {
         item_view::draw_window(ctx, theme, state);
         after_questions(state);
     } else {
@@ -1038,7 +1038,7 @@ pub fn draw_item_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
 /// The upload window opened by a drop on another page (it is the Files page's own form, drawn here
 /// while that page is not on screen).
 pub fn draw_upload_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.active_page != GuiPage::Files && state.files.form.is_some() {
+    if state.active_page != GuiPage::Files && state.tools.files.form.is_some() {
         add::draw_form(ctx, theme, state);
     }
 }
@@ -1051,7 +1051,7 @@ pub(crate) fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     let no_server = server_here(state).is_empty();
     // Only an admin has the Admin place; anyone else on it sees what is shared, whatever the state
     // says (an admin who lost the role, or a place left set by Server Settings' "Open them").
-    let place = places::shown_place(state.files.place, places::admin_here(state));
+    let place = places::shown_place(state.tools.files.place, places::admin_here(state));
     // Everyone's list, and Yours on <server> (the same list, yours alone).
     let on_list = places::shows_the_list(place);
     let everyones = place == Place::Shared;
@@ -1067,7 +1067,7 @@ pub(crate) fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 add::begin_add(state);
             }
             if everyones && signed_in && widgets::Button::secondary("Suggest a category").tooltip("Ask this server's admins for a new category.").show(ui, theme) {
-                state.files.suggest = Some((String::new(), String::new()));
+                state.tools.files.suggest = Some((String::new(), String::new()));
             }
             if widgets::Button::ghost("Refresh").show(ui, theme) {
                 reload(state);
@@ -1118,17 +1118,17 @@ pub(crate) fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 /// uploads, the featured shelf, the filters and every item as a tile with its buttons, then More and
 /// the page's foot. A press on a tile shows that item in the panes.
 pub(crate) fn draw_gallery(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if !state.files.status.is_empty() {
-        ui.label(RichText::new(&state.files.status).size(theme.font_size_small).color(theme.text_secondary()));
+    if !state.tools.files.status.is_empty() {
+        ui.label(RichText::new(&state.tools.files.status).size(theme.font_size_small).color(theme.text_secondary()));
     }
-    if state.files.answered && !state.files.list.members_view {
+    if state.tools.files.answered && !state.tools.files.list.members_view {
         ui.label(RichText::new(SIGN_IN_LINE).size(theme.font_size_small).color(theme.warning()));
     }
     uploading::draw_list(ui, theme, state);
     waiting::draw(ui, theme, state);
     ui.add_space(theme.spacing_sm);
 
-    let featured = state.files.featured.clone();
+    let featured = state.tools.files.featured.clone();
     if !featured.is_empty() {
         // "Featured", or "Featured in Fire flow arts" when it is a category's shelf (3.9).
         widgets::subsection_label(ui, theme, &filters::shelf_heading(state));
@@ -1144,11 +1144,11 @@ pub(crate) fn draw_gallery(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     filters::draw_filters(ui, theme, state);
     ui.add_space(theme.spacing_sm);
 
-    let items = state.files.list.items.clone();
+    let items = state.tools.files.list.items.clone();
     if items.is_empty() {
-        let line = if !state.files.answered {
+        let line = if !state.tools.files.answered {
             "Loading..."
-        } else if state.files.filters != Filters::default() {
+        } else if state.tools.files.filters != Filters::default() {
             "Nothing matches these filters."
         } else {
             EMPTY_LINE
@@ -1166,11 +1166,11 @@ pub(crate) fn draw_gallery(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
 /// Under the list (the panes' and the Gallery's): More while there is a next page, and the strip
 /// whose coming into view asks for it.
 pub(crate) fn draw_more(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if state.files.list.next_cursor.is_none() {
+    if state.tools.files.list.next_cursor.is_none() {
         return;
     }
     ui.add_space(theme.spacing_sm);
-    let next_on_its_way = state.files.jobs.iter().any(|(j, _)| matches!(j, Job::List { append: true, .. }));
+    let next_on_its_way = state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::List { append: true, .. }));
     // While a fresh first page is on its way (the filters changed), More is not offered: that
     // page brings its own cursor.
     if next_on_its_way {
@@ -1178,7 +1178,7 @@ pub(crate) fn draw_more(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     } else if !page_on_its_way(state)
         && widgets::Button::secondary("More").tooltip("The next page. It also comes by itself as the end of the list scrolls into view.").show(ui, theme) {
         // Pressed: asked whatever happened to the last one (a failure waits for this press).
-        state.files.more_paused = false;
+        state.tools.files.more_paused = false;
         more(state);
     }
     // The end of the list (3.9): a strip one point high under the list and More. When the

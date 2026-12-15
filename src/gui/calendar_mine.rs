@@ -342,7 +342,7 @@ fn identity(state: &GuiState) -> Option<(crate::net::keys::IdentityKeys, String)
 
 /// Whether my events may be shown and changed now: the identity is unlocked and its file was read.
 pub fn ready(state: &GuiState) -> bool {
-    identity(state).is_some_and(|(_, key)| state.calendar.loaded_for.as_deref() == Some(key.as_str()))
+    identity(state).is_some_and(|(_, key)| state.tools.calendar.loaded_for.as_deref() == Some(key.as_str()))
 }
 
 /// The folder the files live in (beside config.json, so a portable install keeps its own).
@@ -357,7 +357,7 @@ pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
 /// Read this identity's file in `dir` into the list, once per identity.
 pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
     let Some((keys, me)) = identity(state) else { return };
-    if state.calendar.loaded_for.as_deref() == Some(me.as_str()) {
+    if state.tools.calendar.loaded_for.as_deref() == Some(me.as_str()) {
         return;
     }
     let key = keys.file_key(FILE_KEY_DOMAIN);
@@ -387,7 +387,7 @@ pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
     let last = Some(body_text(&records, Lists { hidden: &hidden, org_remind: &org_remind, rang: &rang, unsent: &unsent }));
     // What waited from the last run tries to go on the next look (engine/calendar_notes.rs).
     let send_due = !unsent.is_empty();
-    state.calendar = Keep { records, hidden, org_remind, rang, unsent, send_due, loaded_for: Some(me), last, problem, failed: None };
+    state.tools.calendar = Keep { records, hidden, org_remind, rang, unsent, send_due, loaded_for: Some(me), last, problem, failed: None };
 }
 
 /// What a save did.
@@ -401,24 +401,24 @@ pub enum Save {
 /// Write the list to this identity's file in `dir` when it changed since the last read or write.
 /// Nothing while locked, before the file was read, or after it could not be read.
 pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
-    if !ready(state) || state.calendar.problem.as_ref().is_some_and(Problem::blocks_saving) {
+    if !ready(state) || state.tools.calendar.problem.as_ref().is_some_and(Problem::blocks_saving) {
         return Save::Nothing;
     }
     let Some((keys, me)) = identity(state) else { return Save::Nothing };
-    let text = state.calendar.text();
-    if state.calendar.last.as_deref() == Some(text.as_str()) || state.calendar.failed.as_ref().is_some_and(|(t, _)| *t == text) {
+    let text = state.tools.calendar.text();
+    if state.tools.calendar.last.as_deref() == Some(text.as_str()) || state.tools.calendar.failed.as_ref().is_some_and(|(t, _)| *t == text) {
         return Save::Nothing;
     }
     let key = keys.file_key(FILE_KEY_DOMAIN);
     match sealed_file::write(&path_in(dir, &me), &key, text.as_bytes()) {
         Ok(_written) => {
-            state.calendar.last = Some(text);
-            state.calendar.failed = None;
+            state.tools.calendar.last = Some(text);
+            state.tools.calendar.failed = None;
             Save::Written
         }
         Err(e) => {
             log::warn!("[calendar] my events were not saved: {e}");
-            state.calendar.failed = Some((text, e));
+            state.tools.calendar.failed = Some((text, e));
             Save::Failed
         }
     }
@@ -429,12 +429,12 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
 pub fn sync(state: &mut GuiState) {
     if cfg!(test) {
         if let Some((_, me)) = identity(state) {
-            if state.calendar.loaded_for.as_deref() != Some(me.as_str()) {
-                let records = std::mem::take(&mut state.calendar.records);
-                let (org_remind, rang) = (std::mem::take(&mut state.calendar.org_remind), std::mem::take(&mut state.calendar.rang));
-                let (unsent, send_due) = (std::mem::take(&mut state.calendar.unsent), state.calendar.send_due);
-                state.calendar = Keep { org_remind, rang, unsent, send_due, ..Keep::in_memory_for(&me, records) };
-                state.calendar.last = Some(state.calendar.text());
+            if state.tools.calendar.loaded_for.as_deref() != Some(me.as_str()) {
+                let records = std::mem::take(&mut state.tools.calendar.records);
+                let (org_remind, rang) = (std::mem::take(&mut state.tools.calendar.org_remind), std::mem::take(&mut state.tools.calendar.rang));
+                let (unsent, send_due) = (std::mem::take(&mut state.tools.calendar.unsent), state.tools.calendar.send_due);
+                state.tools.calendar = Keep { org_remind, rang, unsent, send_due, ..Keep::in_memory_for(&me, records) };
+                state.tools.calendar.last = Some(state.tools.calendar.text());
             }
         }
         return;

@@ -352,7 +352,7 @@ pub fn item_words(id: i64, title: &str) -> String {
 /// Open the form: about `item` (from its page), or asking for the item's number (from the foot).
 pub(crate) fn open_form(state: &mut GuiState, item: Option<&api::Item>) {
     let who = super::next_id();
-    state.files.takedown.form = Some(match item {
+    state.tools.files.takedown.form = Some(match item {
         Some(it) => Form { who, item: Some(it.id), title: it.display_title(), fixed: true, ..Default::default() },
         None => Form { who, ..Default::default() },
     });
@@ -361,9 +361,9 @@ pub(crate) fn open_form(state: &mut GuiState, item: Option<&api::Item>) {
 /// Open the log window and ask the server for the log (again, each time it opens: it is read from
 /// the server each time, as the website's /rules page reads it).
 pub(crate) fn open_log(state: &mut GuiState) {
-    state.files.takedown.log = Some(LogView::default());
+    state.tools.files.takedown.log = Some(LogView::default());
     if super::server_here(state).is_empty() {
-        if let Some(log) = state.files.takedown.log.as_mut() {
+        if let Some(log) = state.tools.files.takedown.log.as_mut() {
             log.error = format!("{LOG_FAILED}there is no server to ask.");
         }
         return;
@@ -373,17 +373,17 @@ pub(crate) fn open_log(state: &mut GuiState) {
 
 /// Ask for the open reports (an admin signed in here), unless that is already on its way.
 pub(crate) fn refresh_open(state: &mut GuiState) {
-    if state.files.jobs.iter().any(|(j, _)| *j == Job::TakedownOpen) {
+    if state.tools.files.jobs.iter().any(|(j, _)| *j == Job::TakedownOpen) {
         return;
     }
     let Some(signer) = super::signer_here(state) else { return };
-    state.files.takedown.requested = true;
+    state.tools.files.takedown.requested = true;
     super::spawn(state, Job::TakedownOpen, open_request(&signer));
 }
 
 /// An answer for "Report a copyright problem" (pages/files.rs `on_done` hands these over).
 pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Refusal>) {
-    let t = &mut state.files.takedown;
+    let t = &mut state.tools.files.takedown;
     match (job, result) {
         (Job::TakedownSend { who }, result) => {
             // A form closed (or another opened) meanwhile: nothing to show it in.
@@ -429,7 +429,7 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
             if removed {
                 // The Media list changed: load it again, and the admins' meter with it.
                 super::reload(state);
-                if state.files.admin.requested {
+                if state.tools.files.admin.requested {
                     super::refresh_usage(state);
                 }
             }
@@ -480,7 +480,7 @@ fn field_label(ui: &mut egui::Ui, theme: &Theme, text: &str) {
 }
 
 fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(mut f) = state.files.takedown.form.take() else { return };
+    let Some(mut f) = state.tools.files.takedown.form.take() else { return };
     let mut open = true;
     let mut send = false;
     let mut close = false;
@@ -547,11 +547,11 @@ fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
         }
     }
-    state.files.takedown.form = Some(f);
+    state.tools.files.takedown.form = Some(f);
 }
 
 fn draw_log(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(log) = state.files.takedown.log.clone() else { return };
+    let Some(log) = state.tools.files.takedown.log.clone() else { return };
     let mut open = true;
     widgets::dialog_scrolling(ctx, theme, "media_takedown_log", LOG_TITLE, &mut open, |ui| {
         ui.set_max_width(640.0);
@@ -575,7 +575,7 @@ fn draw_log(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }
     });
     if !open {
-        state.files.takedown.log = None;
+        state.tools.files.takedown.log = None;
     }
 }
 
@@ -628,10 +628,10 @@ pub(crate) fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         widgets::body_hint(ui, theme, SIGN_IN_FIRST);
         return;
     }
-    if !state.files.takedown.requested {
+    if !state.tools.files.takedown.requested {
         refresh_open(state);
     }
-    let reports = state.files.takedown.open.clone();
+    let reports = state.tools.files.takedown.open.clone();
     match reports.as_deref() {
         None => {
             ui.label(RichText::new("Loading...").size(theme.font_size_small).color(theme.text_muted()));
@@ -644,7 +644,7 @@ pub(crate) fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             }
         }
     }
-    let t = &state.files.takedown;
+    let t = &state.tools.files.takedown;
     if !t.status.is_empty() {
         ui.label(RichText::new(&t.status).size(theme.font_size_small).color(if t.warn { theme.warning() } else { theme.text_secondary() }));
     }
@@ -656,8 +656,8 @@ pub(crate) fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut G
 /// One open report: the item, when it came, what the person wrote, the note for the public log, and
 /// Remove item (which asks first) and Keep.
 fn draw_open_report(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: &OpenReport) {
-    let busy = state.files.jobs.iter().any(|(j, _)| matches!(j, Job::TakedownDecide { id, .. } if *id == r.id));
-    let asking = state.files.takedown.confirm_remove == Some(r.id);
+    let busy = state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::TakedownDecide { id, .. } if *id == r.id));
+    let asking = state.tools.files.takedown.confirm_remove == Some(r.id);
     let mut decide: Option<bool> = None;
     let mut open_item = false;
     egui::Frame::NONE.stroke(egui::Stroke::new(1.0_f32, theme.border())).corner_radius(egui::CornerRadius::same(theme.border_radius as u8)).inner_margin(theme.spacing_sm).show(ui, |ui| {
@@ -679,7 +679,7 @@ fn draw_open_report(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: &
             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
         }
         ui.label(RichText::new(r.statement.trim()).size(theme.font_size_body).color(theme.text_primary()));
-        let note = state.files.takedown.notes.entry(r.id).or_default();
+        let note = state.tools.files.takedown.notes.entry(r.id).or_default();
         ui.add(egui::TextEdit::multiline(note).desired_rows(2).desired_width(f32::INFINITY).hint_text(ADMIN_NOTE_HINT).char_limit(NOTE_MAX));
         let small = widgets::ButtonSize::Small;
         ui.horizontal_wrapped(|ui| {
@@ -689,13 +689,13 @@ fn draw_open_report(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: &
                     decide = Some(true);
                 }
                 if widgets::Button::secondary(CANCEL).size(small).show(ui, theme) {
-                    state.files.takedown.confirm_remove = None;
+                    state.tools.files.takedown.confirm_remove = None;
                 }
                 return;
             }
             if widgets::Button::danger(REMOVE_ITEM).size(small).disabled(busy).show(ui, theme) {
                 // Asks first, as the website's confirm does.
-                state.files.takedown.confirm_remove = Some(r.id);
+                state.tools.files.takedown.confirm_remove = Some(r.id);
             }
             if widgets::Button::secondary(KEEP).size(small).disabled(busy).show(ui, theme) {
                 decide = Some(false);
@@ -706,9 +706,9 @@ fn draw_open_report(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: &
         super::open_item_by_number(state, r.item_id);
     }
     if let Some(removed) = decide {
-        state.files.takedown.confirm_remove = None;
+        state.tools.files.takedown.confirm_remove = None;
         let Some(signer) = super::signer_or_say(state) else { return };
-        let note = state.files.takedown.notes.get(&r.id).cloned().unwrap_or_default();
+        let note = state.tools.files.takedown.notes.get(&r.id).cloned().unwrap_or_default();
         super::spawn(state, Job::TakedownDecide { id: r.id, removed }, decide_request(&signer, r.id, removed, &note));
     }
 }

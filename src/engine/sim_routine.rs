@@ -399,7 +399,7 @@ impl RoutineRun {
                 }
             },
             ActKind::Read => match what.strip_prefix("how_to:") {
-                Some(id) => gui.how_to.open(id),
+                Some(id) => gui.tools.how_to.open(id),
                 None => gui.quest_learned.push(what.to_string()),
             },
             ActKind::Craft => gui.pending_craft_recipe = Some(what.to_string()),

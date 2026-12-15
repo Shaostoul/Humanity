@@ -122,15 +122,15 @@ pub(super) fn draw_you(
     labels: &mut LabelPlacer,
 ) -> Vec<(String, Pos2)> {
     let mut markers = Vec::new();
-    state.maps.ship_px = None;
+    state.tools.maps.ship_px = None;
     let Some(me) = scene.me else { return markers };
     let accent = theme.accent();
     // The ship's own meshes are in the world layer only in the ship band.
-    let world_drawn = world == WorldDrawn::Everything && near_the_ship(&state.maps);
+    let world_drawn = world == WorldDrawn::Everything && near_the_ship(&state.tools.maps);
 
     // The ship's orbit, from its own state vector; not across a level shown inside the ship,
     // where `ship_view` draws you itself (Maps increment 3).
-    let inside = super::ship_view::shown_level(&state.maps).is_some();
+    let inside = super::ship_view::shown_level(&state.tools.maps).is_some();
     let ring: Vec<DVec3> = orbit_ring(me.ship_pos_m, me.ship_vel_mps, me.parent_mu, 192).into_iter().map(|p| scene.ship_place(p)).collect();
     if !inside {
         stroke_ring(paint, proj, &ring, Stroke::new(1.2_f32, accent.gamma_multiply(0.7)));
@@ -138,8 +138,8 @@ pub(super) fn draw_you(
 
     let centre = scene.ship_place(me.ship_centre_m());
     let Some((at, depth)) = proj.project(centre) else { return markers };
-    let ppp = state.maps.pixels_per_point.max(0.1);
-    state.maps.ship_px = Some([at.x * ppp, at.y * ppp]);
+    let ppp = state.tools.maps.pixels_per_point.max(0.1);
+    state.tools.maps.ship_px = Some([at.x * ppp, at.y * ppp]);
     let length_px = proj.radius_px(me.ship_length_m() * 0.5, depth) * 2.0;
     let big = length_px > 40.0 && !scene.diagram;
 

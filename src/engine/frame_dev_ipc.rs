@@ -71,9 +71,9 @@ pub(crate) fn run(state: &mut EngineState) {
     // list when the file changed, and run GUI-triggered
     // bookmark teleports through the SAME restore path the
     // dev camera_request uses.
-    if state.gui_state.location_bookmarks_dirty {
-        state.gui_state.location_bookmarks_dirty = false;
-        state.gui_state.location_bookmarks = std::fs::read_to_string(
+    if state.gui_state.tools.location_bookmarks_dirty {
+        state.gui_state.tools.location_bookmarks_dirty = false;
+        state.gui_state.tools.location_bookmarks = std::fs::read_to_string(
             "debug/bookmarks.json",
         )
         .ok()
@@ -143,7 +143,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 BM_PATH,
                 serde_json::to_string_pretty(&root).unwrap_or_default(),
             );
-            state.gui_state.location_bookmarks_dirty = true;
+            state.gui_state.tools.location_bookmarks_dirty = true;
             if let Some(id) = delete {
                 state.gui_state.pending_toasts.push((
                     format!("Bookmark {id} deleted"),

@@ -110,9 +110,9 @@ fn demo_state() -> GuiState {
     s.craft_recipes = crate::gui::load_crafting_recipes(data);
     s.market_categories = crate::gui::load_market_categories(data);
     let lib = crate::gui::load_library(data);
-    s.library = lib.sections;
-    s.library_tags = lib.tag_groups;
-    s.curriculum = crate::gui::load_curriculum(data);
+    s.tools.library = lib.sections;
+    s.tools.library_tags = lib.tag_groups;
+    s.tools.curriculum = crate::gui::load_curriculum(data);
     s.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(data), data);
     s.grow_media = humanity_systems::grow_machines::load_grow_media(data);
     // The app loads the donate FAQ at startup (lib.rs); without it the Donate
@@ -320,7 +320,7 @@ fn demo_state() -> GuiState {
     let laws = mine.add("Ship the Laws page", "", TaskPriority::Low, vec!["ui".into()], None, 4);
     mine.change(&laws, Some(TaskStatus::Done), None, 5);
     s.mine_tasks = Some(mine);
-    s.board_tasks = vec![GuiTask { id: "1".into(), title: "Translate the Library".into(), description: String::new(), priority: TaskPriority::Medium, status: TaskStatus::Todo, assignee: "Ada".into(), labels: vec![], chain: None, created_at: 0, updated_at: 0 }];
+    s.tools.board_tasks = vec![GuiTask { id: "1".into(), title: "Translate the Library".into(), description: String::new(), priority: TaskPriority::Medium, status: TaskStatus::Todo, assignee: "Ada".into(), labels: vec![], chain: None, created_at: 0, updated_at: 0 }];
 
     // ── Market listings ──
     s.market.listings = vec![
@@ -349,17 +349,17 @@ fn demo_state() -> GuiState {
     crate::gui::pages::market_directory::seed_for_snapshot();
 
     // ── Notes ──
-    s.notes = vec![
+    s.tools.notes = vec![
         GuiNote { id: 1, title: "Garden plan".into(), content: "Tower A: greens. Tower B: herbs.".into(), modified: 0 },
         GuiNote { id: 2, title: "Mining route".into(), content: "M-12 then S-7.".into(), modified: 0 },
     ];
-    s.notes_selected = Some(1);
-    s.notes_next_id = 3;
+    s.tools.notes_selected = Some(1);
+    s.tools.notes_next_id = 3;
 
     // ── Calendar ──
-    s.cal_year = 2026;
-    s.cal_month = 6;
-    s.cal_selected_day = 21;
+    s.tools.cal_year = 2026;
+    s.tools.cal_month = 6;
+    s.tools.cal_selected_day = 21;
     // My own events need an unlocked identity: calendar_sample (beside snapshot_calendar) gives them.
 
     // ── Wallet ──
@@ -2043,12 +2043,12 @@ fn snapshot_chat_video_window_short() {
 fn snapshot_chat_media_card() {
     use crate::gui::pages::files::{api::ItemFile, chat_card};
     render_page_png("chat_media_card", 1280, 720, |ctx, theme, state| {
-        if !state.files.cards.contains_key(&41) {
+        if !state.tools.files.cards.contains_key(&41) {
             const SERVER: &str = "http://127.0.0.1:9";
             state.servers.server_url = SERVER.into();
             state.connected_server_url = SERVER.into();
             crate::gui::pages::files::sync_server(state);
-            state.files.requested = true;
+            state.tools.files.requested = true;
             let file = |n: i64, name: &str, size: i64| ItemFile { file: n, filename: format!("{n}_{name}"), original_name: name.into(), kind: "file".into(), size_bytes: size, url: format!("/uploads/{n}_{name}") };
             let staff = crate::gui::pages::files::api::Item {
                 id: 41,
@@ -2068,9 +2068,9 @@ fn snapshot_chat_media_card() {
                 ..Default::default()
             };
             let shaper = crate::gui::pages::files::api::Item { id: 42, title: "Recreator3D MK5 Filament Shaper".into(), original_name: "RecreatorFilamentShaper.blend".into(), file_count: 5, total_bytes: 2_200_000, ..staff.clone() };
-            state.files.cards.insert(41, chat_card::CardState::Ready(staff));
-            state.files.cards.insert(42, chat_card::CardState::Ready(shaper));
-            state.files.cards_open.insert(chat_card::key_of("shao", 2_000, 41));
+            state.tools.files.cards.insert(41, chat_card::CardState::Ready(staff));
+            state.tools.files.cards.insert(42, chat_card::CardState::Ready(shaper));
+            state.tools.files.cards_open.insert(chat_card::key_of("shao", 2_000, 41));
             state.chat_messages.retain(|m| m.channel != "global");
             for (ts, id) in [(1_000u64, 42), (2_000, 41)] {
                 state.chat_messages.push(ChatMessage {
@@ -2084,8 +2084,8 @@ fn snapshot_chat_media_card() {
                     ..Default::default()
                 });
             }
-            state.files.cards_open.clear();
-            state.files.cards_open.insert(chat_card::key_of("shao", 1_792_000_000_000 + 2_000, 41));
+            state.tools.files.cards_open.clear();
+            state.tools.files.cards_open.insert(chat_card::key_of("shao", 1_792_000_000_000 + 2_000, 41));
             state.chat_active_channel = "global".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
@@ -2706,10 +2706,10 @@ fn snapshot_cloud_dev_collapsed() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_how_to() {
     render_page_png("how_to", 1600, 1500, |ctx, theme, state| {
-        if state.how_to.lib.is_none() {
-            state.how_to.store = crate::how_to::runs::RunStore::new(std::path::Path::new("target").join("no_such_how_to_runs"));
-            state.how_to.load_now(std::path::Path::new("data"));
-            let lib = state.how_to.lib.clone().expect("loaded");
+        if state.tools.how_to.lib.is_none() {
+            state.tools.how_to.store = crate::how_to::runs::RunStore::new(std::path::Path::new("target").join("no_such_how_to_runs"));
+            state.tools.how_to.load_now(std::path::Path::new("data"));
+            let lib = state.tools.how_to.lib.clone().expect("loaded");
             let l = lib.find("test_jar_seals").expect("the seals how-to ships");
             let t0 = 1_792_789_331_000;
             let mut run = crate::how_to::runs::Run::start(&l.how_to, &l.hash, t0);
@@ -2721,9 +2721,9 @@ fn snapshot_how_to() {
             run.answer(&l.how_to, "tap", false, t0 + 43_500_000);
             run.choose("any_failed", "some", t0 + 43_600_000);
             run.choose("unsealed_choice", "reprocess", t0 + 43_700_000);
-            state.how_to.runs = vec![run];
-            state.how_to.branch = Some("food".into());
-            state.how_to.open("test_jar_seals");
+            state.tools.how_to.runs = vec![run];
+            state.tools.how_to.branch = Some("food".into());
+            state.tools.how_to.open("test_jar_seals");
         }
         crate::gui::pages::how_to::draw(ctx, theme, state);
     });
@@ -2854,11 +2854,11 @@ fn files_snapshot_png() -> Vec<u8> {
 fn snapshot_files() {
     use crate::gui::pages::files::{self as media, tests as fixture};
     render_page_png("files", 1280, 900, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
             fixture::gallery(state);
             let own = media::api::Item { uploader_key: "me".into(), uploader_name: "You".into(), ..fixture::item(5, "Seedlings, day 12", "picture", ("me", "You")) };
-            state.files.list.items.insert(0, own);
+            state.tools.files.list.items.insert(0, own);
         }
         let key = format!("{}/uploads/5_file", "http://127.0.0.1:9");
         if state.image_cache.get_texture(&key).is_none() {
@@ -2878,12 +2878,12 @@ fn snapshot_files() {
 fn snapshot_files_admin() {
     use crate::gui::pages::files::{self as media, admin::tests as fixture};
     render_page_png("files_admin", 1100, 880, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = fixture::admin_state();
             // The list counts as asked and answered, so the page asks nothing of the network.
-            state.files.requested = true;
-            state.files.answered = true;
-            state.files.place = media::Place::Admin;
+            state.tools.files.requested = true;
+            state.tools.files.answered = true;
+            state.tools.files.place = media::Place::Admin;
         }
         media::draw(ctx, theme, state);
     });
@@ -2915,15 +2915,15 @@ fn snapshot_files_your_folders() {
         m.across = Some(6);
     });
     render_page_png("files_your_folders", 1280, 860, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
-            state.files.place = media::Place::YourFolders;
+            state.tools.files.place = media::Place::YourFolders;
             state.settings.files_folders = vec![root.clone(), scratch.join("Old drive")];
             media::your_folders::add_folder(state, &root);
-            let server = state.files.server.clone();
+            let server = state.tools.files.server.clone();
             from_here::with(|r| r.add(from_here::Sent { server, item: 1, title: "Garden this morning".into(), file: from_here::Local::of(&root.join("garden.png")), at_ms: 1 }));
             let listed = crate::gui::widgets::file_browser::list_dir(&root, &[]);
-            state.files.folders.chosen = listed.into_iter().filter(|e| e.name == "dawn.png" || e.name == "bracket.stl").collect();
+            state.tools.files.folders.chosen = listed.into_iter().filter(|e| e.name == "dawn.png" || e.name == "bracket.stl").collect();
         }
         media::draw(ctx, theme, state);
         // The previews are read on workers: give them a moment between frames.
@@ -2941,10 +2941,10 @@ fn snapshot_files_your_folders() {
 fn snapshot_files_shared_files() {
     use crate::gui::pages::files::{self as media, shared_files::SharedFileRow, tests as fixture};
     render_page_png("files_shared_files", 1280, 820, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
-            state.files.place = media::Place::SharedFiles;
-            let shared = &mut state.files.shared;
+            state.tools.files.place = media::Place::SharedFiles;
+            let shared = &mut state.tools.files.shared;
             shared.shared_server = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
             shared.shared_loaded = true;
             shared.shared_status = "3 file(s) on the server".into();
@@ -2979,10 +2979,10 @@ fn snapshot_files_app_folder() {
     std::fs::write(root.join("data/glossary.json"), "{}").unwrap();
     std::fs::write(root.join("HumanityOS.exe"), vec![0u8; 4096]).unwrap();
     render_page_png("files_app_folder", 1280, 820, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
-            state.files.place = media::Place::AppFolder;
-            let af = &mut state.files.app_folder;
+            state.tools.files.place = media::Place::AppFolder;
+            let af = &mut state.tools.files.app_folder;
             af.root = Some(root.clone());
             af.tree.expand(&root.to_string_lossy());
             af.tree.expand(&root.join("data").to_string_lossy());
@@ -3001,7 +3001,7 @@ fn snapshot_files_app_folder() {
 fn snapshot_files_how() {
     use crate::gui::pages::files::{self as media, tests as fixture};
     render_page_png("files_how", 1280, 820, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
             state.settings.files_how_open = true;
         }
@@ -3030,12 +3030,12 @@ fn snapshot_files_app_folder_guide() {
     }
     let guide = library.join("starting_seeds.md");
     render_page_png("files_app_folder_guide", 1280, 820, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
-            state.library = crate::gui::load_library(std::path::Path::new("data")).sections;
-            state.files.place = media::Place::AppFolder;
-            let found = app_folder::guide_of(&guide, &library, &state.library);
-            let af = &mut state.files.app_folder;
+            state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+            state.tools.files.place = media::Place::AppFolder;
+            let found = app_folder::guide_of(&guide, &library, &state.tools.library);
+            let af = &mut state.tools.files.app_folder;
             af.root = Some(root.clone());
             for d in [root.clone(), root.join("data"), library.clone()] {
                 af.tree.expand(&d.to_string_lossy());
@@ -3095,18 +3095,18 @@ fn apps_snapshot(tag: &str) -> AppsSnapshot {
 fn apps_fill(ctx: &egui::Context, state: &mut GuiState, fx: &AppsSnapshot, view: crate::gui::pages::apps::View) {
     use crate::gui::pages::apps;
     use crate::gui::widgets::thumbnails;
-    if state.apps.games.found.is_some() {
+    if state.tools.apps.games.found.is_some() {
         return;
     }
-    state.apps.games.sources = apps::games::Where::These(fx.games.sources());
-    state.apps.programs.sources = apps::programs::Where::These(fx.programs.sources.clone());
-    state.external_catalog = apps::programs_tests::shipped_catalog();
-    state.apps.own_tools = apps::own_tools::shipped();
+    state.tools.apps.games.sources = apps::games::Where::These(fx.games.sources());
+    state.tools.apps.programs.sources = apps::programs::Where::These(fx.programs.sources.clone());
+    state.tools.external_catalog = apps::programs_tests::shipped_catalog();
+    state.tools.apps.own_tools = apps::own_tools::shipped();
     state.settings.apps_added = fx.added.clone();
     state.settings.apps_view = view;
     apps::read_now(state);
     let mut wanted = Vec::new();
-    for g in &state.apps.games.all {
+    for g in &state.tools.apps.games.all {
         let art = &g.details.art;
         for p in [&art.cover, &art.hero, &art.logo].into_iter().flatten() {
             for px in [128.0, 256.0, 512.0] {
@@ -3150,10 +3150,10 @@ fn snapshot_apps() {
     use crate::gui::pages::apps;
     let fx = apps_snapshot("snapshot_apps");
     render_page_png("apps", 1440, 3800, |ctx, theme, state| {
-        if state.apps.games.found.is_none() {
+        if state.tools.apps.games.found.is_none() {
             // Help and Services narrowed to one category each (Emergency, Water), so every part fits.
             apps_fill(ctx, state, &fx, apps::View { help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
-            state.apps.selected = Some(apps::Picked::Game(crate::games::Store::Steam, "1000010".into()));
+            state.tools.apps.selected = Some(apps::Picked::Game(crate::games::Store::Steam, "1000010".into()));
         }
         apps::draw(ctx, theme, state);
     });
@@ -3175,7 +3175,7 @@ fn snapshot_apps_list() {
     use crate::gui::pages::apps;
     let fx = apps_snapshot("snapshot_apps_list");
     render_page_png("apps_list", 1440, 2900, |ctx, theme, state| {
-        if state.apps.games.found.is_none() {
+        if state.tools.apps.games.found.is_none() {
             let view = apps::View {
                 layout: apps::Layout::List,
                 sort: apps::SortBy::MostPlayed,
@@ -3185,8 +3185,8 @@ fn snapshot_apps_list() {
                 ..apps::View::default()
             };
             apps_fill(ctx, state, &fx, view);
-            let krita = state.external_catalog.iter().position(|e| e.name == "Krita");
-            state.apps.selected = krita.map(apps::Picked::Entry);
+            let krita = state.tools.external_catalog.iter().position(|e| e.name == "Krita");
+            state.tools.apps.selected = krita.map(apps::Picked::Entry);
             crate::software::install::recorder::answer_show(Some(Ok("Found Krita [KDE.Krita]\nVersion: 5.3.4.1\nPublisher: Krita Foundation\nLicense: GPL-3.0\nLicense Url: https://krita.org/en/about/license/\n".into())));
             if let Some(k) = krita {
                 apps::programs::install_pressed(state, k);
@@ -3207,7 +3207,7 @@ fn snapshot_apps_how() {
     use crate::gui::pages::apps;
     let fx = apps_snapshot("snapshot_apps_how");
     render_page_png("apps_how", 1440, 1300, |ctx, theme, state| {
-        if state.apps.games.found.is_none() {
+        if state.tools.apps.games.found.is_none() {
             apps_fill(ctx, state, &fx, apps::View { help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
             state.settings.apps_how_open = true;
         }
@@ -3225,9 +3225,9 @@ fn snapshot_apps_help() {
     use crate::gui::pages::apps;
     let fx = apps_snapshot("snapshot_apps_help");
     render_page_png("apps_help", 1440, 1300, |ctx, theme, state| {
-        if state.apps.games.found.is_none() {
+        if state.tools.apps.games.found.is_none() {
             apps_fill(ctx, state, &fx, apps::View { section: Some(apps::Section::Help), ..apps::View::default() });
-            state.apps.selected = state.external_catalog.iter().position(|e| e.name == "988 Lifeline").map(apps::Picked::Entry);
+            state.tools.apps.selected = state.tools.external_catalog.iter().position(|e| e.name == "988 Lifeline").map(apps::Picked::Entry);
         }
         apps::draw(ctx, theme, state);
     });
@@ -3275,13 +3275,13 @@ fn media_item_state(item: &crate::gui::pages::files::api::Item, admin: bool) -> 
         api::Label { id: "spoiler".into(), label: "Spoiler".into(), desc: "Shows the ending".into() },
     ];
     let mut state = page_on(fixture::SERVER, answer, "tok");
-    state.files.featured = state.files.list.items.iter().filter(|i| i.featured == api::Featured::Main).cloned().collect();
+    state.tools.files.featured = state.tools.files.list.items.iter().filter(|i| i.featured == api::Featured::Main).cloned().collect();
     if admin {
         state.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
     }
     let base = media::base_of(&state);
     state.image_cache.allow(&api::file_url(&base, item));
-    state.files.item = Some(item_view::ItemPage { id: item.id, item: Some(item.clone()), ..Default::default() });
+    state.tools.files.item = Some(item_view::ItemPage { id: item.id, item: Some(item.clone()), ..Default::default() });
     state
 }
 
@@ -3298,7 +3298,7 @@ fn snapshot_files_item() {
     use crate::gui::pages::files as media;
     let item = media_snapshot_item(("k2", "Ann"));
     render_page_png("files_item", 1280, 1150, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = media_item_state(&item, true);
         }
         let key = format!("{}/uploads/9_cover.png", media::tests::SERVER);
@@ -3326,9 +3326,9 @@ fn snapshot_files_edit() {
     item.files.push(crate::gui::pages::files::api::ItemFile { file: 3, filename: "10_grip.png".into(), original_name: "grip.png".into(), kind: "picture".into(), size_bytes: 412_000, url: "/uploads/10_grip.png".into() });
     item.file_count = 3;
     render_page_png("files_edit", 1280, 1120, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = media_item_state(&item, false);
-            if let Some(page) = state.files.item.as_mut() {
+            if let Some(page) = state.tools.files.item.as_mut() {
                 page.edit = Some(EditForm::of(&item));
             }
         }
@@ -3465,12 +3465,12 @@ fn media_panes_state(ctx: &egui::Context, selected: i64) -> GuiState {
     let mut answer = answer_of(media_snapshot_items());
     answer.labels = vec![api::Label { id: "spoiler".into(), label: "Spoiler".into(), desc: "Shows the ending".into() }];
     let mut state = page_on(media::tests::SERVER, answer, "tok");
-    state.files.featured = state.files.list.items.iter().filter(|i| i.featured == api::Featured::Main).cloned().collect();
+    state.tools.files.featured = state.tools.files.list.items.iter().filter(|i| i.featured == api::Featured::Main).cloned().collect();
     // The staff's maker is a friend's press away: shown as if pressed, so its cover shows.
-    let staff = state.files.list.items.iter().find(|i| i.id == 7).cloned().unwrap();
+    let staff = state.tools.files.list.items.iter().find(|i| i.id == 7).cloned().unwrap();
     let base = media::base_of(&state);
     state.image_cache.allow(&api::file_url(&base, &staff));
-    let item = state.files.list.items.iter().find(|i| i.id == selected).cloned().unwrap();
+    let item = state.tools.files.list.items.iter().find(|i| i.id == selected).cloned().unwrap();
     item_view::open(&mut state, &item);
     media_snapshot_pictures(ctx, &mut state);
     state
@@ -3496,7 +3496,7 @@ fn media_snapshot_pictures(ctx: &egui::Context, state: &mut GuiState) {
 fn snapshot_files_three_pane() {
     use crate::gui::pages::files as media;
     render_page_png("files_three_pane", 2560, 1387, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = media_panes_state(ctx, 21);
         }
         media_snapshot_pictures(ctx, state);
@@ -3516,14 +3516,14 @@ fn snapshot_files_three_pane() {
 fn snapshot_files_places() {
     use crate::gui::pages::files as media;
     render_page_png("files_places", 2560, 1440, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = media_panes_state(ctx, 21);
             // Yours on <server>, its list already answered with your own items alone (so nothing is
             // asked of the network).
-            state.files.place = media::Place::Yours;
-            state.files.list_place = media::Place::Yours;
+            state.tools.files.place = media::Place::Yours;
+            state.tools.files.list_place = media::Place::Yours;
             let me = state.profile.profile_public_key.clone();
-            state.files.list.items.retain(|i| i.uploader_key == me);
+            state.tools.files.list.items.retain(|i| i.uploader_key == me);
         }
         media_snapshot_pictures(ctx, state);
         media::draw(ctx, theme, state);
@@ -3537,7 +3537,7 @@ fn snapshot_files_places() {
 fn snapshot_files_three_pane_tall() {
     use crate::gui::pages::files as media;
     render_page_png("files_three_pane_tall", 1100, 1500, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = media_panes_state(ctx, 21);
         }
         media_snapshot_pictures(ctx, state);
@@ -3555,9 +3555,9 @@ fn snapshot_files_sound() {
     use crate::gui::pages::files as media;
     let song = media_snapshot_song();
     render_page_png("files_sound", 1920, 1080, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = media_panes_state(ctx, 22);
-            if let Some(opened) = state.files.open.as_mut() {
+            if let Some(opened) = state.tools.files.open.as_mut() {
                 opened.sound = crate::gui::widgets::sound_view::SoundView::with_analysis(song.clone(), 15.2);
                 opened.sound.set_temp_for_test(std::env::temp_dir().join("HumanityOS-snapshot-not-a-real-copy.mp3"));
             }
@@ -3576,10 +3576,10 @@ fn snapshot_files_sound() {
 fn snapshot_files_edit_in_place() {
     use crate::gui::pages::files::{self as media, edit::EditForm};
     render_page_png("files_edit_in_place", 2560, 1387, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = media_panes_state(ctx, 21);
-            let item = state.files.list.items.iter().find(|i| i.id == 21).cloned().unwrap();
-            if let Some(page) = state.files.item.as_mut() {
+            let item = state.tools.files.list.items.iter().find(|i| i.id == 21).cloned().unwrap();
+            if let Some(page) = state.tools.files.item.as_mut() {
                 page.edit = Some(EditForm::of(&item));
             }
         }
@@ -3595,11 +3595,11 @@ fn snapshot_files_edit_in_place() {
 fn snapshot_files_item_window() {
     use crate::gui::pages::files::{self as media, item_view};
     render_page_png("files_item_window", 1600, 1000, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = media_panes_state(ctx, 7);
-            state.files.item = None;
+            state.tools.files.item = None;
             state.active_page = crate::gui::GuiPage::Chat;
-            let staff = state.files.list.items.iter().find(|i| i.id == 7).cloned().unwrap();
+            let staff = state.tools.files.list.items.iter().find(|i| i.id == 7).cloned().unwrap();
             item_view::open_in_window(state, &staff);
         }
         media_snapshot_pictures(ctx, state);
@@ -3617,7 +3617,7 @@ fn snapshot_files_item_window() {
 fn snapshot_server_strip_media() {
     use crate::gui::pages::files::tests as fixture;
     render_page_png("server_strip_media", 1280, 900, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
             state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             state.active_page = crate::gui::GuiPage::Files;
@@ -4058,13 +4058,13 @@ endsolid bracket
             }
             state.chat_active_channel = "global".into();
             // No list is asked of any server from a snapshot.
-            state.files.requested = true;
+            state.tools.files.requested = true;
             crate::gui::pages::files::sync_server(state);
-            state.files.requested = true;
+            state.tools.files.requested = true;
             let server = state.active_server();
             crate::gui::widgets::file_picker_memory::with(|m| m.toggle_post_favorite(&crate::gui::pages::files::post_key(&server, "3d-printing")));
             crate::gui::pages::files::upload_dropped(state, &[file.clone()], Some("global".into()));
-            if let Some(form) = state.files.form.as_mut() {
+            if let Some(form) = state.tools.files.form.as_mut() {
                 form.title = "Bottle cutter bracket".into();
                 form.description = "Holds the cutter steady on the bench.".into();
             }
@@ -4182,9 +4182,9 @@ fn snapshot_files_edit_one_file() {
     item.files.truncate(1);
     item.file_count = 1;
     render_page_png("files_edit_one_file", 1280, 1120, |ctx, theme, state| {
-        if state.files.server.is_empty() {
+        if state.tools.files.server.is_empty() {
             *state = media_item_state(&item, false);
-            if let Some(page) = state.files.item.as_mut() {
+            if let Some(page) = state.tools.files.item.as_mut() {
                 page.edit = Some(EditForm::of(&item));
             }
         }
@@ -5070,10 +5070,10 @@ fn snapshot_maps_system() {
 fn snapshot_maps_system_overview() {
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
     render_page_png("maps_system_overview", 1280, 900, |ctx, theme, state| {
-        if state.maps.layers_on.is_empty() {
-            state.maps.camera = crate::gui::pages::maps::MapCamera::overview(11.0 * humanity_core::cosmos::M_PER_AU);
+        if state.tools.maps.layers_on.is_empty() {
+            state.tools.maps.camera = crate::gui::pages::maps::MapCamera::overview(11.0 * humanity_core::cosmos::M_PER_AU);
             // The Sun-Jupiter L4 and L5 markers, to show the trojans are there.
-            state.maps.layers_on.insert("lagrange".into(), true);
+            state.tools.maps.layers_on.insert("lagrange".into(), true);
         }
         crate::gui::pages::maps::draw(ctx, theme, state);
     });
@@ -6026,7 +6026,7 @@ fn snapshot_market() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_maps_galaxy() {
     render_page_png("maps_galaxy", 1280, 900, |ctx, theme, state| {
-        state.maps.view = crate::gui::pages::maps::MapView::Galactic;
+        state.tools.maps.view = crate::gui::pages::maps::MapView::Galactic;
         crate::gui::pages::maps::draw(ctx, theme, state);
     });
 }
@@ -6338,8 +6338,8 @@ fn snapshot_maps_planet() {
         900,
         crate::gui::font_size::DEFAULT_PERCENT,
         |ctx, theme, state| {
-            state.maps.view = crate::gui::pages::maps::MapView::Planet;
-            state.maps.zoom = 2.0;
+            state.tools.maps.view = crate::gui::pages::maps::MapView::Planet;
+            state.tools.maps.zoom = 2.0;
             crate::gui::pages::maps::draw(ctx, theme, state);
         },
         |_, out| {
@@ -7037,9 +7037,9 @@ fn calendar_sample(state: &mut GuiState) {
     state.orgs_page = std::mem::take(&mut me.orgs_page);
     state.identity.identity_keys = me.identity.identity_keys.clone();
     state.profile.profile_public_key = me.profile.profile_public_key.clone();
-    state.cal_year = 2026;
-    state.cal_month = 6;
-    state.cal_selected_day = 21;
+    state.tools.cal_year = 2026;
+    state.tools.cal_month = 6;
+    state.tools.cal_selected_day = 21;
     let event = |id: char, title: &str| {
         let mut e = Event::gone(&id.to_string().repeat(32), 1);
         e.deleted = false;
@@ -7067,7 +7067,7 @@ fn calendar_sample(state: &mut GuiState) {
     fair.day = Some("2026-06-19".into());
     fair.last_day = Some("2026-06-21".into());
     fair.color = Some("#9b59b6".into());
-    state.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile.profile_public_key, vec![harvest, volunteer, market, fair]);
+    state.tools.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile.profile_public_key, vec![harvest, volunteer, market, fair]);
 }
 
 #[test]
@@ -7117,7 +7117,7 @@ fn stuff_sample(state: &mut GuiState) {
     let mut coat = Item::new("Winter coat", 4);
     coat.place = "Hall closet".into();
     let lamp = Item::new("Camping lantern", 5);
-    state.stuff = Keep::in_memory_for("ab12cd34", vec![drill, ladder, rice, coat, lamp]);
+    state.tools.stuff = Keep::in_memory_for("ab12cd34", vec![drill, ladder, rice, coat, lamp]);
     crate::gui::pages::stuff::open_for_test(Some(&"a".repeat(32)));
 }
 
@@ -7125,7 +7125,7 @@ fn stuff_sample(state: &mut GuiState) {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_stuff() {
     render_page_png("stuff", 1280, 1000, |ctx, theme, state| {
-        if state.stuff.items.is_empty() {
+        if state.tools.stuff.items.is_empty() {
             stuff_sample(state);
         }
         crate::gui::pages::stuff::draw(ctx, theme, state);
@@ -7139,7 +7139,7 @@ fn snapshot_stuff_phone() {
     humanity_core::platform::device::set_phone_preview(true);
     let _off = NavPhonePreviewOff;
     render_page_png_covered("stuff_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
-        if state.stuff.items.is_empty() {
+        if state.tools.stuff.items.is_empty() {
             stuff_sample(state);
         }
         crate::gui::pages::stuff::draw(ctx, theme, state);
@@ -7667,7 +7667,7 @@ fn snapshot_hud_room_and_chat_200() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_calculator_pulleys() {
     render_page_png("calculator_pulleys", 1280, 1120, |ctx, theme, state| {
-        state.calc_mode = crate::gui::pages::calculator::CalcMode::Pulleys;
+        state.tools.calc_mode = crate::gui::pages::calculator::CalcMode::Pulleys;
         crate::gui::pages::calculator::draw(ctx, theme, state);
     });
 }
@@ -7681,7 +7681,7 @@ fn snapshot_calculator_pulleys() {
 fn music_snapshot_state(state: &mut GuiState, tab: crate::gui::pages::music::Tab) {
     use humanity_music::favourite::{Favourite, Favourites, SavedTune};
     use std::sync::Arc;
-    if state.music_page.fav_loaded {
+    if state.tools.music_page.fav_loaded {
         return;
     }
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -7697,7 +7697,7 @@ fn music_snapshot_state(state: &mut GuiState, tab: crate::gui::pages::music::Tab
     // Version 3 (music-page.md section 28): a composed piece of the person's list, four minutes long, its
     // arc planned over its length as the runtime gives it.
     let ctx_m = humanity_music::MusicContext { mood, genre_a: g as u16, genre_b: g as u16, tune, analyse: true, piece_s: 240.0, ..Default::default() };
-    let r = &mut state.music_dev.readout;
+    let r = &mut state.tools.music_dev.readout;
     r.device = true;
     r.lib = Some(lib.clone());
     r.genres = lib.genres.iter().map(|x| crate::gui::pages::dev_music::GenreChoice { id: x.id.clone(), words: x.words.clone(), name: x.name.clone(), about_words: x.about_words.clone(), about: x.about.clone(), stand_ins: Vec::new() }).collect();
@@ -7722,7 +7722,7 @@ fn music_snapshot_state(state: &mut GuiState, tab: crate::gui::pages::music::Tab
     m.seed = 4242;
     m.tune = SavedTune::from_tune(&tune, &lib, g);
     m.minutes = 4.0;
-    let p = &mut state.music_page;
+    let p = &mut state.tools.music_page;
     // The one list: this piece playing, a written piece and another composed piece up next, a station at
     // the end, one piece heard before.
     use crate::gui::pages::music::queue::Item;
@@ -7788,14 +7788,14 @@ fn snapshot_music_written() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_music_now_playing_written() {
     render_page_png("music_now_playing_written", 2560, 1440, |ctx, theme, state| {
-        if !state.music_page.fav_loaded {
+        if !state.tools.music_page.fav_loaded {
             music_snapshot_state(state, crate::gui::pages::music::Tab::NowPlaying);
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            let r = &mut state.music_dev.readout;
+            let r = &mut state.tools.music_dev.readout;
             let lib = r.lib.clone().expect("the music data");
             let piece = std::sync::Arc::new(humanity_music::scores::load_piece(&data, lib.score("fur_elise").expect("listed")).expect("it reads"));
             state.settings.music.written = "fur_elise".into();
-            state.music_page.queue.now = Some(crate::gui::pages::music::queue::Item::Written { id: "fur_elise".into() });
+            state.tools.music_page.queue.now = Some(crate::gui::pages::music::queue::Item::Written { id: "fur_elise".into() });
             let choice = crate::gui::pages::music::written_choice(&state.settings.music, Some(&lib));
             if let Some(p) = r.playing.as_mut() {
                 p.choice = Some(choice);
@@ -7883,8 +7883,8 @@ fn music_imported_state(state: &mut crate::gui::GuiState) {
     n.parts.push(NotatedPart { name: "Bass".into(), program: Some(33), notes: notes(&[40, 43, 45, 43]), ..Default::default() });
     let mut e = humanity_music::own::import_midi(&humanity_music::smf::write_smf(&n), "birdsong.mid", &[]).expect("the test file imports").entry;
     e.folder = Some(std::env::temp_dir());
-    state.music_page.written_selected = Some(e.id.clone());
-    state.music_page.own = vec![e];
+    state.tools.music_page.written_selected = Some(e.id.clone());
+    state.tools.music_page.own = vec![e];
 }
 
 /// The Written music tab with an imported piece's details at 2560 by 1440 (rung 3a).

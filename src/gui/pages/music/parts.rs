@@ -47,7 +47,7 @@ const SPECTRUM_H_NARROW: f32 = 110.0;
 /// Which parts the piece shown plays (a written piece's staves, a composed piece's roles): from the
 /// piano roll's transcription, all of them before it exists.
 pub fn parts_playing(state: &GuiState) -> [bool; ROLES] {
-    let sheet = state.music_page.sheet.as_ref().map(|s| &s.sheet);
+    let sheet = state.tools.music_page.sheet.as_ref().map(|s| &s.sheet);
     let mut plays = [sheet.is_none(); ROLES];
     if let Some(s) = sheet {
         for n in &s.notes {
@@ -82,7 +82,7 @@ fn meter(ui: &mut egui::Ui, theme: &Theme, size: Vec2, level: f32, colour: Color
 pub(super) fn parts_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, tu: &mut Tune, wide: bool) {
     let hint = state.settings.hint_display;
     let plays = parts_playing(state);
-    let status = state.music_dev.readout.score;
+    let status = state.tools.music_dev.readout.score;
     let levels = status.map(|s| s.roles).unwrap_or([0.0; ROLES]);
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());

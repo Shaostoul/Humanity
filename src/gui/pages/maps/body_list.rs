@@ -117,7 +117,7 @@ pub(super) fn draw_body_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
             for body in &members {
                 draw_browser_row(ui, theme, state, body, /* depth */ 0);
                 // For planets / dwarf planets, expand to show moons if requested.
-                if !body.children.is_empty() && state.maps.expanded_planets.contains(&body.id) {
+                if !body.children.is_empty() && state.tools.maps.expanded_planets.contains(&body.id) {
                     for moon_id in &body.children {
                         if let Some(moon) = find_body(moon_id) {
                             draw_browser_row(ui, theme, state, moon, /* depth */ 1);
@@ -136,7 +136,7 @@ fn draw_browser_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body
         ui.add_space(depth as f32 * 14.0);
         // Expand chevron only if the body has children (planets / dwarf planets with moons).
         if !body.children.is_empty() {
-            let expanded = state.maps.expanded_planets.contains(&body.id);
+            let expanded = state.tools.maps.expanded_planets.contains(&body.id);
             let chevron = if expanded { "▾" } else { "▸" };
             // A finger's size on a phone (the same label on a desktop), as the name beside it.
             let resp = widgets::touch::link(
@@ -148,9 +148,9 @@ fn draw_browser_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body
             );
             if resp.clicked() {
                 if expanded {
-                    state.maps.expanded_planets.remove(&body.id);
+                    state.tools.maps.expanded_planets.remove(&body.id);
                 } else {
-                    state.maps.expanded_planets.insert(body.id.clone());
+                    state.tools.maps.expanded_planets.insert(body.id.clone());
                 }
             }
         } else {
@@ -161,15 +161,15 @@ fn draw_browser_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body
         let (rect, _r) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
         ui.painter().circle_filled(rect.center(), 4.0, bodies::map_color32(body.map_color));
         // Name — clickable to select.
-        let selected = state.maps.selected_body.as_deref() == Some(body.id.as_str());
+        let selected = state.tools.maps.selected_body.as_deref() == Some(body.id.as_str());
         let label_color = if selected { theme.accent() } else { theme.text_primary() };
         let resp = widgets::touch::link(ui, RichText::new(&body.name).size(theme.font_size_small).color(label_color));
         if resp.clicked() {
-            state.maps.selected_body = Some(body.id.clone());
+            state.tools.maps.selected_body = Some(body.id.clone());
             // v0.205.0: sidebar clicks also focus the map. The user
             // explicitly said "show me X" by clicking it in the
             // browser — natural to follow up by centering on it.
-            state.maps.focus_request = Some(body.id.clone());
+            state.tools.maps.focus_request = Some(body.id.clone());
         }
     });
 }
@@ -177,7 +177,7 @@ fn draw_browser_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body
 // ─────────────────────── Body details (right sidebar) ───────────────────────
 
 pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let body = match state.maps.selected_body.as_deref().and_then(find_body) {
+    let body = match state.tools.maps.selected_body.as_deref().and_then(find_body) {
         Some(b) => b,
         None => {
             ui.label(
@@ -209,7 +209,7 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
                 .tooltip("Center the map view on this body. Combine with scroll-wheel zoom to look closer.")
                 .show(ui, theme)
             {
-                state.maps.focus_request = Some(body.id.clone());
+                state.tools.maps.focus_request = Some(body.id.clone());
                 ui.ctx().request_repaint();
             }
         });
@@ -306,11 +306,11 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
                             .color(theme.text_secondary()),
                     ).sense(Sense::click()));
                     if resp.clicked() {
-                        state.maps.selected_body = Some(moon.id.clone());
+                        state.tools.maps.selected_body = Some(moon.id.clone());
                         // v0.205.0: also focus on the moon (which falls
                         // back to its parent planet via the focus_request
                         // handler since moons live in the cosmetic ring).
-                        state.maps.focus_request = Some(moon.id.clone());
+                        state.tools.maps.focus_request = Some(moon.id.clone());
                     }
                 }
             }

@@ -86,12 +86,12 @@ pub fn row_detail(row: &StationRow) -> String {
 /// The Stations rows at the top of the body list.
 pub(super) fn draw_station_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("Stations").size(theme.font_size_small).color(theme.accent()).strong());
-    let rows = state.maps.stations.get_or_insert_with(|| station_rows(&humanity_core::storage::data_dir())).clone();
+    let rows = state.tools.maps.stations.get_or_insert_with(|| station_rows(&humanity_core::storage::data_dir())).clone();
     if rows.is_empty() {
         ui.label(RichText::new("No stations in data/stations.").size(theme.font_size_small).color(theme.text_muted()));
     }
     for row in &rows {
-        let yours = state.maps.me.as_ref().is_some_and(|m| m.ship_id == row.id);
+        let yours = state.tools.maps.me.as_ref().is_some_and(|m| m.ship_id == row.id);
         ui.horizontal(|ui| {
             let name = if yours { format!("{} · your home", row.name) } else { row.name.clone() };
             ui.label(RichText::new(name).size(theme.font_size_body).color(theme.text_primary()));

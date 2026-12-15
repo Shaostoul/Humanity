@@ -46,10 +46,10 @@ pub fn parse_in_progress(v: Option<&Value>) -> Vec<InProgress> {
 /// The server's unfinished uploads this app is neither running nor offering to carry on.
 pub(crate) fn unknown_sessions(state: &GuiState) -> Vec<InProgress> {
     let offered = uploading::offered(state);
-    let Some(mine) = state.files.mine.as_ref() else { return Vec::new() };
+    let Some(mine) = state.tools.files.mine.as_ref() else { return Vec::new() };
     mine.in_progress
         .iter()
-        .filter(|p| !state.files.uploads.iter().any(|e| e.record.id == p.id))
+        .filter(|p| !state.tools.files.uploads.iter().any(|e| e.record.id == p.id))
         .filter(|p| !offered.iter().any(|u| u.id == p.id))
         .cloned()
         .collect()
@@ -74,7 +74,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.label(RichText::new(format!("{shown}: {} of {} arrived", api::size_words(p.offset), api::size_words(p.size))).size(theme.font_size_small).color(theme.text_primary()));
                 // The row stays until the server confirmed the cancel (round 4, D4-2: round 3 took it
                 // off at the press, even when the server answered 409 busy).
-                if state.files.cancelling.contains(&p.id) {
+                if state.tools.files.cancelling.contains(&p.id) {
                     ui.label(RichText::new("Cancelling...").size(theme.font_size_small).color(theme.text_muted()));
                 } else if widgets::Button::secondary("Cancel").size(small).tooltip("The server drops what arrived.").show(ui, theme) {
                     uploading::cancel_on_server(state, &p.id);
@@ -85,7 +85,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // What is being published now is not offered again here.
     let mut busy: Vec<String> = state
-        .files
+        .tools.files
         .uploads
         .iter()
         .filter_map(|e| match &e.after {
@@ -93,23 +93,23 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             After::Uploading => None,
         })
         .collect();
-    busy.extend(state.files.form.as_ref().and_then(|f| f.stored().map(str::to_string)));
-    let waiting: Vec<Waiting> = state.files.mine.as_ref().map(|m| m.waiting.iter().filter(|w| !busy.contains(&w.filename)).cloned().collect()).unwrap_or_default();
+    busy.extend(state.tools.files.form.as_ref().and_then(|f| f.stored().map(str::to_string)));
+    let waiting: Vec<Waiting> = state.tools.files.mine.as_ref().map(|m| m.waiting.iter().filter(|w| !busy.contains(&w.filename)).cloned().collect()).unwrap_or_default();
     if waiting.is_empty() {
         return;
     }
     widgets::subsection_label(ui, theme, "Your uploads waiting to be put on the Files page");
     widgets::body_hint(ui, theme, "Each is deleted a day after it was uploaded, unless it is put on the Files page.");
-    let sending = state.files.form.as_ref().is_some_and(|f| f.sending);
+    let sending = state.tools.files.form.as_ref().is_some_and(|f| f.sending);
     for w in waiting {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(format!("{}, {}", w.shown_name(), api::size_words(w.size_bytes))).size(theme.font_size_small).color(theme.text_primary()));
             if widgets::Button::secondary("Put it on the Files page").size(small).disabled(sending).show(ui, theme) {
                 let source = Source::Waiting { filename: w.filename.clone(), name: w.shown_name().to_string(), len: w.size_bytes.max(0) as u64 };
-                state.files.form = Some(Form::new(source));
+                state.tools.files.form = Some(Form::new(source));
             }
             if widgets::Button::danger("Remove").size(small).show(ui, theme) {
-                state.files.confirm_waiting = Some(w.clone());
+                state.tools.files.confirm_waiting = Some(w.clone());
             }
         });
     }
@@ -117,7 +117,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// The waiting upload's Remove confirmation: it is deleted from the server.
 pub(crate) fn draw_confirm_waiting(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(w) = state.files.confirm_waiting.clone() else { return };
+    let Some(w) = state.tools.files.confirm_waiting.clone() else { return };
     let mut open = true;
     let mut confirmed = false;
     let mut cancelled = false;
@@ -136,6 +136,6 @@ pub(crate) fn draw_confirm_waiting(ctx: &egui::Context, theme: &Theme, state: &m
         }
     }
     if confirmed || cancelled || !open {
-        state.files.confirm_waiting = None;
+        state.tools.files.confirm_waiting = None;
     }
 }

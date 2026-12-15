@@ -147,7 +147,7 @@ pub fn lagrange() -> &'static LagrangeFile {
 /// Whether layer `id` draws this frame: switched on, and the band is one of
 /// its own.
 pub fn showing(state: &GuiState, id: &str, band: Band) -> bool {
-    state.maps.layer_on(id) && layers().iter().any(|l| l.id == id && l.bands.contains(&band))
+    state.tools.maps.layer_on(id) && layers().iter().any(|l| l.id == id && l.bands.contains(&band))
 }
 
 /// The bar of switches in the canvas's top-right corner, one per layer that
@@ -158,27 +158,27 @@ pub(super) fn draw_layer_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(bar).layout(egui::Layout::right_to_left(egui::Align::Center)));
     let mut used = Rect::NOTHING;
     // Right to left: Diagram at the far right, then the layers last to first.
-    let diagram_label = if state.maps.diagram { "Diagram: on" } else { "Diagram: off" };
-    let r = toggle_button(&mut ui, theme, diagram_label, state.maps.diagram, "Diagram: spaces the orbits by the logarithm of their distance and enlarges every body, like a textbook orrery. Not to scale. Off is true scale.");
+    let diagram_label = if state.tools.maps.diagram { "Diagram: on" } else { "Diagram: off" };
+    let r = toggle_button(&mut ui, theme, diagram_label, state.tools.maps.diagram, "Diagram: spaces the orbits by the logarithm of their distance and enlarges every body, like a textbook orrery. Not to scale. Off is true scale.");
     used = used.union(r.rect);
     if r.clicked() {
-        state.maps.diagram = !state.maps.diagram;
+        state.tools.maps.diagram = !state.tools.maps.diagram;
         // The diagram's places are not the true ones: start it from its own
         // overview, and come back to you when it is switched off.
-        let me = state.maps.me.clone();
-        let scene = MapScene::new(me.as_ref(), state.maps.sim_time_seconds, state.maps.live).with_diagram(state.maps.diagram);
-        if state.maps.diagram {
-            state.maps.camera.fly_to(super::camera::MapAnchor::Body("sun".into()), super::camera::DIAGRAM_OVERVIEW_M, 0.0, super::camera::OVERVIEW_PITCH_RAD, &scene);
+        let me = state.tools.maps.me.clone();
+        let scene = MapScene::new(me.as_ref(), state.tools.maps.sim_time_seconds, state.tools.maps.live).with_diagram(state.tools.maps.diagram);
+        if state.tools.maps.diagram {
+            state.tools.maps.camera.fly_to(super::camera::MapAnchor::Body("sun".into()), super::camera::DIAGRAM_OVERVIEW_M, 0.0, super::camera::OVERVIEW_PITCH_RAD, &scene);
         } else {
-            state.maps.camera.back_to_me(&scene);
+            state.tools.maps.camera.back_to_me(&scene);
         }
     }
     for layer in layers().iter().rev().filter(|l| l.bands.contains(&band)) {
-        let on = state.maps.layer_on(&layer.id);
+        let on = state.tools.maps.layer_on(&layer.id);
         let r = toggle_button(&mut ui, theme, &layer.label, on, &layer.help);
         used = used.union(r.rect);
         if r.clicked() {
-            state.maps.layers_on.insert(layer.id.clone(), !on);
+            state.tools.maps.layers_on.insert(layer.id.clone(), !on);
         }
     }
     used

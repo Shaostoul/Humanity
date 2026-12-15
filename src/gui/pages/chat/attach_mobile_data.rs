@@ -54,9 +54,9 @@ impl MobileData {
 /// Ask whether the connection is metered, when the last answer is older than [`RECHECK`] (every
 /// frame of the chat page; attach_step.rs `draw`).
 pub(crate) fn refresh(state: &mut GuiState, now: Instant) {
-    let stale = state.files_flow.mobile.asked.is_none_or(|(at, _)| now.saturating_duration_since(at) >= RECHECK);
+    let stale = state.tools.files_flow.mobile.asked.is_none_or(|(at, _)| now.saturating_duration_since(at) >= RECHECK);
     if stale || !humanity_core::reuse::enabled() {
-        state.files_flow.mobile.asked = Some((now, ask_metered()));
+        state.tools.files_flow.mobile.asked = Some((now, ask_metered()));
     }
 }
 
@@ -77,7 +77,7 @@ fn ask_metered() -> bool {
 
 /// Do pictures wait for a tap now: Tap to load chosen, and the connection metered?
 pub(crate) fn pictures_wait(state: &GuiState) -> bool {
-    state.settings.files_in_messages.pictures_on_mobile_data == MobileDataPictures::Tap && state.files_flow.mobile.metered()
+    state.settings.files_in_messages.pictures_on_mobile_data == MobileDataPictures::Tap && state.tools.files_flow.mobile.metered()
 }
 
 /// A room picture's size: Some(size) once its server said (None inside when it did not say), None

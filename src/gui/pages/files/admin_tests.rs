@@ -64,9 +64,9 @@ pub(crate) fn admin_state() -> GuiState {
     state.servers.server_settings = Some(s);
     crate::gui::pages::files::sync_server(&mut state);
     // The copyright reports (takedown.rs) count as asked too, with none waiting.
-    state.files.takedown.requested = true;
-    state.files.takedown.open = Some(Vec::new());
-    let a = &mut state.files.admin;
+    state.tools.files.takedown.requested = true;
+    state.tools.files.takedown.open = Some(Vec::new());
+    let a = &mut state.tools.files.admin;
     a.requested = true;
     a.cats = vec![
         api::CategoryEdit { id: Some(1), name: "General".into(), description: String::new() },
@@ -153,19 +153,19 @@ fn the_relays_words_arrive_with_the_settings() {
 fn the_meter_and_the_prune_lists() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = admin_state();
-    state.files.admin.cats.clear(); // the categories' Remove buttons out of the way
+    state.tools.files.admin.cats.clear(); // the categories' Remove buttons out of the way
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(shows(&out, "12.4 GB of 50 GB used"), "the meter reads in gigabytes");
     for text in ["Largest", "Oldest", "Least viewed", "Waiting to be published", "Contact staff, slow spin by Ann, 900 MB, 0 views"] {
         assert!(shows(&out, text), "the section shows {text:?}");
     }
     click(&ctx, &theme, &mut state, "Remove");
-    assert!(state.files.jobs.is_empty(), "Remove asks first");
+    assert!(state.tools.files.jobs.is_empty(), "Remove asks first");
     assert!(shows(&frame(&ctx, &theme, &mut state, Vec::new()), "Remove it?"), "it asks");
-    assert!(matches!(&state.files.admin.confirm, Some(api::RemoveTarget::Item(r)) if r.id == 9 && r.filename == "9_x.png"), "about the largest item, named with its file");
+    assert!(matches!(&state.tools.files.admin.confirm, Some(api::RemoveTarget::Item(r)) if r.id == 9 && r.filename == "9_x.png"), "about the largest item, named with its file");
 
-    state.files.admin.prune_tab = 3;
-    state.files.admin.confirm = None;
+    state.tools.files.admin.prune_tab = 3;
+    state.tools.files.admin.confirm = None;
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(shows(&out, "1700_clip.webm by Ben, 40 MB, deleted after a day unless published"), "the waiting list");
 }
@@ -179,16 +179,16 @@ fn the_meter_and_the_prune_lists() {
 fn the_categories_and_the_suggestions() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = admin_state();
-    state.files.admin.usage = None; // the prune lists' Remove buttons out of the way
+    state.tools.files.admin.usage = None; // the prune lists' Remove buttons out of the way
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, "stays").is_some_and(|f| f.text == "stays"), "General stays");
     let removes = find_text_in_shapes(&out.shapes, "Remove").map(|f| f.matches).unwrap_or(0);
     assert_eq!(removes, 1, "General has no Remove: one for Fire flow arts only");
     assert!(shows(&out, "\"Builds\", suggested by Ann") && shows(&out, "Accept") && shows(&out, "Decline"), "the suggestion names who made it");
-    state.files.admin.new_cat = "Builds".into();
+    state.tools.files.admin.new_cat = "Builds".into();
     click(&ctx, &theme, &mut state, "Add");
-    assert_eq!(state.files.admin.cats.last().map(|c| (c.id, c.name.as_str())), Some((None, "Builds")), "a new category has no id until saved");
-    assert!(state.files.admin.cats_dirty, "and Save is offered");
+    assert_eq!(state.tools.files.admin.cats.last().map(|c| (c.id, c.name.as_str())), Some((None, "Builds")), "a new category has no id until saved");
+    assert!(state.tools.files.admin.cats_dirty, "and Save is offered");
 }
 
 /// UNSAVED CATEGORY EDITS SURVIVE A REFRESH (the review: an answer from the server threw an
@@ -201,16 +201,16 @@ fn the_categories_and_the_suggestions() {
 fn unsaved_category_edits_survive_a_refresh() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = admin_state();
-    state.files.admin.cats[0].name = "Everything".into();
-    state.files.admin.cats_dirty = true;
+    state.tools.files.admin.cats[0].name = "Everything".into();
+    state.tools.files.admin.cats_dirty = true;
     let answer = serde_json::json!({ "items": [], "categories": [{"id": 1, "name": "General"}, {"id": 2, "name": "Fire flow arts"}] });
     crate::gui::pages::files::on_done(&mut state, Job::AdminCategories, Ok(answer.clone()));
-    assert_eq!(state.files.admin.cats[0].name, "Everything", "an edit survives the answer");
-    assert_eq!(state.files.list.categories[0].name, "General", "while the page knows the server's list");
-    state.files.admin.usage = None;
+    assert_eq!(state.tools.files.admin.cats[0].name, "Everything", "an edit survives the answer");
+    assert_eq!(state.tools.files.list.categories[0].name, "General", "while the page knows the server's list");
+    state.tools.files.admin.usage = None;
     click(&ctx, &theme, &mut state, "Discard changes");
-    assert!(!state.files.admin.cats_dirty, "Discard ends the edit");
-    assert_eq!(state.files.admin.cats[0].name, "General", "and goes back to the server's list");
+    assert!(!state.tools.files.admin.cats_dirty, "Discard ends the edit");
+    assert_eq!(state.tools.files.admin.cats[0].name, "General", "and goes back to the server's list");
 }
 
 /// THE MEDIA SETTINGS SAY WHEN THE SERVER'S CHANGED UNDER AN UNSAVED EDIT, as Server policy does
@@ -242,9 +242,9 @@ fn the_media_settings_say_when_the_server_changed_underneath() {
 fn the_meter_says_what_the_server_keeps_and_rows_offer_keep() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = admin_state();
-    state.files.admin.cats.clear();
+    state.tools.files.admin.cats.clear();
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(shows(&out, "3 MB of it kept by the server"), "the kept line");
     click(&ctx, &theme, &mut state, crate::gui::pages::files::KEEP_LABEL);
-    assert!(state.files.jobs.iter().any(|(j, _)| *j == Job::Keep { id: 9, on: true, from_admin: true }), "Keep on the server is sent for the row's item");
+    assert!(state.tools.files.jobs.iter().any(|(j, _)| *j == Job::Keep { id: 9, on: true, from_admin: true }), "Keep on the server is sent for the row's item");
 }

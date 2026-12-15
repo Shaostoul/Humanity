@@ -151,7 +151,7 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
     });
     let open = state.gui_state.active_page == GuiPage::Maps;
     let where_left = state.gui_state.settings.maps_open_where_left;
-    frame_update(&mut state.gui_state.maps, me, open, where_left);
+    frame_update(&mut state.gui_state.tools.maps, me, open, where_left);
 }
 
 /// The page-side half of `publish`, pure over `MapsState`: count the frame,

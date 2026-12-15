@@ -77,10 +77,10 @@ pub(crate) fn page_on(base: &str, answer: ListAnswer, token: &str) -> GuiState {
     state.servers.server_url = base.to_string();
     state.profile.profile_public_key = "me".to_string();
     sync_server(&mut state);
-    state.files.requested = true;
-    super::super::apply_list(&mut state.files, answer, false);
+    state.tools.files.requested = true;
+    super::super::apply_list(&mut state.tools.files, answer, false);
     state.upload_token = Some((base.to_string(), token.to_string()));
-    state.files.token_mark = humanity_core::text::prefix(&blake3::hash(token.as_bytes()).to_hex(), 16).to_string();
+    state.tools.files.token_mark = humanity_core::text::prefix(&blake3::hash(token.as_bytes()).to_hex(), 16).to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     // Files go up exactly as they are here: what the cleaning does is not what these test.
     state.settings.files_in_messages.remove_details = false;
@@ -168,7 +168,7 @@ pub(crate) fn until(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, wh
     let deadline = Instant::now() + Duration::from_secs(10);
     while !done(state) {
         frame(ctx, theme, state, Vec::new());
-        assert!(Instant::now() < deadline, "{what} (status: {:?}, page: {:?})", state.files.status, state.files.item.as_ref().map(|p| &p.status));
+        assert!(Instant::now() < deadline, "{what} (status: {:?}, page: {:?})", state.tools.files.status, state.tools.files.item.as_ref().map(|p| &p.status));
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -228,8 +228,8 @@ fn a_tile_opens_the_item_with_description_files_licence_and_counts() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_on(SERVER, answer_of(vec![rich_item(("k2", "Ann"))]), "tok");
     super::super::tests::click(&ctx, &theme, &mut state, "3D model");
-    assert_eq!(state.files.item.as_ref().map(|p| p.id), Some(7), "the click opens the item's page");
-    assert!(state.files.jobs.iter().any(|(j, _)| *j == Job::Viewed { id: 7 }), "and counts a view");
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(7), "the click opens the item's page");
+    assert!(state.tools.files.jobs.iter().any(|(j, _)| *j == Job::Viewed { id: 7 }), "and counts a view");
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "The rest, on its own line"), "the whole description, its second line too");
     for text in ["by Ann in Fire flow arts", "4 picks, 12 views, 3 downloads", "CC BY 4.0", "Anyone may copy, share and change it", "textures.zip, ", "dusk.glb, ", "Archive"] {
@@ -258,18 +258,18 @@ fn the_reports_open_opens_the_items_own_page() {
     let (base, seen) = serve_routes(vec![("/api/files/list", one)]);
     let mut state = page_on(&base, answer_of(vec![rich_item(("k2", "Ann"))]), "tok");
     // The person had picked a kind before going to the Reports page: Open must not throw it away.
-    state.files.filters.kind = Some("model".into());
-    let kept = state.files.filters.clone();
+    state.tools.files.filters.kind = Some("model".into());
+    let kept = state.tools.files.filters.clone();
 
     crate::gui::pages::files::open_item_by_number(&mut state, 12);
-    assert_eq!(state.files.item.as_ref().map(|p| p.id), Some(12), "Open opens item 12's own page");
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(12), "Open opens item 12's own page");
     assert_eq!(state.active_page, crate::gui::GuiPage::Files, "on the Files page");
-    assert_eq!(state.files.filters, kept, "the list keeps the filters the person had");
-    assert!(state.files.jobs.iter().any(|(j, _)| *j == Job::Item { id: 12 }), "the list does not hold it: it is asked for by its number");
+    assert_eq!(state.tools.files.filters, kept, "the list keeps the filters the person had");
+    assert!(state.tools.files.jobs.iter().any(|(j, _)| *j == Job::Item { id: 12 }), "the list does not hold it: it is asked for by its number");
     // Nothing on the page yet, so its window says "Loading..." (item_view.rs `draw`) until it comes.
-    assert!(state.files.item.as_ref().is_some_and(|p| p.item.is_none() && p.status.is_empty()), "the page waits for the item");
+    assert!(state.tools.files.item.as_ref().is_some_and(|p| p.item.is_none() && p.status.is_empty()), "the page waits for the item");
 
-    until(&ctx, &theme, &mut state, "item 12 arrives on its page", |s| s.files.item.as_ref().and_then(|p| p.item.as_ref()).is_some());
+    until(&ctx, &theme, &mut state, "item 12 arrives on its page", |s| s.tools.files.item.as_ref().and_then(|p| p.item.as_ref()).is_some());
     let out = settled(&ctx, &theme, &mut state);
     for text in ["Dusk at the shore", "by Ann in Fire flow arts", "2 picks, 5 views, 1 download"] {
         assert!(shows(&out, text), "the item's page shows {text:?}");
@@ -290,10 +290,10 @@ fn the_reports_open_opens_the_items_own_page() {
     }
 
     // An item the list holds opens at once, as it is: nothing asked for it.
-    state.files.item = None;
+    state.tools.files.item = None;
     crate::gui::pages::files::open_item_by_number(&mut state, 7);
-    assert_eq!(state.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.title.as_str()), Some("Dusk"), "item 7 opens at once");
-    assert!(!state.files.jobs.iter().any(|(j, _)| *j == Job::Item { id: 7 }), "nothing is asked for an item the list holds");
+    assert_eq!(state.tools.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.title.as_str()), Some("Dusk"), "item 7 opens at once");
+    assert!(!state.tools.files.jobs.iter().any(|(j, _)| *j == Job::Item { id: 7 }), "nothing is asked for an item the list holds");
 }
 
 /// THE CARD SHOWS THE DESCRIPTION'S FIRST LINE AND THE FILE COUNT (3.9): at most 120 characters,
@@ -353,7 +353,7 @@ fn a_creative_commons_licence_shows_its_warning_before_save() {
 
     click_top(&ctx, &theme, &mut state, "All rights reserved");
     click_top(&ctx, &theme, &mut state, "CC BY 4.0");
-    let form = state.files.item.as_ref().and_then(|p| p.edit.as_ref()).expect("the edit form");
+    let form = state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).expect("the edit form");
     assert_eq!(form.choice.licence, "cc_by_4", "CC BY 4.0 is picked");
     let out = settled(&ctx, &theme, &mut state);
     let warning = find_text(&out, &licences.cc_warning).expect("the warning shows once CC BY 4.0 is picked");
@@ -400,7 +400,7 @@ fn an_admin_sees_the_licence_but_cannot_change_it() {
     let out = settled(&ctx, &theme, &mut state);
     assert!(!shows(&out, "CC0 1.0"), "a press on the licence opens no list");
     click_top(&ctx, &theme, &mut state, &fixture_licences().game_label);
-    let form = state.files.item.as_ref().and_then(|p| p.edit.clone()).expect("the edit form");
+    let form = state.tools.files.item.as_ref().and_then(|p| p.edit.clone()).expect("the edit form");
     assert!(form.choice.project_use, "the tick does not move");
     let changed = edit::EditForm { choice: edit::LicenceChoice { licence: "cc0_1".into(), project_use: false }, ..form };
     let sent = changed.fields(false);
@@ -427,7 +427,7 @@ fn add_a_file_uploads_then_attaches() {
     let mut state = page_on(&base, answer_of(vec![mine.clone()]), TOKEN);
     edit::open_edit(&mut state, &mine);
     click_top(&ctx, &theme, &mut state, edit::ADD_FILE);
-    let form = state.files.item.as_ref().and_then(|p| p.edit.as_ref()).expect("the edit form");
+    let form = state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).expect("the edit form");
     assert!(matches!(form.picker, Some((FileRole::File, _))), "Add a file opens the picker");
 
     let file = humanity_core::test_temp::file("media_attach", "webm");
@@ -435,8 +435,8 @@ fn add_a_file_uploads_then_attaches() {
     let to = AttachTo { id: 7, filename: "7_dusk.glb".into(), role: FileRole::File };
     uploading::start_attach_with(&mut state, &file, "clip.webm", 20_000, to, Fake::new(8192)).expect("it starts");
     // Read at once: the simulated server takes 20 KB faster than a frame, so the row is soon gone.
-    assert_eq!(uploading::row_heading(&state, &state.files.uploads[0].record), "clip.webm (20 KB), to add to Dusk", "its row names the item it goes to");
-    until(&ctx, &theme, &mut state, "the upload is up and added", |s| s.files.uploads.is_empty() && s.files.jobs.iter().all(|(j, _)| !matches!(j, Job::Publish { .. })));
+    assert_eq!(uploading::row_heading(&state, &state.tools.files.uploads[0].record), "clip.webm (20 KB), to add to Dusk", "its row names the item it goes to");
+    until(&ctx, &theme, &mut state, "the upload is up and added", |s| s.tools.files.uploads.is_empty() && s.tools.files.jobs.iter().all(|(j, _)| !matches!(j, Job::Publish { .. })));
 
     let seen = seen.lock().unwrap().clone();
     // What was asked, without the bodies (a signature is 6 KB of hex).
@@ -444,9 +444,9 @@ fn add_a_file_uploads_then_attaches() {
     let add = seen.iter().find(|r| r.starts_with("POST /api/files/item-files/add ")).unwrap_or_else(|| panic!("added, never published: {asked:?}"));
     assert!(add.contains(r#""add":"1700_clip.webm""#) && add.contains(r#""as":"file""#) && add.contains(r#""filename":"7_dusk.glb""#), "{add}");
     assert!(!seen.iter().any(|r| r.starts_with("POST /api/files ")), "added, never published: {asked:?}");
-    let page = state.files.item.as_ref().and_then(|p| p.item.as_ref()).expect("the page's item");
+    let page = state.tools.files.item.as_ref().and_then(|p| p.item.as_ref()).expect("the page's item");
     assert_eq!(page.files.iter().map(|f| f.filename.as_str()).collect::<Vec<_>>(), vec!["7_dusk.glb", "1700_clip.webm"], "the answer's item is the page's");
-    assert_eq!(state.files.status, "Added to \"Dusk\".");
+    assert_eq!(state.tools.files.status, "Added to \"Dusk\".");
 }
 
 /// COPY LINK IS THE ITEM'S PAGE ADDRESS (3.9): `https://<host>/files/<id>`, the page the relay
@@ -497,14 +497,14 @@ fn download_goes_through_the_counting_route() {
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(press.center())]);
     click_at(&ctx, &theme, &mut state, press.center());
     let deadline = Instant::now() + Duration::from_secs(10);
-    while !state.files.open.as_ref().is_some_and(|o| o.saved_words(1).is_some()) && Instant::now() < deadline {
+    while !state.tools.files.open.as_ref().is_some_and(|o| o.saved_words(1).is_some()) && Instant::now() < deadline {
         frame(&ctx, &theme, &mut state, Vec::new());
         std::thread::sleep(Duration::from_millis(5));
     }
     let requests = seen.lock().unwrap().clone();
     assert!(requests.iter().any(|r| r.starts_with("GET /api/files/download/7?file=1 ")), "the counted route: {requests:?}");
     assert!(!requests.iter().any(|r| r.starts_with("GET /uploads/")), "never the file's own address: {requests:?}");
-    let words = state.files.open.as_ref().and_then(|o| o.saved_words(1)).expect("the download ends").to_string();
+    let words = state.tools.files.open.as_ref().and_then(|o| o.saved_words(1)).expect("the download ends").to_string();
     if let Some(path) = words.strip_prefix("Saved to ") {
         assert_eq!(std::fs::read(path).unwrap(), b"abc");
         let _ = std::fs::remove_file(path);
@@ -537,7 +537,7 @@ fn edit_is_in_place_and_opens_every_time() {
     let item = rich_item(("me", "Me"));
     let mut state = page_on(SERVER, answer_of(vec![item.clone()]), "tok");
     crate::gui::pages::files::item_view::open(&mut state, &item);
-    let edit_open = |state: &GuiState| state.files.item.as_ref().and_then(|p| p.edit.as_ref()).is_some();
+    let edit_open = |state: &GuiState| state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).is_some();
     for time in 0..2 {
         assert!(shows(&settled(&ctx, &theme, &mut state), COPY_LINK), "the details show first (time {time})");
         click_top(&ctx, &theme, &mut state, EDIT);
@@ -550,7 +550,7 @@ fn edit_is_in_place_and_opens_every_time() {
         assert!(shows(&out, &edit::editing_words("Dusk")), "headed Editing");
         click_top(&ctx, &theme, &mut state, "Cancel");
         assert!(!edit_open(&state), "Cancel with nothing changed is the details again (time {time})");
-        assert!(state.files.item.as_ref().is_some_and(|p| p.confirm_discard.is_none()), "and asked nothing");
+        assert!(state.tools.files.item.as_ref().is_some_and(|p| p.confirm_discard.is_none()), "and asked nothing");
     }
 }
 
@@ -568,7 +568,7 @@ fn add_a_file_takes_several_files_at_once() {
     let mut state = page_on(SERVER, answer_of(vec![mine.clone()]), TOKEN);
     edit::open_edit(&mut state, &mine);
     click_top(&ctx, &theme, &mut state, edit::ADD_FILE);
-    let form = state.files.item.as_ref().and_then(|p| p.edit.as_ref()).expect("the edit form");
+    let form = state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).expect("the edit form");
     assert!(matches!(&form.picker, Some((FileRole::File, p)) if p.multiple), "Add a file's picker ticks several");
 
     let dir = humanity_core::test_temp::dir("media_edit_several");
@@ -576,19 +576,19 @@ fn add_a_file_takes_several_files_at_once() {
     for f in &files {
         std::fs::write(f, [9u8; 600]).unwrap();
     }
-    state.files.mine = Some(crate::gui::pages::files::api::Mine { share_bytes: 1000, file_limit_bytes: 0, budget_left_bytes: 1_000_000, ..Default::default() });
-    let mut form = state.files.item.as_mut().and_then(|p| p.edit.take()).expect("the form");
+    state.tools.files.mine = Some(crate::gui::pages::files::api::Mine { share_bytes: 1000, file_limit_bytes: 0, budget_left_bytes: 1_000_000, ..Default::default() });
+    let mut form = state.tools.files.item.as_mut().and_then(|p| p.edit.take()).expect("the form");
     edit::picked_all(&mut state, &mut form, FileRole::File, &files);
     assert!(form.problem.starts_with("These 2 files come to"), "a batch over the share says so: {}", form.problem);
-    assert!(state.files.uploads.is_empty(), "nothing starts");
+    assert!(state.tools.files.uploads.is_empty(), "nothing starts");
 
-    state.files.mine = Some(crate::gui::pages::files::api::Mine { share_bytes: 10_000, budget_left_bytes: 1_000_000, ..Default::default() });
+    state.tools.files.mine = Some(crate::gui::pages::files::api::Mine { share_bytes: 10_000, budget_left_bytes: 1_000_000, ..Default::default() });
     edit::picked_all(&mut state, &mut form, FileRole::File, &files);
     assert!(form.problem.is_empty(), "{}", form.problem);
-    let names: Vec<&str> = state.files.uploads.iter().map(|e| e.record.name.as_str()).collect();
+    let names: Vec<&str> = state.tools.files.uploads.iter().map(|e| e.record.name.as_str()).collect();
     assert_eq!(names, ["left.stl", "right.stl"], "an upload to the item for each");
-    assert!(state.files.uploads.iter().all(|e| e.record.attach.as_ref().is_some_and(|t| t.id == mine.id && t.role == FileRole::File)));
-    assert!(state.files.status.starts_with("Uploading 2 files"), "{}", state.files.status);
+    assert!(state.tools.files.uploads.iter().all(|e| e.record.attach.as_ref().is_some_and(|t| t.id == mine.id && t.role == FileRole::File)));
+    assert!(state.tools.files.status.starts_with("Uploading 2 files"), "{}", state.tools.files.status);
     let _ = ctx;
 }
 
@@ -622,7 +622,7 @@ fn view_in_3d_is_on_glb_and_stl_files_and_fetches_the_files_own_address() {
     // Pressed on the .stl: the page's lower buttons take headless clicks reliably (the upper rows'
     // can miss one, the known oddity noted in item_view.rs draw_actions).
     click_top(&ctx, &theme, &mut state, crate::gui::model_view::VIEW_IN_3D);
-    let viewer = state.files.open.as_ref().and_then(|o| o.viewer.as_ref()).expect("the viewer opens");
+    let viewer = state.tools.files.open.as_ref().and_then(|o| o.viewer.as_ref()).expect("the viewer opens");
     assert_eq!(viewer.name, "part.stl");
     let deadline = Instant::now() + Duration::from_secs(10);
     while !fetched(&seen, "GET /uploads/92_part.stl") {
@@ -634,7 +634,7 @@ fn view_in_3d_is_on_glb_and_stl_files_and_fetches_the_files_own_address() {
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, crate::gui::model_view::CLOSE), "the view in the cover's place, with Close");
     click_top(&ctx, &theme, &mut state, crate::gui::model_view::CLOSE);
-    assert!(state.files.open.as_ref().is_some_and(|o| o.viewer.is_none()), "Close the 3D view closes it");
+    assert!(state.tools.files.open.as_ref().is_some_and(|o| o.viewer.is_none()), "Close the 3D view closes it");
 }
 
 /// THE EDIT WINDOW IS IN THREE COLOURED PARTS, AND EVERY FILE SHOWS ITS TYPE (operator, 2026-10-17:
@@ -679,7 +679,7 @@ fn files_dropped_go_to_add_to_media_or_to_the_item_being_edited() {
     let (ctx, theme) = ctx_and_theme();
     let item = rich_item(("me", "Me"));
     let mut state = page_on(SERVER, answer_of(vec![item.clone()]), "tok");
-    state.files.mine = Some(super::super::api::Mine { share_bytes: 1 << 30, budget_left_bytes: 1 << 40, ..Default::default() });
+    state.tools.files.mine = Some(super::super::api::Mine { share_bytes: 1 << 30, budget_left_bytes: 1 << 40, ..Default::default() });
     let dir = humanity_core::test_temp::dir("media_drop");
     let model = dir.join("bracket.stl");
     std::fs::write(&model, b"solid bracket
@@ -702,19 +702,19 @@ endsolid bracket
     let out = if shows(&out, crate::gui::pages::files::DROP_TO_UPLOAD) { out } else { run(&mut state, &[], &[model.clone()]) };
     assert!(shows(&out, crate::gui::pages::files::DROP_TO_UPLOAD), "the overlay says Drop to upload to Files");
     let _ = run(&mut state, &[model.clone()], &[]);
-    assert!(state.files.form.is_some(), "a dropped model opens Add to Files with it");
-    state.files.form = None;
-    state.files.look = None;
+    assert!(state.tools.files.form.is_some(), "a dropped model opens Add to Files with it");
+    state.tools.files.form = None;
+    state.tools.files.look = None;
 
     crate::gui::pages::files::item_view::open(&mut state, &item);
     click_top(&ctx, &theme, &mut state, "Edit");
     let _ = run(&mut state, &[], &[model.clone()]);
     let out = run(&mut state, &[], &[model.clone()]);
     assert!(shows(&out, &edit::drop_words(&item)), "the overlay names the item");
-    let uploads = state.files.uploads.len();
+    let uploads = state.tools.files.uploads.len();
     let _ = run(&mut state, &[model], &[]);
-    assert!(state.files.uploads.len() > uploads || state.files.status.starts_with("Uploading"), "a dropped file starts uploading to the item: {}", state.files.status);
-    assert!(state.files.form.is_none(), "and Add to Files did not open");
+    assert!(state.tools.files.uploads.len() > uploads || state.tools.files.status.starts_with("Uploading"), "a dropped file starts uploading to the item: {}", state.tools.files.status);
+    assert!(state.tools.files.form.is_none(), "and Add to Files did not open");
 }
 
 /// RENAME KEEPS THE ENDING, AND A PICTURE ON THE ITEM CAN BE ITS COVER (operator, 2026-10-17: "Can
@@ -764,12 +764,12 @@ fn rename_keeps_the_ending_and_a_picture_on_the_item_can_be_its_cover() {
     let at = press_near(&out, "textures.zip, ", edit::RENAME);
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(at.center())]);
     click_at(&ctx, &theme, &mut state, at.center());
-    let form = |s: &GuiState| s.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.renaming.clone()).expect("the edit form");
+    let form = |s: &GuiState| s.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.renaming.clone()).expect("the edit form");
     assert_eq!(form(&state), Some((1, "textures".to_string())), "the box holds the name without its ending");
     assert!(shows(&settled(&ctx, &theme, &mut state), ".zip"), "the ending is shown after the box");
-    state.files.item.as_mut().and_then(|p| p.edit.as_mut()).and_then(|f| f.renaming.as_mut()).unwrap().1 = "skin".into();
+    state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).and_then(|f| f.renaming.as_mut()).unwrap().1 = "skin".into();
     click_top(&ctx, &theme, &mut state, edit::SAVE_NAME);
-    until(&ctx, &theme, &mut state, "the rename is answered", |s| s.files.item.as_ref().is_some_and(|p| p.status == crate::gui::pages::files::item_view::FILE_RENAMED));
+    until(&ctx, &theme, &mut state, "the rename is answered", |s| s.tools.files.item.as_ref().is_some_and(|p| p.status == crate::gui::pages::files::item_view::FILE_RENAMED));
     assert_eq!(form(&state), None, "the box closes");
     let requests = seen.lock().unwrap().clone();
     let rename = requests.iter().find(|r| r.starts_with("POST /api/files/item-files/rename ")).expect("asked");
@@ -781,7 +781,7 @@ fn rename_keeps_the_ending_and_a_picture_on_the_item_can_be_its_cover() {
     let at = press_near(&out, "shot.png, ", edit::USE_AS_COVER);
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(at.center())]);
     click_at(&ctx, &theme, &mut state, at.center());
-    until(&ctx, &theme, &mut state, "the cover is answered", |s| s.files.item.as_ref().is_some_and(|p| p.status == crate::gui::pages::files::item_view::COVER_CHOSEN));
+    until(&ctx, &theme, &mut state, "the cover is answered", |s| s.tools.files.item.as_ref().is_some_and(|p| p.status == crate::gui::pages::files::item_view::COVER_CHOSEN));
     let requests = seen.lock().unwrap().clone();
     let cover = requests.iter().find(|r| r.starts_with("POST /api/files/item-files/cover ")).expect("asked");
     assert!(cover.contains(r#""file":2"#) && cover.contains(r#""file_name":"9_shot.png""#), "that picture: {}", humanity_core::text::prefix(&cover, 300));

@@ -43,9 +43,9 @@ fn an_event_survives_a_restart() {
     harvest.details = "Outer leaves first.\nThe hearts keep growing.".into();
     harvest.color = Some("#50b450".into());
     harvest.remind = Some(60);
-    a.calendar.save_event(harvest.clone(), 1_000).expect("kept");
-    a.calendar.save_event(event('b', "Volunteer", "2026-06-23"), 1_001).expect("kept");
-    a.calendar.delete(&"b".repeat(32), 1_002);
+    a.tools.calendar.save_event(harvest.clone(), 1_000).expect("kept");
+    a.tools.calendar.save_event(event('b', "Volunteer", "2026-06-23"), 1_001).expect("kept");
+    a.tools.calendar.delete(&"b".repeat(32), 1_002);
     assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written);
     assert_eq!(save_if_changed_at(&mut a, &dir), Save::Nothing, "an unchanged list writes nothing");
 
@@ -55,12 +55,12 @@ fn an_event_survives_a_restart() {
 
     let mut b = unlocked(7, "abc123");
     sync_at(&mut b, &dir);
-    assert_eq!(b.calendar.problem, None);
-    let back: Vec<&Event> = b.calendar.events().collect();
+    assert_eq!(b.tools.calendar.problem, None);
+    let back: Vec<&Event> = b.tools.calendar.events().collect();
     harvest.updated_at = 1_000;
     assert_eq!(back, vec![&harvest], "the event comes back whole after a restart");
-    assert_eq!(b.calendar.records().len(), 2, "and the deletion's marker with it");
-    assert!(b.calendar.records()[1].deleted && b.calendar.records()[1].title.is_empty(), "a marker keeps no words");
+    assert_eq!(b.tools.calendar.records().len(), 2, "and the deletion's marker with it");
+    assert!(b.tools.calendar.records()[1].deleted && b.tools.calendar.records()[1].title.is_empty(), "a marker keeps no words");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -82,26 +82,26 @@ fn an_unreadable_file_is_set_aside_and_never_written_over() {
     std::fs::write(&path, b"twelve bytes and then some that are not a sealed file").expect("a damaged file");
     let mut a = unlocked(1, "abc123");
     sync_at(&mut a, &dir);
-    let Some(Problem::KeptAside(aside)) = a.calendar.problem.clone() else { panic!("set aside: {:?}", a.calendar.problem) };
+    let Some(Problem::KeptAside(aside)) = a.tools.calendar.problem.clone() else { panic!("set aside: {:?}", a.tools.calendar.problem) };
     assert_eq!(std::fs::read(&aside).expect("the copy is there"), b"twelve bytes and then some that are not a sealed file", "kept whole");
     assert!(!path.exists(), "renamed, not copied");
-    assert_eq!(a.calendar.events().count(), 0, "the list starts empty");
-    a.calendar.save_event(event('c', "New start", "2026-07-01"), 5).expect("kept");
+    assert_eq!(a.tools.calendar.events().count(), 0, "the list starts empty");
+    a.tools.calendar.save_event(event('c', "New start", "2026-07-01"), 5).expect("kept");
     assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written, "a new file beside the copy");
     assert_eq!(std::fs::read(&aside).expect("still there"), b"twelve bytes and then some that are not a sealed file", "the copy is untouched");
 
     // A file sealed under another seed is set aside the same way.
     let mut other = unlocked(2, "abc123");
     sync_at(&mut other, &dir);
-    assert!(matches!(other.calendar.problem, Some(Problem::KeptAside(_))), "another seed's file is set aside");
+    assert!(matches!(other.tools.calendar.problem, Some(Problem::KeptAside(_))), "another seed's file is set aside");
 
     // A folder where the file should be cannot be read: nothing is saved over it this session.
     let blocked = path_in(&dir, "def456");
     std::fs::create_dir_all(&blocked).expect("a folder in the file's place");
     let mut c = unlocked(3, "def456");
     sync_at(&mut c, &dir);
-    assert!(matches!(c.calendar.problem, Some(Problem::Unreadable(_))), "unreadable: {:?}", c.calendar.problem);
-    c.calendar.save_event(event('d', "Typed anyway", "2026-07-02"), 6).expect("kept in memory");
+    assert!(matches!(c.tools.calendar.problem, Some(Problem::Unreadable(_))), "unreadable: {:?}", c.tools.calendar.problem);
+    c.tools.calendar.save_event(event('d', "Typed anyway", "2026-07-02"), 6).expect("kept in memory");
     assert_eq!(save_if_changed_at(&mut c, &dir), Save::Nothing, "never saved over");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -112,13 +112,13 @@ fn another_identity_reads_its_own_file() {
     let dir = temp_dir("switch");
     let mut s = unlocked(3, "aaa");
     sync_at(&mut s, &dir);
-    s.calendar.save_event(event('e', "Ann's dentist", "2026-08-01"), 9).expect("kept");
+    s.tools.calendar.save_event(event('e', "Ann's dentist", "2026-08-01"), 9).expect("kept");
     save_if_changed_at(&mut s, &dir);
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[4u8; 32]);
     s.profile.profile_public_key = "bbb".into();
     assert!(!ready(&s), "not ready for the new identity until its file is read");
     sync_at(&mut s, &dir);
-    assert_eq!(s.calendar.events().count(), 0, "Bob does not see Ann's events");
+    assert_eq!(s.tools.calendar.events().count(), 0, "Bob does not see Ann's events");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -138,8 +138,8 @@ fn the_file_holds_the_websites_bytes() {
     sealed_file::write(&path_in(&dir, "fff"), &key, text.as_bytes()).expect("written");
     let mut s = s;
     sync_at(&mut s, &dir);
-    assert_eq!(s.calendar.problem, None, "the file opened");
-    assert_eq!(s.calendar.events().map(|e| e.title.as_str()).collect::<Vec<_>>(), vec!["Kept"], "only the record that keeps the rules");
+    assert_eq!(s.tools.calendar.problem, None, "the file opened");
+    assert_eq!(s.tools.calendar.events().map(|e| e.title.as_str()).collect::<Vec<_>>(), vec!["Kept"], "only the record that keeps the rules");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -182,11 +182,11 @@ fn the_ticks_are_kept_with_my_events() {
     let org = "c".repeat(64);
     let mut a = unlocked(7, "abc123");
     sync_at(&mut a, &dir);
-    assert!(a.calendar.shows(&org) && a.calendar.shows(MINE), "every calendar shows at first");
-    a.calendar.set_shown(&org, false);
-    a.calendar.set_shown("not a calendar", false);
-    a.calendar.set_shown(MINE, false);
-    a.calendar.set_shown(MINE, true);
+    assert!(a.tools.calendar.shows(&org) && a.tools.calendar.shows(MINE), "every calendar shows at first");
+    a.tools.calendar.set_shown(&org, false);
+    a.tools.calendar.set_shown("not a calendar", false);
+    a.tools.calendar.set_shown(MINE, false);
+    a.tools.calendar.set_shown(MINE, true);
     assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written, "a tick is a change");
     assert_eq!(save_if_changed_at(&mut a, &dir), Save::Nothing);
     let raw = std::fs::read(path_in(&dir, "abc123")).expect("the file was written");
@@ -194,14 +194,14 @@ fn the_ticks_are_kept_with_my_events() {
 
     let mut b = unlocked(7, "abc123");
     sync_at(&mut b, &dir);
-    assert!(!b.calendar.shows(&org), "still ticked off after a restart");
-    assert!(b.calendar.shows(MINE) && b.calendar.shows("not a calendar"), "only a calendar's id is kept");
-    b.calendar.set_shown(&org, true);
+    assert!(!b.tools.calendar.shows(&org), "still ticked off after a restart");
+    assert!(b.tools.calendar.shows(MINE) && b.tools.calendar.shows("not a calendar"), "only a calendar's id is kept");
+    b.tools.calendar.set_shown(&org, true);
     assert_eq!(save_if_changed_at(&mut b, &dir), Save::Written);
     let mut c = unlocked(7, "abc123");
     sync_at(&mut c, &dir);
-    assert!(c.calendar.shows(&org), "ticked on again");
-    assert_eq!(body_text(c.calendar.records(), Lists::default()), c.calendar.last.clone().unwrap_or_default(), "with nothing ticked off, the body is the fixture's shape");
+    assert!(c.tools.calendar.shows(&org), "ticked on again");
+    assert_eq!(body_text(c.tools.calendar.records(), Lists::default()), c.tools.calendar.last.clone().unwrap_or_default(), "with nothing ticked off, the body is the fixture's shape");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -228,12 +228,12 @@ fn the_reminder_lists_ride_in_the_sealed_text_as_the_website_writes_them() {
     let org = "1".repeat(64);
     let mut a = unlocked(9, "abc123");
     sync_at(&mut a, &dir);
-    assert_eq!(a.calendar.org_remind(&org, &"c".repeat(32)), None, "no choice kept: the default applies");
-    assert!(a.calendar.set_org_remind(&org, &"c".repeat(32), Some(10)));
+    assert_eq!(a.tools.calendar.org_remind(&org, &"c".repeat(32)), None, "no choice kept: the default applies");
+    assert!(a.tools.calendar.set_org_remind(&org, &"c".repeat(32), Some(10)));
     assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written, "a choice is a change");
     let mut b = unlocked(9, "abc123");
     sync_at(&mut b, &dir);
-    assert_eq!(b.calendar.org_remind(&org, &"c".repeat(32)), Some(Some(10)), "kept after a restart");
+    assert_eq!(b.tools.calendar.org_remind(&org, &"c".repeat(32)), Some(Some(10)), "kept after a restart");
 
     // A file whose `rang` holds one item read otherwise: that list refused, the rest kept.
     let key = sealed_file::key(FILE_KEY_DOMAIN, &[9u8; 32]);
@@ -243,10 +243,10 @@ fn the_reminder_lists_ride_in_the_sealed_text_as_the_website_writes_them() {
     sealed_file::write(&path_in(&dir, "abc123"), &key, text.as_bytes()).expect("written");
     let mut c = unlocked(9, "abc123");
     sync_at(&mut c, &dir);
-    assert_eq!(c.calendar.events().count(), 1, "the events kept");
-    assert!(!c.calendar.shows(&org), "the ticks kept");
-    assert_eq!(c.calendar.org_remind(&org, &"c".repeat(32)), Some(Some(30)), "the choices kept");
-    assert!(!c.calendar.has_rung(&Rang { cal: MINE.into(), event: "a".repeat(32), n: 0, start: 5 }), "the rang list refused whole");
+    assert_eq!(c.tools.calendar.events().count(), 1, "the events kept");
+    assert!(!c.tools.calendar.shows(&org), "the ticks kept");
+    assert_eq!(c.tools.calendar.org_remind(&org, &"c".repeat(32)), Some(Some(30)), "the choices kept");
+    assert!(!c.tools.calendar.has_rung(&Rang { cal: MINE.into(), event: "a".repeat(32), n: 0, start: 5 }), "the rang list refused whole");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -313,28 +313,28 @@ fn what_waits_to_go_is_kept_in_the_file() {
     let dir = temp_dir("unsent");
     let mut a = unlocked(6, "abc123");
     sync_at(&mut a, &dir);
-    assert!(!a.calendar.take_send_due(), "nothing waits at first");
-    a.calendar.save_event(event('a', "Seeds", "2026-03-01"), 100).expect("kept");
-    a.calendar.save_event(event('b', "Water", "2026-03-02"), 101).expect("kept");
-    assert!(a.calendar.delete(&"b".repeat(32), 102));
-    assert_eq!(a.calendar.unsent(), ["a".repeat(32), "b".repeat(32)], "each changed id waits once, oldest first");
-    assert!(a.calendar.take_send_due() && !a.calendar.take_send_due(), "the next look tries once");
+    assert!(!a.tools.calendar.take_send_due(), "nothing waits at first");
+    a.tools.calendar.save_event(event('a', "Seeds", "2026-03-01"), 100).expect("kept");
+    a.tools.calendar.save_event(event('b', "Water", "2026-03-02"), 101).expect("kept");
+    assert!(a.tools.calendar.delete(&"b".repeat(32), 102));
+    assert_eq!(a.tools.calendar.unsent(), ["a".repeat(32), "b".repeat(32)], "each changed id waits once, oldest first");
+    assert!(a.tools.calendar.take_send_due() && !a.tools.calendar.take_send_due(), "the next look tries once");
     let mut phone = event('c', "From my phone", "2026-03-03");
     phone.updated_at = 500;
-    assert!(a.calendar.apply(vec![phone]));
-    assert_eq!(a.calendar.unsent().len(), 2, "what came from another device is not sent back");
+    assert!(a.tools.calendar.apply(vec![phone]));
+    assert_eq!(a.tools.calendar.unsent().len(), 2, "what came from another device is not sent back");
     assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written);
 
     let mut b = unlocked(6, "abc123");
     sync_at(&mut b, &dir);
-    assert_eq!(b.calendar.unsent(), ["a".repeat(32), "b".repeat(32)], "kept across a restart");
-    assert!(b.calendar.take_send_due(), "and tried again on the next look");
-    b.calendar.sent(&["a".repeat(32), "b".repeat(32)]);
-    assert!(b.calendar.unsent().is_empty());
+    assert_eq!(b.tools.calendar.unsent(), ["a".repeat(32), "b".repeat(32)], "kept across a restart");
+    assert!(b.tools.calendar.take_send_due(), "and tried again on the next look");
+    b.tools.calendar.sent(&["a".repeat(32), "b".repeat(32)]);
+    assert!(b.tools.calendar.unsent().is_empty());
     assert_eq!(save_if_changed_at(&mut b, &dir), Save::Written, "clearing them is a change");
     let mut c = unlocked(6, "abc123");
     sync_at(&mut c, &dir);
-    assert!(c.calendar.unsent().is_empty() && !c.calendar.take_send_due(), "nothing waits after they went");
+    assert!(c.tools.calendar.unsent().is_empty() && !c.tools.calendar.take_send_due(), "nothing waits after they went");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

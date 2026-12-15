@@ -58,16 +58,16 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 .hint("notes.new_hint")
                 .show(ui, theme)
             {
-                let id = state.notes_next_id;
-                state.notes_next_id += 1;
+                let id = state.tools.notes_next_id;
+                state.tools.notes_next_id += 1;
                 let now = current_timestamp();
-                state.notes.push(GuiNote {
+                state.tools.notes.push(GuiNote {
                     id,
                     title: t("notes.untitled").to_string(),
                     content: String::new(),
                     modified: now,
                 });
-                state.notes_selected = Some(id);
+                state.tools.notes_selected = Some(id);
                 with_local(|local| local.confirm_delete = None);
             }
 
@@ -88,13 +88,13 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     let mut select_id = None;
 
                     // Sort by modified time, newest first
-                    let mut sorted_indices: Vec<usize> = (0..state.notes.len()).collect();
+                    let mut sorted_indices: Vec<usize> = (0..state.tools.notes.len()).collect();
                     sorted_indices.sort_by(|a, b| {
-                        state.notes[*b].modified.cmp(&state.notes[*a].modified)
+                        state.tools.notes[*b].modified.cmp(&state.tools.notes[*a].modified)
                     });
 
                     for idx in sorted_indices {
-                        let note = &state.notes[idx];
+                        let note = &state.tools.notes[idx];
                         // Filter by search
                         if !search_term.is_empty()
                             && !note.title.to_lowercase().contains(&search_term)
@@ -103,7 +103,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             continue;
                         }
 
-                        let is_selected = state.notes_selected == Some(note.id);
+                        let is_selected = state.tools.notes_selected == Some(note.id);
                         let fill = if is_selected { theme.bg_card() } else { Color32::TRANSPARENT };
                         let stroke = if is_selected {
                             Stroke::new(1.0_f32, theme.accent())
@@ -151,14 +151,14 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
 
                     if let Some(id) = select_id {
-                        state.notes_selected = Some(id);
+                        state.tools.notes_selected = Some(id);
                         with_local(|local| local.confirm_delete = None);
                     }
                 });
 
             ui.add_space(theme.spacing_sm);
             ui.label(
-                RichText::new(tn("notes.count", state.notes.len() as i64, &[]))
+                RichText::new(tn("notes.count", state.tools.notes.len() as i64, &[]))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -168,8 +168,8 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
-            if let Some(sel_id) = state.notes_selected {
-                if let Some(note) = state.notes.iter_mut().find(|n| n.id == sel_id) {
+            if let Some(sel_id) = state.tools.notes_selected {
+                if let Some(note) = state.tools.notes.iter_mut().find(|n| n.id == sel_id) {
                     // Toolbar
                     ui.horizontal(|ui| {
                         // Title editor
@@ -282,8 +282,8 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .hint("notes.yes_delete_hint")
                                 .show(ui, theme)
                             {
-                                state.notes.retain(|n| n.id != delete_id);
-                                state.notes_selected = state.notes.first().map(|n| n.id);
+                                state.tools.notes.retain(|n| n.id != delete_id);
+                                state.tools.notes_selected = state.tools.notes.first().map(|n| n.id);
                                 with_local(|local| local.confirm_delete = None);
                             }
                             if widgets::Button::secondary(t("common.cancel"))
@@ -300,7 +300,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         with_local(|local| local.confirm_delete = Some(delete_id));
                     }
                 } else {
-                    state.notes_selected = None;
+                    state.tools.notes_selected = None;
                 }
             } else {
                 ui.centered_and_justified(|ui| {

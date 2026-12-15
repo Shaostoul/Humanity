@@ -173,15 +173,15 @@ pub(crate) fn open_in_library(state: &mut GuiState, slug: &str) -> bool {
         state.go(crate::gui::GuiPage::Library, crate::gui::How::From);
         true
     } else {
-        state.files.app_folder.status = "The Library on this computer does not have this guide.".to_string();
+        state.tools.files.app_folder.status = "The Library on this computer does not have this guide.".to_string();
         false
     }
 }
 
 /// Choose `path` (read it for the middle pane) and find whether it is a Library guide.
 pub(crate) fn choose_in(state: &mut GuiState, path: &Path) {
-    let guide = guide_of(path, &library_folder(), &state.library);
-    let af = &mut state.files.app_folder;
+    let guide = guide_of(path, &library_folder(), &state.tools.library);
+    let af = &mut state.tools.files.app_folder;
     choose(af, path);
     af.guide = guide;
 }
@@ -269,7 +269,7 @@ pub(crate) fn choose(af: &mut AppFolder, path: &Path) {
 
 /// The left pane's part, under the places: Refresh, then the folder as a tree.
 pub(crate) fn draw_tree(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let af = &mut state.files.app_folder;
+    let af = &mut state.tools.files.app_folder;
     let root = af.root.get_or_insert_with(root_folder).clone();
     if !af.tree.is_expanded(&root.to_string_lossy()) && af.children.is_empty() {
         af.tree.expand(&root.to_string_lossy());
@@ -294,10 +294,10 @@ pub(crate) fn draw_tree(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     }
     // A double-click on a Library guide opens it in the Library (the first click chose it).
     if let Some(path) = opened {
-        if state.files.app_folder.selected.as_deref() != Some(path.as_path()) {
+        if state.tools.files.app_folder.selected.as_deref() != Some(path.as_path()) {
             choose_in(state, &path);
         }
-        if let Some(guide) = state.files.app_folder.guide.clone() {
+        if let Some(guide) = state.tools.files.app_folder.guide.clone() {
             open_in_library(state, &guide.slug);
         }
     }
@@ -332,7 +332,7 @@ fn draw_dir(ui: &mut egui::Ui, theme: &Theme, tree: &mut widgets::TreeState, chi
 
 /// The middle pane: the file chosen, its text to read and edit, with Save.
 pub(crate) fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let af = &mut state.files.app_folder;
+    let af = &mut state.tools.files.app_folder;
     let Some(path) = af.selected.clone() else {
         super::viewer::nothing_chosen(ui, theme, CHOOSE_LINE);
         return;
@@ -423,7 +423,7 @@ pub fn guide_line(guide: &Guide) -> String {
 
 /// The right pane: where the file chosen is, its size, what editing it means, and Put back.
 pub(crate) fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let af = &mut state.files.app_folder;
+    let af = &mut state.tools.files.app_folder;
     let Some(path) = af.selected.clone() else {
         super::viewer::nothing_chosen(ui, theme, CAUTION);
         return;
@@ -549,12 +549,12 @@ mod tests {
     fn a_library_guide_is_found_and_opens_in_the_library() {
         crate::config::keep_saves_off_disk();
         let mut state = GuiState::default();
-        state.library = crate::gui::load_library(&humanity_core::storage::data_dir()).sections;
+        state.tools.library = crate::gui::load_library(&humanity_core::storage::data_dir()).sections;
         let dir = library_folder();
-        let guide = guide_of(&dir.join(GUIDE_FILE), &dir, &state.library).expect("a guide the Library has");
+        let guide = guide_of(&dir.join(GUIDE_FILE), &dir, &state.tools.library).expect("a guide the Library has");
         assert_eq!((guide.slug.as_str(), guide.title.as_str()), ("starting-seeds", "Starting Seeds"));
         for not in [dir.join("index.json"), dir.join(format!("{GUIDE_FILE}.bak")), dir.join("not-in-the-library.md"), dir.parent().unwrap().join(GUIDE_FILE)] {
-            assert_eq!(guide_of(&not, &dir, &state.library), None, "{not:?} is not a guide");
+            assert_eq!(guide_of(&not, &dir, &state.tools.library), None, "{not:?} is not a guide");
         }
 
         state.active_page = crate::gui::GuiPage::Files;
@@ -565,7 +565,7 @@ mod tests {
         state.active_page = crate::gui::GuiPage::Files;
         assert!(!open_in_library(&mut state, "no-such-guide"));
         assert_eq!(state.active_page, crate::gui::GuiPage::Files, "a guide the Library does not have: the page stays");
-        assert!(state.files.app_folder.status.contains("does not have"), "and says why");
+        assert!(state.tools.files.app_folder.status.contains("does not have"), "and says why");
     }
 
     /// One frame of the Files page, `later` seconds after the last.
@@ -596,9 +596,9 @@ mod tests {
     fn on_the_library_folder() -> (egui::Context, Theme, GuiState) {
         let (ctx, theme) = super::super::tests::ctx_and_theme();
         let mut state = super::super::tests::page_state(super::super::tests::demo_answer(), true);
-        state.library = crate::gui::load_library(&humanity_core::storage::data_dir()).sections;
-        state.files.place = super::super::Place::AppFolder;
-        state.files.app_folder.root = Some(library_folder());
+        state.tools.library = crate::gui::load_library(&humanity_core::storage::data_dir()).sections;
+        state.tools.files.place = super::super::Place::AppFolder;
+        state.tools.files.app_folder.root = Some(library_folder());
         state.active_page = crate::gui::GuiPage::Files;
         (ctx, theme, state)
     }
@@ -621,7 +621,7 @@ mod tests {
         let out = page_frame(&ctx, &theme, &mut state, 0.0, Vec::new());
         let opens = drawn_at(&out, OPEN_IN_LIBRARY);
         assert_eq!(opens.len(), 2, "the middle's link and the details' button");
-        assert!(crate::gui::pages::apps::tests::exact(&out, &guide_line(state.files.app_folder.guide.as_ref().unwrap())), "the line over its text");
+        assert!(crate::gui::pages::apps::tests::exact(&out, &guide_line(state.tools.files.app_folder.guide.as_ref().unwrap())), "the line over its text");
         press(&ctx, &theme, &mut state, opens[1].center(), 1);
         assert_eq!((state.active_page, crate::gui::pages::library::shown_doc(&state).as_deref()), (crate::gui::GuiPage::Library, Some("starting-seeds")), "the details' button");
 
@@ -645,16 +645,16 @@ mod tests {
         let scratch = humanity_core::test_temp::dir("app_folder_not_a_guide");
         std::fs::write(scratch.join("notes.txt"), "a note\n").unwrap();
         state.active_page = crate::gui::GuiPage::Files;
-        state.files.app_folder.root = Some(scratch.to_path_buf());
-        state.files.app_folder.children.clear();
+        state.tools.files.app_folder.root = Some(scratch.to_path_buf());
+        state.tools.files.app_folder.children.clear();
         page_frame(&ctx, &theme, &mut state, 0.0, Vec::new());
         let out = page_frame(&ctx, &theme, &mut state, 0.0, Vec::new());
         let notes = drawn_at(&out, "notes.txt").first().copied().expect("notes.txt in the tree");
         press(&ctx, &theme, &mut state, notes.center(), 2);
-        assert_eq!(state.files.app_folder.selected.as_deref(), Some(scratch.join("notes.txt").as_path()), "chosen");
+        assert_eq!(state.tools.files.app_folder.selected.as_deref(), Some(scratch.join("notes.txt").as_path()), "chosen");
         let out = page_frame(&ctx, &theme, &mut state, 0.0, Vec::new());
         assert_eq!(state.active_page, crate::gui::GuiPage::Files, "a file that is not a guide stays on the Files page");
-        assert!(state.files.app_folder.guide.is_none() && drawn_at(&out, OPEN_IN_LIBRARY).is_empty(), "and has no Open in the Library");
+        assert!(state.tools.files.app_folder.guide.is_none() && drawn_at(&out, OPEN_IN_LIBRARY).is_empty(), "and has no Open in the Library");
     }
 
     /// THE HUMANITYOS FOLDER IS THE APP'S OWN, NEVER THE PERSON'S FILES (2026-10-20). In a

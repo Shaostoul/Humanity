@@ -58,7 +58,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
         files: &["src/gui/pages/calendar.rs"],
         unsent: |_| crate::gui::pages::calendar::unsent_event(),
     },
-    Draft { name: "new task", files: &["src/gui/pages/tasks.rs"], unsent: |gs| words(&gs.task_new_title) || words(&gs.task_new_description) },
+    Draft { name: "new task", files: &["src/gui/pages/tasks.rs"], unsent: |gs| words(&gs.tools.task_new_title) || words(&gs.tools.task_new_description) },
     Draft {
         name: "new proposal",
         files: &["src/gui/pages/governance.rs"],
@@ -73,14 +73,14 @@ pub(crate) static DRAFTS: &[Draft] = &[
     Draft {
         name: "Files form (add, edit or suggest)",
         files: &["src/gui/pages/files/add.rs", "src/gui/pages/files/edit.rs"],
-        unsent: |gs| gs.files.form.is_some() || gs.files.suggest.is_some() || gs.files.item.as_ref().is_some_and(|page| page.edit.is_some()),
+        unsent: |gs| gs.tools.files.form.is_some() || gs.tools.files.suggest.is_some() || gs.tools.files.item.as_ref().is_some_and(|page| page.edit.is_some()),
     },
     Draft {
         name: "Files takedown statement or note",
         files: &["src/gui/pages/files/takedown.rs"],
-        unsent: |gs| gs.files.takedown.form.is_some() || gs.files.takedown.notes.values().any(|n| words(n)),
+        unsent: |gs| gs.tools.files.takedown.form.is_some() || gs.tools.files.takedown.notes.values().any(|n| words(n)),
     },
-    Draft { name: "file in the app's folder being edited", files: &["src/gui/pages/files/app_folder.rs"], unsent: |gs| gs.files.app_folder.dirty },
+    Draft { name: "file in the app's folder being edited", files: &["src/gui/pages/files/app_folder.rs"], unsent: |gs| gs.tools.files.app_folder.dirty },
     Draft {
         name: "recovery phrase being restored",
         files: &["src/gui/pages/title.rs", "src/gui/pages/settings.rs"],
@@ -110,7 +110,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
             new_channel || edited
         },
     },
-    Draft { name: "test notes", files: &["src/gui/pages/testing.rs"], unsent: |gs| gs.qa_test_note.values().any(|n| words(n)) },
+    Draft { name: "test notes", files: &["src/gui/pages/testing.rs"], unsent: |gs| gs.tools.qa_test_note.values().any(|n| words(n)) },
     Draft { name: "Stuff page's add box, or a list not yet written", files: &["src/gui/pages/stuff.rs"], unsent: |gs| crate::gui::pages::stuff::unsent(gs) },
 ];
 
@@ -208,9 +208,9 @@ mod tests {
         state.chat_input = "Can you see this?".into();
         assert!(unsent_words(&state), "a chat message not yet sent is not words left behind");
         state.chat_input.clear();
-        state.task_new_description = "Water the beans".into();
+        state.tools.task_new_description = "Water the beans".into();
         assert!(unsent_words(&state), "a new task not yet added is not words left behind");
-        state.task_new_description.clear();
+        state.tools.task_new_description.clear();
         // A single-line box holds words too: a Market listing's title alone (the third look).
         state.market.listing_new_title = "Ladder to lend".into();
         assert!(unsent_words(&state), "a Market listing's title alone is not words left behind");
@@ -223,9 +223,9 @@ mod tests {
         crate::gui::pages::stuff::set_new_name_for_test("Torque wrench");
         assert!(unsent_words(&state), "a thing's name typed on the Stuff page and not added is not words left behind");
         crate::gui::pages::stuff::set_new_name_for_test("");
-        state.stuff.failed = Some(("{}".into(), "the disk is full".into()));
+        state.tools.stuff.failed = Some(("{}".into(), "the disk is full".into()));
         assert!(unsent_words(&state), "a Stuff list whose write failed is not words left behind");
-        state.stuff.failed = None;
+        state.tools.stuff.failed = None;
         crate::gui::pages::bugs::set_draft_for_test("It crashed when", "");
         assert!(unsent_words(&state), "a bug report being written is not words left behind");
         crate::gui::pages::bugs::set_draft_for_test("", "");

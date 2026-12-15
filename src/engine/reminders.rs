@@ -71,11 +71,11 @@ pub(crate) fn due_now(gs: &mut GuiState, now_ms: i64, offset: &dyn Fn(i64) -> i6
     }
     let mut out = Vec::new();
     let mine_name = t("calendar.reminder_mine");
-    for e in gs.calendar.events() {
+    for e in gs.tools.calendar.events() {
         let Some(minutes) = e.remind else { continue };
         for o in cr::due(&e.fields(), minutes, now_ms, offset) {
             let rang = Rang::of(MINE, &e.id, &o, offset);
-            if !gs.calendar.has_rung(&rang) {
+            if !gs.tools.calendar.has_rung(&rang) {
                 out.push(Due { candidate: candidate(mine_name, &e.title, &o, &rang, offset), rang });
             }
         }
@@ -90,14 +90,14 @@ pub(crate) fn due_now(gs: &mut GuiState, now_ms: i64, offset: &dyn Fn(i64) -> i6
         let Some(did) = st.member(&me).map(|m| m.did.as_str()) else { continue };
         let book = gs.orgs_page.answers(&c.id).unwrap_or(&empty);
         for (id, record) in &st.events {
-            let Some(minutes) = gs.calendar.org_remind(&c.id, id).unwrap_or(org_default) else { continue };
+            let Some(minutes) = gs.tools.calendar.org_remind(&c.id, id).unwrap_or(org_default) else { continue };
             let f = record.event.fields();
             for o in cr::due(&f, minutes, now_ms, offset) {
                 if !matches!(book.of(did, id, u64::from(o.n)), Some((Say::Yes | Say::Maybe, _))) {
                     continue;
                 }
                 let rang = Rang::of(&c.id, id, &o, offset);
-                if !gs.calendar.has_rung(&rang) {
+                if !gs.tools.calendar.has_rung(&rang) {
                     out.push(Due { candidate: candidate(&c.name, f.title, &o, &rang, offset), rang });
                 }
             }
@@ -117,13 +117,13 @@ pub(crate) fn step(gs: &mut GuiState, now_ms: i64, minute: u16, focused: bool, o
     for d in due_now(gs, now_ms, offset, org_default) {
         let outcome = crate::engine::notify::outcome_at(gs, &d.candidate, now_secs, minute, focused);
         if outcome.why == n::Why::Notify {
-            gs.calendar.note_rang(d.rang);
+            gs.tools.calendar.note_rang(d.rang);
             out.push((d.candidate, outcome));
         } else {
             log::debug!("calendar: a reminder held back ({}), looked at again in a minute", outcome.why.code());
         }
     }
-    gs.calendar.forget_old_rang(now_ms);
+    gs.tools.calendar.forget_old_rang(now_ms);
     out
 }
 

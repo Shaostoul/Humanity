@@ -62,7 +62,7 @@ fn my_key(state: &GuiState) -> Vec<u8> {
 /// organisations' store for the unlocked identity (as the Organisations page does) and refolds what
 /// changed, so the folds are ready for [`sources`] this frame.
 pub fn calendars(state: &mut GuiState) -> Vec<Cal> {
-    let mut out = vec![Cal { id: MINE.into(), name: t("calendar.mine").to_string(), edit: true, shown: state.calendar.shows(MINE) }];
+    let mut out = vec![Cal { id: MINE.into(), name: t("calendar.mine").to_string(), edit: true, shown: state.tools.calendar.shows(MINE) }];
     let me_hex = state.profile.profile_public_key.trim().to_string();
     let keys = state.identity.identity_keys.clone();
     if !state.orgs_page.ensure_store_with(&me_hex, keys.as_ref()) {
@@ -75,7 +75,7 @@ pub fn calendars(state: &mut GuiState) -> Vec<Cal> {
         if st.member(&me).is_none() {
             continue;
         }
-        orgs.push(Cal { name: st.name.clone(), edit: st.can(&me, perm::CALENDAR), shown: state.calendar.shows(&id), id });
+        orgs.push(Cal { name: st.name.clone(), edit: st.can(&me, perm::CALENDAR), shown: state.tools.calendar.shows(&id), id });
     }
     orgs.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then_with(|| a.id.cmp(&b.id)));
     out.extend(orgs);
@@ -87,7 +87,7 @@ pub fn calendars(state: &mut GuiState) -> Vec<Cal> {
 pub fn sources<'a>(state: &'a GuiState, cals: &'a [Cal]) -> impl Iterator<Item = Source<'a>> + 'a {
     cals.iter().enumerate().filter(|(_, c)| c.shown).flat_map(move |(i, c)| -> Box<dyn Iterator<Item = Source<'a>> + 'a> {
         if c.is_mine() {
-            Box::new(state.calendar.events().map(move |e| Source { cal: i, fields: e.fields() }))
+            Box::new(state.tools.calendar.events().map(move |e| Source { cal: i, fields: e.fields() }))
         } else {
             let events = state.orgs_page.folded(&c.id).map(|st| &st.events);
             Box::new(events.into_iter().flat_map(|m| m.values()).map(move |r| Source { cal: i, fields: r.event.fields() }))
@@ -225,12 +225,12 @@ pub(crate) fn reminder_day(conversation: &str) -> Option<(&str, i64)> {
 pub fn open_day(state: &mut GuiState, org_id: &str, day: i64) {
     calendar_mine::sync(state);
     if calendar_mine::ready(state) {
-        state.calendar.set_shown(org_id, true);
+        state.tools.calendar.set_shown(org_id, true);
     }
     let (y, m, d) = rules::civil_from_days(day);
-    state.cal_year = y as i32;
-    state.cal_month = m;
-    state.cal_selected_day = d;
+    state.tools.cal_year = y as i32;
+    state.tools.cal_month = m;
+    state.tools.cal_selected_day = d;
     state.go(crate::gui::GuiPage::Calendar, crate::gui::How::From);
 }
 

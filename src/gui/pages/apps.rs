@@ -371,18 +371,18 @@ fn apply(ctx: &egui::Context, state: &mut GuiState, act: Act) {
         Act::Open(what) => games::open(state, &what),
         Act::OpenWeb(url) => games::open_web(ctx, state, &url),
         Act::Web(url) => programs::open_web(ctx, state, &url),
-        Act::Select(p) => select(&mut state.apps, p),
+        Act::Select(p) => select(&mut state.tools.apps, p),
         Act::CloseDetails => {
-            state.apps.selected = None;
-            state.apps.games.viewer = None;
+            state.tools.apps.selected = None;
+            state.tools.apps.games.viewer = None;
         }
-        Act::StartRename(p, n) => state.apps.games.renaming = Some((p, n)),
+        Act::StartRename(p, n) => state.tools.apps.games.renaming = Some((p, n)),
         Act::Rename(p, n) => games::rename_added(state, &p, &n),
-        Act::CancelRename => state.apps.games.renaming = None,
+        Act::CancelRename => state.tools.apps.games.renaming = None,
         Act::Remove(p) => games::remove_added(state, &p),
-        Act::ShowShot(i) => state.apps.games.viewer = Some(i),
-        Act::CloseShot => state.apps.games.viewer = None,
-        Act::ShowAll(all) => state.apps.games.show_all = all,
+        Act::ShowShot(i) => state.tools.apps.games.viewer = Some(i),
+        Act::CloseShot => state.tools.apps.games.viewer = None,
+        Act::ShowAll(all) => state.tools.apps.games.show_all = all,
         Act::Launch(i) => programs::launch(state, i),
         Act::Install(i) => programs::install_pressed(state, i),
         Act::InstallFromTile(i) => programs::install_from_tile(state, i),
@@ -390,7 +390,7 @@ fn apply(ctx: &egui::Context, state: &mut GuiState, act: Act) {
         Act::CancelInstall => programs::cancel_install(state),
         Act::OpenPage(page) => state.go(page, crate::gui::How::From),
         Act::View(view) => keep_view(state, view),
-        Act::Store(store) => state.apps.games.store = store,
+        Act::Store(store) => state.tools.apps.games.store = store,
         Act::Add => games::open_picker(state),
         Act::EpicCovers(on) => covers::set(state, on),
         Act::Why(slug, path) => games::open_why(state, slug, path),
@@ -407,15 +407,15 @@ pub(crate) fn keep_view(state: &mut GuiState, view: View) {
 
 /// Close details whose thing is gone (a game no longer listed, a catalog shorter than before).
 fn fix_selection(state: &mut GuiState) {
-    let gone = match &state.apps.selected {
-        Some(Picked::Game(store, id)) => state.apps.games.find(*store, id).is_none(),
-        Some(Picked::Entry(i)) => *i >= state.external_catalog.len(),
-        Some(Picked::Tool(i)) => *i >= state.apps.own_tools.len(),
+    let gone = match &state.tools.apps.selected {
+        Some(Picked::Game(store, id)) => state.tools.apps.games.find(*store, id).is_none(),
+        Some(Picked::Entry(i)) => *i >= state.tools.external_catalog.len(),
+        Some(Picked::Tool(i)) => *i >= state.tools.apps.own_tools.len(),
         None => false,
     };
     if gone {
-        state.apps.selected = None;
-        state.apps.games.viewer = None;
+        state.tools.apps.selected = None;
+        state.tools.apps.games.viewer = None;
     }
 }
 
@@ -425,24 +425,24 @@ fn fix_selection(state: &mut GuiState) {
 pub(crate) fn read_now(state: &mut GuiState) {
     games::read_now(state);
     programs::read_now(state);
-    state.apps.last_drawn = Some(Instant::now());
+    state.tools.apps.last_drawn = Some(Instant::now());
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let now = Instant::now();
-    let opened = state.apps.last_drawn.is_none_or(|t| now.duration_since(t) > OPEN_GAP);
-    state.apps.last_drawn = Some(now);
+    let opened = state.tools.apps.last_drawn.is_none_or(|t| now.duration_since(t) > OPEN_GAP);
+    state.tools.apps.last_drawn = Some(now);
     if opened {
         games::start_reading(state);
         programs::start_reading(state);
-    } else if state.apps.games.added_from.as_ref() != Some(&state.settings.apps_added) {
+    } else if state.tools.apps.games.added_from.as_ref() != Some(&state.settings.apps_added) {
         games::recheck_added(state);
     }
     games::poll(ctx, state);
     programs::poll(ctx, state);
     programs::poll_install(ctx, state);
-    games::ensure_icons(ctx, &mut state.apps.games);
-    programs::ensure_icons(ctx, &mut state.apps.programs);
+    games::ensure_icons(ctx, &mut state.tools.apps.games);
+    programs::ensure_icons(ctx, &mut state.tools.apps.programs);
     covers::update(ctx, state);
     widgets::thumbnails::next_frame();
     fix_selection(state);
@@ -493,13 +493,13 @@ fn draw_head(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Vec<Act>
         state.settings_dirty = true;
     }
     let acts = if state.settings.apps_how_open { library::how_it_works(ui, theme, state) } else { Vec::new() };
-    if let Some((words, problem)) = &state.apps.status {
+    if let Some((words, problem)) = &state.tools.apps.status {
         let color = if *problem { theme.warning() } else { theme.text_secondary() };
         ui.label(RichText::new(words).size(theme.font_size_small).color(color));
     }
     ui.add_space(theme.spacing_xs);
     if refresh {
-        state.apps.status = None;
+        state.tools.apps.status = None;
         games::start_reading(state);
         programs::start_reading(state);
     }

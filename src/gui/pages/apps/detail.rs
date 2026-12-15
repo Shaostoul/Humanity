@@ -16,14 +16,14 @@ pub(super) const DETAILS_WIDTH: f32 = 440.0;
 /// The details, when something is chosen. Returns what was clicked.
 pub(super) fn panel(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Vec<Act> {
     let mut acts = Vec::new();
-    let page = &state.apps;
+    let page = &state.tools.apps;
     match &page.selected {
         Some(Picked::Game(..)) => {
             let Some(game) = page.selected_game() else { return acts };
             shelf::details_panel(ctx, theme, "apps_details", DETAILS_WIDTH, |ui| game_detail::body(ui, theme, page, game, &mut acts));
         }
         Some(Picked::Entry(i)) => {
-            let Some(entry) = state.external_catalog.get(*i) else { return acts };
+            let Some(entry) = state.tools.external_catalog.get(*i) else { return acts };
             shelf::details_panel(ctx, theme, "apps_details", DETAILS_WIDTH, |ui| entry_detail::body(ui, theme, &page.programs, *i, entry, &mut acts));
         }
         Some(Picked::Tool(i)) => {

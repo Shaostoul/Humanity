@@ -13,7 +13,7 @@ use std::time::Duration;
 /// A signed-in member on the test server, on the Your folders tab.
 fn on_the_tab() -> GuiState {
     let mut state = page_state(demo_answer(), true);
-    state.files.place = Place::YourFolders;
+    state.tools.files.place = Place::YourFolders;
     state
 }
 
@@ -65,11 +65,11 @@ fn a_folder_is_added_and_removed_and_survives_a_restart() {
     assert!(shows(&settled(&ctx, &theme, &mut state), NONE_YET), "with none yet, it says how to add one");
 
     tap(&ctx, &theme, &mut state, ADD_FOLDER);
-    let picker = state.files.folders.picker.as_mut().expect("Add a folder opens the folder picker");
+    let picker = state.tools.files.folders.picker.as_mut().expect("Add a folder opens the folder picker");
     assert!(picker.dir_mode, "a picker that chooses a folder");
     picker.current_dir = root.to_path_buf();
     tap(&ctx, &theme, &mut state, &format!("Use folder: {}", name_of(&root)));
-    assert!(state.files.folders.picker.is_none(), "the picker closes");
+    assert!(state.tools.files.folders.picker.is_none(), "the picker closes");
     assert_eq!(state.settings.files_folders, vec![root.to_path_buf()], "the folder is added");
     assert!(state.settings_dirty, "and the settings are saved with it");
     let out = settled(&ctx, &theme, &mut state);
@@ -86,7 +86,7 @@ fn a_folder_is_added_and_removed_and_survives_a_restart() {
     tap(&ctx, &theme, &mut state, REMOVE);
     assert!(state.settings.files_folders.is_empty(), "Remove forgets it");
     assert!(state.settings_dirty, "and that is saved too");
-    assert!(state.files.folders.root.is_none(), "it is no longer open");
+    assert!(state.tools.files.folders.root.is_none(), "it is no longer open");
     assert!(root.is_dir(), "nothing on the disk is touched");
 }
 
@@ -104,16 +104,16 @@ fn sub_folders_open_and_up_stops_at_the_folder_added() {
     state.settings.files_folders = vec![root.to_path_buf()];
     assert!(shows(&settled(&ctx, &theme, &mut state), PICK_ONE), "with none open, it says to click one");
     tap(&ctx, &theme, &mut state, &name_of(&root));
-    assert_eq!(state.files.folders.root, Some(root.to_path_buf()), "the row's click opens it");
+    assert_eq!(state.tools.files.folders.root, Some(root.to_path_buf()), "the row's click opens it");
     tap(&ctx, &theme, &mut state, "trips");
-    assert_eq!(state.files.folders.dir, root.join("trips"), "a sub-folder opens in place");
+    assert_eq!(state.tools.files.folders.dir, root.join("trips"), "a sub-folder opens in place");
     tap(&ctx, &theme, &mut state, "day one");
-    assert_eq!(state.files.folders.dir, root.join("trips").join("day one"), "and one inside it");
+    assert_eq!(state.tools.files.folders.dir, root.join("trips").join("day one"), "and one inside it");
     tap(&ctx, &theme, &mut state, UP);
     tap(&ctx, &theme, &mut state, UP);
-    assert_eq!(state.files.folders.dir, root.to_path_buf(), "Up goes back to the folder added");
+    assert_eq!(state.tools.files.folders.dir, root.to_path_buf(), "Up goes back to the folder added");
     tap(&ctx, &theme, &mut state, UP);
-    assert_eq!(state.files.folders.dir, root.to_path_buf(), "Up stops at the folder added");
+    assert_eq!(state.tools.files.folders.dir, root.to_path_buf(), "Up stops at the folder added");
 }
 
 /// THE THREE VIEWS SHOW A FOLDER'S FILES, EACH WITH ITS TYPE: List, Details and Pictures (the file
@@ -162,17 +162,17 @@ fn two_files_ticked_and_put_on_media_open_add_to_media() {
     add_folder(&mut state, &root);
     tap(&ctx, &theme, &mut state, "first.webm");
     tap(&ctx, &theme, &mut state, "second.stl");
-    let ticked: Vec<&str> = state.files.folders.chosen.iter().map(|c| c.name.as_str()).collect();
+    let ticked: Vec<&str> = state.tools.files.folders.chosen.iter().map(|c| c.name.as_str()).collect();
     assert_eq!(ticked, ["first.webm", "second.stl"], "a click ticks, in the order clicked");
     assert!(shows(&settled(&ctx, &theme, &mut state), "2 chosen"), "the line says how many");
 
     tap(&ctx, &theme, &mut state, ADD_TO_FILES);
-    assert_eq!(state.files.place, Place::Shared, "the Files tab is shown");
-    let form = state.files.form.clone().expect("Add to Files is open");
+    assert_eq!(state.tools.files.place, Place::Shared, "the Files tab is shown");
+    let form = state.tools.files.form.clone().expect("Add to Files is open");
     assert_eq!(form.source, add::Source::Picked { path: root.join("first.webm"), name: "first.webm".into(), len: 4000 }, "the first ticked is the item");
     assert_eq!(form.more.iter().map(|m| m.path.clone()).collect::<Vec<_>>(), vec![root.join("second.stl")], "the second is added to it");
-    assert!(state.files.uploads.is_empty(), "nothing is uploaded before Upload is pressed");
-    assert!(state.files.folders.chosen.is_empty(), "the ticks are done with");
+    assert!(state.tools.files.uploads.is_empty(), "nothing is uploaded before Upload is pressed");
+    assert!(state.tools.files.folders.chosen.is_empty(), "the ticks are done with");
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, add::MORE_LEAD) && shows(&out, add::submit_words(&form)), "the form is on screen with both files");
 
@@ -183,7 +183,7 @@ fn two_files_ticked_and_put_on_media_open_add_to_media() {
     tap(&ctx, &theme, &mut out_of_it, "first.webm");
     assert!(shows(&settled(&ctx, &theme, &mut out_of_it), NEED_SIGN_IN), "signed out, it says to sign in first");
     tap(&ctx, &theme, &mut out_of_it, ADD_TO_FILES);
-    assert!(out_of_it.files.form.is_none() && out_of_it.files.place == Place::YourFolders, "and nothing opens");
+    assert!(out_of_it.tools.files.form.is_none() && out_of_it.tools.files.place == Place::YourFolders, "and nothing opens");
 }
 
 /// A FILE PUT ON MEDIA FROM HERE IS MARKED UNTIL IT CHANGES: an Add to Files upload from a file on
@@ -202,7 +202,7 @@ fn a_file_put_on_media_from_here_is_marked_until_it_changes() {
     let mut state = page_state(demo_answer(), true);
     state.servers.server_url = base.clone();
     sync_server(&mut state);
-    state.files.requested = true;
+    state.tools.files.requested = true;
     state.upload_token = Some((base.clone(), crate::gui::pages::files::resumable::tests::TOKEN.to_string()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let root = humanity_core::test_temp::dir("yf_marks");
@@ -212,17 +212,17 @@ fn a_file_put_on_media_from_here_is_marked_until_it_changes() {
     let form = add::Form { title: "Dusk".into(), ..add::Form::new(add::Source::Picked { path: file.clone(), name: "dusk.webm".into(), len: 20_000 }) };
     uploading::start_with(&mut state, &form, crate::gui::pages::files::resumable::tests::Fake::new(8192)).expect("it starts");
     let deadline = std::time::Instant::now() + Duration::from_secs(10);
-    while !state.files.uploads.is_empty() {
+    while !state.tools.files.uploads.is_empty() {
         poll(&ctx, &mut state);
         uploading::poll(&ctx, &mut state);
-        assert!(std::time::Instant::now() < deadline, "the upload is published: {}", state.files.status);
+        assert!(std::time::Instant::now() < deadline, "the upload is published: {}", state.tools.files.status);
         std::thread::sleep(Duration::from_millis(5));
     }
     let rows = from_here::with(|r| r.sent.clone());
-    assert_eq!(rows.len(), 1, "the publish is noted (left: rows / right: 1): {}", state.files.status);
+    assert_eq!(rows.len(), 1, "the publish is noted (left: rows / right: 1): {}", state.tools.files.status);
     assert_eq!((rows[0].item, rows[0].title.as_str(), rows[0].file.path.clone(), rows[0].file.size), (51, "Dusk", file.clone(), 20_000), "with its item and its file");
 
-    state.files.place = Place::YourFolders;
+    state.tools.files.place = Place::YourFolders;
     add_folder(&mut state, &root);
     let host = crate::gui::pages::server_strip::host_of(&base);
     let mark = format!("On {host} as Dusk");
@@ -231,12 +231,12 @@ fn a_file_put_on_media_from_here_is_marked_until_it_changes() {
     assert_eq!(find_text_in_shapes(&out.shapes, &format!("On {host}")).map(|f| f.matches), Some(1), "and only that file");
 
     tap(&ctx, &theme, &mut state, &mark);
-    assert_eq!(state.files.place, Place::Shared, "the mark goes to the Files tab");
-    assert_eq!(state.files.item.as_ref().map(|p| p.id), Some(51), "and opens the item");
+    assert_eq!(state.tools.files.place, Place::Shared, "the mark goes to the Files tab");
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(51), "and opens the item");
 
-    state.files.item = None;
-    state.files.open = None;
-    state.files.place = Place::YourFolders;
+    state.tools.files.item = None;
+    state.tools.files.open = None;
+    state.tools.files.place = Place::YourFolders;
     std::fs::write(&file, vec![9u8; 20_001]).unwrap();
     std::thread::sleep(RELIST + Duration::from_millis(100));
     let out = settled(&ctx, &theme, &mut state);
@@ -261,7 +261,7 @@ fn a_folder_that_is_not_there_says_so() {
     assert!(shows(&out, MISSING), "its row says it is not there");
     assert!(exact(&out, &gone.display().to_string()), "with its path");
     tap(&ctx, &theme, &mut state, "unplugged_drive_folder");
-    assert!(state.files.folders.root.is_none(), "a click on it opens nothing");
+    assert!(state.tools.files.folders.root.is_none(), "a click on it opens nothing");
     tap(&ctx, &theme, &mut state, REMOVE);
     assert!(state.settings.files_folders.is_empty(), "Remove still takes it off");
 }
@@ -288,9 +288,9 @@ fn a_double_click_on_a_folder_opens_it_and_ticks_nothing() {
     for events in [vec![press(true)], vec![press(false)], vec![press(true)], vec![press(false)], vec![]] {
         frame(&ctx, &theme, &mut state, 1.0 / 60.0, events);
     }
-    assert_eq!(state.files.folders.dir, inner, "the first click opens it");
-    assert!(state.files.folders.chosen.is_empty(), "the second click ticks nothing: {:?}", state.files.folders.chosen.iter().map(|c| &c.name).collect::<Vec<_>>());
+    assert_eq!(state.tools.files.folders.dir, inner, "the first click opens it");
+    assert!(state.tools.files.folders.chosen.is_empty(), "the second click ticks nothing: {:?}", state.tools.files.folders.chosen.iter().map(|c| &c.name).collect::<Vec<_>>());
     tap(&ctx, &theme, &mut state, "inside, under the pointer.txt");
-    assert_eq!(state.files.folders.chosen.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["inside, under the pointer.txt"], "a click a moment later ticks it");
+    assert_eq!(state.tools.files.folders.chosen.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["inside, under the pointer.txt"], "a click a moment later ticks it");
 }
 

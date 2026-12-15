@@ -32,7 +32,7 @@ pub(crate) fn showcase(state: &mut EngineState, text: &str) {
     match parse_map_verb(|k| crate::engine::ipc::showcase_value(text, k)) {
         Ok(Some(verb)) => {
             log::info!("Showcase: map -> {verb:?}");
-            state.gui_state.maps.pending.push(verb);
+            state.gui_state.tools.maps.pending.push(verb);
         }
         Ok(None) => {}
         Err(why) => log::warn!("Showcase: {why}"),
@@ -109,7 +109,7 @@ pub(crate) fn parse_map_verb(get: impl Fn(&str) -> Option<String>) -> Result<Opt
 /// wanted (the whole world or the sky), it rendered at or after it too.
 /// `want` is None when the page is not open (written at once, saying so).
 pub(crate) fn write_report_if_due(state: &mut EngineState, want: Option<WorldLayerWant>) {
-    let maps = &state.gui_state.maps;
+    let maps = &state.gui_state.tools.maps;
     let Some(after) = maps.report_after_seq else { return };
     if let Some(w) = want {
         let drawn = maps.drawn_seq >= after;
@@ -119,10 +119,10 @@ pub(crate) fn write_report_if_due(state: &mut EngineState, want: Option<WorldLay
             return;
         }
     }
-    let report = report_json(&state.gui_state.maps, want, state.gui_state.active_page == GuiPage::Maps);
+    let report = report_json(&state.gui_state.tools.maps, want, state.gui_state.active_page == GuiPage::Maps);
     let _ = std::fs::create_dir_all("debug");
     let _ = std::fs::write(REPORT_PATH, report.to_string());
-    state.gui_state.maps.report_after_seq = None;
+    state.gui_state.tools.maps.report_after_seq = None;
 }
 
 /// The report's body (pure, so its shape is pinned without an engine).

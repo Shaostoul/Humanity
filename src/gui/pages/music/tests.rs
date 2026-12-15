@@ -81,14 +81,14 @@ pub(crate) fn music_state() -> (GuiState, Arc<MusicLibrary>) {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let lib = Arc::new(MusicLibrary::load(&data).expect("the music data"));
     let mut state = GuiState::default();
-    let r = &mut state.music_dev.readout;
+    let r = &mut state.tools.music_dev.readout;
     r.genres = lib.genres.iter().map(|g| crate::gui::pages::dev_music::GenreChoice { id: g.id.clone(), words: g.words.clone(), name: g.name.clone(), about_words: g.about_words.clone(), about: g.about.clone(), stand_ins: Vec::new() }).collect();
     r.tones = lib.tones.clone();
     r.piece_minutes = lib.piece_minutes.clone();
     r.lib = Some(lib.clone());
     r.device = true;
     // The favourites are the person's file: never read in a test.
-    state.music_page.fav_loaded = true;
+    state.tools.music_page.fav_loaded = true;
     (state, lib)
 }
 
@@ -116,7 +116,7 @@ fn there_is_one_genre_control_and_no_settings_page_draws_one() {
     for l in &labels {
         assert!(!radios.contains(l), "no Settings page draws a genre picker: Settings shows {l:?}");
     }
-    state.music_page.tab = super::Tab::Explore;
+    state.tools.music_page.tab = super::Tab::Explore;
     let out = frame(egui::vec2(1600.0, 6000.0), Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let drawn = texts(&out);
     for l in labels.iter().filter(|l| !moods.contains(l)) {
@@ -159,8 +159,8 @@ fn settings_music_says_what_the_music_page_says() {
         m.mood = "mothership_calm".into();
         m.seed = 4242;
         let choice = super::chosen(m, Some(&lib));
-        state.music_dev.readout.mood = "mothership_calm".into();
-        state.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice, seed: 4242, ctx: ctx_m, res: res.clone(), lib: lib.clone() });
+        state.tools.music_dev.readout.mood = "mothership_calm".into();
+        state.tools.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice, seed: 4242, ctx: ctx_m, res: res.clone(), lib: lib.clone() });
         let page = texts(&frame(egui::vec2(1600.0, 6000.0), Vec::new(), |ctx| super::draw(ctx, &theme, &mut state)));
         let says = page.iter().find(|x| x.contains(words) && x.contains("4242")).unwrap_or_else(|| panic!("the Music page says what plays (the game chooses: {game_chooses})")).clone();
         let settings = settings_music_texts(&mut state);
@@ -168,7 +168,7 @@ fn settings_music_says_what_the_music_page_says() {
     }
     // The two ways are said differently: the person's choice is not the game's.
     let mut s = state.settings.music.clone();
-    let mut r = state.music_dev.readout.clone();
+    let mut r = state.tools.music_dev.readout.clone();
     s.game_chooses = false;
     r.playing.as_mut().unwrap().choice = super::chosen(&s, Some(&lib));
     let yours = super::now_playing_words(&s, &r);
@@ -207,7 +207,7 @@ fn the_written_pieces_list_plays_and_stops_a_piece() {
     let theme = crate::gui::theme::load_theme();
     let title = humanity_core::i18n::t("music.score.ode_to_joy");
     let size = egui::vec2(1600.0, 6000.0);
-    state.music_page.tab = super::Tab::Written;
+    state.tools.music_page.tab = super::Tab::Written;
     let button_on_row = |out: &egui::FullOutput, label: &str| -> egui::Pos2 {
         let drawn = text_rects(out);
         // The title is drawn more than once (its row, the details, the strip's chip while it plays):
@@ -230,8 +230,8 @@ fn the_written_pieces_list_plays_and_stops_a_piece() {
     assert!(texts(&out).iter().any(|x| x == humanity_core::i18n::t("music_page.written_starting")), "it starts at the next bar");
     // The engine reports it playing.
     let res = Arc::new(humanity_music::Resolved::new(&lib, &humanity_music::SampleLibrary::new()).expect("resolve"));
-    state.music_dev.readout.written = Some("ode_to_joy".into());
-    state.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: Some(choice), seed: 1, ctx: humanity_music::MusicContext::default(), res, lib: lib.clone() });
+    state.tools.music_dev.readout.written = Some("ode_to_joy".into());
+    state.tools.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: Some(choice), seed: 1, ctx: humanity_music::MusicContext::default(), res, lib: lib.clone() });
     let out = frame(size, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let page = texts(&out);
     assert!(page.iter().any(|x| x == humanity_core::i18n::t("music_page.written_playing")), "it says it plays");
@@ -292,7 +292,7 @@ fn the_music_page_asks_for_frames_while_music_plays_and_only_then() {
     }
     let quiet = run(&mut state);
     assert!(quiet >= std::time::Duration::from_secs(1), "no music: egui wants the next frame in {} ms", quiet.as_millis());
-    state.music_dev.readout.score = Some(humanity_music::MusicStatus::default());
+    state.tools.music_dev.readout.score = Some(humanity_music::MusicStatus::default());
     run(&mut state);
     let playing = run(&mut state);
     assert!(playing <= std::time::Duration::from_millis(50), "playing: egui wants the next frame in {} ms", playing.as_millis());
@@ -306,11 +306,11 @@ fn the_music_page_credits_each_written_piece_and_draws_the_one_playing() {
     let mut missing: Vec<String> = Vec::new();
     // Version 2 (2026-11-20): the credit is in the chosen piece's details, beside the list, under its
     // heading (the title drawn furthest right: the list's row is to its left).
-    state.music_page.tab = super::Tab::Written;
+    state.tools.music_page.tab = super::Tab::Written;
     let credited: Vec<_> = lib.scores.iter().filter(|e| !e.credit_words.is_empty()).collect();
     assert!(credited.len() >= 3, "the three converted pieces name their credit");
     for e in &credited {
-        state.music_page.written_selected = Some(e.id.clone());
+        state.tools.music_page.written_selected = Some(e.id.clone());
         let out = frame(size, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
         let drawn = text_rects(&out);
         let (title, _) = super::score_words(e);
@@ -328,15 +328,15 @@ fn the_music_page_credits_each_written_piece_and_draws_the_one_playing() {
             None => missing.push(format!("{title:?}: no credit in its details")),
         }
     }
-    state.music_page.tab = super::Tab::NowPlaying;
+    state.tools.music_page.tab = super::Tab::NowPlaying;
     let out = frame(size, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let plain = filled_rects(&out);
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let piece = Arc::new(humanity_music::scores::load_piece(&data, lib.score("fur_elise").expect("listed")).expect("it reads"));
     let first_four = piece.timeline.bars.get(4).map(|b| b.at_s).unwrap_or(f64::MAX);
     let notes = piece.timeline.notes.iter().filter(|n| n.at_s < first_four - 1e-9).count();
-    state.music_dev.readout.written = Some("fur_elise".into());
-    state.music_dev.readout.written_piece = Some(piece);
+    state.tools.music_dev.readout.written = Some("fur_elise".into());
+    state.tools.music_dev.readout.written_piece = Some(piece);
     let out = frame(size, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let with_piece = filled_rects(&out);
     if with_piece < plain + notes {

@@ -19,7 +19,7 @@ fn the_page_names_the_ship_and_its_real_height_never_400_km_leo() {
     theme.apply_to_egui(&ctx);
     let mut state = crate::gui::GuiState::default();
     let me = crate::gui::pages::maps::camera::tests::feed_at(3600.0, glam::DVec3::ZERO);
-    crate::engine::map_feed::frame_update(&mut state.maps, me, true, false);
+    crate::engine::map_feed::frame_update(&mut state.tools.maps, me, true, false);
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 900.0))),
         ..Default::default()

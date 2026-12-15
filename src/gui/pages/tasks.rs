@@ -74,7 +74,7 @@ pub(crate) enum Kind {
 fn shown(state: &GuiState, kind: Kind) -> &[GuiTask] {
     match kind {
         Kind::Mine => state.mine_tasks.as_ref().map(|m| m.tasks()).unwrap_or(&[]),
-        Kind::Board => &state.board_tasks,
+        Kind::Board => &state.tools.board_tasks,
     }
 }
 
@@ -262,7 +262,7 @@ pub(crate) fn task_from_server(task: &serde_json::Value) -> GuiTask {
 /// becomes the board's list, and nothing else. My own tasks are a separate list it never touches
 /// (BUG-217: until 2026-11-02 this list replaced the one tasks made here were kept in).
 pub(crate) fn take_board_list(state: &mut GuiState, tasks: &[serde_json::Value]) {
-    state.board_tasks = tasks.iter().map(task_from_server).collect();
+    state.tools.board_tasks = tasks.iter().map(task_from_server).collect();
 }
 
 /// The relay said this socket skipped frames (`resync`, BUG-466 (1), the pump's arm in
@@ -485,11 +485,11 @@ fn apply_chain_actions(ctx: &egui::Context, state: &mut GuiState, chains: &[Chai
                 }
             }),
             // "Create your first task" names this very page: open the form.
-            ChainAction::Go(GuiPage::Tasks) => state.task_show_new_form = true,
+            ChainAction::Go(GuiPage::Tasks) => state.tools.task_show_new_form = true,
             ChainAction::Go(page) => state.go(page, crate::gui::How::From),
             ChainAction::Web(url) => ctx.open_url(egui::OpenUrl::new_tab(url)),
             ChainAction::HowTo(id) => {
-                state.how_to.open(&id);
+                state.tools.how_to.open(&id);
                 state.go(GuiPage::HowTo, crate::gui::How::From);
             }
             ChainAction::Add(id) => {
@@ -538,10 +538,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
     // A click on a task notice (notifications rung 3) names a board task: the board is shown and
     // that task opened once the board has it.
-    if let Some(id) = state.task_open_id {
+    if let Some(id) = state.tools.task_open_id {
         let id = id.to_string();
-        if state.board_tasks.iter().any(|t| t.id == id) {
-            state.task_open_id = None;
+        if state.tools.board_tasks.iter().any(|t| t.id == id) {
+            state.tools.task_open_id = None;
             with_state(|ps| {
                 ps.kind = Kind::Board;
                 ps.selected_task = Some(id);
@@ -737,7 +737,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if widgets::Button::primary(t("tasks.new_task")).hint("tasks.new_task_mine_hint").show(ui, theme) {
-                        state.task_show_new_form = !state.task_show_new_form;
+                        state.tools.task_show_new_form = !state.tools.task_show_new_form;
                     }
                     // Suggested-cards toggle. Right-to-left layout puts this
                     // just left of the New Task button.
@@ -812,20 +812,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_xs);
 
             // Filter bar
-            with_hint(ui, "tasks.filter_tasks_hint", |ui| widgets::search_bar(ui, theme, &mut state.task_search, t("tasks.filter_tasks")));
+            with_hint(ui, "tasks.filter_tasks_hint", |ui| widgets::search_bar(ui, theme, &mut state.tools.task_search, t("tasks.filter_tasks")));
             ui.horizontal(|ui| {
                 ui.label(RichText::new(t("tasks.priority_label")).color(theme.text_secondary()));
-                let current_label = state.task_filter_priority.map_or(t("tasks.all"), priority_label);
+                let current_label = state.tools.task_filter_priority.map_or(t("tasks.all"), priority_label);
                 egui::ComboBox::from_id_salt("priority_filter")
                     .selected_text(current_label)
                     .width(100.0)
                     .show_ui(ui, |ui| {
-                        if ui.selectable_label(state.task_filter_priority.is_none(), t("tasks.all")).hint("tasks.priority_all_hint").clicked() {
-                            state.task_filter_priority = None;
+                        if ui.selectable_label(state.tools.task_filter_priority.is_none(), t("tasks.all")).hint("tasks.priority_all_hint").clicked() {
+                            state.tools.task_filter_priority = None;
                         }
                         for p in [TaskPriority::Low, TaskPriority::Medium, TaskPriority::High, TaskPriority::Critical] {
-                            if ui.selectable_label(state.task_filter_priority == Some(p), priority_label(p)).hint("tasks.priority_filter_option_hint").clicked() {
-                                state.task_filter_priority = Some(p);
+                            if ui.selectable_label(state.tools.task_filter_priority == Some(p), priority_label(p)).hint("tasks.priority_filter_option_hint").clicked() {
+                                state.tools.task_filter_priority = Some(p);
                             }
                         }
                     })
@@ -835,7 +835,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if kind == Kind::Board {
                     ui.add_space(theme.spacing_md);
                     ui.label(RichText::new(t("tasks.assignee_label")).color(theme.text_secondary()));
-                    ui.add(egui::TextEdit::singleline(&mut state.task_filter_assignee)
+                    ui.add(egui::TextEdit::singleline(&mut state.tools.task_filter_assignee)
                         .desired_width(120.0)
                         .hint_text(t("tasks.filter_assignee")))
                         .hint("tasks.filter_assignee_hint");
@@ -845,18 +845,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_sm);
 
             // New task form (inline): one of my own.
-            if mine_open && state.task_show_new_form {
+            if mine_open && state.tools.task_show_new_form {
                 widgets::card(ui, theme, |ui| {
                     ui.label(RichText::new(t("tasks.new_task_heading")).size(theme.font_size_heading).color(theme.accent()));
                     ui.add_space(theme.spacing_xs);
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("tasks.title_label")).color(theme.text_secondary()));
-                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.task_new_title).desired_width(300.0).char_limit(crate::gui::mine_tasks::TITLE_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.tools.task_new_title).desired_width(300.0).char_limit(crate::gui::mine_tasks::TITLE_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                             .hint("tasks.new_title_hint");
                     });
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("tasks.description_label")).color(theme.text_secondary()));
-                        widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut state.task_new_description)
+                        widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut state.tools.task_new_description)
                             .desired_width(300.0)
                             .desired_rows(2)
                             .char_limit(crate::gui::mine_tasks::DESCRIPTION_MAX)
@@ -866,11 +866,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("tasks.priority_label")).color(theme.text_secondary()));
                         egui::ComboBox::from_id_salt("new_task_priority")
-                            .selected_text(priority_label(state.task_new_priority))
+                            .selected_text(priority_label(state.tools.task_new_priority))
                             .show_ui(ui, |ui| {
                                 for p in [TaskPriority::Low, TaskPriority::Medium, TaskPriority::High, TaskPriority::Critical] {
-                                    if ui.selectable_label(state.task_new_priority == p, priority_label(p)).hint("tasks.new_priority_option_hint").clicked() {
-                                        state.task_new_priority = p;
+                                    if ui.selectable_label(state.tools.task_new_priority == p, priority_label(p)).hint("tasks.new_priority_option_hint").clicked() {
+                                        state.tools.task_new_priority = p;
                                     }
                                 }
                             })
@@ -905,7 +905,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     });
                     ui.add_space(theme.spacing_xs);
                     ui.horizontal(|ui| {
-                        if widgets::Button::primary(t("tasks.create")).hint("tasks.create_hint").show(ui, theme) && !state.task_new_title.trim().is_empty() {
+                        if widgets::Button::primary(t("tasks.create")).hint("tasks.create_hint").show(ui, theme) && !state.tools.task_new_title.trim().is_empty() {
                             let labels: Vec<String> = with_state(|ps| {
                                 let mut all_labels: Vec<String> = ps.new_labels_input.split(',')
                                     .map(|s| s.trim().to_string())
@@ -918,15 +918,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 ps.new_project.clear();
                                 all_labels
                             });
-                            let (title, description, priority) = (state.task_new_title.trim().to_string(), state.task_new_description.clone(), state.task_new_priority);
+                            let (title, description, priority) = (state.tools.task_new_title.trim().to_string(), state.tools.task_new_description.clone(), state.tools.task_new_priority);
                             crate::engine::mine_tasks::add(state, &title, &description, priority, labels, None);
-                            state.task_new_title.clear();
-                            state.task_new_description.clear();
-                            state.task_new_priority = TaskPriority::Medium;
-                            state.task_show_new_form = false;
+                            state.tools.task_new_title.clear();
+                            state.tools.task_new_description.clear();
+                            state.tools.task_new_priority = TaskPriority::Medium;
+                            state.tools.task_show_new_form = false;
                         }
                         if widgets::Button::secondary(t("common.cancel")).hint("tasks.cancel_new_hint").show(ui, theme) {
-                            state.task_show_new_form = false;
+                            state.tools.task_show_new_form = false;
                         }
                     });
                 });
@@ -934,8 +934,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
 
             // Build filtered indices
-            let search_lower = state.task_search.to_lowercase();
-            let assignee_lower = if kind == Kind::Board { state.task_filter_assignee.to_lowercase() } else { String::new() };
+            let search_lower = state.tools.task_search.to_lowercase();
+            let assignee_lower = if kind == Kind::Board { state.tools.task_filter_assignee.to_lowercase() } else { String::new() };
             let project_filter = with_state(|ps| ps.project_filter.clone());
             let filtered: Vec<usize> = shown(state, kind).iter().enumerate()
                 .filter(|(_, task)| {
@@ -943,7 +943,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         && !task.description.to_lowercase().contains(&search_lower) {
                         return false;
                     }
-                    if let Some(pf) = state.task_filter_priority {
+                    if let Some(pf) = state.tools.task_filter_priority {
                         if task.priority != pf { return false; }
                     }
                     if !assignee_lower.is_empty() && !task.assignee.to_lowercase().contains(&assignee_lower) {
@@ -961,7 +961,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // header button, and while a priority or project filter is set (a suggestion has
             // none of those, so it can never match one). The search box filters them like tasks.
             let show = with_state(|ps| ps.show_suggestions);
-            let filtering = state.task_filter_priority.is_some() || !project_filter.is_empty();
+            let filtering = state.tools.task_filter_priority.is_some() || !project_filter.is_empty();
             let suggestions = if kind == Kind::Mine && show && !filtering {
                 suggested(&chains, shown(state, kind), &search_lower)
             } else {

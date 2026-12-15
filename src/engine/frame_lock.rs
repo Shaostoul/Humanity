@@ -704,7 +704,7 @@ pub(crate) fn save_location_bookmark(state: &mut EngineState) {
     // to the locations we can teleport to"): whatever is typed in the
     // Dev > Travel category box at save time tags the bookmark.
     let category = {
-        let c = state.gui_state.bookmark_new_category.trim();
+        let c = state.gui_state.tools.bookmark_new_category.trim();
         if c.is_empty() { "Uncategorized".to_string() } else { c.to_string() }
     };
     let entry = serde_json::json!({
@@ -726,7 +726,7 @@ pub(crate) fn save_location_bookmark(state: &mut EngineState) {
         PATH,
         serde_json::to_string_pretty(&root).unwrap_or_default(),
     );
-    state.gui_state.location_bookmarks_dirty = true;
+    state.gui_state.tools.location_bookmarks_dirty = true;
     state.gui_state.pending_toasts.push((
         format!("Location bookmark {name} saved ({category})"),
         crate::gui::ToastKind::Success,

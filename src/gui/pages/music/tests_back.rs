@@ -31,27 +31,27 @@ fn the_page_says_which_kind_of_music_plays_and_the_keys_follow_it() {
     let size = egui::vec2(1600.0, 6000.0);
     let title = t("music.score.ode_to_joy");
     state.settings.music.written = "ode_to_joy".into();
-    state.music_page.tab = Tab::NowPlaying;
+    state.tools.music_page.tab = Tab::NowPlaying;
     let page = |state: &mut crate::gui::GuiState, events: Vec<Event>| frame(size, events, |ctx| super::draw(ctx, &theme, state));
     let drawn = texts(&page(&mut state, Vec::new()));
     let written = t("music_page.kind_written").replace("{{title}}", title);
     assert!(drawn.contains(&written), "Listen says a written piece is the music, by its name");
     assert!(drawn.iter().any(|x| x == t("music_page.kind_back")), "and how to hear composed music again");
-    state.music_page.tab = Tab::Explore;
+    state.tools.music_page.tab = Tab::Explore;
     let drawn = texts(&page(&mut state, Vec::new()));
     assert!(drawn.contains(&t("music_page.explore_written_note").replace("{{title}}", title)), "Explore says its cards play composed music again");
     // N while a written piece is the music and nothing is up next (version 3, queue.rs): the station,
     // composed music in the genre and mood chosen. The way back to composed music is Next.
     page(&mut state, key(Key::N));
     assert!(state.settings.music.written.is_empty(), "N with nothing up next plays the station, composed music: {:?}", state.settings.music.written);
-    assert!(matches!(state.music_page.queue.now, Some(super::queue::Item::Station { .. })), "the station plays: {:?}", state.music_page.queue.now);
-    state.music_page.tab = Tab::NowPlaying;
+    assert!(matches!(state.tools.music_page.queue.now, Some(super::queue::Item::Station { .. })), "the station plays: {:?}", state.tools.music_page.queue.now);
+    state.tools.music_page.tab = Tab::NowPlaying;
     let drawn = texts(&page(&mut state, Vec::new()));
-    let sh = super::shown(&state.settings.music, &state.music_dev.readout);
+    let sh = super::shown(&state.settings.music, &state.tools.music_dev.readout);
     let genre = lib.genres.iter().find(|g| g.id == sh.genre).map(|g| super::genre_label(&g.id, &g.words, &g.name)).expect("the genre in the data");
     let composed = t("music_page.kind_composed").replace("{{genre}}", &genre).replace("{{mood}}", &super::mood_words(Some(&lib), &sh.mood));
     assert!(drawn.contains(&composed), "Listen names composed music with its genre and mood: {composed:?}");
-    state.music_page.tab = Tab::Explore;
+    state.tools.music_page.tab = Tab::Explore;
     let drawn = texts(&page(&mut state, Vec::new()));
     let note = t("music_page.explore_written_note").split("{{title}}").next().unwrap_or_default();
     assert!(!note.is_empty() && !drawn.iter().any(|x| x.starts_with(note)), "Explore's note is gone with the written piece");

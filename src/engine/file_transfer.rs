@@ -330,10 +330,10 @@ fn flush_record(gs: &mut GuiState, id: &str) -> bool {
 /// every [`NOTES_RETRY`].
 fn flush_notes(gs: &mut GuiState, now: Instant) {
     if !connected(gs) {
-        gs.files_flow.transfers.notes_retry = None;
+        gs.tools.files_flow.transfers.notes_retry = None;
         return;
     }
-    if !can_say(gs) || gs.files_flow.transfers.notes_retry.is_some_and(|t| now < t) {
+    if !can_say(gs) || gs.tools.files_flow.transfers.notes_retry.is_some_and(|t| now < t) {
         return;
     }
     let waiting: Vec<String> = gs.dm_store.as_ref().map(|s| s.file_offers().iter().filter(|r| !r.unsaid.is_empty()).map(|r| r.offer.id.clone()).collect()).unwrap_or_default();
@@ -341,7 +341,7 @@ fn flush_notes(gs: &mut GuiState, now: Instant) {
     for id in waiting {
         all_went &= flush_record(gs, &id);
     }
-    gs.files_flow.transfers.notes_retry = (!all_went).then(|| now + NOTES_RETRY);
+    gs.tools.files_flow.transfers.notes_retry = (!all_went).then(|| now + NOTES_RETRY);
 }
 
 /// THE BACKSTOP OF RULE 8 (the review of 2026-10-12): the other side acts as if transfer `r` goes
@@ -353,7 +353,7 @@ fn say_cancel_again(gs: &mut GuiState, r: &OfferRecord) {
     if !r.here || !matches!(r.stage, Stage::Cancelled { .. } | Stage::Failed(_)) || crate::engine::block::is_blocked(gs, &r.peer) {
         return;
     }
-    if gs.files_flow.transfers.said_again.insert(r.offer.id.clone()) {
+    if gs.tools.files_flow.transfers.said_again.insert(r.offer.id.clone()) {
         say_note(gs, &r.offer.id, &OfferCancel { id: r.offer.id.clone() }.text());
     }
 }
@@ -413,7 +413,7 @@ pub fn offer(gs: &mut GuiState, peer: &str, path: &Path, name: &str, mime: &str,
     std::thread::spawn(move || {
         let _ = tx.send(prepare(&path, &name_w, clean, allow_unchecked, &d, &s));
     });
-    gs.files_flow.transfers.preparing.push(Preparing { id, peer: peer.to_string(), name: name.to_string(), mime: mime.to_string(), size, done, stop, rx });
+    gs.tools.files_flow.transfers.preparing.push(Preparing { id, peer: peer.to_string(), name: name.to_string(), mime: mime.to_string(), size, done, stop, rx });
 }
 
 /// The worker: a cleaned copy when the switch removes details and there are some (net/file_clean.rs
@@ -451,7 +451,7 @@ fn prepare(path: &Path, name: &str, clean: bool, allow_unchecked: bool, done: &A
 
 /// Stop preparing `id` (the row's Cancel while it is being read).
 pub fn stop_preparing(gs: &mut GuiState, id: &str) {
-    if let Some(p) = gs.files_flow.transfers.preparing.iter().find(|p| p.id == id) {
+    if let Some(p) = gs.tools.files_flow.transfers.preparing.iter().find(|p| p.id == id) {
         p.stop.store(true, Ordering::Relaxed);
     }
 }
@@ -512,7 +512,7 @@ pub fn send_offer(gs: &mut GuiState, prep: &Preparing, ready: Prepared) -> bool 
         store.file_offers_mut().push(rec);
         store.save();
     }
-    gs.files_flow.transfers.entry(&prep.id).hashes = Some(Arc::new(ready.hashes.pieces));
+    gs.tools.files_flow.transfers.entry(&prep.id).hashes = Some(Arc::new(ready.hashes.pieces));
     true
 }
 
@@ -571,12 +571,12 @@ pub fn apply_in(store: &mut DmStore, me: &str, inner: &DmInner) -> Applied {
 /// cleaned copy too.
 fn ended(gs: &mut GuiState, id: &str) {
     let Some(r) = record(gs, id).cloned() else { return };
-    if let Some(pair) = gs.files_flow.transfers.pairs.get(&r.peer) {
+    if let Some(pair) = gs.tools.files_flow.transfers.pairs.get(&r.peer) {
         if let Some(link) = pair.link.as_ref().filter(|_| pair.on_link.contains(id)) {
             link.send(Cmd::Cancel(id.to_string())); // a transfer already ended there ignores it
         }
     }
-    if let Some(live) = gs.files_flow.transfers.live.get_mut(id) {
+    if let Some(live) = gs.tools.files_flow.transfers.live.get_mut(id) {
         live.open = false;
     }
     if r.here && !r.path.is_empty() {
@@ -637,7 +637,7 @@ pub fn accept(gs: &mut GuiState, id: &str, dir: &Path, safe_name: &str) -> bool 
         r.path = part.to_string_lossy().into_owned();
         r.stage = Stage::Accepted;
     });
-    gs.files_flow.transfers.entry(id).fresh = true;
+    gs.tools.files_flow.transfers.entry(id).fresh = true;
     true
 }
 
@@ -662,7 +662,7 @@ pub fn decline(gs: &mut GuiState, id: &str) -> bool {
 
 /// The connection with `peer`, when it carries transfer `id`.
 fn link_for<'a>(gs: &'a GuiState, peer: &str, id: &str) -> Option<&'a FileLink> {
-    let pair = gs.files_flow.transfers.pairs.get(peer)?;
+    let pair = gs.tools.files_flow.transfers.pairs.get(peer)?;
     pair.link.as_ref().filter(|_| pair.on_link.contains(id))
 }
 
@@ -702,7 +702,7 @@ pub fn resume(gs: &mut GuiState, id: &str) {
         link.send(Cmd::Resume(id.to_string()));
         return;
     }
-    let pair = gs.files_flow.transfers.pair(&peer);
+    let pair = gs.tools.files_flow.transfers.pair(&peer);
     if pair.link.is_none() && matches!(pair.phase, Phase::NotSetUp(_) | Phase::Dropped(_)) {
         pair.phase = Phase::Idle;
     }
@@ -726,7 +726,7 @@ pub fn remove(gs: &mut GuiState, id: &str) {
         store.save();
     }
     if record(gs, id).is_none() {
-        gs.files_flow.transfers.live.remove(id);
+        gs.tools.files_flow.transfers.live.remove(id);
     }
 }
 
@@ -761,7 +761,7 @@ pub fn read_credentials(frame: &serde_json::Value) -> Option<(String, Option<Rel
 fn ask_credentials(gs: &mut GuiState, peer: &str, id: &str, dialer: bool) {
     let pass = record(gs, id).map(|r| r.offer.pass.clone());
     let sent = pass.as_ref().is_some_and(|p| send_frame(gs, &credentials_request(id, peer, p)));
-    let pair = gs.files_flow.transfers.pair(peer);
+    let pair = gs.tools.files_flow.transfers.pair(peer);
     pair.dialer = dialer;
     pair.dial_pass = if dialer { pass } else { None };
     pair.asked = sent.then(|| id.to_string());
@@ -772,7 +772,7 @@ fn ask_credentials(gs: &mut GuiState, peer: &str, id: &str, dialer: bool) {
 /// true when it was a transfer's `call_credentials` answer.
 pub fn on_credentials(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     let Some((id, relay)) = read_credentials(frame) else { return false };
-    let peer = gs.files_flow.transfers.pairs.iter().find(|(_, p)| matches!(p.phase, Phase::Asking(_)) && p.asked.as_deref() == Some(id.as_str())).map(|(k, _)| k.clone());
+    let peer = gs.tools.files_flow.transfers.pairs.iter().find(|(_, p)| matches!(p.phase, Phase::Asking(_)) && p.asked.as_deref() == Some(id.as_str())).map(|(k, _)| k.clone());
     let Some(peer) = peer else { return true }; // not awaited (given up on, or another device's)
     start_link(gs, &peer, relay);
     true
@@ -794,7 +794,7 @@ fn transfers_for(gs: &mut GuiState, peer: &str) -> Vec<Transfer> {
 
 /// One record as a transfer for the connection.
 fn transfer_of(gs: &mut GuiState, r: &OfferRecord, name: &str) -> Option<Transfer> {
-    let live = gs.files_flow.transfers.entry(&r.offer.id);
+    let live = gs.tools.files_flow.transfers.entry(&r.offer.id);
     let side = if r.outgoing {
         let mut proto = Sending::new(r.offer.clone(), live.hashes.clone());
         proto.set_paused(r.paused);
@@ -839,24 +839,24 @@ fn give_up(pair: &mut Pair, phase: Phase) {
 /// server is not set up.
 fn start_link(gs: &mut GuiState, peer: &str, relay: Option<Relay>) {
     let Some(relay) = relay else {
-        give_up(gs.files_flow.transfers.pair(peer), Phase::NotSetUp(Instant::now()));
+        give_up(gs.tools.files_flow.transfers.pair(peer), Phase::NotSetUp(Instant::now()));
         log::info!("file transfer: the server gave no forwarder credentials");
         return;
     };
-    let pair = gs.files_flow.transfers.pair(peer);
+    let pair = gs.tools.files_flow.transfers.pair(peer);
     if !pair.dialer && pair.their_offer.is_none() {
         give_up(pair, Phase::Idle);
         return;
     }
     let transfers = transfers_for(gs, peer);
     if transfers.is_empty() {
-        give_up(gs.files_flow.transfers.pair(peer), Phase::Idle);
+        give_up(gs.tools.files_flow.transfers.pair(peer), Phase::Idle);
         return;
     }
     let ids: HashSet<String> = transfers.iter().map(|t| t.id.clone()).collect();
     let me = gs.profile.profile_public_key.clone();
-    let bind = gs.files_flow.transfers.bind.clone().unwrap_or_else(|| "0.0.0.0:0".to_string());
-    let pair = gs.files_flow.transfers.pair(peer);
+    let bind = gs.tools.files_flow.transfers.bind.clone().unwrap_or_else(|| "0.0.0.0:0".to_string());
+    let pair = gs.tools.files_flow.transfers.pair(peer);
     let setup = Setup {
         me,
         peer: peer.to_string(),
@@ -885,11 +885,11 @@ fn is_live_offer_to(gs: &GuiState, peer: &str, id: &str) -> bool {
 /// Let go of the connection standing with `peer` (its thread stops when its handle is dropped):
 /// the transfers it carried are no longer open or paused by them.
 fn let_go(gs: &mut GuiState, peer: &str) {
-    let pair = gs.files_flow.transfers.pair(peer);
+    let pair = gs.tools.files_flow.transfers.pair(peer);
     pair.link = None;
     let was: Vec<String> = pair.on_link.drain().collect();
     for id in was {
-        let live = gs.files_flow.transfers.entry(&id);
+        let live = gs.tools.files_flow.transfers.entry(&id);
         live.open = false;
         live.paused_them = false;
     }
@@ -934,7 +934,7 @@ pub fn on_signal(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
                 return true;
             }
             let me = gs.profile.profile_public_key.clone();
-            let pair = gs.files_flow.transfers.pair(&from);
+            let pair = gs.tools.files_flow.transfers.pair(&from);
             let dialling = pair.dialer && (pair.link.is_some() || matches!(pair.phase, Phase::Asking(_)));
             if dialling && me > from {
                 // Both dialled at once: the larger key's dial stands, theirs is dropped (and so
@@ -945,7 +945,7 @@ pub fn on_signal(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
             // Theirs stands: any attempt or connection of ours is let go, and this one answered
             // with the credentials of the transfer it names, the connection's one allocation.
             let_go(gs, &from);
-            let pair = gs.files_flow.transfers.pair(&from);
+            let pair = gs.tools.files_flow.transfers.pair(&from);
             pair.their_offer = Some(text);
             pair.early_ice.clear();
             pair.their_dial_set_aside = false;
@@ -953,7 +953,7 @@ pub fn on_signal(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
             true
         }
         "dc_answer" | "dc_ice" => {
-            let Some(pair) = gs.files_flow.transfers.pairs.get_mut(&from) else { return false };
+            let Some(pair) = gs.tools.files_flow.transfers.pairs.get_mut(&from) else { return false };
             if let Some(link) = pair.link.as_ref() {
                 if signal_type == "dc_answer" && !pair.dialer {
                     return false;
@@ -993,7 +993,7 @@ pub fn pump(gs: &mut GuiState) {
     if gs.dm_store.is_none() {
         return;
     }
-    let peers: Vec<String> = gs.files_flow.transfers.pairs.keys().cloned().collect();
+    let peers: Vec<String> = gs.tools.files_flow.transfers.pairs.keys().cloned().collect();
     for peer in &peers {
         pump_link(gs, peer);
     }
@@ -1024,12 +1024,12 @@ pub fn pump(gs: &mut GuiState) {
     }
     for peer in peers_live {
         // The credential not answered in time: the server is not set up for it.
-        if let Phase::Asking(t) = gs.files_flow.transfers.phase(&peer) {
+        if let Phase::Asking(t) = gs.tools.files_flow.transfers.phase(&peer) {
             if now.duration_since(t) >= CREDENTIALS_WAIT {
                 start_link(gs, &peer, None);
             }
         }
-        if gs.files_flow.transfers.pair(&peer).link.is_some() {
+        if gs.tools.files_flow.transfers.pair(&peer).link.is_some() {
             join_link(gs, &peer);
             continue;
         }
@@ -1044,7 +1044,7 @@ pub fn pump(gs: &mut GuiState) {
         if !peer_online(gs, &peer) || !connected(gs) {
             continue;
         }
-        let due = match gs.files_flow.transfers.phase(&peer) {
+        let due = match gs.tools.files_flow.transfers.phase(&peer) {
             Phase::Idle => true,
             Phase::Dropped(t) => now.duration_since(t) >= REDIAL_AFTER,
             Phase::NotSetUp(t) => now.duration_since(t) >= RETRY_NOT_SET_UP,
@@ -1058,7 +1058,7 @@ pub fn pump(gs: &mut GuiState) {
 
 /// Transfers with `peer` that are live here but not on the connection that stands join it.
 fn join_link(gs: &mut GuiState, peer: &str) {
-    let on: HashSet<String> = gs.files_flow.transfers.pair(peer).on_link.clone();
+    let on: HashSet<String> = gs.tools.files_flow.transfers.pair(peer).on_link.clone();
     let name = crate::engine::dm::dm_display_name(gs, peer);
     let missing: Vec<OfferRecord> = records_with(gs, peer)
         .filter(|r| r.here && !r.stage.ended() && !on.contains(&r.offer.id) && (r.outgoing || r.stage == Stage::Accepted))
@@ -1066,7 +1066,7 @@ fn join_link(gs: &mut GuiState, peer: &str) {
         .collect();
     for r in missing {
         if let Some(t) = transfer_of(gs, &r, &name) {
-            let pair = gs.files_flow.transfers.pair(peer);
+            let pair = gs.tools.files_flow.transfers.pair(peer);
             if let Some(link) = &pair.link {
                 link.send(Cmd::Add(t));
                 pair.on_link.insert(r.offer.id.clone());
@@ -1082,11 +1082,11 @@ fn peer_online(gs: &GuiState, peer: &str) -> bool {
 
 fn pump_preparing(gs: &mut GuiState) {
     let mut i = 0;
-    while i < gs.files_flow.transfers.preparing.len() {
-        let got = gs.files_flow.transfers.preparing[i].rx.try_recv();
+    while i < gs.tools.files_flow.transfers.preparing.len() {
+        let got = gs.tools.files_flow.transfers.preparing[i].rx.try_recv();
         match got {
             Ok(result) => {
-                let prep = gs.files_flow.transfers.preparing.remove(i);
+                let prep = gs.tools.files_flow.transfers.preparing.remove(i);
                 match result {
                     Ok(ready) => {
                         send_offer(gs, &prep, ready);
@@ -1097,7 +1097,7 @@ fn pump_preparing(gs: &mut GuiState) {
             }
             Err(mpsc::TryRecvError::Empty) => i += 1,
             Err(mpsc::TryRecvError::Disconnected) => {
-                gs.files_flow.transfers.preparing.remove(i);
+                gs.tools.files_flow.transfers.preparing.remove(i);
             }
         }
     }
@@ -1105,7 +1105,7 @@ fn pump_preparing(gs: &mut GuiState) {
 
 /// Apply the news of the connection with `peer`.
 fn pump_link(gs: &mut GuiState, peer: &str) {
-    let events = match gs.files_flow.transfers.pairs.get(peer).and_then(|p| p.link.as_ref()) {
+    let events = match gs.tools.files_flow.transfers.pairs.get(peer).and_then(|p| p.link.as_ref()) {
         Some(link) => link.poll(),
         None => return,
     };
@@ -1114,11 +1114,11 @@ fn pump_link(gs: &mut GuiState, peer: &str) {
             LinkEvent::Signal(frame) => {
                 send_frame(gs, &frame);
             }
-            LinkEvent::RelayReady => gs.files_flow.transfers.pair(peer).phase = Phase::Connecting,
-            LinkEvent::RelayUnavailable => gs.files_flow.transfers.pair(peer).phase = Phase::NotSetUp(Instant::now()),
-            LinkEvent::Open => gs.files_flow.transfers.pair(peer).phase = Phase::Open,
+            LinkEvent::RelayReady => gs.tools.files_flow.transfers.pair(peer).phase = Phase::Connecting,
+            LinkEvent::RelayUnavailable => gs.tools.files_flow.transfers.pair(peer).phase = Phase::NotSetUp(Instant::now()),
+            LinkEvent::Open => gs.tools.files_flow.transfers.pair(peer).phase = Phase::Open,
             LinkEvent::TransferOpen(id) => {
-                gs.files_flow.transfers.entry(&id).open = true;
+                gs.tools.files_flow.transfers.entry(&id).open = true;
                 // RULE 9 OF THE SECOND REVIEW, a dial is an answer: the receiver opens a
                 // transfer's channel only once it accepted, so a sender whose record still waits
                 // for the answer note (lost, or slower than the dial) takes this as the answer.
@@ -1131,7 +1131,7 @@ fn pump_link(gs: &mut GuiState, peer: &str) {
                 // Rule 8: the other side closed its channel. Not open, and a pause they held is
                 // over (they say it again if it still holds); the connection opens it again, or
                 // ends the transfer, and says which.
-                let live = gs.files_flow.transfers.entry(&id);
+                let live = gs.tools.files_flow.transfers.entry(&id);
                 live.open = false;
                 live.paused_them = false;
             }
@@ -1141,7 +1141,7 @@ fn pump_link(gs: &mut GuiState, peer: &str) {
                 if !r.stage.ended() {
                     // The other side opened a channel for a transfer of ours with them: it joins.
                     if let Some(t) = transfer_of(gs, &r, &name) {
-                        let pair = gs.files_flow.transfers.pair(peer);
+                        let pair = gs.tools.files_flow.transfers.pair(peer);
                         if let Some(link) = &pair.link {
                             link.send(Cmd::Add(t));
                             pair.on_link.insert(id);
@@ -1154,27 +1154,27 @@ fn pump_link(gs: &mut GuiState, peer: &str) {
                     // again), and the cancel note goes again, once in this run. Before this the
                     // channel was never answered: their side had asked for `hashes`, and its row
                     // read "Receiving" at 0 while another transfer ran beside it.
-                    if let Some(link) = gs.files_flow.transfers.pairs.get(peer).and_then(|p| p.link.as_ref()) {
+                    if let Some(link) = gs.tools.files_flow.transfers.pairs.get(peer).and_then(|p| p.link.as_ref()) {
                         link.send(Cmd::AddEnded(ended_transfer(&r, &name)));
                     }
                     say_cancel_again(gs, &r);
                 }
             }
-            LinkEvent::Progress(id, n) => gs.files_flow.transfers.entry(&id).progress = n,
-            LinkEvent::PausedByThem(id, b) => gs.files_flow.transfers.entry(&id).paused_them = b,
+            LinkEvent::Progress(id, n) => gs.tools.files_flow.transfers.entry(&id).progress = n,
+            LinkEvent::PausedByThem(id, b) => gs.tools.files_flow.transfers.entry(&id).paused_them = b,
             LinkEvent::Saved(id, path) => {
                 with_record(gs, &id, |r| r.path = path.to_string_lossy().into_owned());
             }
             LinkEvent::Ended(id, end) => on_end(gs, &id, end),
             LinkEvent::Closed => {
-                let pair = gs.files_flow.transfers.pair(peer);
+                let pair = gs.tools.files_flow.transfers.pair(peer);
                 pair.link = None;
                 let was: Vec<String> = pair.on_link.drain().collect();
                 if !matches!(pair.phase, Phase::NotSetUp(_)) {
                     pair.phase = Phase::Dropped(Instant::now());
                 }
                 for id in was {
-                    let live = gs.files_flow.transfers.entry(&id);
+                    let live = gs.tools.files_flow.transfers.entry(&id);
                     live.open = false;
                     live.paused_them = false;
                 }
@@ -1203,7 +1203,7 @@ fn on_end(gs: &mut GuiState, id: &str, end: End) {
     }
     with_record(gs, id, |r| r.stage = next);
     if let End::Done = end {
-        gs.files_flow.transfers.entry(id).progress = r.offer.pieces;
+        gs.tools.files_flow.transfers.entry(id).progress = r.offer.pieces;
     }
     ended(gs, id);
 }

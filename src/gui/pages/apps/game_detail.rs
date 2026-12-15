@@ -362,7 +362,7 @@ fn links_section(ui: &mut egui::Ui, theme: &Theme, game: &Game, acts: &mut Vec<A
 /// A screenshot shown large, over the page: Previous, Next (and the arrow keys), Show in folder.
 pub(super) fn viewer(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Vec<Act> {
     let mut acts = Vec::new();
-    let (Some(index), Some(game)) = (state.apps.games.viewer, state.apps.selected_game()) else { return acts };
+    let (Some(index), Some(game)) = (state.tools.apps.games.viewer, state.tools.apps.selected_game()) else { return acts };
     let Some(shots) = &game.details.screenshots else { return acts };
     let Some(shot) = shots.shots.get(index) else { return acts };
     let mut open = true;

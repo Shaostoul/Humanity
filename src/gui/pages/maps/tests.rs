@@ -193,13 +193,13 @@ pub(crate) fn drawn_texts(out: &egui::FullOutput) -> Vec<String> {
 #[test]
 fn track_survives_the_frame_it_is_pressed() {
     let mut state = crate::gui::GuiState::default();
-    state.maps.tracked_body = Some("moon".into());
-    state.maps.focus_request = Some("moon".into());
+    state.tools.maps.tracked_body = Some("moon".into());
+    state.tools.maps.focus_request = Some("moon".into());
     super::controls::advance(&mut state);
-    assert_eq!(state.maps.tracked_body.as_deref(), Some("moon"), "Track reverted the frame it was pressed");
-    state.maps.focus_request = None;
+    assert_eq!(state.tools.maps.tracked_body.as_deref(), Some("moon"), "Track reverted the frame it was pressed");
+    state.tools.maps.focus_request = None;
     super::controls::advance(&mut state);
-    assert_eq!(state.maps.tracked_body, None, "with no flight under way and the camera elsewhere, tracking ends");
+    assert_eq!(state.tools.maps.tracked_body, None, "with no flight under way and the camera elsewhere, tracking ends");
 }
 
 /// The page with no feed opens on the overview LOOKING DOWN FROM ECLIPTIC
@@ -259,7 +259,7 @@ fn the_overview_draws_the_belts_the_trails_the_bodies_and_the_names() {
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = crate::gui::GuiState::default();
-    state.maps.camera = super::MapCamera::overview(11.0 * humanity_core::cosmos::M_PER_AU);
+    state.tools.maps.camera = super::MapCamera::overview(11.0 * humanity_core::cosmos::M_PER_AU);
     let input = || egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 900.0))),
         ..Default::default()
@@ -268,7 +268,7 @@ fn the_overview_draws_the_belts_the_trails_the_bodies_and_the_names() {
     let _ = ctx.run_pass(input(), |ctx| super::draw(ctx, &theme, &mut state));
     let out = ctx.run_pass(input(), |ctx| super::draw(ctx, &theme, &mut state));
     super::set_clock_for_snapshot(None);
-    let s = state.maps.symbology.clone();
+    let s = state.tools.maps.symbology.clone();
     assert!(s.belt_points > 12_000, "the overview drew {} belt points", s.belt_points);
     assert!(s.orbits >= 8, "only {} orbits drawn", s.orbits);
     assert!(s.bodies >= 12, "only {} bodies drawn", s.bodies);

@@ -30,7 +30,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_primary()).inner_margin(0.0))
         .show(root, |ui| {
-            if state.settings.readable_web && state.web_view.is_open() {
+            if state.settings.readable_web && state.tools.web_view.is_open() {
                 draw_reader(ui, theme, state);
             } else {
                 draw_sites(ctx, ui, theme, state);
@@ -44,19 +44,19 @@ fn draw_reader(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // The affiliate transparency line (from the database) for the site the
     // current page belongs to, if it carries a tag. None today.
     let disclosure: Option<String> = state
-        .web_view
+        .tools.web_view
         .current_url()
-        .and_then(|u| state.web_sites.disclosure_for(u))
+        .and_then(|u| state.tools.web_sites.disclosure_for(u))
         .map(str::to_string);
     let inner = theme.spacing_md;
     // The embed placement gate, the same one every wall screen runs: a
     // navigation to a site whose terms forbid being shown inside other
     // software is refused before it is fetched (web_view.rs).
-    state.web_view.apply_embed_gate(&state.web_sites);
+    state.tools.web_view.apply_embed_gate(&state.tools.web_sites);
     Frame::NONE.inner_margin(egui::Margin::same(inner as i8)).show(ui, |ui| {
-        let resp = state.web_view.show(ui, theme, &mut state.image_cache, disclosure.as_deref());
+        let resp = state.tools.web_view.show(ui, theme, &mut state.image_cache, disclosure.as_deref());
         if resp.wants_close {
-            state.web_view.close();
+            state.tools.web_view.close();
         }
     });
 }
@@ -108,15 +108,15 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let field_w = (ui.available_width() - 80.0).max(160.0);
             let field = ui.add_sized(
                 egui::vec2(field_w, theme.input_height),
-                egui::TextEdit::singleline(&mut state.web_view.url_input)
+                egui::TextEdit::singleline(&mut state.tools.web_view.url_input)
                     .hint_text("Open an address: https://")
                     .font(egui::FontId::monospace(theme.font_size_small)),
             );
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if widgets::compact_button(ui, theme, "Go", ButtonVariant::Primary) || entered {
-                let u = state.web_view.url_input.clone();
+                let u = state.tools.web_view.url_input.clone();
                 if !u.trim().is_empty() {
-                    state.web_view.navigate(&u);
+                    state.tools.web_view.navigate(&u);
                 }
             }
         });
@@ -143,22 +143,22 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::secondary("All").active(state.websites_filter == "all").show(ui, theme) {
-            state.websites_filter = "all".to_string();
+        if widgets::Button::secondary("All").active(state.tools.websites_filter == "all").show(ui, theme) {
+            state.tools.websites_filter = "all".to_string();
         }
         let cats: Vec<(String, String)> =
-            state.web_sites.categories.iter().map(|c| (c.id.clone(), c.name.clone())).collect();
+            state.tools.web_sites.categories.iter().map(|c| (c.id.clone(), c.name.clone())).collect();
         for (id, name) in cats {
-            let is_active = state.websites_filter == id;
+            let is_active = state.tools.websites_filter == id;
             if widgets::Button::secondary(&name).active(is_active).show(ui, theme) {
-                state.websites_filter = id;
+                state.tools.websites_filter = id;
             }
         }
     });
 }
 
 fn draw_categories(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if state.web_sites.sites.is_empty() {
+    if state.tools.web_sites.sites.is_empty() {
         ui.label(
             RichText::new("No sites loaded. Check data/web/sites.json.")
                 .size(theme.font_size_small)
@@ -168,15 +168,15 @@ fn draw_categories(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state:
         return;
     }
 
-    let filter = state.websites_filter.clone();
+    let filter = state.tools.websites_filter.clone();
     let readable = state.settings.readable_web;
     // Collect the click during the immutable draw, act on it after.
     let mut clicked: Option<String> = None;
-    for cat in &state.web_sites.categories {
+    for cat in &state.tools.web_sites.categories {
         if filter != "all" && cat.id != filter {
             continue;
         }
-        let sites: Vec<&WebSite> = state.web_sites.sites.iter().filter(|s| s.category == cat.id).collect();
+        let sites: Vec<&WebSite> = state.tools.web_sites.sites.iter().filter(|s| s.category == cat.id).collect();
         if sites.is_empty() {
             continue;
         }
@@ -185,7 +185,7 @@ fn draw_categories(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state:
     }
     if let Some(url) = clicked {
         if readable {
-            state.web_view.navigate(&url);
+            state.tools.web_view.navigate(&url);
         } else {
             ctx.open_url(egui::OpenUrl::new_tab(&url));
         }

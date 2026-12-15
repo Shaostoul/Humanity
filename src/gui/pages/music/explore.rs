@@ -162,7 +162,7 @@ fn card(ui: &mut egui::Ui, theme: &Theme, w: f32, chosen: bool, hint: &'static s
 /// Explore: the genre cards, the mood cards, the seed, and the pieces heard.
 pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown, accent: Color32, wide: bool) {
     let hint = state.settings.hint_display;
-    let lib = state.music_dev.readout.lib.clone();
+    let lib = state.tools.music_dev.readout.lib.clone();
     let offered = super::controls::genres_of(state);
     let (cols, w) = card_columns(ui, theme, wide);
     let gap = theme.spacing_sm;
@@ -170,7 +170,7 @@ pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh
     widgets::subsection_header(ui, theme, accent, t("music_page.genres_title"), "");
     ui.label(RichText::new(t("music_page.genres_intro")).color(theme.text_secondary()));
     // While a written piece is the music, the cards are the way back to composed music (BUG-343).
-    if let Some(title) = super::written_title(&state.settings.music, &state.music_dev.readout) {
+    if let Some(title) = super::written_title(&state.settings.music, &state.tools.music_dev.readout) {
         ui.label(RichText::new(t("music_page.explore_written_note").replace("{{title}}", &title)).color(theme.accent()));
     }
     ui.add_space(theme.spacing_xs);
@@ -179,8 +179,8 @@ pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh
     let mut composed = false;
     // The audition playing (its card's words) and the seconds it has played; a card's Listen asks
     // for one, its Stop ends one (applied after the cards are drawn).
-    let auditioning = state.music_page.audition.as_ref().map(|a| a.words.clone());
-    let audition_s = state.music_dev.readout.audition_s;
+    let auditioning = state.tools.music_page.audition.as_ref().map(|a| a.words.clone());
+    let audition_s = state.tools.music_dev.readout.audition_s;
     let mut listen: Option<Audition> = None;
     let mut stop = false;
     let intensity = |mood: &str| lib.as_deref().map(|l| explore_intensity(l, mood)).unwrap_or(0.3);
@@ -296,9 +296,9 @@ pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh
     }
     // A card's Listen is not a click on it: the audition goes back to what played, written or not.
     if let Some(a) = listen {
-        state.music_page.audition = Some(a);
+        state.tools.music_page.audition = Some(a);
     } else if stop {
-        state.music_page.audition = None;
+        state.tools.music_page.audition = None;
     }
     // The sound styles written music plays in (music-page.md section 15a, rung 3a): a card each, from
     // the styles' data, chosen here for all written music (a piece's details choose for one piece).
@@ -349,7 +349,7 @@ pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh
 
 /// The seed: Previous, the box, Next and Random.
 fn seed_row(ui: &mut egui::Ui, _theme: &Theme, state: &mut GuiState, sh: &mut Shown) {
-    let p = &mut state.music_page;
+    let p = &mut state.tools.music_page;
     // The box shows the seed shown, and keeps what is being typed until it is a seed.
     if p.seed_shown != sh.seed {
         p.seed_text = sh.seed.to_string();
@@ -381,8 +381,8 @@ fn seed_row(ui: &mut egui::Ui, _theme: &Theme, state: &mut GuiState, sh: &mut Sh
 /// The pieces heard (kept in the person's own file), newest first, each with Play again and Like, and
 /// Clear to empty the list.
 fn heard(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown, accent: Color32) {
-    let lib = state.music_dev.readout.lib.clone();
-    let list = state.music_page.heard.clone();
+    let lib = state.tools.music_dev.readout.lib.clone();
+    let list = state.tools.music_page.heard.clone();
     let mut play: Option<Heard> = None;
     let mut like: Option<Heard> = None;
     let mut add: Option<Heard> = None;
@@ -396,7 +396,7 @@ fn heard(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown,
                 clear = true;
             }
         });
-        if let Some(e) = &state.music_page.heard_error {
+        if let Some(e) = &state.tools.music_page.heard_error {
             ui.label(RichText::new(e).size(theme.font_size_small).color(theme.warning()));
         }
         if list.is_empty() {
@@ -433,7 +433,7 @@ fn heard(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown,
         }
     });
     if clear {
-        state.music_page.clear_heard();
+        state.tools.music_page.clear_heard();
     }
     let tune_of = |h: &Heard| lib.as_deref().and_then(|l| l.genre_index(&h.genre).map(|g| h.tune.to_tune(l, g))).unwrap_or_default();
     if let Some(h) = play {
@@ -451,7 +451,7 @@ fn heard(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown,
                 sh.seed = h.seed.max(1);
                 sh.tune = tune_of(&h);
                 // The composed piece it was (version 3, queue.rs), applied after the page's controls.
-                state.music_page.choose_composed = true;
+                state.tools.music_page.choose_composed = true;
             }
         }
     }
@@ -463,9 +463,9 @@ fn heard(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown,
             None => super::queue::Item::Composed { genre: h.genre.clone(), mood: h.mood.clone(), seed: h.seed.max(1), tune: h.tune.clone(), minutes: super::queue::composed_minutes(&state.settings.music, e) },
         };
         let words = super::transport::item_words(state, &item);
-        state.music_page.queue.add(item);
-        state.music_page.queue_msg = Some(t("music_page.q_added").replace("{{what}}", &words));
-        state.music_page.save_queue();
+        state.tools.music_page.queue.add(item);
+        state.tools.music_page.queue_msg = Some(t("music_page.q_added").replace("{{what}}", &words));
+        state.tools.music_page.save_queue();
     }
     if let Some(h) = like {
         let tune = tune_of(&h);

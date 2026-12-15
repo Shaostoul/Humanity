@@ -28,10 +28,10 @@ use crate::gui::{widgets, GuiPage, GuiState};
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
     let hint = state.settings.hint_display;
     let mut dirty = false;
-    let tones = if state.music_dev.readout.tones.is_empty() { vec![528.0] } else { state.music_dev.readout.tones.clone() };
+    let tones = if state.tools.music_dev.readout.tones.is_empty() { vec![528.0] } else { state.tools.music_dev.readout.tones.clone() };
 
     // What plays: said in the Music page's own words, and the way to the one place that chooses it.
-    let now = crate::gui::pages::music::now_playing_words(&state.settings.music, &state.music_dev.readout);
+    let now = crate::gui::pages::music::now_playing_words(&state.settings.music, &state.tools.music_dev.readout);
     let mut choose = false;
     widgets::subsection_header(ui, theme, accent, t("settings.music.what_plays"), "");
     widgets::card(ui, theme, |ui| {

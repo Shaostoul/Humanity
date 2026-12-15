@@ -116,7 +116,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::alert(ui, theme, AlertKind::Info, t("stuff.locked"));
         return;
     }
-    match &state.stuff.problem {
+    match &state.tools.stuff.problem {
         Some(Problem::KeptAside(path)) => {
             widgets::alert(ui, theme, AlertKind::Warning, &tf("stuff.kept_aside", &[("path", &path.display())]));
         }
@@ -125,7 +125,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
         None => {}
     }
-    if let Some((_, why)) = &state.stuff.failed {
+    if let Some((_, why)) = &state.tools.stuff.failed {
         widgets::alert(ui, theme, AlertKind::Error, &tf("stuff.not_saved", &[("why", why)]));
     }
 
@@ -158,7 +158,7 @@ fn draw_add(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 local.confirm_delete = None;
                 local.filter = Filter::All;
                 local.search.clear();
-                state.stuff.items.push(item);
+                state.tools.stuff.items.push(item);
                 local.new_name.clear();
             }
         });
@@ -177,7 +177,7 @@ fn draw_filters(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
                 }
             }
             let needle = local.search.trim().to_lowercase();
-            let shown = state.stuff.items.iter().filter(|i| local.shows(i, &needle)).count();
+            let shown = state.tools.stuff.items.iter().filter(|i| local.shows(i, &needle)).count();
             ui.label(RichText::new(tn("stuff.count", shown as i64, &[])).color(theme.text_muted()));
         });
     });
@@ -186,19 +186,19 @@ fn draw_filters(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
 /// The things shown, grouped by where they are kept: each place in the order it was first used,
 /// then "No place yet".
 fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if state.stuff.items.is_empty() {
+    if state.tools.stuff.items.is_empty() {
         ui.label(RichText::new(t("stuff.empty")).color(theme.text_secondary()));
         return;
     }
     // The open thing's group is where it was kept when it was opened (PageState::open_place).
     let open_place = with_local(|l| {
         let open = l.open.clone()?;
-        let item = state.stuff.items.iter().find(|it| it.id == open)?;
+        let item = state.tools.stuff.items.iter().find(|it| it.id == open)?;
         Some((open, l.open_place.get_or_insert_with(|| item.place.trim().to_string()).clone()))
     });
     let shown: Vec<usize> = with_local(|l| {
         let needle = l.search.trim().to_lowercase();
-        (0..state.stuff.items.len()).filter(|&i| l.shows(&state.stuff.items[i], &needle)).collect()
+        (0..state.tools.stuff.items.len()).filter(|&i| l.shows(&state.tools.stuff.items[i], &needle)).collect()
     });
     if shown.is_empty() {
         ui.label(RichText::new(t("stuff.none_match")).color(theme.text_secondary()));
@@ -206,7 +206,7 @@ fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
     for &i in &shown {
-        let item = &state.stuff.items[i];
+        let item = &state.tools.stuff.items[i];
         let place = match &open_place {
             Some((id, kept)) if *id == item.id => kept.clone(),
             _ => item.place.trim().to_string(),
@@ -218,20 +218,20 @@ fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     // "No place yet" last.
     groups.sort_by_key(|(p, _)| p.is_empty());
-    let places = state.stuff.places();
+    let places = state.tools.stuff.places();
     let mut delete: Option<String> = None;
     for (place, list) in groups {
         let heading = if place.is_empty() { t("stuff.no_place").to_string() } else { place.clone() };
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(heading).strong().color(theme.text_primary()));
         for i in list {
-            if let Some(gone) = draw_item(ui, theme, &mut state.stuff.items[i], &places) {
+            if let Some(gone) = draw_item(ui, theme, &mut state.tools.stuff.items[i], &places) {
                 delete = Some(gone);
             }
         }
     }
     if let Some(id) = delete {
-        state.stuff.items.retain(|it| it.id != id);
+        state.tools.stuff.items.retain(|it| it.id != id);
     }
 }
 
@@ -374,7 +374,7 @@ fn draw_fields(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[Stri
 /// A thing's own fields, its notes included, are written as typed (`stuff_store::save_if_changed`,
 /// each frame the page draws), so an open thing is not one by itself.
 pub(crate) fn unsent(state: &GuiState) -> bool {
-    with_local(|l| !l.new_name.trim().is_empty()) || state.stuff.failed.is_some()
+    with_local(|l| !l.new_name.trim().is_empty()) || state.tools.stuff.failed.is_some()
 }
 
 /// Type `name` into the add box (the drafts test).

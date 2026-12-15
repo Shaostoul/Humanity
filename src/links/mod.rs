@@ -346,7 +346,7 @@ pub fn arrive(state: &mut GuiState, arrival: Arrival) {
             if ready(state) {
                 open(state, &place);
             } else {
-                let held = &mut state.links.held;
+                let held = &mut state.tools.links.held;
                 if held.len() >= HELD {
                     held.remove(0);
                 }
@@ -363,7 +363,7 @@ pub fn arrive(state: &mut GuiState, arrival: Arrival) {
                     Refused::Missing(_) => "a parameter missing",
                     Refused::Bad(_) => "a parameter of the wrong shape",
                 });
-                state.links.refused = Some(why.words_key());
+                state.tools.links.refused = Some(why.words_key());
             }
         },
     }
@@ -378,7 +378,7 @@ fn handle(state: &mut GuiState, link: &Link) {
     match link.kind.as_str() {
         "join" => join::ask(state, link),
         "add" => add::take(state, link),
-        _ => state.links.refused = Some(Refused::Unknown(link.kind.clone()).words_key()),
+        _ => state.tools.links.refused = Some(Refused::Unknown(link.kind.clone()).words_key()),
     }
 }
 
@@ -393,17 +393,17 @@ fn open(state: &mut GuiState, place: &Place) {
 /// waited, and a waiting add link, once the app is ready. `focused`: the window has the focus now.
 pub fn pump(ctx: &egui::Context, state: &mut GuiState, focused: bool) {
     let now = std::time::Instant::now();
-    let regained = focused && !state.links.last_focus;
-    let due = state.links.last_poll.is_none_or(|t| now.duration_since(t) >= POLL_EVERY);
-    state.links.last_focus = focused;
+    let regained = focused && !state.tools.links.last_focus;
+    let due = state.tools.links.last_poll.is_none_or(|t| now.duration_since(t) >= POLL_EVERY);
+    state.tools.links.last_focus = focused;
     if regained || due {
-        state.links.last_poll = Some(now);
+        state.tools.links.last_poll = Some(now);
         for arrival in take_from_android() {
             arrive(state, arrival);
         }
     }
-    if ready(state) && !state.links.held.is_empty() {
-        for place in std::mem::take(&mut state.links.held) {
+    if ready(state) && !state.tools.links.held.is_empty() {
+        for place in std::mem::take(&mut state.tools.links.held) {
             open(state, &place);
         }
     }

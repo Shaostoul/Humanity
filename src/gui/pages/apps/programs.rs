@@ -207,11 +207,11 @@ pub(super) fn ensure_icons(ctx: &egui::Context, page: &mut ProgramsPart) {
 
 /// Start looking for what is installed on a worker thread, unless a read is already under way.
 pub(crate) fn start_reading(state: &mut GuiState) {
-    if state.apps.programs.reading.is_some() {
+    if state.tools.apps.programs.reading.is_some() {
         return;
     }
-    let sources = state.apps.programs.sources.clone();
-    let catalog = state.external_catalog.clone();
+    let sources = state.tools.apps.programs.sources.clone();
+    let catalog = state.tools.external_catalog.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     let spawned = std::thread::Builder::new().name("apps-programs-read".into()).spawn(move || {
         let sources = match sources {
@@ -222,16 +222,16 @@ pub(crate) fn start_reading(state: &mut GuiState) {
     });
     match spawned {
         Ok(_) => {
-            state.apps.programs.reading = Some(rx);
-            state.apps.programs.reads_started += 1;
+            state.tools.apps.programs.reading = Some(rx);
+            state.tools.apps.programs.reads_started += 1;
         }
-        Err(e) => state.apps.say(format!("The installed programs could not be looked for: {e}."), true),
+        Err(e) => state.tools.apps.say(format!("The installed programs could not be looked for: {e}."), true),
     }
 }
 
 /// Take the worker's answer when it is in.
 pub(super) fn poll(ctx: &egui::Context, state: &mut GuiState) {
-    let Some(rx) = &state.apps.programs.reading else { return };
+    let Some(rx) = &state.tools.apps.programs.reading else { return };
     match rx.try_recv() {
         Ok(found) => took(state, found),
         Err(TryRecvError::Empty) => ctx.request_repaint_after(Duration::from_millis(100)),
@@ -240,7 +240,7 @@ pub(super) fn poll(ctx: &egui::Context, state: &mut GuiState) {
 }
 
 fn took(state: &mut GuiState, found: Found) {
-    let page = &mut state.apps.programs;
+    let page = &mut state.tools.apps.programs;
     page.found = Some(found);
     page.reading = None;
     page.generation += 1;
@@ -250,15 +250,15 @@ fn took(state: &mut GuiState, found: Found) {
         return;
     }
     // After an install: say whether the program is found now.
-    if let Some(i) = state.apps.programs.after_install.take() {
-        let name = state.external_catalog.get(i).map(|e| e.name.clone()).unwrap_or_default();
-        let words = if state.apps.programs.installed(i).is_some() {
+    if let Some(i) = state.tools.apps.programs.after_install.take() {
+        let name = state.tools.external_catalog.get(i).map(|e| e.name.clone()).unwrap_or_default();
+        let words = if state.tools.apps.programs.installed(i).is_some() {
             format!("{name} is installed.")
         } else {
             format!("winget finished, but {name} was not found on this computer yet. Refresh looks again.")
         };
-        state.apps.programs.install_note = Some((i, words.clone(), false));
-        state.apps.say(words, false);
+        state.tools.apps.programs.install_note = Some((i, words.clone(), false));
+        state.tools.apps.say(words, false);
     }
 }
 
@@ -267,11 +267,11 @@ fn took(state: &mut GuiState, found: Found) {
 /// nothing here.
 #[cfg(test)]
 pub(crate) fn read_now(state: &mut GuiState) {
-    let sources = match &state.apps.programs.sources {
+    let sources = match &state.tools.apps.programs.sources {
         Where::These(s) => s.clone(),
         Where::ThisComputer => software::Sources::default(),
     };
-    let found = software::read(&sources, &state.external_catalog);
+    let found = software::read(&sources, &state.tools.external_catalog);
     took(state, found);
 }
 
@@ -313,17 +313,17 @@ pub(crate) fn launch_tip(found: &Installed) -> &'static str {
 
 /// Launch: start entry `i`'s program through the one launcher, once per press.
 pub(crate) fn launch(state: &mut GuiState, i: usize) {
-    let Some(entry) = state.external_catalog.get(i).cloned() else { return };
-    let Some(installed) = state.apps.programs.installed(i).cloned() else { return };
+    let Some(entry) = state.tools.external_catalog.get(i).cloned() else { return };
+    let Some(installed) = state.tools.apps.programs.installed(i).cloned() else { return };
     let Some(what) = installed.launch.clone() else { return };
-    if state.apps.programs.last_launch.is_some_and(|(k, at)| k == i && at.elapsed() < AGAIN_AFTER) {
+    if state.tools.apps.programs.last_launch.is_some_and(|(k, at)| k == i && at.elapsed() < AGAIN_AFTER) {
         return;
     }
-    state.apps.programs.last_launch = Some((i, Instant::now()));
+    state.tools.apps.programs.last_launch = Some((i, Instant::now()));
     match games::launch(&what) {
-        Ok(()) if installed.via == Via::Steam => state.apps.say(format!("Asked Steam to start {}.", entry.name), false),
-        Ok(()) => state.apps.say(format!("Started {}.", entry.name), false),
-        Err(e) => state.apps.say(format!("{} did not start: {e}.", entry.name), true),
+        Ok(()) if installed.via == Via::Steam => state.tools.apps.say(format!("Asked Steam to start {}.", entry.name), false),
+        Ok(()) => state.tools.apps.say(format!("Started {}.", entry.name), false),
+        Err(e) => state.tools.apps.say(format!("{} did not start: {e}.", entry.name), true),
     }
 }
 
@@ -332,7 +332,7 @@ pub(super) fn open_web(ctx: &egui::Context, state: &mut GuiState, url: &str) {
     if url.starts_with("https://") || url.starts_with("http://") {
         ctx.open_url(egui::OpenUrl::new_tab(url));
     } else {
-        state.apps.say("That is not a web address this page opens.", true);
+        state.tools.apps.say("That is not a web address this page opens.", true);
     }
 }
 
@@ -356,21 +356,21 @@ fn start_job(plan: install::Plan) -> Receiver<install::Event> {
 /// Install, pressed: first ask winget what it knows about the package (its publisher, licence and
 /// agreements), for the consent step. Nothing is installed here. One install at a time.
 pub(crate) fn install_pressed(state: &mut GuiState, i: usize) {
-    let Some(entry) = state.external_catalog.get(i).cloned() else { return };
-    if !entry.installable() || state.apps.programs.installed(i).is_some() {
+    let Some(entry) = state.tools.external_catalog.get(i).cloned() else { return };
+    if !entry.installable() || state.tools.apps.programs.installed(i).is_some() {
         return;
     }
-    if let Some(busy) = &state.apps.programs.install {
-        let name = state.external_catalog.get(busy.entry()).map(|e| e.name.clone()).unwrap_or_default();
-        state.apps.say(format!("One install at a time: {name} first."), false);
+    if let Some(busy) = &state.tools.apps.programs.install {
+        let name = state.tools.external_catalog.get(busy.entry()).map(|e| e.name.clone()).unwrap_or_default();
+        state.tools.apps.say(format!("One install at a time: {name} first."), false);
         return;
     }
     let Some(plan) = entry.winget.as_deref().and_then(install::show_plan) else {
-        state.apps.programs.install_note = Some((i, "Its package id in the catalog is not one winget can use.".to_string(), true));
+        state.tools.apps.programs.install_note = Some((i, "Its package id in the catalog is not one winget can use.".to_string(), true));
         return;
     };
-    state.apps.programs.install_note = None;
-    state.apps.programs.install = Some(Installing::Reading { entry: i, rx: start_job(plan) });
+    state.tools.apps.programs.install_note = None;
+    state.tools.apps.programs.install = Some(Installing::Reading { entry: i, rx: start_job(plan) });
 }
 
 /// Install's hover words on a tile.
@@ -394,8 +394,8 @@ pub(crate) fn tile_installs(page: &ProgramsPart, e: &CatalogEntry, i: usize) -> 
 /// Install starts (winget is only asked about the package; nothing is installed before "I agree,
 /// install"). Pressed again while its consent step is showing, it only shows the details.
 pub(crate) fn install_from_tile(state: &mut GuiState, i: usize) {
-    super::select(&mut state.apps, super::Picked::Entry(i));
-    if state.apps.programs.install.as_ref().is_some_and(|busy| busy.entry() == i) {
+    super::select(&mut state.tools.apps, super::Picked::Entry(i));
+    if state.tools.apps.programs.install.as_ref().is_some_and(|busy| busy.entry() == i) {
         return;
     }
     install_pressed(state, i);
@@ -404,30 +404,30 @@ pub(crate) fn install_from_tile(state: &mut GuiState, i: usize) {
 /// "I agree, install", pressed in the consent step for entry `i`: only now is winget asked to
 /// install it, with the person's agreement passed on for that one package.
 pub(crate) fn agree(state: &mut GuiState, i: usize) {
-    let Some(Installing::Asking { entry, .. }) = &state.apps.programs.install else { return };
+    let Some(Installing::Asking { entry, .. }) = &state.tools.apps.programs.install else { return };
     if *entry != i {
         return;
     }
-    let Some(e) = state.external_catalog.get(i).cloned() else { return };
+    let Some(e) = state.tools.external_catalog.get(i).cloned() else { return };
     let Some(id) = e.winget.clone() else { return };
     let agreed = install::Agreed { id, interactive: e.install_interactive };
     let Some(plan) = install::install_plan(&agreed) else { return };
-    state.apps.programs.install = Some(Installing::Running { entry: i, rx: start_job(plan), line: String::new() });
-    state.apps.say(format!("Installing {} with winget.", e.name), false);
+    state.tools.apps.programs.install = Some(Installing::Running { entry: i, rx: start_job(plan), line: String::new() });
+    state.tools.apps.say(format!("Installing {} with winget.", e.name), false);
 }
 
 /// Cancel in the consent step: nothing is installed.
 pub(super) fn cancel_install(state: &mut GuiState) {
-    if let Some(Installing::Asking { entry, .. } | Installing::Reading { entry, .. }) = &state.apps.programs.install {
-        state.apps.programs.install_note = Some((*entry, "Cancelled. Nothing was installed.".to_string(), false));
-        state.apps.programs.install = None;
+    if let Some(Installing::Asking { entry, .. } | Installing::Reading { entry, .. }) = &state.tools.apps.programs.install {
+        state.tools.apps.programs.install_note = Some((*entry, "Cancelled. Nothing was installed.".to_string(), false));
+        state.tools.apps.programs.install = None;
     }
 }
 
 /// Take what winget sent since the last frame: the package read (the consent step opens), a line
 /// of progress, or its end (look for the program again, or say why it did not install).
 pub(super) fn poll_install(ctx: &egui::Context, state: &mut GuiState) {
-    let Some(step) = state.apps.programs.install.as_mut() else { return };
+    let Some(step) = state.tools.apps.programs.install.as_mut() else { return };
     let (entry, rx) = match step {
         Installing::Reading { entry, rx } | Installing::Running { entry, rx, .. } => (*entry, rx),
         Installing::Asking { .. } => return,
@@ -456,33 +456,33 @@ pub(super) fn poll_install(ctx: &egui::Context, state: &mut GuiState) {
     }
     let Some(done) = done else { return };
     let reading = matches!(step, Installing::Reading { .. });
-    let name = state.external_catalog.get(entry).map(|e| e.name.clone()).unwrap_or_default();
-    let id = state.external_catalog.get(entry).and_then(|e| e.winget.clone()).unwrap_or_default();
-    state.apps.programs.install = None;
+    let name = state.tools.external_catalog.get(entry).map(|e| e.name.clone()).unwrap_or_default();
+    let id = state.tools.external_catalog.get(entry).and_then(|e| e.winget.clone()).unwrap_or_default();
+    state.tools.apps.programs.install = None;
     match (reading, done) {
         (true, Ok(text)) => match install::parse_show(&id, &text) {
-            Some(package) => state.apps.programs.install = Some(Installing::Asking { entry, package }),
-            None => state.apps.programs.install_note = Some((entry, format!("winget did not find the package {id}. Download opens the maker's own page."), true)),
+            Some(package) => state.tools.apps.programs.install = Some(Installing::Asking { entry, package }),
+            None => state.tools.apps.programs.install_note = Some((entry, format!("winget did not find the package {id}. Download opens the maker's own page."), true)),
         },
-        (true, Err(f)) => state.apps.programs.install_note = Some((entry, f.words, true)),
+        (true, Err(f)) => state.tools.apps.programs.install_note = Some((entry, f.words, true)),
         (false, Ok(_)) => installed_now(state, entry, format!("winget installed {name}. Looking for it on this computer...")),
         (false, Err(f)) if f.code == Some(install::ALREADY_INSTALLED) => installed_now(state, entry, f.words),
         (false, Err(f)) => {
-            state.apps.programs.install_note = Some((entry, f.words.clone(), true));
-            state.apps.say(format!("{name} did not install: {}", f.words), true);
+            state.tools.apps.programs.install_note = Some((entry, f.words.clone(), true));
+            state.tools.apps.say(format!("{name} did not install: {}", f.words), true);
         }
     }
 }
 
 /// winget says entry `i` is on the computer now: look for it again, so its tile turns to Launch.
 fn installed_now(state: &mut GuiState, i: usize, words: String) {
-    state.apps.programs.install_note = Some((i, words.clone(), false));
-    state.apps.say(words, false);
-    state.apps.programs.after_install = Some(i);
-    if state.apps.programs.reading.is_none() {
+    state.tools.apps.programs.install_note = Some((i, words.clone(), false));
+    state.tools.apps.say(words, false);
+    state.tools.apps.programs.after_install = Some(i);
+    if state.tools.apps.programs.reading.is_none() {
         start_reading(state);
     } else {
         // A read under way began before the install ended: read again once it is in.
-        state.apps.programs.read_again = true;
+        state.tools.apps.programs.read_again = true;
     }
 }

@@ -177,7 +177,7 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(t("dev.music.title")).size(theme.font_size_body).strong().color(theme.text_primary()));
         widgets::setting_hint(ui, theme, hint, t("dev.music.about"));
-        let d = &mut state.music_dev;
+        let d = &mut state.tools.music_dev;
         with_hint(ui, "dev.music.intensity_hint", |ui| widgets::labeled_slider(ui, theme, t("dev.music.intensity"), &mut d.intensity, 0.0..=1.0));
         widgets::setting_hint(ui, theme, hint, t("dev.music.intensity_hint"));
         with_hint(ui, "dev.music.breach_hint", |ui| widgets::toggle(ui, theme, t("dev.music.breach"), &mut d.breach));

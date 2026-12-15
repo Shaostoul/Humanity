@@ -139,7 +139,7 @@ fn coming_up_opens_the_calendar_on_that_day_with_the_organisation_shown() {
         bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: ev }).unwrap();
     }
     share(&bo, &mut me, &choir);
-    me.calendar.set_shown(&choir, false);
+    me.tools.calendar.set_shown(&choir, false);
     me.orgs_page.view = View::Org;
     me.orgs_page.selected = Some(choir.clone());
 
@@ -183,6 +183,6 @@ fn coming_up_opens_the_calendar_on_that_day_with_the_organisation_shown() {
     frame(&mut me, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
     assert_eq!(me.active_page, crate::gui::GuiPage::Calendar, "in the Calendar");
     let (y, mo, d) = humanity_protocol::calendar::civil_from_days(today + 2);
-    assert_eq!((me.cal_year, me.cal_month, me.cal_selected_day), (y as i32, mo, d), "on the rehearsal's day");
-    assert!(me.calendar.shows(&choir), "with the Choir ticked on");
+    assert_eq!((me.tools.cal_year, me.tools.cal_month, me.tools.cal_selected_day), (y as i32, mo, d), "on the rehearsal's day");
+    assert!(me.tools.calendar.shows(&choir), "with the Choir ticked on");
 }

@@ -20,7 +20,7 @@ pub enum Entry<'a> {
 
 /// What the list shows for the page's current branch, search, chips and sort.
 pub fn entries<'a>(state: &GuiState, lib: &'a Library, dev: bool) -> Vec<Entry<'a>> {
-    let h = &state.how_to;
+    let h = &state.tools.how_to;
     let q = h.search.trim();
     let branch = h.branch.as_ref().map(|b| lib.branch_ids(b));
     let in_branch = |cat: &str| branch.as_ref().map(|ids| ids.contains(cat)).unwrap_or(true);
@@ -58,7 +58,7 @@ pub fn entries<'a>(state: &GuiState, lib: &'a Library, dev: bool) -> Vec<Entry<'
 }
 
 pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
-    let h = &state.how_to;
+    let h = &state.tools.how_to;
     let q = h.search.trim().to_string();
     let (title, line) = if !q.is_empty() {
         (wf("results_for", &[("q", &q)]), String::new())
@@ -74,16 +74,16 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     ui.add_space(theme.spacing_xs);
     ui.horizontal_wrapped(|ui| {
         for (sort, key) in [(super::Sort::Suggested, "sort_suggested"), (super::Sort::AToZ, "sort_az"), (super::Sort::Quickest, "sort_quickest")] {
-            if widgets::Button::tab(w(key), state.how_to.sort == sort).show(ui, theme) {
-                state.how_to.sort = sort;
+            if widgets::Button::tab(w(key), state.tools.how_to.sort == sort).show(ui, theme) {
+                state.tools.how_to.sort = sort;
             }
         }
         ui.add_space(theme.spacing_sm);
-        if widgets::Button::tab(w("chip_easy"), state.how_to.easy_only).show(ui, theme) {
-            state.how_to.easy_only = !state.how_to.easy_only;
+        if widgets::Button::tab(w("chip_easy"), state.tools.how_to.easy_only).show(ui, theme) {
+            state.tools.how_to.easy_only = !state.tools.how_to.easy_only;
         }
-        if widgets::Button::tab(w("chip_quick"), state.how_to.quick_only).show(ui, theme) {
-            state.how_to.quick_only = !state.how_to.quick_only;
+        if widgets::Button::tab(w("chip_quick"), state.tools.how_to.quick_only).show(ui, theme) {
+            state.tools.how_to.quick_only = !state.tools.how_to.quick_only;
         }
     });
     ui.add_space(theme.spacing_sm);
@@ -97,8 +97,8 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     let mut open = None;
     for e in &list {
         let (id, selected) = match e {
-            Entry::Written(l) => (l.how_to.id.as_str(), state.how_to.open.as_deref() == Some(l.how_to.id.as_str())),
-            Entry::Planned(p) => (p.id.as_str(), state.how_to.open.as_deref() == Some(p.id.as_str())),
+            Entry::Written(l) => (l.how_to.id.as_str(), state.tools.how_to.open.as_deref() == Some(l.how_to.id.as_str())),
+            Entry::Planned(p) => (p.id.as_str(), state.tools.how_to.open.as_deref() == Some(p.id.as_str())),
         };
         let frame = egui::Frame::NONE
             .fill(if selected { theme.bg_secondary() } else { theme.bg_card() })
@@ -135,6 +135,6 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
         ui.add_space(theme.spacing_xs);
     }
     if let Some(id) = open {
-        state.how_to.open(&id);
+        state.tools.how_to.open(&id);
     }
 }

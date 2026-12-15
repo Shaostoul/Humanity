@@ -593,7 +593,7 @@ pub(super) fn start(state: &mut GuiState, job: AttachJob) {
     // A public file sent as cleaned is kept here until its answer: if the server could not remove
     // its hidden details after all (its 422, BUG-260), the person is asked, and "Send anyway" sends
     // this job again exactly as it is (`take_result`, attach_step.rs `draw_server_ask`).
-    state.files_flow.sent_public = (!job.to.encrypts_file() && job.clean && !job.allow_unchecked).then(|| job.clone());
+    state.tools.files_flow.sent_public = (!job.to.encrypts_file() && job.clean && !job.allow_unchecked).then(|| job.clone());
     std::thread::spawn(move || {
         let _ = tx.send(run(job, |server, key, up| {
             let flags = UploadFlags { share: up.share, encrypted: up.encrypted, keep_metadata: up.keep_metadata };
@@ -699,7 +699,7 @@ pub(super) fn start_attach_all(state: &mut GuiState, paths: Vec<std::path::PathB
     let mut paths = std::collections::VecDeque::from(paths);
     let Some(first) = paths.pop_front() else { return };
     if !paths.is_empty() {
-        state.files_flow.queue = Some((state.chat_active_channel.clone(), paths));
+        state.tools.files_flow.queue = Some((state.chat_active_channel.clone(), paths));
     }
     start_attach(state, &first);
 }
@@ -709,19 +709,19 @@ pub(super) fn start_attach_all(state: &mut GuiState, paths: Vec<std::path::PathB
 /// belong to the conversation they were chosen in: a file chosen in a DM must never go anywhere
 /// else, so leaving it drops the rest and says so. Every frame (chat.rs `draw`).
 pub(super) fn next_queued(state: &mut GuiState) {
-    let Some((channel, waiting)) = state.files_flow.queue.as_ref() else { return };
+    let Some((channel, waiting)) = state.tools.files_flow.queue.as_ref() else { return };
     if *channel != state.chat_active_channel {
         let n = waiting.len();
-        state.files_flow.queue = None;
+        state.tools.files_flow.queue = None;
         state.pending_notices.push(left_before_the_rest(n));
         return;
     }
-    if state.files_flow.step.is_some() || state.clipboard_upload.is_some() {
+    if state.tools.files_flow.step.is_some() || state.clipboard_upload.is_some() {
         return;
     }
-    let next = state.files_flow.queue.as_mut().and_then(|(_, q)| q.pop_front());
-    if state.files_flow.queue.as_ref().is_some_and(|(_, q)| q.is_empty()) {
-        state.files_flow.queue = None;
+    let next = state.tools.files_flow.queue.as_mut().and_then(|(_, q)| q.pop_front());
+    if state.tools.files_flow.queue.as_ref().is_some_and(|(_, q)| q.is_empty()) {
+        state.tools.files_flow.queue = None;
     }
     if let Some(path) = next {
         start_attach(state, &path);
@@ -774,7 +774,7 @@ pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
     match rx.try_recv() {
         Ok(Ok(content)) => {
             state.clipboard_upload = None;
-            state.files_flow.sent_public = None;
+            state.tools.files_flow.sent_public = None;
             let is_marker = crate::net::dm_pq::parse_file_marker(&content).is_some();
             if is_marker && made_for != state.chat_active_channel {
                 state.pending_notices.push(left_before_upload().to_string());
@@ -785,7 +785,7 @@ pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
         }
         Ok(Err(e)) => {
             state.clipboard_upload = None;
-            let sent = state.files_flow.sent_public.take();
+            let sent = state.tools.files_flow.sent_public.take();
             // The server could not remove its hidden details (BUG-260): the person is asked ("Don't
             // send" first), in the conversation it was for, instead of being told it failed. Never
             // under the protected setup, whose promise is that a file goes only with its location
@@ -793,7 +793,7 @@ pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
             let protected = crate::engine::protected::is_on(state);
             if let (Some(job), true, false) = (sent, e.starts_with(CANNOT_CLEAN_TAG), protected) {
                 log::info!("Attachment upload: the server could not clean it; asking the person");
-                state.files_flow.server_ask = Some((made_for, job));
+                state.tools.files_flow.server_ask = Some((made_for, job));
                 return;
             }
             let e = e.trim_start_matches(CANNOT_CLEAN_TAG).to_string();

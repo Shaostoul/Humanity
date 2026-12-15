@@ -303,7 +303,7 @@ fn close_details_window(ctx: &egui::Context) {
 fn draw_details_window(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     let Some((slug, missing_words)) = details_window_doc(ctx) else { return };
     let doc = state
-        .library
+        .tools.library
         .iter()
         .flat_map(|s| s.categories.iter())
         .flat_map(|c| c.entries.iter())
@@ -514,7 +514,7 @@ mod tests {
             .any(|e| e.slug == DETAILS_SLUG);
         assert!(found, "data/library/ has no {DETAILS_SLUG:?}: run node scripts/build-library.js, or fix the slug");
         let mut state = GuiState::default();
-        state.library = lib.sections;
+        state.tools.library = lib.sections;
         state.active_page = GuiPage::Humanity;
         let ctx = crate::gui::headless::context();
         open_details(&ctx, &mut state);
@@ -532,7 +532,7 @@ mod tests {
     fn what_this_means_stays_inside_the_first_run_setup() {
         let lib = crate::gui::load_library(std::path::Path::new("data"));
         let mut state = GuiState::default();
-        state.library = lib.sections;
+        state.tools.library = lib.sections;
         state.active_page = GuiPage::Title;
         state.onboarding_complete = false;
         let ctx = crate::gui::headless::context();

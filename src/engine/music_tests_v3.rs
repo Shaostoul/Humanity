@@ -32,10 +32,10 @@ fn quick_with_scores(tag: &str) -> humanity_core::test_temp::TempPath {
 /// The page as the person sees it over readout `r`.
 fn page_over(r: &MusicReadout, settings: &MusicSettings) -> GuiState {
     let mut gui = GuiState::default();
-    gui.music_page.fav_loaded = true;
+    gui.tools.music_page.fav_loaded = true;
     gui.settings.music = settings.clone();
-    gui.music_dev.readout = r.clone();
-    gui.music_page.tab = Tab::NowPlaying;
+    gui.tools.music_dev.readout = r.clone();
+    gui.tools.music_page.tab = Tab::NowPlaying;
     gui
 }
 
@@ -43,7 +43,7 @@ const PAGE: (f32, f32) = (1600.0, 1000.0);
 
 /// Click the transport bar's button `id` (drawn first, so its place is known), with the readout `r`.
 fn click_button(gui: &mut GuiState, r: &MusicReadout, id: &str) {
-    gui.music_dev.readout = r.clone();
+    gui.tools.music_dev.readout = r.clone();
     let size = egui::vec2(PAGE.0, PAGE.1);
     let (_, ctx) = draw_kept(gui, size, Vec::new(), None);
     let rect = ctx.read_response(button_id(id)).unwrap_or_else(|| panic!("the bar draws {id}")).rect;
@@ -56,10 +56,10 @@ fn hear(rt: &mut MusicRuntime, mix: &mut Offline, inp: &mut Inputs, gui: &mut Gu
     for _ in 0..max {
         inp.settings = gui.settings.music.clone();
         inp.music_volume = gui.settings.music_volume;
-        inp.seek = gui.music_page.seek;
+        inp.seek = gui.tools.music_page.seek;
         let r = rt.step(Some(mix as &mut dyn Mixer), inp);
-        gui.music_dev.readout = r.clone();
-        gui.music_page.tick_queue(&mut gui.settings.music, &r);
+        gui.tools.music_dev.readout = r.clone();
+        gui.tools.music_page.tick_queue(&mut gui.settings.music, &r);
         if done(&r) {
             return r;
         }
@@ -89,9 +89,9 @@ fn composed_with_next(tag: &str, seed: u64, next: u64) -> (humanity_core::test_t
     let e = 8.0;
     let s = &gui.settings.music;
     let now = Item::Composed { genre: s.genre.clone(), mood: s.mood.clone(), seed, tune: Default::default(), minutes: 4.0 };
-    gui.music_page.queue.play_now(now, &mut gui.settings.music, e);
+    gui.tools.music_page.queue.play_now(now, &mut gui.settings.music, e);
     let s = &gui.settings.music;
-    gui.music_page.queue.add(Item::Composed { genre: s.genre.clone(), mood: s.mood.clone(), seed: next, tune: Default::default(), minutes: 4.0 });
+    gui.tools.music_page.queue.add(Item::Composed { genre: s.genre.clone(), mood: s.mood.clone(), seed: next, tune: Default::default(), minutes: 4.0 });
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 4000, "the first piece", |r| seed_of(r) == seed && r.score.is_some_and(|s| s.seconds > 0.2));
     (t, inp, rt, mix, gui, r)
 }
@@ -121,13 +121,13 @@ fn each_transport_button_does_its_action_through_the_engine() {
     click_button(&mut gui, &r, MUTE);
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "a second click brings it back", |r| r.score.is_some_and(|s| s.gain > 0.2));
     click_button(&mut gui, &r, SHUFFLE);
-    assert!(gui.music_page.queue.shuffle, "Shuffle turns shuffle on");
+    assert!(gui.tools.music_page.queue.shuffle, "Shuffle turns shuffle on");
     click_button(&mut gui, &r, REPEAT);
-    assert_eq!(gui.music_page.queue.repeat, Repeat::All, "Repeat steps to all");
+    assert_eq!(gui.tools.music_page.queue.repeat, Repeat::All, "Repeat steps to all");
     click_button(&mut gui, &r, LIKE);
-    assert!(gui.music_page.favourites.favourites.iter().any(|f| f.seed == 5), "Like keeps the piece playing as a favourite");
+    assert!(gui.tools.music_page.favourites.favourites.iter().any(|f| f.seed == 5), "Like keeps the piece playing as a favourite");
     click_button(&mut gui, &r, UP_NEXT);
-    assert!(gui.music_page.up_next_open, "Up next opens the list");
+    assert!(gui.tools.music_page.up_next_open, "Up next opens the list");
     let (out, _) = draw_kept(&mut gui, egui::vec2(PAGE.0, PAGE.1), Vec::new(), None);
     assert!(crate::gui::pages::music::tests::texts(&out).iter().any(|x| x == humanity_core::i18n::t("music_page.q_title")), "the list is drawn above the bar");
 }
@@ -146,7 +146,7 @@ fn next_and_previous_step_the_same_for_written_composed_and_into_the_station() {
     let mut mix = Offline::default();
     let mut gui = page_over(&MusicReadout::default(), &inp.settings);
     let genre = gui.settings.music.genre.clone();
-    let q = &mut gui.music_page.queue;
+    let q = &mut gui.tools.music_page.queue;
     q.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.settings.music, 8.0);
     q.add(Item::Composed { genre: genre.clone(), mood: "mothership_calm".into(), seed: 77, tune: Default::default(), minutes: 4.0 });
     q.station = Some(Item::Station { genre: genre.clone(), mood: "mothership_calm".into(), seed: 500, tune: Default::default() });
@@ -173,24 +173,24 @@ fn next_and_previous_step_the_same_for_written_composed_and_into_the_station() {
 fn repeat_one_starts_a_piece_again_and_repeat_off_moves_on() {
     let (_t, mut inp, mut rt, mut mix, mut gui, _) = composed_with_next("music_v3_repeat", 5, 6);
     // Six seconds long: the item and the score's choice both.
-    if let Some(Item::Composed { minutes, .. }) = gui.music_page.queue.now.as_mut() {
+    if let Some(Item::Composed { minutes, .. }) = gui.tools.music_page.queue.now.as_mut() {
         *minutes = 0.1;
     }
-    for it in gui.music_page.queue.up_next.iter_mut() {
+    for it in gui.tools.music_page.queue.up_next.iter_mut() {
         if let Item::Composed { minutes, .. } = it {
             *minutes = 0.1;
         }
     }
     gui.settings.music.minutes = 0.1;
-    gui.music_page.queue.repeat = Repeat::One;
+    gui.tools.music_page.queue.repeat = Repeat::One;
     hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "piece 5 at six seconds long", |r| r.playing.as_ref().and_then(|p| p.choice.as_ref()).is_some_and(|c| c.length_s == Some(6.0) && c.seed == 5) && r.score.is_some_and(|s| s.seconds > 0.5 && s.seconds < 3.0));
-    let seek0 = gui.music_page.seek.0;
+    let seek0 = gui.tools.music_page.seek.0;
     // To its end, then on: the music is back near the start, and still piece 5.
     hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "piece 5 nears its end", |r| r.score.is_some_and(|s| s.seconds > 5.8));
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "the music goes back near a start", |r| r.score.is_some_and(|s| s.seconds < 3.0));
     assert_eq!(seed_of(&r), 5, "repeat one keeps piece 5 playing");
-    assert!(gui.music_page.seek.0 != seek0, "repeat one sought the piece's first bar");
-    gui.music_page.queue.repeat = Repeat::Off;
+    assert!(gui.tools.music_page.seek.0 != seek0, "repeat one sought the piece's first bar");
+    gui.tools.music_page.queue.repeat = Repeat::Off;
     hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "repeat off moves on to piece 6 when piece 5 ends", |r| seed_of(r) == 6);
 }
 
@@ -204,7 +204,7 @@ fn repeat_one_starts_a_piece_again_and_repeat_off_moves_on() {
 fn the_seek_bar_seeks_a_composed_and_a_written_piece() {
     let (_t, mut inp, mut rt, mut mix, mut gui, r) = composed_with_next("music_v3_seek", 5, 6);
     let click_half = |gui: &mut GuiState, r: &MusicReadout| {
-        gui.music_dev.readout = r.clone();
+        gui.tools.music_dev.readout = r.clone();
         let size = egui::vec2(PAGE.0, PAGE.1);
         let (_, ctx) = draw_kept(gui, size, Vec::new(), None);
         let bar = ctx.read_response(egui::Id::unique(SEEK_ID)).expect("the bar draws the seek bar").rect;
@@ -215,7 +215,7 @@ fn the_seek_bar_seeks_a_composed_and_a_written_piece() {
     let at = r.score.unwrap().seconds;
     assert!((110.0..=125.0).contains(&at), "the bar holding two minutes: {at:.1} s");
     // A written piece.
-    let q = &mut gui.music_page.queue;
+    let q = &mut gui.tools.music_page.queue;
     q.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.settings.music, 8.0);
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 4000, "Ode to Joy", |r| r.written.as_deref() == Some("ode_to_joy") && r.score.is_some_and(|s| s.seconds > 0.2 && s.seconds < 2.0));
     let len = r.written_piece.as_ref().map(|p| p.timeline.length_s).expect("the written piece");
@@ -241,13 +241,13 @@ fn danger_breaks_in_over_a_written_piece_and_it_comes_back_at_its_bar() {
     let mut rt = MusicRuntime { seed: 20261121, ..Default::default() };
     let mut mix = Offline::default();
     let mut gui = page_over(&MusicReadout::default(), &inp.settings);
-    gui.music_page.queue.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.settings.music, 8.0);
+    gui.tools.music_page.queue.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.settings.music, 8.0);
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 4000, "Ode to Joy past bar 2", |r| r.written.as_deref() == Some("ode_to_joy") && r.score.is_some_and(|s| s.bar >= 2));
     let left = r.score.unwrap().bar;
     inp.intensity = 0.8;
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "the danger breaks in over the written piece", |r| r.danger && r.written.is_none() && r.score.is_some_and(|s| s.seconds > 0.0) && r.mood == "action");
     assert!(r.danger, "the readout says the danger plays");
-    assert_eq!(gui.music_page.queue.now, Some(Item::Written { id: "ode_to_joy".into() }), "the one list waits while the danger plays");
+    assert_eq!(gui.tools.music_page.queue.now, Some(Item::Written { id: "ode_to_joy".into() }), "the one list waits while the danger plays");
     inp.intensity = 0.0;
     // (Once the returning score has rendered: a score's status is written as it renders, so the frame
     // it starts it still reads as the start, bar 0 and 0 seconds.)

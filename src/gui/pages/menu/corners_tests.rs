@@ -564,7 +564,7 @@ fn the_wip_badge_stands_on_systems_end_and_opens_the_warning() {
     use super::super::wip_badge;
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
-    state.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+    state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
     let out = settle(&ctx, &mut theme, &mut state);
     let badge = drawn(&ctx, Id::unique("nav_wip_badge"));
     assert_eq!(badge.is_some(), crate::gui::bottom_strip::wip_shown(crate::gui::VERSION), "the badge shows exactly when the warning does");

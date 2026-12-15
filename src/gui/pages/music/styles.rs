@@ -20,7 +20,7 @@ use crate::gui::GuiState;
 
 /// The styles the music's data offers (none before it is read).
 pub fn styles_of(state: &GuiState) -> Vec<SoundStyle> {
-    state.music_dev.readout.lib.as_deref().map(|l| l.styles.clone()).unwrap_or_default()
+    state.tools.music_dev.readout.lib.as_deref().map(|l| l.styles.clone()).unwrap_or_default()
 }
 
 /// A style's name for a person: its words by key, else a community file's plain name, else its id.
@@ -72,7 +72,7 @@ pub fn note_words(e: &ScoreEntry, n: &StyleNote) -> String {
 /// What the person is told about piece `e` in style `style`: the engine's notes while it plays in
 /// that style (each drum key it strikes included), else what the style decides from the index alone.
 pub fn notes_for(state: &GuiState, styles: &[SoundStyle], e: &ScoreEntry, style: Option<&str>) -> Vec<StyleNote> {
-    let r = &state.music_dev.readout;
+    let r = &state.tools.music_dev.readout;
     if r.written.as_deref() == Some(e.id.as_str()) && r.written_style.as_deref() == style {
         return r.style_notes.clone();
     }

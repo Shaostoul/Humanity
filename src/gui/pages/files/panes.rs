@@ -186,9 +186,9 @@ pub(crate) fn draw_three(
 /// whichever place is shown: the same panes, the same item and its details.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let yours = super::list_owner(state) == super::Place::Yours;
-    let selected = state.files.item.as_ref().map(|p| p.id);
+    let selected = state.tools.files.item.as_ref().map(|p| p.id);
     // Shown on the page now, whatever opened it.
-    if let Some(page) = state.files.item.as_mut() {
+    if let Some(page) = state.tools.files.item.as_mut() {
         page.window = false;
     }
     let mut picked = None;

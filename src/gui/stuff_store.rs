@@ -182,7 +182,7 @@ fn identity(state: &GuiState) -> Option<(crate::net::keys::IdentityKeys, String)
 
 /// Whether the list may be shown and changed now: the identity is unlocked and its file was read.
 pub fn ready(state: &GuiState) -> bool {
-    identity(state).is_some_and(|(_, key)| state.stuff.loaded_for.as_deref() == Some(key.as_str()))
+    identity(state).is_some_and(|(_, key)| state.tools.stuff.loaded_for.as_deref() == Some(key.as_str()))
 }
 
 /// The folder the files live in (beside config.json, so a portable install keeps its own).
@@ -201,7 +201,7 @@ fn record_text(items: &[Item]) -> String {
 /// Read this identity's file in `dir` into the list, once per identity.
 pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
     let Some((keys, me)) = identity(state) else { return };
-    if state.stuff.loaded_for.as_deref() == Some(me.as_str()) {
+    if state.tools.stuff.loaded_for.as_deref() == Some(me.as_str()) {
         return;
     }
     let key = keys.file_key(FILE_KEY_DOMAIN);
@@ -211,7 +211,7 @@ pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
         Err(p) => (Vec::new(), Some(p)),
     };
     let last = Some(record_text(&items));
-    state.stuff = Keep { items, loaded_for: Some(me), last, problem, failed: None };
+    state.tools.stuff = Keep { items, loaded_for: Some(me), last, problem, failed: None };
 }
 
 /// What a save did.
@@ -225,24 +225,24 @@ pub enum Save {
 /// Write the list to this identity's file in `dir` when it changed since the last read or write.
 /// Nothing while locked, before the file was read, or after it could not be read.
 pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
-    if !ready(state) || state.stuff.problem.as_ref().is_some_and(Problem::blocks_saving) {
+    if !ready(state) || state.tools.stuff.problem.as_ref().is_some_and(Problem::blocks_saving) {
         return Save::Nothing;
     }
     let Some((keys, me)) = identity(state) else { return Save::Nothing };
-    let text = record_text(&state.stuff.items);
-    if state.stuff.last.as_deref() == Some(text.as_str()) || state.stuff.failed.as_ref().is_some_and(|(t, _)| *t == text) {
+    let text = record_text(&state.tools.stuff.items);
+    if state.tools.stuff.last.as_deref() == Some(text.as_str()) || state.tools.stuff.failed.as_ref().is_some_and(|(t, _)| *t == text) {
         return Save::Nothing;
     }
     let key = keys.file_key(FILE_KEY_DOMAIN);
     match sealed_file::write(&path_in(dir, &me), &key, text.as_bytes()) {
         Ok(_) => {
-            state.stuff.last = Some(text);
-            state.stuff.failed = None;
+            state.tools.stuff.last = Some(text);
+            state.tools.stuff.failed = None;
             Save::Written
         }
         Err(e) => {
             log::warn!("[stuff] your stuff was not saved: {e}");
-            state.stuff.failed = Some((text, e));
+            state.tools.stuff.failed = Some((text, e));
             Save::Failed
         }
     }
@@ -253,9 +253,9 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
 pub fn sync(state: &mut GuiState) {
     if cfg!(test) {
         if let Some((_, me)) = identity(state) {
-            if state.stuff.loaded_for.as_deref() != Some(me.as_str()) {
-                let items = std::mem::take(&mut state.stuff.items);
-                state.stuff = Keep::in_memory_for(&me, items);
+            if state.tools.stuff.loaded_for.as_deref() != Some(me.as_str()) {
+                let items = std::mem::take(&mut state.tools.stuff.items);
+                state.tools.stuff = Keep::in_memory_for(&me, items);
             }
         }
         return;

@@ -73,16 +73,16 @@ pub fn sheet_end(sheet: &Sheet) -> f64 {
 
 /// The piano roll's card: the length slider and Follow the music, the overview, the bars.
 pub(super) fn panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _accent: Color32) {
-    let now = state.music_dev.readout.score.map(|s| s.seconds).unwrap_or(0.0);
+    let now = state.tools.music_dev.readout.score.map(|s| s.seconds).unwrap_or(0.0);
     // The parts muted in the choice as the page shows it (the person's, or what plays now).
-    let mute = super::shown(&state.settings.music, &state.music_dev.readout).tune.mute;
-    let endless = state.music_dev.readout.written_piece.is_none() && state.music_dev.readout.next_piece_s.is_none();
+    let mute = super::shown(&state.settings.music, &state.tools.music_dev.readout).tune.mute;
+    let endless = state.tools.music_dev.readout.written_piece.is_none() && state.tools.music_dev.readout.next_piece_s.is_none();
     // Taken out for the frame and put back (never copied: a symphony is tens of thousands of notes).
-    let cache = state.music_page.sheet.take();
+    let cache = state.tools.music_page.sheet.take();
     // A written piece playing can be sought (rung 2), and a planned composed piece too (music.md
     // section 7h: any bar is computed from the piece's seed): a click on a bar plays from it.
-    let seekable = state.music_dev.readout.written_piece.is_some() || cache.as_ref().is_some_and(|c| !c.sheet.plan.is_empty());
-    let p = &mut state.music_page;
+    let seekable = state.tools.music_dev.readout.written_piece.is_some() || cache.as_ref().is_some_and(|c| !c.sheet.plan.is_empty());
+    let p = &mut state.tools.music_page;
     widgets::card(ui, theme, |ui| {
         let Some(sheet) = cache.as_ref().map(|c| &c.sheet).filter(|s| !s.bars.is_empty()) else {
             ui.label(RichText::new(t("music_page.roll_empty")).color(theme.text_muted()));
@@ -139,7 +139,7 @@ pub(super) fn panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _acc
             }
         }
     });
-    state.music_page.sheet = cache;
+    state.tools.music_page.sheet = cache;
 }
 
 /// The overview: the whole piece at once (each part's notes merged per three-pixel column, the

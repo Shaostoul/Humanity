@@ -109,7 +109,7 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     let stage_ids = if page_open { state.data_store.get::<SkillRegistry>("skill_registry").map(|r| r.stage_ids.clone()).unwrap_or_default() } else { Vec::new() };
     let titles: HashMap<&str, &str> = if page_open {
-        state.gui_state.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).map(|e| (e.slug.as_str(), e.title.as_str())).collect()
+        state.gui_state.tools.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).map(|e| (e.slug.as_str(), e.title.as_str())).collect()
     } else {
         HashMap::new()
     };

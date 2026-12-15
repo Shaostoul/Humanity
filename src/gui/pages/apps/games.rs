@@ -155,7 +155,7 @@ impl GamesPart {
 /// Rebuild the list of every game from what was read and what was added (on a read coming in and
 /// on the added games changing, never every frame). The open details close if their game is gone.
 fn rebuild_all(state: &mut GuiState) {
-    let page = &mut state.apps.games;
+    let page = &mut state.tools.apps.games;
     let mut all = Vec::new();
     if let Some(found) = &page.found {
         for list in [&found.steam, &found.epic, &found.gog].into_iter().flatten() {
@@ -166,10 +166,10 @@ fn rebuild_all(state: &mut GuiState) {
     page.all = all;
     page.generation += 1;
     page.icons.clear();
-    if let Some(Picked::Game(store, id)) = state.apps.selected.clone() {
-        if state.apps.games.find(store, &id).is_none() {
-            state.apps.selected = None;
-            state.apps.games.viewer = None;
+    if let Some(Picked::Game(store, id)) = state.tools.apps.selected.clone() {
+        if state.tools.apps.games.find(store, &id).is_none() {
+            state.tools.apps.selected = None;
+            state.tools.apps.games.viewer = None;
         }
     }
 }
@@ -233,10 +233,10 @@ pub(super) fn ensure_icons(ctx: &egui::Context, page: &mut GamesPart) {
 /// games are checked again too (two file checks each, here).
 pub(crate) fn start_reading(state: &mut GuiState) {
     recheck_added(state);
-    if state.apps.games.reading.is_some() {
+    if state.tools.apps.games.reading.is_some() {
         return;
     }
-    let sources = state.apps.games.sources.clone();
+    let sources = state.tools.apps.games.sources.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     let spawned = std::thread::Builder::new().name("apps-games-read".into()).spawn(move || {
         let sources = match sources {
@@ -247,10 +247,10 @@ pub(crate) fn start_reading(state: &mut GuiState) {
     });
     match spawned {
         Ok(_) => {
-            state.apps.games.reading = Some(rx);
-            state.apps.games.reads_started += 1;
+            state.tools.apps.games.reading = Some(rx);
+            state.tools.apps.games.reads_started += 1;
         }
-        Err(e) => state.apps.say(format!("The games could not be looked for: {e}."), true),
+        Err(e) => state.tools.apps.say(format!("The games could not be looked for: {e}."), true),
     }
 }
 
@@ -259,27 +259,27 @@ pub(crate) fn start_reading(state: &mut GuiState) {
 /// nothing here.
 #[cfg(test)]
 pub(crate) fn read_now(state: &mut GuiState) {
-    let sources = match &state.apps.games.sources {
+    let sources = match &state.tools.apps.games.sources {
         Where::These(s) => s.clone(),
         Where::ThisComputer => Sources::default(),
     };
-    state.apps.games.found = Some(games::read(&sources));
+    state.tools.apps.games.found = Some(games::read(&sources));
     recheck_added(state);
 }
 
 /// Take the worker's answer when it is in.
 pub(super) fn poll(ctx: &egui::Context, state: &mut GuiState) {
-    let Some(rx) = &state.apps.games.reading else { return };
+    let Some(rx) = &state.tools.apps.games.reading else { return };
     match rx.try_recv() {
         Ok(found) => {
-            state.apps.games.found = Some(found);
-            state.apps.games.reading = None;
+            state.tools.apps.games.found = Some(found);
+            state.tools.apps.games.reading = None;
             rebuild_all(state);
         }
         Err(TryRecvError::Empty) => ctx.request_repaint_after(Duration::from_millis(100)),
         Err(TryRecvError::Disconnected) => {
-            state.apps.games.reading = None;
-            state.apps.games.found.get_or_insert_with(Found::default);
+            state.tools.apps.games.reading = None;
+            state.tools.apps.games.found.get_or_insert_with(Found::default);
             rebuild_all(state);
         }
     }
@@ -287,8 +287,8 @@ pub(super) fn poll(ctx: &egui::Context, state: &mut GuiState) {
 
 /// Check the added games again (whether each program and its folder are there).
 pub(super) fn recheck_added(state: &mut GuiState) {
-    state.apps.games.added = games::other::games(&state.settings.apps_added);
-    state.apps.games.added_from = Some(state.settings.apps_added.clone());
+    state.tools.apps.games.added = games::other::games(&state.settings.apps_added);
+    state.tools.apps.games.added_from = Some(state.settings.apps_added.clone());
     rebuild_all(state);
 }
 
@@ -302,20 +302,20 @@ pub(super) fn same_file(a: &Path, b: &Path) -> bool {
 pub(crate) fn add_added(state: &mut GuiState, exe: &Path) {
     let name = games::other::name_from_file(exe);
     if state.settings.apps_added.iter().any(|a| same_file(&a.exe, exe)) {
-        state.apps.say(format!("{name} is already on the list."), false);
+        state.tools.apps.say(format!("{name} is already on the list."), false);
         return;
     }
     if state.settings.apps_added.len() >= MAX_ADDED {
-        state.apps.say(format!("At most {MAX_ADDED} programs can be added here. Remove one first."), true);
+        state.tools.apps.say(format!("At most {MAX_ADDED} programs can be added here. Remove one first."), true);
         return;
     }
     let mut list = state.settings.apps_added.clone();
     list.push(AddedApp { name: name.clone(), exe: exe.to_path_buf() });
     state.settings.apps_added = list;
     state.settings_dirty = true;
-    state.apps.say(format!("Added {name}."), false);
+    state.tools.apps.say(format!("Added {name}."), false);
     recheck_added(state);
-    super::select(&mut state.apps, Picked::Game(Store::Added, exe.display().to_string()));
+    super::select(&mut state.tools.apps, Picked::Game(Store::Added, exe.display().to_string()));
 }
 
 /// Take the added game whose program is `exe` off the list. The game itself is not touched.
@@ -324,8 +324,8 @@ pub(crate) fn remove_added(state: &mut GuiState, exe: &Path) {
     list.retain(|a| !same_file(&a.exe, exe));
     state.settings.apps_added = list;
     state.settings_dirty = true;
-    if state.apps.games.renaming.as_ref().is_some_and(|(p, _)| same_file(p, exe)) {
-        state.apps.games.renaming = None;
+    if state.tools.apps.games.renaming.as_ref().is_some_and(|(p, _)| same_file(p, exe)) {
+        state.tools.apps.games.renaming = None;
     }
 }
 
@@ -340,7 +340,7 @@ pub(crate) fn rename_added(state: &mut GuiState, exe: &Path, name: &str) {
         state.settings.apps_added = list;
         state.settings_dirty = true;
     }
-    state.apps.games.renaming = None;
+    state.tools.apps.games.renaming = None;
 }
 
 /// What the status line says once Play has asked for `game`.
@@ -376,13 +376,13 @@ pub(crate) fn play_tip(store: Store) -> &'static str {
 pub(crate) fn play(state: &mut GuiState, game: &Game) {
     let Some(what) = game.play.clone() else { return };
     let key = (game.store, game.id.clone());
-    if state.apps.games.last_play.as_ref().is_some_and(|(k, at)| *k == key && at.elapsed() < AGAIN_AFTER) {
+    if state.tools.apps.games.last_play.as_ref().is_some_and(|(k, at)| *k == key && at.elapsed() < AGAIN_AFTER) {
         return;
     }
-    state.apps.games.last_play = Some((key, Instant::now()));
+    state.tools.apps.games.last_play = Some((key, Instant::now()));
     match games::launch(&what) {
-        Ok(()) => state.apps.say(started_words(game), false),
-        Err(e) => state.apps.say(format!("{} did not start: {e}.", game.name), true),
+        Ok(()) => state.tools.apps.say(started_words(game), false),
+        Err(e) => state.tools.apps.say(format!("{} did not start: {e}.", game.name), true),
     }
 }
 
@@ -391,7 +391,7 @@ pub(super) fn open_web(ctx: &egui::Context, state: &mut GuiState, url: &str) {
     if games::links::web_allowed(url) {
         ctx.open_url(egui::OpenUrl::new_tab(url));
     } else {
-        state.apps.say("That page is not one this page opens.", true);
+        state.tools.apps.say("That page is not one this page opens.", true);
     }
 }
 
@@ -490,7 +490,7 @@ pub(crate) fn achievements_words(a: &games::achievements::Achievements) -> Strin
 /// Send a store's link, or Show in folder.
 pub(super) fn open(state: &mut GuiState, what: &Launch) {
     if let Err(e) = games::launch(what) {
-        state.apps.say(format!("That did not open: {e}."), true);
+        state.tools.apps.say(format!("That did not open: {e}."), true);
     }
 }
 
@@ -503,14 +503,14 @@ pub(super) const EXE_EXTS: &[&str] = &[];
 
 /// Open "Add a program"'s file picker.
 pub(super) fn open_picker(state: &mut GuiState) {
-    state.apps.games.picker = Some(FilePickerState::new(EXE_EXTS, 0).with_pick_verb("Add"));
+    state.tools.apps.games.picker = Some(FilePickerState::new(EXE_EXTS, 0).with_pick_verb("Add"));
 }
 
 /// "Add a program"'s file picker, while open (drawn over the page).
 pub(super) fn draw_picker(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(mut picker) = state.apps.games.picker.take() else { return };
+    let Some(mut picker) = state.tools.apps.games.picker.take() else { return };
     match file_picker_modal(ctx, theme, &mut picker, PICKER_TITLE) {
-        FilePickerResult::Open => state.apps.games.picker = Some(picker),
+        FilePickerResult::Open => state.tools.apps.games.picker = Some(picker),
         FilePickerResult::Cancelled => {}
         FilePickerResult::Picked(paths) => {
             if let Some(exe) = paths.first() {
@@ -525,6 +525,6 @@ pub(crate) fn open_why(state: &mut GuiState, slug: &str, path: &str) {
     if crate::gui::pages::library::show_doc(state, slug) {
         state.go(GuiPage::Library, crate::gui::How::From);
     } else {
-        state.apps.say(format!("The Library on this computer does not have that document. It is {path} in the project's files."), true);
+        state.tools.apps.say(format!("The Library on this computer does not have that document. It is {path} in the project's files."), true);
     }
 }

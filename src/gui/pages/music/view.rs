@@ -38,19 +38,19 @@ pub(crate) fn ensure_sheet(state: &mut GuiState) {
     // A written piece is drawn from its own timeline (score-player.md section 16, rung 2): made again
     // when the piece changes, and every frame with "turn off all reuse" off. It is not the composer's,
     // so no transcription of a seed's piece stands in for it.
-    if let Some(piece) = state.music_dev.readout.written_piece.clone() {
+    if let Some(piece) = state.tools.music_dev.readout.written_piece.clone() {
         let tag = written_tag(&piece);
-        let keep = humanity_core::reuse::enabled() && state.music_page.sheet.as_ref().is_some_and(|s| s.tag == tag);
+        let keep = humanity_core::reuse::enabled() && state.tools.music_page.sheet.as_ref().is_some_and(|s| s.tag == tag);
         if !keep {
-            state.music_page.sheet = Some(SheetCache { tag, sheet: Sheet::from_timeline(&piece.timeline, &piece.staff_roles()) });
+            state.tools.music_page.sheet = Some(SheetCache { tag, sheet: Sheet::from_timeline(&piece.timeline, &piece.staff_roles()) });
         }
         return;
     }
-    let Some(playing) = state.music_dev.readout.playing.clone().filter(|_| state.music_dev.readout.written.is_none()) else {
-        state.music_page.sheet = None;
+    let Some(playing) = state.tools.music_dev.readout.playing.clone().filter(|_| state.tools.music_dev.readout.written.is_none()) else {
+        state.tools.music_page.sheet = None;
         return;
     };
-    let now = state.music_dev.readout.score.map(|s| s.seconds).unwrap_or(0.0);
+    let now = state.tools.music_dev.readout.score.map(|s| s.seconds).unwrap_or(0.0);
     // A planned piece (music.md section 7h): its plan for its whole length (every bar line, section and
     // stage, a few hundred phrases of arithmetic), and its notes written down only for the bars in view,
     // each found from the piece's seed without playing what comes before ("how the piece looks X
@@ -62,13 +62,13 @@ pub(crate) fn ensure_sheet(state: &mut GuiState) {
     // until the next one) is written down to its end, so the piano roll can draw it whole
     // (docs/design/music-page.md section 7); an endless one (Never, or the person's own choice) 40
     // seconds past the playhead, made again further on as the playhead nears the end.
-    let whole = state.music_dev.readout.next_piece_s.map(|rem| (now + rem as f64).min(MOST_S));
+    let whole = state.tools.music_dev.readout.next_piece_s.map(|rem| (now + rem as f64).min(MOST_S));
     let reach = match whole {
         Some(len) => len.ceil().max(1.0),
         None => (((now + AHEAD_S) / 60.0).ceil() * 60.0).min(MOST_S),
     };
     let keep = humanity_core::reuse::enabled()
-        && state.music_page.sheet.as_ref().is_some_and(|s| {
+        && state.tools.music_page.sheet.as_ref().is_some_and(|s| {
             let fresh = tag_of(&playing, s.tag.seconds as f64);
             let long_enough = match whole {
                 Some(len) => s.tag.seconds as f64 >= len - 0.5,
@@ -80,7 +80,7 @@ pub(crate) fn ensure_sheet(state: &mut GuiState) {
         return;
     }
     let sheet = transcribe(&playing.res, playing.seed, &playing.ctx, 48000.0, reach);
-    state.music_page.sheet = Some(SheetCache { tag: tag_of(&playing, reach), sheet });
+    state.tools.music_page.sheet = Some(SheetCache { tag: tag_of(&playing, reach), sheet });
 }
 
 /// The longest a planned piece's plan is drawn for when it plays on, seconds past the playhead.
@@ -90,14 +90,14 @@ const ENDLESS_AHEAD_S: f64 = 1200.0;
 /// (made again when the piece changes, when the bars in view are not written down, and every frame
 /// with "turn off all reuse" off). False when the piece is not planned.
 fn planned_sheet(state: &mut GuiState, playing: &Playing, now: f64) -> bool {
-    let length = match state.music_dev.readout.next_piece_s {
+    let length = match state.tools.music_dev.readout.next_piece_s {
         Some(rem) => (now + rem as f64).max(1.0),
         None => ((now + ENDLESS_AHEAD_S) / 60.0).ceil() * 60.0,
     };
     let tag = tag_of(playing, length);
     let reuse = humanity_core::reuse::enabled();
-    let fresh = reuse && state.music_page.sheet.as_ref().is_some_and(|s| s.tag == tag && !s.sheet.plan.is_empty());
-    let mut sheet = match (fresh, state.music_page.sheet.take()) {
+    let fresh = reuse && state.tools.music_page.sheet.as_ref().is_some_and(|s| s.tag == tag && !s.sheet.plan.is_empty());
+    let mut sheet = match (fresh, state.tools.music_page.sheet.take()) {
         (true, Some(c)) => c.sheet,
         _ => match humanity_music::sheet::skeleton(&playing.res, playing.seed, &playing.ctx, 48000.0, length) {
             Some(s) => s,
@@ -105,7 +105,7 @@ fn planned_sheet(state: &mut GuiState, playing: &Playing, now: f64) -> bool {
         },
     };
     // The bars in view (the roll's own reckoning), written down if they are not.
-    let p = &state.music_page;
+    let p = &state.tools.music_page;
     let total = sheet.bars.len();
     if total > 0 {
         let n = super::roll::bars_shown(p.roll_bars, total);
@@ -122,7 +122,7 @@ fn planned_sheet(state: &mut GuiState, playing: &Playing, now: f64) -> bool {
             sheet.leads = w.leads;
         }
     }
-    state.music_page.sheet = Some(SheetCache { tag, sheet });
+    state.tools.music_page.sheet = Some(SheetCache { tag, sheet });
     true
 }
 
@@ -155,7 +155,7 @@ fn piece_words(sheet: &Sheet, playing: &Playing) -> (String, Option<String>) {
 /// What plays in words: the kind of music, the piece in words, its section and chord (who chose it is
 /// the transport bar's sentence: transport.rs).
 pub(super) fn now_playing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _accent: Color32) {
-    let readout = &state.music_dev.readout;
+    let readout = &state.tools.music_dev.readout;
     let status = readout.score;
     widgets::card(ui, theme, |ui| {
         // Which kind of music is the person's, said plainly, and while it is a written piece, how to
@@ -166,7 +166,7 @@ pub(super) fn now_playing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
         }
         ui.add_space(theme.spacing_xs);
         // A written piece has no chords or sections of the composer's to name (its title is above).
-        if let (Some(c), Some(p), None) = (state.music_page.sheet.as_ref(), readout.playing.as_ref(), readout.written.as_ref()) {
+        if let (Some(c), Some(p), None) = (state.tools.music_page.sheet.as_ref(), readout.playing.as_ref(), readout.written.as_ref()) {
             let (words, leads) = piece_words(&c.sheet, p);
             ui.label(RichText::new(words).color(theme.text_primary()));
             if let Some(l) = leads {

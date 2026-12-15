@@ -57,7 +57,7 @@ fn the_sort_and_the_search() {
     let fx = fixtures::all("gd_sort");
     let mut state = page_with(&fx, Vec::new());
     read_in(&ctx, &theme, &mut state);
-    let all = state.apps.games.all.clone();
+    let all = state.tools.apps.games.all.clone();
     let names = |sort: SortBy, search: &str, filter: Option<Store>| -> Vec<String> { order_of(&all, sort, search, filter).into_iter().map(|i| all[i].name.clone()).collect() };
     assert_eq!(names(SortBy::Name, "", None), vec!["Deep Rover", "Gone Valley", "Lantern Valley", "Night Courier", "Old Forge", "Old Lighthouse", "Orbital Farmstead", "Sunken Archive"]);
     assert_eq!(names(SortBy::MostPlayed, "", None)[..3], ["Orbital Farmstead", "Old Lighthouse", "Deep Rover"], "most played: the most first");
@@ -161,7 +161,7 @@ fn a_games_details() {
     assert!(in_row(&out, "Version", "2.4.1-CL-118").is_some() && in_row(&out, "Size on disk", "8 GB").is_some(), "an Epic game's version and size");
     assert!(!exact(&out, detail::LINKS) && !exact(&out, detail::ACHIEVEMENTS), "no links and no achievements for it");
     click(&ctx, &theme, &mut state, CLOSE);
-    assert!(state.apps.selected.is_none(), "Close closes them");
+    assert!(state.tools.apps.selected.is_none(), "Close closes them");
 }
 
 /// The screenshots' heading (the details' own word).
@@ -220,7 +220,7 @@ fn every_link_in_the_details_opens_exactly_its_address() {
 
     let out = ctx.run_pass(egui::RawInput::default(), |ctx| apply(ctx, &mut state, Act::OpenWeb("https://evil.example/app/1".into())));
     assert!(opened(&out).is_empty(), "a host not listed is not opened");
-    assert!(state.apps.status.as_ref().is_some_and(|(_, problem)| *problem), "and the page says so");
+    assert!(state.tools.apps.status.as_ref().is_some_and(|(_, problem)| *problem), "and the page says so");
 }
 
 /// A SCREENSHOT SHOWN LARGE: a click on one opens it over the page, named and numbered; Next and
@@ -243,18 +243,18 @@ fn a_screenshot_shown_large() {
     folders.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
     let first = egui::pos2(heading.left() + 30.0, (heading.bottom() + folders[1].top()) / 2.0);
     click_at(&ctx, &theme, &mut state, first);
-    assert_eq!(state.apps.games.viewer, Some(0), "a click opens the newest large");
+    assert_eq!(state.tools.apps.games.viewer, Some(0), "a click opens the newest large");
     assert!(exact(&pictures_in(&ctx, &theme, &mut state), "Orbital Farmstead: screenshot 1 of 3"));
 
     click(&ctx, &theme, &mut state, "Next");
-    assert_eq!(state.apps.games.viewer, Some(1), "Next steps on");
+    assert_eq!(state.tools.apps.games.viewer, Some(1), "Next steps on");
     let right = egui::Event::Key { key: egui::Key::ArrowRight, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::default() };
     frame(&ctx, &theme, &mut state, 0.0, vec![right.clone()]);
     frame(&ctx, &theme, &mut state, 0.0, Vec::new());
-    assert_eq!(state.apps.games.viewer, Some(2), "the right arrow steps on");
+    assert_eq!(state.tools.apps.games.viewer, Some(2), "the right arrow steps on");
     frame(&ctx, &theme, &mut state, 0.0, vec![right]);
     frame(&ctx, &theme, &mut state, 0.0, Vec::new());
-    assert_eq!(state.apps.games.viewer, Some(2), "and stops at the last");
+    assert_eq!(state.tools.apps.games.viewer, Some(2), "and stops at the last");
 
     // The window's own Show in folder is the last one drawn (over the page), where it stands once
     // the window holds its picture.
@@ -262,11 +262,11 @@ fn a_screenshot_shown_large() {
     let in_window = texts(&out).into_iter().filter(|(t, _)| t == SHOW_IN_FOLDER).map(|(_, r)| r).last().unwrap();
     let _ = recorder::recorded();
     click_at(&ctx, &theme, &mut state, in_window.center());
-    let oldest = state.apps.selected_game().unwrap().details.screenshots.as_ref().unwrap().shots[2].path.clone();
+    let oldest = state.tools.apps.selected_game().unwrap().details.screenshots.as_ref().unwrap().shots[2].path.clone();
     assert!(oldest.ends_with("20261001120000_1.jpg"));
     assert_eq!(recorder::recorded(), vec![Launch::ShowInFolder(oldest)], "its Show in folder shows that picture");
     click_at(&ctx, &theme, &mut state, egui::pos2(8.0, 8.0));
-    assert_eq!(state.apps.games.viewer, None, "a click beside it closes it");
+    assert_eq!(state.tools.apps.games.viewer, None, "a click beside it closes it");
 }
 
 /// STEAM'S CACHED PICTURES ON THE TILES AND THE BANNER: Orbital Farmstead's tile shows the picture
@@ -321,7 +321,7 @@ fn the_second_why_opens_the_pictures_finding() {
     let (ctx, theme) = ctx_and_theme();
     let fx = fixtures::all("gd_why2");
     let mut state = page_with(&fx, Vec::new());
-    state.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+    state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
     // The Whys are in "How this page works" (2026-10-20).
     state.settings.apps_how_open = true;
     read_in(&ctx, &theme, &mut state);
@@ -329,8 +329,8 @@ fn the_second_why_opens_the_pictures_finding() {
     let mut whys: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == WHY).map(|(_, r)| r).collect();
     whys.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
     click_at(&ctx, &theme, &mut state, whys[1].center());
-    assert_eq!(state.active_page, GuiPage::Library, "the second Why opens the Library: {:?}", state.apps.status);
-    assert!(state.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).any(|e| e.slug == g::PICTURES_FINDING_SLUG && e.body.contains("Researched 19 October 2026")), "the document is that finding");
+    assert_eq!(state.active_page, GuiPage::Library, "the second Why opens the Library: {:?}", state.tools.apps.status);
+    assert!(state.tools.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).any(|e| e.slug == g::PICTURES_FINDING_SLUG && e.body.contains("Researched 19 October 2026")), "the document is that finding");
 }
 
 /// AN EPIC GAME'S PROGRAM ICON ON ITS PLAIN TILE (Windows): Lantern Valley's program, here a copy
@@ -348,8 +348,8 @@ fn an_epic_games_program_icon_on_its_plain_tile() {
     let mut state = page_with(&fx, Vec::new());
     read_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
-    assert!(state.apps.games.icons.contains_key(&(Store::Epic, "Lantern".to_string())), "its icon is a texture");
-    assert_eq!(state.apps.games.icons.len(), 1, "only the program that has one");
+    assert!(state.tools.apps.games.icons.contains_key(&(Store::Epic, "Lantern".to_string())), "its icon is a texture");
+    assert_eq!(state.tools.apps.games.icons.len(), 1, "only the program that has one");
     assert_eq!(count(&out, "Lantern Valley"), 1, "its tile is the plain panel with its name, once");
 }
 
@@ -377,7 +377,7 @@ fn drawing_the_page_reads_no_store_file() {
     for _ in 0..30 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
-    state.apps.games.viewer = Some(0);
+    state.tools.apps.games.viewer = Some(0);
     for _ in 0..10 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }

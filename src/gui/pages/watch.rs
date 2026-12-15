@@ -22,13 +22,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // Pull the newest decoded frame (if any) and upload it as a texture. Done every
     // frame so playback is smooth; take_latest returns None when nothing is new, so
     // this is cheap when idle.
-    if let Some(viewer) = &state.watch_viewer {
+    if let Some(viewer) = &state.tools.watch_viewer {
         if let Some(frame) = viewer.take_latest() {
             let image = egui::ColorImage::from_rgba_unmultiplied(
                 [frame.width as usize, frame.height as usize],
                 &frame.rgba,
             );
-            state.watch_texture =
+            state.tools.watch_texture =
                 Some(ctx.load_texture("watch_frame", image, egui::TextureOptions::LINEAR));
         }
         // Keep repainting while watching so new frames show without mouse movement.
@@ -51,7 +51,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             );
             ui.add_space(theme.section_gap);
 
-            if state.watch_viewer.is_some() {
+            if state.tools.watch_viewer.is_some() {
                 draw_player(ui, theme, state);
                 ui.add_space(theme.section_gap);
             }
@@ -64,7 +64,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// The video surface + controls for the stream currently being watched.
 fn draw_player(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (connected, status, frames, stream_id) = {
-        let v = state.watch_viewer.as_ref().unwrap();
+        let v = state.tools.watch_viewer.as_ref().unwrap();
         (v.is_connected(), v.status(), v.frames(), v.stream_id().to_string())
     };
 
@@ -82,8 +82,8 @@ fn draw_player(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .tooltip("Disconnect from this stream and return to the list.")
                 .show(ui, theme)
             {
-                state.watch_viewer = None;
-                state.watch_texture = None;
+                state.tools.watch_viewer = None;
+                state.tools.watch_texture = None;
             }
         });
     });
@@ -96,7 +96,7 @@ fn draw_player(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(avail_w, box_h), egui::Sense::hover());
     ui.painter().rect_filled(rect, theme.border_radius_lg, egui::Color32::BLACK);
 
-    if let Some(tex) = &state.watch_texture {
+    if let Some(tex) = &state.tools.watch_texture {
         // Fit the frame inside the box, preserving aspect ratio (letterbox).
         let ts = tex.resolution_vec2();
         let scale = (rect.width() / ts.x).min(rect.height() / ts.y);
@@ -133,17 +133,17 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("Live now").size(theme.font_size_heading).color(theme.text_primary()).strong());
     ui.add_space(theme.panel_margin);
 
-    if state.watch_streams.is_empty() {
+    if state.tools.watch_streams.is_empty() {
         ui.label(
             RichText::new("Nobody is streaming right now.")
                 .color(theme.text_muted()),
         );
     } else {
         // Clone the list so we are not borrowing state while we may mutate it.
-        let streams = state.watch_streams.clone();
+        let streams = state.tools.watch_streams.clone();
         for (id, title, viewers, chat) in streams {
             let currently = state
-                .watch_viewer
+                .tools.watch_viewer
                 .as_ref()
                 .map(|v| v.stream_id() == id)
                 .unwrap_or(false);
@@ -184,11 +184,11 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("Watch by name").size(theme.font_size_small).color(theme.text_secondary()));
     ui.horizontal(|ui| {
         ui.add(
-            egui::TextEdit::singleline(&mut state.watch_input)
+            egui::TextEdit::singleline(&mut state.tools.watch_input)
                 .desired_width(200.0)
                 .hint_text("stream name"),
         );
-        let name = state.watch_input.trim().to_lowercase();
+        let name = state.tools.watch_input.trim().to_lowercase();
         if widgets::Button::secondary("Watch")
             .disabled(name.is_empty())
             .show(ui, theme)
@@ -203,26 +203,26 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// the Chat live strip starts a watch with one click too (v0.1150).
 pub(crate) fn start_watching(state: &mut GuiState, stream_id: &str) {
     let server = state.servers.server_url.trim_end_matches('/').to_string();
-    state.watch_texture = None;
-    state.watch_viewer = Some(crate::net::live_viewer::LiveViewer::start(&server, stream_id));
+    state.tools.watch_texture = None;
+    state.tools.watch_viewer = Some(crate::net::live_viewer::LiveViewer::start(&server, stream_id));
 }
 
 /// Drain a finished directory fetch and start a new one on the refresh
 /// cadence. pub(crate): the Chat live strip keeps the directory fresh while
 /// Chat is the open page, so the strip header count is honest (v0.1150).
 pub(crate) fn poll_directory(ctx: &egui::Context, state: &mut GuiState) {
-    if let Some(rx) = &state.watch_streams_rx {
+    if let Some(rx) = &state.tools.watch_streams_rx {
         if let Ok(list) = rx.try_recv() {
-            state.watch_streams = list;
-            state.watch_streams_rx = None;
+            state.tools.watch_streams = list;
+            state.tools.watch_streams_rx = None;
         }
     }
     let now = ctx.input(|i| i.time);
-    if state.watch_streams_rx.is_none() && now - state.watch_last_fetch > DIRECTORY_REFRESH_SECS {
-        state.watch_last_fetch = now;
+    if state.tools.watch_streams_rx.is_none() && now - state.tools.watch_last_fetch > DIRECTORY_REFRESH_SECS {
+        state.tools.watch_last_fetch = now;
         let base = state.servers.server_url.trim_end_matches('/').to_string();
         let (tx, rx) = std::sync::mpsc::channel();
-        state.watch_streams_rx = Some(rx);
+        state.tools.watch_streams_rx = Some(rx);
         std::thread::spawn(move || {
             let list = fetch_directory(&base).unwrap_or_default();
             let _ = tx.send(list);

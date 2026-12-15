@@ -23,10 +23,10 @@ fn unlocked(events: Vec<Event>) -> GuiState {
     let mut s = GuiState::default();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     s.profile.profile_public_key = "ab12cd34".into();
-    s.calendar = Keep::in_memory_for("ab12cd34", events);
-    s.cal_year = 2026;
-    s.cal_month = 6;
-    s.cal_selected_day = 21;
+    s.tools.calendar = Keep::in_memory_for("ab12cd34", events);
+    s.tools.cal_year = 2026;
+    s.tools.cal_month = 6;
+    s.tools.cal_selected_day = 21;
     s
 }
 
@@ -132,7 +132,7 @@ fn an_event_is_added_by_typing_and_a_click() {
     p.click(&mut s, &remind_label(10));
     p.click(&mut s, t("calendar.add_event"));
 
-    let kept: Vec<&Event> = s.calendar.events().collect();
+    let kept: Vec<&Event> = s.tools.calendar.events().collect();
     assert_eq!(kept.len(), 1, "one event kept");
     let e = kept[0];
     assert_eq!((e.title.as_str(), e.place.as_str()), ("Harvest lettuce", "Tower B"));
@@ -156,7 +156,7 @@ fn a_form_that_cannot_make_an_event_says_what_to_fix() {
     p.type_into(&mut s, t("calendar.start_time_example"), "25:00");
     p.click(&mut s, t("calendar.add_event"));
     assert!(drawn(&p.settled(&mut s), t("calendar.bad_time")), "a time that is not one");
-    assert_eq!(s.calendar.events().count(), 0, "nothing kept");
+    assert_eq!(s.tools.calendar.events().count(), 0, "nothing kept");
 }
 
 /// EDIT: Edit on a card fills the form, a change typed and saved is a new version of the same event
@@ -177,7 +177,7 @@ fn an_event_is_edited_from_its_card() {
     p.click(&mut s, t("calendar.repeat_monthly"));
     p.click(&mut s, t("calendar.save_changes"));
 
-    let kept: Vec<&Event> = s.calendar.events().collect();
+    let kept: Vec<&Event> = s.tools.calendar.events().collect();
     assert_eq!(kept.len(), 1, "still one event");
     assert_eq!(kept[0].id, "a".repeat(32), "the same event");
     assert_eq!((kept[0].place.as_str(), kept[0].repeat, kept[0].day.as_deref()), ("Tower B, shelf 2", Some(Repeat::Monthly), Some("2026-06-21")));
@@ -197,11 +197,11 @@ fn an_event_is_deleted_after_asking() {
     p.click(&mut s, t("calendar.delete"));
     assert!(drawn(&p.settled(&mut s), t("calendar.delete_confirm")), "asks first");
     p.click(&mut s, t("calendar.keep"));
-    assert_eq!(s.calendar.events().count(), 1, "kept");
+    assert_eq!(s.tools.calendar.events().count(), 1, "kept");
     p.click(&mut s, t("calendar.delete"));
     p.click(&mut s, t("calendar.delete_yes"));
-    assert_eq!(s.calendar.events().count(), 0, "deleted");
-    assert!(s.calendar.records()[0].deleted && s.calendar.records()[0].updated_at > 5, "a deletion marker, later than the event");
+    assert_eq!(s.tools.calendar.events().count(), 0, "deleted");
+    assert!(s.tools.calendar.records()[0].deleted && s.tools.calendar.records()[0].updated_at > 5, "a deletion marker, later than the event");
     assert!(!drawn(&p.settled(&mut s), "Seed swap"), "its card is gone");
 }
 
@@ -214,12 +214,12 @@ fn repeats_show_on_their_days() {
     rent.repeat = Some(Repeat::Monthly);
     rent.cancelled = true;
     let mut s = unlocked(vec![rent]);
-    s.cal_month = 5;
-    s.cal_selected_day = 31;
+    s.tools.cal_month = 5;
+    s.tools.cal_selected_day = 31;
     let out = p.settled(&mut s);
     assert!(drawn(&out, "Rent due") && drawn(&out, t("calendar.cancelled")), "on 31 May, called off");
-    s.cal_month = 6;
-    s.cal_selected_day = 30;
+    s.tools.cal_month = 6;
+    s.tools.cal_selected_day = 30;
     assert!(!drawn(&p.settled(&mut s), "Rent due"), "June has no 31st, and the 30th is not it");
 }
 
@@ -236,10 +236,10 @@ fn the_page_says_my_events_travel_and_a_change_waits_to_go() {
     let out = p.settled(&mut s);
     assert!(drawn(&out, t("calendar.travel")), "says so");
     assert!(t("calendar.travel").contains("30 days"), "with what a device away longer misses");
-    assert!(s.calendar.unsent().is_empty(), "nothing waits yet");
+    assert!(s.tools.calendar.unsent().is_empty(), "nothing waits yet");
     p.click(&mut s, t("calendar.delete"));
     p.click(&mut s, t("calendar.delete_yes"));
-    assert_eq!(s.calendar.unsent(), ["b".repeat(32)], "the deletion waits to go");
+    assert_eq!(s.tools.calendar.unsent(), ["b".repeat(32)], "the deletion waits to go");
     let mut locked = GuiState::default();
     assert!(!drawn(&p.settled(&mut locked), t("calendar.travel")), "locked, nothing to say");
 }
@@ -260,7 +260,7 @@ fn locked_the_page_says_my_events_open_with_the_identity() {
 /// (always side by side): at 412 points "the day's column below the month" failed.
 #[test]
 fn on_a_phone_the_page_stacks() {
-    let heading = |s: &GuiState| tf("calendar.events_for", &[("month", &month_name(s.cal_month)), ("day", &s.cal_selected_day), ("year", &s.cal_year)]);
+    let heading = |s: &GuiState| tf("calendar.events_for", &[("month", &month_name(s.tools.cal_month)), ("day", &s.tools.cal_selected_day), ("year", &s.tools.cal_year)]);
     let phone = Page::new(egui::vec2(412.0, 2000.0));
     let mut s = unlocked(Vec::new());
     let out = phone.settled(&mut s);
@@ -280,7 +280,7 @@ fn the_calendar_opens_on_today() {
     set_today_for_tests(Some((2027, 2, 14)));
     let s = GuiState::default();
     set_today_for_tests(None);
-    let opens = (s.cal_year, s.cal_month, s.cal_selected_day);
+    let opens = (s.tools.cal_year, s.tools.cal_month, s.tools.cal_selected_day);
     assert_eq!(opens, (2027, 2, 14), "opens on {opens:?}, today is (2027, 2, 14)");
 }
 
@@ -338,9 +338,9 @@ fn me_with_orgs(n: u8) -> (GuiState, String, String, String) {
     let choir = org_of_two(&mut bo, &mut me, "Choir");
     bo.orgs_page.sign(&seed(&bo), &choir, humanity_protocol::org::Act::Event { event: all_day('c', "Rehearsal", "2026-06-21") }).unwrap();
     share(&bo, &mut me, &choir);
-    me.cal_year = 2026;
-    me.cal_month = 6;
-    me.cal_selected_day = 21;
+    me.tools.cal_year = 2026;
+    me.tools.cal_month = 6;
+    me.tools.cal_selected_day = 21;
     (me, allotment, choir, bo.profile.profile_public_key.clone())
 }
 
@@ -381,7 +381,7 @@ fn an_organiser_adds_an_event_to_the_organisation_and_calls_it_off() {
     let st = me.orgs_page.state_of(&allotment).unwrap().clone();
     let rec = st.events.values().find(|r| r.event.title == "Dig day").expect("kept in the Allotment");
     assert_eq!((rec.event.at, rec.event.until), (Some(june_21(9 * 60)), Some(june_21(11 * 60))));
-    assert_eq!(me.calendar.events().count(), 0, "not in my own events");
+    assert_eq!(me.tools.calendar.events().count(), 0, "not in my own events");
     let mut to: Vec<String> = (before..me.orgs_page.outbox_len()).filter_map(|i| me.orgs_page.outbox_item(i)).filter(|o| o.ids.contains(&rec.entry)).map(|o| o.to).collect();
     to.sort();
     let mut want = vec![me.profile.profile_public_key.clone(), bo];
@@ -411,6 +411,6 @@ fn ticking_a_calendar_off_hides_its_events() {
     // The box is just left of its name.
     let gap = p.ctx.global_style().spacing.item_spacing.x;
     p.click_at(&mut me, egui::pos2(name.left() - gap - p.theme.checkbox_size / 2.0, name.center().y));
-    assert!(!me.calendar.shows(&choir), "ticked off, kept with my own events");
+    assert!(!me.tools.calendar.shows(&choir), "ticked off, kept with my own events");
     assert!(!drawn(&p.settled(&mut me), "Rehearsal"), "its events hidden");
 }

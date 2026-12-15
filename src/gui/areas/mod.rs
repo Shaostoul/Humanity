@@ -9,3 +9,4 @@ pub mod identity;
 pub mod governance;
 pub mod profile;
 pub mod servers;
+pub mod tools;

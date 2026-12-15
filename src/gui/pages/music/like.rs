@@ -15,7 +15,7 @@ use crate::gui::GuiState;
 /// The favourite Like would keep for the piece shown: its genre, mood, seed and tuning (by ids), and
 /// a name made from its genre's words and its seed.
 pub fn liked_favourite(state: &GuiState, sh: &Shown) -> Favourite {
-    let lib = state.music_dev.readout.lib.clone();
+    let lib = state.tools.music_dev.readout.lib.clone();
     let tune = match lib.as_deref().and_then(|l| l.genre_index(&sh.genre).map(|g| (l, g))) {
         Some((l, g)) => SavedTune::from_tune(&sh.tune, l, g),
         None => SavedTune::default(),
@@ -30,7 +30,7 @@ pub fn liked_favourite(state: &GuiState, sh: &Shown) -> Favourite {
 
 /// The favourite that already keeps the piece shown (the same genre, mood, seed and tuning), if any.
 pub fn already_liked(state: &GuiState, f: &Favourite) -> Option<u64> {
-    state.music_page.favourites.favourites.iter().find(|x| x.genre == f.genre && x.mood == f.mood && x.seed == f.seed && x.tune == f.tune).map(|x| x.id)
+    state.tools.music_page.favourites.favourites.iter().find(|x| x.genre == f.genre && x.mood == f.mood && x.seed == f.seed && x.tune == f.tune).map(|x| x.id)
 }
 
 /// Like: keep the piece shown in one click, or (already kept) open Your music with it marked. Never
@@ -38,12 +38,12 @@ pub fn already_liked(state: &GuiState, f: &Favourite) -> Option<u64> {
 pub fn like(state: &mut GuiState, sh: &Shown) {
     let f = liked_favourite(state, sh);
     if let Some(id) = already_liked(state, &f) {
-        state.music_page.marked = Some(id);
-        state.music_page.tab = Tab::Yours;
+        state.tools.music_page.marked = Some(id);
+        state.tools.music_page.tab = Tab::Yours;
         return;
     }
     let name = f.name.clone();
-    let p = &mut state.music_page;
+    let p = &mut state.tools.music_page;
     let id = Arc::make_mut(&mut p.favourites).add(f);
     p.marked = Some(id);
     p.like_msg = Some(t("music_page.liked_msg").replace("{{name}}", &name));

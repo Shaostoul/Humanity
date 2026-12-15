@@ -62,7 +62,7 @@ pub(crate) fn composed_playing() -> (GuiState, Arc<MusicLibrary>) {
     let g = lib.genre_index("electro_swing").unwrap() as u16;
     let mood = lib.mood_index("mothership_calm").unwrap() as u16;
     let ctx_m = humanity_music::MusicContext { mood, genre_a: g, genre_b: g, piece_s: 240.0, ..Default::default() };
-    let r = &mut state.music_dev.readout;
+    let r = &mut state.tools.music_dev.readout;
     r.playing = Some(crate::gui::pages::dev_music::Playing { choice: Some(choice), seed: 4242, ctx: ctx_m, res, lib: lib.clone() });
     r.score = Some(humanity_music::MusicStatus { seconds: 30.0, beat: 1.5, beats_per_bar: 4, ..Default::default() });
     r.next_piece_s = Some(210.0);
@@ -85,7 +85,7 @@ pub(crate) fn composed_playing() -> (GuiState, Arc<MusicLibrary>) {
 fn the_transport_bar_draws_at_the_bottom_wide_and_on_a_phone() {
     for (w, h, band) in [(2560.0f32, 1440.0f32, 200.0f32), (412.0, 915.0, 330.0)] {
         let (mut state, _) = composed_playing();
-        state.music_page.tab = Tab::NowPlaying;
+        state.tools.music_page.tab = Tab::NowPlaying;
         let (out, ctx) = draw_kept(&mut state, egui::vec2(w, h), Vec::new(), None);
         let names = [PREV, PLAY, NEXT, SHUFFLE, REPEAT, LIKE, UP_NEXT, MUTE];
         let rects: Vec<egui::Rect> = names.iter().map(|id| ctx.read_response(button_id(id)).unwrap_or_else(|| panic!("at {w}x{h} the bar draws {id}")).rect).collect();
@@ -136,7 +136,7 @@ fn the_transport_icons_are_drawn_shapes_not_glyphs() {
         assert!(shapes >= 1, "the {icon:?} icon is drawn as shapes");
     }
     let (mut state, _) = composed_playing();
-    state.music_page.up_next_open = true;
+    state.tools.music_page.up_next_open = true;
     let (out, _) = draw_kept(&mut state, egui::vec2(2560.0, 1440.0), Vec::new(), None);
     let symbol = |c: char| matches!(c as u32, 0x2190..=0x21FF | 0x23E9..=0x23FA | 0x25A0..=0x25FF | 0x2600..=0x27BF | 0x2B00..=0x2BFF | 0x1F300..=0x1FAFF);
     for w in texts(&out) {
@@ -157,7 +157,7 @@ fn the_transport_icons_are_drawn_shapes_not_glyphs() {
 fn the_parts_row_is_one_row_wide_and_two_rows_of_four_on_a_phone() {
     for (w, h) in [(2560.0f32, 1440.0f32), (412.0, 4000.0)] {
         let (mut state, _) = composed_playing();
-        state.music_page.tab = Tab::NowPlaying;
+        state.tools.music_page.tab = Tab::NowPlaying;
         let (out, _) = draw_kept(&mut state, egui::vec2(w, h), Vec::new(), None);
         let solos: Vec<egui::Rect> = text_rects(&out).into_iter().filter(|(x, _)| x == t("music_page.solo")).map(|(_, r)| r).collect();
         assert_eq!(solos.len(), 8, "at {w} wide one Solo for each part");
@@ -189,19 +189,19 @@ fn the_parts_row_is_one_row_wide_and_two_rows_of_four_on_a_phone() {
 #[test]
 fn the_keys_s_r_and_u_act_and_never_while_typing() {
     let (mut state, _) = composed_playing();
-    state.music_page.tab = Tab::Written;
+    state.tools.music_page.tab = Tab::Written;
     let size = egui::vec2(1600.0, 1000.0);
     let (_, ctx) = draw_kept(&mut state, size, Vec::new(), None);
     ctx.memory_mut(|m| m.request_focus(egui::Id::unique(super::written::SEARCH_ID)));
     let (_, ctx) = draw_kept(&mut state, size, [key(Key::S), key(Key::R), key(Key::U)].concat(), Some(ctx));
-    assert!(!state.music_page.queue.shuffle && state.music_page.queue.repeat == Repeat::Off && !state.music_page.up_next_open, "typing S, R and U in the search box changes nothing");
+    assert!(!state.tools.music_page.queue.shuffle && state.tools.music_page.queue.repeat == Repeat::Off && !state.tools.music_page.up_next_open, "typing S, R and U in the search box changes nothing");
     ctx.memory_mut(|m| m.surrender_focus(egui::Id::unique(super::written::SEARCH_ID)));
     let (_, ctx) = draw_kept(&mut state, size, key(Key::S), Some(ctx));
-    assert!(state.music_page.queue.shuffle, "S turns shuffle on");
+    assert!(state.tools.music_page.queue.shuffle, "S turns shuffle on");
     let (_, ctx) = draw_kept(&mut state, size, key(Key::R), Some(ctx));
-    assert_eq!(state.music_page.queue.repeat, Repeat::All, "R steps repeat to all");
+    assert_eq!(state.tools.music_page.queue.repeat, Repeat::All, "R steps repeat to all");
     draw_kept(&mut state, size, key(Key::U), Some(ctx));
-    assert!(state.music_page.up_next_open, "U opens Up next");
+    assert!(state.tools.music_page.up_next_open, "U opens Up next");
 }
 
 /// Composed piece `seed` of electro swing, `minutes` long.
@@ -261,15 +261,15 @@ fn the_queue_survives_a_restart() {
     let _ = std::fs::remove_dir_all(&dir);
     let path = dir.join("music").join("queue.json");
     let (mut state, _) = music_state();
-    state.music_page.queue_path = Some(path.clone());
-    state.music_page.queue.play_now(Item::Written { id: "ode_to_joy".into() }, &mut state.settings.music, 8.0);
-    state.music_page.queue.add(piece(42));
-    state.music_page.queue.add(Item::Station { genre: "lofi".into(), mood: "tension".into(), seed: 9, tune: Default::default() });
-    state.music_page.save_queue();
+    state.tools.music_page.queue_path = Some(path.clone());
+    state.tools.music_page.queue.play_now(Item::Written { id: "ode_to_joy".into() }, &mut state.settings.music, 8.0);
+    state.tools.music_page.queue.add(piece(42));
+    state.tools.music_page.queue.add(Item::Station { genre: "lofi".into(), mood: "tension".into(), seed: 9, tune: Default::default() });
+    state.tools.music_page.save_queue();
     super::transport::toggle_shuffle(&mut state);
     super::transport::cycle_repeat(&mut state);
     super::transport::next(&mut state);
-    let kept = state.music_page.queue.clone();
+    let kept = state.tools.music_page.queue.clone();
     assert!(path.exists(), "the list is written to the person's file");
     // A restart: a fresh page reads the file.
     let read = super::queue::load(&path).expect("the list reads back");

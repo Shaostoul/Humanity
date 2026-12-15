@@ -364,12 +364,12 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if !ready {
         widgets::alert(ui, theme, AlertKind::Info, t("calendar.locked"));
     }
-    match &state.calendar.problem {
+    match &state.tools.calendar.problem {
         Some(Problem::KeptAside(path)) => widgets::alert(ui, theme, AlertKind::Warning, &tf("calendar.kept_aside", &[("path", &path.display())])),
         Some(Problem::Unreadable(why)) => widgets::alert(ui, theme, AlertKind::Error, &tf("calendar.unreadable", &[("why", why)])),
         None => {}
     }
-    if let Some((_, why)) = &state.calendar.failed {
+    if let Some((_, why)) = &state.tools.calendar.failed {
         widgets::alert(ui, theme, AlertKind::Error, &tf("calendar.not_saved", &[("why", why)]));
     }
     if ready {
@@ -385,8 +385,8 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if cals.len() > 1 || cals.iter().any(|c| !c.shown) {
         draw_ticks(ui, theme, state, &cals);
     }
-    let month_first = rules::days_from_civil(state.cal_year as i64, state.cal_month, 1);
-    let picked = month_first + state.cal_selected_day as i64 - 1;
+    let month_first = rules::days_from_civil(state.tools.cal_year as i64, state.tools.cal_month, 1);
+    let picked = month_first + state.tools.cal_selected_day as i64 - 1;
     let zone = FrameZone::new(&zone_offset);
     let month = calendar_month::build(calendar_orgs::sources(state, &cals), calendar_month::grid_first(month_first), picked, &|ms| zone.offset(ms));
 
@@ -423,7 +423,7 @@ fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Ca
             let changed = widgets::hint::with_name(ui, &c.name, |ui| with_hint(ui, "calendar.show_calendar_hint", |ui| widgets::custom_checkbox(ui, theme, &mut on)));
             ui.add(widgets::emoji::Label::new(RichText::new(&c.name).color(theme.text_primary())).wrap());
             if changed {
-                state.calendar.set_shown(&c.id, on);
+                state.tools.calendar.set_shown(&c.id, on);
             }
         });
     }
@@ -434,34 +434,34 @@ fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Ca
 fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
         if with_hint(ui, "calendar.prev_month_hint", |ui| widgets::secondary_button(ui, theme, "<")) {
-            if state.cal_month == 1 {
-                state.cal_month = 12;
-                state.cal_year -= 1;
+            if state.tools.cal_month == 1 {
+                state.tools.cal_month = 12;
+                state.tools.cal_year -= 1;
             } else {
-                state.cal_month -= 1;
+                state.tools.cal_month -= 1;
             }
-            state.cal_selected_day = 1;
+            state.tools.cal_selected_day = 1;
         }
         ui.label(
-            RichText::new(tf("calendar.month_year", &[("month", &month_name(state.cal_month)), ("year", &state.cal_year)]))
+            RichText::new(tf("calendar.month_year", &[("month", &month_name(state.tools.cal_month)), ("year", &state.tools.cal_year)]))
                 .size(theme.font_size_title)
                 .color(theme.text_primary()),
         );
         if with_hint(ui, "calendar.next_month_hint", |ui| widgets::secondary_button(ui, theme, ">")) {
-            if state.cal_month == 12 {
-                state.cal_month = 1;
-                state.cal_year += 1;
+            if state.tools.cal_month == 12 {
+                state.tools.cal_month = 1;
+                state.tools.cal_year += 1;
             } else {
-                state.cal_month += 1;
+                state.tools.cal_month += 1;
             }
-            state.cal_selected_day = 1;
+            state.tools.cal_selected_day = 1;
         }
         ui.add_space(theme.spacing_sm);
         if widgets::Button::primary(t("calendar.today")).hint("calendar.today_hint").show(ui, theme) {
             let now = today();
-            state.cal_year = now.0;
-            state.cal_month = now.1;
-            state.cal_selected_day = now.2;
+            state.tools.cal_year = now.0;
+            state.tools.cal_month = now.1;
+            state.tools.cal_selected_day = now.2;
         }
     });
 }
@@ -473,7 +473,7 @@ fn draw_month(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mo
     let cell_w = if wide { ((ui.available_width() - 6.0 * gap) / 7.0).clamp(44.0, 64.0) } else { 44.0 };
     // A finger's height on a phone (the theme's touch size), 40 points with a mouse.
     let cell_h = ui.spacing().interact_size.y.max(40.0);
-    let month_first = rules::days_from_civil(state.cal_year as i64, state.cal_month, 1);
+    let month_first = rules::days_from_civil(state.tools.cal_year as i64, state.tools.cal_month, 1);
 
     egui::Grid::new("cal_header").spacing(Vec2::splat(gap)).show(ui, |ui| {
         // Sunday first: calendar.weekday_short_0 .. _6.
@@ -490,8 +490,8 @@ fn draw_month(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mo
         ui.end_row();
     });
 
-    let first_weekday = day_of_week(state.cal_year, state.cal_month, 1);
-    let days_in = days_in_month(state.cal_year, state.cal_month);
+    let first_weekday = day_of_week(state.tools.cal_year, state.tools.cal_month, 1);
+    let days_in = days_in_month(state.tools.cal_year, state.tools.cal_month);
     let today = self::today();
     egui::Grid::new("cal_grid").spacing(Vec2::splat(gap)).show(ui, |ui| {
         for _ in 0..first_weekday {
@@ -499,8 +499,8 @@ fn draw_month(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mo
         }
         let mut col = first_weekday;
         for day in 1..=days_in {
-            let is_today = (state.cal_year, state.cal_month, day) == today;
-            let is_selected = day == state.cal_selected_day;
+            let is_today = (state.tools.cal_year, state.tools.cal_month, day) == today;
+            let is_selected = day == state.tools.cal_selected_day;
             let n = month_first + day as i64 - 1;
             let event_count = month.count(n) as usize;
 
@@ -510,11 +510,11 @@ fn draw_month(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mo
             // Named for assistive technology, the day it is (2026-11-28: each cell was a Tab stop
             // with no name, one per day of the month).
             response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Button, true, tf("calendar.day_name", &[("month", &month_name(state.cal_month)), ("day", &day), ("year", &state.cal_year)]))
+                egui::WidgetInfo::labeled(egui::Role::Button, true, tf("calendar.day_name", &[("month", &month_name(state.tools.cal_month)), ("day", &day), ("year", &state.tools.cal_year)]))
             });
             let rect = response.rect;
             if response.clicked() {
-                state.cal_selected_day = day;
+                state.tools.cal_selected_day = day;
                 with_local(|f| f.confirm_delete = None);
             }
 
@@ -566,7 +566,7 @@ enum CardAct {
 /// The picked day: its events, each naming its calendar and with what I may do to it, then the form.
 fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Month, cals: &[Cal], ready: bool) {
     ui.label(
-        RichText::new(tf("calendar.events_for", &[("month", &month_name(state.cal_month)), ("day", &state.cal_selected_day), ("year", &state.cal_year)]))
+        RichText::new(tf("calendar.events_for", &[("month", &month_name(state.tools.cal_month)), ("day", &state.tools.cal_selected_day), ("year", &state.tools.cal_year)]))
             .size(theme.font_size_heading)
             .color(theme.text_primary()),
     );
@@ -585,7 +585,7 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mont
         // An organisation's event: the answers to this occurrence (rung 3e), read fresh each frame.
         let answers = (!cal.is_mine()).then(|| calendar_orgs::card_answers(state, &cal.id, &item.event.id, u64::from(item.when.n))).flatten();
         // And this device's reminder for it (rung 3f): the one picked on the card, else the default.
-        let remind = state.calendar.org_remind(&cal.id, &item.event.id).unwrap_or_else(org_remind_default);
+        let remind = state.tools.calendar.org_remind(&cal.id, &item.event.id).unwrap_or_else(org_remind_default);
         widgets::card(ui, theme, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
@@ -602,7 +602,7 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mont
             f.cal = cal;
         }),
         Some(CardAct::Delete(id)) => {
-            state.calendar.delete(&id, now_ms());
+            state.tools.calendar.delete(&id, now_ms());
             with_local(|f| {
                 f.confirm_delete = None;
                 if f.editing.as_deref() == Some(id.as_str()) {
@@ -623,7 +623,7 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mont
         }
         Some(CardAct::Remind(org, id, minutes)) => {
             // Kept with my own events' sealed file (written after the page draws), never sent.
-            state.calendar.set_org_remind(&org, &id, minutes);
+            state.tools.calendar.set_org_remind(&org, &id, minutes);
         }
         None => {}
     }
@@ -782,7 +782,7 @@ fn draw_org_remind(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, 
 
 /// The form that adds an event to the picked day, or changes the one being edited.
 fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Cal]) {
-    let picked = rules::date_string(rules::days_from_civil(state.cal_year as i64, state.cal_month, state.cal_selected_day));
+    let picked = rules::date_string(rules::days_from_civil(state.tools.cal_year as i64, state.tools.cal_month, state.tools.cal_selected_day));
     let (editing, org) = with_local(|f| {
         if !f.started {
             f.started = true;
@@ -936,7 +936,7 @@ fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Cal
 fn keep_form(state: &mut GuiState) {
     let (editing, cal) = with_local(|f| (f.editing.clone(), f.cal.clone()));
     let kept = match (&editing, &cal) {
-        (Some(id), None) => state.calendar.get(id).cloned(),
+        (Some(id), None) => state.tools.calendar.get(id).cloned(),
         (Some(id), Some(org)) => calendar_orgs::org_event(state, org, id).map(|e| e.fields().to_event()),
         (None, _) => None,
     };
@@ -958,18 +958,18 @@ fn keep_form(state: &mut GuiState) {
         (at + zone_offset(at) * 1000).div_euclid(DAY_MS)
     }));
     let done = match &cal {
-        None => state.calendar.save_event(event, now_ms()).map_err(|_| t("calendar.bad_event").to_string()),
+        None => state.tools.calendar.save_event(event, now_ms()).map_err(|_| t("calendar.bad_event").to_string()),
         Some(org) => calendar_orgs::sign_event(state, org, humanity_protocol::org::OrgEvent::from_calendar(&event)),
     };
     match done {
         Ok(()) => {
             with_local(|f| *f = Form::default());
-            state.calendar.set_shown(cal.as_deref().unwrap_or(MINE), true);
+            state.tools.calendar.set_shown(cal.as_deref().unwrap_or(MINE), true);
             if let Some(day) = first {
                 let (y, m, d) = rules::civil_from_days(day);
-                state.cal_year = y as i32;
-                state.cal_month = m;
-                state.cal_selected_day = d;
+                state.tools.cal_year = y as i32;
+                state.tools.cal_month = m;
+                state.tools.cal_selected_day = d;
             }
         }
         Err(words) => with_local(|f| f.error = Some(words)),

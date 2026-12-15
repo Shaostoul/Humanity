@@ -89,7 +89,7 @@ impl ScreenTextures {
     /// is the identity, which is what the guard below relies on.
     fn swap_with(&mut self, state: &mut GuiState) {
         std::mem::swap(&mut self.image_cache, &mut state.image_cache);
-        std::mem::swap(&mut self.watch_texture, &mut state.watch_texture);
+        std::mem::swap(&mut self.watch_texture, &mut state.tools.watch_texture);
         std::mem::swap(&mut self.link_device_qr, &mut state.identity.link_device_qr);
         std::mem::swap(&mut self.chat_video, &mut state.chat_video);
         std::mem::swap(&mut self.image_viewer_url, &mut state.image_viewer_url);
@@ -2011,7 +2011,7 @@ mod tests {
         let img = egui::ColorImage::filled([4, 4], egui::Color32::WHITE);
         let main_handle = main_ctx.load_texture("watch_frame", img, egui::TextureOptions::LINEAR);
         let main_id = main_handle.id();
-        state.watch_texture = Some(main_handle);
+        state.tools.watch_texture = Some(main_handle);
         state.identity.link_device_qr = None;
 
         let mut core = ScreenCore::new_headless("s", "watch", 640, 360, &theme);
@@ -2021,7 +2021,7 @@ mod tests {
         }
         // Whatever the watch page did on the screen, it did to the SCREEN's
         // slot; the main UI's handle is back in GuiState untouched.
-        let restored = state.watch_texture.as_ref().map(|t| t.id());
+        let restored = state.tools.watch_texture.as_ref().map(|t| t.id());
         assert_eq!(restored, Some(main_id), "the swap guard must restore the main context's watch texture");
     }
 

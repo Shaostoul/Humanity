@@ -64,8 +64,8 @@ pub(crate) fn pictures_in(ctx: &egui::Context, theme: &Theme, state: &mut GuiSta
 pub(crate) fn read_in(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     for _ in 0..1000 {
         frame(ctx, theme, state, 0.0, Vec::new());
-        let games = state.apps.games.found.is_some() && state.apps.games.reading.is_none();
-        let programs = state.apps.programs.found.is_some() && state.apps.programs.reading.is_none();
+        let games = state.tools.apps.games.found.is_some() && state.tools.apps.games.reading.is_none();
+        let programs = state.tools.apps.programs.found.is_some() && state.tools.apps.programs.reading.is_none();
         if games && programs {
             return;
         }
@@ -163,7 +163,7 @@ pub(crate) fn page_with(fx: &fixtures::AllFixture, added: Vec<AddedApp>) -> GuiS
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
     state.active_page = GuiPage::Apps;
-    state.apps.games.sources = games::Where::These(fx.sources());
+    state.tools.apps.games.sources = games::Where::These(fx.sources());
     state.settings.apps_added = added;
     state
 }
@@ -171,7 +171,7 @@ pub(crate) fn page_with(fx: &fixtures::AllFixture, added: Vec<AddedApp>) -> GuiS
 /// Open `name`'s details: a click on its name.
 pub(crate) fn open_details(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, name: &str) {
     click(ctx, theme, state, name);
-    assert!(state.apps.selected_game().is_some_and(|g| g.name == name), "{name}'s details are open: {:?}", state.apps.selected);
+    assert!(state.tools.apps.selected_game().is_some_and(|g| g.name == name), "{name}'s details are open: {:?}", state.tools.apps.selected);
 }
 
 /// A program to add, in a scratch folder: "Dwarf Fortress.exe".
@@ -189,9 +189,9 @@ fn whole_page(tag: &str) -> (fixtures::AllFixture, programs_tests::Fixture, huma
     let pfx = programs_tests::fixture(&format!("{tag}_programs"));
     let (dir, exe) = a_program(&format!("{tag}_added"));
     let mut state = page_with(&fx, vec![AddedApp { name: "Dwarf Fortress Classic".into(), exe }]);
-    state.external_catalog = programs_tests::shipped_catalog();
-    state.apps.programs.sources = programs::Where::These(pfx.sources.clone());
-    state.apps.own_tools = own_tools::shipped();
+    state.tools.external_catalog = programs_tests::shipped_catalog();
+    state.tools.apps.programs.sources = programs::Where::These(pfx.sources.clone());
+    state.tools.apps.own_tools = own_tools::shipped();
     (fx, pfx, dir, state)
 }
 
@@ -322,7 +322,7 @@ fn epic_covers_only_when_turned_on() {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
     assert_eq!(epic::recorded(), vec!["https://cdn1.epicgames.com/item/ns1/lantern-tall".to_string()], "its cover, once, from Epic's own host");
-    assert_eq!(state.apps.covers.textures.len(), 1, "decoded into memory");
+    assert_eq!(state.tools.apps.covers.textures.len(), 1, "decoded into memory");
     let out = settled(&ctx, &theme, &mut state);
     assert_eq!(count(&out, "Lantern Valley"), 1, "its name once, under its cover");
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
@@ -334,7 +334,7 @@ fn epic_covers_only_when_turned_on() {
     for _ in 0..10 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
-    assert!(!state.settings.apps_epic_covers && state.apps.covers.textures.is_empty(), "turned off, let go");
+    assert!(!state.settings.apps_epic_covers && state.tools.apps.covers.textures.is_empty(), "turned off, let go");
     assert!(epic::recorded().is_empty(), "and nothing more is asked");
 }
 
@@ -362,7 +362,7 @@ fn humanityos_tools_open_their_pages() {
     let (ctx, theme) = ctx_and_theme();
     let fx = fixtures::all("ap_tools");
     let mut state = page_with(&fx, Vec::new());
-    state.apps.own_tools = own_tools::shipped();
+    state.tools.apps.own_tools = own_tools::shipped();
     state.settings.apps_view.section = Some(Section::Tools);
     read_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
@@ -375,9 +375,9 @@ fn humanityos_tools_open_their_pages() {
 
     state.active_page = GuiPage::Apps;
     click(&ctx, &theme, &mut state, "Studio");
-    let studio = state.apps.own_tools.iter().position(|t| t.name == "Studio");
-    assert_eq!(state.apps.selected, studio.map(Picked::Tool), "its details open");
-    let line = state.apps.own_tools[studio.unwrap()].line.clone();
+    let studio = state.tools.apps.own_tools.iter().position(|t| t.name == "Studio");
+    assert_eq!(state.tools.apps.selected, studio.map(Picked::Tool), "its details open");
+    let line = state.tools.apps.own_tools[studio.unwrap()].line.clone();
     let out = settled(&ctx, &theme, &mut state);
     assert!(count(&out, &line) >= 2, "its line, on its tile and in its details");
     let opens: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == own_tools::OPEN).map(|(_, r)| r).collect();
@@ -403,7 +403,7 @@ fn how_this_page_works_is_folded() {
     use crate::gui::widgets::how_it_works;
     let (ctx, theme) = ctx_and_theme();
     let (_fx, _pfx, _dir, mut state) = whole_page("ap_how");
-    state.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+    state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
     read_in(&ctx, &theme, &mut state);
     let tall = |ctx: &egui::Context, state: &mut GuiState| {
         for _ in 0..3 {
@@ -446,7 +446,7 @@ fn how_this_page_works_is_folded() {
     let mut whys: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == WHY).map(|(_, r)| r).collect();
     whys.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
     click_at(&ctx, &theme, &mut state, whys[2].center());
-    assert_eq!(state.active_page, GuiPage::Library, "the programs' Why opens the Library: {:?}", state.apps.status);
+    assert_eq!(state.active_page, GuiPage::Library, "the programs' Why opens the Library: {:?}", state.tools.apps.status);
     assert_eq!(crate::gui::pages::library::shown_doc(&state).as_deref(), Some(programs::FINDING_SLUG), "at their finding");
 
     state.active_page = GuiPage::Apps;

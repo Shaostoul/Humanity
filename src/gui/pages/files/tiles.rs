@@ -84,7 +84,7 @@ pub(crate) fn cache_key(state: &GuiState, item: &Item) -> String {
     if item.members_only() {
         // Its own file's stored name too: once its main file comes off (BUG-250) the next one is
         // its picture, at the same address, and is fetched afresh rather than shown from before.
-        let h = blake3::hash(format!("{}\n{}\n{}", state.files.server, item.id, item.stored).as_bytes());
+        let h = blake3::hash(format!("{}\n{}\n{}", state.tools.files.server, item.id, item.stored).as_bytes());
         format!("{PRIVATE_KEY_PREFIX}media-{}", humanity_core::text::prefix(&h.to_hex(), 32))
     } else {
         api::file_url(&super::base_of(state), item)
@@ -96,7 +96,7 @@ pub(crate) fn label_names(state: &GuiState, item: &Item) -> Vec<String> {
     item.labels
         .iter()
         .map(|id| {
-            state.files.list.labels.iter().find(|l| &l.id == id).map(|l| l.label.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone())
+            state.tools.files.list.labels.iter().find(|l| &l.id == id).map(|l| l.label.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone())
         })
         .collect()
 }
@@ -129,7 +129,7 @@ pub(crate) fn cover_key(state: &GuiState, item: &Item) -> String {
     let Some(cover) = item.cover.as_ref() else { return String::new() };
     let base = super::base_of(state);
     if item.members_only() {
-        let h = blake3::hash(format!("{}\n{}\ncover\n{}", state.files.server, item.id, cover.file).as_bytes());
+        let h = blake3::hash(format!("{}\n{}\ncover\n{}", state.tools.files.server, item.id, cover.file).as_bytes());
         format!("{PRIVATE_KEY_PREFIX}media-{}", humanity_core::text::prefix(&h.to_hex(), 32))
     } else if cover.url.starts_with("http://") || cover.url.starts_with("https://") {
         cover.url.clone()
@@ -396,7 +396,7 @@ fn reference_or_say(state: &mut GuiState, item: &Item) -> Option<api::ItemRef> {
     match item.reference() {
         Ok(r) => Some(r),
         Err(words) => {
-            state.files.status = words;
+            state.tools.files.status = words;
             None
         }
     }
@@ -429,7 +429,7 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &I
             }
         }
         if (own || admin) && widgets::Button::danger("Remove").size(small).show(ui, theme) {
-            state.files.confirm_remove = Some(item.clone());
+            state.tools.files.confirm_remove = Some(item.clone());
         }
         // The admins' three Feature choices (lane 1C's control, filters.rs): "Not featured",
         // "Featured" or "Featured in its category", sent as soon as one is picked. Nothing for
@@ -460,7 +460,7 @@ pub(crate) const REPORT_TIP: &str = "Tell this server's admins and moderators ab
 
 /// The Remove confirmation, naming what happens to the file (the item's own `keeps_file`).
 pub(crate) fn draw_confirm_remove(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(item) = state.files.confirm_remove.clone() else { return };
+    let Some(item) = state.tools.files.confirm_remove.clone() else { return };
     let mut open = true;
     let mut confirmed = false;
     let mut cancelled = false;
@@ -481,6 +481,6 @@ pub(crate) fn draw_confirm_remove(ctx: &egui::Context, theme: &Theme, state: &mu
         }
     }
     if confirmed || cancelled || !open {
-        state.files.confirm_remove = None;
+        state.tools.files.confirm_remove = None;
     }
 }

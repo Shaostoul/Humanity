@@ -82,16 +82,16 @@ fn save_config(state: &GuiState) {
 
 /// Keep `record` (one the server has named) in the config, replacing the one with its id.
 fn keep_record(state: &mut GuiState, record: Unfinished) {
-    state.files.unfinished.retain(|u| u.id != record.id);
-    state.files.unfinished.push(record);
+    state.tools.files.unfinished.retain(|u| u.id != record.id);
+    state.tools.files.unfinished.push(record);
     save_config(state);
 }
 
 /// Forget the record with `id`, in the config too.
 pub(crate) fn forget_record(state: &mut GuiState, id: &str) {
-    let before = state.files.unfinished.len();
-    state.files.unfinished.retain(|u| u.id != id || id.is_empty());
-    if state.files.unfinished.len() != before {
+    let before = state.tools.files.unfinished.len();
+    state.tools.files.unfinished.retain(|u| u.id != id || id.is_empty());
+    if state.tools.files.unfinished.len() != before {
         save_config(state);
     }
 }
@@ -103,12 +103,12 @@ fn transport(state: &GuiState) -> Arc<dyn Transport> {
 
 /// The entry with `local`, if it is still in the list.
 fn entry(state: &mut GuiState, local: u64) -> Option<&mut Entry> {
-    state.files.uploads.iter_mut().find(|e| e.local == local)
+    state.tools.files.uploads.iter_mut().find(|e| e.local == local)
 }
 
 fn drop_entry(state: &mut GuiState, local: u64) -> Option<Entry> {
-    let i = state.files.uploads.iter().position(|e| e.local == local)?;
-    Some(state.files.uploads.remove(i))
+    let i = state.tools.files.uploads.iter().position(|e| e.local == local)?;
+    Some(state.tools.files.uploads.remove(i))
 }
 
 /// Start uploading the form's picked file: a new row in the list, carrying what the form says.
@@ -126,10 +126,10 @@ pub(crate) fn start_with(state: &mut GuiState, form: &Form, t: Arc<dyn Transport
     let Some(token) = super::token_here(state) else {
         return Err(crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string());
     };
-    let fields = add::fields_of(form, "", &state.files.list.categories, super::members_only_server(state));
+    let fields = add::fields_of(form, "", &state.tools.files.list.categories, super::members_only_server(state));
     let record = Unfinished {
-        server: state.files.server.clone(),
-        key: state.files.key.clone(),
+        server: state.tools.files.server.clone(),
+        key: state.tools.files.key.clone(),
         id: String::new(), // until the server gives one: only then is it kept in the config
         path: path.clone(),
         name: name.clone(),
@@ -167,7 +167,7 @@ fn push_upload(state: &mut GuiState, record: Unfinished, clean: bool, token: Str
         keep_signer: if clean { None } else { crate::gui::pages::chat::attach_send::KeepSigner::of(state) },
     };
     let run = Run::start(t.clone(), plan, Arc::new(Control::new(Some(token))));
-    state.files.uploads.push(Entry { local: super::next_id(), run, record, after: After::Uploading, cancelling: false, transport: t });
+    state.tools.files.uploads.push(Entry { local: super::next_id(), run, record, after: After::Uploading, cancelling: false, transport: t });
 }
 
 /// Start uploading the file at `path` (named `name`, `len` bytes) for an item's edit form (Media
@@ -187,8 +187,8 @@ pub(crate) fn start_attach_with(state: &mut GuiState, path: &std::path::Path, na
         return Err(crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string());
     };
     let record = Unfinished {
-        server: state.files.server.clone(),
-        key: state.files.key.clone(),
+        server: state.tools.files.server.clone(),
+        key: state.tools.files.key.clone(),
         id: String::new(),
         path: path.to_path_buf(),
         name: name.to_string(),
@@ -214,15 +214,15 @@ pub(crate) fn start_attach_with(state: &mut GuiState, path: &std::path::Path, na
 /// to the same place (published, or added to its item); "Don't send", or closing the question,
 /// sends nothing and says so.
 pub(crate) fn draw_keep_ask(ctx: &egui::Context, theme: &crate::gui::theme::Theme, state: &mut GuiState) {
-    let Some(record) = state.files.keep_ask.take() else { return };
+    let Some(record) = state.tools.files.keep_ask.take() else { return };
     match crate::gui::pages::chat::attach_step::keep_ask_window(ctx, theme, "files_keep_ask", &record.name) {
         Some(true) => {
             if let Err(words) = send_anyway(state, record) {
-                state.files.status = words;
+                state.tools.files.status = words;
             }
         }
-        Some(false) => state.files.status = humanity_core::i18n::t("upload_keep.not_sent").to_string(),
-        None => state.files.keep_ask = Some(record),
+        Some(false) => state.tools.files.status = humanity_core::i18n::t("upload_keep.not_sent").to_string(),
+        None => state.tools.files.keep_ask = Some(record),
     }
 }
 
@@ -258,11 +258,11 @@ pub(crate) fn send_anyway_with(state: &mut GuiState, record: Unfinished, t: Arc<
 /// Read what every upload's worker reported, and act on it. Every frame (media.rs `poll_upload`).
 pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
     sweep_cleaned(state);
-    if state.files.uploads.is_empty() {
+    if state.tools.files.uploads.is_empty() {
         return;
     }
     let mut events = Vec::new();
-    for e in state.files.uploads.iter_mut() {
+    for e in state.tools.files.uploads.iter_mut() {
         for ev in e.run.poll() {
             events.push((e.local, ev));
         }
@@ -278,11 +278,11 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
 /// the config; a copy untouched for ten minutes that neither names is removed (2026-10-11).
 pub(crate) fn sweep_cleaned(state: &mut GuiState) {
     let minute = std::time::Duration::from_secs(60);
-    if state.files.last_sweep.is_some_and(|t| t.elapsed() < minute) {
+    if state.tools.files.last_sweep.is_some_and(|t| t.elapsed() < minute) {
         return;
     }
-    state.files.last_sweep = Some(std::time::Instant::now());
-    let in_use: Vec<std::path::PathBuf> = state.files.uploads.iter().map(|e| e.record.path.clone()).chain(state.files.unfinished.iter().map(|u| u.path.clone())).collect();
+    state.tools.files.last_sweep = Some(std::time::Instant::now());
+    let in_use: Vec<std::path::PathBuf> = state.tools.files.uploads.iter().map(|e| e.record.path.clone()).chain(state.tools.files.unfinished.iter().map(|u| u.path.clone())).collect();
     crate::net::file_clean::sweep_cleaned(&crate::net::file_clean::cleaned_dir(), &in_use, 10 * minute);
 }
 
@@ -314,7 +314,7 @@ pub(crate) fn on_event(state: &mut GuiState, local: u64, e: Event) {
             if gone {
                 forget_record(state, &gone_entry.record.id);
             }
-            state.files.status = format!("{}: {words}", gone_entry.record.name);
+            state.tools.files.status = format!("{}: {words}", gone_entry.record.name);
             super::refresh_mine(state);
         }
         // This app's clean could not check it, before anything was sent: the row goes and the
@@ -323,7 +323,7 @@ pub(crate) fn on_event(state: &mut GuiState, local: u64, e: Event) {
             let Some(gone_entry) = drop_entry(state, local) else { return };
             forget_record(state, &gone_entry.record.id);
             // Nothing was cleaned or started, so its record still names the person's own file.
-            state.files.keep_ask = Some(gone_entry.record);
+            state.tools.files.keep_ask = Some(gone_entry.record);
             super::refresh_mine(state);
         }
         // The server could not remove its hidden details at the finish (its 422, BUG-260) and
@@ -335,8 +335,8 @@ pub(crate) fn on_event(state: &mut GuiState, local: u64, e: Event) {
             forget_record(state, &gone_entry.record.id);
             let name = gone_entry.record.name.clone();
             match as_picked(gone_entry.record) {
-                Some(record) if !crate::engine::protected::is_on(state) => state.files.keep_ask = Some(record),
-                _ => state.files.status = format!("{name}: {words}"),
+                Some(record) if !crate::engine::protected::is_on(state) => state.tools.files.keep_ask = Some(record),
+                _ => state.tools.files.status = format!("{name}: {words}"),
             }
             super::refresh_mine(state);
         }
@@ -345,10 +345,10 @@ pub(crate) fn on_event(state: &mut GuiState, local: u64, e: Event) {
             match told {
                 Told::Gone | Told::Published => {
                     forget_record(state, &gone_entry.record.id);
-                    state.files.status = if told == Told::Gone { CANCELLED_LINE } else { upload_cancel::ALREADY_ON_FILES }.to_string();
+                    state.tools.files.status = if told == Told::Gone { CANCELLED_LINE } else { upload_cancel::ALREADY_ON_FILES }.to_string();
                 }
                 // Not confirmed: its record stays, offered below with Cancel it (D4-2).
-                Told::NotConfirmed(why) => state.files.status = upload_cancel::not_cancelled_words(&why),
+                Told::NotConfirmed(why) => state.tools.files.status = upload_cancel::not_cancelled_words(&why),
             }
             super::refresh_mine(state);
         }
@@ -401,7 +401,7 @@ pub(crate) const ADD_TO_ITEM: &str = "Add it to the item";
 fn attach_more(state: &mut GuiState, published: &Value, more: Vec<resumable::MoreFile>) {
     let item = published.get("item").and_then(api::Item::from_json).and_then(|i| i.reference().ok());
     let Some(item) = item else {
-        state.files.status.push_str(" Its other files were not added: the server's answer did not say which item it made. Add them with Edit on the item.");
+        state.tools.files.status.push_str(" Its other files were not added: the server's answer did not say which item it made. Add them with Edit on the item.");
         return;
     };
     let mut started = 0;
@@ -413,7 +413,7 @@ fn attach_more(state: &mut GuiState, published: &Value, more: Vec<resumable::Mor
             Err(words) => problems.push(format!("{}: {words}", m.name)),
         }
     }
-    let mut line = std::mem::take(&mut state.files.status);
+    let mut line = std::mem::take(&mut state.tools.files.status);
     if started > 0 {
         let files = if started == 1 { "Its other file is".to_string() } else { format!("Its other {started} files are") };
         line.push_str(&format!(" {files} uploading under Uploads in progress, and added to it when up."));
@@ -422,7 +422,7 @@ fn attach_more(state: &mut GuiState, published: &Value, more: Vec<resumable::Mor
         line.push(' ');
         line.push_str(&p);
     }
-    state.files.status = line;
+    state.tools.files.status = line;
 }
 
 /// What an upload is published as: what its form said when it was sent.
@@ -447,7 +447,7 @@ pub(crate) fn published(state: &mut GuiState, local: u64, filename: &str, result
     match undo {
         Undo::Worker => {
             drop_entry(state, local);
-            state.files.status = match result {
+            state.tools.files.status = match result {
                 Ok(_) => CANCELLED_LINE.to_string(),
                 Err(e) => publishing::not_taken_off_words(&e.words),
             };
@@ -473,10 +473,10 @@ pub(crate) fn published(state: &mut GuiState, local: u64, filename: &str, result
                 super::from_here::note_published(&gone.record, &v);
             }
             if attached {
-                state.files.status = publishing::attached_words(&v);
+                state.tools.files.status = publishing::attached_words(&v);
                 super::refresh_mine(state);
             } else {
-                state.files.status = publishing::on_media_words(&v);
+                state.tools.files.status = publishing::on_media_words(&v);
                 // "Also post in chat" (2026-10-17): its title, description and file, in the channel.
                 if let Some(g) = gone.as_ref().filter(|g| !g.record.post_to.is_empty()) {
                     add::post_published(state, &v, &g.record.post_to, &g.record.server);
@@ -496,7 +496,7 @@ pub(crate) fn published(state: &mut GuiState, local: u64, filename: &str, result
             };
             match entry(state, local) {
                 Some(entry) => entry.after = After::NotPublished { filename: filename.to_string(), words },
-                None => state.files.status = e.words,
+                None => state.tools.files.status = e.words,
             }
             super::refresh_mine(state);
         }
@@ -530,7 +530,7 @@ fn cancel_entry(state: &mut GuiState, local: u64) {
     e.cancelling = true;
     let (id, t, pace) = (e.record.id.clone(), e.transport.clone(), e.run.ctl.pace);
     if !cancel_on_server_with(state, &id, t, pace) {
-        let words = state.files.status.clone();
+        let words = state.tools.files.status.clone();
         if let Some(e) = entry(state, local) {
             e.cancelling = false;
             if let After::NotPublished { words: w, .. } = &mut e.after {
@@ -567,15 +567,15 @@ pub(crate) fn cancel_on_server(state: &mut GuiState, id: &str) -> bool {
 /// with the reason said on the page, when it cannot be asked: no id, or no upload token for this
 /// server. A cancel already on its way is not asked twice.
 pub(crate) fn cancel_on_server_with(state: &mut GuiState, id: &str, t: Arc<dyn Transport>, pace: Duration) -> bool {
-    if state.files.cancelling.iter().any(|c| c == id) {
+    if state.tools.files.cancelling.iter().any(|c| c == id) {
         return true;
     }
     let token = super::token_here(state);
     let (Some(token), false) = (token, id.is_empty()) else {
-        state.files.status = upload_cancel::not_cancelled_words(upload_cancel::NOT_SIGNED_IN);
+        state.tools.files.status = upload_cancel::not_cancelled_words(upload_cancel::NOT_SIGNED_IN);
         return false;
     };
-    state.files.cancelling.push(id.to_string());
+    state.tools.files.cancelling.push(id.to_string());
     let id = id.to_string();
     spawn_with(state, Job::Discard { id: id.clone() }, move || match upload_cancel::tell(t.as_ref(), &token, &id, pace) {
         Told::Gone => Ok(json!({ "ok": true })),
@@ -591,29 +591,29 @@ pub(crate) fn cancel_on_server_with(state: &mut GuiState, id: &str, t: Arc<dyn T
 /// was listed, with its Cancel, and the person is told why (round 4, D4-2: round 3 took the row
 /// off at the press, even when the server answered 409 busy).
 pub(crate) fn cancel_answered(state: &mut GuiState, id: &str, result: Result<Value, Refusal>) {
-    state.files.cancelling.retain(|c| c != id);
+    state.tools.files.cancelling.retain(|c| c != id);
     match result {
         Ok(v) => {
-            if let Some(local) = state.files.uploads.iter().find(|e| e.record.id == id).map(|e| e.local) {
+            if let Some(local) = state.tools.files.uploads.iter().find(|e| e.record.id == id).map(|e| e.local) {
                 drop_entry(state, local);
             }
             forget_record(state, id);
-            if let Some(m) = state.files.mine.as_mut() {
+            if let Some(m) = state.tools.files.mine.as_mut() {
                 m.in_progress.retain(|p| p.id != id);
             }
             let published = v.get("published").and_then(Value::as_bool) == Some(true);
-            state.files.status = if published { upload_cancel::ALREADY_ON_FILES } else { CANCELLED_LINE }.to_string();
+            state.tools.files.status = if published { upload_cancel::ALREADY_ON_FILES } else { CANCELLED_LINE }.to_string();
             super::refresh_mine(state);
         }
         Err(e) => {
             let words = upload_cancel::not_cancelled_words(&e.words);
-            for entry in state.files.uploads.iter_mut().filter(|e| e.record.id == id) {
+            for entry in state.tools.files.uploads.iter_mut().filter(|e| e.record.id == id) {
                 entry.cancelling = false;
                 if let After::NotPublished { words: w, .. } = &mut entry.after {
                     *w = words.clone();
                 }
             }
-            state.files.status = words;
+            state.tools.files.status = words;
         }
     }
 }
@@ -621,11 +621,11 @@ pub(crate) fn cancel_answered(state: &mut GuiState, id: &str, result: Result<Val
 /// The records offered here: this server's and person's, the server named, none of them running.
 pub(crate) fn offered(state: &GuiState) -> Vec<Unfinished> {
     state
-        .files
+        .tools.files
         .unfinished
         .iter()
-        .filter(|u| !u.id.is_empty() && u.server == state.files.server && u.key == state.files.key)
-        .filter(|u| !state.files.uploads.iter().any(|e| e.record.id == u.id))
+        .filter(|u| !u.id.is_empty() && u.server == state.tools.files.server && u.key == state.tools.files.key)
+        .filter(|u| !state.tools.files.uploads.iter().any(|e| e.record.id == u.id))
         .cloned()
         .collect()
 }
@@ -645,7 +645,7 @@ pub(crate) fn resume(state: &mut GuiState, id: &str) {
 pub(crate) fn resume_with(state: &mut GuiState, id: &str, t: Arc<dyn Transport>) {
     let Some(u) = offered(state).into_iter().find(|u| u.id == id) else { return };
     let Some(token) = super::token_here(state) else {
-        state.files.status = crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string();
+        state.tools.files.status = crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string();
         return;
     };
     let content_type = crate::gui::pages::chat::mime_for_filename(&u.name).to_string();
@@ -653,18 +653,18 @@ pub(crate) fn resume_with(state: &mut GuiState, id: &str, t: Arc<dyn Transport>)
     // points at the cleaned copy when there is one, so nothing is cleaned again.
     let plan = Plan { path: u.path.clone(), name: u.name.clone(), size: u.size, content_type, resume: Some(u.id.clone()), file_changed: !u.file_unchanged(), clean: false, keep_metadata: false, keep_signer: None };
     let run = Run::start(t.clone(), plan, Arc::new(Control::new(Some(token))));
-    state.files.uploads.push(Entry { local: super::next_id(), run, record: u, after: After::Uploading, cancelling: false, transport: t });
+    state.tools.files.uploads.push(Entry { local: super::next_id(), run, record: u, after: After::Uploading, cancelling: false, transport: t });
     super::refresh_mine(state);
 }
 
 /// The uploads in progress, each with its bar, its words and its buttons; then the records a
 /// restart or a switch cut off, with Carry on.
 pub(crate) fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if !state.files.uploads.is_empty() {
+    if !state.tools.files.uploads.is_empty() {
         widgets::subsection_label(ui, theme, "Uploads in progress");
     }
     let mut pressed: Vec<(u64, &'static str)> = Vec::new();
-    for e in &state.files.uploads {
+    for e in &state.tools.files.uploads {
         let heading = row_heading(state, &e.record);
         widgets::card(ui, theme, |ui| {
             ui.label(RichText::new(heading).color(theme.text_primary()).strong());
@@ -680,7 +680,7 @@ pub(crate) fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     for u in offered(state) {
         let mut carry_on = false;
         let mut drop_it = false;
-        let cancelling = state.files.cancelling.contains(&u.id);
+        let cancelling = state.tools.files.cancelling.contains(&u.id);
         widgets::card(ui, theme, |ui| {
             ui.label(RichText::new(format!("An upload did not finish: {} ({}).", u.name, api::size_words(u.size as i64))).color(theme.text_primary()).strong());
             widgets::body_hint(ui, theme, "The server keeps what arrived for a day after the last piece. Carry on sends only the rest, from the same file.");
@@ -708,11 +708,11 @@ pub(crate) fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 pub(crate) fn row_heading(state: &GuiState, record: &Unfinished) -> String {
     let file = format!("{} ({})", record.name, api::size_words(record.size as i64));
     let Some(to) = &record.attach else { return file };
-    let page = state.files.item.as_ref().and_then(|p| p.item.as_ref());
+    let page = state.tools.files.item.as_ref().and_then(|p| p.item.as_ref());
     let title = page
         .into_iter()
-        .chain(state.files.list.items.iter())
-        .chain(state.files.featured.iter())
+        .chain(state.tools.files.list.items.iter())
+        .chain(state.tools.files.featured.iter())
         .find(|i| i.id == to.id)
         .map(|i| i.display_title())
         .unwrap_or_else(|| format!("item {}", to.id));

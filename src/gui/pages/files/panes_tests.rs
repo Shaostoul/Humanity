@@ -126,7 +126,7 @@ fn pressing_a_row_shows_that_item_in_the_middle_and_on_the_right() {
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, CHOOSE_LINE), "nothing chosen yet: the middle pane says to choose");
     press_row(&ctx, &theme, &mut state, "Garden this morning");
-    assert_eq!(state.files.item.as_ref().map(|p| p.id), Some(31), "the press shows the picture's item");
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(31), "the press shows the picture's item");
     let out = settled(&ctx, &theme, &mut state);
     let tex = state.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
     let picture = meshes_of(&out, tex).into_iter().max_by(|a, b| a.area().total_cmp(&b.area())).expect("the picture is drawn");
@@ -138,7 +138,7 @@ fn pressing_a_row_shows_that_item_in_the_middle_and_on_the_right() {
     assert!(highlighted_row(&out, &theme), "the chosen row is highlighted");
 
     press_row(&ctx, &theme, &mut state, "Dusk");
-    assert_eq!(state.files.item.as_ref().map(|p| p.id), Some(7), "the model's row shows the model");
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(7), "the model's row shows the model");
     let out = settled(&ctx, &theme, &mut state);
     assert!(meshes_of(&out, tex).iter().all(|m| m.width() < 120.0), "the picture is gone from the middle (its row keeps its small one)");
     let view = every_exact(&out, crate::gui::model_view::VIEW_IN_3D).into_iter().find(|r| r.left() > 1280.0 * 0.25 && r.right() < 1280.0 * 0.75).unwrap_or(egui::Rect::NOTHING);
@@ -187,9 +187,9 @@ fn edit_in_place_saves_cancels_and_asks_before_changes_are_lost() {
     assert!(editing.left() > 1280.0 * 0.6, "in the right pane: {editing:?}");
 
     // Save: sent, and once answered the details again, with the new title.
-    state.files.item.as_mut().and_then(|p| p.edit.as_mut()).unwrap().title = "Dusk, edited".into();
+    state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).unwrap().title = "Dusk, edited".into();
     press(&ctx, &theme, &mut state, edit::SAVE);
-    until(&ctx, &theme, &mut state, "Save returns to the details", |s| s.files.item.as_ref().is_some_and(|p| p.edit.is_none()));
+    until(&ctx, &theme, &mut state, "Save returns to the details", |s| s.tools.files.item.as_ref().is_some_and(|p| p.edit.is_none()));
     assert!(seen.lock().unwrap().iter().any(|r| r.starts_with("POST /api/files/edit ") && r.contains("Dusk, edited")), "the edit went");
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, COPY_LINK) && shows(&out, item_view::SAVED), "the details again, saying Saved.");
@@ -197,24 +197,24 @@ fn edit_in_place_saves_cancels_and_asks_before_changes_are_lost() {
 
     // Cancel after a change asks; Keep editing keeps it; Discard lets it go.
     press(&ctx, &theme, &mut state, EDIT);
-    state.files.item.as_mut().and_then(|p| p.edit.as_mut()).unwrap().description = "Changed and not saved".into();
+    state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).unwrap().description = "Changed and not saved".into();
     press(&ctx, &theme, &mut state, "Cancel");
-    assert_eq!(state.files.item.as_ref().and_then(|p| p.confirm_discard.clone()), Some(Discard::Cancel), "Cancel after a change asks");
+    assert_eq!(state.tools.files.item.as_ref().and_then(|p| p.confirm_discard.clone()), Some(Discard::Cancel), "Cancel after a change asks");
     assert!(shows(&settled(&ctx, &theme, &mut state), item_view::DISCARD_TITLE), "in a small question");
     press(&ctx, &theme, &mut state, KEEP_EDITING);
-    assert_eq!(state.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.description.as_str()), Some("Changed and not saved"), "Keep editing keeps the change");
+    assert_eq!(state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.description.as_str()), Some("Changed and not saved"), "Keep editing keeps the change");
     press(&ctx, &theme, &mut state, "Cancel");
     press(&ctx, &theme, &mut state, DISCARD_THEM);
-    assert!(state.files.item.as_ref().is_some_and(|p| p.edit.is_none() && p.id == 7), "Discard the changes lets them go, the same item shown");
+    assert!(state.tools.files.item.as_ref().is_some_and(|p| p.edit.is_none() && p.id == 7), "Discard the changes lets them go, the same item shown");
 
     // Another row while a change is unsaved: asked first, nothing else shown until answered.
     press(&ctx, &theme, &mut state, EDIT);
-    state.files.item.as_mut().and_then(|p| p.edit.as_mut()).unwrap().title = "Half typed".into();
+    state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).unwrap().title = "Half typed".into();
     press_row(&ctx, &theme, &mut state, "Garden this morning");
-    assert_eq!(state.files.item.as_ref().map(|p| p.id), Some(7), "another row with a change waits");
-    assert!(matches!(state.files.item.as_ref().and_then(|p| p.confirm_discard.clone()), Some(Discard::Open(ref i)) if i.id == 31), "and asks");
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(7), "another row with a change waits");
+    assert!(matches!(state.tools.files.item.as_ref().and_then(|p| p.confirm_discard.clone()), Some(Discard::Open(ref i)) if i.id == 31), "and asks");
     press(&ctx, &theme, &mut state, KEEP_EDITING);
-    assert!(state.files.item.as_ref().is_some_and(|p| p.id == 7 && p.edit.as_ref().is_some_and(|f| f.title == "Half typed")), "Keep editing stays");
+    assert!(state.tools.files.item.as_ref().is_some_and(|p| p.id == 7 && p.edit.as_ref().is_some_and(|f| f.title == "Half typed")), "Keep editing stays");
 
     // Leaving the page: asked over the next page; Go back returns with the change still there.
     state.active_page = crate::gui::GuiPage::Chat;
@@ -232,7 +232,7 @@ fn edit_in_place_saves_cancels_and_asks_before_changes_are_lost() {
     away(&mut state, vec![egui::Event::PointerButton { pos: go, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
     away(&mut state, vec![egui::Event::PointerButton { pos: go, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
     assert_eq!(state.active_page, crate::gui::GuiPage::Files, "Go back to them returns to the Files page");
-    assert!(state.files.item.as_ref().is_some_and(|p| p.edit.as_ref().is_some_and(|f| f.title == "Half typed")), "with the change still in the form");
+    assert!(state.tools.files.item.as_ref().is_some_and(|p| p.edit.as_ref().is_some_and(|f| f.title == "Half typed")), "with the change still in the form");
 }
 
 /// THE SPLIT IS KEPT: a drag on the handle between the list and the middle pane widens the list,
@@ -303,7 +303,7 @@ fn a_sound_is_shown_as_one_with_play_here() {
     let play = at(&out, crate::gui::widgets::sound_view::PLAY_HERE);
     assert!(play.left() > 1280.0 * 0.25 && play.right() < 1280.0 * 0.75, "Play here for a sound, in the middle: {play:?}");
     assert!(shows(&out, "drums.mp3, 4.2 MB") || shows(&out, "drums.mp3, 4 MB"), "with its name and size");
-    assert!(state.files.open.as_ref().is_some_and(|o| !o.sound.started()), "nothing fetched before the press");
+    assert!(state.tools.files.open.as_ref().is_some_and(|o| !o.sound.started()), "nothing fetched before the press");
 }
 
 /// AN ITEM FROM A CHAT CARD OPENS IN A WINDOW WITH THE SAME TWO PARTS (2026-10-19): the item to fit
@@ -330,7 +330,7 @@ fn an_item_from_a_chat_card_opens_in_a_window_with_the_same_two_parts() {
     let picture = meshes_of(&out, tex).into_iter().max_by(|a, b| a.area().total_cmp(&b.area())).expect("the picture in the window");
     let copy = at(&out, COPY_LINK);
     assert!(picture.right() < copy.left(), "the picture left of its details: {picture:?} {copy:?}");
-    assert!(state.files.item.as_ref().is_some_and(|p| p.window), "in its window");
+    assert!(state.tools.files.item.as_ref().is_some_and(|p| p.window), "in its window");
 }
 
 /// THE FILES PAGE'S 3D VIEW KEEPS ITS CLOSE BUTTON INSIDE ITS PANE AT EVERY WINDOW SIZE AND FONT
@@ -358,7 +358,7 @@ fn the_files_3d_view_keeps_its_close_button_inside_its_pane_at_every_size() {
         let mut state = page_on(SERVER, answer_of(vec![item.clone()]), "tok");
         item_view::open(&mut state, &item);
         let name = "Samsung_A16_5g phone case, version 2, with the camera cut-out.glb";
-        state.files.open.as_mut().expect("the item's transfers").viewer = Some(crate::gui::model_view::Viewer::with_model(name, model.clone()));
+        state.tools.files.open.as_mut().expect("the item's transfers").viewer = Some(crate::gui::model_view::Viewer::with_model(name, model.clone()));
         let mut size = percent;
         let mut out = None;
         for _ in 0..4 {

@@ -19,8 +19,8 @@ fn signed_out_on(base: &str) -> GuiState {
     let mut state = GuiState::default();
     state.servers.server_url = base.to_string();
     sync_server(&mut state);
-    state.files.requested = true;
-    apply_list(&mut state.files, answer_of(vec![rich_item(("k2", "Ann"))]), false);
+    state.tools.files.requested = true;
+    apply_list(&mut state.tools.files, answer_of(vec![rich_item(("k2", "Ann"))]), false);
     state
 }
 
@@ -45,15 +45,15 @@ fn signed_in_on(base: &str, role: &str) -> GuiState {
     state.servers.server_url = base.to_string();
     state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
-    state.files.requested = true;
-    apply_list(&mut state.files, answer_of(vec![rich_item(("k2", "Ann"))]), false);
+    state.tools.files.requested = true;
+    apply_list(&mut state.tools.files, answer_of(vec![rich_item(("k2", "Ann"))]), false);
     state.upload_token = Some((base.to_string(), "tok".to_string()));
-    state.files.token_mark = humanity_core::text::prefix(&blake3::hash(b"tok").to_hex(), 16).to_string();
+    state.tools.files.token_mark = humanity_core::text::prefix(&blake3::hash(b"tok").to_hex(), 16).to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     state.chat_users.push(ChatUser { name: "Me".into(), public_key: key, role: role.into(), status: String::new() });
     // The admins' categories, suggestions and meter count as asked: these tests are about the
     // copyright reports, and nothing else goes to the stand-in server.
-    state.files.admin.requested = true;
+    state.tools.files.admin.requested = true;
     state
 }
 
@@ -87,11 +87,11 @@ fn the_form_sends_the_exact_body_and_send_waits_for_the_box() {
     let (base, seen) = serve_routes(vec![("/api/files/takedown", r#"{"ok":true,"id":3,"words":"Received from the stand-in."}"#)]);
     let mut state = signed_out_on(&base);
     assert!(!crate::gui::pages::files::signed_in_here(&state) && state.identity.identity_keys.is_none(), "signed out, no identity");
-    let item = state.files.list.items[0].clone();
+    let item = state.tools.files.list.items[0].clone();
     item_view::open(&mut state, &item);
 
     click_top(&ctx, &theme, &mut state, BUTTON);
-    let f = state.files.takedown.form.clone().expect("the form opens");
+    let f = state.tools.files.takedown.form.clone().expect("the form opens");
     assert_eq!((f.item, f.fixed), (Some(7), true), "about the item whose page it was opened on");
     let out = settled(&ctx, &theme, &mut state);
     for text in [NEXT, GOOD_FAITH_LINE, "About: Item 7, \"Dusk\"", NAME_LABEL, CONTACT_LABEL, STATEMENT_LABEL] {
@@ -100,19 +100,19 @@ fn the_form_sends_the_exact_body_and_send_waits_for_the_box() {
     assert_eq!(GOOD_FAITH_LINE, crate::relay::files_takedown::GOOD_FAITH_LINE, "the relay's own words beside the box");
 
     // What a person typed (the ends trimmed when sent).
-    if let Some(f) = state.files.takedown.form.as_mut() {
+    if let Some(f) = state.tools.files.takedown.form.as_mut() {
         f.name = "  Ann Example ".into();
         f.contact = " ann@example.org".into();
         f.statement = "I filmed it at the shore in June and first posted it on my own site.\n".into();
     }
     click_top(&ctx, &theme, &mut state, SEND);
-    assert!(!state.files.jobs.iter().any(|(j, _)| matches!(j, Job::TakedownSend { .. })), "nothing is sent before the box is ticked");
-    assert_eq!(state.files.takedown.form.as_ref().map(|f| f.error.as_str()), Some(""), "Send is off until the box is ticked: a press does nothing at all");
+    assert!(!state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::TakedownSend { .. })), "nothing is sent before the box is ticked");
+    assert_eq!(state.tools.files.takedown.form.as_ref().map(|f| f.error.as_str()), Some(""), "Send is off until the box is ticked: a press does nothing at all");
 
     click_top(&ctx, &theme, &mut state, GOOD_FAITH_LINE);
-    assert!(state.files.takedown.form.as_ref().is_some_and(|f| f.good_faith), "the box is ticked");
+    assert!(state.tools.files.takedown.form.as_ref().is_some_and(|f| f.good_faith), "the box is ticked");
     click_top(&ctx, &theme, &mut state, SEND);
-    until(&ctx, &theme, &mut state, "the report went", |s| s.files.takedown.form.as_ref().is_some_and(|f| !f.done.is_empty()));
+    until(&ctx, &theme, &mut state, "the report went", |s| s.tools.files.takedown.form.as_ref().is_some_and(|f| !f.done.is_empty()));
 
     let sent = wait_for(&ctx, &theme, &mut state, &seen, "POST /api/files/takedown ");
     assert_eq!(sent.len(), 1, "one report: {sent:?}");
@@ -148,9 +148,9 @@ fn an_admins_remove_sends_the_signed_decide_with_the_right_purpose() {
     let decided = r#"{"ok":true,"id":5,"outcome":"removed","item_id":12,"item_removed":true,"item_already_gone":false}"#;
     let (base, seen) = serve_routes(vec![("/api/files/takedowns/open", open), ("/api/files/takedown/decide", decided)]);
     let mut state = signed_in_on(&base, "admin");
-    state.files.place = Place::Admin;
+    state.tools.files.place = Place::Admin;
 
-    until(&ctx, &theme, &mut state, "the open reports arrive", |s| s.files.takedown.open.as_ref().is_some_and(|o| o.len() == 1));
+    until(&ctx, &theme, &mut state, "the open reports arrive", |s| s.tools.files.takedown.open.as_ref().is_some_and(|o| o.len() == 1));
     let out = settled(&ctx, &theme, &mut state);
     for text in [ADMIN_HEADING, "Report #5 about Item 12, \"Dusk\"", "Received 2025-10-13", "Name: Ann Example", "Contact: ann@example.org", "I filmed it at the shore."] {
         assert!(shows(&out, text), "the Admin tab shows {text:?}");
@@ -169,9 +169,9 @@ fn an_admins_remove_sends_the_signed_decide_with_the_right_purpose() {
         "the relay accepts the open list's signature"
     );
 
-    state.files.takedown.notes.insert(5, "  The uploader agreed it was not theirs. ".into());
+    state.tools.files.takedown.notes.insert(5, "  The uploader agreed it was not theirs. ".into());
     click_top(&ctx, &theme, &mut state, REMOVE_ITEM);
-    assert!(!state.files.jobs.iter().any(|(j, _)| matches!(j, Job::TakedownDecide { .. })), "Remove item asks first");
+    assert!(!state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::TakedownDecide { .. })), "Remove item asks first");
     assert!(shows(&settled(&ctx, &theme, &mut state), REMOVE_CONFIRM), "it asks");
     click_top(&ctx, &theme, &mut state, YES_REMOVE);
 
@@ -193,7 +193,7 @@ fn an_admins_remove_sends_the_signed_decide_with_the_right_purpose() {
     );
     let parsed: crate::relay::files_takedown::DecideBody = serde_json::from_str(text).expect("the relay's body type reads it");
     assert_eq!((parsed.id, parsed.state.as_str()), (5, "removed"));
-    until(&ctx, &theme, &mut state, "the decision is said", |s| s.files.takedown.status.contains("Report #5: the item was removed."));
+    until(&ctx, &theme, &mut state, "the decision is said", |s| s.tools.files.takedown.status.contains("Report #5: the item was removed."));
 }
 
 /// THE LOG WINDOW NEVER SHOWS A NAME, A CONTACT OR A STATEMENT: the Files page's foot opens the
@@ -213,10 +213,10 @@ fn the_log_window_never_shows_a_name_contact_or_statement() {
     let mut state = signed_out_on(&base);
 
     click_top(&ctx, &theme, &mut state, LOG_LINK);
-    assert!(state.files.takedown.log.is_some(), "the foot's link opens the log window");
+    assert!(state.tools.files.takedown.log.is_some(), "the foot's link opens the log window");
     let deadline = Instant::now() + Duration::from_secs(10);
-    while !state.files.takedown.log.as_ref().is_some_and(|l| l.rows.is_some()) {
-        assert!(Instant::now() < deadline, "the log arrives (log: {:?}, jobs: {:?})", state.files.takedown.log, state.files.jobs.iter().map(|(j, _)| j).collect::<Vec<_>>());
+    while !state.tools.files.takedown.log.as_ref().is_some_and(|l| l.rows.is_some()) {
+        assert!(Instant::now() < deadline, "the log arrives (log: {:?}, jobs: {:?})", state.tools.files.takedown.log, state.tools.files.jobs.iter().map(|(j, _)| j).collect::<Vec<_>>());
         frame(&ctx, &theme, &mut state, Vec::new());
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -248,18 +248,18 @@ fn the_admin_tabs_copyright_section_is_for_admins_only() {
 
     // A member, signed in with an identity (so a section that forgot to check could ask).
     let mut member = signed_in_on(SERVER, "member");
-    member.files.place = Place::Admin;
+    member.tools.files.place = Place::Admin;
     let out = settled(&ctx, &theme, &mut member);
     assert!(!shows(&out, ADMIN_HEADING), "the page gives a member no copyright reports");
     let out = draw_section(&ctx, &mut member);
     assert!(!shows(&out, ADMIN_HEADING), "the section draws nothing for a member");
-    assert!(!member.files.takedown.requested && !member.files.jobs.iter().any(|(j, _)| *j == Job::TakedownOpen), "a member's section asks for nothing");
+    assert!(!member.tools.files.takedown.requested && !member.tools.files.jobs.iter().any(|(j, _)| *j == Job::TakedownOpen), "a member's section asks for nothing");
 
     // An admin: the section, and the open reports asked for.
     let mut admin = signed_in_on(SERVER, "admin");
     let out = draw_section(&ctx, &mut admin);
     assert!(shows(&out, ADMIN_HEADING) && shows(&out, ADMIN_LEAD), "an admin sees the section");
-    assert!(admin.files.takedown.requested, "and it asks for the open reports");
+    assert!(admin.tools.files.takedown.requested, "and it asks for the open reports");
 }
 
 /// THE FOOT'S FORM READS THE ITEM'S NUMBER FROM WHAT WAS TYPED, as the website's does: "12", "#12",

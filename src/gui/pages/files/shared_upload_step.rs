@@ -86,7 +86,7 @@ pub(crate) fn upload(server: &str, token: &str, path: &std::path::Path, filename
 /// `shared_sent`, so a 422 from the server for it can be asked about (BUG-275).
 fn spawn_upload(state: &mut GuiState, server: &str, token: &str, path: PathBuf, filename: String, remove: bool) -> Receiver<Result<String, String>> {
     let signer = crate::gui::pages::chat::attach_send::KeepSigner::of(state);
-    state.files.shared.shared_sent = remove.then(|| (path.clone(), filename.clone()));
+    state.tools.files.shared.shared_sent = remove.then(|| (path.clone(), filename.clone()));
     let (tx, rx) = std::sync::mpsc::channel();
     let (server, token) = (server.to_string(), token.to_string());
     std::thread::spawn(move || {

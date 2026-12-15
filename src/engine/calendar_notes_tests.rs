@@ -41,7 +41,7 @@ fn garden(id: char, title: &str) -> Event {
 fn my_events_words_never_reach_a_server() {
     let (seed, me) = identity(41);
     let (mut gs, sent) = app_with_calendar(seed.secret(), &me, "cal-words");
-    gs.calendar.save_event(garden('a', "Plant the leeks"), 1_000).expect("kept");
+    gs.tools.calendar.save_event(garden('a', "Plant the leeks"), 1_000).expect("kept");
     pump(&mut gs);
     pump(&mut gs);
     let out = frames(&sent);
@@ -61,19 +61,19 @@ fn my_events_words_never_reach_a_server() {
     let records = calendar_mine::parse_note(&inner.text);
     assert_eq!(records.len(), 1);
     assert_eq!((records[0].title.as_str(), records[0].place.as_str(), records[0].remind), ("Plant the leeks", "Allotment 14, Mill Lane", Some(60)));
-    assert!(gs.calendar.unsent().is_empty(), "the mark cleared once it went");
+    assert!(gs.tools.calendar.unsent().is_empty(), "the mark cleared once it went");
 
     // A deletion travels as its marker.
-    assert!(gs.calendar.delete(&"a".repeat(32), 2_000));
+    assert!(gs.tools.calendar.delete(&"a".repeat(32), 2_000));
     pump(&mut gs);
     let gone = calendar_mine::parse_note(&open(&frames(&sent)[0], seed.secret()).text);
     assert_eq!((gone[0].deleted, gone[0].title.as_str()), (true, ""), "a deletion carries no words");
 
     // No server connected: kept, and sent on the next connection.
     gs.ws_client = None;
-    gs.calendar.save_event(garden('b', "Cart day"), 3_000).expect("kept");
+    gs.tools.calendar.save_event(garden('b', "Cart day"), 3_000).expect("kept");
     pump(&mut gs);
-    assert_eq!(gs.calendar.unsent(), ["b".repeat(32)], "kept for the next connection");
+    assert_eq!(gs.tools.calendar.unsent(), ["b".repeat(32)], "kept for the next connection");
     let (client, sent2) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
     pump(&mut gs);
@@ -83,7 +83,7 @@ fn my_events_words_never_reach_a_server() {
     assert_eq!(out2.len(), 1, "it went on the next connection");
     assert!(!out2[0].to_string().contains("Cart"));
     assert_eq!(calendar_mine::parse_note(&open(&out2[0], seed.secret()).text)[0].id, "b".repeat(32));
-    assert!(gs.calendar.unsent().is_empty());
+    assert!(gs.tools.calendar.unsent().is_empty());
     tidy(&gs);
 }
 
@@ -100,31 +100,31 @@ fn an_event_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_el
     let (eve_seed, eve) = identity(43);
     let id = "a".repeat(32);
 
-    laptop.calendar.save_event(garden('a', "Renew the passport"), 1_000).expect("kept");
+    laptop.tools.calendar.save_event(garden('a', "Renew the passport"), 1_000).expect("kept");
     pump(&mut laptop);
     let put = frames(&sent).remove(0);
     let inner = open(&put, seed.secret());
     assert!(!crate::engine::dm::ingest_dm(&mut phone, &inner), "a calendar note is never a message");
-    assert_eq!(phone.calendar.get(&id).map(|e| e.title.as_str()), Some("Renew the passport"), "my phone has it");
+    assert_eq!(phone.tools.calendar.get(&id).map(|e| e.title.as_str()), Some("Renew the passport"), "my phone has it");
     assert!(phone.dm_store.as_ref().unwrap().conversation(&me).is_empty(), "and did not store it as a message");
     assert!(phone.dm_store.as_ref().unwrap().conversations().is_empty(), "nor list a conversation for it");
     pump(&mut phone);
     assert!(frames(&phone_sent).is_empty(), "what arrived is not sent back");
 
-    laptop.calendar.save_event(garden('a', "Renew the passport at the post office"), 2_000).expect("changed");
+    laptop.tools.calendar.save_event(garden('a', "Renew the passport at the post office"), 2_000).expect("changed");
     pump(&mut laptop);
     crate::engine::dm::ingest_dm(&mut phone, &open(&frames(&sent).remove(0), seed.secret()));
-    assert_eq!(phone.calendar.get(&id).map(|e| e.title.as_str()), Some("Renew the passport at the post office"), "the change too");
+    assert_eq!(phone.tools.calendar.get(&id).map(|e| e.title.as_str()), Some("Renew the passport at the post office"), "the change too");
     // The older note delivered again changes nothing (the merge).
     crate::engine::dm::ingest_dm(&mut phone, &inner);
-    assert_eq!(phone.calendar.get(&id).map(|e| e.title.as_str()), Some("Renew the passport at the post office"), "an older note arriving late changes nothing");
+    assert_eq!(phone.tools.calendar.get(&id).map(|e| e.title.as_str()), Some("Renew the passport at the post office"), "an older note arriving late changes nothing");
 
-    assert!(laptop.calendar.delete(&id, 3_000));
+    assert!(laptop.tools.calendar.delete(&id, 3_000));
     pump(&mut laptop);
     crate::engine::dm::ingest_dm(&mut phone, &open(&frames(&sent).remove(0), seed.secret()));
-    assert!(phone.calendar.get(&id).is_none(), "the deletion reached my phone too");
+    assert!(phone.tools.calendar.get(&id).is_none(), "the deletion reached my phone too");
     crate::engine::dm::ingest_dm(&mut phone, &inner);
-    assert!(phone.calendar.get(&id).is_none(), "and the first note again cannot bring it back");
+    assert!(phone.tools.calendar.get(&id).is_none(), "and the first note again cannot bring it back");
 
     // Eve cannot open my note: it is sealed to my key.
     let eve_kp = DmPqKeypair::from_bip39_seed(eve_seed.secret()).unwrap();
@@ -135,9 +135,9 @@ fn an_event_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_el
     let text = calendar_mine::note_texts(&[planted]).remove(0);
     assert_eq!(calendar_mine::parse_note(&text).len(), 1, "her note reads: only who sent it keeps it out");
     let from_eve = parse_verify_inner(&build_signed_inner(&eve_seed, &eve, &me, 9, &text).unwrap()).unwrap();
-    let before = laptop.calendar.records().len();
+    let before = laptop.tools.calendar.records().len();
     assert!(!crate::engine::dm::ingest_dm(&mut laptop, &from_eve), "never shown either");
-    assert_eq!(laptop.calendar.records().len(), before, "a calendar note from someone else changes nothing");
+    assert_eq!(laptop.tools.calendar.records().len(), before, "a calendar note from someone else changes nothing");
     assert!(laptop.dm_store.as_ref().unwrap().conversation(&eve).is_empty(), "nor is it kept as her message");
     // And Eve cannot sign a note as me: the signature check refuses it before anything reads it.
     assert!(parse_verify_inner(&build_signed_inner(&eve_seed, &me, &me, 10, &text).unwrap()).is_err());
@@ -156,16 +156,16 @@ fn the_ticks_reminder_choices_and_what_rang_stay_on_this_device() {
     let (mut phone, _phone_sent) = app_with_calendar(seed.secret(), &me, "cal-lists-phone");
     let org = "1".repeat(64);
     let event = "c".repeat(32);
-    laptop.calendar.set_shown(&org, false);
-    laptop.calendar.save_event(garden('a', "Cart day"), 1_000).expect("kept");
+    laptop.tools.calendar.set_shown(&org, false);
+    laptop.tools.calendar.save_event(garden('a', "Cart day"), 1_000).expect("kept");
     pump(&mut laptop);
     let text = open(&frames(&sent).remove(0), seed.secret()).text;
     // With an event held: a tick, a reminder choice or a ring sends nothing (no note, not the event
     // again).
-    laptop.calendar.set_shown(&org, true);
-    laptop.calendar.set_shown(&org, false);
-    assert!(laptop.calendar.set_org_remind(&org, &event, Some(10)));
-    laptop.calendar.note_rang(Rang { cal: org.clone(), event: event.clone(), n: 0, start: 5 });
+    laptop.tools.calendar.set_shown(&org, true);
+    laptop.tools.calendar.set_shown(&org, false);
+    assert!(laptop.tools.calendar.set_org_remind(&org, &event, Some(10)));
+    laptop.tools.calendar.note_rang(Rang { cal: org.clone(), event: event.clone(), n: 0, start: 5 });
     pump(&mut laptop);
     flush(&mut laptop);
     assert!(frames(&sent).is_empty(), "a tick, a reminder choice or a ring sends nothing");
@@ -175,10 +175,10 @@ fn the_ticks_reminder_choices_and_what_rang_stay_on_this_device() {
     assert!(!text.contains(&org), "no organisation's id rides in it");
 
     crate::engine::dm::ingest_dm(&mut phone, &parse_verify_inner(&build_signed_inner(&seed, &me, &me, 11, &text).unwrap()).unwrap());
-    assert!(phone.calendar.get(&"a".repeat(32)).is_some(), "the event arrived");
-    assert!(phone.calendar.shows(&org), "the phone's ticks are its own");
-    assert_eq!(phone.calendar.org_remind(&org, &event), None, "its reminder choices too");
-    assert!(!phone.calendar.has_rung(&Rang { cal: org.clone(), event, n: 0, start: 5 }), "and what rang there");
+    assert!(phone.tools.calendar.get(&"a".repeat(32)).is_some(), "the event arrived");
+    assert!(phone.tools.calendar.shows(&org), "the phone's ticks are its own");
+    assert_eq!(phone.tools.calendar.org_remind(&org, &event), None, "its reminder choices too");
+    assert!(!phone.tools.calendar.has_rung(&Rang { cal: org.clone(), event, n: 0, start: 5 }), "and what rang there");
     tidy(&laptop);
     tidy(&phone);
 }

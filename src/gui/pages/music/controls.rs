@@ -25,10 +25,10 @@ use crate::gui::{widgets, GuiState};
 /// the default alone, for the first moment of a run before the data is read (engine/music.rs,
 /// BUG-273).
 pub(super) fn genres_of(state: &GuiState) -> Vec<GenreChoice> {
-    if state.music_dev.readout.genres.is_empty() {
+    if state.tools.music_dev.readout.genres.is_empty() {
         vec![GenreChoice { id: humanity_music::library::DEFAULT_GENRE.to_string(), words: "music.genre.mothership_calm".to_string(), about_words: "music.genre.mothership_calm_about".to_string(), ..Default::default() }]
     } else {
-        state.music_dev.readout.genres.clone()
+        state.tools.music_dev.readout.genres.clone()
     }
 }
 
@@ -42,10 +42,10 @@ fn listed_words(genres: &[GenreChoice], id: &str) -> String {
 pub(super) fn what_plays(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, shown: &Shown, accent: Color32) {
     let hint = state.settings.hint_display;
     let genres = genres_of(state);
-    let lib = state.music_dev.readout.lib.clone();
+    let lib = state.tools.music_dev.readout.lib.clone();
     // "A new piece" choices (data/music/pieces.ron, 0 = Never), and the person's own value if it is
     // not among them (a hand-edited config), so it shows as chosen.
-    let mut piece_choices = if state.music_dev.readout.piece_minutes.is_empty() { vec![4.0, 0.0] } else { state.music_dev.readout.piece_minutes.clone() };
+    let mut piece_choices = if state.tools.music_dev.readout.piece_minutes.is_empty() { vec![4.0, 0.0] } else { state.tools.music_dev.readout.piece_minutes.clone() };
     if !piece_choices.iter().any(|c| (c - state.settings.music.piece_minutes).abs() < 1e-3) {
         piece_choices.push(state.settings.music.piece_minutes);
     }
@@ -142,8 +142,8 @@ pub(super) fn what_plays(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
 /// mixer.rs).
 pub(super) fn tune(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown, accent: Color32) {
     let hint = state.settings.hint_display;
-    let lib = state.music_dev.readout.lib.clone();
-    let sheet = state.music_page.sheet.as_ref().map(|s| s.sheet.clone());
+    let lib = state.tools.music_dev.readout.lib.clone();
+    let sheet = state.tools.music_page.sheet.as_ref().map(|s| s.sheet.clone());
     let genre = lib.as_deref().and_then(|l| l.genre_index(&sh.genre).map(|i| &l.genres[i]));
     let tu = &mut sh.tune;
     let mood_intensity = lib.as_deref().map(|l| humanity_music::favourite::explore_intensity(l, &sh.mood)).unwrap_or(0.3);
@@ -272,8 +272,8 @@ pub(super) fn tune(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &
 /// and where exports go. Opening a favourite or a code makes it the person's choice.
 pub(super) fn keep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
     let hint = state.settings.hint_display;
-    let lib = state.music_dev.readout.lib.clone();
-    let p = &mut state.music_page;
+    let lib = state.tools.music_dev.readout.lib.clone();
+    let p = &mut state.tools.music_page;
     let mut changed = false;
     let mut opened: Option<Favourite> = None;
     let mut queued: Option<Favourite> = None;
@@ -446,16 +446,16 @@ pub(super) fn keep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
     if let Some(f) = opened {
         open_favourite(&mut state.settings.music, &f);
         let item = as_item(&f, &state.settings.music);
-        state.music_page.queue.play_now(item, &mut state.settings.music, e);
-        state.music_page.save_queue();
+        state.tools.music_page.queue.play_now(item, &mut state.settings.music, e);
+        state.tools.music_page.save_queue();
         state.settings_dirty = true;
     }
     if let Some(f) = queued {
         let item = as_item(&f, &state.settings.music);
         let words = super::transport::item_words(state, &item);
-        state.music_page.queue.add(item);
-        state.music_page.queue_msg = Some(t("music_page.q_added").replace("{{what}}", &words));
-        state.music_page.save_queue();
+        state.tools.music_page.queue.add(item);
+        state.tools.music_page.queue_msg = Some(t("music_page.q_added").replace("{{what}}", &words));
+        state.tools.music_page.save_queue();
     }
 }
 

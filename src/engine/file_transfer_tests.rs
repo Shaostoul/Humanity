@@ -66,7 +66,7 @@ fn app(n: u8, tag: &str, peer: &(crate::net::keys::IdentityKeys, String), peer_n
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
     gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
-    gs.files_flow.transfers.bind = Some("127.0.0.1:0".into());
+    gs.tools.files_flow.transfers.bind = Some("127.0.0.1:0".into());
     let dir = std::env::temp_dir().join(format!("hum_engine_transfer_{tag}_{nanos}"));
     std::fs::create_dir_all(&dir).unwrap();
     App { gs, sent, seed, key, dir }
@@ -118,7 +118,7 @@ fn rec(a: &App, id: &str) -> OfferRecord {
 fn words(a: &App, id: &str, name: &str) -> String {
     let r = rec(a, id);
     let online = peer_online(&a.gs, &r.peer);
-    status_words(&r, a.gs.files_flow.transfers.live.get(id), a.gs.files_flow.transfers.phase(&r.peer), name, online)
+    status_words(&r, a.gs.tools.files_flow.transfers.live.get(id), a.gs.tools.files_flow.transfers.phase(&r.peer), name, online)
 }
 
 /// `from` offers `to` a file of `len` bytes: wait for it to be read, return its id. The frames are
@@ -127,13 +127,13 @@ fn offer_file(from: &mut App, to: &str, len: usize) -> String {
     let path = from.dir.join(format!("clip-{len}.mp4"));
     std::fs::write(&path, (0..len).map(|i| (i % 251) as u8).collect::<Vec<u8>>()).unwrap();
     offer(&mut from.gs, to, &path, "clip.mp4", "video/mp4", false, false);
-    let id = from.gs.files_flow.transfers.preparing.last().unwrap().id.clone();
+    let id = from.gs.tools.files_flow.transfers.preparing.last().unwrap().id.clone();
     let until = Instant::now() + Duration::from_secs(20);
-    while !from.gs.files_flow.transfers.preparing.is_empty() && Instant::now() < until {
+    while !from.gs.tools.files_flow.transfers.preparing.is_empty() && Instant::now() < until {
         pump(&mut from.gs);
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert!(from.gs.files_flow.transfers.preparing.is_empty(), "the file was read");
+    assert!(from.gs.tools.files_flow.transfers.preparing.is_empty(), "the file was read");
     id
 }
 
@@ -376,14 +376,14 @@ fn a_dial_is_answered_for_the_transfer_it_names() {
     assert!(on_signal(&mut sam.gs, &dc_offer_from(&stranger, &offers[2])), "naming an offer to someone else: taken");
     assert!(on_signal(&mut sam.gs, &dc_offer_from(&rae.key, &"ab".repeat(16))), "naming nothing offered: taken");
     assert!(frames(&sam.sent).is_empty(), "and refused quietly");
-    assert!(matches!(sam.gs.files_flow.transfers.phase(&rae.key), Phase::Idle));
+    assert!(matches!(sam.gs.tools.files_flow.transfers.phase(&rae.key), Phase::Idle));
 
     assert!(on_signal(&mut sam.gs, &dc_offer_from(&rae.key, &offers[2])), "Rae's dial is the file connection");
     assert_eq!(credentials_asked(&frames(&sam.sent)), vec![(offers[2].clone(), rae.key.clone())], "only the transfer the dial names");
     let ice = json!({ "type": "webrtc_signal", "from": rae.key, "signal_type": "dc_ice", "data": json!({ "candidate": "" }).to_string() });
     assert!(!on_signal(&mut rae.gs, &ice), "no file connection on Rae's side: the WebRTC manager's");
     assert!(on_credentials(&mut sam.gs, &json!({ "type": "call_credentials", "file": offers[2], "refused": true })));
-    assert!(matches!(sam.gs.files_flow.transfers.phase(&rae.key), Phase::NotSetUp(_)), "refused: not set up");
+    assert!(matches!(sam.gs.tools.files_flow.transfers.phase(&rae.key), Phase::NotSetUp(_)), "refused: not set up");
 
     cancel(&mut sam.gs, &offers[4]);
     frames(&sam.sent); // the cancel note, lost on its way to Rae
@@ -446,7 +446,7 @@ fn when_both_dial_the_larger_key_wins() {
     let (winner_gs, loser_key) = if rae.key > sam.key { (&mut rae.gs, sam.key.clone()) } else { (&mut sam.gs, rae.key.clone()) };
     let ice = json!({ "type": "webrtc_signal", "from": loser_key, "signal_type": "dc_ice", "data": json!({ "candidate": "candidate:1 1 udp 16777215 127.0.0.1 40001 typ relay raddr 0.0.0.0 rport 0" }).to_string() });
     assert!(on_signal(winner_gs, &ice), "a candidate of the dial set aside is taken");
-    assert!(winner_gs.files_flow.transfers.pair(&loser_key).early_ice.is_empty(), "and not kept for the winner's connection");
+    assert!(winner_gs.tools.files_flow.transfers.pair(&loser_key).early_ice.is_empty(), "and not kept for the winner's connection");
     tidy(&[&sam, &rae]);
 }
 
@@ -525,7 +525,7 @@ fn a_candidate_that_comes_before_the_credentials_is_kept_for_the_connection() {
     assert_eq!(credentials_asked(&frames(&sam.sent)), vec![(id.clone(), rae.key.clone())]);
     assert!(on_signal(&mut sam.gs, &dc_ice_from(&rae.key, one)), "taken while Sam waits for his credentials");
     assert!(on_signal(&mut sam.gs, &dc_ice_from(&rae.key, two)));
-    let kept: Vec<String> = sam.gs.files_flow.transfers.pair(&rae.key).early_ice.clone();
+    let kept: Vec<String> = sam.gs.tools.files_flow.transfers.pair(&rae.key).early_ice.clone();
     assert_eq!(kept.len(), 2, "both kept");
     assert!(kept[0].contains("40001") && kept[1].contains("40002"), "in order: {kept:?}");
 
@@ -533,11 +533,11 @@ fn a_candidate_that_comes_before_the_credentials_is_kept_for_the_connection() {
     // at here; the test below runs a whole transfer this way).
     let granted = json!({ "type": "call_credentials", "file": id, "urls": ["turn:127.0.0.1:9?transport=udp"], "username": "1:s", "credential": "ps" });
     assert!(on_credentials(&mut sam.gs, &granted));
-    let pair = sam.gs.files_flow.transfers.pair(&rae.key);
+    let pair = sam.gs.tools.files_flow.transfers.pair(&rae.key);
     assert!(pair.link.is_some(), "the connection starts");
     assert!(pair.early_ice.is_empty(), "with the candidates handed to it");
     assert!(on_signal(&mut sam.gs, &dc_ice_from(&rae.key, two)), "once it stands, straight to it");
-    assert!(sam.gs.files_flow.transfers.pair(&rae.key).early_ice.is_empty());
+    assert!(sam.gs.tools.files_flow.transfers.pair(&rae.key).early_ice.is_empty());
     tidy(&[&sam, &rae]);
 }
 
@@ -686,7 +686,7 @@ fn a_sender_still_waiting_for_the_answer_takes_the_channel_as_it() {
     assert_eq!(words(&sam, &one, "Rae"), "Waiting for Rae to accept");
 
     let (link, _cmds, news) = file_link::FileLink::stand_in();
-    let pair = sam.gs.files_flow.transfers.pair(&rae.key);
+    let pair = sam.gs.tools.files_flow.transfers.pair(&rae.key);
     pair.link = Some(link);
     pair.on_link = [one.clone(), two.clone()].into_iter().collect();
     pair.phase = Phase::Connecting;
@@ -827,7 +827,7 @@ fn a_channel_opened_for_an_ended_transfer_is_answered_with_cancel() {
     with_record(&mut sam.gs, &three, |r| r.stage = Stage::Done);
 
     let (link, cmds, news) = file_link::FileLink::stand_in();
-    let pair = sam.gs.files_flow.transfers.pair(&rae.key);
+    let pair = sam.gs.tools.files_flow.transfers.pair(&rae.key);
     pair.link = Some(link);
     pair.on_link = [one.clone()].into_iter().collect();
     pair.phase = Phase::Open;

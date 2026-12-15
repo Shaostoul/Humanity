@@ -132,7 +132,7 @@ pub(crate) fn publish(state: &mut GuiState, of: Of, who: u64, signer: &Signer, f
     let (base, signer) = (super::base_of(state), signer.clone());
     let filename = api::bare_name(&fields.filename).to_string();
     let name = filename.clone();
-    state.files.publishes.push((who, fate));
+    state.tools.files.publishes.push((who, fate));
     log::info!("Files: POST /api/files");
     let job = Job::Publish { of: of.clone(), filename, who };
     spawn_with(state, job, move || {
@@ -163,7 +163,7 @@ pub(crate) fn attach(state: &mut GuiState, local: u64, signer: &Signer, to: &Att
     let worker = fate.clone();
     let (base, signer) = (super::base_of(state), signer.clone());
     let name = api::bare_name(filename).to_string();
-    state.files.publishes.push((local, fate));
+    state.tools.files.publishes.push((local, fate));
     log::info!("Files: POST /api/files/item-files/add");
     spawn_with(state, Job::Publish { of, filename: name.clone(), who: local }, move || {
         let result = api::send(&base, &req);
@@ -217,7 +217,7 @@ pub(crate) const NO_SIGNATURE_TO_TAKE_OFF: &str = "Not taken off the server: the
 /// nothing then and still said "Cancelled" (the review's D4-2).
 pub(crate) fn take_off_now(state: &mut GuiState, filename: &str) -> bool {
     let Some(signer) = signer_here(state) else {
-        state.files.status = NO_SIGNATURE_TO_TAKE_OFF.to_string();
+        state.tools.files.status = NO_SIGNATURE_TO_TAKE_OFF.to_string();
         return false;
     };
     let req = api::remove_request(&signer, &RemoveTarget::Upload(filename.to_string()));
@@ -228,7 +228,7 @@ pub(crate) fn take_off_now(state: &mut GuiState, filename: &str) -> bool {
 /// Cancel the publish for `who`: undone by its worker when it is answered, or now, from here, when
 /// it already was.
 pub(crate) fn cancel(state: &mut GuiState, who: u64, filename: &str) {
-    let Some(fate) = state.files.publishes.iter().find(|(w, _)| *w == who).map(|(_, f)| f.clone()) else { return };
+    let Some(fate) = state.tools.files.publishes.iter().find(|(w, _)| *w == who).map(|(_, f)| f.clone()) else { return };
     if let Some(published) = fate.cancel() {
         if matches!(fate.of, Of::Attach { .. }) && published {
             // Added to its item already, but its answer, which names the file's number on the
@@ -238,15 +238,15 @@ pub(crate) fn cancel(state: &mut GuiState, who: u64, filename: &str) {
         if takes_off(&fate.of, published) {
             take_off_now(state, filename);
         } else {
-            state.files.status = cancelled_words(&fate.of).to_string();
+            state.tools.files.status = cancelled_words(&fate.of).to_string();
         }
     }
 }
 
 /// The publish for `who` is answered: forget its fate, and say who undid it if it was cancelled.
 pub(crate) fn finish(state: &mut GuiState, who: u64) -> Undo {
-    let undo = state.files.publishes.iter().find(|(w, _)| *w == who).map(|(_, f)| f.undo()).unwrap_or(Undo::None);
-    state.files.publishes.retain(|(w, _)| *w != who);
+    let undo = state.tools.files.publishes.iter().find(|(w, _)| *w == who).map(|(_, f)| f.undo()).unwrap_or(Undo::None);
+    state.tools.files.publishes.retain(|(w, _)| *w != who);
     undo
 }
 
@@ -260,11 +260,11 @@ fn attach_answered(state: &mut GuiState, item: &api::ItemRef, who: u64, filename
         (Undo::None, Some(now)) => super::item_view::take_item(state, now.clone()),
         (Undo::Page, Some(now)) => match (file_number_of(now, filename), signer_here(state)) {
             (Some(file), Some(signer)) => {
-                state.files.status = "Cancelling...".to_string();
+                state.tools.files.status = "Cancelling...".to_string();
                 spawn(state, Job::FileRemove { id: item.id, file }, file_remove_request(&signer, item, file, filename));
             }
-            (None, _) => state.files.status = not_taken_off_words("the server's answer did not name the file."),
-            (_, None) => state.files.status = NO_SIGNATURE_TO_TAKE_OFF.to_string(),
+            (None, _) => state.tools.files.status = not_taken_off_words("the server's answer did not name the file."),
+            (_, None) => state.tools.files.status = NO_SIGNATURE_TO_TAKE_OFF.to_string(),
         },
         // Refused: the upload waits on the server, and goes by its name.
         (Undo::Page, None) => {
@@ -310,26 +310,26 @@ pub(crate) fn published(state: &mut GuiState, of: Of, who: u64, filename: &str, 
     if of == Of::Upload {
         return super::uploading::published(state, who, filename, result, undo);
     }
-    let mine = |state: &GuiState| state.files.form.as_ref().is_some_and(|f| f.id == who);
+    let mine = |state: &GuiState| state.tools.files.form.as_ref().is_some_and(|f| f.id == who);
     match (undo, result) {
-        (Undo::Worker, Ok(_)) => state.files.status = cancelled_words(&of).to_string(),
-        (Undo::Worker, Err(e)) => state.files.status = not_taken_off_words(&e.words),
+        (Undo::Worker, Ok(_)) => state.tools.files.status = cancelled_words(&of).to_string(),
+        (Undo::Worker, Err(e)) => state.tools.files.status = not_taken_off_words(&e.words),
         // The page undid it at the press, and that undoing's own answer says how it went.
         (Undo::Page, _) => {}
         (Undo::None, Ok(v)) => {
             if mine(state) {
-                state.files.form = None;
+                state.tools.files.form = None;
             }
-            state.files.status = on_media_words(&v);
+            state.tools.files.status = on_media_words(&v);
             super::reload(state);
             return;
         }
-        (Undo::None, Err(e)) => match state.files.form.as_mut().filter(|f| f.id == who) {
+        (Undo::None, Err(e)) => match state.tools.files.form.as_mut().filter(|f| f.id == who) {
             Some(f) => {
                 f.sending = false;
                 f.problem = if of == Of::Waiting { format!("Not put on the Files page: {} The file waits a day: press the button again.", e.words) } else { e.words };
             }
-            None => state.files.status = e.words,
+            None => state.tools.files.status = e.words,
         },
     }
     super::refresh_mine(state);

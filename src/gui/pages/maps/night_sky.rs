@@ -118,7 +118,7 @@ pub(super) fn draw_night_sky_view(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         let x = inner.left() + (xnorm as f32) * inner.width();
         let y = inner.top() + (ynorm as f32) * inner.height();
         let from_center = Pos2::new(x, y) - inner.center();
-        inner.center() + from_center * zoom + state.maps.pan
+        inner.center() + from_center * zoom + state.tools.maps.pan
     };
 
     // RA / Dec grid every 2 hours / 30 deg.

@@ -233,7 +233,7 @@ pub(crate) fn showcase_verbs(state: &mut EngineState, intensity: Option<String>,
     if let Some(v) = intensity {
         match parse_intensity(&v) {
             Some(x) => {
-                state.gui_state.music_dev.intensity = x;
+                state.gui_state.tools.music_dev.intensity = x;
                 said.push(format!("music intensity -> {x:.2}"));
             }
             None => said.push(format!("music_intensity {v:?} is not a number from 0 to 1")),
@@ -241,7 +241,7 @@ pub(crate) fn showcase_verbs(state: &mut EngineState, intensity: Option<String>,
     }
     if let Some(v) = breach {
         let on = matches!(v.trim(), "1" | "true" | "on");
-        state.gui_state.music_dev.breach = on;
+        state.gui_state.tools.music_dev.breach = on;
         said.push(format!("music breach -> {on}"));
     }
     said
@@ -1180,14 +1180,14 @@ pub(crate) fn frame(state: &mut EngineState) {
     state.music.was_in_world = h == Hearing::World;
     // The person's favourites, read once (so a mood's "my music" plays without the Music page ever
     // being opened). What plays is the person's settings (`Inputs::settings`), page open or not.
-    state.gui_state.music_page.load_favourites();
+    state.gui_state.tools.music_page.load_favourites();
     let on_page = page == GuiPage::Music;
     // The page's export: started on its own thread, and its result handed back to the page.
-    if let Some(job) = state.gui_state.music_page.export_request.take() {
+    if let Some(job) = state.gui_state.tools.music_page.export_request.take() {
         state.music.start_export(job, state.data_dir.clone(), state.gui_state.settings.music.tuning.a4_hz());
     }
     if let Some(done) = state.music.poll_export() {
-        state.gui_state.music_page.export_status = match done {
+        state.gui_state.tools.music_page.export_status = match done {
             Ok(path) => {
                 // Skills rung 1: finishing and keeping a track is music-making practice.
                 humanity_systems::skills::practice(&state.data_store, "finish_track", None);
@@ -1205,18 +1205,18 @@ pub(crate) fn frame(state: &mut EngineState) {
         video_sound: chat_video_sound(state),
         voice_live: voice_live(&state.gui_state),
         place: here(state),
-        intensity: state.gui_state.music_dev.intensity,
-        breach: state.gui_state.music_dev.breach,
+        intensity: state.gui_state.tools.music_dev.intensity,
+        breach: state.gui_state.tools.music_dev.breach,
         data_dir: state.data_dir.clone(),
         dt,
         reuse: humanity_core::reuse::enabled(),
         generation: crate::instrument_packs::ui::installed_generation(),
-        restart: std::mem::take(&mut state.gui_state.music_dev.restart_requested),
-        favourites: state.gui_state.music_page.favourites.clone(),
+        restart: std::mem::take(&mut state.gui_state.tools.music_dev.restart_requested),
+        favourites: state.gui_state.tools.music_page.favourites.clone(),
         analyse: on_page,
-        seek: state.gui_state.music_page.seek,
-        audition: state.gui_state.music_page.audition.as_ref().map(|a| a.choice.clone()),
-        own_scores: state.gui_state.music_page.own_dir.clone(),
+        seek: state.gui_state.tools.music_page.seek,
+        audition: state.gui_state.tools.music_page.audition.as_ref().map(|a| a.choice.clone()),
+        own_scores: state.gui_state.tools.music_page.own_dir.clone(),
     };
     let readout = {
         let EngineState { music, audio, .. } = &mut *state;
@@ -1224,11 +1224,11 @@ pub(crate) fn frame(state: &mut EngineState) {
     };
     // An audition that has played its 20 seconds ends: what played before comes back.
     if readout.audition_done {
-        state.gui_state.music_page.audition = None;
+        state.gui_state.tools.music_page.audition = None;
     }
-    state.gui_state.music_dev.readout = readout;
+    state.gui_state.tools.music_dev.readout = readout;
     // The Music page's pieces heard, page open or not (docs/design/music-page.md section 9).
-    let crate::gui::GuiState { music_page, settings, music_dev, settings_dirty, .. } = &mut state.gui_state;
+    let crate::gui::GuiState { tools: crate::gui::areas::tools::ToolsArea { music_page, music_dev, .. }, settings, settings_dirty, .. } = &mut state.gui_state;
     music_page.note_heard(&settings.music, &music_dev.readout);
     // The one list (version 3, music-page.md section 28.3), page open or not: a choice made anywhere
     // is adopted, and when the item playing ends the next one plays (or the station's next piece).

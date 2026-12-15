@@ -50,7 +50,7 @@ fn a_mine_task_survives_the_servers_list_and_a_restart() {
     let mut want = vec![from_card.as_str(), typed.as_str()];
     want.sort();
     assert_eq!(ids, want, "the server's list left my own tasks alone");
-    assert_eq!(gs.board_tasks.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["3"], "and is the board's own list");
+    assert_eq!(gs.tools.board_tasks.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["3"], "and is the board's own list");
     assert_eq!(mine(&gs).get(&from_card).and_then(|t| t.chain.as_deref()), Some("water"), "linked to its chain");
 
     // A restart reads them back from the file.

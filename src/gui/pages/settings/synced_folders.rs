@@ -115,7 +115,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
         widgets::glossary_words(ui, theme, t_marked("settings.synced.locked"), theme.font_size_small, theme.text_muted());
         return;
     }
-    let Some(synced) = state.synced_folders.state.as_ref() else { return };
+    let Some(synced) = state.tools.synced_folders.state.as_ref() else { return };
     match synced.problem() {
         Some(Problem::KeptAside(path)) => small(ui, theme, &tf("settings.synced.kept_aside", &[("path", &path.display())]), theme.warning()),
         Some(Problem::Unreadable(reason)) => small(ui, theme, &tf("settings.synced.unreadable", &[("reason", reason)]), theme.warning()),
@@ -172,7 +172,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
         });
     };
     match asked {
-        Some(Asked::SendNow(id)) => state.synced_folders.manifest_now(&id),
+        Some(Asked::SendNow(id)) => state.tools.synced_folders.manifest_now(&id),
         Some(Asked::Stop(id)) => crate::engine::synced_folders::decline(state, &id),
         Some(Asked::Decline(id)) => crate::engine::synced_folders::decline(state, &id),
         Some(Asked::Place(id, typed)) => match crate::engine::synced_folders::checked_root(&typed) {

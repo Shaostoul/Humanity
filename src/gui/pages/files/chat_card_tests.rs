@@ -79,14 +79,14 @@ fn a_strangers_dm_keeps_its_media_link_held_until_opened() {
 #[test]
 fn a_labelled_card_says_the_labels_name_before_the_media_page_is_opened() {
     let mut state = with_item();
-    state.files.cards.clear();
-    assert!(state.files.list.labels.is_empty(), "test setup: the Files page has not answered");
+    state.tools.files.cards.clear();
+    assert!(state.tools.files.list.labels.is_empty(), "test setup: the Files page has not answered");
     let answer = serde_json::json!({
         "items": [{"id": 7, "title": "Dusk", "url": "/uploads/7_dusk.png", "filename": "7_dusk.png", "kind": "picture", "visibility": "public", "uploader_key": "ann", "uploader_name": "Ann", "labels": ["flashing"]}],
         "labels": [{"id": "flashing", "label": "Flashing lights", "desc": "Fast flashing or strobing light"}]
     });
     on_answer(&mut state, 7, Ok(answer));
-    state.files.cards_open.insert(key_of("ann", 1000, 7));
+    state.tools.files.cards_open.insert(key_of("ann", 1000, 7));
     let (views, _) = views(&state, "ann", 1000, &[7]);
     assert!(matches!(&views[0].picture, Picture::Ask { line, .. } if line == "Labelled: Flashing lights."), "the label's name: {:?}", views[0].picture);
 }
@@ -121,7 +121,7 @@ fn with_item() -> GuiState {
     state.servers.server_url = SERVER.into();
     state.connected_server_url = SERVER.into();
     crate::gui::pages::files::sync_server(&mut state);
-    state.files.cards.insert(7, CardState::Ready(rich_item(("ann", "Ann"))));
+    state.tools.files.cards.insert(7, CardState::Ready(rich_item(("ann", "Ann"))));
     state
 }
 
@@ -133,7 +133,7 @@ fn card_frame(ctx: &egui::Context, state: &mut GuiState) -> egui::FullOutput {
     let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_all(ui, &theme, &views, theme.bg_primary(), &mut acts)));
     });
-    state.files.card_acts.extend(acts);
+    state.tools.files.card_acts.extend(acts);
     out
 }
 
@@ -149,15 +149,15 @@ fn the_card_starts_as_one_line_and_opens_out_to_everything() {
     let t = texts(&card_frame(&ctx, &mut state));
     assert!(t.contains("Dusk") && t.contains("2 files, 2 MB") && t.contains(OPEN) && t.contains("3D model"), "one line: {t}");
     assert!(!t.contains("textures.zip") && !t.contains("First line of it"), "collapsed: no files, no description: {t}");
-    assert!(state.files.card_acts.is_empty(), "nothing to ask: the item is in");
+    assert!(state.tools.files.card_acts.is_empty(), "nothing to ask: the item is in");
 
-    state.files.card_acts.push(Act::Toggle(key_of("ann", 1000, 7)));
+    state.tools.files.card_acts.push(Act::Toggle(key_of("ann", 1000, 7)));
     apply(&mut state);
     let t = texts(&card_frame(&ctx, &mut state));
     assert!(t.contains("by Ann in Fire flow arts") && t.contains("First line of it"), "opened out: who and what: {t}");
     assert!(t.contains("dusk.glb, 2 MB") && t.contains("textures.zip, 4 KB") && t.contains("Archive"), "opened out: every file, with its type: {t}");
 
-    state.files.card_acts.push(Act::Toggle(key_of("ann", 1000, 7)));
+    state.tools.files.card_acts.push(Act::Toggle(key_of("ann", 1000, 7)));
     apply(&mut state);
     assert!(!texts(&card_frame(&ctx, &mut state)).contains("textures.zip"), "closed again: one line");
 }
@@ -170,14 +170,14 @@ fn the_card_starts_as_one_line_and_opens_out_to_everything() {
 #[test]
 fn open_brings_up_the_items_full_window_over_the_chat() {
     let mut state = with_item();
-    state.files.cards.remove(&7);
+    state.tools.files.cards.remove(&7);
     let (_, needs) = views(&state, "ann", 1000, &[7]);
     assert_eq!(needs, vec![Act::Fetch(7)], "an item not in yet is asked for");
     let mut state = with_item();
     state.active_page = crate::gui::GuiPage::Chat;
-    state.files.card_acts.push(Act::Open(7));
+    state.tools.files.card_acts.push(Act::Open(7));
     apply(&mut state);
-    assert_eq!(state.files.item.as_ref().map(|p| p.id), Some(7), "Open makes it the open item");
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(7), "Open makes it the open item");
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut t = String::new();
@@ -248,9 +248,9 @@ fn a_strangers_link_to_a_friends_picture_is_left_out_by_the_protected_setup() {
     let pin = crate::net::protected::PinVerifier::with_salt("7391", &[3u8; 16], 1_000);
     state.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, pin, &me, vec!["ann".into()]);
     let picture = Item { kind: "picture".into(), stored: "7_dusk.png".into(), url: "/uploads/7_dusk.png".into(), ..rich_item(("ann", "Ann")) };
-    state.files.cards.insert(7, CardState::Ready(picture));
-    state.files.cards_open.insert(key_of("ann", 1000, 7));
-    state.files.cards_open.insert(key_of("zed", 1000, 7));
+    state.tools.files.cards.insert(7, CardState::Ready(picture));
+    state.tools.files.cards_open.insert(key_of("ann", 1000, 7));
+    state.tools.files.cards_open.insert(key_of("zed", 1000, 7));
 
     let (from_ann, _) = views(&state, "ann", 1000, &[7]);
     assert!(!matches!(from_ann[0].picture, Picture::Hidden(_)), "the friend's own link follows the click-to-load rule: {:?}", from_ann[0].picture);

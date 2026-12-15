@@ -357,29 +357,29 @@ impl GuiState {
             At::Chat { server, channel } => self.return_to_channel(server, channel),
             At::Files { place: p, item } => {
                 crate::gui::pages::files::sync_server(self);
-                self.files.place = *p;
+                self.tools.files.place = *p;
                 match item {
                     Some(id) => {
-                        if self.files.item.as_ref().map(|i| i.id) != Some(*id) {
+                        if self.tools.files.item.as_ref().map(|i| i.id) != Some(*id) {
                             crate::gui::pages::files::item_view::open_by_number(self, *id);
                         }
                     }
                     None => {
                         // An edit with changes is never dropped by a step (item_view.rs `unsaved`).
                         if !crate::gui::pages::files::item_view::unsaved(self) {
-                            self.files.item = None;
+                            self.tools.files.item = None;
                         }
                     }
                 }
             }
             At::Library(id) => crate::gui::pages::library::show_place(self, id),
-            At::HowTo(id) => self.how_to.open = Some(id.clone()),
-            At::Maps(v) => self.maps.view = *v,
+            At::HowTo(id) => self.tools.how_to.open = Some(id.clone()),
+            At::Maps(v) => self.tools.maps.view = *v,
         }
         if place.at == At::Page {
             match place.page {
                 // The how-to list is the how-to page with nothing open.
-                GuiPage::HowTo => self.how_to.open = None,
+                GuiPage::HowTo => self.tools.how_to.open = None,
                 // Settings with no section chosen is its top, as `/settings` with no `#` is.
                 GuiPage::Settings => self.settings.scroll_to_section = Some(SettingsCategory::Account),
                 _ => {}
@@ -431,10 +431,10 @@ impl GuiState {
                 server: crate::gui::pages::chat::norm_server_url(&self.connected_server_url),
                 channel: self.chat_active_channel.clone(),
             },
-            GuiPage::Files => At::Files { place: self.files.place, item: self.files.item.as_ref().map(|i| i.id) },
+            GuiPage::Files => At::Files { place: self.tools.files.place, item: self.tools.files.item.as_ref().map(|i| i.id) },
             GuiPage::Library => crate::gui::pages::library::shown_place(self).map_or(At::Page, At::Library),
-            GuiPage::HowTo => self.how_to.open.clone().map_or(At::Page, At::HowTo),
-            GuiPage::Maps => At::Maps(self.maps.view),
+            GuiPage::HowTo => self.tools.how_to.open.clone().map_or(At::Page, At::HowTo),
+            GuiPage::Maps => At::Maps(self.tools.maps.view),
             GuiPage::Dev => At::Section(self.active_dev_section.clone()),
             GuiPage::Profile => At::Section(self.profile.active_profile_section.clone()),
             _ => return None,

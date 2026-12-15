@@ -185,14 +185,14 @@ pub fn go(state: &mut GuiState, page: &str, section: Option<&str>) {
 /// worker reads (gui/phone_path_tests.rs, which raced the worker until 2026-12-13).
 #[cfg(test)]
 pub(crate) fn load_now(state: &mut GuiState) {
-    let h = &mut state.how_to;
+    let h = &mut state.tools.how_to;
     h.lib = Some(Arc::new(Library::load(&humanity_core::storage::data_dir(), Some(app_pages()))));
     h.runs = h.store.list();
     h.loading = None;
 }
 
 fn poll_loading(state: &mut GuiState) {
-    let h = &mut state.how_to;
+    let h = &mut state.tools.how_to;
     if h.lib.is_some() {
         return;
     }
@@ -237,15 +237,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 for key in ["how_lists", "how_views", "how_runs", "how_review", "how_ai"] {
                     widgets::how_it_works::line(ui, theme, w(key));
                 }
-                let folder = state.how_to.store.folder().display().to_string();
+                let folder = state.tools.how_to.store.folder().display().to_string();
                 widgets::how_it_works::line(ui, theme, &wf("runs_kept", &[("folder", &folder)]));
             });
         }
-        if let Some(e) = &state.how_to.save_error {
+        if let Some(e) = &state.tools.how_to.save_error {
             ui.label(RichText::new(wf("save_failed", &[("why", e)])).color(theme.danger()).size(theme.font_size_small));
         }
         ui.add_space(theme.spacing_sm);
-        let Some(lib) = state.how_to.lib.clone() else {
+        let Some(lib) = state.tools.how_to.lib.clone() else {
             ui.label(RichText::new(w("loading")).color(theme.text_muted()));
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
             return;
@@ -276,11 +276,11 @@ fn announce_timers(ui: &egui::Ui, lib: &Library, state: &mut GuiState) {
     let now = humanity_systems::persistence::now_ms();
     let mut due = Vec::new();
     let mut running = false;
-    for r in state.how_to.runs.iter().filter(|r| r.is_open()) {
+    for r in state.tools.how_to.runs.iter().filter(|r| r.is_open()) {
         for step in r.waits.keys() {
             match r.wait_left_ms(step, now) {
                 Some(0) => {
-                    if !r.is_done(step) && !state.how_to.announced.contains(&(r.run.clone(), step.clone())) {
+                    if !r.is_done(step) && !state.tools.how_to.announced.contains(&(r.run.clone(), step.clone())) {
                         due.push((r.run.clone(), step.clone(), r.how_to.clone()));
                     }
                 }
@@ -293,7 +293,7 @@ fn announce_timers(ui: &egui::Ui, lib: &Library, state: &mut GuiState) {
     for (run, step, how_to) in due {
         let title = lib.find(&how_to).map(|l| l.how_to.title.clone()).unwrap_or(how_to);
         state.notice(wf("wait_ready", &[("title", &title)]), t);
-        state.how_to.announced.insert((run, step));
+        state.tools.how_to.announced.insert((run, step));
     }
     if running {
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));

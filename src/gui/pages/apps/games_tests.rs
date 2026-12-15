@@ -125,7 +125,7 @@ fn play_on_each_store_sends_exactly_its_link_or_program() {
 
     click_in_row(&ctx, &theme, &mut state, "Orbital Farmstead", g::PLAY);
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://rungameid/1000010".into())], "Steam: rungameid");
-    assert_eq!(state.apps.status, Some(("Asked Steam to start Orbital Farmstead.".into(), false)));
+    assert_eq!(state.tools.apps.status, Some(("Asked Steam to start Orbital Farmstead.".into(), false)));
 
     click_in_row(&ctx, &theme, &mut state, "Lantern Valley", g::PLAY);
     assert_eq!(recorder::recorded(), vec![Launch::Link("com.epicgames.launcher://apps/ns1%3Aitem1%3ALantern?action=launch&silent=true".into())], "Epic: its launch link");
@@ -152,7 +152,7 @@ fn play_on_each_store_sends_exactly_its_link_or_program() {
 
     recorder::answer_with(Err("Windows could not start it (test)".into()));
     click_in_row(&ctx, &theme, &mut state, "Old Lighthouse", g::PLAY);
-    assert_eq!(state.apps.status, Some(("Old Lighthouse did not start: Windows could not start it (test).".into(), true)), "a game that will not start says why");
+    assert_eq!(state.tools.apps.status, Some(("Old Lighthouse did not start: Windows could not start it (test).".into(), true)), "a game that will not start says why");
     assert!(exact(&settled(&ctx, &theme, &mut state), "Old Lighthouse did not start: Windows could not start it (test)."));
     recorder::answer_with(Ok(()));
 }
@@ -177,16 +177,16 @@ fn add_rename_and_remove_survive_a_restart() {
     assert!(exact(&settled(&ctx, &theme, &mut state), g::ADDED_NONE), "with none added, it says how");
 
     click(&ctx, &theme, &mut state, g::ADD);
-    let picker = state.apps.games.picker.as_mut().expect("Add a program opens the file picker");
+    let picker = state.tools.apps.games.picker.as_mut().expect("Add a program opens the file picker");
     #[cfg(windows)]
     assert_eq!(picker.allowed_exts, vec!["exe".to_string()], "it offers programs");
     picker.current_dir = dir.to_path_buf();
     click(&ctx, &theme, &mut state, "Dwarf Fortress.exe");
     click(&ctx, &theme, &mut state, "Add Dwarf Fortress.exe");
-    assert!(state.apps.games.picker.is_none(), "the picker closes");
+    assert!(state.tools.apps.games.picker.is_none(), "the picker closes");
     assert_eq!(state.settings.apps_added, vec![AddedApp { name: "Dwarf Fortress".into(), exe: exe.clone() }], "added under its file name");
     assert!(state.settings_dirty, "and the settings are saved with it");
-    assert!(state.apps.selected_game().is_some_and(|g| g.name == "Dwarf Fortress"), "its details open");
+    assert!(state.tools.apps.selected_game().is_some_and(|g| g.name == "Dwarf Fortress"), "its details open");
     let restart = |state: &GuiState| {
         let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(state)).unwrap();
         let back: crate::config::AppConfig = serde_json::from_str(&json).unwrap();
@@ -199,7 +199,7 @@ fn add_rename_and_remove_survive_a_restart() {
 
     state.settings_dirty = false;
     click(&ctx, &theme, &mut state, g::RENAME);
-    assert_eq!(state.apps.games.renaming, Some((exe.clone(), "Dwarf Fortress".into())), "Rename edits its name");
+    assert_eq!(state.tools.apps.games.renaming, Some((exe.clone(), "Dwarf Fortress".into())), "Rename edits its name");
     // Type at the end of the name (the field holding it is on Save's line), then press Enter.
     let field = in_row(&settled(&ctx, &theme, &mut state), g::SAVE, "Dwarf Fortress").expect("the name is in its field, beside Save").center();
     click_at(&ctx, &theme, &mut state, field);
@@ -208,12 +208,12 @@ fn add_rename_and_remove_survive_a_restart() {
     frame(&ctx, &theme, &mut state, 0.0, vec![egui::Event::Text(" Classic".into())]);
     click(&ctx, &theme, &mut state, g::SAVE);
     assert_eq!(state.settings.apps_added[0].name, "Dwarf Fortress Classic", "the new name is kept");
-    assert!(state.apps.games.renaming.is_none() && state.settings_dirty, "and saved");
+    assert!(state.tools.apps.games.renaming.is_none() && state.settings_dirty, "and saved");
     assert_eq!(restart(&state)[0].name, "Dwarf Fortress Classic", "the new name survives a restart");
 
     g::add_added(&mut state, &exe);
     assert_eq!(state.settings.apps_added.len(), 1, "the same program is not added twice");
-    assert_eq!(state.apps.status, Some(("Dwarf Fortress is already on the list.".into(), false)));
+    assert_eq!(state.tools.apps.status, Some(("Dwarf Fortress is already on the list.".into(), false)));
 
     state.settings_dirty = false;
     click(&ctx, &theme, &mut state, g::REMOVE);
@@ -221,7 +221,7 @@ fn add_rename_and_remove_survive_a_restart() {
     assert!(restart(&state).is_empty(), "and stays off after a restart");
     assert!(exe.is_file(), "the program itself is not touched");
     settled(&ctx, &theme, &mut state);
-    assert!(state.apps.selected.is_none(), "its details close with it");
+    assert!(state.tools.apps.selected.is_none(), "its details close with it");
     assert!(recorder::recorded().is_empty(), "none of that started anything");
 }
 
@@ -238,7 +238,7 @@ fn a_store_not_installed_has_no_pill() {
     let (ctx, theme) = ctx_and_theme();
     let fx = fixtures::all("gp_one_store");
     let mut state = page_with(&fx, Vec::new());
-    state.apps.games.sources = Where::These(Sources { steam_root: Some(fx.steam.root.clone()), ..Default::default() });
+    state.tools.apps.games.sources = Where::These(Sources { steam_root: Some(fx.steam.root.clone()), ..Default::default() });
     read_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Steam 4") && exact(&out, "Orbital Farmstead"), "Steam is there");
@@ -247,7 +247,7 @@ fn a_store_not_installed_has_no_pill() {
     assert!(!exact(&out, g::NO_STORES));
 
     let mut none = page_with(&fx, Vec::new());
-    none.apps.games.sources = Where::These(Sources::default());
+    none.tools.apps.games.sources = Where::These(Sources::default());
     read_in(&ctx, &theme, &mut none);
     let out = settled(&ctx, &theme, &mut none);
     assert!(exact(&out, g::NO_STORES), "with no store found, it says so");
@@ -271,24 +271,24 @@ fn the_stores_are_read_on_open_and_refresh_never_every_frame() {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    assert_eq!(state.apps.games.reads_started, 1, "thirty frames read once");
+    assert_eq!(state.tools.apps.games.reads_started, 1, "thirty frames read once");
     read_in(&ctx, &theme, &mut state);
-    assert_eq!(state.apps.games.reads_started, 1, "and the read came in");
+    assert_eq!(state.tools.apps.games.reads_started, 1, "and the read came in");
 
-    state.apps.last_drawn = Some(Instant::now() - Duration::from_secs(10));
+    state.tools.apps.last_drawn = Some(Instant::now() - Duration::from_secs(10));
     read_in(&ctx, &theme, &mut state);
-    assert_eq!(state.apps.games.reads_started, 2, "opened again, it reads again");
+    assert_eq!(state.tools.apps.games.reads_started, 2, "opened again, it reads again");
 
     std::fs::remove_file(fx.steam.root.join("steamapps").join("appmanifest_1000010.acf")).unwrap();
     assert!(exact(&settled(&ctx, &theme, &mut state), "Orbital Farmstead"), "until it reads again it shows what it read");
     click(&ctx, &theme, &mut state, REFRESH);
-    assert_eq!(state.apps.games.reads_started, 3, "Refresh reads again");
+    assert_eq!(state.tools.apps.games.reads_started, 3, "Refresh reads again");
     read_in(&ctx, &theme, &mut state);
     assert!(!exact(&settled(&ctx, &theme, &mut state), "Orbital Farmstead"), "and shows what changed");
 
     g::start_reading(&mut state);
     g::start_reading(&mut state);
-    assert_eq!(state.apps.games.reads_started, 4, "a Refresh while a read is under way starts no second one");
+    assert_eq!(state.tools.apps.games.reads_started, 4, "a Refresh while a read is under way starts no second one");
 }
 
 /// WHY OPENS THE FINDING IN THE LIBRARY: the dated finding the games follow is a document in the
@@ -301,11 +301,11 @@ fn why_opens_the_finding_in_the_library() {
     let (ctx, theme) = ctx_and_theme();
     let fx = fixtures::all("gp_why");
     let mut state = page_with(&fx, Vec::new());
-    state.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+    state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
     // The Whys are in "How this page works" (2026-10-20).
     state.settings.apps_how_open = true;
     read_in(&ctx, &theme, &mut state);
     click(&ctx, &theme, &mut state, WHY);
-    assert_eq!(state.active_page, GuiPage::Library, "Why opens the Library: {:?}", state.apps.status);
-    assert!(state.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).any(|e| e.slug == g::FINDING_SLUG && e.body.contains("Researched 13 October 2026")), "the document is the finding itself");
+    assert_eq!(state.active_page, GuiPage::Library, "Why opens the Library: {:?}", state.tools.apps.status);
+    assert!(state.tools.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).any(|e| e.slug == g::FINDING_SLUG && e.body.contains("Researched 13 October 2026")), "the document is the finding itself");
 }

@@ -79,8 +79,8 @@ fn a_ten_minute_reminder_rings_once_at_its_time_and_not_again_after_a_restart() 
     let mut a = unlocked(41);
     assert!(look(&mut a, T - 10 * MIN, None).is_empty(), "nothing rings before my events are read");
     sync_at(&mut a, &dir);
-    a.calendar.save_event(mine_at_t('a', "Cart day", Some(10)), 1_000).expect("kept");
-    a.calendar.save_event(mine_at_t('b', "No reminder", None), 1_001).expect("kept");
+    a.tools.calendar.save_event(mine_at_t('a', "Cart day", Some(10)), 1_000).expect("kept");
+    a.tools.calendar.save_event(mine_at_t('b', "No reminder", None), 1_001).expect("kept");
     assert!(look(&mut a, T - 10 * MIN - 1, None).is_empty(), "not a millisecond early");
     let rung = step(&mut a, T - 10 * MIN, 600, false, &utc, None);
     assert_eq!(rung.len(), 1, "the one with a reminder rings at its time");
@@ -101,7 +101,7 @@ fn a_ten_minute_reminder_rings_once_at_its_time_and_not_again_after_a_restart() 
     assert!(look(&mut b, T + MIN, None).is_empty(), "nor once it has started");
     // A day later what rang is forgotten (it can no longer be due).
     look(&mut b, T + 24 * 60 * MIN + MIN, None);
-    assert!(!b.calendar.has_rung(&Rang { cal: MINE.into(), event: "a".repeat(32), n: 0, start: T as u64 }), "forgotten a day on");
+    assert!(!b.tools.calendar.has_rung(&Rang { cal: MINE.into(), event: "a".repeat(32), n: 0, start: T as u64 }), "forgotten a day on");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -131,8 +131,8 @@ fn an_organisations_event_rings_only_after_going_or_maybe() {
     // A time picked on the card: the concert at ten minutes, the social never.
     calendar_orgs::answer(&mut me, &choir, &concert, 0, Say::Yes).unwrap();
     calendar_orgs::answer(&mut me, &choir, &social, 0, Say::Yes).unwrap();
-    assert!(me.calendar.set_org_remind(&choir, &concert, Some(10)));
-    assert!(me.calendar.set_org_remind(&choir, &social, None));
+    assert!(me.tools.calendar.set_org_remind(&choir, &concert, Some(10)));
+    assert!(me.tools.calendar.set_org_remind(&choir, &social, None));
     assert!(look(&mut me, T - 30 * MIN, Some(60)).is_empty(), "the concert waits for its ten minutes; the social has no reminder");
     assert_eq!(look(&mut me, T - 10 * MIN, Some(60)), vec![format!("cal:{choir}/2026-12-19/{concert}/0")], "Going, ten minutes before");
     // Bo's answers are his: his device rings only what he answered (nothing here).
@@ -147,7 +147,7 @@ fn an_organisations_event_rings_only_after_going_or_maybe() {
 fn quiet_hours_hold_a_reminder_back_and_it_rings_when_they_end() {
     let mut g = unlocked(43);
     crate::gui::calendar_mine::sync(&mut g);
-    g.calendar.save_event(mine_at_t('a', "Cart day", Some(60)), 1_000).expect("kept");
+    g.tools.calendar.save_event(mine_at_t('a', "Cart day", Some(60)), 1_000).expect("kept");
     g.notif_dnd_start = Some("22:00".into());
     g.notif_dnd_end = Some("07:00".into());
     assert!(look_at(&mut g, T - 60 * MIN, 1380, None).is_empty(), "held in quiet hours (23:00)");
@@ -156,7 +156,7 @@ fn quiet_hours_hold_a_reminder_back_and_it_rings_when_they_end() {
 
     let mut h = unlocked(44);
     crate::gui::calendar_mine::sync(&mut h);
-    h.calendar.save_event(mine_at_t('a', "Cart day", Some(60)), 1_000).expect("kept");
+    h.tools.calendar.save_event(mine_at_t('a', "Cart day", Some(60)), 1_000).expect("kept");
     let now_s = (T - 60 * MIN) / 1000;
     h.settings.notifications.mutes.mute_everything(now_s, 0);
     assert!(look(&mut h, T - 60 * MIN, None).is_empty(), "held while everything is muted");
@@ -179,7 +179,7 @@ fn no_frame_to_any_server_carries_a_reminder_or_its_time() {
     bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: org_at_t('c', "Rehearsal") }).unwrap();
     share(&bo, &mut me, &choir);
     calendar_orgs::answer(&mut me, &choir, &"c".repeat(32), 0, Say::Yes).unwrap();
-    me.calendar.save_event(mine_at_t('a', "Cart day", Some(60)), 1_000).expect("kept");
+    me.tools.calendar.save_event(mine_at_t('a', "Cart day", Some(60)), 1_000).expect("kept");
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     me.ws_client = Some(client);
     let queued = me.orgs_page.outbox_len();

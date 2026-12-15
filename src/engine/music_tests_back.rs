@@ -43,10 +43,10 @@ fn ode_to_joy_playing(tag: &str) -> (humanity_core::test_temp::TempPath, Inputs,
 /// The Music page as the person sees it with that readout, on `tab`.
 fn page_over(r: &MusicReadout, settings: &MusicSettings, tab: Tab) -> GuiState {
     let mut gui = GuiState::default();
-    gui.music_page.fav_loaded = true;
+    gui.tools.music_page.fav_loaded = true;
     gui.settings.music = settings.clone();
-    gui.music_dev.readout = r.clone();
-    gui.music_page.tab = tab;
+    gui.tools.music_dev.readout = r.clone();
+    gui.tools.music_page.tab = tab;
     gui
 }
 
@@ -154,7 +154,7 @@ fn an_audition_over_a_written_piece_goes_back_to_it() {
     draw(&mut gui, click(first.center()));
     assert_eq!(gui.settings.music.written, "ode_to_joy", "Listen leaves the written piece chosen");
     inp.settings = gui.settings.music.clone();
-    inp.audition = gui.music_page.audition.as_ref().map(|a| a.choice.clone());
+    inp.audition = gui.tools.music_page.audition.as_ref().map(|a| a.choice.clone());
     assert!(inp.audition.is_some(), "Listen asks for an audition");
     let r = run_until(&mut rt, &mut mix, &inp, 4000, |r| r.audition_s.is_some());
     assert!(r.written.is_none(), "the audition plays composed music: {:?}", r.written);

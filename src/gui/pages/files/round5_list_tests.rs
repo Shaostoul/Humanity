@@ -80,15 +80,15 @@ fn state_on(server: &str, answer: ListAnswer, admin: bool) -> GuiState {
     state.servers.server_url = server.to_string();
     state.profile.profile_public_key = "me".to_string();
     sync_server(&mut state);
-    state.files.requested = true;
-    state.files.featured = answer.items.iter().filter(|i| i.featured.is_on()).cloned().collect();
-    apply_list(&mut state.files, answer, false);
+    state.tools.files.requested = true;
+    state.tools.files.featured = answer.items.iter().filter(|i| i.featured.is_on()).cloned().collect();
+    apply_list(&mut state.tools.files, answer, false);
     state.upload_token = Some((server.to_string(), "tok".to_string()));
-    state.files.token_mark = humanity_core::text::prefix(&blake3::hash(b"tok").to_hex(), 16).to_string();
+    state.tools.files.token_mark = humanity_core::text::prefix(&blake3::hash(b"tok").to_hex(), 16).to_string();
     if admin {
         state.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
         state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
-        state.files.admin.requested = true;
+        state.tools.files.admin.requested = true;
     }
     state
 }
@@ -178,7 +178,7 @@ fn scroll_to_the_end(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
 /// How many pages of the list are on their way, of the kind `append` (a next page, or a first).
 fn list_jobs(state: &GuiState, next: bool) -> usize {
-    state.files.jobs.iter().filter(|(j, _)| matches!(j, Job::List { append, .. } if *append == next)).count()
+    state.tools.files.jobs.iter().filter(|(j, _)| matches!(j, Job::List { append, .. } if *append == next)).count()
 }
 
 /// THE HEADING NAMES THE SERVER (3.9): "Files on <host>", its port included when it has one (as
@@ -221,7 +221,7 @@ fn the_heading_names_the_server() {
 fn the_admin_tab_is_for_admins_and_holds_the_settings() {
     let (ctx, theme) = ctx_and_theme();
     let mut member = state_on(SERVER, demo_answer(), false);
-    member.files.place = Place::Admin;
+    member.tools.files.place = Place::Admin;
     let out = settle(files_frame, &ctx, &theme, &mut member);
     assert!(!exact(&out, "Admin"), "a member has no Admin place");
     assert!(shows(&out, "Contact staff, slow spin"), "a member sees the list");
@@ -237,7 +237,7 @@ fn the_admin_tab_is_for_admins_and_holds_the_settings() {
     assert!(shows(&out, "Contact staff, slow spin") && !shows(&out, "Who sees the Files page"), "the list first");
 
     click(files_frame, &ctx, &theme, &mut state, "Admin");
-    assert_eq!(state.files.place, Place::Admin, "Admin is picked");
+    assert_eq!(state.tools.files.place, Place::Admin, "Admin is picked");
     let out = settle(files_frame, &ctx, &theme, &mut state);
     for text in ["Who sees the Files page", "File space (MB)", "Each person's share (MB)", "Categories", "Category suggestions", "Save Files page settings"] {
         assert!(shows(&out, text), "the Admin tab shows {text:?}");
@@ -247,7 +247,7 @@ fn the_admin_tab_is_for_admins_and_holds_the_settings() {
     assert!(exact(&out, "Files on 127.0.0.1:9"), "under the same heading");
 
     click(files_frame, &ctx, &theme, &mut state, "Shared on 127.0.0.1:9");
-    assert_eq!(state.files.place, Place::Shared, "Shared on goes back");
+    assert_eq!(state.tools.files.place, Place::Shared, "Shared on goes back");
     assert!(shows(&settle(files_frame, &ctx, &theme, &mut state), "Contact staff, slow spin"), "to the list");
 }
 
@@ -267,7 +267,7 @@ fn server_settings_points_to_the_admin_tab() {
 
     click(settings_frame, &ctx, &theme, &mut state, "Open them");
     assert_eq!(state.active_page, GuiPage::Files, "Open them goes to the Files page");
-    assert_eq!(state.files.place, Place::Admin, "with Admin selected");
+    assert_eq!(state.tools.files.place, Place::Admin, "with Admin selected");
     let out = settle(files_frame, &ctx, &theme, &mut state);
     assert!(shows(&out, "Each person's share (MB)"), "where the Files page settings are");
 }
@@ -304,8 +304,8 @@ fn the_end_of_the_list_coming_into_view_asks_for_one_more_page() {
     assert!(seen[0].contains("cursor=1.1"), "with the last answer's cursor: {seen:?}");
 
     // A next page that fails is not asked again by itself (the end is still in view): More asks.
-    let generation = state.files.generation;
-    state.files.jobs.clear();
+    let generation = state.tools.files.generation;
+    state.tools.files.jobs.clear();
     on_done(&mut state, Job::List { append: true, generation }, Err(api::Refusal::new(0, "The server could not be reached.")));
     // (Its words above the list push the end down a line: scrolled to it again.)
     scroll_to_the_end(&ctx, &theme, &mut state);
@@ -334,7 +334,7 @@ fn a_new_sort_asks_afresh_with_its_sort() {
 
     click(files_frame, &ctx, &theme, &mut state, "Newest");
     click(files_frame, &ctx, &theme, &mut state, "Most picked");
-    assert_eq!(state.files.filters.sort, Sort::Picks, "Most picked is picked");
+    assert_eq!(state.tools.files.filters.sort, Sort::Picks, "Most picked is picked");
     assert_eq!((list_jobs(&state, false), list_jobs(&state, true)), (1, 0), "a first page is asked for, not a next one");
     let seen = rec.wait_for("/api/files?", 1);
     let req = seen.first().unwrap_or_else(|| panic!("the list was asked for: {seen:?}"));
@@ -342,11 +342,11 @@ fn a_new_sort_asks_afresh_with_its_sort() {
     assert!(!req.contains("cursor="), "from the first page, with no cursor: {req}");
 
     // Its answer replaces the list, with its own cursor.
-    let generation = state.files.generation;
+    let generation = state.tools.files.generation;
     let v = serde_json::json!({ "items": [{"id": 9, "url": "/uploads/9_x.glb", "filename": "9_x.glb", "kind": "model", "visibility": "public", "featured": "none", "title": "Most picked of all", "picks": 30}], "next_cursor": "30.9", "members_view": true });
     on_done(&mut state, Job::List { append: false, generation }, Ok(v));
-    assert_eq!(state.files.list.items.iter().map(|i| i.id).collect::<Vec<_>>(), vec![9], "the answer replaces the list");
-    assert_eq!(state.files.list.next_cursor.as_deref(), Some("30.9"), "and brings its own cursor");
+    assert_eq!(state.tools.files.list.items.iter().map(|i| i.id).collect::<Vec<_>>(), vec![9], "the answer replaces the list");
+    assert_eq!(state.tools.files.list.next_cursor.as_deref(), Some("30.9"), "and brings its own cursor");
     let out = settle(files_frame, &ctx, &theme, &mut state);
     assert!(exact(&out, "Most picked") && shows(&out, "Most picked of all"), "the order shown is the one picked");
 }
@@ -370,7 +370,7 @@ fn a_picked_category_shows_its_description_and_its_shelf() {
 
     click(files_frame, &ctx, &theme, &mut state, "All categories");
     click(files_frame, &ctx, &theme, &mut state, "Fire flow arts");
-    assert_eq!(state.files.filters.category, Some(2), "Fire flow arts is picked");
+    assert_eq!(state.tools.files.filters.category, Some(2), "Fire flow arts is picked");
     let out = settle(files_frame, &ctx, &theme, &mut state);
     assert!(shows(&out, "Staff, poi, darts and the rest of the flow arts."), "its description shows under the filters");
 
@@ -380,7 +380,7 @@ fn a_picked_category_shows_its_description_and_its_shelf() {
     assert!(rec.wait_for("/api/files?", 2).iter().any(|r| r.contains("category=2") && !r.contains("featured=1")), "and so is the list");
 
     // The shelf's answer: that category's featured items, under its name.
-    let generation = state.files.featured_generation;
+    let generation = state.tools.files.featured_generation;
     let v = serde_json::json!({ "items": [{"id": 12, "url": "/uploads/12_x.glb", "filename": "12_x.glb", "kind": "model", "visibility": "public", "featured": "category", "title": "Poi at night", "category": {"id": 2, "name": "Fire flow arts"}}] });
     on_done(&mut state, Job::Featured { generation, pages: 1 }, Ok(v));
     let out = settle(files_frame, &ctx, &theme, &mut state);
@@ -397,7 +397,7 @@ fn a_picked_category_shows_its_description_and_its_shelf() {
 #[test]
 fn the_feature_choice_sends_the_place_picked() {
     fn choice_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
-        let it = state.files.list.items[0].clone();
+        let it = state.tools.files.list.items[0].clone();
         run(ctx, egui::vec2(800.0, 600.0), events, |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 filters::draw_feature_choice(ui, theme, state, &it);
@@ -415,7 +415,7 @@ fn the_feature_choice_sends_the_place_picked() {
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     click(choice_frame, &ctx, &theme, &mut state, "Not featured");
     click(choice_frame, &ctx, &theme, &mut state, "Featured in its category");
-    let to = state.files.jobs.iter().find_map(|(j, _)| match j {
+    let to = state.tools.files.jobs.iter().find_map(|(j, _)| match j {
         Job::Feature { id: 5, to } => Some(*to),
         _ => None,
     });

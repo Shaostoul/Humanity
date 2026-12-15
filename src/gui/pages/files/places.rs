@@ -178,12 +178,12 @@ pub(crate) fn items(state: &GuiState, theme: &Theme, admin: bool) -> Vec<Section
 /// (`widgets::section_nav_wrapped`) instead of a row each, leaving the pane room for its list.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, across: bool) {
     let admin = admin_here(state);
-    let current = shown_place(state.files.place, admin);
+    let current = shown_place(state.tools.files.place, admin);
     let items = items(state, theme, admin);
     let picked = if across { widgets::section_nav_wrapped(ui, theme, &items, id_of(current)) } else { widgets::section_nav(ui, theme, None, &items, id_of(current)) };
     if let Some(id) = picked {
         if let Some(p) = listed(admin).into_iter().find(|p| id_of(*p) == id) {
-            state.files.place = p;
+            state.tools.files.place = p;
         }
     }
     ui.add_space(theme.spacing_xs);

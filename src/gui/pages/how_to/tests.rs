@@ -78,8 +78,8 @@ fn ctx_and_state(view: View) -> (egui::Context, GuiState) {
     let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let mut state = GuiState::default();
-    state.how_to.store = RunStore::new(Path::new("target").join("no_such_how_to_runs_test"));
-    state.how_to.load_now(&repo().join("data"));
+    state.tools.how_to.store = RunStore::new(Path::new("target").join("no_such_how_to_runs_test"));
+    state.tools.how_to.load_now(&repo().join("data"));
     state.settings.how_to_view = view;
     (ctx, state)
 }
@@ -106,7 +106,7 @@ fn has(shapes: &[egui::epaint::ClippedShape], text: &str) -> bool {
 fn short_and_full_both_show_the_safety_and_only_full_the_reasons() {
     for view in [View::Short, View::Full] {
         let (ctx, mut state) = ctx_and_state(view);
-        state.how_to.open("mix_ors_packet");
+        state.tools.how_to.open("mix_ors_packet");
         let shapes = drawn(&ctx, &mut state);
         assert!(has(&shapes, "Stop and call someone if"), "{view:?}: the stop box");
         assert!(has(&shapes, "Use exactly the amount of water the packet says."), "{view:?}: Short shows the lethal line at the step");
@@ -121,13 +121,13 @@ fn short_and_full_both_show_the_safety_and_only_full_the_reasons() {
 #[test]
 fn a_run_in_progress_shows_where_it_is() {
     let (ctx, mut state) = ctx_and_state(View::Full);
-    let lib = state.how_to.lib.clone().unwrap();
+    let lib = state.tools.how_to.lib.clone().unwrap();
     let l = lib.find("change_furnace_filter").unwrap();
     let mut run = Run::start(&l.how_to, &l.hash, 1_792_789_331_000);
     run.set_done("power_off", true, 1_792_789_340_000);
     run.answer(&l.how_to, "arrow", false, 1_792_789_350_000);
-    state.how_to.runs = vec![run];
-    state.how_to.open("change_furnace_filter");
+    state.tools.how_to.runs = vec![run];
+    state.tools.how_to.open("change_furnace_filter");
     let shapes = drawn(&ctx, &mut state);
     assert!(has(&shapes, "Doing now"), "the rail lists the open run");
     assert!(has(&shapes, "Step 2 of"), "where the run is");

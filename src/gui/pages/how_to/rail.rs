@@ -31,9 +31,9 @@ pub fn icon_painter(name: &str) -> Option<fn(&egui::Painter, egui::Rect, egui::C
 }
 
 pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
-    let resp = ui.add(egui::TextEdit::singleline(&mut state.how_to.search).hint_text(w("search_hint")).desired_width(f32::INFINITY).touch(ui));
-    if resp.changed() && !state.how_to.search.trim().is_empty() {
-        state.how_to.branch = None;
+    let resp = ui.add(egui::TextEdit::singleline(&mut state.tools.how_to.search).hint_text(w("search_hint")).desired_width(f32::INFINITY).touch(ui));
+    if resp.changed() && !state.tools.how_to.search.trim().is_empty() {
+        state.tools.how_to.branch = None;
     }
     ui.add_space(theme.spacing_sm);
 
@@ -42,13 +42,13 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     ui.label(RichText::new(w("categories")).color(theme.text_secondary()).size(theme.font_size_small).strong());
     ui.add_space(theme.spacing_xs);
     let (written, planned) = (lib.how_tos.len(), lib.planned.len());
-    let all_on = state.how_to.branch.is_none() && state.how_to.search.trim().is_empty();
+    let all_on = state.tools.how_to.branch.is_none() && state.tools.how_to.search.trim().is_empty();
     if row(ui, theme, 0, None, w("all"), &wf("counts", &[("written", &written.to_string()), ("planned", &planned.to_string())]), all_on, None).clicked {
-        state.how_to.branch = None;
-        state.how_to.search.clear();
+        state.tools.how_to.branch = None;
+        state.tools.how_to.search.clear();
     }
     for c in &lib.categories {
-        draw_node(ui, theme, &mut state.how_to, lib, c, 0, theme.nav_dev_visible);
+        draw_node(ui, theme, &mut state.tools.how_to, lib, c, 0, theme.nav_dev_visible);
     }
 
     if !lib.refused.is_empty() || !lib.problems.is_empty() {
@@ -68,7 +68,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
 fn draw_doing_now(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     let now = humanity_systems::persistence::now_ms();
     let open: Vec<(String, String, String)> = state
-        .how_to
+        .tools.how_to
         .runs
         .iter()
         .filter(|r| r.is_open())
@@ -98,11 +98,11 @@ fn draw_doing_now(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Librar
     ui.label(RichText::new(w("doing_now")).color(theme.text_secondary()).size(theme.font_size_small).strong());
     ui.add_space(theme.spacing_xs);
     for (id, title, line) in open {
-        let on = state.how_to.open.as_deref() == Some(id.as_str());
+        let on = state.tools.how_to.open.as_deref() == Some(id.as_str());
         let resp = ui.selectable_label(on, RichText::new(&title).strong().color(theme.text_primary()));
         ui.label(RichText::new(line).color(theme.text_muted()).size(theme.font_size_small));
         if resp.clicked() {
-            state.how_to.open(&id);
+            state.tools.how_to.open(&id);
         }
         ui.add_space(theme.spacing_xs);
     }

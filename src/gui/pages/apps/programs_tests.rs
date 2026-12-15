@@ -20,7 +20,7 @@ use crate::software::{self, CatalogEntry};
 fn found_in(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     for _ in 0..1000 {
         frame(ctx, theme, state, 0.0, Vec::new());
-        if state.apps.programs.found.is_some() && state.apps.programs.reading.is_none() {
+        if state.tools.apps.programs.found.is_some() && state.tools.apps.programs.reading.is_none() {
             return;
         }
         std::thread::sleep(std::time::Duration::from_millis(5));
@@ -89,8 +89,8 @@ pub(crate) fn page_with(fx: &Fixture, view: View) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
     state.active_page = GuiPage::Apps;
-    state.external_catalog = shipped_catalog();
-    state.apps.programs.sources = Where::These(fx.sources.clone());
+    state.tools.external_catalog = shipped_catalog();
+    state.tools.apps.programs.sources = Where::These(fx.sources.clone());
     state.settings.apps_view = view;
     state
 }
@@ -107,7 +107,7 @@ fn services(id: &str) -> View {
 
 /// Entry `name`'s place in the catalog.
 fn entry(state: &GuiState, name: &str) -> usize {
-    state.external_catalog.iter().position(|e| e.name == name).unwrap_or_else(|| panic!("{name} is in the catalog"))
+    state.tools.external_catalog.iter().position(|e| e.name == name).unwrap_or_else(|| panic!("{name} is in the catalog"))
 }
 
 /// The details' left edge in a test's frame (1400 wide, the details at their opening width): what
@@ -165,7 +165,7 @@ fn the_shelf_shows_what_is_installed_and_what_is_not() {
     assert!(exact(&out, FOUND_LINE), "how what is installed is found");
     state.settings.apps_how_open = false;
     let out = settled(&ctx, &theme, &mut state);
-    let n = state.external_catalog.len();
+    let n = state.tools.external_catalog.len();
     for chip in [format!("{} {n}", super::ALL), format!("Other programs {}", library::count(&state, Section::Programs)), format!("Help {}", library::count(&state, Section::Help)), format!("Services {}", library::count(&state, Section::Services))] {
         assert!(exact(&out, &chip), "the {chip} chip");
     }
@@ -216,7 +216,7 @@ fn launch_goes_through_the_one_launcher() {
     let gimp = launch_on(&mut state, "GIMP");
     click_at(&ctx, &theme, &mut state, gimp);
     assert_eq!(recorder::recorded(), vec![Launch::Program { exe: fx.gimp.clone(), args: String::new(), dir: fx.gimp_folder.join("bin") }], "GIMP: its own program");
-    assert_eq!(state.apps.status, Some(("Started GIMP.".into(), false)));
+    assert_eq!(state.tools.apps.status, Some(("Started GIMP.".into(), false)));
     let gimp = launch_on(&mut state, "GIMP");
     click_at(&ctx, &theme, &mut state, gimp);
     assert!(recorder::recorded().is_empty(), "a second Launch straight after is the same press");
@@ -228,19 +228,19 @@ fn launch_goes_through_the_one_launcher() {
     let blender = launch_on(&mut state, "Blender");
     click_at(&ctx, &theme, &mut state, blender);
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://rungameid/365670".into())], "Blender from Steam: Steam's own link");
-    assert_eq!(state.apps.status, Some(("Asked Steam to start Blender.".into(), false)));
+    assert_eq!(state.tools.apps.status, Some(("Asked Steam to start Blender.".into(), false)));
 
     click(&ctx, &theme, &mut state, "GIMP");
-    assert_eq!(state.apps.selected, Some(Picked::Entry(entry(&state, "GIMP"))), "its details open");
+    assert_eq!(state.tools.apps.selected, Some(Picked::Entry(entry(&state, "GIMP"))), "its details open");
     click(&ctx, &theme, &mut state, SHOW_IN_FOLDER);
     assert_eq!(recorder::recorded(), vec![Launch::ShowInFolder(fx.gimp.clone())], "Show in folder shows its program");
 
     recorder::answer_with(Err("Windows could not start it (test)".into()));
     std::thread::sleep(std::time::Duration::from_millis(10));
-    state.apps.programs.last_launch = None;
+    state.tools.apps.programs.last_launch = None;
     let notepad = launch_on(&mut state, "Notepad++");
     click_at(&ctx, &theme, &mut state, notepad);
-    assert_eq!(state.apps.status, Some(("Notepad++ did not start: Windows could not start it (test).".into(), true)), "a program that will not start says why");
+    assert_eq!(state.tools.apps.status, Some(("Notepad++ did not start: Windows could not start it (test).".into(), true)), "a program that will not start says why");
     recorder::answer_with(Ok(()));
 }
 
@@ -266,7 +266,7 @@ fn an_entrys_details() {
     }
     assert!(!in_details(&out, INSTALL), "no Install for a program already installed");
     assert!(!exact(&out, crate::games::OPEN_IN_STEAM) && !exact(&out, "Store page"), "no Steam links for a copy Steam did not install");
-    let gimp = state.external_catalog.iter().find(|e| e.name == "GIMP").unwrap().clone();
+    let gimp = state.tools.external_catalog.iter().find(|e| e.name == "GIMP").unwrap().clone();
     assert!(exact(&out, &gimp.description), "its description");
     for (label, value) in [("Licence", "GPL".to_string()), ("Runs on", "Windows, Mac, Linux".to_string()), ("Download size", gimp.size.clone()), ("Version", "3.2.4.0".to_string()), ("winget package", "GIMP.GIMP.3".to_string())] {
         assert!(in_row(&out, label, &value).is_some(), "{label}: {value}");
@@ -290,7 +290,7 @@ fn an_entrys_details() {
     let opens: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == OPEN_WEBSITE).map(|(_, r)| r).collect();
     assert_eq!(opens.len(), 4, "its details' Open website and the three tiles'");
     click(&ctx, &theme, &mut state, CLOSE);
-    assert!(state.apps.selected.is_none(), "Close closes them");
+    assert!(state.tools.apps.selected.is_none(), "Close closes them");
 }
 
 /// A PROGRAM STEAM INSTALLED HAS STEAM'S LINKS (2026-10-19, the operator: "blender shows it is
@@ -309,7 +309,7 @@ fn a_program_steam_installed_has_steams_links() {
     let mut state = page_with(&fx, category("3d-modeling"));
     found_in(&ctx, &theme, &mut state);
     click(&ctx, &theme, &mut state, "Blender");
-    assert_eq!(state.apps.selected, Some(Picked::Entry(entry(&state, "Blender"))));
+    assert_eq!(state.tools.apps.selected, Some(Picked::Entry(entry(&state, "Blender"))));
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Installed through Steam"));
     for b in [crate::games::OPEN_IN_STEAM, "Store page", "Community hub", "Steam store on the web", WEBSITE] {
@@ -324,7 +324,7 @@ fn a_program_steam_installed_has_steams_links() {
     let out = click(&ctx, &theme, &mut state, "Steam store on the web");
     assert_eq!(opened(&out), vec![("https://store.steampowered.com/app/365670".to_string(), true)], "its Steam store page, in the browser");
     let out = click(&ctx, &theme, &mut state, WEBSITE);
-    let blender = &state.external_catalog[entry(&state, "Blender")];
+    let blender = &state.tools.external_catalog[entry(&state, "Blender")];
     assert_eq!(opened(&out), vec![(blender.url.clone(), true)], "its maker's own website");
 
     state.settings.apps_view = category("image-editing");
@@ -357,7 +357,7 @@ fn davinci_resolve_starts_from_its_start_menu_shortcut() {
     let launch = in_row(&out, "DaVinci Resolve", LAUNCH).expect("Launch on DaVinci Resolve's row");
     click_at(&ctx, &theme, &mut state, launch.center());
     assert_eq!(recorder::recorded(), vec![Launch::Program { exe: resolve.clone(), args: String::new(), dir: resolve.parent().unwrap().to_path_buf() }], "the program its shortcut names, in its folder");
-    assert_eq!(state.apps.status, Some(("Started DaVinci Resolve.".into(), false)));
+    assert_eq!(state.tools.apps.status, Some(("Started DaVinci Resolve.".into(), false)));
     click(&ctx, &theme, &mut state, "DaVinci Resolve");
     let out = settled(&ctx, &theme, &mut state);
     assert!(in_row(&out, "Start-menu shortcut", &lnk.display().to_string()).is_some() || exact(&out, &lnk.display().to_string()), "found through its shortcut");
@@ -395,7 +395,7 @@ fn help_and_services_are_split_by_the_data() {
         assert!(exact(&out, name), "{name} is in Services");
     }
     assert!(!exact(&out, "Crisis Text Line"), "Crisis Text Line is not in Services");
-    let catalog = state.external_catalog.clone();
+    let catalog = state.tools.external_catalog.clone();
     let help = order_of(&catalog, None, "service", Some("help"), None, false, SortBy::Name, "crisis text");
     assert!(help.iter().any(|i| catalog[*i].name == "Crisis Text Line"), "the search, in Help");
     assert!(order_of(&catalog, None, "service", Some("services"), None, false, SortBy::Name, "crisis text").is_empty());
@@ -444,7 +444,7 @@ fn the_consent_step_comes_before_any_install() {
     assert!(winget_asked().is_empty(), "nothing installed while it asks");
 
     click(&ctx, &theme, &mut state, CANCEL);
-    assert!(state.apps.programs.install.is_none() && winget_asked().is_empty(), "Cancel installs nothing");
+    assert!(state.tools.apps.programs.install.is_none() && winget_asked().is_empty(), "Cancel installs nothing");
     assert!(exact(&settled(&ctx, &theme, &mut state), "Cancelled. Nothing was installed."));
 
     click_in_details(&ctx, &theme, &mut state, INSTALL);
@@ -495,7 +495,7 @@ fn install_on_the_tile_opens_the_consent_step_and_runs_nothing() {
     let krita = entry(&state, "Krita");
     let press = tile_button(&out, "Krita", INSTALL).unwrap().center();
     click_at(&ctx, &theme, &mut state, press);
-    assert_eq!(state.apps.selected, Some(Picked::Entry(krita)), "its details open");
+    assert_eq!(state.tools.apps.selected, Some(Picked::Entry(krita)), "its details open");
     assert_eq!(winget_asked(), vec!["winget show --id KDE.Krita --exact --source winget --disable-interactivity".to_string()], "only winget show was asked");
     let out = settled(&ctx, &theme, &mut state);
     assert!(in_details(&out, "Install Krita") && in_details(&out, AGREE_INSTALL) && in_details(&out, CANCEL), "the consent step is showing");
@@ -506,7 +506,7 @@ fn install_on_the_tile_opens_the_consent_step_and_runs_nothing() {
     let again = tile_button(&out, "Krita", INSTALL).expect("Krita's tile keeps Install while its consent step shows").center();
     click_at(&ctx, &theme, &mut state, again);
     assert!(winget_asked().is_empty(), "pressed again, nothing more is asked");
-    assert!(matches!(state.apps.programs.install, Some(Installing::Asking { entry, .. }) if entry == krita), "the consent step still showing");
+    assert!(matches!(state.tools.apps.programs.install, Some(Installing::Asking { entry, .. }) if entry == krita), "the consent step still showing");
 
     click_in_details(&ctx, &theme, &mut state, CANCEL);
     state.settings.apps_view.layout = Layout::List;
@@ -544,7 +544,7 @@ fn a_program_from_the_store_is_launched_by_its_app_id() {
     assert!(in_row(&out, LAUNCH, "5.1.12.0").is_some(), "its version beside Launch");
     click_at(&ctx, &theme, &mut state, launch.center());
     assert_eq!(recorder::recorded(), vec![Launch::StoreApp(format!("{family}!dotPDNLLC.paint.net"))], "its app id, through the one launcher");
-    assert_eq!(state.apps.status, Some(("Started Paint.NET.".into(), false)));
+    assert_eq!(state.tools.apps.status, Some(("Started Paint.NET.".into(), false)));
 
     click(&ctx, &theme, &mut state, "Paint.NET");
     let out = settled(&ctx, &theme, &mut state);
@@ -604,8 +604,8 @@ fn after_winget_installs_it_the_page_looks_again() {
 
     // While winget runs (a channel the test holds stands for its worker).
     let (tx, rx) = std::sync::mpsc::channel();
-    state.apps.programs.install = Some(Installing::Running { entry: krita, rx, line: String::new() });
-    state.apps.selected = Some(Picked::Entry(krita));
+    state.tools.apps.programs.install = Some(Installing::Running { entry: krita, rx, line: String::new() });
+    state.tools.apps.selected = Some(Picked::Entry(krita));
     tx.send(install::Event::Line("Downloading https://download.kde.org/krita.exe".into())).unwrap();
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Installing Krita...") && exact(&out, "Downloading https://download.kde.org/krita.exe"), "its details show winget's latest line");
@@ -613,22 +613,22 @@ fn after_winget_installs_it_the_page_looks_again() {
     click(&ctx, &theme, &mut state, "Paint.NET");
     assert!(exact(&settled(&ctx, &theme, &mut state), "One install at a time: another is under way.") && !exact(&settled(&ctx, &theme, &mut state), INSTALL), "no second Install");
     drop(tx);
-    state.apps.programs.install = None;
+    state.tools.apps.programs.install = None;
 
     // winget installs it: the installer has written its record and its program.
     let folder = fx.gimp_folder.parent().unwrap().join("Krita (x64)");
     let exe = program(&folder, "bin/krita.exe");
     fx.sources.records.uninstall.push(Uninstall { key: "Krita".into(), display_name: "Krita (x64) 5.3.4.1".into(), version: Some("5.3.4.1".into()), location: Some(folder.clone()), icon: None, hive: Hive::Machine });
-    state.apps.programs.sources = Where::These(fx.sources.clone());
+    state.tools.apps.programs.sources = Where::These(fx.sources.clone());
     winget::answer_install(Ok("Successfully installed".into()));
     click(&ctx, &theme, &mut state, "Krita");
     click_in_details(&ctx, &theme, &mut state, INSTALL);
-    let reads = state.apps.programs.reads_started;
+    let reads = state.tools.apps.programs.reads_started;
     click(&ctx, &theme, &mut state, AGREE_INSTALL);
     frame(&ctx, &theme, &mut state, 0.0, Vec::new());
-    assert_eq!(state.apps.programs.reads_started, reads + 1, "the page looks for it again");
+    assert_eq!(state.tools.apps.programs.reads_started, reads + 1, "the page looks for it again");
     found_in(&ctx, &theme, &mut state);
-    assert_eq!(state.apps.programs.installed(krita).and_then(|f| f.program.clone()), Some(exe), "found, with its program");
+    assert_eq!(state.tools.apps.programs.installed(krita).and_then(|f| f.program.clone()), Some(exe), "found, with its program");
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Krita is installed."), "and says so");
     assert_eq!(count(&out, LAUNCH), 3, "its tile and its details have Launch now, beside GIMP's");
@@ -652,18 +652,18 @@ fn a_failure_is_shown_in_words() {
     winget::answer_install(Err(install::Failure { code: Some(0x8A15_0011), words: words.clone() }));
     click(&ctx, &theme, &mut state, "Krita");
     click_in_details(&ctx, &theme, &mut state, INSTALL);
-    let reads = state.apps.programs.reads_started;
+    let reads = state.tools.apps.programs.reads_started;
     click(&ctx, &theme, &mut state, AGREE_INSTALL);
     let out = settled(&ctx, &theme, &mut state);
-    assert_eq!(state.apps.programs.reads_started, reads, "nothing is looked for again");
+    assert_eq!(state.tools.apps.programs.reads_started, reads, "nothing is looked for again");
     assert!(exact(&out, &words), "in its details, in plain words with winget's own: {words}");
-    assert_eq!(state.apps.status, Some((format!("Krita did not install: {words}"), true)));
+    assert_eq!(state.tools.apps.status, Some((format!("Krita did not install: {words}"), true)));
 
     winget::answer_show(Some(Err(install::Failure { code: None, words: install::WINGET_MISSING.into() })));
     click(&ctx, &theme, &mut state, "Paint.NET");
     click_in_details(&ctx, &theme, &mut state, INSTALL);
     assert!(exact(&settled(&ctx, &theme, &mut state), install::WINGET_MISSING), "winget missing says so");
-    assert!(state.apps.programs.install.is_none());
+    assert!(state.tools.apps.programs.install.is_none());
     winget::answer_show(None);
     winget::answer_install(Ok("Successfully installed".into()));
 }
@@ -683,16 +683,16 @@ fn website_only_saying_whose_rule() {
     found_in(&ctx, &theme, &mut state);
     for name in ["DaVinci Resolve", "Aseprite", "Ardour", "Vectr", "Boxy SVG"] {
         // Lower case, so the search field's own text is not the name clicked.
-        state.apps.search = name.to_lowercase();
+        state.tools.apps.search = name.to_lowercase();
         click(&ctx, &theme, &mut state, name);
         let out = settled(&ctx, &theme, &mut state);
-        let why = state.external_catalog.iter().find(|e| e.name == name).and_then(|e| e.website_only.clone()).unwrap();
+        let why = state.tools.external_catalog.iter().find(|e| e.name == name).and_then(|e| e.website_only.clone()).unwrap();
         assert!(!exact(&out, INSTALL), "{name} never offers Install");
         assert!(exact(&out, &format!("No Install here. {why}")), "{name} says why");
     }
     #[cfg(windows)]
     {
-        state.apps.search = "libresprite".into();
+        state.tools.apps.search = "libresprite".into();
         click(&ctx, &theme, &mut state, "LibreSprite");
         assert!(exact(&settled(&ctx, &theme, &mut state), detail::NOT_IN_WINGET), "a program winget does not have says so");
     }
@@ -759,8 +759,8 @@ fn the_sort_and_the_search() {
     let fx = fixture("tl_sort");
     let mut state = page_with(&fx, View::default());
     found_in(&ctx, &theme, &mut state);
-    let catalog = state.external_catalog.clone();
-    let found = state.apps.programs.found.clone();
+    let catalog = state.tools.external_catalog.clone();
+    let found = state.tools.apps.programs.found.clone();
     let names = |kind: &str, part: Option<&str>, category: Option<&str>, sort: SortBy, search: &str| -> Vec<String> { order_of(&catalog, found.as_ref(), kind, part, category, false, sort, search).into_iter().map(|i| catalog[i].name.clone()).collect() };
     assert_eq!(names("software", None, Some("image-editing"), SortBy::Name, ""), vec!["GIMP", "Krita", "Paint.NET", "Photopea"]);
     let first = names("software", None, None, SortBy::InstalledFirst, "");
@@ -803,22 +803,22 @@ fn found_on_open_and_refresh_and_drawing_reads_nothing() {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    assert_eq!(state.apps.programs.reads_started, 1, "thirty frames start one read");
+    assert_eq!(state.tools.apps.programs.reads_started, 1, "thirty frames start one read");
     found_in(&ctx, &theme, &mut state);
-    state.apps.last_drawn = Some(Instant::now() - Duration::from_secs(10));
+    state.tools.apps.last_drawn = Some(Instant::now() - Duration::from_secs(10));
     found_in(&ctx, &theme, &mut state);
-    assert_eq!(state.apps.programs.reads_started, 2, "opened again, it reads again");
+    assert_eq!(state.tools.apps.programs.reads_started, 2, "opened again, it reads again");
 
     fx.sources.records.uninstall.retain(|u| !u.display_name.starts_with("GIMP"));
-    state.apps.programs.sources = Where::These(fx.sources.clone());
+    state.tools.apps.programs.sources = Where::These(fx.sources.clone());
     assert_eq!(count(&settled(&ctx, &theme, &mut state), LAUNCH), 1, "until it reads again it shows what it found");
     click(&ctx, &theme, &mut state, REFRESH);
-    assert_eq!(state.apps.programs.reads_started, 3, "Refresh reads again");
+    assert_eq!(state.tools.apps.programs.reads_started, 3, "Refresh reads again");
     found_in(&ctx, &theme, &mut state);
     assert_eq!(count(&settled(&ctx, &theme, &mut state), LAUNCH), 0, "and shows what changed");
     start_reading(&mut state);
     start_reading(&mut state);
-    assert_eq!(state.apps.programs.reads_started, 4, "a Refresh while a read is under way starts no second one");
+    assert_eq!(state.tools.apps.programs.reads_started, 4, "a Refresh while a read is under way starts no second one");
     found_in(&ctx, &theme, &mut state);
 
     click(&ctx, &theme, &mut state, "Krita");
@@ -832,7 +832,7 @@ fn found_on_open_and_refresh_and_drawing_reads_nothing() {
     }
     assert_eq!(crate::games::disk_reads_here() - before, 0, "drawing reads nothing");
     let control = crate::games::disk_reads_here();
-    let _ = software::read(&fx.sources, &state.external_catalog);
+    let _ = software::read(&fx.sources, &state.tools.external_catalog);
     assert!(crate::games::disk_reads_here() > control, "the counter counts a read on this thread");
 }
 
@@ -851,6 +851,6 @@ fn an_installed_programs_own_icon() {
     found_in(&ctx, &theme, &mut state);
     settled(&ctx, &theme, &mut state);
     let gimp = entry(&state, "GIMP");
-    assert!(state.apps.programs.icons.contains_key(&gimp), "its icon is a texture");
-    assert_eq!(state.apps.programs.icons.len(), 1, "only the installed program that has one");
+    assert!(state.tools.apps.programs.icons.contains_key(&gimp), "its icon is a texture");
+    assert_eq!(state.tools.apps.programs.icons.len(), 1, "only the installed program that has one");
 }

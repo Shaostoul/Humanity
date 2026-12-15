@@ -26,7 +26,7 @@ fn small(ui: &mut Ui, theme: &Theme, text: &str, colour: egui::Color32) {
 }
 
 pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
-    let Some(id) = state.how_to.open.clone() else {
+    let Some(id) = state.tools.how_to.open.clone() else {
         ui.label(RichText::new(w("choose_one")).color(theme.text_muted()));
         return;
     };
@@ -136,7 +136,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     }
 
     // ── Start, and where the run is ──
-    let mut run = state.how_to.open_run(&id).cloned();
+    let mut run = state.tools.how_to.open_run(&id).cloned();
     ui.add_space(theme.spacing_md);
     if let Some(r) = run.as_ref() {
         let line = match rules::position(h, r) {
@@ -148,11 +148,11 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
             small(ui, theme, w("changed_since_start"), theme.warning());
         }
     } else {
-        let ever = state.how_to.runs.iter().any(|r| r.how_to == id);
+        let ever = state.tools.how_to.runs.iter().any(|r| r.how_to == id);
         let label = if ever { w("start_again") } else { w("start") };
         if widgets::Button::primary(label).tooltip(w("start_tip")).show(ui, theme) {
             let started = crate::how_to::runs::Run::start(h, &l.hash, humanity_systems::persistence::now_ms());
-            state.how_to.save_run(started.clone());
+            state.tools.how_to.save_run(started.clone());
             run = Some(started);
         }
     }
@@ -162,7 +162,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     let after = steps::draw(ui, theme, state, lib, l, &mut run, v);
     if after.changed {
         if let Some(r) = run.clone() {
-            state.how_to.save_run(r);
+            state.tools.how_to.save_run(r);
         }
     }
 
@@ -190,7 +190,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
         if let Some(o) = end {
             let mut r = r.clone();
             r.finish(o, humanity_systems::persistence::now_ms());
-            state.how_to.save_run(r);
+            state.tools.how_to.save_run(r);
         }
     }
 
@@ -249,7 +249,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
 
     // ── Your history ──
     heading(ui, theme, w("history_title"));
-    let past: Vec<&crate::how_to::runs::Run> = state.how_to.runs.iter().filter(|r| r.how_to == id).collect();
+    let past: Vec<&crate::how_to::runs::Run> = state.tools.how_to.runs.iter().filter(|r| r.how_to == id).collect();
     if past.is_empty() {
         small(ui, theme, w("history_none"), theme.text_muted());
     }
@@ -302,7 +302,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
         super::go(state, &page, section.as_deref());
     }
     if let Some(target) = after.open {
-        state.how_to.open(&target);
+        state.tools.how_to.open(&target);
     }
 }
 

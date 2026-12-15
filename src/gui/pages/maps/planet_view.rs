@@ -136,8 +136,8 @@ fn draw_planet_view_in(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, d
                     for (i, r) in regions.iter().enumerate() {
                         if ui.selectable_label(idx == i, &r.name).clicked() {
                             idx = i;
-                            state.maps.zoom = 1.0;
-                            state.maps.pan = Vec2::ZERO;
+                            state.tools.maps.zoom = 1.0;
+                            state.tools.maps.pan = Vec2::ZERO;
                         }
                     }
                 });

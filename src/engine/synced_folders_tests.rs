@@ -150,31 +150,31 @@ fn a_reading_that_raced_a_change_from_another_device_is_thrown_away() {
     let mut gs = GuiState::default();
     let mut state = Synced::in_memory("me");
     let id = state.add("Notes", "/somewhere");
-    gs.synced_folders.state = Some(state);
+    gs.tools.synced_folders.state = Some(state);
     let listed = vec![Listed { path: "a.md".into(), content: Some((sf::hash_of(b"old"), 3)), at: 1 }];
     let result = || vec![(id.clone(), PathBuf::from("/somewhere"), Ok(Read { listed: listed.clone(), ..Read::default() }))];
     // Started at 0 arrivals; one arrived meanwhile: thrown away, and a new reading is due at once.
     let (tx, rx) = mpsc::channel();
     tx.send((0, result())).unwrap();
-    gs.synced_folders.scan = Some(rx);
-    gs.synced_folders.arrivals = 1;
-    gs.synced_folders.last_scan = Some(Instant::now());
+    gs.tools.synced_folders.scan = Some(rx);
+    gs.tools.synced_folders.arrivals = 1;
+    gs.tools.synced_folders.last_scan = Some(Instant::now());
     collect_scan(&mut gs);
-    let f = gs.synced_folders.state.as_ref().unwrap().folder(&id).unwrap();
+    let f = gs.tools.synced_folders.state.as_ref().unwrap().folder(&id).unwrap();
     assert!(!f.scanned && f.files.is_empty(), "nothing taken from the stale reading");
-    assert!(gs.synced_folders.last_scan.is_none() && gs.synced_folders.scan.is_none());
+    assert!(gs.tools.synced_folders.last_scan.is_none() && gs.tools.synced_folders.scan.is_none());
     // The same reading started after the arrival is taken in.
     let (tx, rx) = mpsc::channel();
     tx.send((1, result())).unwrap();
-    gs.synced_folders.scan = Some(rx);
+    gs.tools.synced_folders.scan = Some(rx);
     collect_scan(&mut gs);
-    let f = gs.synced_folders.state.as_ref().unwrap().folder(&id).unwrap();
+    let f = gs.tools.synced_folders.state.as_ref().unwrap().folder(&id).unwrap();
     assert!(f.scanned && f.files.contains_key("a.md"));
     // A reading of the folder's old place, after it moved, is not its reading.
     let (tx, rx) = mpsc::channel();
     tx.send((1, vec![(id.clone(), PathBuf::from("/elsewhere"), Ok(Read::default()))])).unwrap();
-    gs.synced_folders.scan = Some(rx);
+    gs.tools.synced_folders.scan = Some(rx);
     collect_scan(&mut gs);
-    let f = gs.synced_folders.state.as_ref().unwrap().folder(&id).unwrap();
+    let f = gs.tools.synced_folders.state.as_ref().unwrap().folder(&id).unwrap();
     assert!(!f.files["a.md"].deleted, "an empty reading of another place deletes nothing");
 }

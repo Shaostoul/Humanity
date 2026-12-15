@@ -419,8 +419,8 @@ fn files_chosen_together_wait_their_turn_and_never_go_elsewhere() {
     let mut state = GuiState::default();
     state.chat_active_channel = "dm:abc".into();
     let missing = std::path::PathBuf::from("no_such_file_for_the_queue_test.png");
-    state.files_flow.queue = Some(("dm:abc".into(), vec![missing.clone(), missing.clone(), missing].into()));
-    let left = |s: &GuiState| s.files_flow.queue.as_ref().map(|(_, q)| q.len()).unwrap_or(0);
+    state.tools.files_flow.queue = Some(("dm:abc".into(), vec![missing.clone(), missing.clone(), missing].into()));
+    let left = |s: &GuiState| s.tools.files_flow.queue.as_ref().map(|(_, q)| q.len()).unwrap_or(0);
     let (_still_going, rx) = std::sync::mpsc::channel();
     state.clipboard_upload = Some(("dm:abc".into(), rx));
     next_queued(&mut state);
@@ -430,7 +430,7 @@ fn files_chosen_together_wait_their_turn_and_never_go_elsewhere() {
     assert_eq!(left(&state), 2, "then the next goes");
     state.chat_active_channel = "global".into();
     next_queued(&mut state);
-    assert!(state.files_flow.queue.is_none(), "leaving drops the rest");
+    assert!(state.tools.files_flow.queue.is_none(), "leaving drops the rest");
     assert!(state.pending_notices.iter().any(|n| *n == left_before_the_rest(2)), "and says so: {:?}", state.pending_notices);
     assert_eq!(left_before_the_rest(1), humanity_core::i18n::t("chat.attach_send.left_before_the_rest.one"));
 }

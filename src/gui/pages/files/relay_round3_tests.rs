@@ -230,7 +230,7 @@ fn the_servers_unfinished_upload_is_listed_and_cancelled_on_the_real_relay() {
     state.servers.server_url = r.base.clone();
     sync_server(&mut state);
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));
-    state.files.mine = Some(parsed);
+    state.tools.files.mine = Some(parsed);
     assert_eq!(waiting::unknown_sessions(&state).len(), 1, "with no record here, the page lists it");
     uploading::cancel_on_server(&mut state, &id);
     let deadline = Instant::now() + Duration::from_secs(20);
@@ -267,12 +267,12 @@ fn cancel_from_the_page(r: &Relay, id: &str) -> GuiState {
     let mut state = super::tests::page_state(Default::default(), false);
     state.servers.server_url = r.base.clone();
     sync_server(&mut state);
-    state.files.requested = true;
+    state.tools.files.requested = true;
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));
     assert!(uploading::cancel_on_server(&mut state, id), "the cancel is asked");
     let ctx = crate::gui::headless::context();
     let deadline = Instant::now() + Duration::from_secs(20);
-    while state.files.jobs.iter().any(|(j, _)| matches!(j, Job::Discard { .. })) {
+    while state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::Discard { .. })) {
         poll(&ctx, &mut state);
         assert!(Instant::now() < deadline, "the relay answers the cancel");
         std::thread::sleep(Duration::from_millis(10));
@@ -297,7 +297,7 @@ fn a_finished_upload_cancelled_on_the_real_relay_leaves_nothing() {
     let (id, stored) = upload_whole(&r, "desk_r4_cancel_a", 300_000);
     assert!(r.dirs.waiting.join(&stored).exists(), "stored, waiting to be published");
     let state = cancel_from_the_page(&r, &id);
-    assert_eq!(state.files.status, uploading::CANCELLED_LINE, "confirmed by the relay");
+    assert_eq!(state.tools.files.status, uploading::CANCELLED_LINE, "confirmed by the relay");
     assert!(!r.dirs.waiting.join(&stored).exists(), "the stored file is gone");
     assert!(r.state.db.upload_session(&id).unwrap().is_none(), "and the session");
 
@@ -306,7 +306,7 @@ fn a_finished_upload_cancelled_on_the_real_relay_leaves_nothing() {
     let body = crate::relay::files::PublishBody { key: "ann".into(), filename: stored.clone(), ..Default::default() };
     assert_eq!(crate::relay::files::publish_core(&r.state.db, &settings, &[], r.dirs.folders(), &body).expect("published").0["item"]["filename"], stored.as_str());
     let state = cancel_from_the_page(&r, &id);
-    assert_eq!(state.files.status, upload_cancel::ALREADY_ON_FILES, "the page says the item stays");
+    assert_eq!(state.tools.files.status, upload_cancel::ALREADY_ON_FILES, "the page says the item stays");
     assert!(r.state.db.media_item_for_upload(&stored).unwrap().is_some(), "and it does");
 }
 

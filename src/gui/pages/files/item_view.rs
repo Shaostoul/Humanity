@@ -113,10 +113,10 @@ pub fn discard_words(title: &str) -> String {
 /// Put `item` wherever the page shows it: the pane (when it is that item's), the list and the
 /// featured shelf.
 pub(crate) fn take_item(state: &mut GuiState, item: Item) {
-    for shown in state.files.list.items.iter_mut().chain(state.files.featured.iter_mut()).filter(|i| i.id == item.id) {
+    for shown in state.tools.files.list.items.iter_mut().chain(state.tools.files.featured.iter_mut()).filter(|i| i.id == item.id) {
         *shown = item.clone();
     }
-    if let Some(page) = state.files.item.as_mut().filter(|p| p.id == item.id) {
+    if let Some(page) = state.tools.files.item.as_mut().filter(|p| p.id == item.id) {
         if let Some(form) = page.edit.as_mut() {
             // The edit form follows the item (a file added or taken off while it is open): its
             // files, and, once its main file came off (BUG-250), the file that names it now (W5),
@@ -130,15 +130,15 @@ pub(crate) fn take_item(state: &mut GuiState, item: Item) {
 
 /// Say `words` on the item when it is item `id`, else on the Files page.
 fn say(state: &mut GuiState, id: i64, words: String) {
-    match state.files.item.as_mut().filter(|p| p.id == id) {
+    match state.tools.files.item.as_mut().filter(|p| p.id == id) {
         Some(page) => page.status = words,
-        None => state.files.status = words,
+        None => state.tools.files.status = words,
     }
 }
 
 /// Whether an edit of item `id` (the edit itself, or its visibility) is still on its way.
 pub(crate) fn saving(state: &GuiState, id: i64) -> bool {
-    state.files.jobs.iter().any(|(j, _)| *j == Job::Edit { id })
+    state.tools.files.jobs.iter().any(|(j, _)| *j == Job::Edit { id })
 }
 
 /// An answer for the item shown (pages/files.rs `on_done` hands these over).
@@ -148,11 +148,11 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
             let answer = api::parse_list(&v);
             // The labels' names, as the website's `openById` takes them: an item opened by its
             // number before the list ever answered still names a labelled item's labels.
-            if state.files.list.labels.is_empty() && !answer.labels.is_empty() {
-                state.files.list.labels = answer.labels;
+            if state.tools.files.list.labels.is_empty() && !answer.labels.is_empty() {
+                state.tools.files.list.labels = answer.labels;
             }
             let found = answer.items.into_iter().find(|i| i.id == id);
-            let page = state.files.item.get_or_insert_with(|| ItemPage { id, ..Default::default() });
+            let page = state.tools.files.item.get_or_insert_with(|| ItemPage { id, ..Default::default() });
             if page.id != id {
                 return;
             }
@@ -177,9 +177,9 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
                 // it sent is answered (the edit, and the visibility when that changed too). A
                 // refusal of the other half keeps the form with its words, and nothing is said to
                 // be saved.
-                let refused = state.files.item.as_ref().filter(|p| p.id == id).and_then(|p| p.edit.as_ref()).is_some_and(|f| !f.problem.is_empty());
+                let refused = state.tools.files.item.as_ref().filter(|p| p.id == id).and_then(|p| p.edit.as_ref()).is_some_and(|f| !f.problem.is_empty());
                 if !saving(state, id) && !refused {
-                    if let Some(page) = state.files.item.as_mut().filter(|p| p.id == id) {
+                    if let Some(page) = state.tools.files.item.as_mut().filter(|p| p.id == id) {
                         page.edit = None;
                         page.confirm_discard = None;
                     }
@@ -205,7 +205,7 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
         },
         (Job::FileRename { id, .. } | Job::FileCover { id, .. }, Err(e)) => {
             // The relay's own words, in the edit form when it is open.
-            match state.files.item.as_mut().filter(|p| p.id == id).and_then(|p| p.edit.as_mut()) {
+            match state.tools.files.item.as_mut().filter(|p| p.id == id).and_then(|p| p.edit.as_mut()) {
                 Some(form) => form.problem = e.words,
                 None => say(state, id, e.words),
             }
@@ -214,7 +214,7 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
         (Job::Viewed { id }, Err(e)) => log::warn!("Files: a view of item {id} was not counted: {e}"),
         (Job::Edit { id }, Err(e)) => {
             // The relay's own words, shown as they come, in the edit form when it is open.
-            match state.files.item.as_mut().filter(|p| p.id == id).and_then(|p| p.edit.as_mut()) {
+            match state.tools.files.item.as_mut().filter(|p| p.id == id).and_then(|p| p.edit.as_mut()) {
                 Some(form) => form.problem = e.words,
                 None => say(state, id, e.words),
             }
@@ -226,14 +226,14 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
 
 /// Whether the item shown holds an edit with changes not saved.
 pub(crate) fn unsaved(state: &GuiState) -> bool {
-    state.files.item.as_ref().and_then(|p| p.edit.as_ref()).is_some_and(|f| f.changed())
+    state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).is_some_and(|f| f.changed())
 }
 
 /// Show `item`: in the panes, with its transfers, and a view counted. The item already shown is
 /// left as it is (a playing video plays on). Another item, while the edit form holds changes,
 /// waits for the person's answer first ([`Discard::Open`]).
 pub(crate) fn open(state: &mut GuiState, item: &Item) {
-    if let Some(page) = state.files.item.as_mut() {
+    if let Some(page) = state.tools.files.item.as_mut() {
         if page.id == item.id && page.item.is_some() {
             return;
         }
@@ -242,15 +242,15 @@ pub(crate) fn open(state: &mut GuiState, item: &Item) {
             return;
         }
     }
-    state.files.item = Some(ItemPage { id: item.id, item: Some(item.clone()), ..Default::default() });
-    state.files.open = Some(Opened::new(item.clone()));
+    state.tools.files.item = Some(ItemPage { id: item.id, item: Some(item.clone()), ..Default::default() });
+    state.tools.files.open = Some(Opened::new(item.clone()));
     count_view(state, item);
 }
 
 /// Show `item` in a window of its own over the page that asked (a card in chat).
 pub(crate) fn open_in_window(state: &mut GuiState, item: &Item) {
     open(state, item);
-    if let Some(page) = state.files.item.as_mut().filter(|p| p.id == item.id) {
+    if let Some(page) = state.tools.files.item.as_mut().filter(|p| p.id == item.id) {
         page.window = true;
     }
 }
@@ -262,22 +262,22 @@ pub(crate) fn open_in_window(state: &mut GuiState, item: &Item) {
 /// [`on_answer`] puts the item in (counting the view then), or says it is not there for this person.
 pub(crate) fn open_by_number(state: &mut GuiState, id: i64) {
     // An edit with changes is never dropped for another item: it stays, and says why.
-    if unsaved(state) && state.files.item.as_ref().is_some_and(|p| p.id != id) {
-        if let Some(form) = state.files.item.as_mut().and_then(|p| p.edit.as_mut()) {
+    if unsaved(state) && state.tools.files.item.as_ref().is_some_and(|p| p.id != id) {
+        if let Some(form) = state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()) {
             form.problem = format!("Save or cancel the changes here first, then open item {id} again.");
         }
         return;
     }
-    let known = state.files.list.items.iter().chain(state.files.featured.iter()).find(|i| i.id == id).cloned();
+    let known = state.tools.files.list.items.iter().chain(state.tools.files.featured.iter()).find(|i| i.id == id).cloned();
     if let Some(item) = known {
         open(state, &item);
         return;
     }
-    state.files.item = Some(ItemPage { id, ..Default::default() });
+    state.tools.files.item = Some(ItemPage { id, ..Default::default() });
     // Another item's transfers go with it (`Drop for Opened` removes a video's copy).
-    state.files.open = None;
+    state.tools.files.open = None;
     if super::server_here(state).is_empty() {
-        if let Some(page) = state.files.item.as_mut() {
+        if let Some(page) = state.tools.files.item.as_mut() {
             page.status = NOT_THERE.to_string();
         }
         return;
@@ -389,16 +389,16 @@ pub(crate) struct Pressed {
 /// the item made the list's copy first (where a Pick, Keep or Feature lands). None with nothing
 /// shown.
 pub(crate) fn take(state: &mut GuiState) -> Option<(ItemPage, Option<Opened>)> {
-    let Some(mut page) = state.files.item.take() else {
-        state.files.open = None;
+    let Some(mut page) = state.tools.files.item.take() else {
+        state.tools.files.open = None;
         return None;
     };
-    if let Some(fresh) = state.files.list.items.iter().chain(state.files.featured.iter()).find(|i| i.id == page.id) {
+    if let Some(fresh) = state.tools.files.list.items.iter().chain(state.tools.files.featured.iter()).find(|i| i.id == page.id) {
         if page.item.as_ref() != Some(fresh) {
             page.item = Some(fresh.clone());
         }
     }
-    let mut opened = state.files.open.take().filter(|o| o.item.id == page.id);
+    let mut opened = state.tools.files.open.take().filter(|o| o.item.id == page.id);
     if let Some(item) = page.item.clone() {
         let o = opened.get_or_insert_with(|| Opened::new(item.clone()));
         if o.item.stored != item.stored {
@@ -418,9 +418,9 @@ pub(crate) fn finish(state: &mut GuiState, mut page: ItemPage, mut opened: Optio
         act(state, &mut page, o, &item, pressed);
     }
     // Something done while it was out (a Remove that answered at once) may have chosen another.
-    if state.files.item.is_none() {
-        state.files.item = Some(page);
-        state.files.open = opened;
+    if state.tools.files.item.is_none() {
+        state.tools.files.item = Some(page);
+        state.tools.files.open = opened;
     }
 }
 
@@ -482,7 +482,7 @@ pub(crate) fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
 /// The licence by name (linked to its deed, with the server's own line for it), and a line when
 /// the item is offered for the game. A licence this server no longer offers is named by its id.
 fn draw_licence(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, item: &Item) {
-    let licences = &state.files.list.licences;
+    let licences = &state.tools.files.list.licences;
     let id = if item.licence.trim().is_empty() { licences.default.clone() } else { item.licence.clone() };
     let known = licences.get(&id);
     ui.horizontal_wrapped(|ui| {
@@ -728,24 +728,24 @@ pub(crate) fn draw_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiSta
     finish(state, page, opened, pressed);
     // Closed (its X, a click beside it, or the item removed) with nothing unsaved: the item and its
     // transfers go, and a video's temporary copy with them (`Drop for Opened`).
-    let keep = state.files.item.as_ref().is_some_and(|p| p.confirm_discard.is_some() || p.edit.as_ref().is_some_and(|f| f.changed()));
+    let keep = state.tools.files.item.as_ref().is_some_and(|p| p.confirm_discard.is_some() || p.edit.as_ref().is_some_and(|f| f.changed()));
     if removed || (closing && !keep) {
-        state.files.item = None;
-        state.files.open = None;
+        state.tools.files.item = None;
+        state.tools.files.open = None;
     }
 }
 
 /// The confirmations over the Files page (a file's Remove, the item's Remove, the question before
 /// changes are let go), drawn after the page.
 pub(crate) fn draw_page_dialogs(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(mut page) = state.files.item.take() else { return };
+    let Some(mut page) = state.tools.files.item.take() else { return };
     let removed = draw_confirmations(ctx, theme, state, &mut page);
-    if state.files.item.is_none() {
-        state.files.item = Some(page);
+    if state.tools.files.item.is_none() {
+        state.tools.files.item = Some(page);
     }
     if removed {
-        state.files.item = None;
-        state.files.open = None;
+        state.tools.files.item = None;
+        state.tools.files.open = None;
     }
 }
 
@@ -756,7 +756,7 @@ pub(crate) fn draw_leave_question(ctx: &egui::Context, theme: &Theme, state: &mu
     if state.active_page == crate::gui::GuiPage::None || !unsaved(state) {
         return;
     }
-    let title = state.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.display_title()).unwrap_or_default();
+    let title = state.tools.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.display_title()).unwrap_or_default();
     let mut open = true;
     let (mut back, mut discard) = (false, false);
     widgets::dialog(ctx, theme, "media_leave_unsaved", DISCARD_TITLE, &mut open, |ui| {
@@ -767,11 +767,11 @@ pub(crate) fn draw_leave_question(ctx: &egui::Context, theme: &Theme, state: &mu
         });
     });
     if back || !open {
-        state.files.place = super::Place::Shared;
+        state.tools.files.place = super::Place::Shared;
         state.settings.files_layout.gallery = false;
         state.go(crate::gui::GuiPage::Files, crate::gui::How::From);
     } else if discard {
-        if let Some(page) = state.files.item.as_mut() {
+        if let Some(page) = state.tools.files.item.as_mut() {
             page.edit = None;
             page.confirm_discard = None;
         }
@@ -800,9 +800,9 @@ fn draw_confirmations(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
                 Discard::Cancel => {}
                 Discard::Open(next) => {
                     // The next item, shown once this one is put back (media.rs reads it from here).
-                    state.files.open_next = Some(next);
+                    state.tools.files.open_next = Some(next);
                 }
-                Discard::Close => state.files.close_window = true,
+                Discard::Close => state.tools.files.close_window = true,
             }
         } else if keep || !open {
             page.confirm_discard = None;
@@ -922,18 +922,18 @@ mod tests {
         crate::config::keep_saves_off_disk();
         let mut state = GuiState::default();
         let old = Item { id: 4, title: "Old".into(), ..Default::default() };
-        state.files.list.items.push(old);
+        state.tools.files.list.items.push(old);
         on_answer(&mut state, Job::Item { id: 4 }, Ok(serde_json::json!({ "items": [{ "id": 4, "title": "Old" }] })));
-        assert_eq!(state.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.title.as_str()), Some("Old"));
+        assert_eq!(state.tools.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.title.as_str()), Some("Old"));
         on_answer(&mut state, Job::Edit { id: 4 }, Ok(serde_json::json!({ "ok": true, "item": { "id": 4, "title": "New", "featured": "main" } })));
-        assert_eq!(state.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.title.as_str()), Some("New"));
-        assert_eq!(state.files.list.items[0].title, "New", "the grid shows the edited title");
-        assert!(state.files.list.items[0].featured.is_on());
+        assert_eq!(state.tools.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.title.as_str()), Some("New"));
+        assert_eq!(state.tools.files.list.items[0].title, "New", "the grid shows the edited title");
+        assert!(state.tools.files.list.items[0].featured.is_on());
         on_answer(&mut state, Job::FileRemove { id: 4, file: 7 }, Err(Refusal::new(400, "This is the item's only file, and an item needs one.")));
-        assert_eq!(state.files.item.as_ref().map(|p| p.status.as_str()), Some("This is the item's only file, and an item needs one."));
-        state.files.item = None;
+        assert_eq!(state.tools.files.item.as_ref().map(|p| p.status.as_str()), Some("This is the item's only file, and an item needs one."));
+        state.tools.files.item = None;
         on_answer(&mut state, Job::Item { id: 9 }, Ok(serde_json::json!({ "items": [] })));
-        assert_eq!(state.files.item.as_ref().map(|p| (p.id, p.status.as_str(), p.item.is_none())), Some((9, NOT_THERE, true)));
+        assert_eq!(state.tools.files.item.as_ref().map(|p| (p.id, p.status.as_str(), p.item.is_none())), Some((9, NOT_THERE, true)));
     }
 
     /// The day an item was put on the page reads as a person writes it.

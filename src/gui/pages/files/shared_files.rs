@@ -190,7 +190,7 @@ fn poll(state: &mut GuiState) {
     let server = state.servers.server_url.clone();
     let here = crate::gui::pages::chat::norm_server_url(&server);
     let protected = crate::engine::protected::is_on(state);
-    let fs = &mut state.files.shared;
+    let fs = &mut state.tools.files.shared;
     forget_other_server(fs, &here);
     let mut trigger_refresh = !fs.shared_loaded && fs.shared_list_rx.is_none() && !server.is_empty();
     if let Some(rx) = fs.shared_list_rx.as_ref() {
@@ -267,7 +267,7 @@ fn is_mine(row: &SharedFileRow, me: &str) -> bool {
 /// The rows the place lists: every file, or with `mine` only this person's.
 pub(crate) fn rows_of(state: &GuiState, mine: bool) -> Vec<SharedFileRow> {
     let me = state.profile.profile_public_key.as_str();
-    state.files.shared.shared_files.iter().filter(|r| !mine || is_mine(r, me)).cloned().collect()
+    state.tools.files.shared.shared_files.iter().filter(|r| !mine || is_mine(r, me)).cloned().collect()
 }
 
 fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bool) {
@@ -307,15 +307,15 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
             do_refresh = true;
         }
     });
-    let status = state.files.shared.shared_status.clone();
+    let status = state.tools.files.shared.shared_status.clone();
     if !status.is_empty() {
         ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_muted()));
     }
     if do_refresh {
-        state.files.shared.shared_list_rx = Some(start_refresh(server.clone()));
+        state.tools.files.shared.shared_list_rx = Some(start_refresh(server.clone()));
     }
     if open_picker {
-        state.files.shared.shared_picker = Some(
+        state.tools.files.shared.shared_picker = Some(
             widgets::file_browser::FilePickerState::new(crate::gui::pages::chat::ATTACH_EXTS, upload_limit)
                 .with_pick_verb("Upload")
                 .multiple(),
@@ -324,40 +324,40 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
 
     // The picked file's step: what is hidden in it and the switch, when it has something to say;
     // the upload starts on Upload, or at once for a file with nothing hidden in it.
-    if let Some(mut step) = state.files.shared.shared_step.take() {
+    if let Some(mut step) = state.tools.files.shared.shared_step.take() {
         use super::shared_upload_step::Outcome;
         let token = upload_token.clone().unwrap_or_default();
         match super::shared_upload_step::draw(ui, theme, state, &mut step, &server, &token) {
-            Outcome::Waiting => state.files.shared.shared_step = Some(step),
+            Outcome::Waiting => state.tools.files.shared.shared_step = Some(step),
             Outcome::Uploading(rx) => {
-                state.files.shared.shared_action_rx = Some(rx);
-                state.files.shared.shared_status = "Uploading...".to_string();
+                state.tools.files.shared.shared_action_rx = Some(rx);
+                state.tools.files.shared.shared_status = "Uploading...".to_string();
             }
             Outcome::Cancelled => {}
-            Outcome::NotSent => state.files.shared.shared_status = t("upload_keep.not_sent").to_string(),
+            Outcome::NotSent => state.tools.files.shared.shared_status = t("upload_keep.not_sent").to_string(),
         }
     }
 
     // The server could not clean the file after all (its 422): the chat's question in its own
     // window (chat/attach_step.rs `keep_ask_window`; 2026-11-07, BUG-275). "Send anyway" uploads it
     // again exactly as picked, signed; "Don't send" sends nothing more and says so.
-    if let Some((path, filename)) = state.files.shared.shared_ask.take() {
+    if let Some((path, filename)) = state.tools.files.shared.shared_ask.take() {
         match crate::gui::pages::chat::attach_step::keep_ask_window(ui.ctx(), theme, "files_shared_keep_ask", &filename) {
-            None => state.files.shared.shared_ask = Some((path, filename)),
+            None => state.tools.files.shared.shared_ask = Some((path, filename)),
             Some(true) => {
                 let token = upload_token.clone().unwrap_or_default();
                 let rx = super::shared_upload_step::send_anyway(state, &server, &token, path, filename);
-                state.files.shared.shared_action_rx = Some(rx);
-                state.files.shared.shared_status = "Uploading...".to_string();
+                state.tools.files.shared.shared_action_rx = Some(rx);
+                state.tools.files.shared.shared_status = "Uploading...".to_string();
             }
-            Some(false) => state.files.shared.shared_status = t("upload_keep.not_sent").to_string(),
+            Some(false) => state.tools.files.shared.shared_status = t("upload_keep.not_sent").to_string(),
         }
     }
 
     // The file list: a row per file (only yours, for Your shared files), the one chosen
     // highlighted.
     let rows = rows_of(state, mine);
-    let selected = state.files.shared.selected.clone();
+    let selected = state.tools.files.shared.selected.clone();
     let mut picked: Option<String> = None;
     crate::gui::widgets::fling::vertical(ui, "shared_files_list", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
         if rows.is_empty() {
@@ -389,20 +389,20 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
         }
     });
     if picked.is_some() {
-        state.files.shared.selected = picked;
+        state.tools.files.shared.selected = picked;
     }
 
     // Upload picker modal.
-    if let Some(mut picker) = state.files.shared.shared_picker.take() {
+    if let Some(mut picker) = state.tools.files.shared.shared_picker.take() {
         use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult};
         match file_picker_modal(ui.ctx(), theme, &mut picker, "Upload files to the server: choose one or more") {
-            FilePickerResult::Open => state.files.shared.shared_picker = Some(picker),
+            FilePickerResult::Open => state.tools.files.shared.shared_picker = Some(picker),
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => shared_picked(state, paths, upload_token.is_some(), upload_limit),
         }
     }
     // The next of several chosen together, once the one before is up, cancelled or answered.
-    let fs = &mut state.files.shared;
+    let fs = &mut state.tools.files.shared;
     if fs.shared_step.is_none() && fs.shared_action_rx.is_none() && fs.shared_ask.is_none() {
         if let Some(next) = fs.shared_queue.pop_front() {
             start_shared_upload(state, next, upload_token.is_some(), upload_limit);
@@ -413,10 +413,10 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
 /// The file chosen, if it is still in the list (with `mine`, in the list of yours: a file of
 /// someone else's chosen in Shared files is not shown under Your shared files).
 fn chosen(state: &GuiState, mine: bool) -> Option<SharedFileRow> {
-    let url = state.files.shared.selected.as_deref()?;
+    let url = state.tools.files.shared.selected.as_deref()?;
     let me = state.profile.profile_public_key.as_str();
     // Found in place, not through `rows_of`, so the middle and right panes copy one row a frame, not the list.
-    state.files.shared.shared_files.iter().find(|r| r.url == url && (!mine || is_mine(r, me))).cloned()
+    state.tools.files.shared.shared_files.iter().find(|r| r.url == url && (!mine || is_mine(r, me))).cloned()
 }
 
 /// The middle pane: the file chosen, as the chat shows a public file (its card: name, size,
@@ -487,7 +487,7 @@ fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine:
     }
     if remove {
         let filename = filename_from_url(&row.url).to_string();
-        let fs = &mut state.files.shared;
+        let fs = &mut state.tools.files.shared;
         if let Some(keys) = state.identity.identity_keys.clone() {
             let (tx, rx) = std::sync::mpsc::channel();
             let server = state.servers.server_url.clone();
@@ -515,11 +515,11 @@ fn shared_picked(state: &mut GuiState, paths: Vec<std::path::PathBuf>, signed_in
         .partition(|p| std::fs::metadata(p).map(|m| m.len() <= upload_limit).unwrap_or(true));
     if !too_big.is_empty() {
         let names: Vec<String> = too_big.iter().filter_map(|p| p.file_name().map(|n| n.to_string_lossy().to_string())).collect();
-        state.files.shared.shared_status = format!("Not uploaded, over the {} MB limit for you on this server: {}.", upload_limit / (1024 * 1024), names.join(", "));
+        state.tools.files.shared.shared_status = format!("Not uploaded, over the {} MB limit for you on this server: {}.", upload_limit / (1024 * 1024), names.join(", "));
     }
     let mut paths = std::collections::VecDeque::from(paths);
     if let Some(first) = paths.pop_front() {
-        state.files.shared.shared_queue = paths;
+        state.tools.files.shared.shared_queue = paths;
         start_shared_upload(state, first, signed_in, upload_limit);
     }
 }
@@ -531,19 +531,19 @@ fn start_shared_upload(state: &mut GuiState, path: std::path::PathBuf, signed_in
     let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
     match std::fs::metadata(&path).map(|m| m.len()) {
         Ok(_) if !signed_in => {
-            let fs = &mut state.files.shared;
+            let fs = &mut state.tools.files.shared;
             fs.shared_status = crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string();
             fs.shared_queue.clear();
         }
         Ok(len) if len <= upload_limit => {
             let step = super::shared_upload_step::start(state, path, filename);
-            state.files.shared.shared_step = Some(step);
+            state.tools.files.shared.shared_step = Some(step);
         }
         Ok(_) => {
-            state.files.shared.shared_status = format!("{filename} is too large ({} MB max for you on this server).", upload_limit / (1024 * 1024));
+            state.tools.files.shared.shared_status = format!("{filename} is too large ({} MB max for you on this server).", upload_limit / (1024 * 1024));
         }
         Err(e) => {
-            state.files.shared.shared_status = format!("{filename} could not be read: {e}");
+            state.tools.files.shared.shared_status = format!("{filename} could not be read: {e}");
         }
     }
 }

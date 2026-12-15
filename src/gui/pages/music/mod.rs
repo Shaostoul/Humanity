@@ -771,13 +771,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The visualizer, the chord and section words and a written piece's roll move while music
     // plays: a phone draws only when asked (engine/redraw.rs), so the page asks, about thirty times
     // a second, while there is music, and stops asking when it stops.
-    if state.music_dev.readout.score.is_some() || state.music_dev.readout.written_piece.is_some() {
+    if state.tools.music_dev.readout.score.is_some() || state.tools.music_dev.readout.written_piece.is_some() {
         ctx.request_repaint_after(std::time::Duration::from_millis(33));
     }
     ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
         view::ensure_sheet(state);
         // The choice as the page shows it; the bar, Explore and Tune change `sh`, written back below.
-        let before = shown(&state.settings.music, &state.music_dev.readout);
+        let before = shown(&state.settings.music, &state.tools.music_dev.readout);
         let mut sh = before.clone();
         // The page's keyboard shortcuts (never while a text box has the keyboard: keys.rs).
         keys::handle(ctx, state, &mut sh);
@@ -789,9 +789,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.horizontal_wrapped(|ui| {
                 for tab in Tab::ALL {
                     let (words, hint) = tab.keys();
-                    let active = state.music_page.tab == tab;
+                    let active = state.tools.music_page.tab == tab;
                     if crate::gui::widgets::Button::tab(t(words), active).hint(hint).show(ui, theme) && !active {
-                        state.music_page.tab = tab;
+                        state.tools.music_page.tab = tab;
                     }
                 }
             });
@@ -802,7 +802,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // the roll: the operator's layout from the bottom up (section 28.7).
         let gap = Frame::NONE.inner_margin(egui::Margin { top: 8, ..Default::default() });
         egui::Panel::bottom("music_page_transport").frame(gap).show_separator_line(false).resizable(false).show(ui, |ui| transport::bar(ui, theme, state, &mut sh, wide));
-        if state.music_page.up_next_open {
+        if state.tools.music_page.up_next_open {
             let most = ui.available_height() * 0.45;
             egui::Panel::bottom("music_page_up_next").frame(gap).show_separator_line(false).resizable(false).show(ui, |ui| {
                 ScrollArea::vertical().id_salt("music_page_up_next_scroll").max_height(most).show(ui, |ui| transport::up_next_panel(ui, theme, state));
@@ -811,11 +811,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         if wide {
             let h = (ui.available_height() * 0.3).clamp(240.0, 460.0);
             egui::Panel::bottom("music_page_roll").frame(gap).show_separator_line(false).resizable(false).exact_size(h).show(ui, |ui| roll::panel(ui, theme, state, accent));
-            if state.music_page.tab == Tab::NowPlaying {
+            if state.tools.music_page.tab == Tab::NowPlaying {
                 egui::Panel::bottom("music_page_parts").frame(gap).show_separator_line(false).resizable(false).show(ui, |ui| parts::parts_row(ui, theme, state, &mut sh.tune, true));
             }
         }
-        ScrollArea::vertical().id_salt("music_page_scroll").auto_shrink([false, false]).show(ui, |ui| match state.music_page.tab {
+        ScrollArea::vertical().id_salt("music_page_scroll").auto_shrink([false, false]).show(ui, |ui| match state.tools.music_page.tab {
             Tab::NowPlaying => now_playing(ui, theme, state, &before, &mut sh, accent, wide),
             Tab::Explore => explore::explore(ui, theme, state, &mut sh, accent, wide),
             Tab::Written => written::written(ui, theme, state, accent, wide),
@@ -825,25 +825,25 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 files::files_card(ui, theme, state, accent);
             }
         });
-        let lib = state.music_dev.readout.lib.clone();
+        let lib = state.tools.music_dev.readout.lib.clone();
         if apply(&mut state.settings.music, lib.as_deref(), &before, &sh) {
             state.settings_dirty = true;
         }
         // A piece heard played again is the composed piece it was, whatever else it shares with the
         // piece before (the queue would take a new genre with the same seed for a station).
-        if std::mem::take(&mut state.music_page.choose_composed) {
+        if std::mem::take(&mut state.tools.music_page.choose_composed) {
             let s = &state.settings.music;
             let e = transport::endless(state);
             let item = queue::Item::Composed { genre: s.genre.clone(), mood: s.mood.clone(), seed: s.seed, tune: s.tune.clone(), minutes: queue::composed_minutes(s, e) };
-            state.music_page.queue.play_now(item, &mut state.settings.music, e);
-            state.music_page.save_queue();
+            state.tools.music_page.queue.play_now(item, &mut state.settings.music, e);
+            state.tools.music_page.save_queue();
             state.settings_dirty = true;
         }
         // The queue sees what the controls chose at once (the engine's frame does too, page open or
         // not), so the bar and Up next say it this frame.
         let e = transport::endless(state);
-        if state.music_page.queue.observe(&mut state.settings.music, e) {
-            state.music_page.save_queue();
+        if state.tools.music_page.queue.observe(&mut state.settings.music, e) {
+            state.tools.music_page.save_queue();
         }
     }));
     // An import's file picker or an export's folder picker, over the page.

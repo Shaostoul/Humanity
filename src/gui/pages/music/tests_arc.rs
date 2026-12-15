@@ -17,8 +17,8 @@ const PHONE: egui::Vec2 = egui::vec2(412.0, 915.0);
 fn the_written_tab_fits_a_phone() {
     let (mut state, lib) = music_state();
     let theme = crate::gui::theme::load_theme();
-    state.music_page.tab = Tab::Written;
-    state.music_page.written_selected = Some("fur_elise".into());
+    state.tools.music_page.tab = Tab::Written;
+    state.tools.music_page.written_selected = Some("fur_elise".into());
     // A phone's width, tall enough that the whole tab (the details card below the list) is drawn.
     let out = frame(egui::vec2(PHONE.x, 3000.0), Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let drawn = text_rects(&out);
@@ -59,8 +59,8 @@ fn the_rolls_section_letters_never_overprint() {
     let g = lib.genre_index("electro_swing").unwrap() as u16;
     let mood = lib.mood_index("mothership_calm").unwrap() as u16;
     let ctx_m = humanity_music::MusicContext { mood, genre_a: g, genre_b: g, piece_s: lib.endless_minutes * 60.0, ..Default::default() };
-    state.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed: 4242, ctx: ctx_m, res, lib: lib.clone() });
-    state.music_page.tab = Tab::NowPlaying;
+    state.tools.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed: 4242, ctx: ctx_m, res, lib: lib.clone() });
+    state.tools.music_page.tab = Tab::NowPlaying;
     let mut wrong = Vec::new();
     for size in [egui::vec2(PHONE.x, 3000.0), egui::vec2(2560.0, 1440.0)] {
         let out = frame(size, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
@@ -97,8 +97,8 @@ fn the_rolls_section_letters_never_overprint() {
 fn the_written_search_row_lines_up() {
     let (mut state, _lib) = music_state();
     let theme = crate::gui::theme::load_theme();
-    state.music_page.tab = Tab::Written;
-    state.music_page.written_selected = Some("fur_elise".into());
+    state.tools.music_page.tab = Tab::Written;
+    state.tools.music_page.written_selected = Some("fur_elise".into());
     let labels = ["music_page.written_search", "music_page.written_sort", "music_page.written_composer_filter", "music_page.written_era_filter"].map(|k| humanity_core::i18n::t(k).to_string());
     let tops = |size: egui::Vec2, state: &mut crate::gui::GuiState| {
         let out = frame(size, Vec::new(), |ctx| super::draw(ctx, &theme, state));

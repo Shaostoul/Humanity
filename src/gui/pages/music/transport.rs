@@ -41,12 +41,12 @@ pub fn button_id(name: &str) -> egui::Id {
 
 /// How long the endless round is, minutes (a composed piece's length when "A new piece" is Never).
 pub fn endless(state: &GuiState) -> f32 {
-    state.music_dev.readout.lib.as_ref().map(|l| l.endless_minutes).unwrap_or(8.0)
+    state.tools.music_dev.readout.lib.as_ref().map(|l| l.endless_minutes).unwrap_or(8.0)
 }
 
 /// A genre's words from the data (its key, else its plain name, else its id).
 fn genre_words(state: &GuiState, id: &str) -> String {
-    match state.music_dev.readout.lib.as_deref().and_then(|l| l.genres.iter().find(|g| g.id == id)) {
+    match state.tools.music_dev.readout.lib.as_deref().and_then(|l| l.genres.iter().find(|g| g.id == id)) {
         Some(g) => genre_label(&g.id, &g.words, &g.name),
         None => id.replace('_', " "),
     }
@@ -55,7 +55,7 @@ fn genre_words(state: &GuiState, id: &str) -> String {
 /// An item in words: a written piece's title, "Electro swing, seed 4242", "Lo-fi station, Mothership
 /// calm".
 pub fn item_words(state: &GuiState, item: &Item) -> String {
-    let lib = state.music_dev.readout.lib.clone();
+    let lib = state.tools.music_dev.readout.lib.clone();
     match item {
         Item::Written { id } => super::files::entry_of(state, id).map(|e| score_words(&e).0).unwrap_or_else(|| id.replace('_', " ")),
         Item::Composed { genre, seed, .. } => t("music_page.item_composed").replace("{{genre}}", &genre_words(state, genre)).replace("{{seed}}", &seed.to_string()),
@@ -72,7 +72,7 @@ pub fn item_with_kind(state: &GuiState, item: &Item) -> String {
 /// Settings > Music shows (`now_playing_words`, one function for both pages); while the danger breaks
 /// in, that it does and that your music comes back. (Up next names each item with its kind.)
 pub fn what_plays(state: &GuiState) -> String {
-    let r = &state.music_dev.readout;
+    let r = &state.tools.music_dev.readout;
     if r.danger {
         return t("music_page.q_danger").to_string();
     }
@@ -92,7 +92,7 @@ pub fn time_words(seconds: f64) -> String {
 /// Where the music is in the piece playing and how long the piece is (None: it plays on, a station or
 /// the game's piece with "A new piece" set to Never).
 pub fn position(state: &GuiState) -> (f64, Option<f64>) {
-    let r = &state.music_dev.readout;
+    let r = &state.tools.music_dev.readout;
     let pos = r.score.map(|s| s.seconds).unwrap_or(0.0);
     if let Some(p) = r.written_piece.as_ref() {
         return (pos, Some(p.timeline.length_s.max(0.1)));
@@ -104,8 +104,8 @@ pub fn position(state: &GuiState) -> (f64, Option<f64>) {
 /// Play the piece from the bar holding second `t` (the bar's start: a seek moves to a bar line, as a
 /// click on the piano roll does).
 pub fn seek_to_time(state: &mut GuiState, t: f64) {
-    let Some(bar) = state.music_page.sheet.as_ref().map(|c| c.sheet.bars.partition_point(|&b| b <= t + 1e-6).saturating_sub(1)) else { return };
-    state.music_page.seek_to(bar);
+    let Some(bar) = state.tools.music_page.sheet.as_ref().map(|c| c.sheet.bars.partition_point(|&b| b <= t + 1e-6).saturating_sub(1)) else { return };
+    state.tools.music_page.seek_to(bar);
 }
 
 /// Next, the same for every kind (queue.rs). From the game's own music with no station of the person's
@@ -114,35 +114,35 @@ pub fn seek_to_time(state: &mut GuiState, t: f64) {
 pub fn next(state: &mut GuiState) {
     let e = endless(state);
     let s = &state.settings.music;
-    let q = &mut state.music_page.queue;
+    let q = &mut state.tools.music_page.queue;
     if s.game_chooses && s.written.is_empty() && q.up_next.is_empty() && q.station.is_none() {
-        let sh = super::shown(s, &state.music_dev.readout);
+        let sh = super::shown(s, &state.tools.music_dev.readout);
         q.station = Some(Item::Station { genre: sh.genre, mood: sh.mood, seed: sh.seed, tune: humanity_music::favourite::SavedTune::default() });
     }
-    state.music_page.queue.next(&mut state.settings.music, e);
+    state.tools.music_page.queue.next(&mut state.settings.music, e);
     state.settings_dirty = true;
-    state.music_page.save_queue();
+    state.tools.music_page.save_queue();
 }
 
 /// Previous, the same for every kind (queue.rs).
 pub fn previous(state: &mut GuiState) {
     let e = endless(state);
-    if state.music_page.queue.previous(&mut state.settings.music, e) {
+    if state.tools.music_page.queue.previous(&mut state.settings.music, e) {
         state.settings_dirty = true;
-        state.music_page.save_queue();
+        state.tools.music_page.save_queue();
     }
 }
 
 /// Shuffle on or off.
 pub fn toggle_shuffle(state: &mut GuiState) {
-    state.music_page.queue.shuffle = !state.music_page.queue.shuffle;
-    state.music_page.save_queue();
+    state.tools.music_page.queue.shuffle = !state.tools.music_page.queue.shuffle;
+    state.tools.music_page.save_queue();
 }
 
 /// Repeat: off, all, one, off.
 pub fn cycle_repeat(state: &mut GuiState) {
-    state.music_page.queue.repeat = state.music_page.queue.repeat.next();
-    state.music_page.save_queue();
+    state.tools.music_page.queue.repeat = state.tools.music_page.queue.repeat.next();
+    state.tools.music_page.save_queue();
 }
 
 /// Play or pause the music everywhere (Settings > Music's own switch).
@@ -155,9 +155,9 @@ pub fn play_pause(state: &mut GuiState) {
 pub fn add_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: Item) {
     if Button::new(t("music_page.q_add")).size(ButtonSize::Small).hint("music_page.q_add_hint").show(ui, theme) {
         let words = item_words(state, &item);
-        state.music_page.queue.add(item);
-        state.music_page.queue_msg = Some(t("music_page.q_added").replace("{{what}}", &words));
-        state.music_page.save_queue();
+        state.tools.music_page.queue.add(item);
+        state.tools.music_page.queue_msg = Some(t("music_page.q_added").replace("{{what}}", &words));
+        state.tools.music_page.save_queue();
     }
 }
 
@@ -245,10 +245,10 @@ pub(super) fn bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &m
             });
             ui.horizontal(|ui| volume(ui, theme, state, size - 6.0, false));
         }
-        if let Some(m) = state.music_page.like_msg.clone() {
+        if let Some(m) = state.tools.music_page.like_msg.clone() {
             ui.label(RichText::new(m).size(small).color(theme.accent()));
         }
-        if state.settings.music.music_on && !state.music_dev.readout.device {
+        if state.settings.music.music_on && !state.tools.music_dev.readout.device {
             ui.label(RichText::new(t("music_page.no_device")).size(small).color(theme.text_muted()));
         }
     });
@@ -268,12 +268,12 @@ fn playing_buttons(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, size:
         next(state);
     }
     ui.add_space(theme.spacing_sm);
-    let shuffle = state.music_page.queue.shuffle;
+    let shuffle = state.tools.music_page.queue.shuffle;
     let (name, hint) = if shuffle { (t("music_page.t_shuffle_on"), "music_page.t_shuffle_on_hint") } else { (t("music_page.t_shuffle_off"), "music_page.t_shuffle_off_hint") };
     if IconButton::new(TransportIcon::Shuffle, SHUFFLE, name).hint(hint).size(size - 4.0).active(shuffle).show(ui, theme).clicked() {
         toggle_shuffle(state);
     }
-    let repeat = state.music_page.queue.repeat;
+    let repeat = state.tools.music_page.queue.repeat;
     let (icon, name, hint) = match repeat {
         Repeat::Off => (TransportIcon::Repeat, t("music_page.t_repeat_off"), "music_page.t_repeat_off_hint"),
         Repeat::All => (TransportIcon::Repeat, t("music_page.t_repeat_all"), "music_page.t_repeat_all_hint"),
@@ -287,9 +287,9 @@ fn playing_buttons(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, size:
 /// Like and Up next (`rtl`: in a right-to-left run, so Up next is added first to sit rightmost).
 fn list_buttons(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown, size: f32, rtl: bool) {
     let up_next = |ui: &mut egui::Ui, state: &mut GuiState| {
-        let open = state.music_page.up_next_open;
+        let open = state.tools.music_page.up_next_open;
         if IconButton::new(TransportIcon::UpNext, UP_NEXT, t("music_page.t_up_next")).hint("music_page.t_up_next_hint").size(size).active(open).show(ui, theme).clicked() {
-            state.music_page.up_next_open = !open;
+            state.tools.music_page.up_next_open = !open;
         }
     };
     if rtl {
@@ -322,10 +322,10 @@ fn volume(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, size: f32, rtl
         let (icon, name, hint) = if v <= 0.0 { (TransportIcon::SpeakerMuted, t("music_page.t_unmute"), "music_page.t_unmute_hint") } else { (TransportIcon::Speaker, t("music_page.t_mute"), "music_page.t_mute_hint") };
         if IconButton::new(icon, MUTE, name).hint(hint).size(size).show(ui, theme).clicked() {
             if v > 0.0 {
-                state.music_page.volume_before_mute = v;
+                state.tools.music_page.volume_before_mute = v;
                 state.settings.music_volume = 0.0;
             } else {
-                state.settings.music_volume = if state.music_page.volume_before_mute > 0.0 { state.music_page.volume_before_mute } else { 0.7 };
+                state.settings.music_volume = if state.tools.music_page.volume_before_mute > 0.0 { state.tools.music_page.volume_before_mute } else { 0.7 };
             }
             state.settings_dirty = true;
         }
@@ -363,17 +363,17 @@ pub(super) fn up_next_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         ui.set_min_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t("music_page.q_title")).size(theme.font_size_heading).strong().color(theme.text_primary()));
-            if !state.music_page.queue.up_next.is_empty() && Button::new(t("music_page.q_clear")).size(ButtonSize::Small).hint("music_page.q_clear_hint").show(ui, theme) {
+            if !state.tools.music_page.queue.up_next.is_empty() && Button::new(t("music_page.q_clear")).size(ButtonSize::Small).hint("music_page.q_clear_hint").show(ui, theme) {
                 clear = true;
             }
         });
-        if let Some(e) = &state.music_page.queue_error {
+        if let Some(e) = &state.tools.music_page.queue_error {
             ui.label(RichText::new(t("music_page.q_error").replace("{{error}}", e)).color(theme.warning()));
         }
-        if let Some(now) = state.music_page.queue.now.clone() {
+        if let Some(now) = state.tools.music_page.queue.now.clone() {
             ui.label(RichText::new(t("music_page.q_now").replace("{{what}}", &item_with_kind(state, &now))).color(theme.text_secondary()));
         }
-        let items = state.music_page.queue.up_next.clone();
+        let items = state.tools.music_page.queue.up_next.clone();
         if items.is_empty() {
             ui.label(RichText::new(t("music_page.q_empty")).color(theme.text_muted()));
         }
@@ -395,16 +395,16 @@ pub(super) fn up_next_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                 }
             });
         }
-        let station = state.music_page.queue.station_or_default(&state.settings.music);
+        let station = state.tools.music_page.queue.station_or_default(&state.settings.music);
         ui.label(RichText::new(t("music_page.q_station").replace("{{what}}", &item_words(state, &station))).color(theme.text_secondary()));
-        let back = state.music_page.queue.history.len();
+        let back = state.tools.music_page.queue.history.len();
         ui.label(RichText::new(t("music_page.q_history").replace("{{n}}", &back.to_string())).size(small).color(theme.text_muted()));
-        if let Some(m) = &state.music_page.queue_msg {
+        if let Some(m) = &state.tools.music_page.queue_msg {
             ui.label(RichText::new(m).size(small).color(theme.accent()));
         }
     });
     let e = endless(state);
-    let q = &mut state.music_page.queue;
+    let q = &mut state.tools.music_page.queue;
     let mut changed = true;
     if clear {
         q.up_next.clear();
@@ -422,6 +422,6 @@ pub(super) fn up_next_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         changed = false;
     }
     if changed {
-        state.music_page.save_queue();
+        state.tools.music_page.save_queue();
     }
 }

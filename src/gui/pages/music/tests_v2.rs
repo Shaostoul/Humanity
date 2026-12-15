@@ -79,9 +79,9 @@ fn fur_elise_playing(now: f64) -> (GuiState, Sheet) {
     let piece = Arc::new(humanity_music::scores::load_piece(&data, lib.score("fur_elise").expect("listed")).expect("it reads"));
     let sheet = Sheet::from_timeline(&piece.timeline, &piece.staff_roles());
     state.settings.music.written = "fur_elise".into();
-    state.music_dev.readout.written = Some("fur_elise".into());
-    state.music_dev.readout.written_piece = Some(piece);
-    state.music_dev.readout.score = Some(humanity_music::MusicStatus { seconds: now, ..Default::default() });
+    state.tools.music_dev.readout.written = Some("fur_elise".into());
+    state.tools.music_dev.readout.written_piece = Some(piece);
+    state.tools.music_dev.readout.score = Some(humanity_music::MusicStatus { seconds: now, ..Default::default() });
     (state, sheet)
 }
 
@@ -116,7 +116,7 @@ fn like_keeps_the_playing_piece_and_its_changes_in_one_click() {
         super::tests_v3::draw_kept(state, SCREEN, click(at), Some(ctx));
     };
     click_like(&mut state);
-    let favs = state.music_page.favourites.favourites.clone();
+    let favs = state.tools.music_page.favourites.favourites.clone();
     assert_eq!(favs.len(), 1, "one click keeps one favourite");
     let f = &favs[0];
     assert_eq!((f.genre.as_str(), f.mood.as_str(), f.seed), ("electro_swing", "mothership_calm", 4242), "the piece playing");
@@ -124,11 +124,11 @@ fn like_keeps_the_playing_piece_and_its_changes_in_one_click() {
     assert_eq!((kept.level_db[1], kept.mute, kept.transpose), (-3.0, 1 << 7, 2), "with every change made to it");
     assert_eq!(f.name, t("music_page.liked_name").replace("{{genre}}", t("music.genre.electro_swing")).replace("{{seed}}", "4242"), "under a name made for it");
     // Already kept: the button is Liked, and a second click opens Your music with it marked.
-    let sh = super::shown(&state.settings.music, &state.music_dev.readout);
+    let sh = super::shown(&state.settings.music, &state.tools.music_dev.readout);
     assert!(super::like::already_liked(&state, &super::like::liked_favourite(&state, &sh)).is_some(), "the heart is Liked");
     click_like(&mut state);
-    assert_eq!(state.music_page.favourites.favourites.len(), 1, "a second click keeps it once (and never removes it)");
-    assert_eq!((state.music_page.tab, state.music_page.marked), (Tab::Yours, Some(f.id)), "it opens Your music with the favourite marked");
+    assert_eq!(state.tools.music_page.favourites.favourites.len(), 1, "a second click keeps it once (and never removes it)");
+    assert_eq!((state.tools.music_page.tab, state.tools.music_page.marked), (Tab::Yours, Some(f.id)), "it opens Your music with the favourite marked");
     let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     assert!(texts(&out).contains(&f.name), "Your music lists it by its name");
     // While the game chooses, the piece that plays now.
@@ -136,11 +136,11 @@ fn like_keeps_the_playing_piece_and_its_changes_in_one_click() {
     let lofi = lib.genre_index("lofi").unwrap() as u16;
     state.settings.music.genre = "lofi".into();
     state.settings.music.game_chooses = true;
-    state.music_dev.readout.mood = "night_watch".into();
-    state.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed: 777, ctx: humanity_music::MusicContext { genre_a: lofi, genre_b: lofi, ..Default::default() }, res, lib: lib.clone() });
-    state.music_page.tab = Tab::NowPlaying;
+    state.tools.music_dev.readout.mood = "night_watch".into();
+    state.tools.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed: 777, ctx: humanity_music::MusicContext { genre_a: lofi, genre_b: lofi, ..Default::default() }, res, lib: lib.clone() });
+    state.tools.music_page.tab = Tab::NowPlaying;
     click_like(&mut state);
-    let last = state.music_page.favourites.favourites.last().cloned().expect("a second favourite");
+    let last = state.tools.music_page.favourites.favourites.last().cloned().expect("a second favourite");
     assert_eq!((last.genre.as_str(), last.mood.as_str(), last.seed), ("lofi", "night_watch", 777), "the game's piece as it plays");
 }
 
@@ -161,7 +161,7 @@ fn the_length_slider_changes_how_many_bars_are_drawn() {
     assert_eq!(super::roll::length_steps(total).first(), Some(&2));
     assert_eq!(super::roll::length_steps(total).last(), Some(&0), "the last step is the whole piece");
     for asked in [2usize, 4, 8, 16, 0] {
-        state.music_page.roll_bars = asked;
+        state.tools.music_page.roll_bars = asked;
         let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
         let lines = bar_lines(&out);
         let want = bars_shown(asked, total);
@@ -183,9 +183,9 @@ fn the_overview_window_matches_the_visible_bars() {
     let (mut state, sheet) = fur_elise_playing(0.0);
     let theme = crate::gui::theme::load_theme();
     let end = sheet_end(&sheet);
-    state.music_page.roll_bars = 4;
-    state.music_page.roll_follow = false;
-    state.music_page.roll_first = 10;
+    state.tools.music_page.roll_bars = 4;
+    state.tools.music_page.roll_follow = false;
+    state.tools.music_page.roll_first = 10;
     let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let lines = bar_lines(&out);
     assert_eq!(lines.len(), 4, "four bars drawn");
@@ -198,8 +198,8 @@ fn the_overview_window_matches_the_visible_bars() {
     assert!((win.right() - x_of(b)).abs() <= 1.0, "the window ends at {}, bar 14 ends at {}", win.right(), x_of(b));
     // Following the music half-way through: the playhead in the window, the bars drawn around it.
     let half = end * 0.5;
-    state.music_dev.readout.score = Some(humanity_music::MusicStatus { seconds: half, ..Default::default() });
-    state.music_page.roll_follow = true;
+    state.tools.music_dev.readout.score = Some(humanity_music::MusicStatus { seconds: half, ..Default::default() });
+    state.tools.music_page.roll_follow = true;
     let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let (back, win) = overview_rects(&out);
     let x_of = |s: f64| back.left() + (s / end) as f32 * back.width();
@@ -210,13 +210,13 @@ fn the_overview_window_matches_the_visible_bars() {
     // A click three quarters along the overview: the roll goes there and stops following.
     let at = egui::pos2(back.left() + back.width() * 0.75, back.center().y);
     frame(SCREEN, click(at), |ctx| super::draw(ctx, &theme, &mut state));
-    assert!(!state.music_page.roll_follow, "a click on the overview lets go of following");
+    assert!(!state.tools.music_page.roll_follow, "a click on the overview lets go of following");
     let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let first = bar_number_at(&out, bar_lines(&out)[0]).expect("numbered");
     let clicked = sheet.bar_at(end * 0.75).unwrap() + 1;
     assert!(first <= clicked && clicked < first + 4, "the click at bar {clicked} shows bars from {first}");
     // Rung 2: a written piece also plays from the bar the click landed on.
-    assert_eq!(state.music_page.seek, (1, (clicked - 1) as u32), "a click on a written piece's overview seeks to its bar");
+    assert_eq!(state.tools.music_page.seek, (1, (clicked - 1) as u32), "a click on a written piece's overview seeks to its bar");
 }
 
 /// The row titles the Written music tab drew, top to bottom (the list is the left part of the page;
@@ -262,17 +262,17 @@ fn the_written_list_filters_and_sorts_from_data() {
     assert_eq!(ids(&more, &q("", WrittenSort::Year, "", &romantic)), ["schumann_romance", "mountain_king"], "a new entry is listed and sorted by year (1853 before 1875)");
     // The page draws the rows in that order.
     let titles: Vec<String> = s.iter().map(|e| super::score_words(e).0).collect();
-    state.music_page.tab = Tab::Written;
-    state.music_page.written_query = q("", WrittenSort::Length, "", "");
+    state.tools.music_page.tab = Tab::Written;
+    state.tools.music_page.written_query = q("", WrittenSort::Length, "", "");
     let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
-    let want: Vec<String> = ids(s, &state.music_page.written_query).iter().map(|id| super::score_words(lib.score(id).unwrap()).0).collect();
+    let want: Vec<String> = ids(s, &state.tools.music_page.written_query).iter().map(|id| super::score_words(lib.score(id).unwrap()).0).collect();
     assert_eq!(drawn_rows(&out, &titles), want, "the page draws the rows by length");
-    state.music_page.written_query = q("beethoven", WrittenSort::Composer, "", "");
+    state.tools.music_page.written_query = q("beethoven", WrittenSort::Composer, "", "");
     let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     assert!(!drawn_rows(&out, &titles).contains(&super::score_words(lib.score("mountain_king").unwrap()).0), "the search hides the Mountain King");
     // The details say where the chosen piece came from.
-    state.music_page.written_query = WrittenQuery::default();
-    state.music_page.written_selected = Some("fur_elise".into());
+    state.tools.music_page.written_query = WrittenQuery::default();
+    state.tools.music_page.written_selected = Some("fur_elise".into());
     let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let drawn = texts(&out);
     let e = lib.score("fur_elise").unwrap();
@@ -294,7 +294,7 @@ fn the_written_list_filters_and_sorts_from_data() {
 fn every_genre_and_mood_file_gets_a_card_with_its_sentence() {
     let (mut state, lib) = music_state();
     let theme = crate::gui::theme::load_theme();
-    state.music_page.tab = Tab::Explore;
+    state.tools.music_page.tab = Tab::Explore;
     let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let drawn = texts(&out);
     for g in &lib.genres {
@@ -314,7 +314,7 @@ fn every_genre_and_mood_file_gets_a_card_with_its_sentence() {
     let chip: humanity_music::genre::Genre = ron::from_str(&text).expect("a community genre file reads");
     let mut more = (*lib).clone();
     more.genres.push(chip);
-    state.music_dev.readout.lib = Some(Arc::new(more));
+    state.tools.music_dev.readout.lib = Some(Arc::new(more));
     let out = frame(SCREEN, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let drawn = texts(&out);
     assert!(drawn.iter().any(|x| x == "Chiptune"), "the new genre has a card");
@@ -333,21 +333,21 @@ fn the_pieces_heard_list_each_piece_once_newest_first() {
     let play = |state: &mut GuiState, seed: u64, level: f32| {
         let mut ctx = humanity_music::MusicContext { genre_a: g, genre_b: g, ..Default::default() };
         ctx.tune.level_db[0] = level;
-        state.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed, ctx, res: res.clone(), lib: lib.clone() });
-        let (s, r) = (state.settings.music.clone(), state.music_dev.readout.clone());
-        state.music_page.note_heard(&s, &r);
+        state.tools.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed, ctx, res: res.clone(), lib: lib.clone() });
+        let (s, r) = (state.settings.music.clone(), state.tools.music_dev.readout.clone());
+        state.tools.music_page.note_heard(&s, &r);
     };
     play(&mut state, 5, 0.0);
     play(&mut state, 5, 0.0);
     play(&mut state, 6, 0.0);
-    assert_eq!(state.music_page.heard.len(), 2, "one entry a piece");
+    assert_eq!(state.tools.music_page.heard.len(), 2, "one entry a piece");
     play(&mut state, 6, -6.0);
-    assert_eq!(state.music_page.heard.len(), 2, "a level moved is the same piece");
+    assert_eq!(state.tools.music_page.heard.len(), 2, "a level moved is the same piece");
     play(&mut state, 5, 0.0);
-    assert_eq!(state.music_page.heard.iter().map(|h| h.seed).collect::<Vec<_>>(), [5, 6], "heard again, it moves to the top");
-    assert_eq!(state.music_page.heard[0].genre, "lofi");
-    state.music_dev.readout.written = Some("ode_to_joy".into());
-    let (s, r) = (state.settings.music.clone(), state.music_dev.readout.clone());
-    state.music_page.note_heard(&s, &r);
-    assert_eq!(state.music_page.heard[0].written.as_deref(), Some("ode_to_joy"), "a written piece is listed");
+    assert_eq!(state.tools.music_page.heard.iter().map(|h| h.seed).collect::<Vec<_>>(), [5, 6], "heard again, it moves to the top");
+    assert_eq!(state.tools.music_page.heard[0].genre, "lofi");
+    state.tools.music_dev.readout.written = Some("ode_to_joy".into());
+    let (s, r) = (state.settings.music.clone(), state.tools.music_dev.readout.clone());
+    state.tools.music_page.note_heard(&s, &r);
+    assert_eq!(state.tools.music_page.heard[0].written.as_deref(), Some("ode_to_joy"), "a written piece is listed");
 }

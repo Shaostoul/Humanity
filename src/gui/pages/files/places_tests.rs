@@ -174,27 +174,27 @@ fn the_groups_draw_in_the_launchers_colours() {
 fn yours_is_your_own_items_and_your_shared_files_are_your_own_files() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
-    state.files.filters.by = Some("k2".into());
-    state.files.filters.q = "staff".into();
+    state.tools.files.filters.by = Some("k2".into());
+    state.tools.files.filters.q = "staff".into();
     // Ann's item open on the right.
-    state.files.item = Some(super::super::item_view::ItemPage { id: 3, item: Some(item(3, "Fibonacci homestead", "model", ("k2", "Ann"))), ..Default::default() });
-    state.files.place = Place::Yours;
+    state.tools.files.item = Some(super::super::item_view::ItemPage { id: 3, item: Some(item(3, "Fibonacci homestead", "model", ("k2", "Ann"))), ..Default::default() });
+    state.tools.files.place = Place::Yours;
     assert_eq!(list_owner(&state), Place::Yours);
     reload_list(&mut state);
-    assert_eq!(state.files.list_place, Place::Yours);
+    assert_eq!(state.tools.files.list_place, Place::Yours);
     let f = list_filters(&state);
     assert_eq!(f.by.as_deref(), Some("me"), "Yours is asked for by your key");
     assert_eq!(f, api::Filters { by: Some("me".into()), ..Default::default() }, "and nothing else: the filters picked are everyone's list's");
     assert!(api::list_request(&f, None, api::PAGE, "me", None).path.contains("by=me"), "the server is asked for yours");
-    assert!(state.files.list.items.is_empty() && !state.files.answered, "until it answers, none of everyone's rows is shown under Yours");
-    assert!(state.files.item.is_none(), "nor someone else's item left open beside it");
+    assert!(state.tools.files.list.items.is_empty() && !state.tools.files.answered, "until it answers, none of everyone's rows is shown under Yours");
+    assert!(state.tools.files.item.is_none(), "nor someone else's item left open beside it");
     let out = settled(&ctx, &theme, &mut state);
     assert!(find_text_in_shapes(&out.shapes, "Contact staff, slow spin").is_none(), "Shaostoul's item is not under Yours");
 
     // Your own items come.
     let mine = ListAnswer { items: vec![item(9, "Seedlings, day 12", "picture", ("me", "You"))], members_view: true, media_visibility: "public".into(), ..Default::default() };
-    apply_list(&mut state.files, mine, false);
-    state.files.jobs.clear();
+    apply_list(&mut state.tools.files, mine, false);
+    state.tools.files.jobs.clear();
     let out = settled(&ctx, &theme, &mut state);
     assert!(find_text_in_shapes(&out.shapes, "Seedlings, day 12").is_some(), "your item, as a row");
     assert!(find_text_in_shapes(&out.shapes, "All categories").is_none(), "no filters under Yours");
@@ -202,20 +202,20 @@ fn yours_is_your_own_items_and_your_shared_files_are_your_own_files() {
     assert!(find_text_in_shapes(&out.shapes, "Add to Files").is_some(), "Add to Files stays: it adds to yours");
 
     // Nothing of yours yet: said so.
-    apply_list(&mut state.files, ListAnswer { members_view: true, media_visibility: "public".into(), ..Default::default() }, false);
+    apply_list(&mut state.tools.files, ListAnswer { members_view: true, media_visibility: "public".into(), ..Default::default() }, false);
     let out = settled(&ctx, &theme, &mut state);
     assert!(find_text_in_shapes(&out.shapes, t("files.places.yours_empty")).is_some(), "an empty Yours says what puts something there");
 
     // Back to everyone's: asked again with the filters as they were.
-    state.files.place = Place::Shared;
+    state.tools.files.place = Place::Shared;
     reload_list(&mut state);
     assert_eq!(list_filters(&state).by.as_deref(), Some("k2"), "everyone's list keeps the person picked");
     assert_eq!(list_filters(&state).q, "staff");
-    state.files.jobs.clear();
+    state.tools.files.jobs.clear();
 
     // Your shared files: only yours.
-    state.files.place = Place::YourSharedFiles;
-    let shared = &mut state.files.shared;
+    state.tools.files.place = Place::YourSharedFiles;
+    let shared = &mut state.tools.files.shared;
     shared.shared_server = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
     shared.shared_loaded = true;
     let row = |url: &str, name: &str, key: &str, who: &str| SharedFileRow { url: url.into(), name: name.into(), size_bytes: 1000, uploader_key: key.into(), uploader_name: who.into() };
@@ -225,11 +225,11 @@ fn yours_is_your_own_items_and_your_shared_files_are_your_own_files() {
     assert!(find_text_in_shapes(&out.shapes, "bracket.glb").is_some(), "your file is listed");
     assert!(find_text_in_shapes(&out.shapes, "staff-head.stl").is_none(), "a stranger's file is not listed under Your shared files, nor shown chosen");
     assert!(find_text_in_shapes(&out.shapes, t("files.places.your_shared_files_heading")).is_some(), "under its own heading");
-    state.files.place = Place::SharedFiles;
+    state.tools.files.place = Place::SharedFiles;
     let out = settled(&ctx, &theme, &mut state);
     assert!(find_text_in_shapes(&out.shapes, "staff-head.stl").is_some(), "Shared files lists everyone's");
-    state.files.shared.shared_files.retain(|r| r.uploader_key != "me");
-    state.files.place = Place::YourSharedFiles;
+    state.tools.files.shared.shared_files.retain(|r| r.uploader_key != "me");
+    state.tools.files.place = Place::YourSharedFiles;
     let out = settled(&ctx, &theme, &mut state);
     assert!(find_text_in_shapes(&out.shapes, t("files.places.your_shared_files_empty")).is_some(), "none of yours: said so");
     assert!(takes_drops(Place::YourSharedFiles) && takes_drops(Place::SharedFiles) && !takes_drops(Place::Yours), "files dropped on either shared files place go to Shared Files");

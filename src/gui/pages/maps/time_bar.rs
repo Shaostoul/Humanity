@@ -114,7 +114,7 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         ui.horizontal_wrapped(|ui| {
             // ── Date display ──
             ui.label(
-                RichText::new(format_sim_time(state.maps.sim_time_seconds))
+                RichText::new(format_sim_time(state.tools.maps.sim_time_seconds))
                     .size(theme.font_size_body)
                     .color(theme.text_primary())
                     .monospace()
@@ -126,14 +126,14 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             //    clock, the ship and the planets where the game has them. Any
             //    scrub, skip or speed change below takes the clock off it. ──
             if widgets::Button::secondary("Live")
-                .active(state.maps.live)
+                .active(state.tools.maps.live)
                 .tooltip("Show the ship and the planets exactly where the game has them, right now. \
                           Scrubbing or changing the speed leaves Live; press this to come back.")
                 .show(ui, theme)
             {
-                state.maps.live = true;
-                state.maps.sim_speed = 0.0;
-                state.maps.sim_time_seconds = state.maps.me.as_ref().map_or_else(current_real_time_seconds_since_j2000, |m| m.sky_seconds);
+                state.tools.maps.live = true;
+                state.tools.maps.sim_speed = 0.0;
+                state.tools.maps.sim_time_seconds = state.tools.maps.me.as_ref().map_or_else(current_real_time_seconds_since_j2000, |m| m.sky_seconds);
             }
             ui.separator();
 
@@ -144,16 +144,16 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 .tooltip("Skip back 1 month")
                 .show(ui, theme)
             {
-                state.maps.sim_time_seconds -= 30.0 * 86_400.0;
+                state.tools.maps.sim_time_seconds -= 30.0 * 86_400.0;
             }
             if widgets::Button::secondary("⏪")
                 .tooltip("Skip back 1 day")
                 .show(ui, theme)
             {
-                state.maps.sim_time_seconds -= 86_400.0;
+                state.tools.maps.sim_time_seconds -= 86_400.0;
             }
             // Play / Pause: toggle between sim_speed = 0 and the last used speed.
-            let playing = state.maps.sim_speed != 0.0;
+            let playing = state.tools.maps.sim_speed != 0.0;
             let label = if playing { "Pause" } else { "Play" };
             if widgets::Button::primary(label)
                 .tooltip(if playing { "Pause the simulation." }
@@ -161,23 +161,23 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 .show(ui, theme)
             {
                 if playing {
-                    state.maps.sim_speed = 0.0;
+                    state.tools.maps.sim_speed = 0.0;
                 } else {
                     // Default to 1 day per real second when starting from paused.
-                    state.maps.sim_speed = 86_400.0;
+                    state.tools.maps.sim_speed = 86_400.0;
                 }
             }
             if widgets::Button::secondary("⏩")
                 .tooltip("Skip forward 1 day")
                 .show(ui, theme)
             {
-                state.maps.sim_time_seconds += 86_400.0;
+                state.tools.maps.sim_time_seconds += 86_400.0;
             }
             if widgets::Button::secondary("»")
                 .tooltip("Skip forward 1 month")
                 .show(ui, theme)
             {
-                state.maps.sim_time_seconds += 30.0 * 86_400.0;
+                state.tools.maps.sim_time_seconds += 30.0 * 86_400.0;
             }
             ui.separator();
 
@@ -190,14 +190,14 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 ("1 y/s",   365.25 * 86_400.0),
                 ("10 y/s",  10.0 * 365.25 * 86_400.0),
             ] {
-                let is_active = (state.maps.sim_speed - speed).abs() < 1e-3;
-                let is_active_neg = (state.maps.sim_speed + speed).abs() < 1e-3;
+                let is_active = (state.tools.maps.sim_speed - speed).abs() < 1e-3;
+                let is_active_neg = (state.tools.maps.sim_speed + speed).abs() < 1e-3;
                 if widgets::Button::secondary(label)
                     .active(is_active)
                     .tooltip("Forward at this speed")
                     .show(ui, theme)
                 {
-                    state.maps.sim_speed = speed;
+                    state.tools.maps.sim_speed = speed;
                 }
                 // Rewind variant — right-click NOT available so use a small "-" prefix button.
                 let _ = is_active_neg;
@@ -207,13 +207,13 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 .tooltip("Flip the simulation direction (forward/backward).")
                 .show(ui, theme)
             {
-                state.maps.sim_speed = -state.maps.sim_speed;
+                state.tools.maps.sim_speed = -state.tools.maps.sim_speed;
             }
 
             // ── Current speed label ──
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
-                    RichText::new(if state.maps.live { "· live, the game's own clock".to_string() } else { format!("· {}", format_sim_speed(state.maps.sim_speed)) })
+                    RichText::new(if state.tools.maps.live { "· live, the game's own clock".to_string() } else { format!("· {}", format_sim_speed(state.tools.maps.sim_speed)) })
                         .size(theme.font_size_small)
                         .color(theme.text_muted())
                         .italics(),
@@ -224,7 +224,7 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         // ── Scrubber — slide to jump days/months/years quickly ──
         // Range is ±10 years from today's date, scaled in days.
         let now = current_real_time_seconds_since_j2000();
-        let mut offset_days = (state.maps.sim_time_seconds - now) / 86_400.0;
+        let mut offset_days = (state.tools.maps.sim_time_seconds - now) / 86_400.0;
         // The wall clock runs on between the frame that set sim time to "now"
         // and this one, so a paused view at today read "-0.00". Anything
         // inside the box's display precision is today.
@@ -239,7 +239,7 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 .show_value(true),
         );
         if scrubbed.changed() {
-            state.maps.sim_time_seconds = now + offset_days * 86_400.0;
+            state.tools.maps.sim_time_seconds = now + offset_days * 86_400.0;
         }
     });
 }

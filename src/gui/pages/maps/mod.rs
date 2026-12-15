@@ -131,7 +131,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // v0.203.2: System view gets left + right side panels (browser + details);
     // Galactic and Night Sky stay full-width since they're a single canvas
     // and don't have a discrete object hierarchy worth browsing.
-    let in_system_view = state.maps.view == MapView::System;
+    let in_system_view = state.tools.maps.view == MapView::System;
 
     // Where the three columns do not fit side by side, one at a time (maps/panes.rs).
     let one_pane = if in_system_view { panes::one_at_a_time(ctx, theme, state) } else { None };
@@ -187,7 +187,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 view_tab(ui, theme, state, MapView::NightSky,  "Night Sky",       "Earth-centered celestial sphere with constellation lines (2D RA/Dec projection).");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_space(theme.spacing_md);
-                    let hint = match state.maps.view {
+                    let hint = match state.tools.maps.view {
                         MapView::Planet    => "2D map · scroll to zoom · click-drag to pan",
                         MapView::System    => "3D camera · drag to turn · scroll to zoom · Home: back to me",
                         MapView::Galactic  => "2D top-down · scroll to zoom · click-drag to pan",
@@ -212,7 +212,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             });
             ui.separator();
 
-            match state.maps.view {
+            match state.tools.maps.view {
                 MapView::Planet    => planet_view::draw_planet_view(ui, theme, state),
                 MapView::System    => system_view::draw_system_view(ui, theme, state),
                 MapView::Galactic  => galaxy_view::draw_galactic_view(ui, theme, state),
@@ -235,12 +235,12 @@ fn view_tab(
     label: &str,
     tooltip: &str,
 ) {
-    let active = state.maps.view == mode;
+    let active = state.tools.maps.view == mode;
     if widgets::Button::secondary(label).active(active).tooltip(tooltip).show(ui, theme) {
-        state.maps.view = mode;
+        state.tools.maps.view = mode;
         // Reset zoom + pan on view change so the user lands at a sensible default.
-        state.maps.zoom = 1.0;
-        state.maps.pan = Vec2::ZERO;
+        state.tools.maps.zoom = 1.0;
+        state.tools.maps.pan = Vec2::ZERO;
     }
 }
 
@@ -269,7 +269,7 @@ fn allocate_canvas(
     // Pan — click-drag (apply BEFORE zoom so cursor-anchored zoom uses
     // the latest pan).
     if response.dragged() {
-        state.maps.pan += response.drag_delta();
+        state.tools.maps.pan += response.drag_delta();
     }
 
     // Zoom — multiplicative + cursor-anchored.
@@ -279,7 +279,7 @@ fn allocate_canvas(
 
         // 1.0015 per scroll-pixel = ~1.08× per typical 50-px scroll tick.
         // Picked to feel responsive without being jumpy.
-        let zoom_before = state.maps.zoom;
+        let zoom_before = state.tools.maps.zoom;
         // Lower bound 0.005 (was 0.05, v0.1145): the galaxy view's real
         // catalog spans thousands of light-years; at base scale 50 ly this
         // reaches a ~10,000 ly view radius.
@@ -293,12 +293,12 @@ fn allocate_canvas(
         // Derivation in the cosmos doc / commit message.
         let ratio = zoom_after / zoom_before;
         let cursor_offset = cursor - rect.center();
-        state.maps.pan = cursor_offset * (1.0 - ratio) + state.maps.pan * ratio;
-        state.maps.zoom = zoom_after;
+        state.tools.maps.pan = cursor_offset * (1.0 - ratio) + state.tools.maps.pan * ratio;
+        state.tools.maps.zoom = zoom_after;
     }
 
-    let center = rect.center() + state.maps.pan;
-    (rect, response, center, state.maps.zoom)
+    let center = rect.center() + state.tools.maps.pan;
+    (rect, response, center, state.tools.maps.zoom)
 }
 
 /// A map view's footer line (what the view is showing and, on the Planet

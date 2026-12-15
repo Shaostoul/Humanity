@@ -72,37 +72,37 @@ fn assert_the_two_answers(ctx: &egui::Context, out: &egui::FullOutput, what: &st
 fn add_to_files_asks_about_a_file_it_could_not_check() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
-    state.files.mine_failed = true; // the share is the server's to check
+    state.tools.files.mine_failed = true; // the share is the server's to check
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (path, bytes) = fixture_copy("jpeg-lost-sync.jpg", "keep_ask_add", "jpg");
     add::picked(&mut state, &path);
     let out = until_drawn(&ctx, &theme, &mut state, t("upload_keep.dont_send"));
-    assert!(find_text_in_shapes(&out.shapes, add::submit_words(state.files.form.as_ref().unwrap())).is_none(), "no Upload button while it asks");
+    assert!(find_text_in_shapes(&out.shapes, add::submit_words(state.tools.files.form.as_ref().unwrap())).is_none(), "no Upload button while it asks");
     assert!(find_text_in_shapes(&out.shapes, t("upload_keep.question_picture")).is_some(), "the chat's question");
     assert_the_two_answers(&ctx, &out, "Add to Files");
     frame(&ctx, &theme, &mut state, vec![enter()]);
     settled(&ctx, &theme, &mut state);
-    assert!(state.files.form.is_none(), "Enter answers \"Don't send\": the form closes");
-    assert!(state.files.uploads.is_empty(), "nothing starts");
-    assert_eq!(state.files.status, t("upload_keep.not_sent"), "and the page says so");
+    assert!(state.tools.files.form.is_none(), "Enter answers \"Don't send\": the form closes");
+    assert!(state.tools.files.uploads.is_empty(), "nothing starts");
+    assert_eq!(state.tools.files.status, t("upload_keep.not_sent"), "and the page says so");
 
     add::picked(&mut state, &path);
     until_drawn(&ctx, &theme, &mut state, t("upload_keep.send_anyway"));
     click(&ctx, &theme, &mut state, t("upload_keep.send_anyway"));
-    assert!(state.files.form.is_none(), "Send anyway: the form is done");
-    assert_eq!(state.files.uploads.len(), 1, "its upload started");
-    assert_eq!(state.files.uploads[0].record.path, path.to_path_buf(), "the file as picked");
+    assert!(state.tools.files.form.is_none(), "Send anyway: the form is done");
+    assert_eq!(state.tools.files.uploads.len(), 1, "its upload started");
+    assert_eq!(state.tools.files.uploads[0].record.path, path.to_path_buf(), "the file as picked");
 
     // What that upload sends, through the simulated server: the bytes as picked, the flag, the choice.
     let form = add::Form { anyway: true, remove: true, ..add::Form::new(add::Source::Picked { path: path.to_path_buf(), name: "garden.jpg".into(), len: bytes.len() as u64 }) };
     let fake = Fake::new(8192);
     state.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
-    for e in &state.files.uploads {
+    for e in &state.tools.files.uploads {
         e.run.ctl.cancel(); // the one started above, to a closed port on this machine
     }
-    state.files.uploads.clear();
+    state.tools.files.uploads.clear();
     uploading::start_with(&mut state, &form, fake.clone()).expect("it starts");
-    super::uploads_tests::until(&ctx, &mut state, "the upload is up", |s| s.files.uploads.iter().all(|e| !matches!(e.after, uploading::After::Uploading)));
+    super::uploads_tests::until(&ctx, &mut state, "the upload is up", |s| s.tools.files.uploads.iter().all(|e| !matches!(e.after, uploading::After::Uploading)));
     assert_eq!(fake.s().data, bytes, "exactly as picked, whatever the switch says");
     let start = fake.s().start_body.clone();
     assert_eq!(start["keep_metadata"], 1, "keep_metadata");
@@ -189,26 +189,26 @@ fn an_upload_that_could_not_be_checked_is_asked_about() {
     let to = AttachTo { id: 7, filename: "7_dusk.glb".into(), role: FileRole::File };
     let fake = Fake::new(8192);
     uploading::start_attach_with(&mut state, &path, "garden.jpg", bytes.len() as u64, to.clone(), fake.clone()).expect("it starts");
-    super::uploads_tests::until(&ctx, &mut state, "the page asks", |s| s.files.keep_ask.is_some());
-    assert!(state.files.uploads.is_empty(), "the row goes");
+    super::uploads_tests::until(&ctx, &mut state, "the page asks", |s| s.tools.files.keep_ask.is_some());
+    assert!(state.tools.files.uploads.is_empty(), "the row goes");
     assert_eq!(fake.count("start"), 0, "nothing reached the server");
     let out = settled(&ctx, &theme, &mut state);
     assert!(find_text_in_shapes(&out.shapes, t("upload_keep.question_picture")).is_some(), "the chat's question");
     assert_the_two_answers(&ctx, &out, "the question");
     frame(&ctx, &theme, &mut state, vec![enter()]);
     settled(&ctx, &theme, &mut state);
-    assert!(state.files.keep_ask.is_none(), "Enter answers \"Don't send\"");
-    assert_eq!(state.files.status, t("upload_keep.not_sent"));
-    assert!(state.files.uploads.is_empty(), "and nothing starts");
+    assert!(state.tools.files.keep_ask.is_none(), "Enter answers \"Don't send\"");
+    assert_eq!(state.tools.files.status, t("upload_keep.not_sent"));
+    assert!(state.tools.files.uploads.is_empty(), "and nothing starts");
 
     uploading::start_attach_with(&mut state, &path, "garden.jpg", bytes.len() as u64, to, Fake::new(8192)).expect("it starts");
-    super::uploads_tests::until(&ctx, &mut state, "the page asks again", |s| s.files.keep_ask.is_some());
-    let record = state.files.keep_ask.take().unwrap();
+    super::uploads_tests::until(&ctx, &mut state, "the page asks again", |s| s.tools.files.keep_ask.is_some());
+    let record = state.tools.files.keep_ask.take().unwrap();
     assert_eq!(record.path, path.to_path_buf(), "the person's own file");
     let fake = Fake::new(8192);
     uploading::send_anyway_with(&mut state, record, fake.clone()).expect("Send anyway starts it");
-    assert!(state.files.uploads[0].record.attach.is_some(), "to the same item");
-    super::uploads_tests::until(&ctx, &mut state, "the upload is up", |s| s.files.uploads.iter().all(|e| !matches!(e.after, uploading::After::Uploading)));
+    assert!(state.tools.files.uploads[0].record.attach.is_some(), "to the same item");
+    super::uploads_tests::until(&ctx, &mut state, "the upload is up", |s| s.tools.files.uploads.iter().all(|e| !matches!(e.after, uploading::After::Uploading)));
     assert_eq!(fake.s().data, bytes, "exactly as picked");
     let start = fake.s().start_body.clone();
     assert_eq!(start["keep_metadata"], 1, "keep_metadata");
@@ -248,7 +248,7 @@ fn the_servers_422_at_the_finish_is_asked_about() {
         fake.s().finish_trick = Some(Trick::CannotClean);
         fake
     };
-    let ended = |s: &GuiState| s.files.keep_ask.is_some() || s.files.uploads.is_empty();
+    let ended = |s: &GuiState| s.tools.files.keep_ask.is_some() || s.tools.files.uploads.is_empty();
     for route in ["Add to Files", "an item's Edit"] {
         let mut state = page_state(demo_answer(), true);
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
@@ -256,42 +256,42 @@ fn the_servers_422_at_the_finish_is_asked_about() {
         let fake = refusing();
         start(&mut state, route, fake.clone());
         super::uploads_tests::until(&ctx, &mut state, "the upload ends", ended);
-        assert!(state.files.keep_ask.is_some(), "{route}: the page asks (it said {:?})", state.files.status);
-        assert!(state.files.uploads.is_empty(), "{route}: the row goes");
+        assert!(state.tools.files.keep_ask.is_some(), "{route}: the page asks (it said {:?})", state.tools.files.status);
+        assert!(state.tools.files.uploads.is_empty(), "{route}: the row goes");
         assert_ne!(fake.s().data, bytes, "{route}: test setup: the cleaned copy went up first");
         assert!(fake.s().id.is_none() && fake.s().done.is_none(), "{route}: the server stored nothing");
-        let record = state.files.keep_ask.clone().unwrap();
+        let record = state.tools.files.keep_ask.clone().unwrap();
         assert_eq!((record.path.clone(), record.size), (path.to_path_buf(), bytes.len() as u64), "{route}: the file as picked, not the cleaned copy");
         let out = settled(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, t("upload_keep.question_picture")).is_some(), "{route}: the chat's question");
         assert_the_two_answers(&ctx, &out, route);
         frame(&ctx, &theme, &mut state, vec![enter()]);
         settled(&ctx, &theme, &mut state);
-        assert!(state.files.keep_ask.is_none(), "{route}: Enter answers \"Don't send\"");
-        assert_eq!(state.files.status, t("upload_keep.not_sent"), "{route}: and the page says so");
-        assert!(state.files.uploads.is_empty() && fake.count("start") == 1, "{route}: nothing starts again");
+        assert!(state.tools.files.keep_ask.is_none(), "{route}: Enter answers \"Don't send\"");
+        assert_eq!(state.tools.files.status, t("upload_keep.not_sent"), "{route}: and the page says so");
+        assert!(state.tools.files.uploads.is_empty() && fake.count("start") == 1, "{route}: nothing starts again");
 
         // "Send anyway" in the window starts the person's own file again...
         start(&mut state, route, refusing());
         super::uploads_tests::until(&ctx, &mut state, "the upload ends again", ended);
-        assert!(state.files.keep_ask.is_some(), "{route}: asked again");
+        assert!(state.tools.files.keep_ask.is_some(), "{route}: asked again");
         click(&ctx, &theme, &mut state, t("upload_keep.send_anyway"));
-        assert!(state.files.keep_ask.is_none(), "{route}: Send anyway answers it");
-        assert_eq!(state.files.uploads.len(), 1, "{route}: its upload started");
-        assert_eq!(state.files.uploads[0].record.path, path.to_path_buf(), "{route}: the file as picked");
-        assert_eq!(state.files.uploads[0].record.attach.is_some(), route != "Add to Files", "{route}: to the same place");
-        for e in &state.files.uploads {
+        assert!(state.tools.files.keep_ask.is_none(), "{route}: Send anyway answers it");
+        assert_eq!(state.tools.files.uploads.len(), 1, "{route}: its upload started");
+        assert_eq!(state.tools.files.uploads[0].record.path, path.to_path_buf(), "{route}: the file as picked");
+        assert_eq!(state.tools.files.uploads[0].record.attach.is_some(), route != "Add to Files", "{route}: to the same place");
+        for e in &state.tools.files.uploads {
             e.run.ctl.cancel(); // that one went to a closed port on this machine
         }
-        state.files.uploads.clear();
+        state.tools.files.uploads.clear();
 
         // ...and what it sends, through the simulated server: the bytes as picked, the flag, the choice.
         start(&mut state, route, refusing());
         super::uploads_tests::until(&ctx, &mut state, "the upload ends a third time", ended);
-        let record = state.files.keep_ask.take().expect("asked a third time");
+        let record = state.tools.files.keep_ask.take().expect("asked a third time");
         let again = Fake::new(8192);
         uploading::send_anyway_with(&mut state, record, again.clone()).expect("Send anyway starts it");
-        super::uploads_tests::until(&ctx, &mut state, "the upload is up", |s| s.files.uploads.iter().all(|e| !matches!(e.after, uploading::After::Uploading)));
+        super::uploads_tests::until(&ctx, &mut state, "the upload is up", |s| s.tools.files.uploads.iter().all(|e| !matches!(e.after, uploading::After::Uploading)));
         assert_eq!(again.s().data, bytes, "{route}: exactly as picked");
         let body = again.s().start_body.clone();
         assert_eq!(body["keep_metadata"], 1, "{route}: keep_metadata");
@@ -306,8 +306,8 @@ fn the_servers_422_at_the_finish_is_asked_about() {
     let fake = refusing();
     start(&mut state, "Add to Files", fake.clone());
     super::uploads_tests::until(&ctx, &mut state, "the protected upload ends", ended);
-    assert!(state.files.keep_ask.is_none(), "the protected setup: nothing asked");
-    assert!(state.files.status.contains(crate::relay::upload_rules::PICTURE_UNREADABLE), "the protected setup: the server's words: {:?}", state.files.status);
+    assert!(state.tools.files.keep_ask.is_none(), "the protected setup: nothing asked");
+    assert!(state.tools.files.status.contains(crate::relay::upload_rules::PICTURE_UNREADABLE), "the protected setup: the server's words: {:?}", state.tools.files.status);
     assert_eq!(fake.count("start"), 1, "the protected setup: nothing more is sent");
 }
 
@@ -340,7 +340,7 @@ fn shared_files_asks_at_the_servers_422() {
             if done(state, &out) {
                 return run(state, Vec::new());
             }
-            assert!(std::time::Instant::now() < deadline, "{what} (the place said {:?})", state.files.shared.shared_status);
+            assert!(std::time::Instant::now() < deadline, "{what} (the place said {:?})", state.tools.files.shared.shared_status);
             std::thread::sleep(Duration::from_millis(10));
         }
     };
@@ -360,15 +360,15 @@ fn shared_files_asks_at_the_servers_422() {
         state.servers.server_url = base.clone();
         let here = crate::gui::pages::chat::norm_server_url(&base);
         state.upload_token = Some((here.clone(), TOKEN.to_string()));
-        state.files.shared.shared_server = here;
-        state.files.shared.shared_loaded = true;
+        state.tools.files.shared.shared_server = here;
+        state.tools.files.shared.shared_loaded = true;
         state.protected.setup.on = answer == "protected";
         let (path, bytes) = fixture_copy("jpeg-phone.jpg", "keep_ask_shared_422", "jpg");
-        state.files.shared.shared_step = Some(super::shared_upload_step::start(&state, path.to_path_buf(), "garden.jpg".into()));
+        state.tools.files.shared.shared_step = Some(super::shared_upload_step::start(&state, path.to_path_buf(), "garden.jpg".into()));
         // The step shows what the photo holds; Upload sends it cleaned.
         let out = until(&mut state, "the step offers Upload", &|_, out| exact(out, "Upload"));
         press(&mut state, &out, "Upload");
-        let answered = |s: &GuiState, out: &egui::FullOutput| find_text_in_shapes(&out.shapes, t("upload_keep.dont_send")).is_some() || s.files.shared.shared_status.contains("could not be read");
+        let answered = |s: &GuiState, out: &egui::FullOutput| find_text_in_shapes(&out.shapes, t("upload_keep.dont_send")).is_some() || s.tools.files.shared.shared_status.contains("could not be read");
         let out = until(&mut state, "the server answers", &answered);
         let first = seen.lock().unwrap()[0].clone();
         let line: String = first.chars().take(120).collect();
@@ -376,23 +376,23 @@ fn shared_files_asks_at_the_servers_422() {
         assert!(!first.contains("Exif"), "{answer}: test setup: without its hidden details");
         if answer == "protected" {
             assert!(find_text_in_shapes(&out.shapes, t("upload_keep.dont_send")).is_none(), "the protected setup: nothing asked");
-            assert_eq!(state.files.shared.shared_status, words, "the protected setup: the server's words");
+            assert_eq!(state.tools.files.shared.shared_status, words, "the protected setup: the server's words");
             assert_eq!(seen.lock().unwrap().len(), 1, "the protected setup: nothing more is sent");
             continue;
         }
-        assert!(find_text_in_shapes(&out.shapes, t("upload_keep.question_picture")).is_some(), "{answer}: the question opens (the place said {:?})", state.files.shared.shared_status);
+        assert!(find_text_in_shapes(&out.shapes, t("upload_keep.question_picture")).is_some(), "{answer}: the question opens (the place said {:?})", state.tools.files.shared.shared_status);
         assert_the_two_answers(&ctx, &out, "Shared Files");
         if answer == "dont-send" {
             run(&mut state, vec![enter()]);
             let out = run(&mut state, Vec::new());
             assert!(find_text_in_shapes(&out.shapes, t("upload_keep.dont_send")).is_none(), "Enter answers \"Don't send\"");
-            assert_eq!(state.files.shared.shared_status, t("upload_keep.not_sent"), "and the place says so");
+            assert_eq!(state.tools.files.shared.shared_status, t("upload_keep.not_sent"), "and the place says so");
             std::thread::sleep(Duration::from_millis(50));
             assert_eq!(seen.lock().unwrap().len(), 1, "nothing more is sent");
             continue;
         }
         press(&mut state, &out, t("upload_keep.send_anyway"));
-        until(&mut state, "it is sent again and stored", &|s, _| s.files.shared.shared_status.starts_with("Done") || s.files.shared.shared_status.contains("file(s) on the server"));
+        until(&mut state, "it is sent again and stored", &|s, _| s.tools.files.shared.shared_status.starts_with("Done") || s.tools.files.shared.shared_status.contains("file(s) on the server"));
         let second = seen.lock().unwrap()[1].clone();
         let line: String = second.chars().take(120).collect();
         assert!(second.starts_with("POST /api/upload?") && second.contains("share=1") && second.contains("keep_metadata=1"), "Send anyway: keep_metadata=1: {line}");

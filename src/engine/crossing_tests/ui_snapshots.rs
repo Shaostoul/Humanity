@@ -78,10 +78,10 @@ fn snapshot_first_steps_notices() {
 fn snapshot_maps_follow_home() {
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
     render_page_png("maps_follow_home", 1280, 900, |ctx, theme, state| {
-        if state.maps.me.is_none() {
+        if state.tools.maps.me.is_none() {
             let mut me = crate::gui::pages::maps::camera::tests::feed_at(3600.0, glam::DVec3::ZERO);
             me.world_loaded = false;
-            crate::engine::map_feed::frame_update(&mut state.maps, me, true, false);
+            crate::engine::map_feed::frame_update(&mut state.tools.maps, me, true, false);
         }
         crate::gui::pages::maps::draw(ctx, theme, state);
     });
@@ -98,18 +98,18 @@ fn snapshot_maps_follow_home() {
 fn snapshot_maps_earth_moon() {
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
     render_page_png("maps_earth_moon", 1280, 900, |ctx, theme, state| {
-        if state.maps.me.is_none() {
+        if state.tools.maps.me.is_none() {
             let mut me = crate::gui::pages::maps::camera::tests::feed_at(3600.0, glam::DVec3::ZERO);
             me.world_loaded = false;
-            crate::engine::map_feed::frame_update(&mut state.maps, me, true, false);
+            crate::engine::map_feed::frame_update(&mut state.tools.maps, me, true, false);
             let mut cam = crate::gui::pages::maps::MapCamera::default();
             cam.anchor = crate::gui::pages::maps::camera::MapAnchor::Body("earth".into());
             cam.set_distance(1.1e9);
             cam.pitch = -50.0_f64.to_radians();
             cam.yaw = 0.6;
-            state.maps.camera = cam;
-            state.maps.layers_on.insert("reference_orbits".into(), true);
-            state.maps.layers_on.insert("lagrange".into(), true);
+            state.tools.maps.camera = cam;
+            state.tools.maps.layers_on.insert("reference_orbits".into(), true);
+            state.tools.maps.layers_on.insert("lagrange".into(), true);
         }
         crate::gui::pages::maps::draw(ctx, theme, state);
     });
@@ -136,10 +136,10 @@ fn ship_view_state(state: &mut crate::gui::GuiState, plan: bool) {
     me.level = Some(1);
     me.you_room = Some(("room-bedroom".into(), "Bedroom".into()));
     state.ship_structure = Some(ship);
-    crate::engine::map_feed::frame_update(&mut state.maps, me, true, false);
-    state.maps.level_pick = Some(1);
-    state.maps.plan = plan;
-    let cam = &mut state.maps.camera;
+    crate::engine::map_feed::frame_update(&mut state.tools.maps, me, true, false);
+    state.tools.maps.level_pick = Some(1);
+    state.tools.maps.plan = plan;
+    let cam = &mut state.tools.maps.camera;
     cam.anchor = MapAnchor::You;
     cam.frame = MapFrame::Auto;
     cam.fly = None;
@@ -196,7 +196,7 @@ fn snapshot_settings_music() {
         let g = lib.genre_index("electro_swing").unwrap() as u16;
         let mood = lib.mood_index("mothership_calm").unwrap() as u16;
         let ctx_m = humanity_music::MusicContext { mood, genre_a: g, genre_b: g, ..Default::default() };
-        let r = &mut state.music_dev.readout;
+        let r = &mut state.tools.music_dev.readout;
         r.device = true;
         r.genres = genres.clone();
         r.tones = lib.tones.clone();
@@ -228,14 +228,14 @@ fn snapshot_music_stand_ins() {
     let lib = Arc::new(humanity_music::MusicLibrary::load(&data).expect("the music data"));
     let genres = crate::engine::music::genre_choices(&lib, &crate::engine::music::genre_stand_ins(&bare, &lib));
     render_page_png("music_stand_ins", 1280, 1500, |ctx, theme, state| {
-        let r = &mut state.music_dev.readout;
+        let r = &mut state.tools.music_dev.readout;
         r.device = true;
         r.genres = genres.clone();
         r.piece_minutes = lib.piece_minutes.clone();
         r.lib = Some(lib.clone());
         state.settings.music.genre = "electro_swing".to_string();
-        state.music_page.fav_loaded = true;
-        state.music_page.export_dir_override = Some(std::path::PathBuf::from(r"C:\Users\you\Music\HumanityOS"));
+        state.tools.music_page.fav_loaded = true;
+        state.tools.music_page.export_dir_override = Some(std::path::PathBuf::from(r"C:\Users\you\Music\HumanityOS"));
         crate::gui::pages::music::draw(ctx, theme, state);
     });
 }

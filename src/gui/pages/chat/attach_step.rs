@@ -273,7 +273,7 @@ pub(super) fn open_direct(state: &mut GuiState, job: AttachJob, direct: Direct) 
     let looking = Looking::of_file(direct.path.clone(), job.filename.clone());
     let remove = remove_at_start(state);
     let channel = state.chat_active_channel.clone();
-    state.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: Some(direct), original: false });
+    state.tools.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: Some(direct), original: false });
 }
 
 /// How long a look may take before the step shows "Checking..." (a quick one shows nothing).
@@ -332,7 +332,7 @@ pub(super) fn open(state: &mut GuiState, job: AttachJob, path: &std::path::Path)
     let looking = Looking::of_picked(path.to_path_buf(), job.filename.clone());
     let remove = remove_at_start(state);
     let channel = state.chat_active_channel.clone();
-    state.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: None, original: false });
+    state.tools.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: None, original: false });
 }
 
 /// The other person's published `accepts_files` and name, from their server's profile answer (a
@@ -360,7 +360,7 @@ fn ask_accepts(state: &mut GuiState, peer: &str) {
     // Called every frame a DM is open: asked already is the common case, so it is checked before
     // the people list is searched.
     let k = (server, peer.to_string());
-    if state.files_flow.asked.contains(&k) {
+    if state.tools.files_flow.asked.contains(&k) {
         return;
     }
     let Some(name) = state.chat_users.iter().find(|u| u.public_key == peer).map(|u| u.name.clone()).filter(|n| !n.trim().is_empty()) else {
@@ -368,8 +368,8 @@ fn ask_accepts(state: &mut GuiState, peer: &str) {
     };
     let Some(client) = state.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
     client.send(&serde_json::json!({ "type": "profile_request", "name": name }).to_string());
-    state.files_flow.asking.insert((k.0.clone(), name.to_lowercase()), k.1.clone());
-    state.files_flow.asked.insert(k);
+    state.tools.files_flow.asking.insert((k.0.clone(), name.to_lowercase()), k.1.clone());
+    state.tools.files_flow.asked.insert(k);
 }
 
 /// A profile answer from the server the app is on that is not this person's own (frame_ws_poll.rs,
@@ -378,15 +378,15 @@ fn ask_accepts(state: &mut GuiState, peer: &str) {
 pub(crate) fn take_profile_answer(state: &mut GuiState, answer: &serde_json::Value) {
     let server = norm_server_url(&state.servers.server_url);
     let Some(name) = answer.get("name").and_then(|n| n.as_str()) else { return };
-    let Some(peer) = state.files_flow.asking.remove(&(server.clone(), name.to_lowercase())) else { return };
+    let Some(peer) = state.tools.files_flow.asking.remove(&(server.clone(), name.to_lowercase())) else { return };
     if let Some(found) = accepts_from_answer(answer) {
-        state.files_flow.accepts.insert((server, peer), found);
+        state.tools.files_flow.accepts.insert((server, peer), found);
     }
 }
 
 /// The sender's line for a DM to `peer`, from what their server said, when it applies.
 pub(crate) fn sender_line_for(state: &GuiState, peer: &str) -> Option<String> {
-    let (name, word) = state.files_flow.accepts.get(&(norm_server_url(&state.servers.server_url), peer.to_string()))?;
+    let (name, word) = state.tools.files_flow.accepts.get(&(norm_server_url(&state.servers.server_url), peer.to_string()))?;
     let name = if name.is_empty() { "They" } else { name.as_str() };
     policy::sender_line(name, word, crate::engine::protected::picture_friend(state, peer))
 }
@@ -467,13 +467,13 @@ pub(crate) fn keep_answers(ui: &mut egui::Ui, theme: &Theme, can_send: bool) -> 
 /// signed choice to keep its details (attach_send.rs `KeepSigner`); "Don't send", closing the
 /// question, or leaving the conversation sends nothing.
 fn draw_server_ask(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some((channel, job)) = state.files_flow.server_ask.take() else { return };
+    let Some((channel, job)) = state.tools.files_flow.server_ask.take() else { return };
     if channel != state.chat_active_channel {
         return; // the person left the conversation it was for: nothing is sent
     }
     match keep_ask_window(ctx, theme, "chat_keep_ask", &job.filename) {
         Some(send_anyway) => answer_server_ask(state, job, send_anyway),
-        None => state.files_flow.server_ask = Some((channel, job)),
+        None => state.tools.files_flow.server_ask = Some((channel, job)),
     }
 }
 
@@ -535,7 +535,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         ask_accepts(state, &peer);
     }
     draw_server_ask(ctx, theme, state);
-    let Some(mut step) = state.files_flow.step.take() else { return };
+    let Some(mut step) = state.tools.files_flow.step.take() else { return };
     if step.channel != state.chat_active_channel {
         return; // the person left the conversation it was for: nothing is sent
     }
@@ -544,7 +544,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let line = step.channel.strip_prefix("dm:").and_then(|peer| sender_line_for(state, peer));
     if step.looking.poll() && step.opened.elapsed() < QUIET_LOOK {
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
-        state.files_flow.step = Some(step);
+        state.tools.files_flow.step = Some(step);
         return;
     }
     if let Some(look) = &step.looking.look {
@@ -638,7 +638,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         return;
     }
     if open && !cancel {
-        state.files_flow.step = Some(step);
+        state.tools.files_flow.step = Some(step);
     }
 }
 

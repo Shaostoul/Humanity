@@ -165,7 +165,7 @@ pub(crate) fn server_name(state: &GuiState, server: &str) -> String {
 pub(crate) fn uploads_on_their_way(state: &GuiState) -> usize {
     use crate::gui::pages::files::resumable::Phase;
     state
-        .files
+        .tools.files
         .uploads
         .iter()
         .filter(|e| !e.cancelling && !matches!(e.run.phase, Phase::Done { .. } | Phase::Failed { .. } | Phase::Cancelled))
@@ -433,7 +433,7 @@ fn draw_question(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
     asked.shown = pass;
     ctx.data_mut(|d| d.insert_temp(asked_id(), asked.clone()));
-    let host = host_of(&state.files.server);
+    let host = host_of(&state.tools.files.server);
     let mut open = true;
     let mut answer: Option<bool> = None;
     let go = format!("Switch to {}", asked.label);

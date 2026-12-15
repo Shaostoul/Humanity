@@ -125,7 +125,7 @@ pub(crate) fn sweep(dir: &Path) {
 /// folder, and delete every part file still being written (a download or a Save cut off by the
 /// exit).
 pub(crate) fn forget_temp_files(state: &mut GuiState) {
-    state.files.open = None;
+    state.tools.files.open = None;
     sweep(&temp_dir());
     crate::net::part_file::sweep_own();
 }
@@ -366,7 +366,7 @@ pub(crate) fn start_sound(state: &GuiState, opened: &mut Opened) {
     let token = super::token_here(state);
     match origin_of(&super::base_of(state), &opened.item, token.as_deref()) {
         Ok(origin) => {
-            let name = sound_name(&state.files.server, &opened.item);
+            let name = sound_name(&state.tools.files.server, &opened.item);
             opened.sound.start(move || origin.address().and_then(|url| fetch_to(&transfer_agent(Duration::from_secs(60)), &url, None, &temp_dir(), &name, MAX_FETCH)));
         }
         Err(words) => opened.sound.problem = words,
@@ -378,7 +378,7 @@ pub(crate) fn start_play(state: &GuiState, opened: &mut Opened) {
     let token = super::token_here(state);
     match origin_of(&super::base_of(state), &opened.item, token.as_deref()) {
         Ok(origin) => {
-            let name = play_name(&state.files.server, opened.item.id);
+            let name = play_name(&state.tools.files.server, opened.item.id);
             opened.video.start(&state.settings.ffmpeg_path, &opened.item.title, move || origin.address().and_then(|url| fetch_to(&transfer_agent(Duration::from_secs(60)), &url, None, &temp_dir(), &name, MAX_FETCH)));
         }
         Err(words) => opened.video.problem = words,

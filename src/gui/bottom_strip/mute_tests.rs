@@ -244,11 +244,11 @@ fn the_title_screen_and_the_warnings_own_page_show_it_while_muted() {
         assert!(room(&theme, &mut title, V, NOW + 60).1 > 10.0, "the title screen shows it while muted (setup done: {setup_done})");
     }
     let mut lib = on_page(GuiPage::Library);
-    lib.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+    lib.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
     lib.calls.wip_mute = mute.clone();
     assert!(crate::gui::pages::library::show_doc(&lib, DETAILS_SLUG), "the Library ships the warning's page");
     assert!(room(&theme, &mut lib, V, NOW + 60).1 > 10.0, "the warning's own page shows it while muted");
-    let other = lib.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).find(|e| e.slug != DETAILS_SLUG).map(|e| e.slug.clone()).expect("another document");
+    let other = lib.tools.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).find(|e| e.slug != DETAILS_SLUG).map(|e| e.slug.clone()).expect("another document");
     assert!(crate::gui::pages::library::show_doc(&lib, &other));
     assert_eq!(room(&theme, &mut lib, V, NOW + 60).1, 0.0, "another Library document ({other}) is muted like any page");
 }

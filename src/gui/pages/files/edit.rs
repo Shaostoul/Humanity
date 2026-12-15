@@ -137,11 +137,11 @@ impl EditForm {
 /// Turn `item`'s details pane into its edit form (the item shown first when another, or none, is;
 /// from the Gallery, the panes are shown).
 pub(crate) fn open_edit(state: &mut GuiState, item: &Item) {
-    if state.files.item.as_ref().map(|p| p.id) != Some(item.id) {
+    if state.tools.files.item.as_ref().map(|p| p.id) != Some(item.id) {
         item_view::open(state, item);
     }
     super::panes::set_gallery(state, false);
-    if let Some(page) = state.files.item.as_mut().filter(|p| p.id == item.id) {
+    if let Some(page) = state.tools.files.item.as_mut().filter(|p| p.id == item.id) {
         if page.edit.is_none() {
             page.edit = Some(EditForm::of(item));
         }
@@ -258,12 +258,12 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     let item = form.was.clone();
     let own = item_view::own(state, &item);
     let members_server = super::members_only_server(state);
-    let categories = state.files.list.categories.clone();
-    let labels = state.files.list.labels.clone();
-    let licences = state.files.list.licences.clone();
+    let categories = state.tools.files.list.categories.clone();
+    let labels = state.tools.files.list.labels.clone();
+    let licences = state.tools.files.list.licences.clone();
     let saving = item_view::saving(state, item.id);
     let uploads: Vec<(String, String)> = state
-        .files
+        .tools.files
         .uploads
         .iter()
         .filter(|e| e.record.attach.as_ref().is_some_and(|a| a.id == item.id))
@@ -385,7 +385,7 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     }
     if let Some(role) = pressed.add {
         let exts: &[&str] = if role == FileRole::Cover { COVER_EXTS } else { crate::gui::pages::chat::ATTACH_EXTS };
-        let limit = state.files.mine.as_ref().map(|m| m.file_limit_bytes.max(0) as u64).unwrap_or(0);
+        let limit = state.tools.files.mine.as_ref().map(|m| m.file_limit_bytes.max(0) as u64).unwrap_or(0);
         let picker = FilePickerState::new(exts, limit).with_pick_verb("Add");
         // Several files at once (2026-10-16); a cover is one picture.
         let picker = if role == FileRole::Cover { picker } else { picker.multiple() };
@@ -560,12 +560,12 @@ pub(crate) fn drop_words(item: &Item) -> String {
 
 /// Files dropped while the edit form is open: added to the item as files, as Add a file adds them.
 pub(crate) fn add_dropped(state: &mut GuiState, paths: &[std::path::PathBuf]) {
-    let Some(mut page) = state.files.item.take() else { return };
+    let Some(mut page) = state.tools.files.item.take() else { return };
     if let Some(mut form) = page.edit.take() {
         picked_all(state, &mut form, FileRole::File, paths);
         page.edit = Some(form);
     }
-    state.files.item = Some(page);
+    state.tools.files.item = Some(page);
 }
 
 /// Every file chosen in the picker, checked together against the person's share first so nothing
@@ -583,7 +583,7 @@ pub(crate) fn picked_all(state: &mut GuiState, form: &mut EditForm, role: FileRo
             }
         }
         let named: Vec<(&str, u64)> = files.iter().map(|m| (m.name.as_str(), m.size)).collect();
-        if let Some(problem) = api::room_problem_together(&named, state.files.mine.as_ref()) {
+        if let Some(problem) = api::room_problem_together(&named, state.tools.files.mine.as_ref()) {
             form.problem = problem;
             return;
         }
@@ -598,7 +598,7 @@ pub(crate) fn picked_all(state: &mut GuiState, form: &mut EditForm, role: FileRo
     let started = paths.len() - problems.len();
     form.problem = problems.join(" ");
     if started > 1 {
-        state.files.status = format!("Uploading {started} files: they are under Uploads in progress, and each is added to the item when it is up.");
+        state.tools.files.status = format!("Uploading {started} files: they are under Uploads in progress, and each is added to the item when it is up.");
     }
 }
 
@@ -613,7 +613,7 @@ pub(crate) fn picked(state: &mut GuiState, form: &mut EditForm, role: FileRole, 
             return;
         }
     };
-    if let Some(problem) = api::room_problem(len, state.files.mine.as_ref()) {
+    if let Some(problem) = api::room_problem(len, state.tools.files.mine.as_ref()) {
         form.problem = problem;
         return;
     }
@@ -625,7 +625,7 @@ pub(crate) fn picked(state: &mut GuiState, form: &mut EditForm, role: FileRole, 
     match super::uploading::start_attach(state, path, &name, len, to) {
         Ok(()) => {
             form.problem.clear();
-            state.files.status = format!("Uploading {name}: it is under Uploads in progress, and is added to the item when it is up.");
+            state.tools.files.status = format!("Uploading {name}: it is under Uploads in progress, and is added to the item when it is up.");
         }
         Err(words) => form.problem = words,
     }

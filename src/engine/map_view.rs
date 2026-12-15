@@ -163,7 +163,7 @@ pub(crate) fn frame(
         crate::engine::map_rig::write_report_if_due(state, None);
         return;
     }
-    let want = world_layer_want(&state.gui_state.maps);
+    let want = world_layer_want(&state.gui_state.tools.maps);
     crate::engine::map_tiles::frame(state, want == WorldLayerWant::Plan);
     if state.world_loaded && (want == WorldLayerWant::Draw || want.draws_sky()) {
         let lists = SceneDrawLists { celestial, celestial_transparent, orbit_lines, opaque, transparent, overlay, ring_lines };
@@ -176,7 +176,7 @@ pub(crate) fn frame(
 /// (`sky_only` false: aboard, live, within near space), or the star sky alone
 /// (Maps increment 2: the solar-system band, the Diagram, away from the ship).
 fn render_if_due(state: &mut EngineState, lists: &SceneDrawLists, sky_only: bool) {
-    let maps = &state.gui_state.maps;
+    let maps = &state.gui_state.tools.maps;
     let (Some(me), Some([w_pt, h_pt])) = (maps.me.clone(), maps.canvas_points) else { return };
     let ppp = maps.pixels_per_point.max(0.25);
     let full = (((w_pt * ppp).round() as u32).max(16), ((h_pt * ppp).round() as u32).max(16));
@@ -231,14 +231,14 @@ fn render_if_due(state: &mut EngineState, lists: &SceneDrawLists, sky_only: bool
     mv.last_key = Some(key);
     mv.last_render = Some(now);
     mv.last_half = half;
-    let world = &mut state.gui_state.maps.world;
+    let world = &mut state.gui_state.tools.maps.world;
     world.texture = Some(target.1);
     world.size = [size.0, size.1];
     world.half = half;
     world.renders += 1;
     world.ship_drawn = draw_ship;
     world.sky_only = sky_only;
-    world.rendered_seq = state.gui_state.maps.frame_seq;
+    world.rendered_seq = state.gui_state.tools.maps.frame_seq;
 }
 
 /// Is the world layer rendered again this frame? While the reuse switch is on, the last render is
@@ -304,7 +304,7 @@ fn release(state: &mut EngineState) {
         gpu!(state).renderer.release_view_buffers();
     }
     state.map_view = MapViewGpu::default();
-    let world = &mut state.gui_state.maps.world;
+    let world = &mut state.gui_state.tools.maps.world;
     world.texture = None;
     world.renders = 0;
 }

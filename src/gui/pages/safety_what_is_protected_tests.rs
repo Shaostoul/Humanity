@@ -41,7 +41,7 @@ fn read_what_is_protected_is_a_real_click_that_opens_it_in_the_library() {
     let mut state = GuiState::default();
     state.onboarding_complete = true;
     state.active_page = GuiPage::Settings;
-    state.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+    state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
 
     BUTTON.with(|b| b.set(None));
     for _ in 0..2 {

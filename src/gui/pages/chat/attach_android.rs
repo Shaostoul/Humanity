@@ -170,7 +170,7 @@ pub(crate) fn finish(state: &mut GuiState, channel: &str, limit: u64, read: Vec<
 /// Nothing chosen earlier is still on its way (no attach step open, nothing queued, no upload
 /// running), so the copies kept for it may go.
 fn idle(state: &GuiState) -> bool {
-    state.files_flow.step.is_none() && state.files_flow.queue.is_none() && state.clipboard_upload.is_none()
+    state.tools.files_flow.step.is_none() && state.tools.files_flow.queue.is_none() && state.clipboard_upload.is_none()
 }
 
 /// Attach was pressed on the phone: open Android's picker for the conversation on screen, whose cap

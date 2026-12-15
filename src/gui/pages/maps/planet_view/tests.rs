@@ -60,7 +60,7 @@ fn the_maps_page_without_its_packs_offers_them_and_works() {
     let theme = crate::gui::theme::load_theme();
     let ctx = crate::gui::headless::context();
     let mut gs = GuiState::default();
-    gs.maps.view = MapView::Planet;
+    gs.tools.maps.view = MapView::Planet;
     let drawn = texts(&ctx.run_pass(egui::RawInput::default(), |ctx| super::super::draw(ctx, &theme, &mut gs)));
     let size = crate::gui::pages::settings::map_packs::size(42_422_485);
     assert!(drawn.iter().any(|s| s == t("map_packs.offer_title")), "the Planet view without its packs did not offer them: {drawn:?}");
@@ -78,7 +78,7 @@ fn the_maps_page_without_its_packs_offers_them_and_works() {
         assert!(!packs.request_download && packs.download.is_none(), "a download started without a tap");
     }
 
-    gs.maps.view = MapView::System;
+    gs.tools.maps.view = MapView::System;
     let drawn = texts(&ctx.run_pass(egui::RawInput::default(), |ctx| super::super::draw(ctx, &theme, &mut gs)));
     assert!(!drawn.iter().any(|s| s == t("map_packs.offer_title")), "the Solar System view offered the map packs");
     assert!(drawn.iter().any(|s| s == "Solar System"), "the Solar System view did not draw: {drawn:?}");

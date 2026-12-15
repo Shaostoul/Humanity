@@ -46,7 +46,7 @@ pub(crate) const POINTER_LINE: &str = "This server's Files page settings, catego
 pub(crate) fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     page::sync_server(state);
     page::poll(ui.ctx(), state);
-    if !state.files.admin.requested && !page::server_here(state).is_empty() && page::signed_in_here(state) {
+    if !state.tools.files.admin.requested && !page::server_here(state).is_empty() && page::signed_in_here(state) {
         page::refresh_admin(state);
     }
     widgets::body_hint(
@@ -66,9 +66,9 @@ pub(crate) fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     // website has them. The section checks for itself that this person is an admin here.
     ui.add_space(theme.spacing_md);
     super::takedown::draw_admin_section(ui, theme, state);
-    if !state.files.admin.status.is_empty() {
+    if !state.tools.files.admin.status.is_empty() {
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(&state.files.admin.status).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(&state.tools.files.admin.status).size(theme.font_size_small).color(theme.text_secondary()));
     }
 }
 
@@ -126,7 +126,7 @@ fn draw_settings(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("Categories").size(theme.font_size_body).color(theme.text_primary()).strong());
     widgets::body_hint(ui, theme, "Every item has one. General stays: it holds the items of a category you remove. It can be renamed.");
-    let a = &mut state.files.admin;
+    let a = &mut state.tools.files.admin;
     let mut move_up = None;
     let mut move_down = None;
     let mut remove = None;
@@ -187,14 +187,14 @@ fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
     if discard {
         // Back to the list as the server last sent it, and asked for again.
-        state.files.admin.cats =
-            state.files.list.categories.iter().map(|c| api::CategoryEdit { id: Some(c.id), name: c.name.clone(), description: c.description.clone() }).collect();
-        state.files.admin.cats_dirty = false;
+        state.tools.files.admin.cats =
+            state.tools.files.list.categories.iter().map(|c| api::CategoryEdit { id: Some(c.id), name: c.name.clone(), description: c.description.clone() }).collect();
+        state.tools.files.admin.cats_dirty = false;
         page::refresh_admin(state);
     }
     if save {
         if let Some(signer) = page::signer_or_say(state) {
-            let req = api::categories_request(&signer, &state.files.admin.cats);
+            let req = api::categories_request(&signer, &state.tools.files.admin.cats);
             page::spawn(state, Job::SaveCategories, req);
         }
     }
@@ -203,7 +203,7 @@ fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// The suggestions still waiting, with who suggested each, and Accept and Decline.
 fn draw_suggestions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("Category suggestions").size(theme.font_size_body).color(theme.text_primary()).strong());
-    let open: Vec<api::Suggestion> = state.files.admin.suggestions.iter().filter(|s| s.state == "open").cloned().collect();
+    let open: Vec<api::Suggestion> = state.tools.files.admin.suggestions.iter().filter(|s| s.state == "open").cloned().collect();
     if open.is_empty() {
         widgets::body_hint(ui, theme, "None waiting.");
         return;
@@ -240,7 +240,7 @@ fn draw_meter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             page::refresh_admin(state);
         }
     });
-    let Some(usage) = state.files.admin.usage.clone() else {
+    let Some(usage) = state.tools.files.admin.usage.clone() else {
         widgets::body_hint(ui, theme, if page::signed_in_here(state) { "Asking the server..." } else { "Sign in to this server to see how its file space is used." });
         return;
     };
@@ -259,13 +259,13 @@ fn draw_meter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xs);
     ui.horizontal(|ui| {
         for (i, name) in PRUNE_TABS.iter().enumerate() {
-            ui.selectable_value(&mut state.files.admin.prune_tab, i, *name);
+            ui.selectable_value(&mut state.tools.files.admin.prune_tab, i, *name);
         }
     });
     widgets::body_hint(ui, theme, "Items the server keeps are in none of these lists.");
     let mut asked: Option<api::RemoveTarget> = None;
     let mut keep: Option<api::Item> = None;
-    let confirm = state.files.admin.confirm.clone();
+    let confirm = state.tools.files.admin.confirm.clone();
     let mut confirmed = false;
     let mut cancelled = false;
     let mut row = |ui: &mut egui::Ui, target: api::RemoveTarget, item: Option<&api::Item>, text: String| {
@@ -288,13 +288,13 @@ fn draw_meter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         });
     };
-    let items = match state.files.admin.prune_tab {
+    let items = match state.tools.files.admin.prune_tab {
         0 => &usage.largest,
         1 => &usage.oldest,
         2 => &usage.least_viewed,
         _ => &Vec::new(),
     };
-    if state.files.admin.prune_tab == 3 {
+    if state.tools.files.admin.prune_tab == 3 {
         if usage.waiting.is_empty() {
             widgets::body_hint(ui, theme, "No uploads are waiting to be published.");
         }
@@ -318,13 +318,13 @@ fn draw_meter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     if let Some(target) = asked {
-        state.files.admin.confirm = Some(target);
+        state.tools.files.admin.confirm = Some(target);
     }
     if cancelled {
-        state.files.admin.confirm = None;
+        state.tools.files.admin.confirm = None;
     }
     if confirmed {
-        if let (Some(target), Some(signer)) = (state.files.admin.confirm.take(), page::signer_or_say(state)) {
+        if let (Some(target), Some(signer)) = (state.tools.files.admin.confirm.take(), page::signer_or_say(state)) {
             let id = if let api::RemoveTarget::Item(r) = &target { Some(r.id) } else { None };
             page::spawn(state, Job::Remove { id, from_admin: true }, api::remove_request(&signer, &target));
         }

@@ -544,8 +544,8 @@ pub struct GuiState {
     pub pending_cheat_despawn: bool,
     /// Search box text on the Cheats page's species list.
     pub cheat_spawn_filter: String,
-    pub music_dev: crate::gui::pages::dev_music::MusicDev, // the Dev page's Music card (engine/music.rs)
-    pub music_page: crate::gui::pages::music::MusicPage, // the Music page: choice, tune, favourites, export, piano roll
+    /// Tool pages: tasks, calendar, notes, calculator, files, websites, library, maps, Watch, music and Testing (src/gui/areas/tools.rs; docs/design/base-service.md, prep B).
+    pub tools: crate::gui::areas::tools::ToolsArea,
     pub orgs_page: crate::gui::pages::orgs::OrgsPage, // the Organisations page: its logs, forms and the text to copy
     /// Live count of Creature entities, mirrored from the ECS each frame so the
     /// Cheats page can show "N creatures in the world" without a world handle.
@@ -770,29 +770,12 @@ pub struct GuiState {
     pub default_page: GuiPage,
 
     // ── Tasks page state (docs/design/tasks.md: two lists, never merged) ──
-    /// The board of the server we are on, as its `task_list` sent it (pages/tasks.rs).
-    pub board_tasks: Vec<GuiTask>,
     /// My own tasks, for the identity unlocked now (engine/mine_tasks.rs `ensure`).
     pub mine_tasks: Option<crate::gui::mine_tasks::MineTasks>,
-    /// Folders kept the same on all my devices (engine/synced_folders.rs, Settings > Data > Storage).
-    pub synced_folders: crate::engine::synced_folders::SyncedFolders,
-    pub task_search: String,
-    pub task_filter_priority: Option<TaskPriority>,
-    pub task_filter_assignee: String,
-    pub task_show_new_form: bool,
-    pub task_new_title: String,
-    pub task_new_description: String,
-    pub task_new_priority: TaskPriority,
-    /// A board task to open on the Tasks page once the board has it (a click on a task notice,
-    /// notifications rung 3): its id. The page takes it when that task is in `board_tasks`.
-    pub task_open_id: Option<u32>,
 
     // ── Profile state ──
     // Body & Measurements: kept on this device, encrypted (`private_profile`, with the notes below).
     // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
-    /// Your stuff (the Stuff page): what you own and where it is kept, and whose file it came from
-    /// (`stuff_store`, encrypted on this device, never sent).
-    pub stuff: crate::gui::stuff_store::Keep,
     /// Floating machine labels in the 3D home (v0.428), populated by load_world.
     pub machine_labels: Vec<MachineLabel>,
     /// What blocks sight for the HUD's labels and the walk-up target (v0.975; in three
@@ -1054,54 +1037,16 @@ pub struct GuiState {
 
 
     // ── Calculator state ──
-    pub calc_display: String,
-    pub calc_expression: String,
-    pub calc_history: Vec<String>,
-    /// Which calculator the Calculator page shows (the keypad, or the pulley designer).
-    pub calc_mode: crate::gui::pages::calculator::CalcMode,
-    /// The Calculator page's pulley designer: its choices and last answer (docs/design/pulleys.md).
-    pub pulley: crate::gui::pages::calculator::pulleys::PulleyPanel,
 
     // ── Calendar state ──
-    pub cal_year: i32,
-    pub cal_month: u32,
-    pub cal_selected_day: u32,
-    /// My own events, encrypted on this device per identity (`calendar_mine`, rung 3a). The form's
-    /// half-typed event lives with the page (pages/calendar.rs).
-    pub calendar: crate::gui::calendar_mine::Keep,
-    /// personal.json (the notes) has been read this run (`personal_store`).
-    pub personal_loaded: bool,
 
     // ── Notes state ──
-    pub notes: Vec<GuiNote>,
-    pub notes_selected: Option<u64>,
-    pub notes_next_id: u64,
 
     // ── Civilization state (live from GET /api/civilization, v0.757) ──
     /// Governance, laws, civilization and donations (src/gui/areas/governance.rs; docs/design/base-service.md, prep B).
     pub governance: crate::gui::areas::governance::GovernanceArea,
 
     // ── Watch page state (in-app stream viewer, v0.857) ──
-    /// The active viewer decoding a stream in the background. None when not watching.
-    pub watch_viewer: Option<crate::net::live_viewer::LiveViewer>,
-    /// The current decoded frame as an egui texture, re-uploaded when a new frame lands.
-    pub watch_texture: Option<egui::TextureHandle>,
-    /// Directory of live streams from GET /api/live: (id, title, viewers).
-    /// (id, title, viewers, bound chat room) rows from GET /api/live.
-    pub watch_streams: Vec<(String, String, u64, String)>,
-    /// Background result channel for the directory fetch.
-    pub watch_streams_rx: Option<std::sync::mpsc::Receiver<Vec<(String, String, u64, String)>>>,
-    /// Last time the directory was refreshed (egui time seconds), for periodic polling.
-    pub watch_last_fetch: f64,
-    /// Manual "watch by name" entry on the Watch page.
-    pub watch_input: String,
-    /// The Files page (pages/files.rs; the Media page until 2026-10-19) and its Server Settings
-    /// section, for the server on screen.
-    pub files: crate::gui::pages::files::FilesState,
-    /// The Apps page (pages/apps.rs): the games read, the programs found, its details and its dialogs.
-    pub apps: crate::gui::pages::apps::AppsState,
-    /// The How-to page (pages/how_to.rs): the how-tos once loaded, this person's runs, what is open.
-    pub how_to: crate::gui::pages::how_to::HowToState,
 
     /// How the top menu shows (2026-11-30, pages/menu/prefs.rs): button style, the breadcrumb's
     /// separator, which top bar, and the last room on each server. Saved in config.json.
@@ -1138,17 +1083,9 @@ pub struct GuiState {
     /// Metres below the sea surface while underwater (drives the tint's
     /// depth grading + the HUD depth readout; 0 when surfaced).
     pub underwater_depth_m: f32,
-    /// F6 location bookmarks for the Dev > Travel list (v0.913):
-    /// (id, category, body label). Loaded from debug/bookmarks.json.
-    pub location_bookmarks: Vec<(String, String, String)>,
-    /// reuse: a request, not a kept result: true when the bookmark file changed (F6 save) and the
-    /// GUI list should reload next frame.
-    pub location_bookmarks_dirty: bool,
     /// Set by the Travel bookmark list; lib.rs teleports to this F6
     /// bookmark id and clears it.
     pub pending_bookmark_teleport: Option<String>,
-    /// Category applied to NEW F6 bookmark saves (typed in Dev > Travel).
-    pub bookmark_new_category: String,
     /// Bookmark id the Travel list wants DELETED (lib.rs rewrites the file).
     pub pending_bookmark_delete: Option<String>,
     /// Bookmark id + new category from the Travel list's recategorize
@@ -1634,14 +1571,6 @@ pub struct GuiState {
     /// Third-party attributions from data/credits.ron, loaded once at startup.
     /// Several are licence obligations - see crates/humanity-core/src/credits.rs.
     pub credits: humanity_core::credits::Credits,
-    /// Names of the map packs whose OSM geometry is drawn in the world now.
-    ///
-    /// Drives the in-world attribution line. ODbL treats a rendered view of
-    /// OSM data as a Produced Work needing a visible notice wherever it is
-    /// shown, and until v0.1226 the in-world view had the notice only in a
-    /// log line and the F12 debug console - neither of which a player sees.
-    /// Empty means no OSM geometry is on screen and nothing is owed.
-    pub osm_packs_drawn: Vec<String>,
     pub show_network_overlay: bool,
     pub show_system_overlay: bool,
     /// Recent frame times in milliseconds (ring buffer, newest last), for the
@@ -2013,16 +1942,11 @@ pub struct GuiState {
     /// the signing key).
     #[cfg(feature = "native")]
     pub clipboard_upload: Option<(String, std::sync::mpsc::Receiver<Result<String, String>>)>,
-    /// A file's attach step, people's `accepts_files`, kept files (pages/chat/attach_step.rs).
-    pub files_flow: crate::gui::pages::chat::FilesFlow,
     /// Messages written while not connected, and the DMs on their way (pages/chat/outbox.rs).
     pub chat_outbox: crate::gui::pages::chat::ChatOutbox,
     /// Open file-attach picker modal (v0.708, in-app file browser).
     /// Some = the chat attach picker is open.
     pub chat_attach_picker: Option<crate::gui::widgets::file_browser::FilePickerState>,
-    /// Settings > Media: the in-app picker for the ffmpeg executable
-    /// (2026-09-18). Some = the picker is open.
-    pub ffmpeg_picker: Option<crate::gui::widgets::file_browser::FilePickerState>,
 
     // ── Donation address config ──
 
@@ -2148,8 +2072,6 @@ pub struct GuiState {
     pub notif_quiet_friends: bool,
     pub notif_quiet_mentions: bool,
     pub notif_prefs_loaded: bool,
-    /// What arrived from outside the app: a join link's question, notices' taps waiting (src/links).
-    pub links: crate::links::Links,
 
     /// Local encrypted DM history for the ACTIVE server (sealed-sender
     /// cutover, 2026-08-23). The relay's mailbox is a delivery window
@@ -2181,10 +2103,6 @@ pub struct GuiState {
     /// prompt, the steps of turning it on, and a one-shot permission (engine/protected.rs).
     pub protected: crate::net::protected::ProtectedUi,
 
-    /// The Maps page: which view is open, its camera and selection, its own
-    /// clock, its overlays and the cached sky-events scan (`gui/state_types/maps.rs`).
-    /// Twenty `cosmos_*` fields until Maps increment 0 (2026-10-20).
-    pub maps: MapsState,
 
     /// All role definitions, from the relay's `role_list` WS broadcast
     /// (sent on connect + after any role change). Drives the user-modal
@@ -2293,7 +2211,6 @@ pub struct GuiState {
 
     // ── External catalog (loaded from data/external/catalog.json): free
     //    software plus real-world help services, rendered by the Apps page ──
-    pub external_catalog: Vec<CatalogEntry>,
 
     // ── Page taxonomies (Infinite-of-X migrations, v0.123.0) ──
     /// Equipment slots for the inventory page (`data/inventory/equipment_slots.json`).
@@ -2306,42 +2223,12 @@ pub struct GuiState {
     pub crafting_category_groups: Vec<CraftCategoryGroup>,
     /// Marketplace category vocabulary (`data/market/categories.json`).
     pub market_categories: Vec<MarketCategory>,
-    /// In-app Library: sections of nested categories holding documents
-    /// (`data/library/`). Documents only since v0.1063.
-    pub library: Vec<LibrarySection>,
-    /// Library tag vocabulary (`data/library/tags.json`, carried through
-    /// index.json). Drives the filter chips on the Library page.
-    pub library_tags: Vec<LibraryTagGroup>,
-    /// Library rail order: false = A to Z (the default), true = the catalog's
-    /// suggested reading order. Kept as `AppConfig::library_suggested_order`.
-    pub library_suggested_order: bool,
-    /// The syllabus (`data/curriculum/syllabus.json`): every subject a person
-    /// needs, with the state of each topic's four layers. The Library renders
-    /// it as a third view beside Documents and Dictionary.
-    pub curriculum: CurriculumData,
     /// Studio scene presets (`data/studio/scenes.json`).
     pub studio_scene_presets: Vec<StudioScenePreset>,
     /// Studio source presets (`data/studio/sources.json`).
     pub studio_source_presets: Vec<StudioSourcePreset>,
     /// Studio streaming pickers (`data/studio/streaming_config.json`).
     pub studio_streaming_config: StudioStreamingConfig,
-    /// QA test tasks (`data/testing/qa_tasks.json`) shown on the Testing page.
-    pub qa_test_tasks: Vec<QaTestTask>,
-    /// Per-task local status: id → "passed" / "issue" / "" (untouched).
-    pub qa_test_status: std::collections::HashMap<String, String>,
-    /// Per-task draft note (when typing into Report Issue field).
-    pub qa_test_note: std::collections::HashMap<String, String>,
-    /// Filter chip on the Testing page: "all" / category id.
-    pub qa_test_filter: String,
-    /// The websites database (`data/web/sites.json`): categories + one record
-    /// per site with its embedding-legality and affiliate fields. Shown on the
-    /// Websites page; the web mirror (web/pages/websites.html) reads the same file.
-    pub web_sites: WebSites,
-    /// Filter chip on the Websites page: "all" / category id.
-    pub websites_filter: String,
-    /// The readable web view (widgets/web_view.rs): history, the in-flight
-    /// fetch and the page on screen. Only used when `settings.readable_web`.
-    pub web_view: widgets::web_view::WebViewState,
     /// Preview opt-in: render the new two-tier nav (Reality / Sim / Tools /
     /// Settings + sub-pages) instead of the legacy single-row nav. Toggled
     /// from the [≡] / [▤] button in the nav itself. Not persisted yet so
@@ -2696,7 +2583,6 @@ impl GuiState {
 #[cfg(feature = "native")]
 impl Default for GuiState {
     fn default() -> Self {
-        let (cal_year, cal_month, cal_selected_day) = crate::gui::pages::calendar::today();
         Self {
             active_page: GuiPage::Title,
             history: Default::default(),
@@ -2713,8 +2599,7 @@ impl Default for GuiState {
             pending_cheat_spawn: None,
             pending_cheat_despawn: false,
             cheat_spawn_filter: String::new(),
-            music_dev: Default::default(),
-            music_page: Default::default(),
+            tools: Default::default(),
             orgs_page: Default::default(),
             cheat_creature_count: 0,
             planet_tuner: Default::default(),
@@ -2794,20 +2679,9 @@ impl Default for GuiState {
             default_page: GuiPage::Title,
 
             // Task board defaults
-            board_tasks: Vec::new(),
             mine_tasks: None,
-            synced_folders: Default::default(),
-            task_search: String::new(),
-            task_filter_priority: None,
-            task_filter_assignee: String::new(),
-            task_show_new_form: false,
-            task_new_title: String::new(),
-            task_new_description: String::new(),
-            task_new_priority: TaskPriority::Medium,
-            task_open_id: None,
 
             // Profile defaults
-            stuff: Default::default(),
             machine_labels: Vec::new(),
             sight_blockers: Default::default(),
             targeted_machine: None,
@@ -2897,44 +2771,19 @@ impl Default for GuiState {
             swing_ready_at: 0.0,
 
             // Calculator defaults
-            calc_display: "0".to_string(),
-            calc_expression: String::new(),
-            calc_history: Vec::new(),
-            calc_mode: Default::default(),
-            pulley: Default::default(),
 
             // Calendar defaults: today, read above.
-            cal_year,
-            cal_month,
-            cal_selected_day,
-            calendar: Default::default(),
-            personal_loaded: false,
 
             // Notes defaults
-            notes: Vec::new(),
-            notes_selected: None,
-            notes_next_id: 1,
 
             // Civilization defaults
-            watch_viewer: None,
-            watch_texture: None,
-            watch_streams: Vec::new(),
-            watch_streams_rx: None,
-            watch_last_fetch: 0.0,
-            watch_input: String::new(),
-            files: Default::default(),
-            apps: Default::default(),
-            how_to: Default::default(),
             nav: Default::default(),
             toasts: Vec::new(),
             underwater: false,
             underwater_depth_m: 0.0,
             station_off: glam::Vec3::ZERO,
             compass_north_yaw: Some(0.0),
-            location_bookmarks: Vec::new(),
-            location_bookmarks_dirty: true,
             pending_bookmark_teleport: None,
-            bookmark_new_category: String::new(),
             pending_bookmark_delete: None,
             pending_bookmark_recat: None,
             pending_toasts: Vec::new(),
@@ -3183,7 +3032,6 @@ impl Default for GuiState {
             station_attitude_dirty: false,
             station_readout: String::new(),
             credits: humanity_core::credits::Credits::default(),
-            osm_packs_drawn: Vec::new(),
             show_network_overlay: false,
             show_system_overlay: false,
             frame_times: Vec::new(),
@@ -3314,10 +3162,8 @@ impl Default for GuiState {
             // A loaded config overwrites this with the user's stored choice.
             #[cfg(feature = "native")]
             clipboard_upload: None,
-            files_flow: Default::default(),
             chat_outbox: Default::default(),
             chat_attach_picker: None,
-            ffmpeg_picker: None,
             chat_user_modal_open: false,
             chat_user_modal_name: String::new(),
             chat_user_modal_key: String::new(),
@@ -3334,7 +3180,6 @@ impl Default for GuiState {
             notif_quiet_friends: false,
             notif_quiet_mentions: false,
             notif_prefs_loaded: false,
-            links: Default::default(),
             dm_store: None,
             dm_fetch: Default::default(),
             reach: Default::default(),
@@ -3383,7 +3228,6 @@ impl Default for GuiState {
             showroom_cancel: false,
             chat_muted_users: Vec::new(),
             chat_muted_requested: false,
-            maps: MapsState::default(),
             new_group_name: String::new(),
             new_group_share_history: false,
             create_group_ticket: None,
@@ -3416,26 +3260,14 @@ impl Default for GuiState {
             show_help_modal: false,
             debug_console_visible: false,
             debug_log: Vec::new(),
-            external_catalog: Vec::new(),
             equipment_slots: Vec::new(),
             bug_severities: Vec::new(),
             bug_categories: Vec::new(),
             crafting_category_groups: Vec::new(),
             market_categories: Vec::new(),
-            library: Vec::new(),
-            library_tags: Vec::new(),
-            library_suggested_order: false,
-            curriculum: CurriculumData { subjects: Vec::new(), topics: Vec::new() },
             studio_scene_presets: Vec::new(),
             studio_source_presets: Vec::new(),
             studio_streaming_config: StudioStreamingConfig::default(),
-            qa_test_tasks: Vec::new(),
-            qa_test_status: std::collections::HashMap::new(),
-            qa_test_note: std::collections::HashMap::new(),
-            qa_test_filter: "all".to_string(),
-            web_sites: WebSites::default(),
-            websites_filter: "all".to_string(),
-            web_view: widgets::web_view::WebViewState::new(),
             // v0.174.0: default to two-tier nav for fresh installs. Existing
             // users with `nav_two_tier=false` saved in config keep their
             // legacy layout until they flip via [▤]; new sessions land on

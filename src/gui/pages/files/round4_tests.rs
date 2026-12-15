@@ -67,7 +67,7 @@ fn carry_on_finishes_from_the_servers_copy_whatever_the_local_file() {
     std::fs::write(&path, &bytes).unwrap();
     let id = "00112233445566778899aabbccddeeff";
     let record = Unfinished {
-        server: state.files.server.clone(),
+        server: state.tools.files.server.clone(),
         key: "me".into(),
         id: id.into(),
         path: path.to_path_buf(),
@@ -78,7 +78,7 @@ fn carry_on_finishes_from_the_servers_copy_whatever_the_local_file() {
         ..Default::default()
     };
     std::fs::remove_file(&path).unwrap(); // gone from this computer since
-    state.files.unfinished = vec![record];
+    state.tools.files.unfinished = vec![record];
     let fake = Fake::new(8192);
     {
         let mut s = fake.s();
@@ -88,8 +88,8 @@ fn carry_on_finishes_from_the_servers_copy_whatever_the_local_file() {
         s.data = bytes.clone(); // every piece is on the server
     }
     uploading::resume_with(&mut state, id, fake.clone());
-    assert!(!state.files.uploads.is_empty(), "it is carried on: {}", state.files.status);
-    poll_until(&ctx, &mut state, "it is up", |s| s.files.uploads.iter().all(|e| !matches!(e.after, After::Uploading)));
+    assert!(!state.tools.files.uploads.is_empty(), "it is carried on: {}", state.tools.files.status);
+    poll_until(&ctx, &mut state, "it is up", |s| s.tools.files.uploads.iter().all(|e| !matches!(e.after, After::Uploading)));
     let s = fake.s();
     assert!(s.done.is_some(), "finished from the server's copy: {:?}", s.log);
     assert!(!s.log.contains(&"cancel".to_string()), "never cancelled: {:?}", s.log);
@@ -143,12 +143,12 @@ fn a_cancel_the_server_did_not_confirm_is_said_and_kept() {
     waits_an_hour(&fake);
     let (_f, form) = picked("r4_refused", 20_000, "Refused");
     uploading::start_with(&mut state, &form, fake.clone()).expect("it starts");
-    let local = state.files.uploads[0].local;
-    poll_until(&ctx, &mut state, "it starts and waits", |s| s.files.uploads.iter().all(|e| matches!(e.run.phase, Phase::Waiting { .. }) && !e.record.id.is_empty()));
+    let local = state.tools.files.uploads[0].local;
+    poll_until(&ctx, &mut state, "it starts and waits", |s| s.tools.files.uploads.iter().all(|e| matches!(e.run.phase, Phase::Waiting { .. }) && !e.record.id.is_empty()));
     fake.s().cancel_forever = Some(Reply { status: 403, body: serde_json::json!({ "error": "Your role may no longer upload on this server." }).to_string() });
     uploading::cancel(&mut state, local);
-    poll_until(&ctx, &mut state, "the upload stops", |s| s.files.uploads.is_empty());
-    assert_eq!(state.files.status, upload_cancel::not_cancelled_words("Your role may no longer upload on this server."), "said plainly, not Cancelled");
+    poll_until(&ctx, &mut state, "the upload stops", |s| s.tools.files.uploads.is_empty());
+    assert_eq!(state.tools.files.status, upload_cancel::not_cancelled_words("Your role may no longer upload on this server."), "said plainly, not Cancelled");
     assert_eq!(uploading::offered(&state).len(), 1, "its record stays");
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "An upload did not finish: r4_refused.webm") && shows(&out, "Cancel it"), "listed with its Cancel");
@@ -171,20 +171,20 @@ fn cancelling_an_upload_that_is_up_needs_no_signature() {
     let fake = Fake::new(8192);
     let (_f, form) = picked("r4_up", 10_000, "Up");
     uploading::start_with(&mut state, &form, fake.clone()).expect("it starts");
-    poll_until(&ctx, &mut state, "it is up, not on the Files page", |s| s.files.uploads.iter().all(|e| matches!(e.after, After::NotPublished { .. })));
-    let local = state.files.uploads[0].local;
+    poll_until(&ctx, &mut state, "it is up, not on the Files page", |s| s.tools.files.uploads.iter().all(|e| matches!(e.after, After::NotPublished { .. })));
+    let local = state.tools.files.uploads[0].local;
     uploading::cancel(&mut state, local);
-    assert_ne!(state.files.status, uploading::CANCELLED_LINE, "nothing is said done before the server answers");
-    assert!(state.files.uploads[0].cancelling, "the row says it is being cancelled");
+    assert_ne!(state.tools.files.status, uploading::CANCELLED_LINE, "nothing is said done before the server answers");
+    assert!(state.tools.files.uploads[0].cancelling, "the row says it is being cancelled");
     let deadline = Instant::now() + Duration::from_secs(10);
-    while !state.files.uploads.is_empty() {
+    while !state.tools.files.uploads.is_empty() {
         poll(&ctx, &mut state);
         assert!(Instant::now() < deadline, "the server answers: {:?}", fake.s().log);
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(fake.s().stored_removed, "the server removed the stored file");
-    assert_eq!(state.files.status, uploading::CANCELLED_LINE);
-    assert!(state.files.unfinished.is_empty(), "and the record goes");
+    assert_eq!(state.tools.files.status, uploading::CANCELLED_LINE);
+    assert!(state.tools.files.unfinished.is_empty(), "and the record goes");
 }
 
 /// AN UNFINISHED UPLOAD THE SERVER LISTS STAYS LISTED UNTIL THE SERVER CONFIRMS ITS CANCEL (D4-2):
@@ -201,11 +201,11 @@ fn an_unfinished_upload_stays_listed_until_the_server_confirms_its_cancel() {
     let mut state = page_state(demo_answer(), true);
     state.servers.server_url = base.clone();
     sync_server(&mut state);
-    state.files.requested = true;
+    state.tools.files.requested = true;
     state.upload_token = Some((base, TOKEN.to_string()));
     let mine = serde_json::json!({ "used_bytes": 0, "share_bytes": 1 << 30, "waiting": [],
         "uploads_in_progress": [{ "id": "s1", "filename": "Holiday.mp4", "size": 4 << 20, "offset": 1 << 20, "touched_at": 1 }] });
-    state.files.mine = Some(api::parse_mine(&mine));
+    state.tools.files.mine = Some(api::parse_mine(&mine));
     let out = settled(&ctx, &theme, &mut state);
     let row = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, "Holiday.mp4").expect("listed").rect;
     let cancel = out.shapes.iter().find_map(|cs| match &cs.shape {
@@ -227,13 +227,13 @@ fn an_unfinished_upload_stays_listed_until_the_server_confirms_its_cancel() {
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "Holiday.mp4"), "the row stays while the server is busy");
     assert!(shows(&out, "Cancelling..."), "saying it is being cancelled");
-    while state.files.jobs.iter().any(|(j, _)| matches!(j, Job::Discard { .. })) {
+    while state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::Discard { .. })) {
         poll(&ctx, &mut state);
         assert!(Instant::now() < deadline, "the server confirms: {:?}", seen.lock().unwrap());
         std::thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(seen.lock().unwrap().iter().filter(|r| r.starts_with("DELETE /api/upload/resumable/s1")).count(), 2, "asked again after the busy answer");
-    assert_eq!(state.files.status, uploading::CANCELLED_LINE);
+    assert_eq!(state.tools.files.status, uploading::CANCELLED_LINE);
     assert!(!shows(&settled(&ctx, &theme, &mut state), "Holiday.mp4"), "and the row goes once the server confirmed");
 }
 
@@ -243,23 +243,23 @@ fn publishing_upload(ctx: &egui::Context, base: &str, tag: &str) -> (GuiState, u
     let mut state = page_state(demo_answer(), true);
     state.servers.server_url = base.to_string();
     sync_server(&mut state);
-    state.files.requested = true;
+    state.tools.files.requested = true;
     state.upload_token = Some((base.to_string(), TOKEN.to_string()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (f, form) = picked(tag, 10_000, "Taken back");
     uploading::start_with(&mut state, &form, Fake::new(8192)).expect("it starts");
     poll_until(ctx, &mut state, "it goes to be published", super::uploads_tests::publishing);
-    let local = state.files.uploads[0].local;
+    let local = state.tools.files.uploads[0].local;
     (state, local, f)
 }
 
 /// Read every answer until the uploads list is empty (ten seconds at most).
 fn until_no_uploads(ctx: &egui::Context, state: &mut GuiState) {
     let deadline = Instant::now() + Duration::from_secs(10);
-    while !state.files.uploads.is_empty() {
+    while !state.tools.files.uploads.is_empty() {
         poll(ctx, state);
         uploading::poll(ctx, state);
-        assert!(Instant::now() < deadline, "the uploads list empties: {}", state.files.status);
+        assert!(Instant::now() < deadline, "the uploads list empties: {}", state.tools.files.status);
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -281,7 +281,7 @@ fn a_cancelled_publish_is_said_cancelled_only_when_taken_off() {
     uploading::cancel(&mut state, local);
     until_no_uploads(&ctx, &mut state);
     assert!(seen.lock().unwrap().iter().any(|r| r.starts_with("POST /api/files/remove")), "the worker tried to take it off");
-    assert_eq!(state.files.status, publishing::not_taken_off_words("storage: disk full"), "said in the server's words");
+    assert_eq!(state.tools.files.status, publishing::not_taken_off_words("storage: disk full"), "said in the server's words");
 }
 
 /// A PUBLISH THAT CANNOT BE TAKEN OFF FOR WANT OF A SIGNATURE SAYS SO (D4-2): the publish's answer
@@ -304,9 +304,9 @@ fn a_publish_with_no_signature_to_take_it_off_says_so() {
     std::thread::sleep(Duration::from_millis(300)); // its answer is in, not yet read by the page
     state.identity.identity_keys = None; // locked since
     uploading::cancel(&mut state, local);
-    assert_eq!(state.files.status, publishing::NO_SIGNATURE_TO_TAKE_OFF, "said plainly");
+    assert_eq!(state.tools.files.status, publishing::NO_SIGNATURE_TO_TAKE_OFF, "said plainly");
     until_no_uploads(&ctx, &mut state);
-    assert_eq!(state.files.status, publishing::NO_SIGNATURE_TO_TAKE_OFF, "and not overwritten by the publish's answer");
+    assert_eq!(state.tools.files.status, publishing::NO_SIGNATURE_TO_TAKE_OFF, "and not overwritten by the publish's answer");
 }
 
 /// TYPING A SERVER ADDRESS NEVER ABANDONS UPLOADS (D4-3): the Chat page's connect form and the main
@@ -332,15 +332,15 @@ fn typing_a_server_address_never_abandons_uploads() {
         sync_server(&mut state); // what every frame runs (poll_upload)
         uploading::poll(&ctx, &mut state);
     }
-    assert_eq!(state.files.uploads.len(), 1, "typing a server address abandons no upload (left: {} / right: 1)", state.files.uploads.len());
-    let flags = state.files.uploads[0].run.ctl.flags();
+    assert_eq!(state.tools.files.uploads.len(), 1, "typing a server address abandons no upload (left: {} / right: 1)", state.tools.files.uploads.len());
+    let flags = state.tools.files.uploads[0].run.ctl.flags();
     assert!(!flags.cancelled && !flags.abandoned, "its upload carries on");
     assert_eq!(server_here(&state), crate::gui::pages::chat::norm_server_url(SERVER), "the page follows the connected server");
     assert!(signed_in_here(&state), "whose token still counts");
     // Connect pressed for the typed address: the connection is to another server now.
     state.connected_server_url = "https://another.example".to_string();
     assert!(sync_server(&mut state), "a connection to another server moves the page");
-    assert!(state.files.uploads.is_empty());
+    assert!(state.tools.files.uploads.is_empty());
 }
 
 /// A STALE RESUME NEVER SKIPS THE STOP FOR RETRY (D4-4): Pause and Resume pressed while the
@@ -402,7 +402,7 @@ fn files_chosen_with_the_first_are_added_to_the_item_once_it_is_published() {
     let mut state = page_state(demo_answer(), true);
     state.servers.server_url = base.to_string();
     sync_server(&mut state);
-    state.files.requested = true;
+    state.tools.files.requested = true;
     state.upload_token = Some((base.to_string(), TOKEN.to_string()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (_f, mut form) = picked("r5_more", 10_000, "With pictures");
@@ -414,8 +414,8 @@ fn files_chosen_with_the_first_are_added_to_the_item_once_it_is_published() {
         super::resumable::MoreFile::of(&extra.join("back.png")).unwrap(),
     ];
     uploading::start_with(&mut state, &form, Fake::new(8192)).expect("it starts");
-    assert_eq!(state.files.uploads[0].record.more.len(), 2, "the record carries them, so a restart keeps them");
-    let to_item = |s: &GuiState| s.files.uploads.iter().filter(|e| e.record.attach.is_some()).count();
+    assert_eq!(state.tools.files.uploads[0].record.more.len(), 2, "the record carries them, so a restart keeps them");
+    let to_item = |s: &GuiState| s.tools.files.uploads.iter().filter(|e| e.record.attach.is_some()).count();
     let deadline = Instant::now() + Duration::from_secs(10);
     // Looked at the moment the publish's answer is read: this simulated server answers once, so
     // the two uploads to the item fail soon after they start.
@@ -425,13 +425,13 @@ fn files_chosen_with_the_first_are_added_to_the_item_once_it_is_published() {
             break;
         }
         uploading::poll(&ctx, &mut state);
-        assert!(Instant::now() < deadline, "both start uploading to the new item: {}", state.files.status);
+        assert!(Instant::now() < deadline, "both start uploading to the new item: {}", state.tools.files.status);
         std::thread::sleep(Duration::from_millis(5));
     }
     let want = super::api_items::AttachTo { id: 52, filename: "1700_clip.webm".into(), role: super::api_items::FileRole::File };
-    let going: Vec<_> = state.files.uploads.iter().filter(|e| e.record.attach.is_some()).collect();
+    let going: Vec<_> = state.tools.files.uploads.iter().filter(|e| e.record.attach.is_some()).collect();
     assert!(going.iter().all(|e| e.record.attach.as_ref() == Some(&want)), "each to item 52 as a file");
     let names: Vec<&str> = going.iter().map(|e| e.record.name.as_str()).collect();
     assert_eq!(names, ["front.png", "back.png"]);
-    assert!(state.files.status.contains("Its other 2 files are uploading"), "the line says so: {}", state.files.status);
+    assert!(state.tools.files.status.contains("Its other 2 files are uploading"), "the line says so: {}", state.tools.files.status);
 }

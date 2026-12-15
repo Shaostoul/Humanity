@@ -148,7 +148,7 @@ fn the_device_language_is_preselected_once() {
 fn the_welcome_goes_back_to_the_language_and_opens_what_is_protected_over_the_setup() {
     let mut state = first_run();
     state.active_page = crate::gui::GuiPage::Title;
-    state.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+    state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
     state.onboarding_step = 0;
     let (ctx, theme) = headless();
     tap_text(&ctx, &theme, &mut state, t("onboarding.protected_link"));

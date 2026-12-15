@@ -60,7 +60,7 @@ impl Posted {
         if skip {
             return Posted { files: Vec::new(), items: Vec::new(), server };
         }
-        let media_here = crate::gui::pages::chat::norm_server_url(&server) == state.files.server;
+        let media_here = crate::gui::pages::chat::norm_server_url(&server) == state.tools.files.server;
         let held = crate::engine::warnings::links_held(state, msg);
         let items = if media_here && !held { crate::gui::pages::files::chat_card::item_links(&msg.content, &server) } else { Vec::new() };
         Posted { files: files_in(&msg.content), items, server }

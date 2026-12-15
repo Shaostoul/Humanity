@@ -24,7 +24,7 @@ pub enum CalcMode {
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // Handle keyboard input: the keypad's, only while the keypad shows (the Pulleys mode's number
     // boxes take their own typing).
-    let typing = state.calc_mode == CalcMode::Arithmetic;
+    let typing = state.tools.calc_mode == CalcMode::Arithmetic;
     ctx.input(|i| {
         for event in i.events.iter().filter(|_| typing) {
             match event {
@@ -62,15 +62,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             );
             ui.add_space(theme.spacing_xs);
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut state.calc_mode, CalcMode::Arithmetic, t("calculator.mode_arithmetic"))
+                ui.selectable_value(&mut state.tools.calc_mode, CalcMode::Arithmetic, t("calculator.mode_arithmetic"))
                     .hint("calculator.mode_arithmetic_hint");
-                ui.selectable_value(&mut state.calc_mode, CalcMode::Pulleys, t("calculator.mode_pulleys"))
+                ui.selectable_value(&mut state.tools.calc_mode, CalcMode::Pulleys, t("calculator.mode_pulleys"))
                     .hint("calculator.mode_pulleys_hint");
             });
             ui.add_space(theme.spacing_sm);
-            if state.calc_mode == CalcMode::Pulleys {
+            if state.tools.calc_mode == CalcMode::Pulleys {
                 ScrollArea::vertical().id_salt("calc_pulleys_scroll").show(ui, |ui| {
-                    pulleys::draw(ui, theme, &mut state.pulley);
+                    pulleys::draw(ui, theme, &mut state.tools.pulley);
                 });
                 return;
             }
@@ -85,14 +85,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     widgets::card(ui, theme, |ui| {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                             ui.label(
-                                RichText::new(&state.calc_expression)
+                                RichText::new(&state.tools.calc_expression)
                                     .size(theme.font_size_small)
                                     .color(theme.text_muted()),
                             );
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                             ui.label(
-                                RichText::new(&state.calc_display)
+                                RichText::new(&state.tools.calc_display)
                                     .size(32.0)
                                     .color(theme.text_primary()),
                             );
@@ -184,7 +184,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.set_min_width(220.0);
 
                     widgets::card_with_header(ui, theme, t("calculator.history"), |ui| {
-                        if state.calc_history.is_empty() {
+                        if state.tools.calc_history.is_empty() {
                             ui.label(
                                 RichText::new(t("calculator.no_history"))
                                     .color(theme.text_muted()),
@@ -194,7 +194,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .id_salt("calc_history")
                                 .max_height(350.0)
                                 .show(ui, |ui| {
-                                    for entry in state.calc_history.iter().rev() {
+                                    for entry in state.tools.calc_history.iter().rev() {
                                         let frame = egui::Frame::NONE
                                             .fill(Color32::TRANSPARENT)
                                             .corner_radius(CornerRadius::same(4))
@@ -212,8 +212,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                             if resp.clicked() {
                                                 if let Some(result) = entry.split('=').last() {
                                                     let result = result.trim();
-                                                    state.calc_display = result.to_string();
-                                                    state.calc_expression.clear();
+                                                    state.tools.calc_display = result.to_string();
+                                                    state.tools.calc_expression.clear();
                                                 }
                                             }
                                             if resp.hovered() {
@@ -230,13 +230,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         }
                     });
 
-                    if !state.calc_history.is_empty() {
+                    if !state.tools.calc_history.is_empty() {
                         ui.add_space(theme.spacing_sm);
                         if widgets::Button::danger(t("calculator.clear_history"))
                             .hint("calculator.clear_history_hint")
                             .show(ui, theme)
                         {
-                            state.calc_history.clear();
+                            state.tools.calc_history.clear();
                         }
                     }
                 });
@@ -273,87 +273,87 @@ fn key_hint(label: &str) -> &'static str {
 fn handle_calc_input(state: &mut GuiState, input: &str) {
     match input {
         "C" => {
-            state.calc_display = "0".to_string();
-            state.calc_expression.clear();
+            state.tools.calc_display = "0".to_string();
+            state.tools.calc_expression.clear();
         }
         "BS" => {
-            if state.calc_display.len() > 1 {
-                state.calc_display.pop();
+            if state.tools.calc_display.len() > 1 {
+                state.tools.calc_display.pop();
             } else {
-                state.calc_display = "0".to_string();
+                state.tools.calc_display = "0".to_string();
             }
         }
         "=" => {
-            let expr = if state.calc_expression.is_empty() {
-                state.calc_display.clone()
+            let expr = if state.tools.calc_expression.is_empty() {
+                state.tools.calc_display.clone()
             } else {
-                format!("{}{}", state.calc_expression, state.calc_display)
+                format!("{}{}", state.tools.calc_expression, state.tools.calc_display)
             };
             let result = evaluate_expression(&expr);
             let history_entry = format!("{} = {}", expr, result);
-            state.calc_history.push(history_entry);
-            if state.calc_history.len() > 20 {
-                state.calc_history.remove(0);
+            state.tools.calc_history.push(history_entry);
+            if state.tools.calc_history.len() > 20 {
+                state.tools.calc_history.remove(0);
             }
-            state.calc_display = result;
-            state.calc_expression.clear();
+            state.tools.calc_display = result;
+            state.tools.calc_expression.clear();
         }
         "+" | "-" | "*" | "/" => {
-            state.calc_expression = format!("{}{} {} ", state.calc_expression, state.calc_display, input);
-            state.calc_display = "0".to_string();
+            state.tools.calc_expression = format!("{}{} {} ", state.tools.calc_expression, state.tools.calc_display, input);
+            state.tools.calc_display = "0".to_string();
         }
         "(" | ")" => {
-            state.calc_expression.push_str(input);
+            state.tools.calc_expression.push_str(input);
         }
         // Scientific functions
         "sin" => {
-            if let Ok(val) = state.calc_display.parse::<f64>() {
-                state.calc_display = format_result(val.to_radians().sin());
+            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
+                state.tools.calc_display = format_result(val.to_radians().sin());
             }
         }
         "cos" => {
-            if let Ok(val) = state.calc_display.parse::<f64>() {
-                state.calc_display = format_result(val.to_radians().cos());
+            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
+                state.tools.calc_display = format_result(val.to_radians().cos());
             }
         }
         "tan" => {
-            if let Ok(val) = state.calc_display.parse::<f64>() {
-                state.calc_display = format_result(val.to_radians().tan());
+            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
+                state.tools.calc_display = format_result(val.to_radians().tan());
             }
         }
         "log" => {
-            if let Ok(val) = state.calc_display.parse::<f64>() {
+            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
                 if val > 0.0 {
-                    state.calc_display = format_result(val.log10());
+                    state.tools.calc_display = format_result(val.log10());
                 } else {
-                    state.calc_display = t("calculator.error").to_string();
+                    state.tools.calc_display = t("calculator.error").to_string();
                 }
             }
         }
         "sqrt" => {
-            if let Ok(val) = state.calc_display.parse::<f64>() {
+            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
                 if val >= 0.0 {
-                    state.calc_display = format_result(val.sqrt());
+                    state.tools.calc_display = format_result(val.sqrt());
                 } else {
-                    state.calc_display = t("calculator.error").to_string();
+                    state.tools.calc_display = t("calculator.error").to_string();
                 }
             }
         }
         "pow" => {
             // x^2
-            if let Ok(val) = state.calc_display.parse::<f64>() {
-                state.calc_display = format_result(val * val);
+            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
+                state.tools.calc_display = format_result(val * val);
             }
         }
         "pi" => {
-            state.calc_display = format_result(std::f64::consts::PI);
+            state.tools.calc_display = format_result(std::f64::consts::PI);
         }
         _ => {
             // Number or dot
-            if state.calc_display == "0" && input != "." {
-                state.calc_display = input.to_string();
+            if state.tools.calc_display == "0" && input != "." {
+                state.tools.calc_display = input.to_string();
             } else {
-                state.calc_display.push_str(input);
+                state.tools.calc_display.push_str(input);
             }
         }
     }

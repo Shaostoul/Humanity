@@ -40,7 +40,7 @@ fn path() -> std::path::PathBuf {
 fn snapshot(state: &GuiState) -> Personal {
     Personal {
         notes: state
-            .notes
+            .tools.notes
             .iter()
             .map(|n| NoteRec { id: n.id, title: n.title.clone(), content: n.content.clone(), modified: n.modified })
             .collect(),
@@ -49,7 +49,7 @@ fn snapshot(state: &GuiState) -> Personal {
 
 /// Put what a file held into the state.
 fn apply(state: &mut GuiState, p: Personal) {
-    state.notes = p
+    state.tools.notes = p
         .notes
         .into_iter()
         .map(|n| GuiNote { id: n.id, title: n.title, content: n.content, modified: n.modified })
@@ -59,10 +59,10 @@ fn apply(state: &mut GuiState, p: Personal) {
 /// Read `personal.json` into the state once per run, the first time Notes is drawn. What is already
 /// in memory (nothing, in a normal start) is kept if the file cannot be read.
 pub fn ensure_loaded(state: &mut GuiState) {
-    if cfg!(test) || state.personal_loaded {
+    if cfg!(test) || state.tools.personal_loaded {
         return;
     }
-    state.personal_loaded = true;
+    state.tools.personal_loaded = true;
     match std::fs::read(path()) {
         Ok(bytes) => match serde_json::from_slice::<Personal>(&bytes) {
             Ok(p) => apply(state, p),
@@ -78,7 +78,7 @@ pub fn ensure_loaded(state: &mut GuiState) {
 
 /// Write `personal.json` when the notes differ from what was last written.
 pub fn save_if_changed(state: &GuiState) {
-    if cfg!(test) || !state.personal_loaded {
+    if cfg!(test) || !state.tools.personal_loaded {
         return;
     }
     let Ok(s) = serde_json::to_string_pretty(&snapshot(state)) else { return };
@@ -101,12 +101,12 @@ mod tests {
     #[test]
     fn notes_come_back_from_the_file_as_they_went_in() {
         let mut a = GuiState::default();
-        a.notes.push(GuiNote { id: 7, title: "Seeds".into(), content: "Order tomato seed by March.".into(), modified: 1_761_300_000 });
+        a.tools.notes.push(GuiNote { id: 7, title: "Seeds".into(), content: "Order tomato seed by March.".into(), modified: 1_761_300_000 });
         let json = serde_json::to_string_pretty(&snapshot(&a)).expect("the state saves");
         let mut b = GuiState::default();
         apply(&mut b, serde_json::from_str(&json).expect("the file reads back"));
-        assert_eq!(b.notes.len(), 1);
-        assert_eq!((b.notes[0].id, b.notes[0].title.as_str(), b.notes[0].content.as_str(), b.notes[0].modified), (7, "Seeds", "Order tomato seed by March.", 1_761_300_000));
+        assert_eq!(b.tools.notes.len(), 1);
+        assert_eq!((b.tools.notes[0].id, b.tools.notes[0].title.as_str(), b.tools.notes[0].content.as_str(), b.tools.notes[0].modified), (7, "Seeds", "Order tomato seed by March.", 1_761_300_000));
     }
 
     /// A file from before 2026-12-10 still reads its notes; the Calendar's old list beside them is

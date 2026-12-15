@@ -109,7 +109,7 @@ struct LibState {
 /// only appears on a document with siblings would never be photographed, which
 /// is a guard that cannot fail.
 pub fn show_doc(state: &GuiState, slug: &str) -> bool {
-    for (si, sec) in state.library.iter().enumerate() {
+    for (si, sec) in state.tools.library.iter().enumerate() {
         for (ci, c) in sec.categories.iter().enumerate() {
             if let Some(di) = c.entries.iter().position(|e| e.slug == slug) {
                 lib_state(|s| {
@@ -128,7 +128,7 @@ pub fn show_doc(state: &GuiState, slug: &str) -> bool {
 /// Library", 2026-10-20) to check where they sent the reader.
 pub fn shown_doc(state: &GuiState) -> Option<String> {
     lib_state(|s| match s.sel {
-        Sel::Doc(si, ci, di) if s.initialized => state.library.get(si)?.categories.get(ci)?.entries.get(di).map(|e| e.slug.clone()),
+        Sel::Doc(si, ci, di) if s.initialized => state.tools.library.get(si)?.categories.get(ci)?.entries.get(di).map(|e| e.slug.clone()),
         _ => None,
     })
 }
@@ -237,7 +237,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             );
             ui.separator();
 
-            if state.library.is_empty() {
+            if state.tools.library.is_empty() {
                 ui.label(
                     RichText::new("Nothing loaded. Run scripts/build-library.js to populate data/library/.")
                         .color(theme.text_muted()),
@@ -249,7 +249,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             lib_state(|s| {
                 if !s.initialized {
                     s.initialized = true;
-                    'find: for (si, sec) in state.library.iter().enumerate() {
+                    'find: for (si, sec) in state.tools.library.iter().enumerate() {
                         for (ci, c) in sec.categories.iter().enumerate() {
                             if !c.entries.is_empty() {
                                 s.sel = Sel::Doc(si, ci, 0);
@@ -267,10 +267,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // the only way to ask "show me everything safety-critical".
             // On a phone they filter the shelves, so they show with the Shelves pane, not above the
             // reading (four rows of chips took half of an upright phone's screen, 2026-12-08).
-            if !state.library_tags.is_empty() && pane != Some(1) {
+            if !state.tools.library_tags.is_empty() && pane != Some(1) {
                 let active = lib_state(|s| s.tag_filter.clone());
                 let mut picked: Option<Option<String>> = None;
-                for group in state.library_tags.iter() {
+                for group in state.tools.library_tags.iter() {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(
                             RichText::new(group.label.as_str())
@@ -361,9 +361,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new("Order").size(theme.font_size_small).color(theme.text_muted()));
                             for (label, suggested, tip) in [("A to Z", false, ORDER_TIP_AZ), ("Suggested", true, ORDER_TIP_SUGGESTED)] {
-                                let on = state.library_suggested_order == suggested;
+                                let on = state.tools.library_suggested_order == suggested;
                                 if tag_chip_resp(ui, theme, label, on).on_hover_text(tip).clicked() && !on {
-                                    state.library_suggested_order = suggested;
+                                    state.tools.library_suggested_order = suggested;
                                     state.save_settings();
                                 }
                             }
@@ -383,7 +383,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // the passage instead of at the top of a long file.
                             let mut hits: Vec<(usize, usize, usize, &str, i32, Option<markdown::Heading>)> =
                                 Vec::new();
-                            for (si, sec) in state.library.iter().enumerate() {
+                            for (si, sec) in state.tools.library.iter().enumerate() {
                                 for (ci, c) in sec.categories.iter().enumerate() {
                                     for (ei, e) in c.entries.iter().enumerate() {
                                         let t = e.title.to_lowercase();
@@ -443,7 +443,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         // The shelves in the order the reader chose. Indices into
                         // the unsorted library, so Sel::Doc, the folds and the
                         // Next footer keep addressing the catalog as loaded.
-                        let shelves = rail_order(&state.library, state.library_suggested_order);
+                        let shelves = rail_order(&state.tools.library, state.tools.library_suggested_order);
                         lib_state(|s| {
                             // A newly opened document unfolds its own path, even
                             // through a branch the reader folded by hand. Once per
@@ -460,7 +460,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 s.path_shown = Some(s.sel.clone());
                             }
                             let filtering = s.tag_filter.is_some();
-                            for (si, section) in state.library.iter().enumerate() {
+                            for (si, section) in state.tools.library.iter().enumerate() {
                                 // Never render a section header with nothing under
                                 // it, which an active tag filter can easily cause.
                                 let has_docs = section.categories.iter().any(|c| {
@@ -535,7 +535,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // a rail containing only "Dictionary", which reads as
                             // a broken page rather than an empty result.
                             if let Some(tag) = s.tag_filter.clone() {
-                                let none = !state.library.iter().any(|sec| {
+                                let none = !state.tools.library.iter().any(|sec| {
                                     sec.categories.iter().any(|c| {
                                         c.entries.iter().any(|e| e.tags.iter().any(|x| *x == tag))
                                     })
@@ -574,7 +574,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // now the only way to read it was a command line,
                             // which the GUI-first rule in CLAUDE.md says is not
                             // good enough for anything a user might want to see.
-                            if !state.curriculum.is_empty() {
+                            if !state.tools.curriculum.is_empty() {
                                 let cur_active = s.sel == Sel::Curriculum;
                                 let cur_entry = rail_entry(ui, theme, "What there is to learn", cur_active, true);
                                 if cur_active && s.revealed.as_ref() != Some(&s.sel) {
@@ -605,7 +605,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         }
                         Sel::Doc(si, ci, ei) => {
                             let entry = state
-                                .library
+                                .tools.library
                                 .get(si)
                                 .and_then(|sec| sec.categories.get(ci))
                                 .and_then(|c| c.entries.get(ei));
@@ -614,7 +614,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // The open document's own tags, clickable so a reader
                             // who likes this doc can find its siblings in one tap.
                             if let Some(e) = entry {
-                                if !e.tags.is_empty() && !state.library_tags.is_empty() {
+                                if !e.tags.is_empty() && !state.tools.library_tags.is_empty() {
                                     let mut jump: Option<String> = None;
                                     ui.horizontal_wrapped(|ui| {
                                         for id in e.tags.iter() {
@@ -622,7 +622,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                             // raw id so an unregistered tag is visible
                                             // rather than silently dropped.
                                             let label = state
-                                                .library_tags
+                                                .tools.library_tags
                                                 .iter()
                                                 .flat_map(|g| g.tags.iter())
                                                 .find(|t| t.id == *id)
@@ -646,7 +646,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // it answers or what you should already know; the
                             // syllabus does, and this is where the two meet.
                             if let Some(e) = entry {
-                                let taught = state.curriculum.topics_for_slug(&e.slug);
+                                let taught = state.tools.curriculum.topics_for_slug(&e.slug);
                                 if !taught.is_empty() {
                                     ui.horizontal_wrapped(|ui| {
                                         ui.label(
@@ -656,7 +656,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         );
                                         for t in taught.iter() {
                                             let subject = state
-                                                .curriculum
+                                                .tools.curriculum
                                                 .subjects
                                                 .iter()
                                                 .find(|x| x.id == t.subject)
@@ -826,7 +826,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     // the ladder is still the next thing to read.
                                     if let Sel::Doc(si, ci, di) = s.sel.clone() {
                                         let entries = state
-                                            .library
+                                            .tools.library
                                             .get(si)
                                             .and_then(|sec| sec.categories.get(ci))
                                             .map(|c| &c.entries);
@@ -925,7 +925,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // displays what it HAS cannot tell you what it is
                             // missing, and "how complete is this" was the
                             // question that started this whole arc.
-                            let cur = &state.curriculum;
+                            let cur = &state.tools.curriculum;
                             let total = cur.topics.len();
                             let written = cur.topics.iter().filter(|t| t.status != "absent").count();
                             let graded = cur.topics.iter().filter(|t| t.status == "verified").count();
@@ -1188,7 +1188,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         lib_state(|s| s.sel = Sel::Things);
                         return;
                     }
-                    let found = state.library.iter().enumerate().find_map(|(si, sec)| {
+                    let found = state.tools.library.iter().enumerate().find_map(|(si, sec)| {
                         sec.categories.iter().enumerate().find_map(|(ci, c)| {
                             c.entries.iter().position(|e| e.slug == slug
                                 )

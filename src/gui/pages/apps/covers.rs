@@ -81,7 +81,7 @@ pub(crate) fn wanted(games: &[Game]) -> Vec<String> {
 /// Each frame: with the switch off, let go of everything and ask nothing; with it on, take what
 /// came back and ask for the covers not asked yet (one job at a time).
 pub(super) fn update(ctx: &egui::Context, state: &mut GuiState) {
-    let covers = &mut state.apps.covers;
+    let covers = &mut state.tools.apps.covers;
     if !state.settings.apps_epic_covers {
         if !covers.textures.is_empty() || !covers.asked.is_empty() || covers.rx.is_some() {
             *covers = EpicCovers { jobs_started: covers.jobs_started, ..EpicCovers::default() };
@@ -114,7 +114,7 @@ pub(super) fn update(ctx: &egui::Context, state: &mut GuiState) {
     if covers.rx.is_some() {
         return;
     }
-    let new: Vec<String> = wanted(&state.apps.games.all).into_iter().filter(|u| !covers.asked.contains(u)).collect();
+    let new: Vec<String> = wanted(&state.tools.apps.games.all).into_iter().filter(|u| !covers.asked.contains(u)).collect();
     if new.is_empty() {
         return;
     }

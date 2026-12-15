@@ -113,12 +113,12 @@ fn a_calendar_ticked_off_shows_nothing_and_open_day_shows_it_on_that_day() {
     let choir = org_of_two(&mut bo, &mut me, "Choir");
     bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: all_day('c', "Rehearsal", "2026-06-21") }).unwrap();
     share(&bo, &mut me, &choir);
-    me.calendar.set_shown(&choir, false);
+    me.tools.calendar.set_shown(&choir, false);
     assert_eq!(shown_on(&mut me, "2026-06-21"), vec![], "ticked off");
     assert!(!calendars(&mut me)[1].shown);
     open_day(&mut me, &choir, rules::parse_date("2026-06-21").unwrap());
-    assert!(me.calendar.shows(&choir), "the organisation is shown");
-    assert_eq!((me.cal_year, me.cal_month, me.cal_selected_day), (2026, 6, 21), "on that day");
+    assert!(me.tools.calendar.shows(&choir), "the organisation is shown");
+    assert_eq!((me.tools.cal_year, me.tools.cal_month, me.tools.cal_selected_day), (2026, 6, 21), "on that day");
     assert_eq!(me.active_page, crate::gui::GuiPage::Calendar, "in the Calendar");
     assert_eq!(shown_on(&mut me, "2026-06-21").len(), 1);
 }
@@ -144,7 +144,7 @@ fn an_organisers_event_is_signed_and_queued_for_every_member_and_my_own_mailbox(
     let mut want = vec![me.profile.profile_public_key.clone(), bo.profile.profile_public_key.clone()];
     want.sort();
     assert_eq!(to, want, "queued for Bo and my own mailbox, once each");
-    assert_eq!(me.calendar.events().count(), 0, "not in my own events");
+    assert_eq!(me.tools.calendar.events().count(), 0, "not in my own events");
 
     // Calling it off: the same event, cancelled, every other field kept.
     set_cancelled(&mut me, &mine, &dig.id, true).expect("called off");

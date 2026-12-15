@@ -220,7 +220,7 @@ fn paint_tile(paint: &egui::Painter, proj: &MapProjector, me: &MapSelf, key: &Ti
 /// drawn where baked, a coarser tile's part where the finer one is not yet.
 pub(super) fn draw_tiles(paint: &egui::Painter, proj: &MapProjector, state: &mut GuiState) {
     let levels = ship_levels(state);
-    let maps = &mut state.maps;
+    let maps = &mut state.tools.maps;
     let (Some(me), Some(level)) = (maps.me.clone(), shown_level(maps).and_then(|o| levels::by_ordinal(&levels, o))) else {
         maps.tiles.want.clear();
         return;
@@ -247,13 +247,13 @@ pub(super) fn draw_inside(paint: &egui::Painter, theme: &Theme, proj: &MapProjec
         levels: levels.iter().rev().map(ShipLevel::name).collect(),
         ..Default::default()
     };
-    if !plan_shown(&state.maps) {
-        state.maps.tiles.want.clear();
+    if !plan_shown(&state.tools.maps) {
+        state.tools.maps.tiles.want.clear();
     }
-    let me = state.maps.me.clone();
-    let shown = shown_level(&state.maps).and_then(|o| levels.iter().position(|l| l.ordinal == o));
+    let me = state.tools.maps.me.clone();
+    let shown = shown_level(&state.tools.maps).and_then(|o| levels.iter().position(|l| l.ordinal == o));
     let (Some(me), Some(index)) = (me, shown) else {
-        state.maps.ship_drawn = drawn;
+        state.tools.maps.ship_drawn = drawn;
         return;
     };
     let level = levels[index];
@@ -311,7 +311,7 @@ pub(super) fn draw_inside(paint: &egui::Painter, theme: &Theme, proj: &MapProjec
         draw_you_here(paint, theme, at, ahead);
         drawn.you_drawn = true;
     }
-    state.maps.ship_drawn = drawn;
+    state.tools.maps.ship_drawn = drawn;
 }
 
 /// Where you stand on screen, and a point a metre the way you face.
@@ -367,7 +367,7 @@ fn picker_corner(canvas: Rect) -> Pos2 {
 /// The levels as the picker is given them, and the one you are on. None where the picker does
 /// not show, or for a ship of one level (a one-level place has no picker).
 fn picker_levels(state: &GuiState) -> Option<(Vec<PickerLevel>, Option<i32>)> {
-    if !picker_shown(&state.maps) {
+    if !picker_shown(&state.tools.maps) {
         return None;
     }
     let levels = ship_levels(state);
@@ -375,7 +375,7 @@ fn picker_levels(state: &GuiState) -> Option<(Vec<PickerLevel>, Option<i32>)> {
         return None;
     }
     let list = levels.iter().map(|l| PickerLevel { ordinal: l.ordinal, short: l.short_name(), name: l.name() }).collect();
-    Some((list, state.maps.me.as_ref().and_then(|m| m.level)))
+    Some((list, state.tools.maps.me.as_ref().and_then(|m| m.level)))
 }
 
 /// The picker's rectangle this frame, when it shows (the names keep off it).
@@ -386,16 +386,16 @@ pub(super) fn picker_rect(theme: &Theme, state: &GuiState, canvas: Rect) -> Opti
 /// Draw the level picker and act on a click (`pick_level`, `set_plan`).
 pub(super) fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, canvas: Rect) {
     let Some((list, you)) = picker_levels(state) else { return };
-    let rows = level_picker::picker_rows(&list, you, shown_level(&state.maps));
-    let title = state.maps.me.as_ref().map(|m| m.ship_name.clone()).unwrap_or_default();
-    let (_, click) = level_picker::show(ui, theme, picker_corner(canvas), &title, &rows, state.maps.plan);
+    let rows = level_picker::picker_rows(&list, you, shown_level(&state.tools.maps));
+    let title = state.tools.maps.me.as_ref().map(|m| m.ship_name.clone()).unwrap_or_default();
+    let (_, click) = level_picker::show(ui, theme, picker_corner(canvas), &title, &rows, state.tools.maps.plan);
     match click {
-        Some(PickerClick::Level(o)) => pick_level(&mut state.maps, o),
+        Some(PickerClick::Level(o)) => pick_level(&mut state.tools.maps, o),
         Some(PickerClick::Plan(on)) => {
-            if on && state.maps.level_pick.is_none() && you.is_none() {
+            if on && state.tools.maps.level_pick.is_none() && you.is_none() {
                 return; // no level to plan: you are on none, and none is picked
             }
-            set_plan(&mut state.maps, on)
+            set_plan(&mut state.tools.maps, on)
         }
         None => {}
     }

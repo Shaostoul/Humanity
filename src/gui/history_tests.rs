@@ -173,13 +173,13 @@ fn a_chat_channel_is_a_step() {
 fn a_files_place_is_a_step() {
     let mut s = on(&[GuiPage::Files]);
     s.note_place();
-    let first = s.files.place;
+    let first = s.tools.files.place;
     let other = if first == FilesPlace::YourFolders { FilesPlace::Shared } else { FilesPlace::YourFolders };
-    s.files.place = other; // its tab clicked
+    s.tools.files.place = other; // its tab clicked
     s.note_place();
     assert_eq!(s.history.len(), 2, "a Files place chosen is a step");
-    assert!(s.back() && s.files.place == first);
-    assert!(s.forward() && s.files.place == other);
+    assert!(s.back() && s.tools.files.place == first);
+    assert!(s.forward() && s.tools.files.place == other);
 }
 
 /// At most 100 steps; the oldest go first.

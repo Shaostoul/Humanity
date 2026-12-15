@@ -238,7 +238,7 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
     // A task (rung 3): the Tasks page on its server, with the task open once the board has it,
     // asked for afresh (the page does not follow the board's live changes).
     if let Some(id) = e.conversation.strip_prefix("task:").and_then(|id| id.parse::<u32>().ok()) {
-        state.task_open_id = Some(id);
+        state.tools.task_open_id = Some(id);
         if let Some(c) = state.ws_client.as_ref().filter(|c| c.is_connected()) {
             c.send(&serde_json::json!({ "type": "task_list" }).to_string());
         }

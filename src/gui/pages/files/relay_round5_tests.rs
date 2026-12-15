@@ -147,8 +147,8 @@ fn download_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, row: &
     let at = find_text(&out, row).unwrap_or_else(|| panic!("the row {row:?} is drawn"));
     let press = every_exact(&out, "Download").into_iter().min_by(|a, b| (a.center().y - at.center().y).abs().total_cmp(&(b.center().y - at.center().y).abs())).expect("its Download");
     click_at(ctx, theme, state, press.center());
-    until(ctx, theme, state, "the download ends", |s| s.files.open.as_ref().is_some_and(|o| o.saved_words(file).is_some()));
-    let words = state.files.open.as_ref().and_then(|o| o.saved_words(file)).unwrap_or_default().to_string();
+    until(ctx, theme, state, "the download ends", |s| s.tools.files.open.as_ref().is_some_and(|o| o.saved_words(file).is_some()));
+    let words = state.tools.files.open.as_ref().and_then(|o| o.saved_words(file)).unwrap_or_default().to_string();
     let path = words.strip_prefix("Saved to ").unwrap_or_else(|| panic!("saved: {words}")).to_string();
     let got = std::fs::read(&path).unwrap();
     let _ = std::fs::remove_file(&path);
@@ -197,20 +197,20 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     state.servers.server_url = r.base.clone();
     state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
-    state.files.requested = true;
+    state.tools.files.requested = true;
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     state.settings.files_in_messages.remove_details = false;
-    state.files.list.items = vec![item.clone()];
+    state.tools.files.list.items = vec![item.clone()];
     let (ctx, theme) = ctx_and_theme();
-    let page_item = |s: &GuiState| s.files.item.as_ref().and_then(|p| p.item.clone()).expect("the page's item");
-    let window_done = |s: &GuiState| !saving(s, id) && s.files.item.as_ref().is_some_and(|p| p.edit.as_ref().map_or(true, |f| !f.problem.is_empty()));
-    let problem = |s: &GuiState| s.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.problem.clone()).unwrap_or_default();
+    let page_item = |s: &GuiState| s.tools.files.item.as_ref().and_then(|p| p.item.clone()).expect("the page's item");
+    let window_done = |s: &GuiState| !saving(s, id) && s.tools.files.item.as_ref().is_some_and(|p| p.edit.as_ref().map_or(true, |f| !f.problem.is_empty()));
+    let problem = |s: &GuiState| s.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.problem.clone()).unwrap_or_default();
 
     // 1. The words, from the edit form: Save.
     edit::open_edit(&mut state, &item);
     {
-        let form = state.files.item.as_mut().and_then(|p| p.edit.as_mut()).expect("the edit form");
+        let form = state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).expect("the edit form");
         form.title = "Dusk at the beach".into();
         form.description = "First line\nSecond line".into();
     }
@@ -219,7 +219,7 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     let held = r.state.db.media_item(id).unwrap().unwrap();
     assert_eq!((held.title.as_str(), held.description.as_str()), ("Dusk at the beach", "First line\nSecond line"), "the relay took the edit ({})", problem(&state));
     assert_eq!(page_item(&state).title, "Dusk at the beach", "and the page shows it");
-    assert_eq!(state.files.item.as_ref().map(|p| p.status.as_str()), Some(SAVED));
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.status.as_str()), Some(SAVED));
     // Opening the page counted one view, on the relay's own counter.
     until(&ctx, &theme, &mut state, "the view is counted", |_| r.state.db.media_item(id).unwrap().unwrap().views == 1);
 
@@ -228,9 +228,9 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     std::fs::write(&zip, bytes(3000)).unwrap();
     let to = |role| AttachTo { id, filename: item.stored.clone(), role };
     uploading::start_attach(&mut state, &zip, "textures.zip", 3000, to(FileRole::File)).expect("it starts");
-    until(&ctx, &theme, &mut state, "the file is up and added", |s| s.files.uploads.is_empty() && !s.files.jobs.iter().any(|(j, _)| matches!(j, Job::Publish { .. })));
+    until(&ctx, &theme, &mut state, "the file is up and added", |s| s.tools.files.uploads.is_empty() && !s.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::Publish { .. })));
     let held = r.state.db.media_item(id).unwrap().unwrap();
-    assert_eq!(held.files.iter().map(|f| f.original_name.as_str()).collect::<Vec<_>>(), vec!["textures.zip"], "the relay holds it on the item ({})", state.files.status);
+    assert_eq!(held.files.iter().map(|f| f.original_name.as_str()).collect::<Vec<_>>(), vec!["textures.zip"], "the relay holds it on the item ({})", state.tools.files.status);
     let added = held.files[0].clone();
     assert!(r.dirs.uploads.join(&added.filename).exists(), "in the public folder, with the item");
     assert_eq!(page_item(&state).files.len(), 2, "the page lists both files");
@@ -245,15 +245,15 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     let picture = picture.into_inner();
     std::fs::write(&png, &picture).unwrap();
     uploading::start_attach(&mut state, &png, "cover.png", picture.len() as u64, to(FileRole::Cover)).expect("it starts");
-    until(&ctx, &theme, &mut state, "the cover is up and added", |s| s.files.uploads.is_empty() && !s.files.jobs.iter().any(|(j, _)| matches!(j, Job::Publish { .. })));
-    let cover = r.state.db.media_item(id).unwrap().unwrap().cover.unwrap_or_else(|| panic!("the relay holds the cover ({})", state.files.status));
+    until(&ctx, &theme, &mut state, "the cover is up and added", |s| s.tools.files.uploads.is_empty() && !s.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::Publish { .. })));
+    let cover = r.state.db.media_item(id).unwrap().unwrap().cover.unwrap_or_else(|| panic!("the relay holds the cover ({})", state.tools.files.status));
     assert_eq!(cover.kind, "picture");
     assert!(page_item(&state).cover.is_some(), "the page has its cover");
 
     // 4. Members only, from the same window: every file moves out of the public folder.
     let now = page_item(&state);
     edit::open_edit(&mut state, &now);
-    state.files.item.as_mut().and_then(|p| p.edit.as_mut()).expect("the edit form").members_only = true;
+    state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).expect("the edit form").members_only = true;
     click_top(&ctx, &theme, &mut state, edit::SAVE);
     until(&ctx, &theme, &mut state, "the visibility is answered", window_done);
     let held = r.state.db.media_item(id).unwrap().unwrap();
@@ -270,12 +270,12 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
 
     // 5. The added file's Remove, confirmed on the page: off the item, and deleted.
     let file = page_item(&state).files.into_iter().find(|f| f.filename == added.filename).expect("the page lists the added file");
-    state.files.item.as_mut().unwrap().confirm_file = Some(file);
+    state.tools.files.item.as_mut().unwrap().confirm_file = Some(file);
     click_top(&ctx, &theme, &mut state, "Remove the file");
-    until(&ctx, &theme, &mut state, "the remove is answered", |s| !s.files.jobs.iter().any(|(j, _)| matches!(j, Job::FileRemove { .. })));
-    assert!(r.state.db.media_item(id).unwrap().unwrap().files.is_empty(), "off the item ({:?})", state.files.item.as_ref().map(|p| &p.status));
+    until(&ctx, &theme, &mut state, "the remove is answered", |s| !s.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::FileRemove { .. })));
+    assert!(r.state.db.media_item(id).unwrap().unwrap().files.is_empty(), "off the item ({:?})", state.tools.files.item.as_ref().map(|p| &p.status));
     assert!(!r.dirs.members.join(&added.filename).exists(), "and deleted");
-    assert_eq!(state.files.item.as_ref().map(|p| p.status.as_str()), Some(FILE_REMOVED));
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.status.as_str()), Some(FILE_REMOVED));
     assert_eq!(page_item(&state).files.len(), 1, "the page lists the item's own file alone");
 }
 
@@ -329,13 +329,13 @@ fn the_main_file_comes_off_from_the_edit_form_on_the_real_relay() {
     state.servers.server_url = r.base.clone();
     state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
-    state.files.requested = true;
+    state.tools.files.requested = true;
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-    state.files.list.items = vec![item.clone()];
+    state.tools.files.list.items = vec![item.clone()];
     let (ctx, theme) = ctx_and_theme();
-    let page_item = |s: &GuiState| s.files.item.as_ref().and_then(|p| p.item.clone()).expect("the page's item");
-    let problem = |s: &GuiState| s.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.problem.clone()).unwrap_or_default();
+    let page_item = |s: &GuiState| s.tools.files.item.as_ref().and_then(|p| p.item.clone()).expect("the page's item");
+    let problem = |s: &GuiState| s.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.problem.clone()).unwrap_or_default();
     edit::open_edit(&mut state, &item);
 
     // 1. The main file's row has Remove, and its question names the file that becomes the main one
@@ -350,16 +350,16 @@ fn the_main_file_comes_off_from_the_edit_form_on_the_real_relay() {
         "the question names the file that becomes the main one"
     );
     click_top(&ctx, &theme, &mut state, "Remove the file");
-    until(&ctx, &theme, &mut state, "the remove is answered", |s| !s.files.jobs.iter().any(|(j, _)| matches!(j, Job::FileRemove { .. })));
+    until(&ctx, &theme, &mut state, "the remove is answered", |s| !s.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::FileRemove { .. })));
 
     // 2. The relay holds the second file as the item's own; the first is gone.
     let held = r.state.db.media_item(id).unwrap().unwrap();
-    let status = state.files.item.as_ref().map(|p| p.status.clone()).unwrap_or_default();
+    let status = state.tools.files.item.as_ref().map(|p| p.status.clone()).unwrap_or_default();
     assert_eq!((held.upload_filename.as_str(), held.kind.as_str()), ("2_phone.stl", "model"), "the relay holds the second file as its own ({status})");
     assert!(!r.dirs.uploads.join("1_phone.glb").exists() && !r.dirs.waiting.join("1_phone.glb").exists(), "the first is deleted");
     assert_eq!(status, FILE_REMOVED);
     assert_eq!(page_item(&state).stored, "2_phone.stl", "the page shows the new main file");
-    let form_names = state.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.was.stored.clone());
+    let form_names = state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.was.stored.clone());
     assert_eq!(form_names.as_deref(), Some("2_phone.stl"), "the form names the item by its new file");
 
     // 3. The only file left has no Remove, and says why.
@@ -368,7 +368,7 @@ fn the_main_file_comes_off_from_the_edit_form_on_the_real_relay() {
     assert!(remove_on_row(&out, "phone.stl, main file", "phone.stl is this item's only file, and an item needs one.").is_none(), "the only file has no Remove, and says why");
 
     // 4. Save goes through, the item named by its new file.
-    state.files.item.as_mut().and_then(|p| p.edit.as_mut()).expect("the edit form").title = "Phone".into();
+    state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).expect("the edit form").title = "Phone".into();
     click_top(&ctx, &theme, &mut state, edit::SAVE);
     until(&ctx, &theme, &mut state, "the edit is answered", |s| !saving(s, id));
     assert_eq!(r.state.db.media_item(id).unwrap().unwrap().title, "Phone", "the relay took the edit, named by the new file ({})", problem(&state));

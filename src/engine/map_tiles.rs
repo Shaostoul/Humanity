@@ -299,7 +299,7 @@ fn check_edits(state: &mut EngineState, level: &ShipLevel) {
         }
     }
     log::info!("Maps: an edit touched {} footprints on level {}; {} plan tiles dropped", dirty.len(), level.ordinal, dropped.len());
-    let report = &mut state.gui_state.maps.tiles;
+    let report = &mut state.gui_state.tools.maps.tiles;
     report.dropped = dropped;
     report.dirty = dirty;
 }
@@ -317,7 +317,7 @@ pub(crate) fn tile_to_bake(want: &[TileKey], level: i32, baked_at: impl Fn(&Tile
 /// Bake the tile `tile_to_bake` picks (at most one a frame).
 fn bake_one(state: &mut EngineState, level: &ShipLevel) {
     let frame = state.map_view.tiles.frame;
-    let want = state.gui_state.maps.tiles.want.clone();
+    let want = state.gui_state.tools.maps.tiles.want.clone();
     for k in want.iter().filter(|k| k.level == level.ordinal) {
         if let Some(t) = state.map_view.tiles.tiles.get_mut(k) {
             t.used = frame;
@@ -327,7 +327,7 @@ fn bake_one(state: &mut EngineState, level: &ShipLevel) {
     let Some(key) = tile_to_bake(&want, level.ordinal, |k| state.map_view.tiles.tiles.get(k).map(|t| t.baked), reuse) else {
         return;
     };
-    let Some(me) = state.gui_state.maps.me.clone() else { return };
+    let Some(me) = state.gui_state.tools.maps.me.clone() else { return };
     let started = std::time::Instant::now();
     let _cost = humanity_core::frame_costs::stage("cpu.map_tiles");
     let gpu = gpu!(state);
@@ -356,7 +356,7 @@ fn bake_one(state: &mut EngineState, level: &ShipLevel) {
         gpu!(state).egui_renderer.free_texture(&old.id); // baked again (the reuse switch off)
     }
     tiles.baked += 1;
-    state.gui_state.maps.tiles.last_bake_ms = started.elapsed().as_secs_f32() * 1000.0;
+    state.gui_state.tools.maps.tiles.last_bake_ms = started.elapsed().as_secs_f32() * 1000.0;
 }
 
 /// Tell the page which tiles are kept (and how many were baked, the bytes they hold).
@@ -364,7 +364,7 @@ fn publish(state: &mut EngineState) {
     let tiles = &state.map_view.tiles;
     let have = tiles.tiles.iter().map(|(k, t)| (*k, t.id)).collect();
     let (baked, bytes) = (tiles.baked, tiles.tiles.len() * TILE_BYTES);
-    let out = &mut state.gui_state.maps.tiles;
+    let out = &mut state.gui_state.tools.maps.tiles;
     out.have = have;
     out.baked = baked;
     out.bytes = bytes;
@@ -377,7 +377,7 @@ pub(crate) fn release(state: &mut EngineState) {
     }
     state.map_view.tiles.items.clear();
     state.map_view.tiles.baked = 0;
-    state.gui_state.maps.tiles = Default::default();
+    state.gui_state.tools.maps.tiles = Default::default();
 }
 
 #[cfg(test)]

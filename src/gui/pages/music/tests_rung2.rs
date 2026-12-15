@@ -125,27 +125,27 @@ fn the_pieces_heard_survive_a_restart_and_clear_empties_them() {
     let _ = std::fs::remove_dir_all(&dir);
     let path = dir.join("heard.json");
     let (mut state, _lib) = music_state();
-    state.music_page.heard_path = Some(path.clone());
+    state.tools.music_page.heard_path = Some(path.clone());
     for id in ["ode_to_joy", "fur_elise"] {
-        state.music_dev.readout.written = Some(id.into());
-        let (s, r) = (state.settings.music.clone(), state.music_dev.readout.clone());
-        state.music_page.note_heard(&s, &r);
+        state.tools.music_dev.readout.written = Some(id.into());
+        let (s, r) = (state.settings.music.clone(), state.tools.music_dev.readout.clone());
+        state.tools.music_page.note_heard(&s, &r);
     }
     let ids = |list: &[super::Heard]| list.iter().filter_map(|h| h.written.clone()).collect::<Vec<_>>();
     let back = super::history::load(&path).unwrap();
     assert_eq!(ids(&back), vec!["fur_elise".to_string(), "ode_to_joy".to_string()], "a restart reads the pieces heard back");
     // A page started afresh, its list read from the file.
     let (mut fresh, _) = music_state();
-    fresh.music_page.heard = back;
-    fresh.music_page.heard_path = Some(path.clone());
-    fresh.music_page.tab = Tab::Explore;
-    fresh.music_dev.readout.written = None;
+    fresh.tools.music_page.heard = back;
+    fresh.tools.music_page.heard_path = Some(path.clone());
+    fresh.tools.music_page.tab = Tab::Explore;
+    fresh.tools.music_dev.readout.written = None;
     let tall = egui::vec2(2560.0, 6000.0);
     let out = frames_at(tall, &mut fresh, vec![vec![]; 3], |_, _| {});
     let clear = text_rects(&out).into_iter().find(|(w, _)| w == humanity_core::i18n::t("music_page.heard_clear")).map(|(_, r)| r.center());
     let clear = clear.expect("Explore draws Clear beside the pieces heard");
     frames_at(tall, &mut fresh, vec![vec![], vec![], click(clear)], |_, _| {});
-    assert!(fresh.music_page.heard.is_empty(), "Clear empties the list");
+    assert!(fresh.tools.music_page.heard.is_empty(), "Clear empties the list");
     assert!(super::history::load(&path).unwrap().is_empty(), "and the file");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -163,10 +163,10 @@ fn a_click_on_a_bar_seeks_the_written_piece_to_it() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let piece = Arc::new(humanity_music::scores::load_piece(&data, lib.score("fur_elise").unwrap()).unwrap());
     state.settings.music.written = "fur_elise".into();
-    state.music_dev.readout.written = Some("fur_elise".into());
-    state.music_dev.readout.written_piece = Some(piece.clone());
-    state.music_dev.readout.score = Some(humanity_music::MusicStatus { seconds: 0.5, ..Default::default() });
-    state.music_page.roll_bars = 8;
+    state.tools.music_dev.readout.written = Some("fur_elise".into());
+    state.tools.music_dev.readout.written_piece = Some(piece.clone());
+    state.tools.music_dev.readout.score = Some(humanity_music::MusicStatus { seconds: 0.5, ..Default::default() });
+    state.tools.music_page.roll_bars = 8;
     let out = frames(&mut state, vec![vec![]; 3], |_, _| {});
     // The bar number 6 as drawn, and the next bar's number: a click between them is inside bar 6.
     let rects = text_rects(&out);
@@ -174,14 +174,14 @@ fn a_click_on_a_bar_seeks_the_written_piece_to_it() {
     let seven = rects.iter().find(|(w, r)| w == "7" && (r.center().y - six.center().y).abs() < 2.0).map(|(_, r)| *r).expect("and bar 7");
     let at = Pos2::new((six.left() + seven.left()) * 0.5, six.bottom() + 60.0);
     frames(&mut state, vec![vec![], vec![], click(at)], |_, _| {});
-    assert_eq!(state.music_page.seek, (1, 5), "the click asks for a seek to the bar it landed on");
+    assert_eq!(state.tools.music_page.seek, (1, 5), "the click asks for a seek to the bar it landed on");
     let sheet = Sheet::from_timeline(&piece.timeline, &piece.staff_roles());
     let r = Resolved::new(&lib, &SampleLibrary::new()).unwrap();
     let player = piece.player(&r, 48000.0, 432.0);
     let mut e = ScoreEngine::written(r, 48000.0, 1, MusicContext::default(), player);
     let mut buf = vec![[0.0f32; 2]; 128];
     e.render(&mut buf);
-    e.set_context(MusicContext { seek: state.music_page.seek.0, seek_bar: state.music_page.seek.1, ..Default::default() });
+    e.set_context(MusicContext { seek: state.tools.music_page.seek.0, seek_bar: state.tools.music_page.seek.1, ..Default::default() });
     e.render(&mut buf);
     let want = sheet.bars[5];
     assert!((e.status().seconds - want).abs() < 0.01, "the score stands at bar 6's start ({want:.2} s): {:.2}", e.status().seconds);
@@ -197,10 +197,10 @@ fn a_malformed_midi_file_is_refused_with_words_on_the_page() {
     let bad = dir.join("shopping.mid");
     std::fs::write(&bad, "eggs, flour, milk").unwrap();
     let (mut state, _) = music_state();
-    state.music_page.own_dir = Some(dir.join("scores"));
+    state.tools.music_page.own_dir = Some(dir.join("scores"));
     let words = super::files::import_file(&mut state, &bad);
     assert!(words.starts_with(&humanity_core::i18n::t("music_page.import_refused").replace("{{why}}", "")) && words.contains("not a MIDI file"), "{words}");
-    assert!(state.music_page.own.is_empty(), "nothing was added");
+    assert!(state.tools.music_page.own.is_empty(), "nothing was added");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -214,7 +214,7 @@ fn a_malformed_midi_file_is_refused_with_words_on_the_page() {
 fn the_shortcuts_do_nothing_while_a_text_box_has_the_keyboard() {
     let (mut state, _) = music_state();
     state.settings.music.music_on = true;
-    state.music_page.tab = Tab::Written;
+    state.tools.music_page.tab = Tab::Written;
     let search = egui::Id::unique(super::written::SEARCH_ID);
     frames(&mut state, vec![vec![], vec![], vec![], key(Key::Space), key(Key::N), key(Key::Num1)], |i, ctx| {
         if i == 2 {
@@ -222,8 +222,8 @@ fn the_shortcuts_do_nothing_while_a_text_box_has_the_keyboard() {
         }
     });
     assert!(state.settings.music.music_on, "Space while typing in the search box leaves the music on");
-    assert_eq!(state.music_page.tab, Tab::Written, "1 while typing leaves the tab");
+    assert_eq!(state.tools.music_page.tab, Tab::Written, "1 while typing leaves the tab");
     frames(&mut state, vec![vec![], vec![], key(Key::Space), key(Key::Num1)], |_, _| {});
     assert!(!state.settings.music.music_on, "Space with nothing focused pauses the music");
-    assert_eq!(state.music_page.tab, Tab::NowPlaying, "1 opens Now playing");
+    assert_eq!(state.tools.music_page.tab, Tab::NowPlaying, "1 opens Now playing");
 }

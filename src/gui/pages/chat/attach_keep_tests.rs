@@ -125,12 +125,12 @@ fn the_servers_422_asks_and_send_anyway_resends() {
     let mut gs = GuiState::default();
     gs.chat_active_channel = "global".into();
     let job = public_job(vec![1, 2, 3]);
-    gs.files_flow.sent_public = Some(job.clone());
+    gs.tools.files_flow.sent_public = Some(job.clone());
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(Err(format!("{CANNOT_CLEAN_TAG}{}", crate::relay::upload_rules::PICTURE_UNREADABLE))).unwrap();
     gs.clipboard_upload = Some(("global".into(), rx));
     drain(&crate::gui::headless::context(), &mut gs);
-    let (channel, waiting) = gs.files_flow.server_ask.take().expect("the person is asked");
+    let (channel, waiting) = gs.tools.files_flow.server_ask.take().expect("the person is asked");
     assert_eq!((channel.as_str(), waiting.filename.as_str()), ("global", "garden.jpg"));
     assert!(gs.pending_notices.is_empty(), "not told it failed: {:?}", gs.pending_notices);
 
@@ -142,12 +142,12 @@ fn the_servers_422_asks_and_send_anyway_resends() {
     // Any other refusal is said as before.
     let mut gs = GuiState::default();
     gs.chat_active_channel = "global".into();
-    gs.files_flow.sent_public = Some(job);
+    gs.tools.files_flow.sent_public = Some(job);
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(Err("File too large".to_string())).unwrap();
     gs.clipboard_upload = Some(("global".into(), rx));
     drain(&crate::gui::headless::context(), &mut gs);
-    assert!(gs.files_flow.server_ask.is_none());
+    assert!(gs.tools.files_flow.server_ask.is_none());
     assert_eq!(gs.pending_notices, vec!["The file was not sent: File too large".to_string()]);
 }
 
@@ -163,11 +163,11 @@ fn the_servers_422_under_the_protected_setup_says_its_words() {
     let mut gs = GuiState::default();
     gs.chat_active_channel = "global".into();
     gs.protected.setup.on = true;
-    gs.files_flow.sent_public = Some(public_job(vec![1, 2, 3]));
+    gs.tools.files_flow.sent_public = Some(public_job(vec![1, 2, 3]));
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(Err(format!("{CANNOT_CLEAN_TAG}{}", crate::relay::upload_rules::PICTURE_UNREADABLE))).unwrap();
     gs.clipboard_upload = Some(("global".into(), rx));
     drain(&crate::gui::headless::context(), &mut gs);
-    assert!(gs.files_flow.server_ask.is_none(), "nothing asked under the protected setup");
+    assert!(gs.tools.files_flow.server_ask.is_none(), "nothing asked under the protected setup");
     assert_eq!(gs.pending_notices, vec![format!("The file was not sent: {}", crate::relay::upload_rules::PICTURE_UNREADABLE)], "the server's words, never the tag");
 }

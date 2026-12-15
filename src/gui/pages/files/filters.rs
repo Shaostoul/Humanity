@@ -44,10 +44,10 @@ pub(crate) const FEATURE_TIP: &str =
 /// The filters row: category, kind, person, Sort, My picks, and the search box; under it, the
 /// picked category's description.
 pub(crate) fn draw_filters(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let before = state.files.filters.clone();
+    let before = state.tools.files.filters.clone();
     let signed_in = signed_in_here(state);
     ui.horizontal_wrapped(|ui| {
-        let m = &mut state.files;
+        let m = &mut state.tools.files;
         let cat_name = m.filters.category.and_then(|c| m.list.categories.iter().find(|x| x.id == c)).map(|c| c.name.clone()).unwrap_or_else(|| "All categories".into());
         wrap_before(ui, &cat_name);
         egui::ComboBox::from_id_salt("media_category").selected_text(cat_name).show_ui(ui, |ui| {
@@ -99,8 +99,8 @@ pub(crate) fn draw_filters(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     if !description.is_empty() {
         widgets::body_hint(ui, theme, &description);
     }
-    if state.files.filters != before {
-        let category_changed = state.files.filters.category != before.category;
+    if state.tools.files.filters != before {
+        let category_changed = state.tools.files.filters.category != before.category;
         super::reload_list(state);
         // The shelf follows the picked category: its own shelf, or the main one again.
         if category_changed {
@@ -127,14 +127,14 @@ pub(crate) fn wrap_before(ui: &mut egui::Ui, text: &str) {
 /// The picked category's description, trimmed ('' when no category is picked, the category is
 /// not known, or it has none).
 pub(crate) fn category_description(state: &GuiState) -> String {
-    let Some(id) = state.files.filters.category else { return String::new() };
-    state.files.list.categories.iter().find(|c| c.id == id).map(|c| c.description.trim().to_string()).unwrap_or_default()
+    let Some(id) = state.tools.files.filters.category else { return String::new() };
+    state.tools.files.list.categories.iter().find(|c| c.id == id).map(|c| c.description.trim().to_string()).unwrap_or_default()
 }
 
 /// The featured shelf's heading: "Featured" for the main shelf, "Featured in Fire flow arts" for
 /// a category's (the one its items were asked for, so the heading never runs ahead of them).
 pub(crate) fn shelf_heading(state: &GuiState) -> String {
-    let name = state.files.shelf_of.and_then(|id| state.files.list.categories.iter().find(|c| c.id == id)).map(|c| c.name.trim()).filter(|n| !n.is_empty());
+    let name = state.tools.files.shelf_of.and_then(|id| state.tools.files.list.categories.iter().find(|c| c.id == id)).map(|c| c.name.trim()).filter(|n| !n.is_empty());
     match name {
         Some(name) => format!("Featured in {name}"),
         None => "Featured".to_string(),
@@ -177,7 +177,7 @@ pub(crate) fn send_feature(state: &mut GuiState, item: &Item, to: Featured) {
     let r = match item.reference() {
         Ok(r) => r,
         Err(words) => {
-            state.files.status = words;
+            state.tools.files.status = words;
             return;
         }
     };

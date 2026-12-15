@@ -30,7 +30,7 @@ const SIZE: f32 = 11.0;
 /// the view. Nothing about the HUD, the editor or the showroom: a licence notice does not switch
 /// off with them.
 pub fn visible(state: &GuiState) -> bool {
-    state.active_page == GuiPage::None && !state.osm_packs_drawn.is_empty()
+    state.active_page == GuiPage::None && !state.tools.osm_packs_drawn.is_empty()
 }
 
 /// Draw the credit in the bottom right of the area the panels leave free (call it after the
@@ -85,7 +85,7 @@ mod tests {
         let mut state = GuiState::default();
         state.active_page = GuiPage::None;
         assert!(drawn_texts(&state).is_empty(), "no pack drawn: no credit");
-        state.osm_packs_drawn = vec!["f00-320230.hmpack".into()];
+        state.tools.osm_packs_drawn = vec!["f00-320230.hmpack".into()];
         let shows = |s: &GuiState| drawn_texts(s).iter().any(|t| t == humanity_core::credits::OSM_NOTICE);
         assert!(shows(&state), "in play the credit is drawn");
         state.show_hud = false;

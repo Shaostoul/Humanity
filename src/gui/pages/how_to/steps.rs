@@ -33,7 +33,7 @@ fn ensure<'a>(run: &'a mut Option<Run>, l: &Loaded, now: u64) -> &'a mut Run {
 
 /// The value this how-to's measure step had in the person's last finished run, for "Last time".
 fn last_value(state: &GuiState, how_to: &str, step: &str) -> Option<String> {
-    state.how_to.runs.iter().filter(|r| r.how_to == how_to && !r.is_open()).find_map(|r| r.steps.get(step).and_then(|s| s.value.clone()))
+    state.tools.how_to.runs.iter().filter(|r| r.how_to == how_to && !r.is_open()).find_map(|r| r.steps.get(step).and_then(|s| s.value.clone()))
 }
 
 pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library, l: &Loaded, run: &mut Option<Run>, v: View) -> After {
@@ -166,7 +166,7 @@ fn controls(ui: &mut Ui, theme: &Theme, state: &mut GuiState, l: &Loaded, s: &St
         Kind::Measure => {
             let Some(rec) = &s.record else { return };
             let saved = run.as_ref().and_then(|r| r.steps.get(&s.id)).and_then(|st| st.value.clone());
-            let typing = state.how_to.typing.entry(s.id.clone()).or_insert_with(|| saved.clone().unwrap_or_default());
+            let typing = state.tools.how_to.typing.entry(s.id.clone()).or_insert_with(|| saved.clone().unwrap_or_default());
             ui.horizontal(|ui| {
                 ui.label(RichText::new(&rec.label).color(theme.text_secondary()).size(theme.font_size_small));
                 ui.add(egui::TextEdit::singleline(typing).desired_width(160.0));

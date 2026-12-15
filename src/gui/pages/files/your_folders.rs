@@ -159,7 +159,7 @@ fn open_folder(b: &mut Browse, dir: &Path) {
 pub(crate) fn add_folder(state: &mut GuiState, dir: &Path) {
     if !state.settings.files_folders.iter().any(|f| same_folder(f, dir)) {
         if state.settings.files_folders.len() >= MAX_FOLDERS {
-            state.files.folders.status = format!("At most {MAX_FOLDERS} folders can be added here. Remove one first.");
+            state.tools.files.folders.status = format!("At most {MAX_FOLDERS} folders can be added here. Remove one first.");
             return;
         }
         let mut folders = state.settings.files_folders.clone();
@@ -167,8 +167,8 @@ pub(crate) fn add_folder(state: &mut GuiState, dir: &Path) {
         state.settings.files_folders = folders;
         state.settings_dirty = true;
     }
-    state.files.folders.status.clear();
-    open_folder(&mut state.files.folders, dir);
+    state.tools.files.folders.status.clear();
+    open_folder(&mut state.tools.files.folders, dir);
 }
 
 /// Forget `dir` here (nothing on the disk is touched): out of the list and the settings; its files
@@ -178,7 +178,7 @@ pub(crate) fn remove_folder(state: &mut GuiState, dir: &Path) {
     folders.retain(|f| !same_folder(f, dir));
     state.settings.files_folders = folders;
     state.settings_dirty = true;
-    let b = &mut state.files.folders;
+    let b = &mut state.tools.files.folders;
     if b.root.as_deref().is_some_and(|r| same_folder(r, dir)) {
         b.root = None;
         b.listing = None;
@@ -213,20 +213,20 @@ pub(crate) fn why_not_put(state: &GuiState) -> Option<&'static str> {
 /// the rest added to it once it is up), and the Shared on place, where its form is open, is shown.
 /// Nothing is uploaded until Upload is pressed there. The ticks go once the form has them.
 pub(crate) fn put_on_files_page(state: &mut GuiState) {
-    let paths: Vec<PathBuf> = state.files.folders.chosen.iter().map(|c| c.path.clone()).collect();
+    let paths: Vec<PathBuf> = state.tools.files.folders.chosen.iter().map(|c| c.path.clone()).collect();
     if paths.is_empty() {
         return;
     }
     if let Some(why) = why_not_put(state) {
-        state.files.folders.status = why.to_string();
+        state.tools.files.folders.status = why.to_string();
         return;
     }
     super::add::upload_dropped(state, &paths, None);
-    if state.files.form.is_some() {
-        state.files.folders.chosen.clear();
-        state.files.folders.status.clear();
+    if state.tools.files.form.is_some() {
+        state.tools.files.folders.chosen.clear();
+        state.tools.files.folders.status.clear();
     }
-    state.files.place = Place::Shared;
+    state.tools.files.place = Place::Shared;
 }
 
 /// A mark was clicked: its item opens on the Files page, when it is on the server this page is
@@ -234,21 +234,21 @@ pub(crate) fn put_on_files_page(state: &mut GuiState) {
 fn open_mark(state: &mut GuiState, s: &Sent) {
     if s.server != super::server_here(state) {
         let host = crate::gui::pages::server_strip::host_of(&s.server);
-        state.files.folders.status = format!("That is on {host}. Connect to it on the Chat page to open it there.");
+        state.tools.files.folders.status = format!("That is on {host}. Connect to it on the Chat page to open it there.");
         return;
     }
     if s.item > 0 {
         super::open_item_by_number(state, s.item);
     } else {
-        state.files.place = Place::Shared;
+        state.tools.files.place = Place::Shared;
     }
 }
 
 /// The folder picker of "Add a folder", while open (drawn over the page).
 pub(crate) fn draw_dialogs(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(mut picker) = state.files.folders.picker.take() else { return };
+    let Some(mut picker) = state.tools.files.folders.picker.take() else { return };
     match file_picker_modal(ctx, theme, &mut picker, PICKER_TITLE) {
-        FilePickerResult::Open => state.files.folders.picker = Some(picker),
+        FilePickerResult::Open => state.tools.files.folders.picker = Some(picker),
         FilePickerResult::Cancelled => {}
         FilePickerResult::Picked(paths) => {
             if let Some(dir) = paths.first() {
@@ -263,8 +263,8 @@ pub(crate) fn draw_dialogs(ctx: &egui::Context, theme: &Theme, state: &mut GuiSt
 /// this page works" (files/how.rs, 2026-10-20).
 pub(crate) fn draw_side(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     egui::ScrollArea::vertical().id_salt("your_folders_side").auto_shrink([false, false]).show(ui, |ui| {
-        if !state.files.folders.status.is_empty() {
-            ui.label(RichText::new(&state.files.folders.status).size(theme.font_size_small).color(theme.warning()));
+        if !state.tools.files.folders.status.is_empty() {
+            ui.label(RichText::new(&state.tools.files.folders.status).size(theme.font_size_small).color(theme.warning()));
         }
         ui.add_space(theme.spacing_sm);
         draw_folder_list(ui, theme, state);
@@ -279,7 +279,7 @@ pub(crate) fn draw_open(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 /// The folders added, each with its name, path and Remove; "Add a folder" above them.
 fn draw_folder_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let folders = state.settings.files_folders.clone();
-    let open_root = state.files.folders.root.clone();
+    let open_root = state.tools.files.folders.root.clone();
     let (mut add, mut open, mut remove) = (false, None, None);
     tint_section::show(ui, theme, Tint::Red, humanity_core::i18n::t("files.places.your_folders"), |ui| {
         add = widgets::Button::primary(ADD_FOLDER).tooltip("Choose a folder on this computer to look through here. Nothing in it is sent anywhere.").show(ui, theme);
@@ -310,10 +310,10 @@ fn draw_folder_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     });
     if add {
-        state.files.folders.picker = Some(FilePickerState::new_dir_picker(None));
+        state.tools.files.folders.picker = Some(FilePickerState::new_dir_picker(None));
     }
     if let Some(dir) = open {
-        open_folder(&mut state.files.folders, &dir);
+        open_folder(&mut state.tools.files.folders, &dir);
     }
     if let Some(dir) = remove {
         remove_folder(state, &dir);
@@ -323,7 +323,7 @@ fn draw_folder_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// The folder open: Up and where it is, what is chosen with Clear and Put on the Files page, the views'
 /// buttons, then its contents.
 fn draw_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(root) = state.files.folders.root.clone() else {
+    let Some(root) = state.tools.files.folders.root.clone() else {
         if !state.settings.files_folders.is_empty() {
             ui.label(RichText::new(PICK_ONE).size(theme.font_size_small).color(theme.text_muted()));
         }
@@ -338,12 +338,12 @@ fn draw_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         return;
     }
     // A sub-folder gone since it was opened: back to the folder added.
-    if !state.files.folders.dir.is_dir() || !state.files.folders.dir.starts_with(&root) {
-        state.files.folders.dir = root.clone();
+    if !state.tools.files.folders.dir.is_dir() || !state.tools.files.folders.dir.starts_with(&root) {
+        state.tools.files.folders.dir = root.clone();
     }
-    refresh(&mut state.files.folders);
+    refresh(&mut state.tools.files.folders);
     let why_not = why_not_put(state);
-    let b = &mut state.files.folders;
+    let b = &mut state.tools.files.folders;
     let Some(listing) = b.listing.take() else { return };
     let at_top = same_folder(&b.dir, &root);
     let (mut go_up, mut clear, mut put, mut act) = (false, false, false, None);
@@ -394,7 +394,7 @@ fn draw_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // second click is ignored, so it never ticks a file or opens a folder nobody aimed at.
     let now = ui.input(|i| i.time);
     let delay = ui.ctx().options(|o| o.input_options.max_double_click_delay);
-    let b = &mut state.files.folders;
+    let b = &mut state.tools.files.folders;
     let act = if b.opened_at.is_some_and(|t| now - t < delay) { None } else { act };
     let mark = match &act {
         Some(Act::Note(path, i)) => listing.marks.get(path).and_then(|m| m.get(*i)).cloned(),

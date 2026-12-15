@@ -60,7 +60,7 @@ fn frames_until_looked(gs: &mut GuiState) {
     let theme = crate::gui::theme::load_theme();
     for _ in 0..200 {
         let _ = ctx.run_pass(egui::RawInput::default(), |ctx| draw(ctx, &theme, gs));
-        let looked = gs.files_flow.step.as_ref().map_or(true, |s| s.looking.look.is_some() && s.opened.elapsed() > QUIET_LOOK);
+        let looked = gs.tools.files_flow.step.as_ref().map_or(true, |s| s.looking.look.is_some() && s.opened.elapsed() > QUIET_LOOK);
         if looked {
             let _ = ctx.run_pass(egui::RawInput::default(), |ctx| draw(ctx, &theme, gs));
             return;
@@ -82,20 +82,20 @@ fn a_photo_waits_for_send_and_a_plain_file_goes_at_once() {
     let job = attach_send::attach_file_job(&mut gs, &photo).expect("a job");
     open(&mut gs, job, &photo);
     frames_until_looked(&mut gs);
-    let step = gs.files_flow.step.as_ref().expect("a phone photo waits for Send");
+    let step = gs.tools.files_flow.step.as_ref().expect("a phone photo waits for Send");
     assert!(!step.remove, "the switch starts as last chosen");
     assert!(gs.clipboard_upload.is_none(), "nothing uploaded yet");
 
     gs.chat_active_channel = "global".into();
     frames_until_looked(&mut gs);
-    assert!(gs.files_flow.step.is_none() && gs.clipboard_upload.is_none(), "leaving the conversation drops it, nothing sent");
+    assert!(gs.tools.files_flow.step.is_none() && gs.clipboard_upload.is_none(), "leaving the conversation drops it, nothing sent");
 
     gs.chat_active_channel = "dm:ann".into();
     let plain = fixture("other.txt");
     let job = attach_send::attach_file_job(&mut gs, &plain).expect("a job");
     open(&mut gs, job, &plain);
     frames_until_looked(&mut gs);
-    assert!(gs.files_flow.step.is_none(), "a plain file does not ask");
+    assert!(gs.tools.files_flow.step.is_none(), "a plain file does not ask");
     assert!(gs.clipboard_upload.is_some(), "its upload started at once");
 
     let mut gs = app();
@@ -106,7 +106,7 @@ fn a_photo_waits_for_send_and_a_plain_file_goes_at_once() {
     assert!(!gs.settings_dirty, "and does not remember a choice it did not let the person make");
 
     let mut gs = app();
-    gs.files_flow.accepts.insert((norm_server_url("http://127.0.0.1:9"), "ann".into()), ("Ann".into(), AcceptFrom::Friends.word().into()));
+    gs.tools.files_flow.accepts.insert((norm_server_url("http://127.0.0.1:9"), "ann".into()), ("Ann".into(), AcceptFrom::Friends.word().into()));
     assert!(sender_line_for(&gs, "ann").unwrap().starts_with("Ann accepts files only from friends."), "the sender's line");
 }
 
@@ -168,7 +168,7 @@ fn send_a_file_shows_the_file_with_its_type_then_what_is_hidden_in_it() {
     let job = attach_send::attach_file_job(&mut gs, &photo).expect("a job");
     open(&mut gs, job, &photo);
     frames_until_looked(&mut gs);
-    assert!(gs.files_flow.step.is_some(), "a phone photo waits for Send");
+    assert!(gs.tools.files_flow.step.is_some(), "a phone photo waits for Send");
     let ctx = crate::gui::headless::context();
     // No fade-in, so the colours read are the colours themselves.
     ctx.all_styles_mut(|s| s.animation_time = 0.0);
@@ -197,7 +197,7 @@ fn a_file_named_like_a_picture_that_is_a_program_is_red_before_it_goes() {
     let job = attach_send::attach_file_job(&mut gs, &fake).expect("a job");
     open(&mut gs, job, &fake);
     frames_until_looked(&mut gs);
-    assert!(gs.files_flow.step.is_some(), "a picture that cannot be read as one waits for Send anyway");
+    assert!(gs.tools.files_flow.step.is_some(), "a picture that cannot be read as one waits for Send anyway");
     let ctx = crate::gui::headless::context();
     ctx.all_styles_mut(|s| s.animation_time = 0.0);
     let theme = crate::gui::theme::load_theme();

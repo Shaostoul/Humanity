@@ -125,7 +125,7 @@ pub(crate) fn ensure(gs: &mut GuiState) -> bool {
     if gs.profile.profile_public_key.is_empty() {
         return false;
     }
-    if gs.synced_folders.state.as_ref().is_some_and(|s| s.identity() == gs.profile.profile_public_key) {
+    if gs.tools.synced_folders.state.as_ref().is_some_and(|s| s.identity() == gs.profile.profile_public_key) {
         return true;
     }
     let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
@@ -137,7 +137,7 @@ pub(crate) fn ensure(gs: &mut GuiState) -> bool {
         let _ = keys;
         Synced::in_memory(&gs.profile.profile_public_key)
     };
-    gs.synced_folders = SyncedFolders { state: Some(state), ..SyncedFolders::default() };
+    gs.tools.synced_folders = SyncedFolders { state: Some(state), ..SyncedFolders::default() };
     true
 }
 
@@ -463,7 +463,7 @@ fn read_folder(root: &Path, limits: Limits, now: u64) -> Result<Read, String> {
 
 /// Start a reading of every placed folder on a worker thread, when one is due and none is running.
 fn start_scan(gs: &mut GuiState, now: Instant) {
-    let rt = &mut gs.synced_folders;
+    let rt = &mut gs.tools.synced_folders;
     if rt.scan.is_some() {
         return;
     }
@@ -497,7 +497,7 @@ fn start_scan(gs: &mut GuiState, now: Instant) {
 
 /// Take in a finished reading, if one is back.
 fn collect_scan(gs: &mut GuiState) {
-    let rt = &mut gs.synced_folders;
+    let rt = &mut gs.tools.synced_folders;
     let Some(rx) = rt.scan.as_ref() else { return };
     let (started_at, results) = match rx.try_recv() {
         Ok(r) => r,
@@ -549,7 +549,7 @@ fn collect_scan(gs: &mut GuiState) {
 /// Build the next notes to go: what the folders' outboxes hold first, then the manifests asked for
 /// (so a device that answers my manifest has my versions already, and sends only what is newer).
 fn build_ready(gs: &mut GuiState, now: Instant) {
-    let rt = &mut gs.synced_folders;
+    let rt = &mut gs.tools.synced_folders;
     if rt.built_at.is_some_and(|t| now.saturating_duration_since(t) < Duration::from_secs(1)) {
         return;
     }
@@ -613,11 +613,11 @@ fn send_due(gs: &mut GuiState, now: Instant) {
     if !crate::engine::dm::mailbox_read(gs) || crate::engine::block::my_mailboxes(gs) == 0 {
         return;
     }
-    if gs.synced_folders.ready.is_empty() {
+    if gs.tools.synced_folders.ready.is_empty() {
         build_ready(gs, now);
     }
     let mut finished = Vec::new();
-    while let Some(front) = gs.synced_folders.ready.front() {
+    while let Some(front) = gs.tools.synced_folders.ready.front() {
         if !gs.pass_pacer.has(1, now) {
             break;
         }
@@ -627,21 +627,21 @@ fn send_due(gs: &mut GuiState, now: Instant) {
             // The packer keeps every note far below this; never send a frame the relay would end the
             // connection for.
             log::error!("[synced] a note of {} bytes was not sent: over the frame limit", text.len());
-            gs.synced_folders.ready.pop_front();
+            gs.tools.synced_folders.ready.pop_front();
             continue;
         }
         if crate::engine::block::to_my_mailboxes(gs, &text) == 0 {
             break;
         }
         gs.pass_pacer.spend(1, now);
-        if let Some(sent) = gs.synced_folders.ready.pop_front() {
+        if let Some(sent) = gs.tools.synced_folders.ready.pop_front() {
             finished.extend(sent.done);
         }
     }
     if finished.is_empty() {
         return;
     }
-    let rt = &mut gs.synced_folders;
+    let rt = &mut gs.tools.synced_folders;
     let Some(state) = rt.state.as_mut() else { return };
     for (id, path, vid) in finished {
         rt.in_flight.remove(&(id.clone(), path.clone()));
@@ -661,11 +661,11 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
     if !ensure(gs) {
         return;
     }
-    if !gs.synced_folders.state.as_ref().is_some_and(|s| !s.folders.is_empty()) {
+    if !gs.tools.synced_folders.state.as_ref().is_some_and(|s| !s.folders.is_empty()) {
         return;
     }
-    if !gs.synced_folders.pruned {
-        gs.synced_folders.pruned = true;
+    if !gs.tools.synced_folders.pruned {
+        gs.tools.synced_folders.pruned = true;
         prune_kept();
     }
     collect_scan(gs);
@@ -676,7 +676,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
 /// A new connection's mailbox has been read: a round of manifests, at most every ten minutes.
 pub(crate) fn on_mailbox_read(gs: &mut GuiState) {
     let now = Instant::now();
-    let rt = &mut gs.synced_folders;
+    let rt = &mut gs.tools.synced_folders;
     if rt.round_at.is_some_and(|t| now.saturating_duration_since(t) < ROUND_EVERY) {
         return;
     }
@@ -709,7 +709,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     }
     let Some(note) = sf::parse_note(&inner.text) else { return true };
     let now = Instant::now();
-    let rt = &mut gs.synced_folders;
+    let rt = &mut gs.tools.synced_folders;
     let Some(state) = rt.state.as_mut() else { return true };
     let root = state.folder(&note.folder).filter(|f| f.placed()).map(|f| f.path.clone());
     let folder_id = note.folder.clone();
@@ -760,10 +760,10 @@ pub(crate) fn add(gs: &mut GuiState, name: &str, root: &str) -> Option<String> {
     if !ensure(gs) {
         return None;
     }
-    let state = gs.synced_folders.state.as_mut()?;
+    let state = gs.tools.synced_folders.state.as_mut()?;
     let id = state.add(name, root);
     state.save();
-    gs.synced_folders.last_scan = None;
+    gs.tools.synced_folders.last_scan = None;
     Some(id)
 }
 
@@ -772,12 +772,12 @@ pub(crate) fn place(gs: &mut GuiState, id: &str, root: &str) {
     if !ensure(gs) {
         return;
     }
-    if let Some(state) = gs.synced_folders.state.as_mut() {
+    if let Some(state) = gs.tools.synced_folders.state.as_mut() {
         if state.place(id, root) {
             state.save();
         }
     }
-    gs.synced_folders.last_scan = None;
+    gs.tools.synced_folders.last_scan = None;
 }
 
 /// Stop syncing a folder here; every file stays where it is.
@@ -785,7 +785,7 @@ pub(crate) fn decline(gs: &mut GuiState, id: &str) {
     if !ensure(gs) {
         return;
     }
-    let rt = &mut gs.synced_folders;
+    let rt = &mut gs.tools.synced_folders;
     rt.in_flight.retain(|(f, _)| f != id);
     rt.ready.retain(|r| !r.text.contains(id));
     if let Some(state) = rt.state.as_mut() {

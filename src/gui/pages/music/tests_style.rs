@@ -45,7 +45,7 @@ fn swing_chosen() -> (GuiState, std::sync::Arc<humanity_music::MusicLibrary>) {
     s.genre = "electro_swing".into();
     s.mood = "mothership_calm".into();
     s.seed = 5;
-    state.music_page.tab = Tab::NowPlaying;
+    state.tools.music_page.tab = Tab::NowPlaying;
     (state, lib)
 }
 
@@ -160,14 +160,14 @@ fn a_sound_style_is_chosen_for_all_and_for_one_piece_and_kept() {
     let (mut state, lib) = music_state();
     let solo = lib.styles.iter().find(|s| s.id == "solo_piano").map(super::styles::style_name).unwrap();
     let retro = lib.styles.iter().find(|s| s.id == "retro_fm").map(super::styles::style_name).unwrap();
-    state.music_page.tab = Tab::Explore;
+    state.tools.music_page.tab = Tab::Explore;
     let (out, _, _) = frames_at(TALL, &mut state, vec![vec![]; 3]);
     let card = text_rects(&out).into_iter().find(|(w, _)| *w == solo).map(|(_, r)| r).expect("Explore draws a card for the Solo piano style");
     frames_at(TALL, &mut state, vec![vec![], vec![], click(card.center())]);
     assert_eq!(state.settings.music.style, "solo_piano", "the card's click chooses it for all written music");
     // Ode to Joy's details.
-    state.music_page.tab = Tab::Written;
-    state.music_page.written_selected = Some("ode_to_joy".into());
+    state.tools.music_page.tab = Tab::Written;
+    state.tools.music_page.written_selected = Some("ode_to_joy".into());
     let (out, _, _) = frames_at(TALL, &mut state, vec![vec![]; 3]);
     let same = t("music_page.style_same").replace("{{style}}", &solo);
     let combo = text_rects(&out).into_iter().find(|(w, _)| *w == same).map(|(_, r)| r).expect("the piece follows the style for all written music");
@@ -212,9 +212,9 @@ fn a_program_with_no_instrument_of_ours_is_said_on_the_page() {
     let mut entry = imported.entry;
     entry.folder = Some(std::env::temp_dir());
     let id = entry.id.clone();
-    state.music_page.own = vec![entry.clone()];
-    state.music_page.tab = Tab::Written;
-    state.music_page.written_selected = Some(id.clone());
+    state.tools.music_page.own = vec![entry.clone()];
+    state.tools.music_page.tab = Tab::Written;
+    state.tools.music_page.written_selected = Some(id.clone());
     let (out, _, _) = frames_at(TALL, &mut state, vec![vec![]; 3]);
     let all = texts(&out);
     let birds = entry.staves.iter().find(|s| s.program == Some(123)).unwrap().staff;

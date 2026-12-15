@@ -279,7 +279,7 @@ fn draw_evidence(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &ListedR
         );
         if let Some(m) = e.media.as_ref() {
             // Label ids by the names the Media page knows them by, when it has them.
-            let label_name = |id: &str| state.files.list.labels.iter().find(|l| l.id == id).map(|l| l.label.clone()).unwrap_or_else(|| id.to_string());
+            let label_name = |id: &str| state.tools.files.list.labels.iter().find(|l| l.id == id).map(|l| l.label.clone()).unwrap_or_else(|| id.to_string());
             ui.label(RichText::new(media_words(m, label_name)).color(theme.text_primary()));
             if widgets::Button::secondary(OPEN_ITEM).tooltip("Show this item on the Files page, if it is still there.").show(ui, theme) {
                 open = Some(m.id);
@@ -370,12 +370,12 @@ mod tests {
         run(&mut state, vec![egui::Event::PointerButton { pos: open, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
         run(&mut state, vec![egui::Event::PointerButton { pos: open, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
         assert_eq!(state.active_page, crate::gui::GuiPage::Files, "Open goes to the Files page");
-        assert_eq!(state.files.item.as_ref().map(|p| p.id), Some(12), "Open opens item 12's own page");
+        assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(12), "Open opens item 12's own page");
         assert!(
-            state.files.jobs.iter().any(|(j, _)| *j == crate::gui::pages::files::Job::Item { id: 12 }),
+            state.tools.files.jobs.iter().any(|(j, _)| *j == crate::gui::pages::files::Job::Item { id: 12 }),
             "and asks for it by its number, since the list does not hold it"
         );
-        assert_eq!(state.files.filters.id, None, "the list is not filtered down to it");
+        assert_eq!(state.tools.files.filters.id, None, "the list is not filtered down to it");
     }
 
     /// AN OPEN REPORT AN EARLIER HIDE AND KEEP STOPPED PART-WAY ON SAYS SO (the owner branch's ninth

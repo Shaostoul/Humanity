@@ -33,7 +33,7 @@ fn now_ms() -> u64 {
 /// Per frame: when a change was marked unsent since the last look, send what waits (once; see the
 /// module's words). Nothing else, so a frame with no change costs one flag.
 pub(crate) fn pump(gs: &mut GuiState) {
-    if gs.calendar.take_send_due() {
+    if gs.tools.calendar.take_send_due() {
         send_kept(gs);
     }
 }
@@ -47,13 +47,13 @@ pub(crate) fn flush(gs: &mut GuiState) {
 
 /// Send the latest versions of every id waiting, then clear the marks of what went and save.
 fn send_kept(gs: &mut GuiState) {
-    if !calendar_mine::ready(gs) || gs.calendar.unsent().is_empty() {
+    if !calendar_mine::ready(gs) || gs.tools.calendar.unsent().is_empty() {
         return;
     }
-    let ids = gs.calendar.unsent().to_vec();
-    let records: Vec<Event> = ids.iter().filter_map(|id| gs.calendar.record(id).cloned()).collect();
+    let ids = gs.tools.calendar.unsent().to_vec();
+    let records: Vec<Event> = ids.iter().filter_map(|id| gs.tools.calendar.record(id).cloned()).collect();
     if send(gs, &records) {
-        gs.calendar.sent(&ids);
+        gs.tools.calendar.sent(&ids);
         calendar_mine::save_if_changed(gs);
     }
 }
@@ -95,7 +95,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !calendar_mine::ready(gs) {
         return true;
     }
-    if gs.calendar.apply(calendar_mine::parse_note(&inner.text)) {
+    if gs.tools.calendar.apply(calendar_mine::parse_note(&inner.text)) {
         calendar_mine::save_if_changed(gs);
     }
     true

@@ -66,9 +66,9 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     );
 
     // Stats
-    let total = state.qa_test_tasks.len();
-    let passed = state.qa_test_status.values().filter(|v| v.as_str() == "passed").count();
-    let issues = state.qa_test_status.values().filter(|v| v.as_str() == "issue").count();
+    let total = state.tools.qa_test_tasks.len();
+    let passed = state.tools.qa_test_status.values().filter(|v| v.as_str() == "passed").count();
+    let issues = state.tools.qa_test_status.values().filter(|v| v.as_str() == "issue").count();
     let pending = total.saturating_sub(passed).saturating_sub(issues);
     ui.add_space(theme.spacing_sm);
     ui.horizontal(|ui| {
@@ -168,7 +168,7 @@ fn draw_screenshot_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 }
 
 fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let mut categories: Vec<String> = state.qa_test_tasks.iter()
+    let mut categories: Vec<String> = state.tools.qa_test_tasks.iter()
         .map(|t| t.category.clone())
         .filter(|c| !c.is_empty())
         .collect();
@@ -177,22 +177,22 @@ fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.horizontal_wrapped(|ui| {
         if widgets::Button::secondary("All")
-            .active(state.qa_test_filter == "all")
+            .active(state.tools.qa_test_filter == "all")
             .show(ui, theme)
         {
-            state.qa_test_filter = "all".to_string();
+            state.tools.qa_test_filter = "all".to_string();
         }
         for cat in categories {
-            let is_active = state.qa_test_filter == cat;
+            let is_active = state.tools.qa_test_filter == cat;
             if widgets::Button::secondary(&cat).active(is_active).show(ui, theme) {
-                state.qa_test_filter = cat;
+                state.tools.qa_test_filter = cat;
             }
         }
     });
 }
 
 fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if state.qa_test_tasks.is_empty() {
+    if state.tools.qa_test_tasks.is_empty() {
         ui.label(
             RichText::new("No QA tasks loaded. Check data/testing/qa_tasks.json.")
                 .size(theme.font_size_small)
@@ -202,8 +202,8 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         return;
     }
 
-    let filter = state.qa_test_filter.clone();
-    let tasks = state.qa_test_tasks.clone();
+    let filter = state.tools.qa_test_filter.clone();
+    let tasks = state.tools.qa_test_tasks.clone();
 
     // Snapshot active channel for outgoing chat, profile_public_key, user_name.
     let active_channel = state.chat_active_channel.clone();
@@ -215,7 +215,7 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     for task in &tasks {
         if filter != "all" && task.category != filter { continue; }
-        let status = state.qa_test_status.get(&task.id).cloned().unwrap_or_default();
+        let status = state.tools.qa_test_status.get(&task.id).cloned().unwrap_or_default();
 
         let border_color = match status.as_str() {
             "passed" => theme.success(),
@@ -285,18 +285,18 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_sm);
                     if widgets::Button::danger("⚠ Report Issue").show(ui, theme) {
                         // Move to "issue" status; the note field below appears next render.
-                        state.qa_test_status.insert(task.id.clone(), "issue_pending_note".to_string());
+                        state.tools.qa_test_status.insert(task.id.clone(), "issue_pending_note".to_string());
                     }
                 });
 
                 // If user clicked Report Issue, show a note field + Send button.
-                if state.qa_test_status.get(&task.id).map(|s| s.as_str()) == Some("issue_pending_note")
-                    || state.qa_test_status.get(&task.id).map(|s| s.as_str()) == Some("issue")
+                if state.tools.qa_test_status.get(&task.id).map(|s| s.as_str()) == Some("issue_pending_note")
+                    || state.tools.qa_test_status.get(&task.id).map(|s| s.as_str()) == Some("issue")
                 {
                     ui.add_space(theme.spacing_sm);
                     // Render the note field — borrow scoped to this row.
                     {
-                        let draft = state.qa_test_note.entry(task.id.clone()).or_insert_with(String::new);
+                        let draft = state.tools.qa_test_note.entry(task.id.clone()).or_insert_with(String::new);
                         widgets::form_row(ui, theme, "Issue note", |ui| {
                             ui.add(
                                 egui::TextEdit::multiline(draft)
@@ -308,7 +308,7 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     }
 
                     // Snapshot the note text so the action closures don't need to re-borrow.
-                    let note_text = state.qa_test_note.get(&task.id).cloned().unwrap_or_default();
+                    let note_text = state.tools.qa_test_note.get(&task.id).cloned().unwrap_or_default();
                     let mut cancel_clicked = false;
                     ui.horizontal(|ui| {
                         if widgets::Button::primary("Send report").show(ui, theme)
@@ -326,8 +326,8 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         }
                     });
                     if cancel_clicked {
-                        state.qa_test_status.remove(&task.id);
-                        state.qa_test_note.remove(&task.id);
+                        state.tools.qa_test_status.remove(&task.id);
+                        state.tools.qa_test_note.remove(&task.id);
                     }
                 }
             });
@@ -356,12 +356,12 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
         // Update local status.
-        state.qa_test_status.insert(
+        state.tools.qa_test_status.insert(
             task_id.clone(),
             if is_issue { "issue".to_string() } else { "passed".to_string() },
         );
         if !is_issue {
-            state.qa_test_note.remove(&task_id);
+            state.tools.qa_test_note.remove(&task_id);
         }
     }
 

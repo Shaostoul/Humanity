@@ -569,8 +569,8 @@ fn a_choice_made_on_the_music_page_plays_after_leaving_it() {
     assert_eq!(r.playing.as_ref().map(|p| (p.seed, p.choice.is_none())), Some((20261114, true)), "the game's own piece plays");
     // The Music page, as the person sees it with that piece playing: press Next.
     let mut gui = crate::gui::GuiState::default();
-    gui.music_page.fav_loaded = true;
-    gui.music_dev.readout = r;
+    gui.tools.music_page.fav_loaded = true;
+    gui.tools.music_dev.readout = r;
     let theme = crate::gui::theme::load_theme();
     let size = egui::vec2(1600.0, 6000.0);
     let page = |gui: &mut crate::gui::GuiState, events: Vec<egui::Event>| frame(size, events, |ctx| crate::gui::pages::music::draw(ctx, &theme, gui));
@@ -603,7 +603,7 @@ fn a_choice_made_on_the_music_page_plays_after_leaving_it() {
     assert_eq!(r.score.map(|s| s.piece_seed), Some(seed), "the person's piece comes back out of the danger");
     inp.intensity = 0.5;
     // Back on the page: Let the game choose.
-    gui.music_dev.readout = r;
+    gui.tools.music_dev.readout = r;
     let out = page(&mut gui, Vec::new());
     let game = *texts_at(&out, humanity_core::i18n::t("music_page.game_chooses")).first().expect("the page offers Let the game choose");
     page(&mut gui, click(game.left_center() - egui::vec2(10.0, 0.0)));

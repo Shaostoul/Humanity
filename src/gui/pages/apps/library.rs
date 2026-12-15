@@ -71,11 +71,11 @@ struct OrderKey {
 
 /// Work the orders out again when what they depend on changed (not every frame).
 pub(super) fn ensure_orders(state: &mut GuiState) {
-    let apps = &state.apps;
+    let apps = &state.tools.apps;
     let key = OrderKey {
         games: apps.games.generation,
         programs: apps.programs.generation,
-        entries: state.external_catalog.len(),
+        entries: state.tools.external_catalog.len(),
         tools: apps.own_tools.len(),
         search: apps.search.trim().to_lowercase(),
         view: state.settings.apps_view.clone(),
@@ -89,7 +89,7 @@ pub(super) fn ensure_orders(state: &mut GuiState) {
     let catalog = |section: Section| {
         let (kind, part) = section.catalog().unwrap_or(("", None));
         let installed_only = v.installed_only && section == Section::Programs;
-        programs::order_of(&state.external_catalog, found, kind, part, v.category(section), installed_only, v.sort, &key.search)
+        programs::order_of(&state.tools.external_catalog, found, kind, part, v.category(section), installed_only, v.sort, &key.search)
     };
     let orders = Orders {
         games: games::order_of(&apps.games.all, v.sort, &key.search, key.store.filter(|s| *s != Store::Added)),
@@ -100,7 +100,7 @@ pub(super) fn ensure_orders(state: &mut GuiState) {
         added: games::order_of(&apps.games.all, SortBy::Name, &key.search, Some(Store::Added)),
         key: Some(key),
     };
-    state.apps.orders = orders;
+    state.tools.apps.orders = orders;
 }
 
 /// A small button's height, and the height of what stands in its place, so the tiles of a row
@@ -137,12 +137,12 @@ fn chip(ui: &mut Ui, theme: &Theme, label: &str, on: bool, colour: Option<(Color
 /// How many a part holds (before the search narrows it).
 pub(super) fn count(state: &GuiState, section: Section) -> usize {
     match section {
-        Section::Games => state.apps.games.all.iter().filter(|g| g.store != Store::Added).count(),
-        Section::Added => state.apps.games.all.iter().filter(|g| g.store == Store::Added).count(),
-        Section::Tools => state.apps.own_tools.len(),
+        Section::Games => state.tools.apps.games.all.iter().filter(|g| g.store != Store::Added).count(),
+        Section::Added => state.tools.apps.games.all.iter().filter(|g| g.store == Store::Added).count(),
+        Section::Tools => state.tools.apps.own_tools.len(),
         catalog_part => {
             let (kind, part) = catalog_part.catalog().unwrap_or(("", None));
-            state.external_catalog.iter().filter(|e| e.kind == kind && part.is_none_or(|p| e.section == p)).count()
+            state.tools.external_catalog.iter().filter(|e| e.kind == kind && part.is_none_or(|p| e.section == p)).count()
         }
     }
 }
@@ -155,7 +155,7 @@ pub(super) fn toolbar(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Vec<A
     let sorts = sorts_for(&view);
     let shown = if sorts.contains(&view.sort) { view.sort } else { SortBy::Name };
     let pills: Vec<(SortBy, &str, &str)> = sorts.iter().map(|s| (*s, s.words(), s.tip())).collect();
-    let picked = shelf::toolbar(ui, theme, &mut state.apps.search, super::SEARCH_HINT, &pills, shown, view.layout, ["A tile for each.", "A row for each, its facts in columns."]);
+    let picked = shelf::toolbar(ui, theme, &mut state.tools.apps.search, super::SEARCH_HINT, &pills, shown, view.layout, ["A tile for each.", "A row for each, its facts in columns."]);
     if let Some(sort) = picked.sort {
         view.sort = sort;
     }
@@ -269,7 +269,7 @@ pub(super) fn parts(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Vec<Act> {
 // ---------------------------------------------------------------------------------------------
 
 fn games_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>) {
-    let page = &state.apps;
+    let page = &state.tools.apps;
     band(ui, theme, Section::Games, count(state, Section::Games), |_| {});
     let Some(found) = &page.games.found else {
         ui.label(RichText::new(games::READING).size(theme.font_size_small).color(theme.text_muted()));
@@ -324,7 +324,7 @@ fn games_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
 
 /// Games (or what was added), in `order`, as tiles or rows.
 fn games_shelf(ui: &mut Ui, theme: &Theme, state: &GuiState, order: &[usize], acts: &mut Vec<Act>) {
-    let page = &state.apps;
+    let page = &state.tools.apps;
     let sort = state.settings.apps_view.sort;
     // When some of these tiles have a picture (and so a name line under it), the others keep that
     // line's room empty, so the buttons of a row line up.
@@ -354,7 +354,7 @@ fn games_empty_words(page: &AppsState) -> Option<String> {
 
 /// What the person added, games or any other program, with "Add a program" on its band.
 fn added_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>) {
-    let page = &state.apps;
+    let page = &state.tools.apps;
     band(ui, theme, Section::Added, count(state, Section::Added), |ui| {
         if widgets::Button::primary(games::ADD).size(widgets::ButtonSize::Small).tooltip("Add any game or program on this computer by its program, such as one downloaded from its maker's own website.").show(ui, theme) {
             acts.push(Act::Add);
@@ -641,7 +641,7 @@ fn games_list(ui: &mut Ui, theme: &Theme, page: &AppsState, view: &View, order: 
 // ---------------------------------------------------------------------------------------------
 
 fn tools_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>) {
-    let page = &state.apps;
+    let page = &state.tools.apps;
     band(ui, theme, Section::Tools, page.own_tools.len(), |_| {});
     let order = &page.orders.tools;
     if order.is_empty() {
@@ -731,10 +731,10 @@ fn tools_list(ui: &mut Ui, theme: &Theme, page: &AppsState, order: &[usize], act
 /// A catalog part: its band, its categories (when it has more than one), its entries, and its
 /// lines below.
 fn catalog_part(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, acts: &mut Vec<Act>) {
-    let page = &state.apps;
+    let page = &state.tools.apps;
     let view = &state.settings.apps_view;
     band(ui, theme, section, count(state, section), |_| {});
-    let cats = categories(&state.external_catalog, section);
+    let cats = categories(&state.tools.external_catalog, section);
     if cats.len() > 1 {
         if let Some(c) = category_pills(ui, theme, &cats, view.category(section)) {
             acts.push(Act::View(view.with_category(section, c)));
@@ -805,7 +805,7 @@ pub(super) fn how_it_works(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Vec<
 /// Catalog entries (other programs, or help services), in `order`, as tiles or rows; sorted by
 /// category, the Grid shows each category under its name.
 fn entries(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, order: &[usize], acts: &mut Vec<Act>) {
-    let page = &state.apps;
+    let page = &state.tools.apps;
     if order.is_empty() {
         let words = if page.search.trim().is_empty() { "Nothing here matches the filters.".to_string() } else { format!("Nothing here matches \"{}\".", page.search.trim()) };
         ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
@@ -816,9 +816,9 @@ fn entries(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, order
         Layout::Grid if view.sort == SortBy::Category => {
             let mut start = 0;
             while start < order.len() {
-                let id = &state.external_catalog[order[start]].category_id;
-                let end = order[start..].iter().position(|&i| &state.external_catalog[i].category_id != id).map_or(order.len(), |n| start + n);
-                group_heading(ui, theme, &state.external_catalog[order[start]], end - start);
+                let id = &state.tools.external_catalog[order[start]].category_id;
+                let end = order[start..].iter().position(|&i| &state.tools.external_catalog[i].category_id != id).map_or(order.len(), |n| start + n);
+                group_heading(ui, theme, &state.tools.external_catalog[order[start]], end - start);
                 shelf::grid(ui, theme, &order[start..end], TILE_W, |ui, i, w| entry_tile(ui, theme, state, i, w, acts));
                 start = end;
             }
@@ -847,8 +847,8 @@ pub(super) fn category_color(theme: &Theme, e: &CatalogEntry) -> Color32 {
 /// The fact at the right of an entry's button: installed and its version (in green), else its
 /// download size, or for a help service its website.
 fn entry_fact(state: &GuiState, theme: &Theme, i: usize) -> Option<(String, Color32)> {
-    let e = &state.external_catalog[i];
-    if let Some(found) = state.apps.programs.installed(i) {
+    let e = &state.tools.external_catalog[i];
+    if let Some(found) = state.tools.apps.programs.installed(i) {
         let words = match (&found.version, found.via) {
             (Some(v), _) => v.clone(),
             (None, crate::software::Via::Steam) => "Through Steam".to_string(),
@@ -878,8 +878,8 @@ pub(super) fn picture_of(_state: &GuiState, _i: usize) -> Option<(egui::TextureI
 /// One catalog entry's tile: its plain cover (its name, an installed program's icon, "Installed"),
 /// its category (and licence), its button and one fact.
 fn entry_tile(ui: &mut Ui, theme: &Theme, state: &GuiState, i: usize, width: f32, acts: &mut Vec<Act>) {
-    let e = &state.external_catalog[i];
-    let page = &state.apps;
+    let e = &state.tools.external_catalog[i];
+    let page = &state.tools.apps;
     let installed = page.programs.installed(i);
     shelf::tile_frame(ui, theme, width, page.selected == Some(Picked::Entry(i)), |ui, w| {
         let picture = picture_of(state, i);
@@ -989,11 +989,11 @@ impl EntryColumn {
     }
 
     fn value(self, state: &GuiState, i: usize) -> String {
-        let e = &state.external_catalog[i];
+        let e = &state.tools.external_catalog[i];
         match self {
             EntryColumn::Category => e.category.clone(),
             EntryColumn::Installed => state
-                .apps
+                .tools.apps
                 .programs
                 .installed(i)
                 .map(|f| match (&f.version, f.via) {
@@ -1031,7 +1031,7 @@ fn entry_columns_for(width: f32, services: bool) -> Vec<EntryColumn> {
 /// Catalog entries as a List: a heading row (a click on Name, Category or Installed sorts by it),
 /// then a row each.
 fn entries_list(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, order: &[usize], acts: &mut Vec<Act>) {
-    let page = &state.apps;
+    let page = &state.tools.apps;
     let view = &state.settings.apps_view;
     let services = section != Section::Programs;
     let width = ui.available_width();
@@ -1049,7 +1049,7 @@ fn entries_list(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, 
         }
     }
     for (n, &i) in order.iter().enumerate() {
-        let e = &state.external_catalog[i];
+        let e = &state.tools.external_catalog[i];
         shelf::list_row(ui, theme, n, width, row_h, page.selected == Some(Picked::Entry(i)), |ui| {
             cover_tile::fixed_cell(ui, ACTION_W, row_h, |ui| main_button(ui, theme, e, i, &page.programs, widgets::ButtonSize::Medium, acts));
             cover_tile::fixed_cell(ui, name_w, row_h, |ui| {

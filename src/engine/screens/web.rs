@@ -94,7 +94,7 @@ impl WebProvider {
         // gate refuses any queued navigation (a link, the address field,
         // Back) to such a site before it is fetched.
         if !self.navigated {
-            let verdict = gui_state.web_sites.embed_verdict(&self.url);
+            let verdict = gui_state.tools.web_sites.embed_verdict(&self.url);
             if matches!(verdict, crate::web_reader::sites::EmbedVerdict::Forbidden { .. }) {
                 self.refused = true;
                 let note = verdict.note().unwrap_or_default();
@@ -103,13 +103,13 @@ impl WebProvider {
             self.view.navigate(&self.url);
             self.navigated = true;
         }
-        self.view.apply_embed_gate(&gui_state.web_sites);
+        self.view.apply_embed_gate(&gui_state.tools.web_sites);
         // The affiliate transparency line for the site the current page
         // belongs to, if the database carries a tag for it (none do yet).
         let disclosure: Option<String> = self
             .view
             .current_url()
-            .and_then(|u| gui_state.web_sites.disclosure_for(u))
+            .and_then(|u| gui_state.tools.web_sites.disclosure_for(u))
             .map(str::to_string);
         let view = &mut self.view;
         core.run_with(gui_state, |ctx, state| {
@@ -368,7 +368,7 @@ mod tests {
         let theme = load_theme();
         let mut state = GuiState::default();
         state.settings.readable_web = true;
-        state.web_sites.sites.push(WebSite {
+        state.tools.web_sites.sites.push(WebSite {
             id: "nope".into(),
             name: "Nope".into(),
             url: "https://nope.example/".into(),

@@ -64,19 +64,19 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     //    (operator 2026-05-10). While Live (the default since Maps
     //    increment 1) the feed keeps it on the engine's own sky clock
     //    instead; `controls::advance` runs the page's clock when detached. ──
-    if !state.maps.sim_time_initialized {
-        state.maps.sim_time_seconds = current_real_time_seconds_since_j2000();
-        state.maps.sim_time_initialized = true;
+    if !state.tools.maps.sim_time_initialized {
+        state.tools.maps.sim_time_seconds = current_real_time_seconds_since_j2000();
+        state.tools.maps.sim_time_initialized = true;
     }
 
     // ── Time controls panel. Any scrub, skip or speed change takes the
     //    clock off Live (design 5.9); "Live" puts it back. ──
-    let clock_before = (state.maps.sim_time_seconds, state.maps.sim_speed, state.maps.live);
+    let clock_before = (state.tools.maps.sim_time_seconds, state.tools.maps.sim_speed, state.tools.maps.live);
     draw_time_controls(ui, theme, state);
-    if state.maps.live && clock_before.2 && (state.maps.sim_time_seconds, state.maps.sim_speed) != (clock_before.0, clock_before.1) {
-        state.maps.live = false;
+    if state.tools.maps.live && clock_before.2 && (state.tools.maps.sim_time_seconds, state.tools.maps.sim_speed) != (clock_before.0, clock_before.1) {
+        state.tools.maps.live = false;
     }
-    let sim_time = state.maps.sim_time_seconds;
+    let sim_time = state.tools.maps.sim_time_seconds;
 
     // ── The canvas. The camera input is applied at the END of the draw
     //    (`controls`), so everything below is drawn from the same pose the
@@ -87,15 +87,15 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     let _cost = humanity_core::frame_costs::stage("cpu.maps_symbology");
     let started = std::time::Instant::now();
     controls::note_canvas(ui, rect, state);
-    let me = state.maps.me.clone();
-    let scene = MapScene::new(me.as_ref(), sim_time, state.maps.live).with_diagram(state.maps.diagram);
-    let proj = MapProjector::new(state.maps.camera.pose(&scene), rect);
+    let me = state.tools.maps.me.clone();
+    let scene = MapScene::new(me.as_ref(), sim_time, state.tools.maps.live).with_diagram(state.tools.maps.diagram);
+    let proj = MapProjector::new(state.tools.maps.camera.pose(&scene), rect);
     let band = Band::at(proj.pose.distance);
-    let world = you_layer::draw_world_backdrop(&paint, rect, &state.maps);
+    let world = you_layer::draw_world_backdrop(&paint, rect, &state.tools.maps);
     if world == WorldDrawn::Nothing {
         paint.rect_filled(rect, 0.0, theme.map_space());
     }
-    let plan = you_layer::world_layer_want(&state.maps) == you_layer::WorldLayerWant::Plan;
+    let plan = you_layer::world_layer_want(&state.tools.maps) == you_layer::WorldLayerWant::Plan;
     if plan {
         super::ship_view::draw_tiles(&paint, &proj, state); // the level's plan tiles (Maps increment 3)
     }
@@ -104,12 +104,12 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 
     // ── Focus requests fly the camera to the body and anchor it there, so
     //    it follows the body round its orbit. ──
-    if let Some(focus_id) = state.maps.focus_request.take() {
-        if focus_should_clear_tracking(state.maps.tracked_body.as_deref(), &focus_id) {
-            state.maps.tracked_body = None;
+    if let Some(focus_id) = state.tools.maps.focus_request.take() {
+        if focus_should_clear_tracking(state.tools.maps.tracked_body.as_deref(), &focus_id) {
+            state.tools.maps.tracked_body = None;
         }
         if let Some(body) = find_body(&focus_id) {
-            state.maps.camera.focus_body(&focus_id, focus_distance_m(&scene, body), &scene);
+            state.tools.maps.camera.focus_body(&focus_id, focus_distance_m(&scene, body), &scene);
         }
         ui.ctx().request_repaint();
     }
@@ -119,12 +119,12 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     //    300 ms of wall time). ──
     let (conjunctions, eclipse) = detect_sky_events(sim_time);
     {
-        let drifted = !state.maps.upcoming_scan_origin.is_finite() || (sim_time - state.maps.upcoming_scan_origin).abs() > 12.0 * 3600.0;
-        let wall_ok = state.maps.upcoming_last_scan.map(|t| t.elapsed().as_millis() >= 300).unwrap_or(true);
+        let drifted = !state.tools.maps.upcoming_scan_origin.is_finite() || (sim_time - state.tools.maps.upcoming_scan_origin).abs() > 12.0 * 3600.0;
+        let wall_ok = state.tools.maps.upcoming_last_scan.map(|t| t.elapsed().as_millis() >= 300).unwrap_or(true);
         if drifted && wall_ok {
-            state.maps.upcoming_events = scan_upcoming_sky_events(sim_time);
-            state.maps.upcoming_scan_origin = sim_time;
-            state.maps.upcoming_last_scan = Some(std::time::Instant::now());
+            state.tools.maps.upcoming_events = scan_upcoming_sky_events(sim_time);
+            state.tools.maps.upcoming_scan_origin = sim_time;
+            state.tools.maps.upcoming_last_scan = Some(std::time::Instant::now());
         }
     }
     let mut body_tightness: std::collections::HashMap<&str, ConjunctionTightness> = std::collections::HashMap::new();
@@ -161,7 +161,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         drawn.push(Drawn { body, screen, depth, world_m, true_r, r });
     }
     drawn.sort_by(|a, b| b.depth.partial_cmp(&a.depth).unwrap_or(std::cmp::Ordering::Equal));
-    if super::ship_view::shown_level(&state.maps).is_some() {
+    if super::ship_view::shown_level(&state.tools.maps).is_some() {
         drawn.clear(); // a level of the ship shown: no sky body painted over it (Maps increment 3)
     }
     let sun_m = scene.body_m("sun").unwrap_or_default();
@@ -182,8 +182,8 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     // ── 2. The belts' dust. ──
     if overlays::showing(state, "belts", band) {
         let set = super::belts::belt_set();
-        state.maps.belts.update(set, sim_time, state.maps.diagram);
-        let (dust, drawn) = super::belts::dust_mesh(set, &mut state.maps.belts, &proj, &scene, theme.map_belt(), theme.map_belt_outer());
+        state.tools.maps.belts.update(set, sim_time, state.tools.maps.diagram);
+        let (dust, drawn) = super::belts::dust_mesh(set, &mut state.tools.maps.belts, &proj, &scene, theme.map_belt(), theme.map_belt_outer());
         stats.belt_points = drawn;
         paint.add(Shape::Mesh(dust));
         stats.layers.push("belts".into());
@@ -206,11 +206,11 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
             }
         }
     }
-    let anchor_id = match &state.maps.camera.anchor {
+    let anchor_id = match &state.tools.maps.camera.anchor {
         super::camera::MapAnchor::Body(id) => Some(id.clone()),
         _ => None,
     };
-    let (hovered_id, selected_id) = (hovered_body.map(|b| b.id.clone()), state.maps.selected_body.clone());
+    let (hovered_id, selected_id) = (hovered_body.map(|b| b.id.clone()), state.tools.maps.selected_body.clone());
     let forced = move |id: &str| [&hovered_id, &selected_id, &anchor_id].iter().any(|f| f.as_deref() == Some(id));
     let near = band == Band::SolarSystem && proj.pose.distance < 1.5 * M_PER_AU;
 
@@ -321,7 +321,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     use crate::gui::widgets::body_pill::{compute_pill_layout, paint_pill_backgrounds, paint_pill_overlays, BodyPill};
     let pills: Vec<BodyPill> = drawn
         .iter()
-        .filter(|d| state.maps.expanded_body.as_deref() == Some(d.body.id.as_str()))
+        .filter(|d| state.tools.maps.expanded_body.as_deref() == Some(d.body.id.as_str()))
         .map(|d| BodyPill {
             id: d.body.id.as_str(),
             name: d.body.name.as_str(),
@@ -390,8 +390,8 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     //    no world layer, why the ship is not drawn for real. ──
     let asteroid_markers = you_layer::draw_you(&paint, theme, &proj, &scene, state, world, &mut placer);
     super::ship_view::draw_inside(&paint, theme, &proj, state, &mut placer, world); // the level shown (Maps increment 3)
-    if world != WorldDrawn::Everything && you_layer::near_the_ship(&state.maps) {
-        if let Some(why) = you_layer::world_layer_want(&state.maps).reason() {
+    if world != WorldDrawn::Everything && you_layer::near_the_ship(&state.tools.maps) {
+        if let Some(why) = you_layer::world_layer_want(&state.tools.maps).reason() {
             paint.text(rect.center_top() + Vec2::new(0.0, 70.0), Align2::CENTER_TOP, why, egui::FontId::proportional(12.0), theme.text_secondary());
         }
     }
@@ -402,7 +402,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         let mut offers = Vec::new();
         for d in &drawn {
             let id = d.body.id.as_str();
-            if state.maps.expanded_body.as_deref() == Some(id) {
+            if state.tools.maps.expanded_body.as_deref() == Some(id) {
                 continue; // its pill names it
             }
             let forced = forced(id);
@@ -439,14 +439,14 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         state.pending_open_mining_modal = Some(ast_id);
         state.go(crate::gui::GuiPage::Inventory, crate::gui::How::From);
     } else if let Some(id) = clicked_pill.or(clicked_label) {
-        if state.maps.expanded_body.as_deref() == Some(id.as_str()) {
-            state.maps.expanded_body = None;
+        if state.tools.maps.expanded_body.as_deref() == Some(id.as_str()) {
+            state.tools.maps.expanded_body = None;
         } else {
-            state.maps.expanded_body = Some(id.clone());
-            state.maps.selected_body = Some(id);
+            state.tools.maps.expanded_body = Some(id.clone());
+            state.tools.maps.selected_body = Some(id);
         }
     } else if let Some(b) = clicked_body {
-        state.maps.selected_body = Some(b.id.clone());
+        state.tools.maps.selected_body = Some(b.id.clone());
     }
 
     // The camera's mouse and keys, now that everything is drawn from the
@@ -483,7 +483,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 
     // ── The readouts, the Diagram banner, the credit, the switches. ──
     hud.paint(&paint);
-    if state.maps.diagram {
+    if state.tools.maps.diagram {
         labels::paint_with_halo(&paint, theme, rect.center_top() + Vec2::new(-150.0, 70.0), "Diagram: distances and sizes are not to scale".to_string(), 13.0, theme.warning());
     }
     if stats.belt_points > 0 {
@@ -494,7 +494,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     super::ship_view::draw_picker(ui, theme, state, rect);
     controls::draw_follow_row(ui, theme, state, rect);
     stats.ms = started.elapsed().as_secs_f32() * 1000.0;
-    state.maps.symbology = stats;
+    state.tools.maps.symbology = stats;
     controls::advance(state);
 }
 
@@ -567,9 +567,9 @@ impl Hud {
         let cam_text = format!(
             "Camera {} from {} · yaw {:+.0}° · pitch {:+.0}°",
             format_distance(proj.pose.distance),
-            anchor_name(&state.maps),
-            state.maps.camera.yaw.to_degrees(),
-            state.maps.camera.pitch.to_degrees()
+            anchor_name(&state.tools.maps),
+            state.tools.maps.camera.yaw.to_degrees(),
+            state.tools.maps.camera.pitch.to_degrees()
         );
         let cam_g = ui.fonts_mut(|f| f.layout(cam_text, font.clone(), theme.text_muted(), wrap));
         let help_g = ui.fonts_mut(|f| {
@@ -638,9 +638,9 @@ fn sky_lines(theme: &Theme, state: &GuiState, (sim_time, conjunctions, eclipse):
     if !any && eclipse.is_none() {
         lines.push(("Sky is quiet now (no conjunctions within 5°)".to_string(), theme.text_muted()));
     }
-    if !state.maps.upcoming_events.is_empty() {
+    if !state.tools.maps.upcoming_events.is_empty() {
         lines.push(("Upcoming".to_string(), theme.text_muted()));
-        for ue in state.maps.upcoming_events.iter().take(5) {
+        for ue in state.tools.maps.upcoming_events.iter().take(5) {
             let delta = (ue.when_sim_seconds - sim_time).max(0.0);
             let when = if delta < 86_400.0 { format!("in {:.0}h", (delta / 3600.0).max(1.0)) } else { format!("in {:.0}d", delta / 86_400.0) };
             let date = format_sim_time(ue.when_sim_seconds);
@@ -725,7 +725,7 @@ fn draw_body_info_card_v2(
     if body.surface_gravity_ms2 > 0.0 {
         stats.push(("Surface gravity".to_string(), format!("{:.2} m/s²", body.surface_gravity_ms2)));
     }
-    let is_tracking = state.maps.tracked_body.as_deref() == Some(body.id.as_str());
+    let is_tracking = state.tools.maps.tracked_body.as_deref() == Some(body.id.as_str());
     let data = BodyCardData {
         subtitle: Some(subtitle_parts.join(" · ")),
         stats,
@@ -734,18 +734,18 @@ fn draw_body_info_card_v2(
     };
     let resp = paint_card_extension(ui, paint, theme, pp, &data, canvas_rect);
     if resp.closed {
-        state.maps.expanded_body = None;
+        state.tools.maps.expanded_body = None;
     }
     match resp.action_clicked {
         Some(0) => {
-            state.maps.focus_request = Some(body.id.clone());
-            state.maps.selected_body = Some(body.id.clone());
+            state.tools.maps.focus_request = Some(body.id.clone());
+            state.tools.maps.selected_body = Some(body.id.clone());
         }
         Some(1) => {
             // Starting tracking also snaps the camera to the body with a Focus.
-            state.maps.tracked_body = toggle_tracked_body(state.maps.tracked_body.as_deref(), &body.id);
-            if state.maps.tracked_body.is_some() {
-                state.maps.focus_request = Some(body.id.clone());
+            state.tools.maps.tracked_body = toggle_tracked_body(state.tools.maps.tracked_body.as_deref(), &body.id);
+            if state.tools.maps.tracked_body.is_some() {
+                state.tools.maps.focus_request = Some(body.id.clone());
             }
         }
         _ => {}

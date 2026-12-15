@@ -429,9 +429,9 @@ fn a_scanned_my_code_takes_the_path_an_opened_link_takes() {
 
     let mut opened = ready_state();
     crate::links::arrive(&mut opened, crate::links::Arrival::Link(add_link()));
-    let want = opened.links.add.clone().expect("the opened link waits to open");
-    assert_eq!(scanned.links.add, Some(want), "the scan reached the link router, as the opened link did");
-    assert_eq!(scanned.links.refused, None);
+    let want = opened.tools.links.add.clone().expect("the opened link waits to open");
+    assert_eq!(scanned.tools.links.add, Some(want), "the scan reached the link router, as the opened link did");
+    assert_eq!(scanned.tools.links.refused, None);
     done();
 }
 
@@ -446,7 +446,7 @@ fn a_code_that_is_not_ours_or_is_someones_whole_account_opens_nothing() {
     assert_eq!(state.identity.scan.wrong(), Some("links.refused"));
     assert!(!take_code(&mut state, device_link()), "a device link keeps the scanner open");
     assert_eq!(state.identity.scan.wrong(), Some("scan.wrong_device_link"));
-    assert_eq!(state.links.add, None, "nothing waits to open");
+    assert_eq!(state.tools.links.add, None, "nothing waits to open");
     assert_eq!(state.identity.identity_keys, crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]), "and this device is still its own account");
 }
 

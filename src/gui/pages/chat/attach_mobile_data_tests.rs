@@ -52,7 +52,7 @@ fn with_picture() -> (GuiState, ChatMessage, DmAttachment) {
 fn on_mobile_data_a_picture_waits_for_a_tap_and_says_its_size() {
     let (mut gs, msg, att) = with_picture();
     assert_eq!(gs.settings.files_in_messages.pictures_on_mobile_data, MobileDataPictures::Tap, "Tap to load is the default");
-    gs.files_flow.mobile.asked = Some((Instant::now(), true));
+    gs.tools.files_flow.mobile.asked = Some((Instant::now(), true));
     let plan = super::super::attach_view::plan(&gs, &msg, &att);
     assert_eq!(plan.show, super::super::attach_view::Show::AskMobileData, "on mobile data it waits");
     gs.chat_messages = vec![msg.clone()];
@@ -64,9 +64,9 @@ fn on_mobile_data_a_picture_waits_for_a_tap_and_says_its_size() {
     assert_eq!(super::super::attach_view::plan(&gs, &msg, &att).show, super::super::attach_view::Show::Load, "Load lets that picture in");
 
     let (mut gs, msg, att) = with_picture();
-    gs.files_flow.mobile.asked = Some((Instant::now(), false));
+    gs.tools.files_flow.mobile.asked = Some((Instant::now(), false));
     assert_eq!(super::super::attach_view::plan(&gs, &msg, &att).show, super::super::attach_view::Show::Load, "on Wi-Fi it loads");
-    gs.files_flow.mobile.asked = Some((Instant::now(), true));
+    gs.tools.files_flow.mobile.asked = Some((Instant::now(), true));
     gs.settings.files_in_messages.pictures_on_mobile_data = MobileDataPictures::Load;
     assert_eq!(super::super::attach_view::plan(&gs, &msg, &att).show, super::super::attach_view::Show::Load, "Load them: it loads on mobile data too");
 }
@@ -87,7 +87,7 @@ fn a_rooms_picture_waits_on_mobile_data_too() {
     gs.profile.profile_public_key = "me".into();
     gs.servers.server_url = "http://127.0.0.1:9".into();
     gs.chat_active_channel = "general".into();
-    gs.files_flow.mobile.asked = Some((Instant::now(), true));
+    gs.tools.files_flow.mobile.asked = Some((Instant::now(), true));
     // A verified member: below Verified a room shows pictures as plain words (chat/access.rs).
     gs.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann".into(), role: "verified".into(), status: String::new() });
     let url = "http://127.0.0.1:9/uploads/sunset.jpg";
@@ -98,7 +98,7 @@ fn a_rooms_picture_waits_on_mobile_data_too() {
     // Its size: the HEAD request's answer (nobody listens there, so it is not known).
     let mut size = None;
     for _ in 0..200 {
-        size = room_picture_size(&mut gs.files_flow.mobile, url);
+        size = room_picture_size(&mut gs.tools.files_flow.mobile, url);
         if size.is_some() {
             break;
         }
@@ -106,7 +106,7 @@ fn a_rooms_picture_waits_on_mobile_data_too() {
     }
     assert_eq!(size, Some(None), "the server did not say");
     assert_eq!(waiting_words("sunset.jpg", Some(Some(2048))), tf("chat.picture_mobile_data", &[("name", &"sunset.jpg"), ("size", &"2 KB")]));
-    gs.files_flow.mobile.asked = Some((Instant::now(), false));
+    gs.tools.files_flow.mobile.asked = Some((Instant::now(), false));
     let t = rows_drawn(&mut gs);
     assert!(!t.iter().any(|s| s == t_load()), "on Wi-Fi it is fetched, no Load button: {t:?}");
 }
@@ -116,11 +116,11 @@ fn a_rooms_picture_waits_on_mobile_data_too() {
 fn the_connection_is_asked_again_after_a_while() {
     let mut gs = GuiState::default();
     let now = Instant::now();
-    gs.files_flow.mobile.asked = Some((now, true));
+    gs.tools.files_flow.mobile.asked = Some((now, true));
     if humanity_core::reuse::enabled() {
         refresh(&mut gs, now + Duration::from_secs(1));
-        assert!(gs.files_flow.mobile.metered(), "a fresh answer stands");
+        assert!(gs.tools.files_flow.mobile.metered(), "a fresh answer stands");
     }
     refresh(&mut gs, now + RECHECK);
-    assert!(!gs.files_flow.mobile.metered(), "asked again: a desktop is not metered");
+    assert!(!gs.tools.files_flow.mobile.metered(), "asked again: a desktop is not metered");
 }

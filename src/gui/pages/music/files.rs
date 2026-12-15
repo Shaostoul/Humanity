@@ -102,7 +102,7 @@ pub fn write_file(dir: &Path, name: &str, format: Format, bytes: &[u8]) -> Resul
 /// The piece playing as a file, with a name for it: a written piece, or a composed piece written down
 /// for its set length (or `minutes` when it has none).
 fn playing_bytes(state: &GuiState, format: Format) -> Result<Vec<u8>, String> {
-    let r = &state.music_dev.readout;
+    let r = &state.tools.music_dev.readout;
     if let Some(piece) = r.written_piece.as_ref() {
         return written_bytes(piece, format);
     }
@@ -110,7 +110,7 @@ fn playing_bytes(state: &GuiState, format: Format) -> Result<Vec<u8>, String> {
     let now = r.score.map(|s| s.seconds).unwrap_or(0.0);
     let seconds = match r.next_piece_s {
         Some(rem) => now + rem as f64,
-        None => state.music_page.export_minutes as f64 * 60.0,
+        None => state.tools.music_page.export_minutes as f64 * 60.0,
     }
     .clamp(10.0, 60.0 * 60.0);
     let sheet = humanity_music::sheet::transcribe(&p.res, p.seed, &p.ctx, 48000.0, seconds);
@@ -119,7 +119,7 @@ fn playing_bytes(state: &GuiState, format: Format) -> Result<Vec<u8>, String> {
 
 /// A name for the piece playing: a written piece's title, else its genre's words and its seed.
 pub fn playing_name(state: &GuiState) -> String {
-    let r = &state.music_dev.readout;
+    let r = &state.tools.music_dev.readout;
     if let Some(piece) = r.written_piece.as_ref() {
         return score_words(&piece.entry).0;
     }
@@ -133,29 +133,29 @@ pub(super) fn files_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
     let hint = state.settings.hint_display;
     widgets::subsection_header(ui, theme, accent, t("music_page.files_title"), t("music_page.files_note"));
     widgets::card(ui, theme, |ui| {
-        let playing = state.music_dev.readout.written_piece.is_some() || state.music_dev.readout.playing.is_some();
-        if state.music_page.file_name.is_empty() && playing {
-            state.music_page.file_name = playing_name(state);
+        let playing = state.tools.music_dev.readout.written_piece.is_some() || state.tools.music_dev.readout.playing.is_some();
+        if state.tools.music_page.file_name.is_empty() && playing {
+            state.tools.music_page.file_name = playing_name(state);
         }
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t("music_page.files_name")).color(theme.text_secondary()));
-            ui.add(egui::TextEdit::singleline(&mut state.music_page.file_name).desired_width(320.0)).hint("music_page.files_name_hint");
+            ui.add(egui::TextEdit::singleline(&mut state.tools.music_page.file_name).desired_width(320.0)).hint("music_page.files_name_hint");
             if playing && Button::ghost(t("music_page.files_name_playing")).size(ButtonSize::Small).hint("music_page.files_name_playing_hint").show(ui, theme) {
-                state.music_page.file_name = playing_name(state);
+                state.tools.music_page.file_name = playing_name(state);
             }
         });
-        let dir = state.music_page.file_dir.clone().or_else(|| state.music_page.export_dir_override.clone()).unwrap_or_else(export_dir);
+        let dir = state.tools.music_page.file_dir.clone().or_else(|| state.tools.music_page.export_dir_override.clone()).unwrap_or_else(export_dir);
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t("music_page.files_folder").replace("{{dir}}", &dir.display().to_string())).size(theme.font_size_small).color(theme.text_secondary()));
             if Button::new(t("music_page.files_choose_folder")).size(ButtonSize::Small).hint("music_page.files_choose_folder_hint").show(ui, theme) {
-                state.music_page.export_picker = Some(FilePickerState::new_dir_picker(Some(dir.clone())));
+                state.tools.music_page.export_picker = Some(FilePickerState::new_dir_picker(Some(dir.clone())));
             }
         });
         ui.horizontal_wrapped(|ui| {
             for (format, words, h) in [(Format::Midi, "music_page.files_save_midi", "music_page.files_save_midi_hint"), (Format::Mei, "music_page.files_save_mei", "music_page.files_save_mei_hint")] {
                 if Button::primary(t(words)).size(ButtonSize::Small).disabled(!playing).hint(h).show(ui, theme) {
-                    let name = if state.music_page.file_name.trim().is_empty() { playing_name(state) } else { state.music_page.file_name.clone() };
-                    state.music_page.file_msg = Some(match playing_bytes(state, format).and_then(|b| write_file(&dir, &name, format, &b)) {
+                    let name = if state.tools.music_page.file_name.trim().is_empty() { playing_name(state) } else { state.tools.music_page.file_name.clone() };
+                    state.tools.music_page.file_msg = Some(match playing_bytes(state, format).and_then(|b| write_file(&dir, &name, format, &b)) {
                         Ok(path) => t("music_page.files_saved").replace("{{path}}", &path.display().to_string()),
                         Err(e) => t("music_page.files_failed").replace("{{why}}", &e),
                     });
@@ -165,7 +165,7 @@ pub(super) fn files_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
         if !playing {
             ui.label(RichText::new(t("music_page.files_nothing")).size(theme.font_size_small).color(theme.text_muted()));
         }
-        if let Some(m) = &state.music_page.file_msg {
+        if let Some(m) = &state.tools.music_page.file_msg {
             ui.label(RichText::new(m).size(theme.font_size_small).color(accent));
         }
         widgets::setting_hint(ui, theme, hint, t("music_page.files_hint"));
@@ -178,9 +178,9 @@ pub(super) fn files_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
 pub(super) fn import_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
         if Button::new(t("music_page.import_midi")).size(ButtonSize::Small).hint("music_page.import_midi_hint").show(ui, theme) {
-            state.music_page.import_picker = Some(FilePickerState::new(&["mid", "midi"], IMPORT_MOST).with_pick_verb(t("music_page.import_pick")));
+            state.tools.music_page.import_picker = Some(FilePickerState::new(&["mid", "midi"], IMPORT_MOST).with_pick_verb(t("music_page.import_pick")));
         }
-        if let Some(m) = &state.music_page.own_msg {
+        if let Some(m) = &state.tools.music_page.own_msg {
             ui.label(RichText::new(m).size(theme.font_size_small).color(theme.text_secondary()));
         }
     });
@@ -189,14 +189,14 @@ pub(super) fn import_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
 /// Import the MIDI file at `path` as a piece of the person's own: kept in their folder and listed,
 /// chosen in the catalogue. The words the page shows (what was imported, or why not).
 pub fn import_file(state: &mut GuiState, path: &Path) -> String {
-    let Some(dir) = state.music_page.own_dir.clone() else { return t("music_page.import_no_folder").to_string() };
+    let Some(dir) = state.tools.music_page.own_dir.clone() else { return t("music_page.import_no_folder").to_string() };
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("piece.mid").to_string();
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
         Err(e) => return t("music_page.import_refused").replace("{{why}}", &e.to_string()),
     };
-    let mut taken: Vec<String> = state.music_page.own.iter().map(|e| e.id.clone()).collect();
-    if let Some(l) = state.music_dev.readout.lib.as_deref() {
+    let mut taken: Vec<String> = state.tools.music_page.own.iter().map(|e| e.id.clone()).collect();
+    if let Some(l) = state.tools.music_dev.readout.lib.as_deref() {
         taken.extend(l.scores.iter().map(|e| e.id.clone()));
     }
     let imported = match humanity_music::own::import_midi(&bytes, &name, &taken) {
@@ -204,9 +204,9 @@ pub fn import_file(state: &mut GuiState, path: &Path) -> String {
         Err(why) => return t("music_page.import_refused").replace("{{why}}", &why),
     };
     let (notes, parts) = (imported.notes, imported.parts);
-    match humanity_music::own::keep(&dir, &mut state.music_page.own, imported) {
+    match humanity_music::own::keep(&dir, &mut state.tools.music_page.own, imported) {
         Ok(entry) => {
-            state.music_page.written_selected = Some(entry.id.clone());
+            state.tools.music_page.written_selected = Some(entry.id.clone());
             t("music_page.import_done").replace("{{title}}", &entry.name).replace("{{notes}}", &notes.to_string()).replace("{{parts}}", &parts.to_string())
         }
         Err(e) => t("music_page.import_refused").replace("{{why}}", &e),
@@ -215,24 +215,24 @@ pub fn import_file(state: &mut GuiState, path: &Path) -> String {
 
 /// The open pickers (an import's file, an export's folder), drawn over the page.
 pub(super) fn pickers(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if let Some(mut picker) = state.music_page.import_picker.take() {
+    if let Some(mut picker) = state.tools.music_page.import_picker.take() {
         match file_picker_modal(ctx, theme, &mut picker, t("music_page.import_picker_title")) {
-            FilePickerResult::Open => state.music_page.import_picker = Some(picker),
+            FilePickerResult::Open => state.tools.music_page.import_picker = Some(picker),
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => {
                 if let Some(p) = paths.first() {
                     let msg = import_file(state, p);
-                    state.music_page.own_msg = Some(msg);
-                    state.music_page.tab = super::Tab::Written;
+                    state.tools.music_page.own_msg = Some(msg);
+                    state.tools.music_page.tab = super::Tab::Written;
                 }
             }
         }
     }
-    if let Some(mut picker) = state.music_page.export_picker.take() {
+    if let Some(mut picker) = state.tools.music_page.export_picker.take() {
         match file_picker_modal(ctx, theme, &mut picker, t("music_page.files_picker_title")) {
-            FilePickerResult::Open => state.music_page.export_picker = Some(picker),
+            FilePickerResult::Open => state.tools.music_page.export_picker = Some(picker),
             FilePickerResult::Cancelled => {}
-            FilePickerResult::Picked(paths) => state.music_page.file_dir = paths.first().cloned(),
+            FilePickerResult::Picked(paths) => state.tools.music_page.file_dir = paths.first().cloned(),
         }
     }
 }
@@ -241,11 +241,11 @@ pub(super) fn pickers(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
 /// came from, its licence) and Remove (twice, since it deletes their file).
 pub(super) fn own_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, entry: &ScoreEntry) {
     ui.label(RichText::new(t("music_page.own_note")).size(theme.font_size_small).color(theme.text_muted()));
-    let editing = state.music_page.editing.as_ref().is_some_and(|e| e.id == entry.id);
+    let editing = state.tools.music_page.editing.as_ref().is_some_and(|e| e.id == entry.id);
     if !editing {
         ui.horizontal_wrapped(|ui| {
             if Button::new(t("music_page.own_edit")).hint("music_page.own_edit_hint").show(ui, theme) {
-                state.music_page.editing = Some(OwnEdit {
+                state.tools.music_page.editing = Some(OwnEdit {
                     id: entry.id.clone(),
                     name: entry.name.clone(),
                     composer: entry.composer.clone(),
@@ -258,7 +258,7 @@ pub(super) fn own_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
         });
         return;
     }
-    let Some(mut e) = state.music_page.editing.take() else { return };
+    let Some(mut e) = state.tools.music_page.editing.take() else { return };
     let mut done = false;
     let mut save = false;
     let mut remove = false;
@@ -291,23 +291,23 @@ pub(super) fn own_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             }
         }
     });
-    let Some(dir) = state.music_page.own_dir.clone() else { return };
+    let Some(dir) = state.tools.music_page.own_dir.clone() else { return };
     if save {
-        if let Some(x) = state.music_page.own.iter_mut().find(|x| x.id == e.id) {
+        if let Some(x) = state.tools.music_page.own.iter_mut().find(|x| x.id == e.id) {
             x.name = e.name.trim().to_string();
             x.composer = e.composer.trim().to_string();
             x.year = e.year.trim().parse().unwrap_or(0);
             x.source = e.source.trim().to_string();
             x.licence = e.licence.trim().to_string();
         }
-        state.music_page.own_msg = Some(match humanity_music::own::save(&dir, &state.music_page.own) {
+        state.tools.music_page.own_msg = Some(match humanity_music::own::save(&dir, &state.tools.music_page.own) {
             Ok(()) => t("music_page.own_saved").to_string(),
             Err(why) => t("music_page.files_failed").replace("{{why}}", &why),
         });
         done = true;
     }
     if remove {
-        state.music_page.own_msg = Some(match humanity_music::own::remove(&dir, &mut state.music_page.own, &e.id) {
+        state.tools.music_page.own_msg = Some(match humanity_music::own::remove(&dir, &mut state.tools.music_page.own, &e.id) {
             Ok(()) => t("music_page.own_removed").replace("{{title}}", &e.name),
             Err(why) => t("music_page.files_failed").replace("{{why}}", &why),
         });
@@ -315,31 +315,31 @@ pub(super) fn own_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             state.settings.music.written.clear();
             state.settings_dirty = true;
         }
-        state.music_page.written_selected = None;
+        state.tools.music_page.written_selected = None;
         done = true;
     }
     if !done {
-        state.music_page.editing = Some(e);
+        state.tools.music_page.editing = Some(e);
     }
 }
 
 /// Every written piece the catalogue lists: the shipped ones, then the person's own.
 pub fn all_scores(state: &GuiState) -> Vec<ScoreEntry> {
-    let mut v: Vec<ScoreEntry> = state.music_dev.readout.lib.as_deref().map(|l| l.scores.clone()).unwrap_or_default();
-    v.extend(state.music_page.own.iter().cloned());
+    let mut v: Vec<ScoreEntry> = state.tools.music_dev.readout.lib.as_deref().map(|l| l.scores.clone()).unwrap_or_default();
+    v.extend(state.tools.music_page.own.iter().cloned());
     v
 }
 
 /// A written piece's entry by id, shipped or the person's own.
 pub fn entry_of(state: &GuiState, id: &str) -> Option<ScoreEntry> {
-    state.music_dev.readout.lib.as_deref().and_then(|l| l.score(id)).or_else(|| state.music_page.own.iter().find(|e| e.id == id)).cloned()
+    state.tools.music_dev.readout.lib.as_deref().and_then(|l| l.score(id)).or_else(|| state.tools.music_page.own.iter().find(|e| e.id == id)).cloned()
 }
 
 /// Save a written piece (not necessarily the one playing) as a file, named by its title, in the folder
 /// chosen for music files. The words the page shows.
 pub(super) fn save_written(state: &GuiState, e: &ScoreEntry, format: Format) -> String {
-    let dir = state.music_page.file_dir.clone().or_else(|| state.music_page.export_dir_override.clone()).unwrap_or_else(export_dir);
-    let piece = match state.music_dev.readout.written_piece.as_ref().filter(|p| p.entry.id == e.id) {
+    let dir = state.tools.music_page.file_dir.clone().or_else(|| state.tools.music_page.export_dir_override.clone()).unwrap_or_else(export_dir);
+    let piece = match state.tools.music_dev.readout.written_piece.as_ref().filter(|p| p.entry.id == e.id) {
         Some(p) => Ok(p.clone()),
         None => humanity_music::scores::load_piece(&humanity_core::storage::data_dir(), e).map(Arc::new),
     };

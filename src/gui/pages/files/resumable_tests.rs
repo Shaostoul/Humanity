@@ -769,12 +769,12 @@ fn the_unfinished_uploads_survive_a_restart() {
     let mut state = crate::gui::GuiState::default();
     let kept = Unfinished { server: "https://h".into(), key: "me".into(), id: "abc".into(), path: "C:/x/clip.webm".into(), name: "clip.webm".into(), size: 9, modified_ms: 5, title: "Dusk".into(), ..Default::default() };
     let other = Unfinished { id: "def".into(), name: "b.webm".into(), ..kept.clone() };
-    state.files.unfinished = vec![kept.clone(), other.clone()];
+    state.tools.files.unfinished = vec![kept.clone(), other.clone()];
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("config serializes");
     let back: crate::config::AppConfig = serde_json::from_str(&json).expect("and reads back");
     let mut fresh = crate::gui::GuiState::default();
     back.apply_to_gui_state(&mut fresh);
-    assert_eq!(fresh.files.unfinished, vec![kept, other], "the unfinished uploads survive a restart");
+    assert_eq!(fresh.tools.files.unfinished, vec![kept, other], "the unfinished uploads survive a restart");
     let old: crate::config::AppConfig = serde_json::from_str("{}").unwrap();
     assert!(old.files_unfinished_uploads.is_empty(), "an older config has none");
 }

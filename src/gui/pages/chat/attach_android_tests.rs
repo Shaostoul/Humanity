@@ -104,7 +104,7 @@ fn what_was_read_goes_to_the_attach_step() {
         Read::Ready(files[1].clone()),
     ];
     finish(&mut state, "general", 500 * 1024 * 1024, read);
-    let queued = state.files_flow.queue.as_ref().map(|(ch, q)| (ch.clone(), q.iter().cloned().collect::<Vec<_>>()));
+    let queued = state.tools.files_flow.queue.as_ref().map(|(ch, q)| (ch.clone(), q.iter().cloned().collect::<Vec<_>>()));
     assert_eq!(queued, Some(("general".to_string(), vec![files[1].clone()])), "the second picture waits its turn for the same conversation: {queued:?}");
     assert!(state.pending_notices.iter().any(|n| n.contains("film.mp4") && n.contains("900.0 MB")), "the film over the cap is said: {:?}", state.pending_notices);
     assert!(state.pending_notices.iter().any(|n| n.contains("gone.pdf") && n.contains("FileNotFoundException")), "the unreadable one is said: {:?}", state.pending_notices);
@@ -121,7 +121,7 @@ fn files_read_after_leaving_the_conversation_are_not_sent() {
     let mut state = GuiState::default();
     state.chat_active_channel = "general".into();
     finish(&mut state, "dm:somebody", 6 * 1024 * 1024, files.iter().cloned().map(Read::Ready).collect());
-    assert!(state.files_flow.queue.is_none() && state.files_flow.step.is_none(), "nothing is queued for another conversation: {:?}", state.files_flow.queue);
+    assert!(state.tools.files_flow.queue.is_none() && state.tools.files_flow.step.is_none(), "nothing is queued for another conversation: {:?}", state.tools.files_flow.queue);
     assert!(files.iter().all(|f| !f.exists()), "the copies are deleted");
     assert!(state.pending_notices.iter().any(|n| n.contains("2 files")), "leaving before they went is said: {:?}", state.pending_notices);
 }

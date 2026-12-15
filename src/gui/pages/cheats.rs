@@ -253,22 +253,22 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
         ui.horizontal(|ui| {
             note(ui, theme, t("cheats.bookmark_category"));
             ui.add(
-                egui::TextEdit::singleline(&mut state.bookmark_new_category)
+                egui::TextEdit::singleline(&mut state.tools.bookmark_new_category)
                     .hint_text(t("cheats.bookmark_category_placeholder"))
                     .desired_width(160.0),
             )
             .hint("cheats.bookmark_category_hint");
             if ui.button(t("cheats.bookmarks_reload")).hint("cheats.bookmarks_reload_hint").clicked() {
-                state.location_bookmarks_dirty = true;
+                state.tools.location_bookmarks_dirty = true;
             }
         });
-        if state.location_bookmarks.is_empty() {
+        if state.tools.location_bookmarks.is_empty() {
             note(ui, theme, t("cheats.bookmarks_none"));
             return;
         }
         // Stable category order: first seen wins.
         let mut cats: Vec<String> = Vec::new();
-        for (_, c, _) in &state.location_bookmarks {
+        for (_, c, _) in &state.tools.location_bookmarks {
             if !cats.contains(c) {
                 cats.push(c.clone());
             }
@@ -279,7 +279,7 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
         for cat in cats {
             ui.label(RichText::new(&cat).size(theme.font_size_small).color(theme.accent()));
             ui.horizontal_wrapped(|ui| {
-                for (id, c, body) in &state.location_bookmarks {
+                for (id, c, body) in &state.tools.location_bookmarks {
                     if *c != cat {
                         continue;
                     }
@@ -290,7 +290,7 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
                         del = Some(id.clone());
                     }
                     if widgets::touch::small_button(ui, t("cheats.bookmark_move")).hint("cheats.bookmark_move_hint").clicked() {
-                        let typed = state.bookmark_new_category.trim();
+                        let typed = state.tools.bookmark_new_category.trim();
                         let target = if typed.is_empty() { t("cheats.bookmark_uncategorized").to_string() } else { typed.to_string() };
                         recat = Some((id.clone(), target));
                     }

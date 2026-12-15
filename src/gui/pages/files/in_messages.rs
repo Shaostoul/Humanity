@@ -270,10 +270,10 @@ pub(crate) fn draw_kept_files(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     }
     if widgets::secondary_button(ui, theme, "Clear kept files") {
         let (n, bytes) = crate::net::kept_files::clear(&dir);
-        state.files_flow.kept_note = format!("Removed {n} kept file{} ({}).", if n == 1 { "" } else { "s" }, size_words(bytes));
+        state.tools.files_flow.kept_note = format!("Removed {n} kept file{} ({}).", if n == 1 { "" } else { "s" }, size_words(bytes));
     }
-    if !state.files_flow.kept_note.is_empty() {
-        ui.label(RichText::new(&state.files_flow.kept_note).size(theme.font_size_small).color(theme.success()));
+    if !state.tools.files_flow.kept_note.is_empty() {
+        ui.label(RichText::new(&state.tools.files_flow.kept_note).size(theme.font_size_small).color(theme.success()));
     }
 }
 

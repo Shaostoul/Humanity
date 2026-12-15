@@ -32,7 +32,7 @@ pub const HELP: [(&str, &str); 11] = [
 /// Act on the shortcuts pressed this frame (taking each key, so nothing else acts on it too). `sh` is
 /// the piece as the page shows it (Previous, Next and Like change or keep it).
 pub(super) fn handle(ctx: &egui::Context, state: &mut GuiState, sh: &mut Shown) {
-    if ctx.egui_wants_keyboard_input() || state.music_page.import_picker.is_some() || state.music_page.export_picker.is_some() {
+    if ctx.egui_wants_keyboard_input() || state.tools.music_page.import_picker.is_some() || state.tools.music_page.export_picker.is_some() {
         return;
     }
     let pressed = |k: Key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, k));
@@ -53,31 +53,31 @@ pub(super) fn handle(ctx: &egui::Context, state: &mut GuiState, sh: &mut Shown) 
         super::transport::cycle_repeat(state);
     }
     if pressed(Key::U) {
-        state.music_page.up_next_open = !state.music_page.up_next_open;
+        state.tools.music_page.up_next_open = !state.tools.music_page.up_next_open;
     }
     if pressed(Key::L) && state.settings.music.written.is_empty() {
         super::like::like(state, sh);
     }
     for (k, tab) in [Key::Num1, Key::Num2, Key::Num3, Key::Num4].into_iter().zip(Tab::ALL) {
         if pressed(k) {
-            state.music_page.tab = tab;
+            state.tools.music_page.tab = tab;
         }
     }
-    let total = state.music_page.sheet.as_ref().map(|s| s.sheet.bars.len()).unwrap_or(0);
+    let total = state.tools.music_page.sheet.as_ref().map(|s| s.sheet.bars.len()).unwrap_or(0);
     let fewer = pressed(Key::OpenBracket);
     let more = pressed(Key::CloseBracket);
     if (fewer || more) && total > 0 {
         let steps = roll::length_steps(total);
-        let shown = roll::bars_shown(state.music_page.roll_bars, total);
+        let shown = roll::bars_shown(state.tools.music_page.roll_bars, total);
         let k = steps.iter().position(|&s| roll::bars_shown(s, total) >= shown).unwrap_or(steps.len() - 1);
         let k = if more { (k + 1).min(steps.len() - 1) } else { k.saturating_sub(1) };
-        state.music_page.roll_bars = steps[k];
+        state.tools.music_page.roll_bars = steps[k];
     }
     if pressed(Key::F) {
-        state.music_page.roll_follow = !state.music_page.roll_follow;
+        state.tools.music_page.roll_follow = !state.tools.music_page.roll_follow;
     }
     if pressed(Key::Slash) {
-        state.music_page.tab = Tab::Written;
+        state.tools.music_page.tab = Tab::Written;
         ctx.memory_mut(|m| m.request_focus(egui::Id::unique(super::written::SEARCH_ID)));
     }
 }

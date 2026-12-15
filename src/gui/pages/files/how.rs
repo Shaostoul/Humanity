@@ -87,17 +87,17 @@ mod tests {
         assert_eq!(count(&out, how::LABEL), 1, "the toggle, by the heading");
         assert_eq!(count(&out, PAGE_LINE), 0, "closed, the page's line is not drawn");
 
-        state.files.place = Place::YourFolders;
+        state.tools.files.place = Place::YourFolders;
         let out = settled(&ctx, &theme, &mut state);
         assert_eq!((count(&out, how::LABEL), count(&out, your_folders::HINT)), (1, 0), "on Your folders, the toggle and not the promise");
-        state.files.place = Place::SharedFiles;
+        state.tools.files.place = Place::SharedFiles;
         let out = settled(&ctx, &theme, &mut state);
         assert!(count(&out, shared_files::HINT) >= 1, "Shared files' line stays where its files are: they are public");
-        state.files.place = Place::AppFolder;
+        state.tools.files.place = Place::AppFolder;
         let out = settled(&ctx, &theme, &mut state);
         assert!(count(&out, app_folder::CAUTION) >= 1, "the HumanityOS folder's caution stays");
 
-        state.files.place = Place::Shared;
+        state.tools.files.place = Place::Shared;
         state.settings_dirty = false;
         click(&ctx, &theme, &mut state, how::LABEL);
         assert!(state.settings.files_how_open && state.settings_dirty, "opened, and kept");
