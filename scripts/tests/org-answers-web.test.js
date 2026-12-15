@@ -220,7 +220,7 @@ test('answers are counted in the note\'s bytes', async () => {
   assert.deepStrictEqual(got.passes, passes.map((p) => p.pass), 'every pass goes once');
   assert.deepStrictEqual(got.answers, answers, 'every answer goes once, in order');
   assert.deepStrictEqual([step.objects, step.passes, step.rsvp], [objects.length, passes.length, answers.length]);
-  const one = mail.packStep(FIXTURE.org, [], [], answers, 1);
+  const one = mail.packStep(FIXTURE.org, [], [], answers, [], 1);
   assert.equal(one.notes.length, 1);
   assert.ok(one.rsvp > 0 && one.rsvp < answers.length, 'the answers past the burst wait');
   assert.deepStrictEqual(one.notes[0].rsvp, answers.slice(0, one.rsvp));

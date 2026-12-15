@@ -1338,6 +1338,40 @@
       "run": "device"
     },
     {
+      "id": "orgs.say",
+      "label": "Say something in an organisation's chat",
+      "description": "Sends a line to the organisation's chat: sealed to each member's own app, never a signed change in the record and never kept on any server. Any member may say something; a reply names the line it answers.",
+      "category": "orgs",
+      "role": "member",
+      "danger": "safe",
+      "inputs": [
+        {
+          "name": "org",
+          "label": "Organisation",
+          "kind": "text",
+          "required": true,
+          "hint": "The organisation's id (64 hex characters), shown on its page.",
+          "max_len": 64
+        },
+        {
+          "name": "text",
+          "label": "Message",
+          "kind": "text",
+          "required": true,
+          "hint": "What to say: up to 2,000 characters; line breaks are kept.",
+          "max_len": 2000
+        },
+        {
+          "name": "re",
+          "label": "In reply to",
+          "kind": "text",
+          "hint": "The id of the line this answers (32 hex characters), when it is a reply.",
+          "max_len": 32
+        }
+      ],
+      "run": "device"
+    },
+    {
       "id": "orgs.announce",
       "label": "Post, change or withdraw an announcement",
       "description": "Signs an announcement into the organisation's record. A later one with the same id changes its text or withdraws it; a withdrawn announcement stays in the record, marked.",

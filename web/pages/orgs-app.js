@@ -341,6 +341,31 @@
     view.append(c);
   }
 
+  /** Latest announcement (rung 3g): the newest one's first lines, who posted it and when, and Open
+   *  the chat, which opens this organisation's conversation in the one Chat (/chat#org:<id>, the
+   *  fragment never sent to a server). The desktop's twin is src/gui/pages/orgs_latest.rs. */
+  function drawLatest(view, orgId, st, m) {
+    const c = el('div', 'card');
+    c.append(el('strong', '', t('orgs.latest')));
+    const newest = [...st.announcements.values()].filter((a) => !a.withdrawn).sort((a, b) => (b.firstAt || 0) - (a.firstAt || 0) || (a.id < b.id ? 1 : -1))[0];
+    if (!newest) c.append(el('p', 'muted small', t('orgs.latest_none')));
+    else {
+      const lines = newest.text.split('\n');
+      let text = lines.slice(0, 3).join('\n');
+      const cut = lines.length > 3 || [...text].length > 280;
+      if ([...text].length > 280) text = [...text].slice(0, 280).join('');
+      const p = el('p', '', cut ? text + '\u2026' : text);
+      p.style.whiteSpace = 'pre-wrap';
+      c.append(p, el('p', 'muted small', t('orgs.latest_by', { name: shownWord(mods.ch.writer(st, m.pub, st.did(newest.by))), when: when(newest.firstAt || newest.at) })));
+    }
+    const a = el('a', 'btn', t('orgs.open_chat'));
+    a.href = '/chat#org:' + orgId;
+    a.setAttribute('data-i18n-tip', 'orgs.open_chat_hint');
+    a.setAttribute('data-tip-desc', t('orgs.open_chat_hint'));
+    c.append(a);
+    view.append(c);
+  }
+
   async function renderOrg(view, m, logs) {
     const orgId = ui.selected;
     const { org } = mods;
@@ -357,7 +382,7 @@
     if (st.waiting) view.append(el('p', 'muted small', tn('orgs.waiting', st.waiting)));
     deliveryLines(view, st);
     outCard(view);
-    if (mine) drawComingUp(view, orgId, st);
+    if (mine) { drawComingUp(view, orgId, st); drawLatest(view, orgId, st, m); }
     const tabs = el('div', 'row');
     tabs.setAttribute('role', 'group');
     tabs.setAttribute('aria-label', t('orgs.tab_label'));

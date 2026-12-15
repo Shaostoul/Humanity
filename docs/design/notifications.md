@@ -65,6 +65,8 @@ simulation raises, one row per event (section 11).
 | `reply`: a reply to a line of yours | mentions | room | mentions | mentions | 2 (built) |
 | `contact_request`: someone asks to reach you | dm | person | | | 2 (built) |
 | `room_line`: any line in a room you set to every line | none | room | all | | 2 (built) |
+| `org_line`: a line from someone else in an organisation's chat (conversation `org:<id>`) | none | person | | | organisations 3g (built 2026-12-14) |
+| `org_news`: an organisation's announcement, or an event added, changed or called off, by someone else | none | person | | | organisations 3g (built 2026-12-14) |
 | `task`: a task given to you or changed | tasks | server | | | 3 (built) |
 | `call`: a call ringing | dm | person | | none: only the always-allow list (the operator: section 11) | 3 (built) |
 | `game_event`: something in your home worth knowing (a crop ready, short of air) | none | game | | | 3 (built) |
@@ -72,6 +74,12 @@ simulation raises, one row per event (section 11).
 
 Every person kind (a DM, a contact request, a call) also comes through quiet hours from someone on
 the always-allow list (rung 3, section 11): that list names a person, not a kind.
+
+The two organisation kinds (docs/design/organisations.md, section 8c.4) are person-scoped with the
+organisation's conversation `org:<id>` as theirs, so muting that conversation (the Groups row's
+right-click) stops both, and the writer's own level on their card applies: `org_line` needs
+Everything, as a DM does; `org_news` passes at Mentions and replies, as a call does. Only an
+arrival on the live connection rings; what a mailbox page brings shows as unread instead.
 
 `room_line` is its own kind because the data file's shape calls for one: "every line" is an
 ordinary line, which has no synced switch (the mentions switch is about you being named, not

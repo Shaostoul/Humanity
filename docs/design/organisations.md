@@ -2,7 +2,7 @@
 
 **Status: planned 2026-11-14; rung 1 (members, roles, invitations, the directory, the audit log,
 both apps) built the same day; rung 2 (delivery as sealed DMs, handing the organisation on, the
-order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rungs 3w (the website's organisation engine shared), 3c (the fold learns `event` and `announce`) 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, and my own events kept per identity, sealed, in the one Calendar of both apps) and 3d (organisations' events in the one Calendar, the Coming up card, one set of event rules) built 2026-12-10, 3e (answers: Going, Maybe, Can't go) built 2026-12-13, and 3f (reminders for Calendar events, both apps) built 2026-12-14.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
+order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rungs 3w (the website's organisation engine shared), 3c (the fold learns `event` and `announce`) 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, and my own events kept per identity, sealed, in the one Calendar of both apps) and 3d (organisations' events in the one Calendar, the Coming up card, one set of event rules) built 2026-12-10, 3e (answers: Going, Maybe, Can't go) built 2026-12-13, 3f (reminders for Calendar events, both apps) built 2026-12-14, and 3g (the organisation's chat and announcements in the one Chat) built 2026-12-14.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
 fold, the directory and the audit log: the rules every app and every server agree on),
 `src/gui/pages/orgs.rs` and `src/gui/orgs_store.rs` (the desktop page and the logs kept on the
 device), `web/shared/org-log.js`, `web/shared/org-engine.js` and `web/pages/orgs-app.js` (the same rules, the shared engine and the page
@@ -330,7 +330,7 @@ entries to bound the fold; rung 7 lifts the cap with checkpoints).
 
 ## 8c. Rung 3, planned 2026-12-10: events, announcements and the organisation's chat, in the pages that exist
 
-**Status:** 3w (the website's organisation engine shared) built 2026-12-10; 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, my own events kept per identity, sealed) built 2026-12-10; 3c (the fold learns `event` and `announce`, both permissions enforced, the limits, the two registry actions, the Changes used line, both apps) built 2026-12-10; 3d (organisations' events in the one Calendar of both apps: ticks per calendar kept with my own events, read-only without `calendar.edit`, Edit and Cancel event signed and sent to every member, the Calendar choice, the Coming up card and its fragment link, the month worked out once a frame inside 1 ms for 1,000 events (a median 0.40 ms in a release build, 2026-12-11, once the frame's zone remembered its span), the website Calendar on the shared engine and keeping the organisations once their keeping tab closes; one set of event rules, `calendar::Rules` `MINE` and `ORG`, used by `org.rs` and `org-log.js` with no format changed) built 2026-12-10; 3e (answers: the `rsvp` light item read strictly and alike in both apps, its outbox, the acceptance rule, counts and names on the event card of both apps, answers riding on the pass note to a newcomer for coming events, counted in the note's bytes, `orgs.answer` in the registry) built 2026-12-13; 3f (reminders: kind `event_reminder` and scope `device` in the data file and both rule twins, one set of due and rang-once rules in `crates/humanity-protocol/src/calendar_remind.rs` and `web/shared/calendar-remind.js` held to one fixture, the desktop's once-a-minute look in `src/engine/reminders.rs` (tray included), the website's in an open Chat tab, `web/chat/chat-reminders.js`, an organisation event's Remind me on its card, kept sealed with my own events) built 2026-12-14; the other rungs planned.
+**Status:** 3w (the website's organisation engine shared) built 2026-12-10; 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, my own events kept per identity, sealed) built 2026-12-10; 3c (the fold learns `event` and `announce`, both permissions enforced, the limits, the two registry actions, the Changes used line, both apps) built 2026-12-10; 3d (organisations' events in the one Calendar of both apps: ticks per calendar kept with my own events, read-only without `calendar.edit`, Edit and Cancel event signed and sent to every member, the Calendar choice, the Coming up card and its fragment link, the month worked out once a frame inside 1 ms for 1,000 events (a median 0.40 ms in a release build, 2026-12-11, once the frame's zone remembered its span), the website Calendar on the shared engine and keeping the organisations once their keeping tab closes; one set of event rules, `calendar::Rules` `MINE` and `ORG`, used by `org.rs` and `org-log.js` with no format changed) built 2026-12-10; 3e (answers: the `rsvp` light item read strictly and alike in both apps, its outbox, the acceptance rule, counts and names on the event card of both apps, answers riding on the pass note to a newcomer for coming events, counted in the note's bytes, `orgs.answer` in the registry) built 2026-12-13; 3f (reminders: kind `event_reminder` and scope `device` in the data file and both rule twins, one set of due and rang-once rules in `crates/humanity-protocol/src/calendar_remind.rs` and `web/shared/calendar-remind.js` held to one fixture, the desktop's once-a-minute look in `src/engine/reminders.rs` (tray included), the website's in an open Chat tab, `web/chat/chat-reminders.js`, an organisation event's Remind me on its card, kept sealed with my own events) built 2026-12-14; 3g (the organisation's chat and announcements in the one Chat of both apps: the `say` light item read strictly and alike in both apps, one record per line on the device, the Groups row with its unread dot, the conversation under `org:<id>` with the ordinary rows and composer, the announcement tick and strip and the timeline's Announcement cards, the `org_line` and `org_news` notices, the conversation's menu with its download line, the accept card's words, the Latest announcement card on the organisation page, `orgs.say` in the registry) built 2026-12-14; the other rungs planned.
 
 **The operator's rule** (2026-12-10, verbatim): "Is this going to result in a second calendar page or can we unify
 them all? I want to avoid as many duplicate pages as possible." So rung 3 adds no page and no tab:
@@ -481,6 +481,45 @@ its twin `web/shared/org-answers.js`.
   own `,"rsvp":[]` and commas, at most 512 a note.
 - **The reserve.** A delivery of answers alone waits in the door's reserve (section 8c.3); my own mailbox's copy
   never does. Answers riding with my own change or my pass go with it.
+
+**As built in rung 3g (2026-12-14).** Checked against the code: `crates/humanity-protocol/src/org_chat.rs` and its
+twin `web/shared/org-chat.js` (the rules), `src/gui/orgs_store_chat.rs` (the desktop's store),
+`src/gui/pages/chat/org_chat.rs` and `web/chat/chat-orgs.js` (the conversation), `src/engine/org_chat.rs` (the
+notices), the Chat section of `web/shared/org-engine.js`.
+
+- **Read strictly, as JSON.** A line is `{"id", "re"?, "text", "ts"}`: `id` and `re` 32 lowercase hex, `ts` a whole
+  number from 0 to 2^53 - 1 however written, `text` 1 to 2,000 characters with no control character but the line
+  break and the tab (a carriage return is refused) and no unpaired surrogate. A key too many, or missing, or more
+  than 512 lines, refuses the note's whole list; its entries, passes and answers are taken as before. Held to each
+  other by the fixture's `say.reads` and its eight notes (`scripts/tests/fixtures/org-note-v1.json`).
+- **Taken and kept.** From my own key always; otherwise only from a member of my copy once the note's entries are
+  merged, never set aside. Kept once by writer and id, listed by the writer's date, then writer, then id, so every
+  device shows one order. A line goes only to the members of the writer's copy when it is said, so a newcomer
+  gets no earlier lines; the line at the top of the conversation says so ("You joined after this chat began"), or
+  marks the start of the chat for someone there from the founding. A switched-off member's line is dropped on
+  either path, as their changes are.
+- **Kept on the device.** The desktop: one file per organisation beside the main file, each line and each read
+  mark its own sealed record appended, nothing rewritten (section 8c.2's one record per line); forgetting the
+  organisation deletes it. The website: one IndexedDB record per line (`s:<org tag>:<line tag>`), the read marks in
+  the body. Lines said in another tab reach the keeping tab with its handoff.
+- **Packed and paced.** Lines are packed after passes and answers and before entries, each counted in the note's
+  bytes with the list's own `,"say":[]` and commas, at most 512 a note (five lines to one member share one note). A
+  delivery of lines alone waits in the door's reserve; a `door_budget` refusal keeps the lines in the outbox and the
+  composer says so ("waiting for tomorrow's allowance") until the relay's next day.
+- **Seen.** The Groups list of both apps gains a row per organisation with an unread dot (lines from others got
+  after my last read; my own never count). The conversation shows the newest 400 lines; every announcement is also
+  a card in the timeline marked Announcement, and the newest not withdrawn stands in the strip at the top. The
+  composer's "Post as an announcement" tick shows only with `announce.post` and signs an `announce` entry; a tick
+  someone may not have sends a line. The menu holds mute, Open the organisation and the download line (lines from
+  others got over the last 7 days, at about 23 KB each as they arrive: 200 a day is about 4.7 MB a day). A blocked
+  person's lines are kept but hidden and ring nothing; their announcements, being changes, still show. Attachments
+  and typing indicators are off in the conversation (an attachment would post in the open).
+- **Notices.** `org_line` (a line from someone else; scope person, conversation `org:<id>`, so muting the
+  conversation or the writer's notification level on their card applies) and `org_news` (an announcement posted or
+  changed, or an event added, changed or called off, by someone else; level mentions). Only a live arrival rings;
+  a mailbox page's lines show as unread.
+- **Named by the directory's rules.** A line's writer shows as the directory lets me read them, else "a member"
+  (`org_chat::writer`, `writer` on the website); a former member by their id.
 
 ### 8c.3 Delivery and its cost
 

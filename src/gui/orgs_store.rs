@@ -22,6 +22,10 @@
 //! - `<hash>.answers`, THE ANSWERS to the organisations' events (rung 3e,
 //!   `humanity_protocol::org_answers`): JSON `{"<org id>": [{"at", "event", "n", "say", "who"}]}`,
 //!   written whole with the batch, only when an answer was kept since the last write.
+//! - `<hash>.<chat hash>.say`, THE CHAT of one organisation (rung 3g, `humanity_protocol::org_chat`;
+//!   gui/orgs_store_chat.rs): ONE RECORD PER LINE, appended and sealed like a part's objects, plus a
+//!   small record each time I read the conversation (when, so the unread dot survives a restart).
+//!   Nothing rewrites it.
 //!
 //! SAVED ONCE PER BATCH (BUG-494). [`OrgStore::flush`] appends the objects stored since the last
 //! write (each once) and writes the small changing state (the main file and the door's record). The
@@ -49,6 +53,10 @@ use humanity_protocol::org_answers::Book;
 
 use crate::gui::org_door::DoorRecord;
 use crate::gui::org_mail::OutItem;
+
+#[path = "orgs_store_chat.rs"]
+mod chat;
+pub use chat::ChatBook;
 
 /// The key-derivation domain of the file's key.
 const FILE_KEY_DOMAIN: &str = "hum/orgs/v1";
@@ -90,6 +98,15 @@ pub struct OrgStore {
     dirty_door: bool,
     /// reuse: a write still owed (an answer was kept), not a kept result.
     dirty_answers: bool,
+    /// Each organisation's chat (rung 3g, gui/orgs_store_chat.rs), its records not yet on disk with it.
+    chats: BTreeMap<String, ChatBook>,
+    /// reuse: writes still owed (lines kept, a read marked), not a kept result.
+    dirty_chats: BTreeSet<String>,
+    /// Bumped when a chat changes (a line kept, a read marked), apart from `version`: a line changes
+    /// no fold, so the folds are not made again for it.
+    chat_version: u64,
+    /// My own id (`did:hum:...`): my own lines (from another device of mine) are never unread.
+    me_did: String,
     first_change: Option<Instant>,
     last_change: Option<Instant>,
     /// How many files the store has written, and how many bytes (a test reads them to prove a batch
@@ -133,6 +150,13 @@ pub fn parse_record(text: &str) -> Option<(String, Object)> {
 /// The records of a part's bytes, opened: (organisation, object) each, and how many bytes of the
 /// file they cover (a torn or unreadable tail is past that).
 fn open_records(key: &[u8; 32], raw: &[u8]) -> (Vec<(String, Object)>, usize) {
+    records(key, raw, parse_record)
+}
+
+/// The records of an appended file's bytes (`[4-byte big-endian length][sealed bytes]` each), each
+/// opened and read by `read`, up to the first that does not open or read; and how many bytes of the
+/// file they cover (a torn or unreadable tail is past that).
+fn records<T>(key: &[u8; 32], raw: &[u8], read: impl Fn(&str) -> Option<T>) -> (Vec<T>, usize) {
     let mut out = Vec::new();
     let mut at = 0;
     while raw.len() >= at + 4 {
@@ -140,7 +164,7 @@ fn open_records(key: &[u8; 32], raw: &[u8]) -> (Vec<(String, Object)>, usize) {
         if len > RECORD_MAX || raw.len() < at + 4 + len {
             break;
         }
-        let Some(rec) = open_text(key, &raw[at + 4..at + 4 + len]).and_then(|t| parse_record(&t)) else { break };
+        let Some(rec) = open_text(key, &raw[at + 4..at + 4 + len]).and_then(|t| read(&t)) else { break };
         out.push(rec);
         at += 4 + len;
     }
@@ -176,6 +200,10 @@ impl OrgStore {
             dirty_main: false,
             dirty_door: false,
             dirty_answers: false,
+            chats: BTreeMap::new(),
+            dirty_chats: BTreeSet::new(),
+            chat_version: 0,
+            me_did: String::new(),
             first_change: None,
             last_change: None,
             writes: 0,
@@ -228,6 +256,7 @@ impl OrgStore {
                 s.problem.get_or_insert(problem);
             }
         }
+        s.load_chats();
         s
     }
 
@@ -242,6 +271,11 @@ impl OrgStore {
 
     /// The part files on disk beside the main file.
     fn part_files(&self) -> Vec<PathBuf> {
+        self.files_ending(".org")
+    }
+
+    /// The files beside the main file named `<stem>.<24 hex><ending>` (the parts, the chats).
+    fn files_ending(&self, ending: &str) -> Vec<PathBuf> {
         let Some(path) = self.path.as_ref() else { return Vec::new() };
         let (Some(dir), Some(stem)) = (path.parent(), path.file_stem()) else { return Vec::new() };
         let prefix = format!("{}.", stem.to_string_lossy());
@@ -249,7 +283,7 @@ impl OrgStore {
         let mut parts: Vec<PathBuf> = entries
             .filter_map(|e| e.ok())
             .map(|e| e.path())
-            .filter(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()).is_some_and(|n| n.starts_with(&prefix) && n.ends_with(".org") && n.len() == prefix.len() + 24 + 4))
+            .filter(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()).is_some_and(|n| n.starts_with(&prefix) && n.ends_with(ending) && n.len() == prefix.len() + 24 + ending.len()))
             .collect();
         parts.sort();
         parts
@@ -264,7 +298,7 @@ impl OrgStore {
 
     /// Whether anything waits to be written.
     pub fn dirty(&self) -> bool {
-        self.dirty_main || self.dirty_door || self.dirty_answers || !self.dirty_orgs.is_empty()
+        self.dirty_main || self.dirty_door || self.dirty_answers || !self.dirty_orgs.is_empty() || !self.dirty_chats.is_empty()
     }
 
     /// How many files this store has written.
@@ -321,6 +355,7 @@ impl OrgStore {
     /// Forget an organisation on this device (the log stays with its other members): its part is
     /// deleted at once.
     pub fn forget(&mut self, org_id: &str) {
+        self.forget_chat(org_id); // its chat too, whatever else is kept of it
         if self.logs.remove(org_id).is_some() {
             self.outbox.retain(|i| i.org != org_id);
             if self.answers.remove(org_id).is_some() {
@@ -359,6 +394,9 @@ impl OrgStore {
                 }
                 if !it.rsvp.is_empty() {
                     have.rsvp = humanity_protocol::org_answers::merged(&have.rsvp, &it.rsvp);
+                }
+                if !it.say.is_empty() {
+                    have.say = humanity_protocol::org_chat::merged(&have.say, &it.say);
                 }
             } else {
                 self.outbox.push(it);
@@ -403,6 +441,9 @@ impl OrgStore {
         let main = std::mem::take(&mut self.dirty_main);
         let door = std::mem::take(&mut self.dirty_door);
         let answers = std::mem::take(&mut self.dirty_answers);
+        if self.path.is_none() {
+            self.drop_owed_chats();
+        }
         let Some(path) = self.path.clone() else { return };
         if door {
             self.write(&path.with_extension("door"), self.door.to_json().to_string().as_bytes(), "the door record");
@@ -434,6 +475,7 @@ impl OrgStore {
                 self.dirty_orgs.insert(id); // tried again with the next batch
             }
         }
+        self.flush_chats();
         if main {
             let text = main_text(&self.outbox);
             self.write(&path, text.as_bytes(), "the organisations file");

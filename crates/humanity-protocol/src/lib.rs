@@ -66,6 +66,10 @@ pub mod org;
 /// strict reader, who it is taken from, and the counts and names. web/shared/org-answers.js is its
 /// twin.
 pub mod org_answers;
+/// An organisation's chat (2026-12-14, docs/design/organisations.md section 8c.2, rung 3g): the
+/// `say` light item of an organisation's note, its strict reader, who a line is taken from, and the
+/// lines a device keeps. web/shared/org-chat.js is its twin.
+pub mod org_chat;
 pub mod pq_crypto;
 /// The copy of a person's profile that other servers keep (BUG-191, 2026-10-12): the public copy
 /// rule, the words its owner's app signs, the limits, when to ask, and the time on it. Shared by

@@ -131,6 +131,9 @@ Generic signed-object gossip + per-issuer continuous trust + dispute objects + m
 ### Chat (Text Messaging)
 Real-time text chat with channels, threads, and message history.
 - Web: `web/chat/app.js`, `web/chat/chat-messages.js`
+- **An organisation's chat (2026-12-14, organisations rung 3g):** a row per organisation in the Groups list
+  (`web/chat/chat-orgs.js`), its conversation under `org:<id>`, sealed to each member, never a server room;
+  see Organisations.
 - Server: `src/relay/relay.rs` (WebSocket routing), `src/relay/storage/messages.rs`
 - **Who can read and who can post (2026-11-02, docs/design/chat-access.md):** each channel has a
   read level (Anyone, Members, Verified) and a post level (Members, Verified, Moderators and admins),
@@ -1757,6 +1760,20 @@ member and my own mailbox, taken only from a current member or my own key, read 
 directory lets me see them (a member listed for organisers only is counted, shown as "a member"). A member's
 answers to coming occurrences ride on the note that carries their pass to a newcomer, with no extra note; a
 delivery of answers alone waits in the door's reserve. Registry: `orgs.answer`.
+**Rung 3g, the organisation's chat and announcements in the one Chat (2026-12-14):** every organisation I
+belong to has a row in the Chat's Groups list of both apps (an unread dot; right-click for mute, Open the
+organisation and how much the chat downloads a day), opening its conversation under `org:<id>` with the
+ordinary rows, replies and composer. A line is a light item, `say`, in the organisation's sealed note (no
+signed entry), sealed to every other member and my own mailbox, taken only from a current member or my own
+key, read strictly and alike in both apps; a switched-off member's line is dropped on either path; a newcomer
+gets no earlier lines and the top of the conversation says so; a blocked person's lines are hidden and ring
+nothing. Someone with `announce.post` ticks "Post as an announcement" to sign an `announce` entry instead: the
+newest stands in a strip at the top of the conversation, every one is a card in its timeline marked
+Announcement, and the organisation's page shows a Latest announcement card. Notices: `org_line` and
+`org_news`. Lines are kept one record per line on the device; files are not carried in this chat yet. The
+invitation's accept box now says members may send the app "updates, events and group chat (never private
+messages)". Registry: `orgs.say`.
+- Chat (rung 3g): `crates/humanity-protocol/src/org_chat.rs` (+ `org_chat_tests.rs`: `Line`, `read_list`, `Chat`, `take`, `writer`), web twin `web/shared/org-chat.js` (test `scripts/tests/org-chat-web.test.js`); kept one record per line in `<stem>.<hash>.say` (desktop, sealed, `src/gui/orgs_store_chat.rs`) and `s:<org tag>:<line tag>` records (website, the Chat section of `web/shared/org-engine.js`: `sayLine`, `chatLines`, `unread`, `markSeen`, `linesWaiting`); the conversation `src/gui/pages/chat/org_chat.rs` and `web/chat/chat-orgs.js`; notices `src/engine/org_chat.rs` (two apps end to end in `src/engine/org_chat_tests.rs`); Latest announcement `src/gui/pages/orgs_latest.rs` and `drawLatest` in `web/pages/orgs-app.js`; the note fixture's `say` part (eight notes, 26 strict reads)
 - Answers (rung 3e): `crates/humanity-protocol/src/org_answers.rs` (+ `org_answers_tests.rs`: `Rsvp`, `read_list`, `Book`, `take`, `first_open`, `coming`, `tally`), web twin `web/shared/org-answers.js` (test `scripts/tests/org-answers-web.test.js`); kept in `<hash>.answers` (desktop, sealed, `src/gui/orgs_store.rs`) and the `answers` part (website, `web/shared/org-engine.js` `answer`, `answerBook`); the note fixture `scripts/tests/fixtures/org-note-v1.json` `answers` (eight notes, sixteen strict reads)
 - Door (rung 0): pass `crates/humanity-protocol/src/pq_crypto.rs` (`build_org_pass`, `verify_org_pass`, `org_pass_serial`, `org_pass_tag`; fixture `scripts/tests/fixtures/org-pass-v1.json`, with `web_pass_text`); relay `src/relay/handlers/door.rs` (+ `door_tests.rs`: `DoorBudget`, `spent_today`, `evict_smallest_tenth`), rows `src/relay/storage/org_rows.rs` (+ `org_rows_tests.rs`), door marks `src/relay/storage/dms.rs`; desktop rules `src/gui/org_door.rs` (+ `org_door_tests.rs`: `gate`, `ordinary_gate`, `keeping_entries`, `turned_lost`, `in_reserve`, `forwarder`, `streams_join`, `set_switch`, `unreached_until`), engine `src/engine/org_door.rs` (`send_pass_again`, `spent_at_relay`), delivery `src/engine/org_mail.rs` (+ `org_mail_tests.rs`: the frame test, the join end to end with the inviter going offline after the first member's answer, the store writes during a join), packing `src/gui/org_mail.rs` (`pack_step`, `pack_notes`, `on_refused`, `join_stream`, `NOTE_BYTES_MAX`, `FRAME_MAX`), pacing `src/net/put_pacer.rs` (`room`), controls `src/gui/pages/orgs_door.rs` (`send_again`, `draw_unreached`), store `src/gui/orgs_store.rs` (one record per object, `.door`); web `web/shared/org-door.js`, `web/shared/org-mail.js` (`packStep`, `onRefused`, `joinStream`), `web/shared/org-store.js` (`recordsToSave`, `recordName` by object id, `holdWriter`, `getRange`), the Door and Delivery sections of `web/shared/org-engine.js`; tests `scripts/tests/org-door-web.test.js`, `scripts/tests/org-mail-web.test.js`
 - Rules: `crates/humanity-protocol/src/org.rs` (+ `org_tests.rs`; rung 3c: `OrgEvent`, `event_problem`, `announce_problem`, `is_date`, `OrgState::changes_used`), web twin `web/shared/org-log.js` (`eventProblem`, `announceProblem`, `isDate`, `changesUsed`); frozen cross-language log `scripts/tests/fixtures/org-log-v1.json` (`scripts/gen-org-fixture.mjs`), tests `scripts/tests/org-log-web.test.js`
@@ -3082,6 +3099,8 @@ Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in
 ### Chat Page (3-Panel, v0.89.0)
 DMs (red), Groups (green cards), Servers (blue), message feed, input bar. DMs/Groups headers have settings cog menus (v0.90.0). Server header cog replaces X disconnect (v0.90.0).
 - Native: `src/gui/pages/chat.rs`
+- An organisation's chat (2026-12-14, organisations rung 3g): its Groups row, conversation, announcement tick
+  and strip, and menu in `src/gui/pages/chat/org_chat.rs`; see Organisations.
 
 ### Compact Theme (v0.90.3)
 All spacing/sizes halved for actual visual density. 35+ theme variables editable in Settings > Widgets.

@@ -671,7 +671,8 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.set_min_width(ui.available_width());
                 ui.spacing_mut().item_spacing.y = 0.0;
 
-                if state.p2p_groups.is_empty() {
+                let any_org = super::org_chat::draw_group_rows(ui, theme, state); // my organisations' chats (rung 3g)
+                if state.p2p_groups.is_empty() && !any_org {
                     ui.horizontal(|ui| {
                         ui.add_space(16.0);
                         ui.label(

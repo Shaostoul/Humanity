@@ -113,6 +113,7 @@ pub(crate) fn preview(state: &GuiState, msg: &ChatMessage) -> String {
 /// rows (a reaction, a reply, an edit).
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, active_channel: &str, last: Option<usize>) {
     ui.add_space(8.0);
+    super::org_chat::project(state, active_channel); // an organisation's lines and announcements (chat/org_chat.rs)
     // Is the connection metered, for "Pictures on mobile data" (asked every few seconds).
     attach_mobile_data::refresh(state, std::time::Instant::now());
 
@@ -233,6 +234,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         // both came the same way from the same key under the same name, so a frame named "System"
         // never reads as the line before it.
         // The words drawn are the AppVoice's own, never `content` (the eighth review).
+        if msg.announcement { sender_parity = !sender_parity; last_sender.clear(); super::org_chat::draw_card(ui, theme, msg, if sender_parity { bg_even } else { bg_odd }); continue; } // an organisation's announcement (chat/org_chat.rs)
         if let Some(voice) = msg.origin.voice() {
             sender_parity = !sender_parity;
             last_sender = "app".to_string();

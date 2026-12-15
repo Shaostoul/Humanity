@@ -60,6 +60,8 @@ enum Open {
     Unlisted { id: String },
     Dm { key: String, name: String },
     Group { id: String, name: String, status: String },
+    /// An organisation's chat (rung 3g, chat/org_chat.rs).
+    Org { id: String, name: String },
     Commons { room: String, carriers: String },
 }
 
@@ -73,6 +75,10 @@ fn open_of(state: &GuiState) -> Open {
             .map(|d| d.user_name.clone())
             .unwrap_or_else(|| crate::engine::dm::dm_display_name(state, key));
         return Open::Dm { key: key.to_string(), name };
+    }
+    if let Some(org) = super::org_chat::org_of(&ac) {
+        let name = state.orgs_page.folded(org).map(|st| st.name.clone()).unwrap_or_default();
+        return Open::Org { id: org.to_string(), name };
     }
     if let Some(gid) = ac.strip_prefix("p2pgroup:") {
         let name = state.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).unwrap_or_else(|| gid.to_string());
@@ -130,6 +136,7 @@ fn title_words(theme: &Theme, state: &GuiState, open: &Open) -> TitleWords {
             let desc = if status.is_empty() { t("chat.phone.encrypted").to_string() } else { format!("{}  {status}", t("chat.phone.encrypted")) };
             TitleWords { line: name.clone(), room_at: 0, ink: theme.group_accent(), desc, has_info: false }
         }
+        Open::Org { name, .. } => TitleWords { line: name.clone(), room_at: 0, ink: theme.group_accent(), desc: t("chat.org_sealed").to_string(), has_info: false },
         Open::Commons { room, carriers } => TitleWords {
             line: format!("# {room}"),
             room_at: 0,
@@ -308,6 +315,11 @@ fn menu_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, open: &Ope
             }
             switch_item(ui);
         }
+        Open::Org { id, .. } => {
+            super::org_chat::menu_items(ui, theme, state, id);
+            ui.separator();
+            switch_item(ui);
+        }
     }
     switch
 }
@@ -327,7 +339,7 @@ pub(super) fn draw_room_info(ctx: &egui::Context, theme: &Theme, state: &mut Gui
         Open::Unlisted { id } => (format!("# {id}"), String::new()),
         Open::Commons { room, carriers } => (format!("# {room}"), tf("chat.phone.commons", &[("servers", carriers)])),
         // A conversation has no room to describe: the window closes.
-        Open::Dm { .. } | Open::Group { .. } => {
+        Open::Dm { .. } | Open::Group { .. } | Open::Org { .. } => {
             ctx.data_mut(|d| d.insert_temp(id, false));
             return;
         }

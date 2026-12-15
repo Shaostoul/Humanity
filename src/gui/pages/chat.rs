@@ -69,6 +69,7 @@ mod search_dialog;
 /// See `chat/reach.rs`.
 mod reach;
 mod key_change; // key cards (2026-10-22): a changed key's notice with Accept, why a DM was not sent
+pub(crate) mod org_chat; // organisations rung 3g (2026-12-14): an organisation's chat and announcements here
 /// Block (step C): the DM header's, the profile's and the member row's Block buttons.
 mod blocking;
 /// Report (step D): the Report dialog and its buttons. See `chat/report_dialog.rs`.
@@ -503,6 +504,8 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     );
                     report_dialog::draw_dm_header_report(ui, theme, state, partner_key); // step D
                     blocking::draw_dm_header_block(ui, theme, state, partner_key); // step C
+                } else if let Some(org) = org_chat::org_of(&ac) {
+                    org_chat::draw_header(ui, theme, state, org); // an organisation's conversation (rung 3g)
                 } else if let Some(gid) = ac.strip_prefix("p2pgroup:") {
                     // P2P group header: back button + name + a Copy-invite
                     // action. Leave / Disband live in the left-rail cog/
@@ -622,6 +625,7 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // A message to this person was refused by their "who can reach me" (step B): say so, with
     // Send request, above the conversation.
+    org_chat::draw_strip(ui, theme, state); // an organisation's newest announcement (rung 3g)
     if let Some(peer) = state.chat_active_channel.strip_prefix("dm:").map(str::to_string) {
         key_change::draw_key_change_notice(ui, theme, state, &peer); // their key changed: accept first
         reach::draw_refusal_notice(ui, theme, state, &peer);
@@ -1361,6 +1365,9 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     // step G: a typed `/redeem` makes a friend, so the protected setup asks its PIN first.
     if channel != "scratchpad" && (crate::engine::warnings::guard_stops(state, &[content]) || !crate::engine::protected::allows_typed(state, content)) {
         return false; // nothing leaves; the draft stays so the phrase can be removed
+    }
+    if let Some(org) = org_chat::org_of(&channel).map(str::to_string) {
+        return org_chat::send(state, &org, content); // sealed to each member, never to a server (chat/org_chat.rs)
     }
     // A typed /friend-code or /redeem: the one answer it asks for is taken (engine/friend_code.rs).
     // Only where the line reaches the server as a command: in a DM or a group it is sealed for the
@@ -2341,7 +2348,7 @@ fn paint_timestamp_pill(
 /// words to the server, though the server keeps none of it (the web chat's scratch pad rows are
 /// private rows the same way, app.js `SCRATCH_PAD_ROW`).
 pub(crate) fn is_private_channel(channel: &str) -> bool {
-    channel.starts_with("dm:") || channel.starts_with("p2pgroup:") || channel == "scratchpad"
+    channel.starts_with("dm:") || channel.starts_with("p2pgroup:") || channel.starts_with("org:") || channel == "scratchpad"
 }
 
 /// The composer was edited (v0.282.0): send `typing`, at most once every 3 seconds (the relay's
@@ -2349,7 +2356,7 @@ pub(crate) fn is_private_channel(channel: &str) -> bool {
 /// (that is not typing), not while disconnected, and never while the scratch pad is open (10m
 /// R10: it sends nothing, so nobody should hear that the person is writing there).
 pub(crate) fn send_typing(state: &mut GuiState, now: std::time::Instant) {
-    if state.chat_input.is_empty() || state.chat_active_channel == "scratchpad" {
+    if state.chat_input.is_empty() || state.chat_active_channel == "scratchpad" || state.chat_active_channel.starts_with("org:") {
         return;
     }
     if state.chat_typing_last_sent.is_some_and(|t| now.duration_since(t).as_secs() < 3) {
@@ -2366,7 +2373,7 @@ pub(crate) fn send_typing(state: &mut GuiState, now: std::time::Instant) {
 }
 
 pub fn notice_channel(active_channel: &str) -> String {
-    if active_channel.starts_with("p2pgroup:") || active_channel.starts_with("dm:") {
+    if active_channel.starts_with("p2pgroup:") || active_channel.starts_with("dm:") || active_channel.starts_with("org:") {
         humanity_protocol::chat_access::MAIN_CHANNEL.to_string()
     } else if let Some(room) = commons_room_of(active_channel) {
         // A Commons VIEW id is not a storable channel; file the notice
@@ -2695,9 +2702,10 @@ mod private_channel_tests {
     /// BUG-178: a DM and a P2P group are private, so a row there offers no pin, edit, reaction
     /// or delete, and none is sent; a room of the server is not private. Seen red 2026-10-10 with
     /// `is_private_channel` answering false for groups: "a P2P group is private"; and before the
-    /// scratchpad counted: "the scratchpad, local only, is private".
+    /// scratchpad counted: "the scratchpad, local only, is private". Rung 3g: "an organisation's chat is private".
     #[test]
     fn dms_and_p2p_groups_are_private_and_rooms_are_not() {
+        assert!(super::is_private_channel("org:abc"), "an organisation's chat is private");
         assert!(super::is_private_channel("dm:abc"), "a DM is private");
         assert!(super::is_private_channel("p2pgroup:xyz"), "a P2P group is private");
         assert!(super::is_private_channel("scratchpad"), "the scratchpad, local only, is private");

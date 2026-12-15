@@ -22,6 +22,7 @@
 import { bundleText, parseBundle, foldInvitation, memberOf, openInvites, openTransfer, hex } from './org-log.js';
 import { withPasses, passesOf } from './org-door.js';
 import { withAnswers, rsvpJson, NOTE_MAX as RSVP_NOTE_MAX } from './org-answers.js';
+import { withLines, lineJson, NOTE_MAX as SAY_NOTE_MAX } from './org-chat.js';
 
 export const CTL_ORG = '[[hum:org:v1]]';
 // D6 of docs/reference/research/2026-12-08-org-round8/design.md, packing by bytes (BUG-491), the
@@ -53,31 +54,36 @@ const escapedBytes = (s) => carriedBytes(s) - 2;
 function passJson(p) { const o = { pass: p.pass }; if (p.from) o.from = p.from; if (p.to) o.to = p.to; return o; }
 const PASSES_OPEN = escapedBytes(',"passes":[]');
 const RSVP_OPEN = escapedBytes(',"rsvp":[]');
+const SAY_OPEN = escapedBytes(',"say":[]');
 
 /**
  * One packing step (D6, packing by bytes; the desktop's pack_step): at most `maxNotes` notes carrying
  * the first of `subs` of `orgId`, the first of the organisation `passes` and the first of the
- * answers `rsvp` (rung 3e, /shared/org-answers.js), each note within NOTE_BYTES_MAX carried bytes. A
- * note takes the waiting passes first, then the answers (at most org-answers NOTE_MAX a note, as the
- * reader takes them), then as many whole objects as fit (one object always goes, alone if it must).
- * Answers count in the note's bytes like every other piece. Each object's and each pass's carried size is
+ * answers `rsvp` (rung 3e, /shared/org-answers.js) and the first of the chat lines `say` (rung 3g,
+ * /shared/org-chat.js), each note within NOTE_BYTES_MAX carried bytes. A note takes the waiting
+ * passes first, then the answers (at most org-answers NOTE_MAX a note, as the reader takes them), then
+ * the lines (at most org-chat NOTE_MAX: five lines typed in a row to one member go in one note), then
+ * as many whole objects as fit (one object always goes, alone if it must). Answers and lines count in
+ * the note's bytes like every other piece. Each object's and each pass's carried size is
  * reckoned once and the notes are packed with a running total, so a step is linear in what waits and
  * packs only the notes it can send (BUG-513: re-serialising a whole note for every pass tried froze a
  * page 14 s with 1,000 passes waiting). The carried size of a note is the empty note's plus each
  * piece's escaped bytes plus a comma between two (JSON escapes character by character).
- * {notes: [{text, carries, objects: [start, end], passes, rsvp}], objects, passes, rsvp}: how many of
- * the objects, the passes and the answers the notes carry; the rest wait for the next step.
+ * {notes: [{text, carries, objects: [start, end], passes, rsvp, say}], objects, passes, rsvp, say}: how
+ * many of the objects, the passes, the answers and the lines the notes carry; the rest wait for the
+ * next step.
  */
-export function packStep(orgId, subs, passes = [], rsvp = [], maxNotes = Infinity) {
+export function packStep(orgId, subs, passes = [], rsvp = [], say = [], maxNotes = Infinity) {
   const empty = carriedBytes(bareNote(orgId));
   const objSize = subs.map((s) => escapedBytes(JSON.stringify(s)));
   const passSize = passes.map((p) => escapedBytes(JSON.stringify(passJson(p))));
   const rsvpSize = rsvp.map((r) => escapedBytes(JSON.stringify(rsvpJson(r))));
+  const saySize = say.map((l) => escapedBytes(JSON.stringify(lineJson(l))));
   const notes = [];
-  let o = 0; let p = 0; let r = 0;
-  while ((o < subs.length || p < passes.length || r < rsvp.length) && notes.length < maxNotes) {
+  let o = 0; let p = 0; let r = 0; let l = 0;
+  while ((o < subs.length || p < passes.length || r < rsvp.length || l < say.length) && notes.length < maxNotes) {
     let size = empty;
-    const start = o; const ps = []; const rs = [];
+    const start = o; const ps = []; const rs = []; const ls = [];
     while (p < passes.length) {
       const add = passSize[p] + (ps.length ? 1 : PASSES_OPEN);
       if (ps.length && size + add > NOTE_BYTES_MAX) break;
@@ -88,14 +94,19 @@ export function packStep(orgId, subs, passes = [], rsvp = [], maxNotes = Infinit
       if ((rs.length || ps.length) && size + add > NOTE_BYTES_MAX) break;
       size += add; rs.push(rsvp[r]); r++;
     }
+    while (l < say.length && ls.length < SAY_NOTE_MAX) {
+      const add = saySize[l] + (ls.length ? 1 : SAY_OPEN);
+      if ((ls.length || ps.length || rs.length) && size + add > NOTE_BYTES_MAX) break;
+      size += add; ls.push(say[l]); l++;
+    }
     while (o < subs.length) {
       const add = objSize[o] + (o > start ? 1 : 0);
-      if ((o > start || ps.length || rs.length) && size + add > NOTE_BYTES_MAX) break;
+      if ((o > start || ps.length || rs.length || ls.length) && size + add > NOTE_BYTES_MAX) break;
       size += add; o++;
     }
-    notes.push({ text: withAnswers(withPasses(noteOf(orgId, subs.slice(start, o)), ps), rs), carries: ps.length > 0, objects: [start, o], passes: ps, rsvp: rs });
+    notes.push({ text: withLines(withAnswers(withPasses(noteOf(orgId, subs.slice(start, o)), ps), rs), ls), carries: ps.length > 0, objects: [start, o], passes: ps, rsvp: rs, say: ls });
   }
-  return { notes, objects: o, passes: p, rsvp: r };
+  return { notes, objects: o, passes: p, rsvp: r, say: l };
 }
 
 /**

@@ -90,6 +90,15 @@ pub struct Ringing {
     pub until: std::time::Instant,
 }
 
+/// The level this identity set for `key` on their profile card ("Notifications from them",
+/// docs/design/per-person-controls.md 3.1), if any: THE rule's `from_level`. Decided here, on the
+/// device; no server knows it. Here, beside the rule, since organisations rung 3g (2026-12-14): the
+/// organisation's chat (engine/org_chat.rs, the GUI's crate in scripts/crate-layers.json) reads it
+/// as engine/notify.rs does, and the GUI's crate never reaches up into the engine's.
+pub(crate) fn person_level(gs: &crate::gui::GuiState, key: &str) -> Option<Level> {
+    gs.settings.person_controls.level_of(&gs.profile_public_key, key).map(|l| Level::from_id(l.id()))
+}
+
 /// Seconds since the Unix epoch, now.
 pub fn now_secs() -> i64 {
     std::time::SystemTime::now()

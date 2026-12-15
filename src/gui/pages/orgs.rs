@@ -99,6 +99,19 @@ pub struct OrgsPage {
     /// "Open in the Calendar" pressed on the Coming up card (rung 3d): the organisation and the day
     /// number, for `draw` to open once the page is put back.
     open_in_calendar: Option<(String, i64)>,
+    /// "Open the chat" pressed on the Latest announcement card (rung 3g): the organisation, for
+    /// `draw` to open in the one Chat once the page is put back.
+    open_chat: Option<String>,
+    /// Notices raised by a live note's lines, announcements or events (rung 3g, engine/org_chat.rs),
+    /// for the live mailbox path to deliver (engine/mailbox.rs `on_new`) and a mailbox page to drop:
+    /// only live arrivals ring (organisations.md section 8c.4).
+    pub(crate) heard: Vec<crate::notifications::Candidate>,
+    /// The Chat's "Post as an announcement" tick for the open organisation (chat/org_chat.rs).
+    pub(crate) announce_tick: bool,
+    /// What the Chat's rows of the open organisation were made from: (org, chats' version, logs'
+    /// version) (chat/org_chat.rs `project`).
+    /// reuse: obeys the switch at its one reader (`reuse::keeps` in `project`).
+    pub(crate) projected: Option<(String, u64, u64)>,
 }
 
 impl Default for OrgsPage {
@@ -139,6 +152,10 @@ impl Default for OrgsPage {
             pass_again_todo: Vec::new(),
             handover_to: String::new(),
             open_in_calendar: None,
+            open_chat: None,
+            heard: Vec::new(),
+            announce_tick: false,
+            projected: None,
         }
     }
 }
@@ -252,12 +269,23 @@ impl OrgsPage {
         let open = |seed: &[u8]| OrgStore::load_at(seed, None);
         self.store = seed.filter(|_| !me.is_empty()).map(open);
         self.store_for = me.to_string();
+        self.set_me(me);
         self.store.is_some()
     }
 
     /// Use an in-memory store (tests, snapshots).
     pub fn with_store(store: OrgStore, me_hex: &str) -> Self {
-        Self { store: Some(store), store_for: me_hex.to_string(), ..Default::default() }
+        let mut page = Self { store: Some(store), store_for: me_hex.to_string(), ..Default::default() };
+        page.set_me(me_hex);
+        page
+    }
+
+    /// Tell the store whose it is (my own chat lines are never unread).
+    fn set_me(&mut self, me_hex: &str) {
+        let did = humanity_protocol::did::did_for_pubkey(&hex::decode(me_hex).unwrap_or_default());
+        if let Some(s) = self.store.as_mut() {
+            s.set_me(&did);
+        }
     }
 
     /// A test's store kept in files at `path` (a scratch folder, never the person's own), so a test
@@ -266,6 +294,7 @@ impl OrgsPage {
     pub(crate) fn store_on_disk(&mut self, me: &str, seed: &[u8], path: std::path::PathBuf) {
         self.store = Some(OrgStore::load_at(seed, Some(path)));
         self.store_for = me.to_string();
+        self.set_me(me);
     }
 
     /// How many bytes the store has written (tests).
@@ -332,6 +361,36 @@ impl OrgsPage {
     /// Change the answers to `org_id`'s events (written with the batch when `f` changed something).
     pub(crate) fn answers_edit(&mut self, org_id: &str, f: impl FnOnce(&mut humanity_protocol::org_answers::Book) -> bool) -> bool {
         self.store.as_mut().is_some_and(|s| s.answers_edit(org_id, f))
+    }
+    /// Organisation `org_id`'s chat kept here (rung 3g), if any line is.
+    pub(crate) fn chat(&self, org_id: &str) -> Option<&crate::gui::orgs_store::ChatBook> {
+        self.store.as_ref().and_then(|s| s.chat(org_id))
+    }
+    /// Bumped whenever a chat changes (the Chat's projection follows it, chat/org_chat.rs).
+    pub(crate) fn chat_version(&self) -> u64 {
+        self.store.as_ref().map_or(0, |s| s.chat_version())
+    }
+    /// The store's version (bumped when a log changes).
+    pub(crate) fn store_version(&self) -> u64 {
+        self.store.as_ref().map_or(0, |s| s.version())
+    }
+    /// How many lines of `org_id`'s chat are unread.
+    pub(crate) fn unread(&self, org_id: &str) -> usize {
+        self.store.as_ref().map_or(0, |s| s.unread(org_id))
+    }
+    /// `org_id`'s chat was read now.
+    pub(crate) fn mark_seen(&mut self, org_id: &str) {
+        if let Some(s) = self.store.as_mut() {
+            s.mark_seen(org_id, now_ms());
+        }
+    }
+    /// Take a note's lines into `org_id`'s chat by the chat's rule (gui/orgs_store_chat.rs), against
+    /// my copy's fold, made again only when the log moved (a line changes none, so a busy chat folds
+    /// nothing).
+    pub(crate) fn take_lines(&mut self, org_id: &str, me: &[u8], from: &[u8], lines: &[humanity_protocol::org_chat::Line]) -> Vec<humanity_protocol::org_chat::Kept> {
+        self.state_of(org_id);
+        let st = self.folded.get(org_id).and_then(|(_, r)| r.as_ref().ok());
+        self.store.as_mut().map(|s| s.take_lines(org_id, st, me, from, lines, now_ms())).unwrap_or_default()
     }
     /// The ids of the organisations this device holds.
     pub(crate) fn org_ids(&self) -> Vec<String> {
@@ -481,6 +540,44 @@ impl OrgsPage {
         Ok(r)
     }
 
+    /// Write `text` in `org_id`'s chat with `seed`'s key (rung 3g, docs/design/organisations.md
+    /// section 8c.2), answering the line `re` when given: kept as mine at once, and queued to every
+    /// other member of my copy and my own mailbox (my other devices), written at once (the person's own
+    /// act). Only a member writes. A line goes only to the members of my copy now, so someone who joins
+    /// later never gets it: the newcomer rule needs nothing else.
+    pub fn say(&mut self, seed: &[u8], org_id: &str, text: &str, re: Option<&str>) -> Result<humanity_protocol::org_chat::Line, String> {
+        use humanity_protocol::org_chat::Line;
+        let me = keypair(seed).public_key();
+        let members: Vec<String> = match self.state_of(org_id) {
+            Some(st) if st.member(&me).is_some() => st.members.values().map(|m| hex::encode(&m.key)).collect(),
+            _ => return Err(t("chat.org_not_member").into()),
+        };
+        let mut id = [0u8; 16];
+        getrandom::fill(&mut id).map_err(|e| e.to_string())?;
+        let line = Line::new(id, now_ms(), text, re).map_err(|why| t_dyn(&format!("chat.org_line_{why}")).to_string())?;
+        self.take_lines(org_id, &me, &me, std::slice::from_ref(&line));
+        let mine = hex::encode(&me);
+        let items = members
+            .into_iter()
+            .filter(|k| *k != mine)
+            .chain(std::iter::once(mine.clone()))
+            .map(|to| OutItem { org: org_id.to_string(), to, say: vec![line.clone()], ..OutItem::default() })
+            .collect();
+        self.queue(items);
+        self.flush_store(); // the person's own act is written at once
+        Ok(line)
+    }
+
+    /// The ids of my lines of `org_id` that wait to go to someone (their rows read "Waiting to send").
+    pub(crate) fn waiting_line_ids(&self, org_id: &str) -> BTreeSet<String> {
+        self.store.as_ref().map(|s| s.outbox().iter().filter(|i| i.org == org_id).flat_map(|i| i.say.iter().map(|l| l.id.clone())).collect()).unwrap_or_default()
+    }
+
+    /// How many of my lines of `org_id` wait to go (the composer says why, chat/org_chat.rs).
+    pub(crate) fn lines_waiting(&self, org_id: &str) -> usize {
+        self.store.as_ref().map_or(0, |s| s.outbox().iter().filter(|i| i.org == org_id).map(|i| i.say.len()).max().unwrap_or(0))
+    }
+
     /// The passes a change of mine owes (D4): an invitation owes the invitee a 30-day pass (it rides
     /// in the invitation's note); an acceptance owes the inviter a full pass when the accept card's
     /// box is ticked, and turns the whole organisation's door off when it is not.
@@ -561,9 +658,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| draw_body(ui, theme, state, &mut page));
     }));
     let open = page.open_in_calendar.take();
+    let chat = page.open_chat.take();
     state.orgs_page = page;
     if let Some((org_id, day)) = open {
         crate::gui::calendar_orgs::open_day(state, &org_id, day);
+    }
+    if let Some(org_id) = chat {
+        crate::gui::pages::chat::org_chat::open(state, &org_id);
     }
 }
 
@@ -789,6 +890,9 @@ fn draw_org(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsP
     if my_role.is_some() {
         if let Some(day) = coming_up::draw(ui, theme, &st) {
             page.open_in_calendar = Some((org_id.clone(), day));
+        }
+        if latest::draw(ui, theme, &st, &me) {
+            page.open_chat = Some(org_id.clone());
         }
     }
     ui.add_space(theme.spacing_sm);
@@ -1196,6 +1300,8 @@ mod door_ui;
 
 #[path = "orgs_coming_up.rs"]
 mod coming_up;
+#[path = "orgs_latest.rs"]
+mod latest;
 
 #[cfg(test)]
 #[path = "orgs_tests.rs"]

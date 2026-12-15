@@ -292,6 +292,11 @@ pub(crate) fn attach_file_job(state: &mut GuiState, path: &std::path::Path) -> O
 
 /// [`attach_job`] for any `body`.
 fn job_for(state: &mut GuiState, filename: &str, body: Body) -> Option<AttachJob> {
+    // Every file path ends here: none goes from an organisation's chat (rung 3g), fail closed.
+    if state.chat_active_channel.starts_with("org:") {
+        state.pending_notices.push(humanity_core::i18n::t("chat.org_no_files").to_string());
+        return None;
+    }
     let to = Destination::of(&state.chat_active_channel);
     let Some(token) = upload_token_here(state) else {
         state.ws_status = NOT_SIGNED_IN_YET.to_string();
@@ -357,6 +362,9 @@ pub(crate) fn send_bytes_to_dm(state: &mut GuiState, key: &str, name: &str, file
 /// a fixed name). The same size cap as Attach: a big screenshot is refused here rather than by
 /// the server after the upload.
 pub(crate) fn paste_job(state: &GuiState, png: Vec<u8>) -> Option<AttachJob> {
+    if state.chat_active_channel.starts_with("org:") {
+        return None; // an organisation's chat carries no files yet (rung 3g), fail closed
+    }
     let to = Destination::of(&state.chat_active_channel);
     let token = upload_token_here(state)?;
     let limit = limit_for(Limits::of(state), to);
@@ -662,6 +670,11 @@ pub(super) fn offer_drop(ctx: &egui::Context, state: &GuiState) {
     if chosen_in.is_empty() {
         return;
     }
+    // An organisation's chat carries no files yet (rung 3g): said over the window, nothing sent.
+    if chosen_in.starts_with("org:") {
+        drop_files::refuse(ctx, Level::Page, humanity_core::i18n::t("chat.org_no_files"));
+        return;
+    }
     if let Some(channel) = state.chat_channels.iter().find(|c| c.id == chosen_in) {
         // A read-only channel (announcements) takes posts from admins only: for anyone else the
         // upload window opens with nothing ticked, and says so before the drop (the website's rule).
@@ -732,11 +745,21 @@ pub(crate) fn left_before_the_rest(n: usize) -> String {
 /// files is off in private conversations and this is one (Settings > Privacy, Files in messages).
 pub(super) fn start_paste(state: &mut GuiState, png: Vec<u8>) {
     if super::attach_step::attach_off_here(state) {
-        state.pending_notices.push(crate::net::files_policy::ATTACH_OFF.to_string());
+        state.pending_notices.push(attach_off_words(state));
         return;
     }
     if let Some(job) = paste_job(state, png) {
         start(state, job);
+    }
+}
+
+/// Why a file is not taken here: an organisation's chat carries none yet; elsewhere the person
+/// turned sending files off in private conversations.
+fn attach_off_words(state: &GuiState) -> String {
+    if state.chat_active_channel.starts_with("org:") {
+        humanity_core::i18n::t("chat.org_no_files").to_string()
+    } else {
+        crate::net::files_policy::ATTACH_OFF.to_string()
     }
 }
 

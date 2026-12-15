@@ -23,7 +23,7 @@
 
 use crate::engine::state::EngineState;
 use crate::gui::GuiState;
-use crate::notifications::{self as n, Candidate};
+use crate::notifications::{self as n, person_level, Candidate};
 
 /// The burst guard keeps one time per conversation; past this many, the old ones go.
 const LAST_NOTICE_KEPT: usize = 256;
@@ -130,13 +130,6 @@ pub(crate) fn federated_line(gs: &GuiState, server: &str, my_name: &str, frame: 
 /// Is `key` on this identity's always-allow list (rung 3, `notifications::allow`)?
 fn always_allowed(gs: &GuiState, key: &str) -> bool {
     gs.settings.notifications.always_allows(&gs.profile_public_key, key)
-}
-
-/// The level this identity set for `key` on their profile card ("Notifications from them",
-/// docs/design/per-person-controls.md 3.1), if any: THE rule's `from_level`. Decided here, on the
-/// device; no server knows it.
-pub(crate) fn person_level(gs: &GuiState, key: &str) -> Option<n::Level> {
-    gs.settings.person_controls.level_of(&gs.profile_public_key, key).map(|l| n::Level::from_id(l.id()))
 }
 
 /// A DM candidate, for a DM newly taken in from `server`'s mailbox.

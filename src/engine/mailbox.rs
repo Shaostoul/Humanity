@@ -89,6 +89,7 @@ pub(crate) fn on_batch(gs: &mut GuiState, frame: &Value) {
     // What the page's organisation notes changed is written before the read position moves past
     // them (gui/orgs_store.rs: saved once per batch, BUG-494).
     gs.orgs_page.flush_store();
+    crate::engine::org_chat::drop_heard(gs); // a page's lines show as unread and ring nothing (rung 3g)
     crate::engine::dm::ensure_dm_store(gs);
     if let Some(store) = gs.dm_store.as_mut() {
         store.set_high_water(last_id);
@@ -166,7 +167,9 @@ pub(crate) fn on_new(gs: &mut GuiState, frame: &Value) -> Option<crate::notifica
     if live == Live::Fetch {
         fetch_again(gs);
     }
-    ding
+    // A live organisation note's line or news (rung 3g, engine/org_chat.rs).
+    let heard = crate::engine::org_chat::take_heard(gs);
+    ding.or(heard)
 }
 
 // The two-device sequence of 10o O1 (another device's pages first, a live DM during a backlog), on

@@ -127,7 +127,7 @@ fn notes_are_packed_by_bytes_with_their_passes() {
     assert!(alone.len() >= 2, "twelve passes do not fit one note");
     assert!(alone.iter().all(|n| carried_bytes(&n.text) <= NOTE_BYTES_MAX && n.carries));
     // At most one note for this step: the passes that would need a second wait.
-    let step = pack_step(&log.org, &[], &passes, &[], 1);
+    let step = pack_step(&log.org, &[], &passes, &[], &[], 1);
     assert!(step.notes.len() == 1 && step.passes < passes.len(), "the passes past the burst wait");
     assert_eq!(step.notes[0].passes, passes[..step.passes].to_vec(), "and what goes is the first passes, in the one note");
 }
@@ -155,7 +155,7 @@ fn answers_are_counted_in_the_notes_bytes() {
         .map(|i| NotePass { from: None, to: None, pass: format!("{{\"v\":1,\"serial\":\"{i:032x}\",\"sig\":\"{}\"}}", "S".repeat(4412)) })
         .collect();
     let answers: Vec<Rsvp> = (0..1_500u64).map(|n| Rsvp { event: format!("{:032x}", n / 3), n: n % 3, say: Say::ALL[(n % 3) as usize], at: T0 + n }).collect();
-    let step = pack_step(&log.org, &log.objects, &passes, &answers, usize::MAX);
+    let step = pack_step(&log.org, &log.objects, &passes, &answers, &[], usize::MAX);
     let (mut objs, mut ps, mut rs) = (Vec::new(), Vec::new(), Vec::new());
     for n in &step.notes {
         let bytes = carried_bytes(&n.note.text);
@@ -173,7 +173,7 @@ fn answers_are_counted_in_the_notes_bytes() {
     assert_eq!(rs, answers, "every answer goes once, in order");
     assert_eq!((step.objects, step.passes, step.rsvp), (log.objects.len(), passes.len(), answers.len()));
     // A burst of one note: the answers it took are the first ones; the rest wait.
-    let one = pack_step(&log.org, &[], &[], &answers, 1);
+    let one = pack_step(&log.org, &[], &[], &answers, &[], 1);
     assert_eq!(one.notes.len(), 1);
     assert!(one.rsvp > 0 && one.rsvp < answers.len(), "the answers past the burst wait");
     assert_eq!(one.notes[0].rsvp, answers[..one.rsvp].to_vec());
@@ -196,7 +196,7 @@ fn a_thousand_waiting_passes_pack_in_linear_time() {
     };
     let passes: Vec<NotePass> = (0..1_000).map(one).collect();
     let t = std::time::Instant::now();
-    let step = pack_step(&org, &[], &passes, &[], 6);
+    let step = pack_step(&org, &[], &passes, &[], &[], 6);
     let all = pack_notes(&org, &[], &passes);
     let ms = t.elapsed().as_millis();
     // Under a second in a release build. The test run is a debug build (unoptimised serde_json),
@@ -429,5 +429,102 @@ fn an_event_at_the_field_limits_packs_into_one_note() {
         assert!(bytes <= NOTE_BYTES_MAX, "{what} packs into one note within the limit: {bytes} carried bytes");
         let (_, back) = parse_note(&notes[0].text).expect("the note reads");
         assert_eq!(org::parse_act(&back[0]), org::parse_act(&entry), "and reads back as signed");
+    }
+}
+
+/// RUNG 3G: CHAT LINES ARE COUNTED IN THE NOTE'S BYTES (docs/design/organisations.md section 8c.3):
+/// five short lines share one note; 600 lines of the most characters a line may hold (each four
+/// bytes in UTF-8), with entries and passes, pack so that every note stays within [`NOTE_BYTES_MAX`]
+/// as the sealed payload carries it and holds at most `org_chat::NOTE_MAX` lines (what the reader
+/// takes), every line once and in order; a step that stops at its burst says how many lines it took.
+/// The website's packer is held to the same in scripts/tests/org-chat-web.test.js.
+///
+/// Red first, 2026-12-14: with each line's size left out of `pack_step`'s count, "a note carrying
+/// lines stays within the limit: 4176614 bytes" failed.
+#[test]
+fn lines_are_counted_in_the_notes_bytes() {
+    use humanity_protocol::org_chat::{of_note, Line, NOTE_MAX, TEXT_MAX};
+    let (owner, a) = (key(1), key(2));
+    let mut log = Log::found(&owner);
+    log.join(&owner, &a, ADMIN);
+    let short: Vec<Line> = (0..5u8).map(|n| Line::new([n; 16], T0 + n as u64, &format!("Line {n}"), None).unwrap()).collect();
+    let five = pack_step(&log.org, &[], &[], &[], &short, usize::MAX);
+    assert_eq!((five.notes.len(), five.say), (1, 5), "five lines share one note");
+    assert_eq!(of_note(&five.notes[0].note.text), short);
+    let passes: Vec<NotePass> = (0..3)
+        .map(|i| NotePass { from: None, to: None, pass: format!("{{\"v\":1,\"serial\":\"{i:032x}\",\"sig\":\"{}\"}}", "S".repeat(4412)) })
+        .collect();
+    let wide = "\u{1F96B}".repeat(TEXT_MAX); // a tin can: one character, four bytes in UTF-8
+    let lines: Vec<Line> = (0..600u32).map(|n| { let mut id = [0u8; 16]; id[..4].copy_from_slice(&n.to_be_bytes()); Line::new(id, T0 + n as u64, &wide, None).unwrap() }).collect();
+    let step = pack_step(&log.org, &log.objects, &passes, &[], &lines, usize::MAX);
+    let (mut objs, mut ls) = (0, Vec::new());
+    for n in &step.notes {
+        let bytes = carried_bytes(&n.note.text);
+        let got = of_note(&n.note.text);
+        assert!(bytes <= NOTE_BYTES_MAX, "a note carrying lines stays within the limit: {bytes} bytes");
+        assert!(got.len() <= NOTE_MAX, "a note carries at most {NOTE_MAX} lines, as the reader takes them");
+        assert_eq!(got, n.say, "the note carries the lines the step says");
+        objs += parse_note(&n.note.text).unwrap().1.len();
+        ls.extend(got);
+    }
+    assert_eq!(objs, log.objects.len(), "the entries still go");
+    assert_eq!(ls, lines, "every line goes once, in order");
+    assert_eq!((step.objects, step.passes, step.say), (log.objects.len(), passes.len(), lines.len()));
+    let one = pack_step(&log.org, &[], &[], &[], &lines, 1);
+    assert_eq!(one.notes.len(), 1);
+    assert!(one.say > 0 && one.say < lines.len(), "the lines past the burst wait");
+    assert_eq!(one.notes[0].say, lines[..one.say].to_vec());
+    assert!(!one.notes[0].note.carries, "lines alone do not mark a note as carrying passes");
+}
+
+/// RUNG 3G: THE NOTES CARRYING CHAT LINES IN scripts/tests/fixtures/org-note-v1.json (its `say`
+/// part) are taken through this app's arrival rule, then the chat's rule
+/// (humanity_protocol::org_chat), after the delivery and the answers above: each receiver keeps
+/// exactly the lines written by hand in the generator, oldest first, as
+/// scripts/tests/org-chat-web.test.js keeps them with the website's rules. The organiser's line and a
+/// member's two (one answering it) are kept, the same note twice once; an invitee who has not joined
+/// has their note taken and their line dropped; a stranger's note is set aside; my own other device's
+/// line is taken; a list with a key too many is refused whole; line breaks and a tab are kept.
+///
+/// Red first, 2026-12-14: with `org_chat::take` keeping lines from any key that signed the note, "b
+/// keeps what is recorded" failed (the invitee's line kept).
+#[test]
+fn the_notes_with_lines_are_taken_as_recorded() {
+    use base64::Engine;
+    use humanity_protocol::org_chat::{self, Chat};
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/org-note-v1.json");
+    let fx: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).expect("the note fixture")).unwrap();
+    let org_id = fx["org"].as_str().unwrap();
+    let now = fx["now"].as_u64().unwrap();
+    let key = |who: &str| {
+        let b64 = fx["keys"][who].as_str().or_else(|| fx["answers"]["keys"][who].as_str()).unwrap();
+        base64::engine::general_purpose::STANDARD.decode(b64).unwrap()
+    };
+    let notes = fx["notes"].as_array().unwrap();
+    let mut logs: std::collections::BTreeMap<&str, Vec<Object>> = [("a", parse_note(notes[0]["text"].as_str().unwrap()).unwrap().1), ("b", Vec::new())].into_iter().collect();
+    let mut chats: std::collections::BTreeMap<&str, Chat> = [("a", Chat::default()), ("b", Chat::default())].into_iter().collect();
+    let all = notes.iter().chain(fx["answers"]["notes"].as_array().unwrap()).chain(fx["say"]["notes"].as_array().unwrap());
+    for (i, n) in all.enumerate() {
+        let (to, from, text) = (n["to"].as_str().unwrap(), n["from"].as_str().unwrap(), n["text"].as_str().unwrap());
+        let (_, objects) = parse_note(text).expect("a note reads");
+        let mine = logs[to].clone();
+        let verdict = match judge(org_id, &mine, &objects, &key(to), &key(from), now) {
+            Take::Merge => "merge",
+            Take::Park => "park",
+            Take::Drop(_) => "drop",
+        };
+        if let Some(want) = n["verdict"].as_str() {
+            assert_eq!(verdict, want, "the arrival rule, note {i}: {}", n["why"]);
+        }
+        if verdict != "merge" {
+            continue;
+        }
+        org::merge(org_id, logs.get_mut(to).unwrap(), objects);
+        let st = fold(org_id, &logs[to], now).ok();
+        org_chat::take(chats.get_mut(to).unwrap(), st.as_ref(), &key(to), &key(from), &org_chat::of_note(text), now);
+    }
+    for who in ["a", "b"] {
+        let kept: Vec<serde_json::Value> = chats[who].lines().iter().map(|k| serde_json::json!({ "from": k.from, "line": k.line.to_json() })).collect();
+        assert_eq!(serde_json::Value::Array(kept), fx["say"]["expect"][who], "{who} keeps what is recorded");
     }
 }

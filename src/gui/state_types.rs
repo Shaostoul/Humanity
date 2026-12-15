@@ -868,9 +868,11 @@ pub struct ChatMessage {
     /// to `server`. Dedup key across carriers is (origin_server, sender_key,
     /// timestamp_ms) per docs/design/federation-ux.md.
     pub origin_server: String,
-    /// A P2P group message's signed-object id (empty otherwise): a report to the group's creator
-    /// names the message by it, so they can find it in their own copy (10j).
+    /// A P2P group message's signed-object id, or an organisation chat line's id (empty otherwise): a
+    /// report to the group's creator names the message by it (10j); a reply names the line by it.
     pub group_object_id: String,
+    /// An organisation's announcement, drawn as a card marked Announcement (chat/org_chat.rs).
+    pub announcement: bool,
     /// Mine: "Sending..." until the server's copy comes back, or "Not sent" (pages/chat/line_limit.rs).
     pub send_state: crate::gui::pages::chat::line_limit::LineSend,
     /// Who wrote the line. Every row built from a frame keeps the default, `Network`, and is drawn

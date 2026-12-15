@@ -862,6 +862,9 @@
        BIP39 seed as the Ed25519 key. Must load before app.js calls
        attachPqIdentity(). Self-loads the vendored same-origin bundle. -->
   <script src="/chat/pq.js?v=2026121301"></script>
+  <!-- pq-relay-auth.js: the identity, storage and DM keys the organisation engine reads
+       (window.getPqIdentity, getPqOrgsKey, getPqDmKeys), as on the Organisations page (rung 3g). -->
+  <script src="/shared/pq-relay-auth.js?v=20261210"></script>
   <!-- chat-dm-store.js: local encrypted DM history (sealed-sender cutover,
        2026-08-23). The relay no longer stores readable DM history; this
        IndexedDB store, keyed from the seed, is the archive. Load before
@@ -904,14 +907,22 @@
        row. Before app.js, chat-messages.js, chat-dms.js and chat-privacy.js, which call them. -->
   <script src="/shared/ogg-opus.js?v=1"></script>
   <script src="/chat/chat-voice-notes.js?v=1"></script>
-  <script src="/chat/app.js?v=2026121101"></script>
-  <script src="/chat/chat-messages.js?v=2026120885"></script>
+  <script src="/chat/app.js?v=2026121420"></script>
+  <script src="/chat/chat-messages.js?v=2026121420"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
   <script src="/chat/chat-room-history.js?v=2026120885"></script>
   <script src="/chat/chat-dms.js?v=2026120801"></script>
-  <script src="/chat/chat-social.js?v=2026121001"></script>
+  <script src="/chat/chat-social.js?v=2026121420"></script>
   <script src="/chat/chat-groups-p2p.js?v=20261208"></script>
+  <!-- Organisations rung 3g: each organisation's chat and announcements in this Chat. The engine
+       (/shared/org-engine.js, on its own relay session, as on the Organisations and Calendar pages)
+       keeps and sends; chat-orgs.js draws the Groups rows and the conversation. After
+       chat-groups-p2p.js (its view closes when a group opens) and before chat-ui.js (whose send
+       wrapper hands an organisation's line on to this one). -->
+  <script src="/shared/relay-session.js?v=2026112951"></script>
+  <script src="/shared/org-engine.js?v=2026121421"></script>
+  <script src="/chat/chat-orgs.js?v=2026121420"></script>
   <script src="/shared/over-limit.js?v=1"></script>
   <!-- notify-rules.js: THE notification rule, shared with Node tests and twin of the desktop's
        src/notifications/decide.rs (2026-10-30, docs/design/notifications.md); chat-notify.js: the
@@ -921,23 +932,22 @@
   <!-- sound-levels.js (2026-11-06): each notification sound at the person's level for it, set in
        Settings > Audio & Video > Sound levels; chat-notify.js plays through it. -->
   <script src="/shared/sound-levels.js?v=1"></script>
-  <script src="/chat/chat-notify.js?v=10"></script>
+  <script src="/chat/chat-notify.js?v=2026121421"></script>
   <!-- The Calendar's reminders (organisations rung 3f, 2026-12-14): this tab rings them, one Chat tab
        at a time (chat-reminders.js). My events' sealed record (calendar-event.js, calendar-remind.js,
-       calendar-mine.js), the identity's keys as the Calendar page reads them (pq-relay-auth.js, after
-       pq.js), and the organisations' store read only (org-engine.js peek, never its lock). -->
+       calendar-mine.js); the identity's keys as the Calendar page reads them (pq-relay-auth.js) and the
+       organisations' store read only (org-engine.js peek, never its lock) are loaded above, once:
+       org-engine.js loaded a second time would replace the engine chat-orgs.js listens to. -->
   <script src="/shared/calendar-event.js?v=2026121001"></script>
   <script src="/shared/calendar-remind.js?v=2026121401"></script>
   <script src="/shared/calendar-mine.js?v=2026121401"></script>
-  <script src="/shared/pq-relay-auth.js?v=20261210"></script>
-  <script src="/shared/org-engine.js?v=2026121402"></script>
   <script src="/chat/chat-reminders.js?v=2026121401"></script>
   <!-- Finding words in every writing system (/shared/text-find.js, the app's text_find.rs twin)
        and the search on this device (chat-local-search.js): before chat-ui.js, whose search bar
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026120801"></script>
+  <script src="/chat/chat-ui.js?v=2026121420"></script>
   <script src="/chat/chat-voice-rooms.js?v=2026120844"></script>
   <script src="/chat/chat-voice-calls.js?v=2026120844"></script>
   <script src="/chat/chat-voice-webrtc.js?v=2"></script>

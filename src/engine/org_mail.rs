@@ -26,12 +26,18 @@
 //!   and a note carrying my own pass to someone carries my answers to what is not over yet
 //!   ([`rsvp_for`]), so a newcomer learns them with no extra note. A taken note's answers are kept
 //!   once its entries are merged, from a member of my copy or my own key only ([`take`]).
+//! - The organisation's chat (rung 3g, `humanity_protocol::org_chat`): my lines ride in the notes as
+//!   `say` (queued by `OrgsPage::say`, packed by bytes after the answers), and a taken note's lines
+//!   are kept by the same rule as answers, never set aside; a live note's lines, announcements and
+//!   events raise their notices (engine/org_chat.rs). A `door_budget` refusal puts the lines back
+//!   in the queue with the rest of the note, and the composer says they wait for tomorrow.
 
 use std::time::Instant;
 
 use humanity_protocol::object::Object;
 use humanity_protocol::org;
 use humanity_protocol::org_answers::{self, Rsvp};
+use humanity_protocol::org_chat::{self, Line};
 
 use crate::gui::org_mail::{self as mail, OutItem, Take};
 use crate::gui::GuiState;
@@ -141,14 +147,14 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
             }
             None => gs.orgs_page.pick(&item.org, &item.ids),
         };
-        if objects.is_empty() && passes.is_empty() && rsvp.is_empty() {
+        if objects.is_empty() && passes.is_empty() && rsvp.is_empty() && item.say.is_empty() {
             gs.orgs_page.take_out(i); // sent, or forgotten here since it was queued
             continue;
         }
         // One step packs only the notes the server's budget lets go now, at most a burst (the
         // relay refuses past its own burst), its passes first (BUG-513: the build packed every
         // waiting pass to send six notes).
-        let step = mail::pack_step(&item.org, &objects, &passes, &rsvp, room);
+        let step = mail::pack_step(&item.org, &objects, &passes, &rsvp, &item.say, room);
         let Some(puts) = puts_for(gs, &item, &step.notes, now_ms()) else {
             gs.orgs_page.put_back(i, OutItem { passes, rsvp, ..item });
             i += 1;
@@ -157,7 +163,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
         // What the step did not carry waits in this delivery, where it was: a stream moves on to the
         // first object not sent (BUG-510), the entries and passes not sent stay with it.
         let id_of = |o: &Object| o.object_id().ok().map(|h| h.to_hex());
-        let more = step.objects < objects.len() || step.passes < passes.len() || step.rsvp < rsvp.len();
+        let more = step.objects < objects.len() || step.passes < passes.len() || step.rsvp < rsvp.len() || step.say < item.say.len();
         if more {
             let rest = OutItem {
                 org: item.org.clone(),
@@ -166,6 +172,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
                 passes: passes[step.passes..].to_vec(),
                 from: item.from.map(|f| f + step.objects),
                 rsvp: rsvp[step.rsvp..].to_vec(),
+                say: item.say[step.say..].to_vec(),
             };
             gs.orgs_page.put_back(i, rest);
         } else {
@@ -195,6 +202,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
                         passes: note.passes.clone(),
                         from: None,
                         rsvp: note.rsvp.clone(),
+                        say: note.say.clone(),
                     };
                     gs.orgs_page.mail.sent.push((r, sent, now));
                 }
@@ -340,19 +348,20 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         }
     }
     let passes = crate::gui::org_door::passes_of(&inner.text);
-    take(gs, &org_id, &inner.from, objects, passes, org_answers::of_note(&inner.text));
+    take(gs, &org_id, &inner.from, objects, passes, org_answers::of_note(&inner.text), org_chat::of_note(&inner.text));
     true
 }
 
 /// Take a door note the gate let in (engine/org_door.rs `door_item`): judged and merged as any note.
-pub(crate) fn take_note(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>, rsvp: Vec<Rsvp>) {
-    take(gs, org_id, from_hex, objects, passes, rsvp);
+pub(crate) fn take_note(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>, rsvp: Vec<Rsvp>, say: Vec<Line>) {
+    take(gs, org_id, from_hex, objects, passes, rsvp, say);
 }
 
-/// Judge and take one note's objects (and any parked note it lets in). Its answers (`rsvp`) are
-/// kept once its entries are merged, from a member of my copy or my own key only
-/// (`org_answers::take`); a note parked or not taken keeps none (an answer is never set aside).
-fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>, rsvp: Vec<Rsvp>) {
+/// Judge and take one note's objects (and any parked note it lets in). Its answers (`rsvp`) and
+/// chat lines (`say`) are kept once its entries are merged, from a member of my copy or my own key
+/// only (`org_answers::take`, `org_chat::take`); a note parked or not taken keeps none (a light
+/// item is never set aside).
+fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>, rsvp: Vec<Rsvp>, say: Vec<Line>) {
     let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
     let from = hex::decode(from_hex).unwrap_or_default();
     let now = now_ms();
@@ -367,6 +376,11 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, p
                 let st = org::fold(org_id, gs.orgs_page.objects(org_id), now).ok();
                 gs.orgs_page.answers_edit(org_id, |book| org_answers::take(book, st.as_ref(), &me, &from, &rsvp) > 0);
             }
+            if !say.is_empty() {
+                // The page's fold, made again only when the log moved (a line changes none).
+                let new = gs.orgs_page.take_lines(org_id, &me, &from, &say);
+                crate::engine::org_chat::heard_lines(gs, org_id, from_hex, &new);
+            }
             if added == 0 {
                 return;
             }
@@ -374,6 +388,7 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, p
             if let (Some(b), Some(a)) = (before.as_ref(), after.as_ref()) {
                 forward_joins(gs, org_id, b, a, &me);
                 crate::engine::org_door::after_change(gs, org_id, b, a);
+                crate::engine::org_chat::heard_news(gs, org_id, b, a);
             }
             if !was_known {
                 if let Ok(st) = org::fold_invitation(org_id, gs.orgs_page.objects(org_id), now) {
@@ -388,7 +403,7 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, p
                 these
             };
             for (o, f, objs) in parked {
-                take(gs, &o, &f, objs, Vec::new(), Vec::new());
+                take(gs, &o, &f, objs, Vec::new(), Vec::new(), Vec::new());
             }
         }
         Take::Park => {

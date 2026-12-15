@@ -317,8 +317,12 @@ pub struct FilesFlow {
 }
 
 /// Is this a private conversation (a DM or a group) whose attach button the person turned off
-/// (Settings > Privacy, "Show the attach button in private conversations")?
+/// (Settings > Privacy, "Show the attach button in private conversations"), or an organisation's
+/// chat, which carries no files yet (rung 3g: a file would go up in the open)?
 pub(crate) fn attach_off_here(state: &GuiState) -> bool {
+    if state.chat_active_channel.starts_with("org:") {
+        return true;
+    }
     let private = matches!(Destination::of(&state.chat_active_channel), Destination::DirectMessage | Destination::Group);
     private && !state.settings.files_in_messages.attach_button
 }

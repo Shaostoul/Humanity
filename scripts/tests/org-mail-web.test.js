@@ -454,7 +454,7 @@ test('BUG-513: 1,000 waiting passes pack in linear time; a step packs only the n
   const all = x.mail.packNotes(ORG, [], ps);
   const ms = performance.now() - t0;
   assert.ok(ms < 1000, `1,000 waiting passes packed in ${ms.toFixed(0)} ms`);
-  const step = x.mail.packStep(ORG, [], ps, [], 6);
+  const step = x.mail.packStep(ORG, [], ps, [], [], 6);
   assert.equal(step.notes.length, 6, 'a step packs only the notes it can send');
   assert.deepEqual(step.notes.flatMap((n) => n.passes), ps.slice(0, step.passes), 'the step took the first passes, in order');
   for (const n of [...step.notes, ...all]) assert.ok(x.mail.carriedBytes(n.text) <= x.mail.NOTE_BYTES_MAX && n.carries, 'every note within the limit');
@@ -475,7 +475,7 @@ test('BUG-511: a join streams by bytes as one outbox item', async () => {
   const to = 'b2'.repeat(32);
   assert.deepEqual(mail.joinStream(b.org, to), { org: b.org, to, ids: [], from: 0 }, 'one item for the whole log');
   let from = 0; let notes = 0;
-  while (from < b.objects.length) { const s = mail.packStep(b.org, b.objects.slice(from), [], [], 6); from += s.objects; notes += s.notes.length; }
+  while (from < b.objects.length) { const s = mail.packStep(b.org, b.objects.slice(from), [], [], [], 6); from += s.objects; notes += s.notes.length; }
   const whole = mail.packNotes(b.org, b.objects).length;
   assert.equal(notes, whole, 'streamed a burst at a time, it takes the notes one packing takes');
   let sevens = 0;

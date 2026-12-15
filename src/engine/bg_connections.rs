@@ -552,7 +552,9 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
     if let Some(from) = newly_requested {
         return Some(crate::engine::notify::contact_request(gs, &server, &from));
     }
-    let inner = fresh?; // taken, or a duplicate (an echo, a refetch)
+    // A live organisation note's line or news (rung 3g, engine/org_chat.rs).
+    let heard = crate::engine::org_chat::take_heard(gs);
+    let Some(inner) = fresh else { return heard }; // taken, or a duplicate (an echo, a refetch)
     let is_from_me = inner.from == gs.profile_public_key;
     bg_apply_dm(gs, ci, &inner, is_from_me);
     // A notification candidate (engine/notify.rs); the rule drops my own.
@@ -583,6 +585,7 @@ pub(crate) fn bg_dm_batch(gs: &mut GuiState, ci: usize, val: &serde_json::Value)
         }
     }
     gs.orgs_page.flush_store(); // the page's organisation notes are kept before it counts as read (BUG-494)
+    crate::engine::org_chat::drop_heard(gs); // a page's lines show as unread and ring nothing (rung 3g)
     store.set_high_water(last_id);
     store.save();
     let me = gs.profile_public_key.clone();

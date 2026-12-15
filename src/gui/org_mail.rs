@@ -37,6 +37,7 @@ use std::collections::BTreeSet;
 use humanity_protocol::object::Object;
 use humanity_protocol::org::{self, Act, OrgState};
 use humanity_protocol::org_answers::{self, Rsvp};
+use humanity_protocol::org_chat::{self, Line};
 
 use crate::net::dm_pq::CTL_ORG;
 
@@ -84,42 +85,46 @@ pub struct Note {
 /// holding ten passes for one member once built a 139,930-byte frame and the relay ended its
 /// connection).
 pub fn pack_notes(org_id: &str, objects: &[Object], passes: &[crate::gui::org_door::NotePass]) -> Vec<Note> {
-    pack_step(org_id, objects, passes, &[], usize::MAX).notes.into_iter().map(|n| n.note).collect()
+    pack_step(org_id, objects, passes, &[], &[], usize::MAX).notes.into_iter().map(|n| n.note).collect()
 }
 
 /// One note of a packing step ([`pack_step`]): the note, the objects it carries (a range of the
-/// objects given), the passes and the answers it carries.
+/// objects given), the passes, the answers and the chat lines it carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StepNote {
     pub note: Note,
     pub objects: std::ops::Range<usize>,
     pub passes: Vec<crate::gui::org_door::NotePass>,
     pub rsvp: Vec<Rsvp>,
+    pub say: Vec<Line>,
 }
 
-/// What one packing step packed: its notes, and how many of the objects, the passes and the answers
-/// given they carry (always the first ones: what is left waits for the next step).
+/// What one packing step packed: its notes, and how many of the objects, the passes, the answers and
+/// the lines given they carry (always the first ones: what is left waits for the next step).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Step {
     pub notes: Vec<StepNote>,
     pub objects: usize,
     pub passes: usize,
     pub rsvp: usize,
+    pub say: usize,
 }
 
 /// One packing step (D6, packing by bytes; the website's packStep): at most `max_notes` notes
 /// carrying the first of `objects` of organisation `org_id`, the first of the organisation `passes`
 /// and the first of the answers `rsvp` (rung 3e, humanity_protocol::org_answers), each note within
 /// [`NOTE_BYTES_MAX`] carried bytes. A note takes the waiting passes first, then the answers (at most
-/// `org_answers::NOTE_MAX` a note, as the reader takes them), then as many whole objects as fit (one
-/// object always goes, alone if it must). Answers count in the note's bytes like every other piece
-/// ("answers counted in the note's bytes", the 3e row of section 8c.10). Each object's and
+/// `org_answers::NOTE_MAX` a note, as the reader takes them), then the chat lines `say` (rung 3g,
+/// humanity_protocol::org_chat, at most `org_chat::NOTE_MAX` a note: five lines typed in a row to
+/// one member go in one note), then as many whole objects as fit (one object always goes, alone if it
+/// must). Answers and lines count in the note's bytes like every other piece ("answers counted in the
+/// note's bytes", the 3e row of section 8c.10). Each object's and
 /// each pass's carried size is reckoned once and the notes are packed with a running total, so a step
 /// is linear in what waits and packs only the notes it can send (BUG-513: re-serialising a whole note
 /// for every pass tried took 14 s in a browser with 1,000 passes waiting, and the pump packed every
 /// waiting pass to send six notes). The carried size of a note is the empty note's plus each piece's
 /// escaped bytes plus a comma between two (JSON escapes character by character, so the sum is exact).
-pub fn pack_step(org_id: &str, objects: &[Object], passes: &[crate::gui::org_door::NotePass], rsvp: &[Rsvp], max_notes: usize) -> Step {
+pub fn pack_step(org_id: &str, objects: &[Object], passes: &[crate::gui::org_door::NotePass], rsvp: &[Rsvp], say: &[Line], max_notes: usize) -> Step {
     use crate::gui::org_door::with_passes;
     let empty = carried_bytes(&bare_note(org_id));
     let escaped = |s: &str| carried_bytes(s).saturating_sub(2);
@@ -129,10 +134,12 @@ pub fn pack_step(org_id: &str, objects: &[Object], passes: &[crate::gui::org_doo
     let passes_open = escaped(",\"passes\":[]");
     let rsvp_size: Vec<usize> = rsvp.iter().map(|r| escaped(&r.to_json().to_string())).collect();
     let rsvp_open = escaped(",\"rsvp\":[]");
+    let say_size: Vec<usize> = say.iter().map(|l| escaped(&l.to_json().to_string())).collect();
+    let say_open = escaped(",\"say\":[]");
     let mut step = Step::default();
-    let (mut o, mut p, mut r) = (0, 0, 0);
-    while (o < objects.len() || p < passes.len() || r < rsvp.len()) && step.notes.len() < max_notes {
-        let (start_o, start_p, start_r) = (o, p, r);
+    let (mut o, mut p, mut r, mut l) = (0, 0, 0, 0);
+    while (o < objects.len() || p < passes.len() || r < rsvp.len() || l < say.len()) && step.notes.len() < max_notes {
+        let (start_o, start_p, start_r, start_l) = (o, p, r, l);
         let mut size = empty;
         while p < passes.len() {
             let add = pass_size[p] + if p > start_p { 1 } else { passes_open };
@@ -150,9 +157,17 @@ pub fn pack_step(org_id: &str, objects: &[Object], passes: &[crate::gui::org_doo
             size += add;
             r += 1;
         }
+        while l < say.len() && l - start_l < org_chat::NOTE_MAX {
+            let add = say_size[l] + if l > start_l { 1 } else { say_open };
+            if (l > start_l || p > start_p || r > start_r) && size + add > NOTE_BYTES_MAX {
+                break;
+            }
+            size += add;
+            l += 1;
+        }
         while o < objects.len() {
             let add = object_size[o] + usize::from(o > start_o);
-            if (o > start_o || p > start_p || r > start_r) && size + add > NOTE_BYTES_MAX {
+            if (o > start_o || p > start_p || r > start_r || l > start_l) && size + add > NOTE_BYTES_MAX {
                 break;
             }
             size += add;
@@ -160,12 +175,14 @@ pub fn pack_step(org_id: &str, objects: &[Object], passes: &[crate::gui::org_doo
         }
         let ps = passes[start_p..p].to_vec();
         let rs = rsvp[start_r..r].to_vec();
-        let text = org_answers::with_answers(&with_passes(&note_of(org_id, &objects[start_o..o]), &ps), &rs);
-        step.notes.push(StepNote { note: Note { carries: !ps.is_empty(), text }, objects: start_o..o, passes: ps, rsvp: rs });
+        let ls = say[start_l..l].to_vec();
+        let text = org_chat::with_lines(&org_answers::with_answers(&with_passes(&note_of(org_id, &objects[start_o..o]), &ps), &rs), &ls);
+        step.notes.push(StepNote { note: Note { carries: !ps.is_empty(), text }, objects: start_o..o, passes: ps, rsvp: rs, say: ls });
     }
     step.objects = o;
     step.passes = p;
     step.rsvp = r;
+    step.say = l;
     step
 }
 
@@ -340,6 +357,10 @@ pub struct OutItem {
     /// other member and my own mailbox when I answer, one per event and occurrence (a later answer
     /// takes an earlier one's place while the item waits, `org_answers::merged`).
     pub rsvp: Vec<Rsvp>,
+    /// Lines of the organisation's chat (rung 3g, humanity_protocol::org_chat): mine, to every other
+    /// member and my own mailbox when I write one; lines written while it waits join it, each once
+    /// (`org_chat::merged`), so five lines typed in a row to one member go in one note.
+    pub say: Vec<Line>,
 }
 
 impl OutItem {
@@ -351,6 +372,9 @@ impl OutItem {
         if !self.rsvp.is_empty() {
             v["rsvp"] = self.rsvp.iter().map(Rsvp::to_json).collect();
         }
+        if !self.say.is_empty() {
+            v["say"] = self.say.iter().map(Line::to_json).collect();
+        }
         if let Some(n) = self.from {
             v["from"] = n.into();
         }
@@ -360,7 +384,8 @@ impl OutItem {
         let ids = v["ids"].as_array()?.iter().map(|i| i.as_str().map(str::to_string)).collect::<Option<Vec<_>>>()?;
         let passes = v["passes"].as_array().map(|a| a.iter().filter_map(crate::gui::org_door::NotePass::from_json).collect()).unwrap_or_default();
         let rsvp = org_answers::read_list(v.get("rsvp")).unwrap_or_default();
-        Some(Self { org: v["org"].as_str()?.to_string(), to: v["to"].as_str()?.to_string(), ids, passes, from: v["from"].as_u64().map(|n| n as usize), rsvp })
+        let say = org_chat::read_list(v.get("say")).unwrap_or_default();
+        Some(Self { org: v["org"].as_str()?.to_string(), to: v["to"].as_str()?.to_string(), ids, passes, from: v["from"].as_u64().map(|n| n as usize), rsvp, say })
     }
 }
 

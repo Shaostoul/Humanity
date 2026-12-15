@@ -197,6 +197,11 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
         crate::gui::calendar_orgs::open_day(state, &cal, day);
         return;
     }
+    // An organisation's chat is the identity's, on no server (rung 3g): opened wherever I am.
+    if let Some(org) = e.conversation.strip_prefix("org:") {
+        crate::gui::pages::chat::org_chat::open(state, org);
+        return;
+    }
     let norm = crate::gui::pages::chat::norm_server_url;
     if norm(&state.server_url) != e.server {
         match state.chat_servers.iter().find(|s| norm(&s.url) == e.server).map(|s| (s.url.clone(), s.name.clone())) {

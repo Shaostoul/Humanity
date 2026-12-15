@@ -155,6 +155,86 @@ for (const r of reads) {
   if (JSON.stringify(got && got.map(answersModule.rsvpJson)) !== JSON.stringify(r.read)) throw new Error(`the website reads "${r.why}" otherwise: ${JSON.stringify(got)}`);
 }
 
+// ── Rung 3g (2026-12-14, docs/design/organisations.md section 8c.2): the organisation's chat, the
+// `say` light item riding in the note, after the answers above. The owner writes a line; the member
+// answers it with two lines in one note, and the same note arrives again (nothing new); someone
+// invited who has not joined writes (the arrival rule takes their note, the chat's rule drops the
+// line: lines count only from members); a stranger's note is set aside, its line never kept; the
+// member's own other device writes (taken); a note whose list holds a line with a key too many is
+// refused whole; a line keeps its line breaks and tab. Both apps take these notes through their
+// arrival rule (judge, merge, then org-chat take) and must keep `say.expect`.
+const chatModule = await import(pathToFileURL(join(REPO, 'web', 'shared', 'org-chat.js')).href);
+const chats = { a: chatModule.newChat(), b: chatModule.newChat() };
+const sayNotes = [];
+async function say(from, to, lines, why, text) {
+  const note = text || chatModule.withLines(mail.bareNote(orgId), lines);
+  const n = mail.parseNote(note);
+  const verdict = await mail.judge(orgId, logs[to], n.objects, keys[to].pub, keys[from].pub, clock, deps);
+  if (verdict === 'merge') {
+    org.merge(orgId, logs[to], n.objects, blake3);
+    const { state } = await org.fold(orgId, logs[to], clock, deps);
+    chatModule.take(chats[to], state, keys[to].pub, keys[from].pub, chatModule.ofNote(note), clock, blake3);
+  }
+  sayNotes.push({ from, to, why, verdict: verdict.split(':')[0], text: note });
+}
+const S0 = clock + 700;
+const LINE = (n) => String(n).padStart(2, '0').repeat(16);
+const first = { id: LINE(1), text: 'Cans at nine, the corner of Fifth and Main', ts: S0 };
+await say('a', 'b', [first], 'the organiser\'s line');
+const answerLines = [{ id: LINE(2), re: LINE(1), text: 'On my way', ts: S0 + 1000 }, { id: LINE(3), text: 'Bringing the cart \u{1F6D2}', ts: S0 + 1500 }];
+await say('b', 'a', answerLines, 'a member\'s two lines in one note, the first answering a line');
+await say('b', 'a', answerLines, 'the same note again: nothing new');
+await say('c', 'b', [{ id: LINE(4), text: 'Can I come?', ts: S0 + 2000 }], 'someone invited who has not joined: the note is taken, the line dropped');
+await say('d', 'b', [{ id: LINE(5), text: 'Cheap cans here', ts: S0 + 2500 }], 'a stranger\'s line is dropped');
+await say('b', 'b', [{ id: LINE(6), text: 'From my phone', ts: S0 + 3000 }], 'my own other device\'s line is taken');
+const refusedLines = chatModule.withLines(mail.bareNote(orgId), [{ id: LINE(7), text: 'x', ts: S0 + 3500 }]).replace('"ts":' + (S0 + 3500) + '}', '"ts":' + (S0 + 3500) + ',"by":"me"}');
+await say('a', 'b', [], 'a list with a key too many is refused whole', refusedLines);
+await say('a', 'b', [{ id: LINE(8), text: 'Bring:\n\tgloves\n\tbags', ts: S0 + 4000 }], 'line breaks and a tab are kept');
+const kept = (c) => c.lines.map((k) => ({ from: k.from, line: chatModule.lineJson(k.line) }));
+const sayExpect = { a: kept(chats.a), b: kept(chats.b) };
+const didA = org.didFor(a.pub, blake3); const didB = org.didFor(b.pub, blake3);
+const wantSayA = answerLines.map((l) => ({ from: didB, line: chatModule.lineJson(l) }));
+const wantSayB = [{ from: didA, line: first }, { from: didB, line: { id: LINE(6), text: 'From my phone', ts: S0 + 3000 } }, { from: didA, line: { id: LINE(8), text: 'Bring:\n\tgloves\n\tbags', ts: S0 + 4000 } }];
+const sayVerdicts = sayNotes.map((n) => n.verdict).join(',');
+if (sayVerdicts !== 'merge,merge,merge,merge,park,merge,merge,merge') throw new Error('the arrival rule took other notes than written by hand: ' + sayVerdicts);
+if (JSON.stringify(sayExpect) !== JSON.stringify({ a: wantSayA, b: wantSayB })) throw new Error('the website keeps other lines than written by hand: ' + JSON.stringify(sayExpect));
+// The strict reader's cases, as JSON texts both apps read; `read` null: refused whole.
+const L1 = '{"id":"' + LINE(1) + '","text":"Cans at nine","ts":1800000000000}';
+const L1_READ = [{ id: LINE(1), text: 'Cans at nine', ts: 1800000000000 }];
+const sayReads = [
+  { why: 'in its one form', text: '[' + L1 + ']', read: L1_READ },
+  { why: 'an empty list', text: '[]', read: [] },
+  { why: 'answering a line', text: '[{"id":"' + LINE(2) + '","re":"' + LINE(1) + '","text":"Yes","ts":5}]', read: [{ id: LINE(2), re: LINE(1), text: 'Yes', ts: 5 }] },
+  { why: 'ts written with a point', text: '[{"id":"' + LINE(1) + '","text":"Cans at nine","ts":1800000000000.0}]', read: L1_READ },
+  { why: 'ts written with an exponent', text: '[{"id":"' + LINE(1) + '","text":"Cans at nine","ts":1.8e12}]', read: L1_READ },
+  { why: 'a repeated key: the last, in both', text: '[{"id":"' + LINE(1) + '","text":"old","text":"Cans at nine","ts":1800000000000}]', read: L1_READ },
+  { why: 'line breaks and a tab', text: '[{"id":"' + LINE(1) + '","text":"a\\nb\\tc","ts":1}]', read: [{ id: LINE(1), text: 'a\nb\tc', ts: 1 }] },
+  { why: '2,000 characters, four bytes each', text: '[{"id":"' + LINE(1) + '","text":"' + '\u{1F6D2}'.repeat(2000) + '","ts":1}]', read: [{ id: LINE(1), text: '\u{1F6D2}'.repeat(2000), ts: 1 }] },
+  { why: '2,001 characters', text: '[{"id":"' + LINE(1) + '","text":"' + 'a'.repeat(2001) + '","ts":1}]', read: null },
+  { why: 'an empty line', text: '[{"id":"' + LINE(1) + '","text":"","ts":1}]', read: null },
+  { why: 'a control character', text: '[{"id":"' + LINE(1) + '","text":"a\\u0007b","ts":1}]', read: null },
+  { why: 'a carriage return', text: '[{"id":"' + LINE(1) + '","text":"a\\rb","ts":1}]', read: null },
+  { why: 'an unpaired surrogate', text: '[{"id":"' + LINE(1) + '","text":"a\\ud800b","ts":1}]', read: null },
+  { why: 'a key too many', text: '[{"by":"me","id":"' + LINE(1) + '","text":"x","ts":1}]', read: null },
+  { why: 'a key named __proto__', text: '[{"__proto__":{"x":1},"id":"' + LINE(1) + '","text":"x","ts":1}]', read: null },
+  { why: 'a key missing', text: '[{"id":"' + LINE(1) + '","text":"x"}]', read: null },
+  { why: 'an id in capitals', text: '[{"id":"' + 'AB'.repeat(16) + '","text":"x","ts":1}]', read: null },
+  { why: 'an answer to no line id', text: '[{"id":"' + LINE(1) + '","re":"nope","text":"x","ts":1}]', read: null },
+  { why: 're written as null', text: '[{"id":"' + LINE(1) + '","re":null,"text":"x","ts":1}]', read: null },
+  { why: 'text that is not words', text: '[{"id":"' + LINE(1) + '","text":5,"ts":1}]', read: null },
+  { why: 'a time that is not whole', text: '[{"id":"' + LINE(1) + '","text":"x","ts":1.5}]', read: null },
+  { why: 'a time before 1970', text: '[{"id":"' + LINE(1) + '","text":"x","ts":-1}]', read: null },
+  { why: 'a time past 2^53 - 1', text: '[{"id":"' + LINE(1) + '","text":"x","ts":9007199254740992}]', read: null },
+  { why: 'one good line beside a bad one', text: '[' + L1 + ',{"id":"01","text":"x","ts":1}]', read: null },
+  { why: 'not a list', text: '{"id":"x"}', read: null },
+  { why: 'null', text: 'null', read: null },
+];
+for (const r of sayReads) {
+  let got = null;
+  try { got = chatModule.readList(JSON.parse(r.text)); } catch (_e) { got = null; }
+  if (JSON.stringify(got && got.map(chatModule.lineJson)) !== JSON.stringify(r.read)) throw new Error(`the website reads "${r.why}" otherwise: ${JSON.stringify(got)}`);
+}
+
 const out = {
   _purpose: 'The organisation notes of one delivery (docs/design/organisations.md, rung 2), built and signed by the website (scripts/gen-org-note-fixture.mjs). Both apps take these texts through their arrival rules and must reach `expect`. Never regenerate it to make a test pass.',
   org: orgId,
@@ -170,7 +250,13 @@ const out = {
     expect: answersExpect,
     reads,
   },
+  say: {
+    _purpose: 'Rung 3g: notes carrying an organisation\'s chat lines (the say light item) after the answers above, each taken by the receiving app through its arrival rule and the chat\'s rule (crates/humanity-protocol/src/org_chat.rs, web/shared/org-chat.js); `expect` is what each keeps, oldest first, written by hand in the generator. `reads`: the strict reader\'s cases, each a JSON text both apps read (a text the desktop\'s JSON reader refuses reads as refused).',
+    notes: sayNotes,
+    expect: sayExpect,
+    reads: sayReads,
+  },
 };
 const path = join(REPO, 'scripts', 'tests', 'fixtures', 'org-note-v1.json');
 writeFileSync(path, JSON.stringify(out, null, 1) + '\n');
-console.log(`wrote ${path}: ${notes.length} notes, ${answerNotes.length} with answers`);
+console.log(`wrote ${path}: ${notes.length} notes, ${answerNotes.length} with answers, ${sayNotes.length} with lines`);

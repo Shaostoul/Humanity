@@ -10,6 +10,10 @@ use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
 use serde_json::Value;
 use std::sync::mpsc::Receiver;
 
+// Rung 3g: an organisation's chat and announcements between apps, with these harnesses.
+#[path = "org_chat_tests.rs"]
+mod chat;
+
 fn identity(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))

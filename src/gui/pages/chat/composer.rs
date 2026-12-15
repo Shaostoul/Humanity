@@ -8,6 +8,9 @@
 
 use super::*;
 
+#[path = "composer_hint.rs"]
+mod hint;
+
 /// Where a composer is drawn: the Chat page, or the chat footer on the other pages. The two keep
 /// their measurements apart (each bar has its own width, so its own heights), and share the text
 /// box itself ([`INPUT_ID`]): the draft (`chat_input`), its caret and a request for focus follow
@@ -187,6 +190,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     }
                 }
 
+                org_chat::draw_composer_extras(ui, theme, state); // the announcement tick, lines waiting (rung 3g)
                 // Who can read this channel, and what I may post here (chat/access.rs); on a phone
                 // it stands in the row under the box instead.
                 if !phone {
@@ -211,38 +215,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     .inner_margin(if phone { egui::Margin::symmetric(8, 0) } else { egui::Margin::symmetric(12, 8) })
                     .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    let hint = if state.chat_active_channel.starts_with("dm:") {
-                        let pk = &state.chat_active_channel["dm:".len()..];
-                        let name = state.chat_dms.iter().find(|d| d.user_key == pk)
-                            .map(|d| d.user_name.as_str()).unwrap_or("user");
-                        format!("Message {}", name)
-                    } else if let Some(gid) = state.chat_active_channel.strip_prefix("p2pgroup:") {
-                        let name = state.p2p_groups.iter().find(|g| g.group_id == gid)
-                            .map(|g| g.name.as_str()).unwrap_or("group");
-                        format!("Message {} (encrypted)", name)
-                    } else if let Some(room) = commons_room_of(&state.chat_active_channel) {
-                        // Name the outgoing server EXPLICITLY: in the first
-                        // field test a Commons send silently routed through a
-                        // background carrier while the operator sat on an
-                        // offline private server -- the composer must say
-                        // where the message will actually go. The send's own route
-                        // (chat/commons.rs), so the two cannot disagree.
-                        let via = match commons_route(state, room) {
-                            (true, _) => Some(server_display_name(&state.server_url)),
-                            (false, Some(i)) => Some(server_display_name(&state.connections[i].url)),
-                            (false, None) => None,
-                        };
-                        if commons_room_read_only(state, room) == Some(true) {
-                            format!("#{} is read-only (announcements from the operators)", room)
-                        } else {
-                            match via {
-                                Some(v) => format!("Message #{} (sends via {})", room, v),
-                                None => format!("#{}: no connected server carries this room", room),
-                            }
-                        }
-                    } else {
-                        format!("Message #{}", state.chat_active_channel)
-                    };
+                    let hint = hint::words(state);
                     // Room for the trailing widgets on this row (search, pins,
                     // help, Attach, Send) is MEASURED, not guessed: the row
                     // records last frame's width of everything that is not

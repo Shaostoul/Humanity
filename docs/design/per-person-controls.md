@@ -98,8 +98,8 @@ Three levels, the room level's own words reused (`data/notifications/notificatio
   notice and the sound, never the call).
 
 **In THE rule.** Each kind in the data file gains `person_level`, the least a sender's level must
-be for that kind to notify (absent: `all`): `mention`, `reply` and `call` are `mentions`; `dm`,
-`room_line` and `contact_request` are `all`. A candidate carries `from_level`, the sender's level
+be for that kind to notify (absent: `all`): `mention`, `reply`, `call` and `org_news` are `mentions`;
+`dm`, `room_line`, `org_line` and `contact_request` are `all`. A candidate carries `from_level`, the sender's level
 (`null`: no choice, which counts as Everything). The check comes right after the mutes, before the
 room level and quiet hours, so a person set to Nothing stays quiet even when they are on the
 always-allow list (a mute holds over an exception the same way), and its answer is `person_level`.

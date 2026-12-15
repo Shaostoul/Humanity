@@ -59,6 +59,9 @@ pub mod org_mail;
 /// The organisation door, rung 0 (2026-12-09): passes, the gate on door mail, and this key's own
 /// rows at the relay (gui/org_door.rs holds the rules, relay/handlers/door.rs the relay's half).
 pub mod org_door;
+/// An organisation's chat and news, rung 3g (2026-12-14): the notices its lines, announcements and
+/// events raise, only for live arrivals (the lines are taken by org_mail.rs through the store).
+pub mod org_chat;
 /// Reports the admins can check (step D of docs/design/blocking-and-safe-mode.md, 2026-10-09):
 /// the Report dialog's opening and sending, and the relay's `report_received` and `reports`.
 pub mod report;
