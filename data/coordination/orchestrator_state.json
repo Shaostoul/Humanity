@@ -2393,6 +2393,11 @@
         "When another session lands a new data shape in a folder an offline check reads whole (the machine catalog in data/machines/), the check breaks: read each file by its own shape. And a loader that turns a broken file into an empty default (MachineCatalog::load) needs a strict parse in front of it on any live reload.",
         "Not built and open for the operator: rung 1 of ship geometry (Drum 1's shell from data/ship/drums.ron) waits for him to fence it, behind TIER 0's communication app; the atrium apartment block is 4 storeys against \"homes 1 to 3 storeys\" (ship-geometry.md section 4)."
       ]
+    },
+    {
+      "date": "2026-12-14",
+      "decision": "Base service prep A, seam 1 landed (128cfc200): one key holder. GuiState::private_key_bytes became GuiState::identity_keys, an IdentityKeys (src/net/keys.rs) that signs, opens and derives by name, each signature naming its Signing kind for the future signing policy; about 125 files and their tests converted; tests/key_holder_lint.rs keeps the raw-secret primitives and secret() in their homes and counts the 13 lend_secret calls (a budget that only goes down). Also: BUG-522 (the phone updater's inline tests asked github.com for every release's hold; a test build now starts with an offline gate), and just ship refuses to commit while a commit waits unpushed under HEAD (lanes.js --check-push).",
+      "why": "The operator, on the code homes and humanity-base: \"I like this. Let's start that.\" The game as a second program can only be kept from the key if every use of the key already goes through one door. The holder lives in humanity-net, not src/base/: both programs share the signer and net and the pages take it, and the crate check refused src/base/ as its home. The push guard because the organisations session's push at 21:13 carried seam 1 to origin before its combined-tree checks finished (they then passed). Next: seam 2 (every settings write through GuiState::save_settings / save_settings_soon; about 30 sites already share AppConfig::from_gui_state(..).save()), seam 3 (one server link), prep C."
     }
   ],
   "active_scopes_to_avoid": [

@@ -211,6 +211,7 @@ deploy msg="chore: update":
 _commit msg:
     @if git diff --cached --quiet; then just _nothing-staged; exit 1; fi
     @node scripts/lanes.js --check-staged
+    @node scripts/lanes.js --check-push
     @printf '%s' "{{msg}}" > .git/COMMIT_HUMANITY_MSG
     git diff --cached --quiet || git commit -F .git/COMMIT_HUMANITY_MSG
     @rm -f .git/COMMIT_HUMANITY_MSG

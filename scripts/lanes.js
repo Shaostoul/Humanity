@@ -5,6 +5,7 @@
  *   node scripts/lanes.js                  print the lane map
  *   node scripts/lanes.js --check-staged   warn if the staged set spans lanes
  *   node scripts/lanes.js --check <paths>  which lane owns these paths
+ *   node scripts/lanes.js --check-push     refuse while a commit is waiting unpushed under HEAD
  *
  * Why this exists: several sessions edit this repo at the same time, in the same
  * working directory. There is no per-session state on disk to key off (same cwd,
@@ -125,6 +126,24 @@ function report(files, { warnOnSpread }) {
 const args = process.argv.slice(2);
 if (args[0] === '--check-staged') {
   report(stagedFiles(), { warnOnSpread: true });
+} else if (args[0] === '--check-push') {
+  // A commit left unpushed in the shared checkout goes out with the NEXT session's push: on
+  // 2026-12-14 at 21:13 one session's `git push origin main` carried another's 175-file commit to
+  // origin, CI and the deploy before its combined-tree checks had finished
+  // (docs/history/gotcha-incidents.md). So `just ship` asks this BEFORE it commits: if anything
+  // already waits under HEAD, it is probably someone else's, and pushing would send it.
+  try {
+    execSync('git fetch -q origin main', { cwd: ROOT, stdio: 'ignore', timeout: 30000 });
+  } catch (e) {
+    console.warn('lanes: could not fetch origin/main; comparing with the last one fetched');
+  }
+  const waiting = execSync('git log --format="  %h %an, %ad: %s" --date=format:"%Y-%m-%d %H:%M" origin/main..HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+  if (waiting) {
+    console.error('lanes: these commits wait unpushed under HEAD, and a push now would send them with yours:');
+    console.error(waiting);
+    console.error('Push only when every one is yours (git push origin main), or ask the session that made them.');
+    process.exit(1);
+  }
 } else if (args[0] === '--check') {
   report(args.slice(1), { warnOnSpread: true });
 } else {
