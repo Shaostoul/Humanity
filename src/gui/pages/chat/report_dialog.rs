@@ -29,21 +29,17 @@ use super::*;
 use crate::net::group_report::{self as gr, Dest, GroupTarget};
 use crate::net::outside_help;
 use crate::net::report::{ReportContext, FILES_NOT_INCLUDED, MAX_EVIDENCE_ITEMS, MAX_NOTE_CHARS, REASONS_FILE};
+use humanity_core::i18n::{t, tf, tn};
 
-/// What a Media item's report says about its evidence (the relay's A5).
-pub(crate) const MEDIA_EVIDENCE_LINE: &str =
-    "The server finds this item by its number and keeps a pointer to it for its admins and moderators: its title, kind, labels and who may see it, never the file itself.";
-
-/// What a Report button says when hovered.
-pub(crate) const REPORT_TIP: &str =
-    "Tell this server's admins and moderators about them, with the messages you choose. They are not told who reported them.";
+/// What a Report button says when hovered, by key (rows.rs's message menu reads it too).
+pub(crate) const REPORT_HINT: &str = "chat.report_dialog.report_hint";
 
 /// The DM conversation header's Report button.
 pub(super) fn draw_dm_header_report(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer: &str) {
     if peer.is_empty() || peer == state.profile_public_key {
         return;
     }
-    if widgets::Button::ghost("Report").tooltip(REPORT_TIP).show(ui, theme) {
+    if widgets::Button::ghost(t("chat.report")).hint(REPORT_HINT).show(ui, theme) {
         crate::engine::report::open_for_dm(state, peer, None);
     }
 }
@@ -55,7 +51,7 @@ pub(super) fn draw_profile_report(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         return;
     }
     ui.add_space(theme.spacing_sm);
-    if widgets::Button::secondary("Report").full_width().tooltip(REPORT_TIP).show(ui, theme) {
+    if widgets::Button::secondary(t("chat.report")).full_width().hint(REPORT_HINT).show(ui, theme) {
         state.chat_user_modal_open = false;
         crate::engine::report::open_for_person(state, key);
     }
@@ -66,7 +62,7 @@ pub(super) fn member_menu(ui: &mut egui::Ui, state: &mut GuiState, key: &str) {
     if key.is_empty() || key == state.profile_public_key {
         return;
     }
-    if ui.button("Report").on_hover_text(REPORT_TIP).clicked() {
+    if ui.button(t("chat.report")).hint(REPORT_HINT).clicked() {
         crate::engine::report::open_for_person(state, key);
     }
 }
@@ -96,15 +92,15 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
     // taller than a small window, so the whole dialog scrolls (`dialog_scrolling`) and Send is
     // reached by scrolling. An inner ScrollArea was tried first and hid everything after it,
     // Send included, because a window does not grow to fit one (seen in the snapshot, 2026-10-10).
-    widgets::dialog_scrolling(ctx, theme, "report_dialog", "Report", &mut open, |ui| {
+    widgets::dialog_scrolling(ctx, theme, "report_dialog", t("chat.report"), &mut open, |ui| {
         ui.set_min_width(440.0);
         ui.set_max_width(520.0);
         ui.vertical(|ui| {
-            crate::gui::widgets::emoji::label(ui, RichText::new(format!("Report {name}")).size(theme.font_size_heading).color(theme.text_primary()).strong());
+            crate::gui::widgets::emoji::label(ui, RichText::new(tf("chat.report_dialog.title", &[("name", &name)])).size(theme.font_size_heading).color(theme.text_primary()).strong());
             // Who reads it: the admins (step D's line), or for a group message the group's
             // creator too, as chosen under "Send this report to" (10j).
             let lead = gr::lead_line(destination(&d, &me), &name).unwrap_or_else(|| {
-                format!("This goes to this server's admins and moderators, signed with your key. {name} is not told who reported them.")
+                tf("chat.report_dialog.lead", &[("name", &name)])
             });
             widgets::body_hint(ui, theme, &lead);
             if let Some(g) = d.group.as_mut() {
@@ -113,18 +109,17 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
             ui.add_space(theme.spacing_sm);
 
             // ── Reason ──
-            widgets::subsection_label(ui, theme, "What is happening?");
+            widgets::subsection_label(ui, theme, t("chat.report_dialog.what_happening"));
             if reasons.is_empty() {
                 ui.label(
-                    RichText::new(format!(
-                        "The list of reasons could not be loaded (data/{REASONS_FILE}), so a report cannot be sent from this app right now."
-                    ))
+                    RichText::new(tf("chat.report_dialog.no_reasons", &[("file", &REASONS_FILE)]))
                     .size(theme.font_size_small)
                     .color(theme.warning()),
                 );
             }
             for r in &reasons {
-                ui.radio_value(&mut d.reason, r.id.clone(), RichText::new(&r.label).color(theme.text_primary()));
+                ui.radio_value(&mut d.reason, r.id.clone(), RichText::new(&r.label).color(theme.text_primary()))
+                    .hint("chat.report_dialog.reason_hint");
             }
             if let Some(help) = reasons.iter().find(|r| r.id == d.reason).map(|r| r.help.as_str()).filter(|h| !h.is_empty()) {
                 ui.add_space(theme.spacing_xs);
@@ -141,55 +136,46 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
             match d.context {
                 Some(ReportContext::Dm) => draw_dm_picker(ui, theme, &mut d.candidates),
                 Some(ReportContext::Post) => {
-                    widgets::subsection_label(ui, theme, "The post");
+                    widgets::subsection_label(ui, theme, t("chat.report_dialog.the_post"));
                     widgets::card(ui, theme, |ui| {
                         ui.label(RichText::new(one_line(&d.fixed_text, 300)).color(theme.text_secondary()));
                     });
-                    widgets::body_hint(ui, theme, "The server already has this post, signed by its author, and finds it from its author and time.");
+                    widgets::body_hint(ui, theme, t("chat.report_dialog.post_evidence"));
                 }
                 Some(ReportContext::Media) => {
-                    widgets::subsection_label(ui, theme, "The item on the Files page");
+                    widgets::subsection_label(ui, theme, t("chat.report_dialog.the_item"));
                     widgets::card(ui, theme, |ui| {
                         ui.label(RichText::new(one_line(&d.fixed_text, 300)).color(theme.text_secondary()));
                     });
-                    widgets::body_hint(ui, theme, MEDIA_EVIDENCE_LINE);
+                    widgets::body_hint(ui, theme, t("chat.report_dialog.media_evidence"));
                 }
                 Some(ReportContext::Group) if d.fixed.is_none() => {
-                    widgets::subsection_label(ui, theme, "The message");
-                    widgets::body_hint(ui, theme, &format!("{FILES_NOT_INCLUDED} The report goes without it."));
+                    widgets::subsection_label(ui, theme, t("chat.report_dialog.the_message"));
+                    widgets::body_hint(ui, theme, &tf("chat.report_dialog.goes_without", &[("files", &FILES_NOT_INCLUDED)]));
                 }
                 Some(ReportContext::Group) => {
-                    widgets::subsection_label(ui, theme, "The message");
+                    widgets::subsection_label(ui, theme, t("chat.report_dialog.the_message"));
                     widgets::card(ui, theme, |ui| {
                         ui.label(RichText::new(one_line(&d.fixed_text, 300)).color(theme.text_secondary()));
                     });
                     // The admins cannot check a group's words (step D); the creator can (10j).
                     let dest = destination(&d, &me);
                     if dest.is_none_or(Dest::to_admins) {
-                        widgets::body_hint(
-                            ui,
-                            theme,
-                            "Group messages are encrypted for the group, so the server's admins cannot check who wrote this. \
-                             It is sent as text and marked Not proven.",
-                        );
+                        widgets::body_hint(ui, theme, t("chat.report_dialog.group_not_proven"));
                     }
                     if dest.is_some_and(Dest::to_creator) {
                         widgets::body_hint(ui, theme, gr::CREATOR_CHECKS);
                     }
                 }
-                _ => widgets::body_hint(
-                    ui,
-                    theme,
-                    "No messages are attached. To include messages, report them from your conversation with them.",
-                ),
+                _ => widgets::body_hint(ui, theme, t("chat.report_dialog.no_messages_attached")),
             }
             ui.add_space(theme.spacing_sm);
 
             // ── Note ── (addressed to whoever reads it, 10j)
             let note_label = match destination(&d, &me) {
-                Some(Dest::Creator) => "What the group's creator should know (optional)",
-                Some(Dest::Both) => "What they should know (optional)",
-                _ => "Anything else they should know (optional)",
+                Some(Dest::Creator) => t("chat.report_dialog.note_creator"),
+                Some(Dest::Both) => t("chat.report_dialog.note_both"),
+                _ => t("chat.report_dialog.note_admins"),
             };
             widgets::subsection_label(ui, theme, note_label);
             widgets::emoji::text_box::show(
@@ -197,16 +183,19 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
                     .desired_rows(3)
                     .desired_width(f32::INFINITY)
                     .char_limit(MAX_NOTE_CHARS)
-                    .hint_text("For example, when it started.")
+                    .hint_text(t("chat.report_dialog.note_placeholder"))
                     .layouter(&mut widgets::emoji::text_box::lines),
                 ui,
-            );
+            )
+            .response
+            .response
+            .hint("chat.report_dialog.note_hint");
             ui.add_space(theme.spacing_sm);
 
             // ── Also block them ──
-            ui.checkbox(&mut d.also_block, RichText::new("Also block them").color(theme.text_primary()))
-                .on_hover_text(super::blocking::BLOCK_TIP);
-            widgets::body_hint(ui, theme, "You will not see anything from them on any server. They are not told.");
+            ui.checkbox(&mut d.also_block, RichText::new(t("chat.report_dialog.also_block")).color(theme.text_primary()))
+                .hint(super::blocking::BLOCK_HINT);
+            widgets::body_hint(ui, theme, t("chat.report_dialog.also_block_body"));
         });
 
         if !d.problem.is_empty() {
@@ -218,21 +207,19 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
             // A group message's report waits while its creator is being found (10j).
             let finding = d.group.as_ref().is_some_and(|g| g.finding);
             let ready = !reasons.is_empty() && !d.reason.is_empty() && !finding;
-            let tip = if finding {
-                gr::FINDING_CREATOR
+            // While the creator is being found, its line (net/group_report.rs) says why Send waits.
+            let send_button = widgets::Button::danger(t("chat.report_dialog.send")).disabled(!ready);
+            let send_button = if finding {
+                send_button.tooltip(gr::FINDING_CREATOR)
             } else if ready {
-                REPORT_TIP
+                send_button.hint(REPORT_HINT)
             } else {
-                "Choose what is happening first."
+                send_button.hint("chat.report_dialog.choose_first_hint")
             };
-            if widgets::Button::danger("Send report")
-                .disabled(!ready)
-                .tooltip(tip)
-                .show(ui, theme)
-            {
+            if send_button.show(ui, theme) {
                 send = true;
             }
-            if widgets::Button::secondary("Cancel").show(ui, theme) {
+            if widgets::Button::secondary(t("common.cancel")).hint("chat.report_dialog.cancel_hint").show(ui, theme) {
                 cancel = true;
             }
         });
@@ -270,7 +257,8 @@ fn draw_send_to(ui: &mut egui::Ui, theme: &Theme, g: &mut GroupTarget, me: &str,
     }
     let mut pick = g.destination(me, target);
     for dest in &c.choices {
-        ui.radio_value(&mut pick, Some(*dest), RichText::new(dest.label()).color(theme.text_primary()));
+        ui.radio_value(&mut pick, Some(*dest), RichText::new(dest.label()).color(theme.text_primary()))
+            .hint("chat.report_dialog.send_to_hint");
     }
     if pick != g.destination(me, target) {
         g.send_to = pick;
@@ -301,12 +289,14 @@ fn draw_outside_help(ui: &mut egui::Ui, theme: &Theme, v: &outside_help::HelpVie
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(outside_help::TITLE).size(theme.font_size_body).color(theme.text_primary()).strong());
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Country:").color(theme.text_secondary()));
+            ui.label(RichText::new(t("chat.report_dialog.country")).color(theme.text_secondary()));
             egui::ComboBox::from_id_salt("report_outside_help_country").selected_text(v.name.as_str()).show_ui(ui, |ui| {
                 for (code, name) in &v.choices {
-                    ui.selectable_value(country, code.clone(), name.as_str());
+                    ui.selectable_value(country, code.clone(), name.as_str()).hint("chat.report_dialog.country_pick_hint");
                 }
-            });
+            })
+            .response
+            .hint("chat.report_dialog.country_hint");
         });
         ui.add_space(theme.spacing_xs);
         // The number is what someone in danger needs first, so it is the largest line; Another
@@ -340,23 +330,11 @@ fn draw_outside_help(ui: &mut egui::Ui, theme: &Theme, v: &outside_help::HelpVie
 
 /// A DM report's evidence: that person's messages to us, newest first, to tick.
 fn draw_dm_picker(ui: &mut egui::Ui, theme: &Theme, candidates: &mut [crate::net::report::DmCandidate]) {
-    widgets::subsection_label(ui, theme, "Messages to include");
-    widgets::body_hint(
-        ui,
-        theme,
-        &format!(
-            "Tick the messages that show what happened (up to {MAX_EVIDENCE_ITEMS}). Each carries their signature, so the \
-             admins can check that they wrote it and sent it to you. The time on each is their device's clock."
-        ),
-    );
+    widgets::subsection_label(ui, theme, t("chat.report_dialog.messages_to_include"));
+    widgets::body_hint(ui, theme, &tf("chat.report_dialog.tick_messages", &[("max", &MAX_EVIDENCE_ITEMS)]));
     widgets::body_hint(ui, theme, FILES_NOT_INCLUDED);
     if candidates.is_empty() {
-        widgets::body_hint(
-            ui,
-            theme,
-            "There are no messages from them here that can be included: only messages kept on this device since \
-             reports began carry their signature.",
-        );
+        widgets::body_hint(ui, theme, t("chat.report_dialog.no_candidates"));
         return;
     }
     let ticked = candidates.iter().filter(|c| c.ticked).count();
@@ -366,10 +344,11 @@ fn draw_dm_picker(ui: &mut egui::Ui, theme: &Theme, candidates: &mut [crate::net
             let when = crate::gui::pages::game_admin::format_ban_date(c.ts as i64);
             let full = !c.ticked && ticked >= MAX_EVIDENCE_ITEMS;
             ui.horizontal(|ui| {
-                ui.add_enabled(!full, egui::Checkbox::new(&mut c.ticked, RichText::new(text).color(theme.text_primary())));
+                ui.add_enabled(!full, egui::Checkbox::new(&mut c.ticked, RichText::new(text).color(theme.text_primary())))
+                    .hint(if full { "chat.report_dialog.tick_full_hint" } else { "chat.report_dialog.tick_hint" });
                 ui.label(RichText::new(when).size(theme.font_size_small).color(theme.text_muted()));
             });
         }
     });
-    ui.label(RichText::new(format!("{ticked} ticked")).size(theme.font_size_small).color(theme.text_muted()));
+    ui.label(RichText::new(tn("chat.report_dialog.ticked", ticked as i64, &[])).size(theme.font_size_small).color(theme.text_muted()));
 }

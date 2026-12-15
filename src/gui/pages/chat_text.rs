@@ -227,7 +227,7 @@ pub(crate) fn draw_code_blocks(ui: &mut egui::Ui, theme: &Theme, blocks: &[CodeB
                                         .color(theme.text_muted()),
                                 );
                             }
-                            if widgets::Button::ghost("Copy").show(ui, theme) {
+                            if widgets::Button::ghost(humanity_core::i18n::t("chat.code_copy")).hint("chat.text.copy_code_hint").show(ui, theme) {
                                 ui.ctx().copy_text(cb.code.clone());
                             }
                         });

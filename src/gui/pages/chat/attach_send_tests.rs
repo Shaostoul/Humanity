@@ -228,7 +228,7 @@ fn a_private_files_marker_is_sent_only_to_the_conversation_it_was_made_for() {
     drain(&ctx, &mut gs);
     assert!(gs.clipboard_upload.is_none(), "the result is taken");
     assert!(gs.chat_messages.is_empty(), "the marker is not sent into another view");
-    assert!(gs.pending_notices.iter().any(|n| n == LEFT_BEFORE_UPLOAD), "the person is told");
+    assert!(gs.pending_notices.iter().any(|n| n == left_before_upload()), "the person is told");
 
     gs.clipboard_upload = finished("scratchpad", &marker);
     drain(&ctx, &mut gs);
@@ -432,7 +432,7 @@ fn files_chosen_together_wait_their_turn_and_never_go_elsewhere() {
     next_queued(&mut state);
     assert!(state.files_flow.queue.is_none(), "leaving drops the rest");
     assert!(state.pending_notices.iter().any(|n| *n == left_before_the_rest(2)), "and says so: {:?}", state.pending_notices);
-    assert_eq!(left_before_the_rest(1), "The last file you chose was not sent, because you left the conversation it was for.");
+    assert_eq!(left_before_the_rest(1), humanity_core::i18n::t("chat.attach_send.left_before_the_rest.one"));
 }
 
 /// A VIDEO POSTED IN A PUBLIC CHANNEL GOES WITH ITS POSTER PICTURE; A PRIVATE ONE NEVER DOES

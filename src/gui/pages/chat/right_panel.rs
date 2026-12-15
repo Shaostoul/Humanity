@@ -181,12 +181,12 @@ fn draw_user_row(
             || state.chat_friends.iter().any(|f| f.public_key == public_key);
         let follows_me = state.chat_followers.contains(public_key);
         if crate::engine::block::is_blocked(state, public_key) {
-            response.clone().on_hover_text("You blocked them. Right-click to unblock.");
+            response.clone().on_hover_text(humanity_core::i18n::t("chat.right_panel.blocked_tip"));
         } else if public_key != state.profile_public_key && (i_follow || follows_me) {
             let txt = match (i_follow, follows_me) {
-                (true, true) => "Friends (you follow each other)",
-                (true, false) => "You follow them (not followed back yet)",
-                (false, true) => "Follows you (you don't follow back yet)",
+                (true, true) => humanity_core::i18n::t("chat.right_panel.friends_tip"),
+                (true, false) => humanity_core::i18n::t("chat.right_panel.you_follow_tip"),
+                (false, true) => humanity_core::i18n::t("chat.right_panel.follows_you_tip"),
                 (false, false) => "",
             };
             if !txt.is_empty() {
@@ -211,7 +211,7 @@ fn draw_friends_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     let collapsed = state.chat_friends_collapsed;
     let friend_count = state.chat_friends.len();
 
-    if section_header(ui, theme, &format!("Friends ({})", friend_count), collapsed, theme.bg_tertiary()) {
+    if section_header(ui, theme, &humanity_core::i18n::tf("chat.right_panel.friends_section", &[("count", &friend_count)]), collapsed, theme.bg_tertiary()) {
         state.chat_friends_collapsed = !state.chat_friends_collapsed;
         crate::config::AppConfig::from_gui_state(state).save();
     }
@@ -223,7 +223,7 @@ fn draw_friends_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             ui.horizontal(|ui| {
                 ui.add_space(12.0);
                 ui.label(
-                    RichText::new("No friends added yet")
+                    RichText::new(humanity_core::i18n::t("chat.right_panel.no_friends"))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -260,7 +260,7 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             ui.horizontal(|ui| {
                 ui.add_space(12.0);
                 ui.label(
-                    RichText::new("No users online")
+                    RichText::new(humanity_core::i18n::t("chat.right_panel.no_users"))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -317,10 +317,10 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             // test button?): it hole-punches a direct WebRTC channel to a peer to
             // prove serverless P2P works. Useful when debugging connectivity, not
             // an everyday control -- collapsed by default.
-            ui.collapsing(RichText::new("Dev tools").size(theme.font_size_small).color(theme.text_muted()), |ui| {
+            ui.collapsing(RichText::new(humanity_core::i18n::t("chat.right_panel.dev_tools")).size(theme.font_size_small).color(theme.text_muted()), |ui| {
                 if let Some((peer_key, peer_name)) = target {
-                    let label = format!("P2P test \u{2192} {}", peer_name);
-                    if widgets::Button::secondary(&label).full_width().show(ui, theme) {
+                    let label = humanity_core::i18n::tf("chat.right_panel.p2p_test", &[("name", &peer_name)]);
+                    if widgets::Button::secondary(&label).full_width().hint("chat.right_panel.p2p_test_hint").show(ui, theme) {
                         if let Some(ref webrtc) = state.webrtc {
                             // Arm the one-shot test send for when the channel opens.
                             state.webrtc_test_peer = Some(peer_key.clone());
@@ -341,7 +341,7 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                     ui.horizontal(|ui| {
                         ui.add_space(12.0);
                         ui.label(
-                            RichText::new("P2P test: no online peer")
+                            RichText::new(humanity_core::i18n::t("chat.right_panel.p2p_no_peer"))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );

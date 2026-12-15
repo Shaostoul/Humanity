@@ -40,6 +40,7 @@
 
 use super::*;
 use crate::gui::layers;
+use humanity_core::i18n::{t, t_marked, tf, tn};
 use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
 
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
@@ -47,7 +48,7 @@ use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (
 pub(super) fn draw_pins_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut open = state.chat_pins_open;
     let channel = state.chat_active_channel.clone();
-    let title = format!("Pinned in #{}", channel);
+    let title = tf("chat.modals.pins_title", &[("channel", &channel)]);
     widgets::dialog(ctx, theme, "chat_pins_dialog", &title, &mut open, |ui| {
         ui.set_min_width(520.0);
 
@@ -56,7 +57,7 @@ pub(super) fn draw_pins_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         let pins = state.chat_pins.get(&channel).cloned().unwrap_or_default();
         if pins.is_empty() {
             ui.label(
-                RichText::new("No pinned messages in this channel.")
+                RichText::new(t("chat.modals.pins_none"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -64,7 +65,7 @@ pub(super) fn draw_pins_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         }
 
         ui.label(
-            RichText::new(format!("{} pin(s), pin/unpin via the 📌 button on each message.", pins.len()))
+            RichText::new(tn("chat.modals.pins_count", pins.len() as i64, &[]))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -94,13 +95,13 @@ pub(super) fn draw_pins_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if can_unpin {
-                                if widgets::Button::ghost("Unpin").show(ui, theme) {
+                                if widgets::Button::ghost(t("chat.modals.unpin")).hint("chat.modals.unpin_hint").show(ui, theme) {
                                     // The relay's /unpin is 1-based.
                                     unpin_index = Some(pi + 1);
                                 }
                             }
                             ui.label(
-                                RichText::new(format!("pinned by {}", p.pinned_by))
+                                RichText::new(tf("chat.modals.pinned_by", &[("name", &p.pinned_by)]))
                                     .size(theme.font_size_small)
                                     .color(theme.text_muted()),
                             );
@@ -187,7 +188,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 
     // Scrolling: its height depends on what is chosen in "Your settings for <name>" and on the
     // viewer's role, so its end (Close) is never cut off on a short window.
-    widgets::dialog_scrolling(ctx, theme, "user_profile_dialog", "Profile", &mut open, |ui| {
+    widgets::dialog_scrolling(ctx, theme, "user_profile_dialog", t("chat.modals.profile_title"), &mut open, |ui| {
         ui.set_min_width(320.0);
 
         // ── Identity header (avatar, name, status), all centered ──
@@ -229,10 +230,10 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
             // the old arm here waited for.
             let (dot_color, status_text) = match effective_status.as_str() {
                 _ if live => (theme.danger(), humanity_core::i18n::t("profile_links.live_now")),
-                "offline" => (theme.text_muted(), "Offline"),
-                "away" => (theme.warning(), "Away"),
-                "busy" | "dnd" => (theme.danger(), "Do Not Disturb"),
-                _ => (theme.success(), "Online"),
+                "offline" => (theme.text_muted(), t("chat.modals.status_offline")),
+                "away" => (theme.warning(), t("chat.modals.status_away")),
+                "busy" | "dnd" => (theme.danger(), t("chat.modals.status_dnd")),
+                _ => (theme.success(), t("chat.modals.status_online")),
             };
             ui.horizontal(|ui| {
                 let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), egui::Sense::hover());
@@ -246,9 +247,9 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 
             // Relationship line (plain words — U+2190 "←" is tofu in the app font).
             let relationship = match (is_following, follows_me) {
-                (true, true) => Some(("Friends", theme.success())),
-                (true, false) => Some(("You follow them", theme.text_secondary())),
-                (false, true) => Some(("Follows you", theme.warning())),
+                (true, true) => Some((t("chat.people.friends"), theme.success())),
+                (true, false) => Some((t("chat.people.you_follow"), theme.text_secondary())),
+                (false, true) => Some((t("chat.people.follows_you"), theme.warning())),
                 (false, false) => None,
             };
             if let Some((txt, color)) = relationship {
@@ -272,7 +273,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("Key")
+                        RichText::new(t("chat.modals.key"))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
@@ -286,7 +287,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                             .color(theme.text_secondary()),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if widgets::Button::ghost("Copy").show(ui, theme) {
+                        if widgets::Button::ghost(t("common.copy")).hint("chat.modals.copy_key_hint").show(ui, theme) {
                             ui.ctx().copy_text(key.clone());
                         }
                     });
@@ -300,7 +301,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 
         // ── Primary actions ──
         // Send DM — the most common action, full width.
-        if widgets::Button::primary("Send DM").full_width().show(ui, theme) {
+        if widgets::Button::primary(t("chat.modals.send_dm")).full_width().hint("chat.modals.send_dm_hint").show(ui, theme) {
             let dm_channel = format!("dm:{}", key);
             if !state.chat_dms.iter().any(|d| d.user_key == key) {
                 state.chat_dms.push(crate::gui::ChatDm {
@@ -323,10 +324,10 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         // Call + Follow/Unfollow, equal width side by side.
         ui.columns(2, |cols| {
             // Voice call
-            if widgets::Button::secondary("Call")
+            if widgets::Button::secondary(t("chat.phone.call"))
                 .disabled(!can_call)
                 .full_width()
-                .tooltip(if can_call { "Start a voice call" } else { "Unavailable during another call" })
+                .hint(if can_call { "chat.phone.call_hint" } else { "chat.phone.call_busy_hint" })
                 .show(&mut cols[0], theme)
             {
                 // Through the call gate (chat/call_gate.rs): a device that cannot carry the call says so.
@@ -352,17 +353,17 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
             ui.separator();
             ui.add_space(theme.spacing_sm);
             ui.label(
-                RichText::new("Moderation")
+                RichText::new(t("chat.modals.moderation"))
                     .size(theme.font_size_small)
                     .color(theme.warning())
                     .strong(),
             );
             ui.add_space(4.0);
             ui.columns(2, |cols| {
-                if widgets::Button::secondary("Mute").full_width().show(&mut cols[0], theme) {
+                if widgets::Button::secondary(t("chat.modals.mute")).full_width().hint("chat.modals.mute_hint").show(&mut cols[0], theme) {
                     send_mod_action(state, "mute", &key, &name);
                 }
-                if widgets::Button::secondary("Kick").full_width().show(&mut cols[1], theme) {
+                if widgets::Button::secondary(t("chat.modals.kick")).full_width().hint("chat.modals.kick_hint").show(&mut cols[1], theme) {
                     send_mod_action(state, "kick", &key, &name);
                 }
             });
@@ -372,19 +373,20 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         if is_admin {
             ui.add_space(theme.spacing_sm);
             ui.label(
-                RichText::new("Admin")
+                RichText::new(t("chat.modals.admin"))
                     .size(theme.font_size_small)
                     .color(theme.danger())
                     .strong(),
             );
             ui.add_space(4.0);
             ui.columns(2, |cols| {
-                if widgets::Button::danger("Ban").full_width().show(&mut cols[0], theme) {
+                if widgets::Button::danger(t("chat.modals.ban")).full_width().hint("chat.modals.ban_hint").show(&mut cols[0], theme) {
                     send_mod_action(state, "ban", &key, &name);
                 }
                 let target_is_mod = user_role == "moderator" || user_role == "mod";
-                let mod_btn_label = if target_is_mod { "Unmod" } else { "Mod" };
-                if widgets::Button::secondary(mod_btn_label).full_width().show(&mut cols[1], theme) {
+                let mod_btn_label = if target_is_mod { t("chat.modals.unmod") } else { t("chat.modals.mod") };
+                let mod_hint = if target_is_mod { "chat.modals.unmod_hint" } else { "chat.modals.mod_hint" };
+                if widgets::Button::secondary(mod_btn_label).full_width().hint(mod_hint).show(&mut cols[1], theme) {
                     send_mod_action(state, if target_is_mod { "unmod" } else { "mod" }, &key, &name);
                 }
             });
@@ -397,8 +399,9 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                 || matches!(user_role.as_str(), "" | "member" | "user" | "unverified");
             if verify_applicable {
                 ui.add_space(4.0);
-                let verify_label = if target_is_verified { "Unverify" } else { "Verify" };
-                if widgets::Button::secondary(verify_label).full_width().show(ui, theme) {
+                let verify_label = if target_is_verified { t("chat.modals.unverify") } else { t("chat.modals.verify") };
+                let verify_hint = if target_is_verified { "chat.modals.unverify_hint" } else { "chat.modals.verify_hint" };
+                if widgets::Button::secondary(verify_label).full_width().hint(verify_hint).show(ui, theme) {
                     send_mod_action(state, if target_is_verified { "unverify" } else { "verify" }, &key, &name);
                 }
             }
@@ -415,12 +418,12 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                     .find(|r| r.id == user_role)
                     .map(|r| r.label.clone())
                     .unwrap_or_else(|| {
-                        if user_role.is_empty() { "Unverified".to_string() } else { user_role.clone() }
+                        if user_role.is_empty() { t("chat.modals.role_unverified").to_string() } else { user_role.clone() }
                     });
                 let mut picked: Option<String> = None;
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("Role")
+                        RichText::new(t("chat.modals.role"))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
@@ -436,11 +439,13 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                                 if ui.selectable_label(
                                     sel,
                                     RichText::new(&r.label).color(parse_role_color(&r.color, theme)),
-                                ).clicked() {
+                                ).hint("chat.modals.role_pick_hint").clicked() {
                                     picked = Some(r.id.clone());
                                 }
                             }
-                        });
+                        })
+                        .response
+                        .hint("chat.modals.role_hint");
                 });
                 if let Some(rid) = picked {
                     if rid != user_role {
@@ -460,7 +465,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         }
 
         ui.add_space(theme.spacing_md);
-        if widgets::Button::ghost("Close").full_width().show(ui, theme) {
+        if widgets::Button::ghost(t("common.close")).full_width().hint("chat.modals.profile_close_hint").show(ui, theme) {
             close_after = true;
         }
     });
@@ -494,35 +499,30 @@ fn send_mod_action(state: &GuiState, action: &str, target_key: &str, target_name
 // `chat.rs`.
 pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut open = state.show_add_server_modal;
-    widgets::dialog(ctx, theme, "add_server_dialog", "Add Server", &mut open, |ui| {
+    widgets::dialog(ctx, theme, "add_server_dialog", t("chat.modals.add_server_title"), &mut open, |ui| {
         ui.set_min_width(380.0);
-        ui.label(
-            RichText::new(
-                "Connect to another HumanityOS relay. Paste the server's URL \
-                 (e.g. https://example.com) and an optional display name. \
-                 The server is added to your sidebar; you can switch to it \
-                 by clicking its name."
-            )
-            .size(theme.font_size_small)
-            .color(theme.text_muted()),
-        );
+        widgets::glossary_words(ui, theme, t_marked("chat.modals.add_server_intro"), theme.font_size_small, theme.text_muted());
         ui.add_space(theme.spacing_md);
 
-        widgets::form_row(ui, theme, "Server URL", |ui| {
+        widgets::form_row(ui, theme, t("chat.modals.server_url"), |ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut state.add_server_url_draft)
                     .desired_width(280.0)
                     .hint_text("https://example.com"),
-            );
+            )
+            .hint("chat.modals.server_url_hint");
         });
-        widgets::form_row(ui, theme, "Display name", |ui| {
+        widgets::form_row(ui, theme, t("chat.modals.display_name"), |ui| {
             widgets::emoji::text_box::show(
                 egui::TextEdit::singleline(&mut state.add_server_name_draft)
                     .desired_width(280.0)
-                    .hint_text("(optional, derived from URL if blank)")
+                    .hint_text(t("chat.modals.display_name_placeholder"))
                     .layouter(&mut widgets::emoji::text_box::one_line),
                 ui,
-            );
+            )
+            .response
+            .response
+            .hint("chat.modals.display_name_hint");
         });
 
         ui.add_space(theme.spacing_md);
@@ -551,7 +551,7 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
 
         ui.horizontal(|ui| {
             ui.add_enabled_ui(url_valid, |ui| {
-                if widgets::Button::primary("Add").show(ui, theme) {
+                if widgets::Button::primary(t("chat.modals.add")).hint("chat.modals.add_server_hint").show(ui, theme) {
                     let normalized = url.trim_end_matches('/').to_string();
                     let derived_name = normalized
                         .trim_start_matches("https://")
@@ -580,7 +580,7 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
                 }
             });
             ui.add_space(theme.spacing_sm);
-            if widgets::Button::secondary("Cancel").show(ui, theme) {
+            if widgets::Button::secondary(t("common.cancel")).hint("chat.modals.add_server_cancel_hint").show(ui, theme) {
                 state.show_add_server_modal = false;
             }
         });
@@ -596,21 +596,27 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
 // `chat.rs`.
 pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut open = state.show_channel_edit_modal;
-    widgets::dialog(ctx, theme, "edit_channel_dialog", "Edit Channel", &mut open, |ui| {
+    widgets::dialog(ctx, theme, "edit_channel_dialog", t("chat.modals.edit_channel_title"), &mut open, |ui| {
         ui.set_min_width(300.0);
 
         ui.label(
-            RichText::new(format!("Editing: #{}", state.edit_channel_id))
+            RichText::new(tf("chat.modals.editing", &[("channel", &state.edit_channel_id)]))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
         ui.add_space(theme.spacing_sm);
 
-        widgets::form_row(ui, theme, "Channel name", |ui| {
-            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.edit_channel_name).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui);
+        widgets::form_row(ui, theme, t("chat.modals.channel_name"), |ui| {
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.edit_channel_name).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui)
+                .response
+                .response
+                .hint("chat.modals.channel_name_hint");
         });
-        widgets::form_row(ui, theme, "Description", |ui| {
-            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.edit_channel_description).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui);
+        widgets::form_row(ui, theme, t("chat.modals.description"), |ui| {
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.edit_channel_description).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui)
+                .response
+                .response
+                .hint("chat.modals.description_hint");
         });
 
         // Channel flag toggles. These mutate the local ChatChannel for instant
@@ -620,7 +626,7 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
             .find(|c| c.id == state.edit_channel_id)
             .map(|c| (c.voice_enabled, c.read_level, c.post_level))
             .unwrap_or_default();
-        if ui.checkbox(&mut voice_enabled, "Voice enabled").changed() {
+        if ui.checkbox(&mut voice_enabled, t("chat.modals.voice_enabled")).hint("chat.modals.voice_enabled_hint").changed() {
             if let Some(ch) = state.chat_channels.iter_mut().find(|c| c.id == state.edit_channel_id) {
                 ch.voice_enabled = voice_enabled;
             }
@@ -643,7 +649,7 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
         ui.horizontal(|ui| {
             let name_valid = !state.edit_channel_name.trim().is_empty();
             ui.add_enabled_ui(name_valid, |ui| {
-                if widgets::Button::primary("Save").show(ui, theme) {
+                if widgets::Button::primary(t("common.save")).hint("chat.modals.channel_save_hint").show(ui, theme) {
                     let fields = [state.edit_channel_name.clone(), state.edit_channel_description.clone()];
                     if crate::engine::warnings::guard_stops(state, &[&fields[0], &fields[1]]) {
                         return; // step F's guard: nothing is sent, and the editor stays open
@@ -674,7 +680,7 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
                 }
             });
             ui.add_space(theme.spacing_sm);
-            if widgets::Button::secondary("Cancel").show(ui, theme) {
+            if widgets::Button::secondary(t("common.cancel")).hint("chat.modals.channel_cancel_hint").show(ui, theme) {
                 state.show_channel_edit_modal = false;
             }
         });
@@ -685,15 +691,15 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
 
         // Delete channel section
         if !state.edit_channel_confirm_delete {
-            if widgets::Button::danger("Delete Channel").show(ui, theme) {
+            if widgets::Button::danger(t("chat.modals.delete_channel")).hint("chat.modals.delete_channel_hint").show(ui, theme) {
                 state.edit_channel_confirm_delete = true;
             }
         } else {
             widgets::alert(ui, theme, widgets::AlertKind::Warning,
-                "Are you sure? This cannot be undone.");
+                t("chat.modals.delete_channel_sure"));
             ui.add_space(theme.spacing_sm);
             ui.horizontal(|ui| {
-                if widgets::Button::danger("Yes, Delete").show(ui, theme) {
+                if widgets::Button::danger(t("chat.modals.delete_yes")).hint("chat.modals.delete_yes_hint").show(ui, theme) {
                     let ch_id = state.edit_channel_id.clone();
                     let ch_name = state.edit_channel_name.clone();
                     send_slash_command(state, &format!("/channel-delete {}", ch_id));
@@ -708,7 +714,7 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
                     state.edit_channel_confirm_delete = false;
                 }
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary("No, Keep").show(ui, theme) {
+                if widgets::Button::secondary(t("chat.modals.delete_no")).hint("chat.modals.delete_no_hint").show(ui, theme) {
                     state.edit_channel_confirm_delete = false;
                 }
             });
@@ -765,13 +771,13 @@ pub(crate) fn create_p2p_group(state: &mut GuiState) {
                     spawn_group_load(state, &group_id, true);
                 }
                 Err(e) => {
-                    state.create_group_status = format!("Create failed: {e}");
+                    state.create_group_status = tf("chat.modals.create_failed", &[("error", &e)]);
                     log::error!("create P2P group failed: {e}");
                 }
             }
         }
         None => {
-            state.create_group_status = "No identity loaded. Connect first.".to_string();
+            state.create_group_status = t("chat.modals.no_identity").to_string();
         }
     }
 }
@@ -780,20 +786,16 @@ pub(crate) fn create_p2p_group(state: &mut GuiState) {
 // `chat.rs`.
 pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut open = state.show_create_group_modal;
-    widgets::dialog(ctx, theme, "create_group_dialog", "Create Group", &mut open, |ui| {
+    widgets::dialog(ctx, theme, "create_group_dialog", t("chat.modals.create_group_title"), &mut open, |ui| {
         ui.set_min_width(300.0);
 
         // After a successful create, this modal flips to a "share the ticket"
         // view so the user can copy/share it immediately (the most common
         // next step after creating a group).
         if let Some(ticket) = state.create_group_ticket.clone() {
-            ui.label(RichText::new("✅ Group created").strong());
+            ui.label(RichText::new(t("chat.modals.group_created")).strong());
             ui.add_space(theme.spacing_xs);
-            ui.label(
-                RichText::new("Share this invite ticket (valid 7 days). It's signed by you, so members can join even when you're offline. Anyone with this string can join, keep it private to the people you mean to invite.")
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
+            widgets::glossary_words(ui, theme, t_marked("chat.modals.group_created_share"), theme.font_size_small, theme.text_muted());
             ui.add_space(theme.spacing_sm);
             let mut display = ticket.clone();
             // MONOSPACE, and of every string in this product this is the one
@@ -809,15 +811,16 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
                     .desired_width(360.0)
                     .desired_rows(3)
                     .interactive(false),
-            );
+            )
+            .hint("chat.modals.ticket_box_hint");
             ui.add_space(theme.spacing_sm);
             ui.horizontal(|ui| {
-                if widgets::Button::primary("📋 Copy ticket").show(ui, theme) {
+                if widgets::Button::primary(t("chat.modals.copy_ticket")).hint("chat.modals.copy_ticket_hint").show(ui, theme) {
                     ui.ctx().copy_text(ticket.clone());
-                    state.create_group_status = "Ticket copied to clipboard.".to_string();
+                    state.create_group_status = t("chat.modals.ticket_copied").to_string();
                 }
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary("Done").show(ui, theme) {
+                if widgets::Button::secondary(t("chat.modals.done")).hint("chat.modals.created_done_hint").show(ui, theme) {
                     state.show_create_group_modal = false;
                     state.create_group_ticket = None;
                     state.create_group_status.clear();
@@ -834,45 +837,34 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
             }
         } else {
             // Initial state: name input + Create.
-            widgets::form_row(ui, theme, "Group name", |ui| {
+            widgets::form_row(ui, theme, t("chat.modals.group_name"), |ui| {
                 widgets::emoji::text_box::show(
                     egui::TextEdit::singleline(&mut state.new_group_name)
                         .desired_width(240.0)
-                        .hint_text("e.g. My Team")
+                        .hint_text(t("chat.modals.group_name_placeholder"))
                         .layouter(&mut widgets::emoji::text_box::one_line),
                     ui,
-                );
+                )
+                .response
+                .response
+                .hint("chat.modals.group_name_hint");
             });
 
             // History policy for members who join later (operator-requested).
             // Plain-ASCII +/- markers keep the glyph lint happy.
             ui.add_space(theme.spacing_sm);
             ui.label(
-                RichText::new("Message history for people who join later")
+                RichText::new(t("chat.modals.history_heading"))
                     .strong()
                     .size(theme.font_size_small),
             );
             ui.add_space(theme.spacing_xs);
-            ui.radio_value(&mut state.new_group_share_history, false, "Private (default)");
-            ui.label(
-                RichText::new(
-                    "New members only see messages sent after they join.\n\
-                     + Past conversations stay between who was there\n\
-                     + Stronger forward secrecy, re-keys on each join\n\
-                     - Newcomers start with no context",
-                )
-                .size(theme.font_size_small)
-                .color(theme.text_muted()),
-            );
+            ui.radio_value(&mut state.new_group_share_history, false, t("chat.modals.history_private")).hint("chat.modals.history_private_hint");
+            widgets::glossary_words(ui, theme, t_marked("chat.modals.history_private_body"), theme.font_size_small, theme.text_muted());
             ui.add_space(theme.spacing_xs);
-            ui.radio_value(&mut state.new_group_share_history, true, "Shared history");
+            ui.radio_value(&mut state.new_group_share_history, true, t("chat.modals.history_shared")).hint("chat.modals.history_shared_hint");
             ui.label(
-                RichText::new(
-                    "New members can read the full history from before they joined.\n\
-                     + Newcomers get full context, good for onboarding\n\
-                     - Anyone invited later can read earlier messages\n\
-                     - Weaker forward secrecy, the key is not rotated on join",
-                )
+                RichText::new(t("chat.modals.history_shared_body"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
             );
@@ -893,12 +885,12 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
             let mut do_create = false;
             ui.horizontal(|ui| {
                 ui.add_enabled_ui(name_valid, |ui| {
-                    if widgets::Button::primary("Create").show(ui, theme) {
+                    if widgets::Button::primary(t("chat.modals.create")).hint("chat.modals.create_hint").show(ui, theme) {
                         do_create = true;
                     }
                 });
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary("Cancel").show(ui, theme) {
+                if widgets::Button::secondary(t("common.cancel")).hint("chat.modals.create_cancel_hint").show(ui, theme) {
                     state.show_create_group_modal = false;
                     state.new_group_name.clear();
                     state.new_group_share_history = false;
@@ -924,35 +916,31 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
 // `chat.rs`.
 pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut open = state.show_join_group_modal;
-    widgets::dialog(ctx, theme, "join_group_dialog", "Join Group", &mut open, |ui| {
+    widgets::dialog(ctx, theme, "join_group_dialog", t("chat.modals.join_group_title"), &mut open, |ui| {
         ui.set_min_width(360.0);
 
         // After a successful join, the modal flips into a visible "✅ Joined"
         // confirmation so the user gets clear feedback (instead of the modal
         // closing silently — operator feedback 2026-05-28).
         if let Some(joined_name) = state.join_group_result.clone() {
-            crate::gui::widgets::emoji::label(ui, RichText::new(format!("✅ Joined group \"{}\"", joined_name)).strong());
+            crate::gui::widgets::emoji::label(ui, RichText::new(tf("chat.modals.joined_group", &[("group", &joined_name)])).strong());
             ui.add_space(theme.spacing_xs);
             ui.label(
-                RichText::new("You're now an active member. The group will appear in your Groups list.")
+                RichText::new(t("chat.modals.joined_body"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
             ui.add_space(theme.spacing_md);
-            if widgets::Button::primary("Done").show(ui, theme) {
+            if widgets::Button::primary(t("chat.modals.done")).hint("chat.modals.joined_done_hint").show(ui, theme) {
                 state.show_join_group_modal = false;
                 state.join_group_result = None;
                 state.join_group_invite_code.clear();
                 state.join_group_status.clear();
             }
         } else {
-            ui.label(
-                RichText::new("Paste an invite ticket, the long base64 string from a group creator. The creator's signature inside lets you join even when they're offline.")
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
+            widgets::glossary_words(ui, theme, t_marked("chat.modals.join_intro"), theme.font_size_small, theme.text_muted());
             ui.add_space(theme.spacing_sm);
-            widgets::form_row(ui, theme, "Invite ticket", |ui| {
+            widgets::form_row(ui, theme, t("chat.modals.invite_ticket"), |ui| {
                 // Monospace for the same reason as the ticket display above:
                 // base64 is the one alphabet here where 0, O, I and l coexist,
                 // and this field is where a mistyped character silently fails
@@ -962,8 +950,9 @@ pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &
                         .font(egui::FontId::monospace(theme.font_size_small))
                         .desired_width(360.0)
                         .desired_rows(3)
-                        .hint_text("paste base64 ticket here"),
-                );
+                        .hint_text(t("chat.modals.ticket_placeholder")),
+                )
+                .hint("chat.modals.ticket_input_hint");
             });
 
             if !state.join_group_status.is_empty() {
@@ -981,12 +970,12 @@ pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &
             let mut do_join = false;
             ui.horizontal(|ui| {
                 ui.add_enabled_ui(code_valid, |ui| {
-                    if widgets::Button::primary("Join").show(ui, theme) {
+                    if widgets::Button::primary(t("chat.invite.join")).hint("chat.modals.join_hint").show(ui, theme) {
                         do_join = true;
                     }
                 });
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary("Cancel").show(ui, theme) {
+                if widgets::Button::secondary(t("common.cancel")).hint("chat.modals.join_cancel_hint").show(ui, theme) {
                     state.show_join_group_modal = false;
                     state.join_group_status.clear();
                 }
@@ -1020,48 +1009,23 @@ pub(super) fn draw_commons_info_modal(ctx: &egui::Context, theme: &Theme, state:
     let mut open = true;
     // A popup like every other (widgets::dialog, gui/layers.rs): its shade covers the menus, and
     // Back, Escape or a click outside it close it.
-    widgets::dialog(ctx, theme, "commons_info_dialog", "The Commons", &mut open, |ui| {
+    widgets::dialog(ctx, theme, "commons_info_dialog", t("chat.modals.commons_title"), &mut open, |ui| {
             ui.set_max_width(440.0);
-            let body = |ui: &mut egui::Ui, text: &str| {
-                ui.label(
-                    RichText::new(text)
-                        .size(theme.font_size_body)
-                        .color(theme.text_primary()),
-                );
+            // Each paragraph by key, with its glossary marks (the first use of a word on this card).
+            let paragraphs = [
+                t_marked("chat.modals.commons_what"),
+                t_marked("chat.modals.commons_travel"),
+                t_marked("chat.modals.commons_trust"),
+                t_marked("chat.modals.commons_local"),
+                t_marked("chat.modals.commons_sidebar"),
+            ];
+            for marked in paragraphs {
+                widgets::glossary_words(ui, theme, marked, theme.font_size_body, theme.text_primary());
                 ui.add_space(theme.spacing_sm);
-            };
-            body(ui,
-                "The Commons is where bridged rooms live. When two or more of \
-                 your servers carry the same federated room (like #global), it \
-                 appears here ONCE, and what you read is the merged conversation \
-                 from every server that bridges it.");
-            body(ui,
-                "How a message travels: when you post in a Commons room, it is \
-                 sent through one of your connected servers that carries the \
-                 room (the box under the message says which). That server \
-                 stores it and passes a signed copy to each server it \
-                 federates with, so the conversation survives even if one \
-                 server goes down. Everyone connected to any of those servers \
-                 sees it.");
-            body(ui,
-                "How servers come to trust each other: federation is by \
-                 explicit operator choice, never automatic. A server's \
-                 identity is its cryptographic key; operators pair servers by \
-                 URL or by key and set a trust level. Only rooms an admin \
-                 marks as Federated are bridged, and only with trusted peers.");
-            body(ui,
-                "What stays local: each server's #local room is guaranteed to \
-                 never bridge anywhere (it is listed under its server like every room), \
-                 and any channel not marked Federated stays on its own \
-                 server. Direct messages are end-to-end encrypted and are \
-                 never part of federation.");
-            body(ui,
-                "The sidebar in one line: COMMONS = shared rooms, merged; \
-                 SERVERS = each server's own rooms; a server labeled \"(all \
-                 shared)\" keeps everything in the Commons.");
+            }
             ui.add_space(theme.spacing_xs);
             ui.vertical_centered(|ui| {
-                if widgets::Button::secondary("Close").show(ui, theme) {
+                if widgets::Button::secondary(t("common.close")).hint("chat.modals.commons_close_hint").show(ui, theme) {
                     state.show_commons_info = false;
                 }
             });
@@ -1077,7 +1041,7 @@ pub(super) fn draw_commons_info_modal(ctx: &egui::Context, theme: &Theme, state:
 // `chat.rs`.
 pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut open = state.show_help_modal;
-    widgets::dialog(ctx, theme, "slash_commands_dialog", "Slash Commands", &mut open, |ui| {
+    widgets::dialog(ctx, theme, "slash_commands_dialog", t("chat.modals.help_title"), &mut open, |ui| {
         ui.set_min_width(420.0);
         ScrollArea::vertical()
             .id_salt("help_modal_scroll")
@@ -1089,22 +1053,22 @@ pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                     let desc_color = theme.text_muted();
 
                     // General
-                    ui.label(RichText::new("General").size(theme.font_size_body + 2.0).color(section_color).strong());
+                    ui.label(RichText::new(t("chat.modals.help_general")).size(theme.font_size_body + 2.0).color(section_color).strong());
                     ui.add_space(4.0);
                     let general_cmds = [
-                        ("/help", "Show available commands"),
-                        ("/link", "Generate a code to link another device"),
-                        ("/revoke <key_prefix>", "Remove a stolen/lost device"),
-                        ("/users", "List all registered users"),
-                        ("/report <name> [reason]", "Report a user"),
+                        ("/help", t("chat.modals.cmd.help")),
+                        ("/link", t("chat.modals.cmd.link")),
+                        ("/revoke <key_prefix>", t("chat.modals.cmd.revoke")),
+                        ("/users", t("chat.modals.cmd.users")),
+                        ("/report <name> [reason]", t("chat.modals.cmd.report")),
                         // NOTE: /dm was removed server-side in v0.279 (it stored
                         // plaintext) — DMs go through the DM panel, which encrypts.
-                        ("/dms", "List your DM conversations"),
-                        ("/edit <text>", "Edit your last message"),
-                        ("/pins", "List pinned messages"),
-                        ("/friend-code", "Generate a shareable friend code"),
-                        ("/redeem <code>", "Redeem a friend code"),
-                        ("/server-list", "List federated servers"),
+                        ("/dms", t("chat.modals.cmd.dms")),
+                        ("/edit <text>", t("chat.modals.cmd.edit")),
+                        ("/pins", t("chat.modals.cmd.pins")),
+                        ("/friend-code", t("chat.modals.cmd.friend_code")),
+                        ("/redeem <code>", t("chat.modals.cmd.redeem")),
+                        ("/server-list", t("chat.modals.cmd.server_list")),
                     ];
                     for (cmd, desc) in &general_cmds {
                         ui.horizontal(|ui| {
@@ -1115,15 +1079,15 @@ pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                     }
 
                     ui.add_space(10.0);
-                    ui.label(RichText::new("Moderator").size(theme.font_size_body + 2.0).color(theme.warning()).strong());
+                    ui.label(RichText::new(t("chat.modals.help_moderator")).size(theme.font_size_body + 2.0).color(theme.warning()).strong());
                     ui.add_space(4.0);
                     let mod_cmds = [
-                        ("/kick <name>", "Disconnect a user"),
-                        ("/mute <name>", "Mute a user"),
-                        ("/unmute <name>", "Unmute a user"),
-                        ("/pin", "Pin the last message in the channel"),
-                        ("/unpin <N>", "Unpin a message by index"),
-                        ("/invite", "Generate an invite code (lockdown bypass)"),
+                        ("/kick <name>", t("chat.modals.cmd.kick")),
+                        ("/mute <name>", t("chat.modals.cmd.mute")),
+                        ("/unmute <name>", t("chat.modals.cmd.unmute")),
+                        ("/pin", t("chat.modals.cmd.pin")),
+                        ("/unpin <N>", t("chat.modals.cmd.unpin")),
+                        ("/invite", t("chat.modals.cmd.invite")),
                     ];
                     for (cmd, desc) in &mod_cmds {
                         ui.horizontal(|ui| {
@@ -1134,27 +1098,27 @@ pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                     }
 
                     ui.add_space(10.0);
-                    ui.label(RichText::new("Admin").size(theme.font_size_body + 2.0).color(theme.danger()).strong());
+                    ui.label(RichText::new(t("chat.modals.admin")).size(theme.font_size_body + 2.0).color(theme.danger()).strong());
                     ui.add_space(4.0);
                     let admin_cmds = [
-                        ("/ban <name>", "Ban a user"),
-                        ("/unban <name>", "Unban a user"),
-                        ("/mod <name>", "Make a user a moderator"),
-                        ("/unmod <name>", "Remove moderator role"),
-                        ("/verify <name>", "Mark a user as verified"),
-                        ("/donor <name>", "Mark a user as a donor"),
-                        ("/unverify <name>", "Remove verified status"),
-                        ("/lockdown", "Toggle registration lockdown"),
-                        ("/wipe", "Clear current channel's history"),
-                        ("/wipe-all", "Clear ALL channels' history"),
-                        ("/gc", "Garbage collect inactive names (90 days)"),
-                        ("/channel-create <name> [--readonly] [desc]", "Create a channel"),
-                        ("/channel-delete <name>", "Delete a channel"),
-                        ("/channel-readonly <name>", "Toggle read-only"),
-                        ("/channel-reorder <name> <pos>", "Set channel sort order"),
-                        ("/name-release <name>", "Release a name (account recovery)"),
-                        ("/reports", "View recent reports"),
-                        ("/reports-clear", "Clear all reports"),
+                        ("/ban <name>", t("chat.modals.cmd.ban")),
+                        ("/unban <name>", t("chat.modals.cmd.unban")),
+                        ("/mod <name>", t("chat.modals.cmd.mod")),
+                        ("/unmod <name>", t("chat.modals.cmd.unmod")),
+                        ("/verify <name>", t("chat.modals.cmd.verify")),
+                        ("/donor <name>", t("chat.modals.cmd.donor")),
+                        ("/unverify <name>", t("chat.modals.cmd.unverify")),
+                        ("/lockdown", t("chat.modals.cmd.lockdown")),
+                        ("/wipe", t("chat.modals.cmd.wipe")),
+                        ("/wipe-all", t("chat.modals.cmd.wipe_all")),
+                        ("/gc", t("chat.modals.cmd.gc")),
+                        ("/channel-create <name> [--readonly] [desc]", t("chat.modals.cmd.channel_create")),
+                        ("/channel-delete <name>", t("chat.modals.cmd.channel_delete")),
+                        ("/channel-readonly <name>", t("chat.modals.cmd.channel_readonly")),
+                        ("/channel-reorder <name> <pos>", t("chat.modals.cmd.channel_reorder")),
+                        ("/name-release <name>", t("chat.modals.cmd.name_release")),
+                        ("/reports", t("chat.modals.cmd.reports")),
+                        ("/reports-clear", t("chat.modals.cmd.reports_clear")),
                     ];
                     for (cmd, desc) in &admin_cmds {
                         ui.horizontal(|ui| {
@@ -1165,14 +1129,14 @@ pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                     }
 
                     ui.add_space(10.0);
-                    ui.label(RichText::new("Federation").size(theme.font_size_body + 2.0).color(theme.success()).strong());
+                    ui.label(RichText::new(t("chat.modals.help_federation")).size(theme.font_size_body + 2.0).color(theme.success()).strong());
                     ui.add_space(4.0);
                     let fed_cmds = [
-                        ("/server-add <url> [name]", "Add a federated server"),
-                        ("/server-remove <id>", "Remove a federated server"),
-                        ("/server-trust <id> <0-3>", "Set trust tier"),
-                        ("/server-federate <channel>", "Toggle federation for a channel"),
-                        ("/server-connect", "Connect to all verified servers"),
+                        ("/server-add <url> [name]", t("chat.modals.cmd.server_add")),
+                        ("/server-remove <id>", t("chat.modals.cmd.server_remove")),
+                        ("/server-trust <id> <0-3>", t("chat.modals.cmd.server_trust")),
+                        ("/server-federate <channel>", t("chat.modals.cmd.server_federate")),
+                        ("/server-connect", t("chat.modals.cmd.server_connect")),
                     ];
                     for (cmd, desc) in &fed_cmds {
                         ui.horizontal(|ui| {
@@ -1183,12 +1147,12 @@ pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                     }
 
                     ui.add_space(10.0);
-                    ui.label(RichText::new("Formatting Tips").size(theme.font_size_body + 2.0).color(section_color).strong());
+                    ui.label(RichText::new(t("chat.modals.help_formatting")).size(theme.font_size_body + 2.0).color(section_color).strong());
                     ui.add_space(4.0);
-                    ui.label(RichText::new("**bold**, *italic*, `code`, ~~strike~~").size(theme.font_size_body).color(desc_color));
-                    ui.label(RichText::new("Start a line with \"- \" for a bullet list").size(theme.font_size_body).color(desc_color));
-                    ui.label(RichText::new("Enter sends; Shift+Enter starts a new line").size(theme.font_size_body).color(desc_color));
-                    ui.label(RichText::new("Click the reply arrow on any message to reply").size(theme.font_size_body).color(desc_color));
+                    ui.label(RichText::new(t("chat.modals.help_format_marks")).size(theme.font_size_body).color(desc_color));
+                    ui.label(RichText::new(t("chat.modals.help_format_bullets")).size(theme.font_size_body).color(desc_color));
+                    ui.label(RichText::new(t("chat.modals.help_format_enter")).size(theme.font_size_body).color(desc_color));
+                    ui.label(RichText::new(t("chat.modals.help_format_reply")).size(theme.font_size_body).color(desc_color));
                 });
     });
     if !open {
@@ -1204,8 +1168,9 @@ pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 /// incoming-call overlay; the control protocol is chat-voice-calls.js's
 /// `voice_call` ring/accept/reject/hangup. Before this, native silently
 /// discarded the ring and a web caller rang forever.
-/// The incoming call's card, by id (its title, as egui named it before it took a layer).
-const INCOMING_CALL: &str = "Incoming call";
+/// The incoming call's card, by id (its English title, as egui named it before it took a layer; the
+/// title it shows is `chat.modals.incoming_call`, so the id stays the same in every language).
+const INCOMING_CALL: &str = "Incoming call"; // i18n-exempt: an id, never shown
 
 /// Where a call's bar stands in the urgent band: under the incoming call's card while one rings.
 fn call_bar_top(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> f32 {
@@ -1224,7 +1189,7 @@ pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state
     // The urgent band (layer 2, gui/layers.rs): at the top centre under the menus, over any popup
     // (the operator, 2026-11-03: "Yes."), never taking its typing; Back and Escape leave it alone.
     let top = layers::urgent_top(ctx, theme, state.active_page);
-    layers::window(ctx, egui::Id::unique(INCOMING_CALL), INCOMING_CALL, layers::Layer::Urgent)
+    layers::window(ctx, egui::Id::unique(INCOMING_CALL), t("chat.modals.incoming_call"), layers::Layer::Urgent)
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_TOP, [0.0, top])
@@ -1239,16 +1204,16 @@ pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state
                     .strong(),
             );
             ui.label(
-                RichText::new("is calling you (voice)")
+                RichText::new(t("chat.modals.calling_you"))
                     .size(theme.font_size_body)
                     .color(theme.text_secondary()),
             );
             ui.add_space(theme.spacing_sm);
             ui.horizontal(|ui| {
-                if widgets::Button::primary("Accept").show(ui, theme) {
+                if widgets::Button::primary(t("chat.modals.accept")).hint("chat.modals.accept_call_hint").show(ui, theme) {
                     accept = true;
                 }
-                if widgets::Button::danger("Decline").show(ui, theme) {
+                if widgets::Button::danger(t("chat.modals.decline")).hint("chat.modals.decline_call_hint").show(ui, theme) {
                     decline = true;
                 }
             });
@@ -1281,12 +1246,12 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
             .show_fitted(ctx, |ui| {
                 ui.horizontal(|ui| {
                     crate::gui::widgets::emoji::label(ui,
-                        RichText::new(format!("Calling {}...", peer_name))
+                        RichText::new(tf("chat.modals.calling", &[("name", &peer_name)]))
                             .size(theme.font_size_body)
                             .color(theme.text_primary())
                             .strong(),
                     );
-                    if widgets::Button::danger("Cancel").show(ui, theme) {
+                    if widgets::Button::danger(t("common.cancel")).hint("chat.modals.cancel_call_hint").show(ui, theme) {
                         cancel = true;
                     }
                 });
@@ -1318,24 +1283,25 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
         .show_fitted(ctx, |ui| {
             ui.horizontal(|ui| {
                 crate::gui::widgets::emoji::label(ui,
-                    RichText::new(format!("In call with {}", peer_name))
+                    RichText::new(tf("chat.modals.in_call", &[("name", &peer_name)]))
                         .size(theme.font_size_body)
                         .color(theme.text_primary())
                         .strong(),
                 );
                 let (status, color) = if connected {
-                    ("connected", theme.success())
+                    (t("chat.page.connected"), theme.success())
                 } else if relay_line.is_some() {
-                    ("not connected", theme.warning())
+                    (t("chat.modals.call_not_connected"), theme.warning())
                 } else {
-                    ("connecting...", theme.warning())
+                    (t("chat.modals.call_connecting"), theme.warning())
                 };
                 ui.label(RichText::new(status).size(theme.font_size_small).color(color));
-                let mute_label = if muted { "Unmute" } else { "Mute" };
-                if widgets::Button::secondary(mute_label).show(ui, theme) {
+                let mute_label = if muted { t("chat.modals.call_unmute") } else { t("chat.modals.call_mute") };
+                let mute_hint = if muted { "chat.modals.call_unmute_hint" } else { "chat.modals.call_mute_hint" };
+                if widgets::Button::secondary(mute_label).hint(mute_hint).show(ui, theme) {
                     toggle_mute = true;
                 }
-                if widgets::Button::danger("Hang up").show(ui, theme) {
+                if widgets::Button::danger(t("chat.modals.hang_up")).hint("chat.modals.hang_up_hint").show(ui, theme) {
                     hangup = true;
                 }
             });

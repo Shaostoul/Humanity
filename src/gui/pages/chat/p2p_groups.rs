@@ -214,7 +214,7 @@ pub(crate) fn spawn_group_load(state: &mut GuiState, group_id: &str, fresh: bool
     let seed = match state.private_key_bytes.clone() {
         Some(s) if !s.is_empty() => s,
         _ => {
-            state.p2p_group_invite_status = "Connect first, no identity loaded.".to_string();
+            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return;
         }
     };
@@ -375,7 +375,7 @@ pub(crate) fn invite_to_group(state: &mut GuiState, group_id: &str, group_name: 
     let seed = match state.private_key_bytes.clone() {
         Some(s) if !s.is_empty() => s,
         _ => {
-            state.p2p_group_invite_status = "Connect first, no identity loaded.".to_string();
+            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return None;
         }
     };
@@ -391,11 +391,11 @@ pub(crate) fn invite_to_group(state: &mut GuiState, group_id: &str, group_name: 
     match crate::net::api_v2::submit_group_invite_v1(&server_url, &seed, group_id, expires_at, &secret_hash) {
         Ok(invite_id) => {
             let ticket = crate::net::api_v2::encode_invite_ticket(group_id, group_name, &invite_id, &secret);
-            state.p2p_group_invite_status = "Invite ticket copied, share within 7 days.".to_string();
+            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.invite_copied").to_string();
             Some(ticket)
         }
         Err(e) => {
-            state.p2p_group_invite_status = format!("Invite failed: {e}");
+            state.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.invite_failed", &[("error", &e)]);
             None
         }
     }
@@ -413,7 +413,7 @@ pub(crate) fn join_group_with_ticket(state: &mut GuiState, ticket: &str) {
     }
     let server_url = state.server_url.clone();
     let Some(seed) = state.private_key_bytes.clone() else {
-        state.join_group_status = "No identity loaded. Connect first.".to_string();
+        state.join_group_status = humanity_core::i18n::t("chat.modals.no_identity").to_string();
         return;
     };
     match crate::net::api_v2::join_group_by_ticket(&server_url, &seed, ticket) {
@@ -421,12 +421,12 @@ pub(crate) fn join_group_with_ticket(state: &mut GuiState, ticket: &str) {
             log::info!("Joined P2P group: {} ({})", name, group_id);
             humanity_core::debug::push_debug(format!("Joined P2P group '{}'", name));
             state.join_group_status.clear();
-            state.join_group_result = Some(if name.is_empty() { "(unnamed)".to_string() } else { name });
+            state.join_group_result = Some(if name.is_empty() { humanity_core::i18n::t("chat.p2p_groups.unnamed").to_string() } else { name });
             // Refresh so the joined group appears in the left-panel list once the user clicks Done.
             refresh_p2p_groups(state);
         }
         Err(e) => {
-            state.join_group_status = format!("Join failed: {e}");
+            state.join_group_status = humanity_core::i18n::tf("chat.p2p_groups.join_failed", &[("error", &e)]);
             log::error!("join P2P group failed: {e}");
         }
     }
@@ -443,7 +443,7 @@ pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
     let seed = match state.private_key_bytes.clone() {
         Some(s) if !s.is_empty() => s,
         _ => {
-            state.p2p_group_invite_status = "Connect first, no identity loaded.".to_string();
+            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return;
         }
     };
@@ -461,7 +461,7 @@ pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
             refresh_p2p_groups(state);
         }
         Err(e) => {
-            state.p2p_group_invite_status = format!("Leave failed: {e}");
+            state.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.leave_failed", &[("error", &e)]);
         }
     }
 }
@@ -475,7 +475,7 @@ pub(super) fn disband_p2p_group(state: &mut GuiState, group_id: &str) {
     let seed = match state.private_key_bytes.clone() {
         Some(s) if !s.is_empty() => s,
         _ => {
-            state.p2p_group_invite_status = "Connect first, no identity loaded.".to_string();
+            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return;
         }
     };
@@ -492,7 +492,7 @@ pub(super) fn disband_p2p_group(state: &mut GuiState, group_id: &str) {
             refresh_p2p_groups(state);
         }
         Err(e) => {
-            state.p2p_group_invite_status = format!("Disband failed: {e}");
+            state.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.disband_failed", &[("error", &e)]);
         }
     }
 }
@@ -519,7 +519,7 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
     let seed = match state.private_key_bytes.clone() {
         Some(s) if !s.is_empty() => s,
         _ => {
-            state.p2p_group_invite_status = "Connect first, no identity loaded.".to_string();
+            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return false;
         }
     };
@@ -527,7 +527,7 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
         Some(k) => k,
         None => {
             state.p2p_group_invite_status =
-                "No epoch key yet, the creator must open the group once first.".to_string();
+                humanity_core::i18n::t("chat.p2p_groups.no_epoch_key").to_string();
             return false;
         }
     };
@@ -546,7 +546,7 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
         Ok(pair) => pair,
         Err(e) => {
             log::warn!("group message build failed: {e}");
-            state.p2p_group_invite_status = format!("Send failed: {e}");
+            state.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.send_failed", &[("error", &e)]);
             return false;
         }
     };

@@ -24,9 +24,7 @@ use crate::net::dm_pq::DmAttachment;
 use crate::net::files_policy as policy;
 use crate::net::kept_files::KeptFiles;
 use crate::net::person_controls::FileVerdict;
-
-/// The one line shown when a private file cannot be fetched or decrypted.
-pub(crate) const CANNOT_OPEN: &str = "This file could not be opened.";
+use humanity_core::i18n::{t, tf};
 
 /// The largest ciphertext Save fetches: the largest private file any server can allow
 /// (attach_send.rs `private_ceiling`, since each server now sets its own per role, 2026-10-11)
@@ -218,7 +216,7 @@ pub(crate) fn plan(state: &GuiState, msg: &ChatMessage, att: &DmAttachment) -> P
 
 /// Fetch the ciphertext at `url` with `fetch` (capped at what a picture shown in place may be)
 /// and decrypt it in memory with the marker's key and nonce: the in-place picture. Any failure is
-/// an error; the caller shows `CANNOT_OPEN`, never the error.
+/// an error; the caller shows `chat.attach_view.cannot_open`, never the error.
 #[cfg(test)]
 pub(crate) fn open<F>(url: &str, k: &str, n: &str, fetch: F) -> Result<Vec<u8>, String>
 where
@@ -346,6 +344,7 @@ pub(super) fn draw_ask_box(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, in
     let row_w = ui.available_width();
     let box_h = theme.font_size_small * 2.0 + 18.0;
     let (row_rect, resp) = ui.allocate_exact_size(Vec2::new(row_w, box_h + 4.0), egui::Sense::click());
+    let resp = resp.hint("chat.attach_view.ask_box_hint");
     ui.painter().rect_filled(row_rect, 0.0, row_bg);
     let box_w = (row_w - indent - 8.0).clamp(160.0, 480.0);
     let box_rect = egui::Rect::from_min_size(
@@ -414,7 +413,6 @@ pub(super) fn draw(
 /// The lines under a file given to HumanityOS: what it is called, the name the giver chose to
 /// show, the promise they ticked, and what it does in their words.
 fn draw_given(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, o: &GivenFrom) {
-    use humanity_core::i18n::{t, tf};
     draw_line(ui, theme, row_bg, &tf("give_made.card_heading", &[("title", &o.given.title)]), theme.accent());
     let name = if o.given.name.is_empty() { t("give_made.card_unnamed").to_string() } else { tf("give_made.card_name", &[("name", &o.given.name)]) };
     draw_line(ui, theme, row_bg, &name, theme.text_secondary());
@@ -440,7 +438,7 @@ fn draw_file(
     // Not accepted (Settings > Privacy, "Accept files from"): nothing is fetched, picture or not,
     // until Accept, which lets this one file in (the same click a picture's question takes).
     if let Show::NotAccepted(first) = &plan.show {
-        if draw_ask_box(ui, theme, row_bg, INDENT, first, &format!("Click to accept {}.", att.name)) {
+        if draw_ask_box(ui, theme, row_bg, INDENT, first, &tf("chat.attach_view.click_to_accept", &[("file", &att.name)])) {
             cache.allow(&plan.key);
         }
         return;
@@ -454,11 +452,11 @@ fn draw_file(
         match &plan.show {
             Show::AskNotFriend | Show::AskPicture => {
                 let first = if plan.show == Show::AskNotFriend {
-                    format!("{sender_name} is not your friend. Pictures show only when you choose.")
+                    tf("chat.attach_view.not_friend", &[("name", &sender_name)])
                 } else {
-                    format!("Pictures from {sender_name} show only when you choose.")
+                    tf("chat.attach_view.pictures_when_chosen", &[("name", &sender_name)])
                 };
-                if draw_ask_box(ui, theme, row_bg, INDENT, &first, &format!("Click to show {}.", att.name)) {
+                if draw_ask_box(ui, theme, row_bg, INDENT, &first, &tf("chat.attach_view.click_to_show", &[("file", &att.name)])) {
                     cache.allow(&plan.key);
                 }
                 return;
@@ -490,6 +488,7 @@ fn draw_file(
                 let thumb_h = (THUMB_W / aspect.max(0.1)).min(360.0).max(60.0);
                 let row_w = ui.available_width();
                 let (row_rect, resp) = ui.allocate_exact_size(Vec2::new(row_w, thumb_h + 4.0), egui::Sense::click());
+                let resp = resp.hint("chat.rows.picture_hint");
                 ui.painter().rect_filled(row_rect, 0.0, row_bg);
                 if let Some(tex) = cache.get_texture(&plan.key) {
                     let img_rect = egui::Rect::from_min_size(
@@ -509,12 +508,12 @@ fn draw_file(
                 }
             }
             ImageStatus::Fetching | ImageStatus::Idle => {
-                draw_line(ui, theme, row_bg, &format!("Opening {}\u{2026}", att.name), theme.text_muted());
+                draw_line(ui, theme, row_bg, &tf("chat.attach_view.opening", &[("file", &att.name)]), theme.text_muted());
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
                 return;
             }
             ImageStatus::Failed(_) => {
-                draw_line(ui, theme, row_bg, CANNOT_OPEN, theme.danger());
+                draw_line(ui, theme, row_bg, t("chat.attach_view.cannot_open"), theme.danger());
                 return;
             }
         }
@@ -548,10 +547,10 @@ fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, cache: &mut ImageCache, att:
                         ui.label(RichText::new(&att.name).size(theme.font_size_small).color(theme.text_primary()));
                         ui.label(RichText::new(size_words(att.size)).size(theme.font_size_small).color(theme.text_muted()));
                         if cache.is_saving(&plan.key) {
-                            ui.label(RichText::new("Saving\u{2026}").size(theme.font_size_small).color(theme.text_muted()));
+                            ui.label(RichText::new(t("chat.attach_view.saving")).size(theme.font_size_small).color(theme.text_muted()));
                             // Keep drawing until the worker reports, or "Saved to" waits for the mouse.
                             ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
-                        } else if widgets::Button::secondary("Save").size(widgets::ButtonSize::Small).show(ui, theme) {
+                        } else if widgets::Button::secondary(t("common.save")).size(widgets::ButtonSize::Small).hint("chat.attach_view.save_hint").show(ui, theme) {
                             save = true;
                         }
                     });
@@ -564,16 +563,16 @@ fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, cache: &mut ImageCache, att:
                         widgets::file_caution::show(ui, theme, &caution);
                     }
                     if let Show::AskOtherWebsite(host) = &plan.show {
-                        let note = format!("Saving this shows {host} your network address.");
+                        let note = tf("chat.public_files.saving_shows", &[("host", host)]);
                         ui.label(RichText::new(note).size(theme.font_size_small).color(theme.text_muted()));
                     }
                     if cache.save_failed(&plan.key) {
-                        ui.label(RichText::new(CANNOT_OPEN).size(theme.font_size_small).color(theme.danger()));
+                        ui.label(RichText::new(t("chat.attach_view.cannot_open")).size(theme.font_size_small).color(theme.danger()));
                     } else if let Some(path) = &saved {
                         ui.horizontal_wrapped(|ui| {
-                            let words = format!("Saved to {}", path.display());
+                            let words = tf("chat.public_files.saved_to", &[("path", &path.display())]);
                             ui.label(RichText::new(words).size(theme.font_size_small).color(theme.success()));
-                            if widgets::Button::secondary("Show in folder").size(widgets::ButtonSize::Small).tooltip("Open the folder it was saved in, with the file selected.").show(ui, theme) {
+                            if widgets::Button::secondary(t("chat.transfer_rows.show_in_folder")).size(widgets::ButtonSize::Small).hint("chat.public_files.show_in_folder_hint").show(ui, theme) {
                                 crate::gui::widgets::file_caution::show_in_folder(path);
                             }
                         });

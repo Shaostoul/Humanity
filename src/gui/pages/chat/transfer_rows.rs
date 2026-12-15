@@ -16,6 +16,7 @@
 use super::*;
 use crate::engine::file_transfer as ft;
 use crate::net::file_offer::{self as fo, OfferRecord, Question, Stage};
+use humanity_core::i18n::{t, tf};
 
 /// Ended rows shown per conversation at most (the newest); older ones stay in the store.
 const ENDED_SHOWN: usize = 5;
@@ -70,9 +71,9 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer:
             card(ui, theme, |ui| {
                 title(ui, theme, &crate::net::file_risk::file_type(file, None), file, *size);
                 let pct = if *size > 0 { (*done as f64 / *size as f64 * 100.0).min(100.0) } else { 0.0 };
-                muted(ui, theme, &format!("Preparing {file} ({pct:.0}%): reading it for its checks before it is offered."));
+                muted(ui, theme, &tf("chat.transfer_rows.preparing", &[("file", file), ("percent", &format!("{pct:.0}"))]));
                 widgets::progress_bar(ui, theme, (pct / 100.0) as f32, None);
-                if widgets::Button::secondary("Cancel").size(widgets::ButtonSize::Small).show(ui, theme) {
+                if widgets::Button::secondary(t("common.cancel")).size(widgets::ButtonSize::Small).hint("chat.transfer_rows.stop_preparing_hint").show(ui, theme) {
                     acts.push(Act::StopPreparing(id.clone()));
                 }
             });
@@ -141,29 +142,29 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &OfferRecord,
                 // Never, from their profile card, is the same in its own words.
                 let line = if let Question::Refused(line) = &q { line.as_str() } else { fo::LEFT_OUT_LINE };
                 muted(ui, theme, line);
-                if small(ui, theme, "Remove") {
+                if row_button(ui, theme, t("chat.transfer_rows.remove"), "chat.transfer_rows.remove_offer_hint") {
                     acts.push(Act::Remove(id));
                 }
             }
             Question::NotAccepted(line) => {
                 ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_primary()));
                 ui.horizontal(|ui| {
-                    if widgets::Button::primary("Accept this one").size(widgets::ButtonSize::Small).show(ui, theme) {
+                    if widgets::Button::primary(t("chat.transfer_rows.accept_this_one")).size(widgets::ButtonSize::Small).hint("chat.transfer_rows.accept_this_one_hint").show(ui, theme) {
                         acts.push(Act::LetIn(id.clone()));
                     }
-                    if small(ui, theme, "Decline") {
+                    if row_button(ui, theme, t("chat.transfer_rows.decline"), "chat.transfer_rows.decline_hint") {
                         acts.push(Act::Decline(id.clone()));
                     }
                 });
             }
             Question::Ask(q) => {
                 ui.label(RichText::new(q).size(theme.font_size_small).color(theme.text_primary()));
-                muted(ui, theme, &format!("It comes straight from {name}'s device, not through the server, and is saved in your downloads folder."));
+                muted(ui, theme, &tf("chat.transfer_rows.comes_straight", &[("name", &name)]));
                 ui.horizontal(|ui| {
-                    if widgets::Button::primary("Accept").size(widgets::ButtonSize::Small).show(ui, theme) {
+                    if widgets::Button::primary(t("chat.transfer_rows.accept")).size(widgets::ButtonSize::Small).hint("chat.transfer_rows.accept_hint").show(ui, theme) {
                         acts.push(Act::Accept(id.clone(), r.offer.name.clone()));
                     }
-                    if small(ui, theme, "Decline") {
+                    if row_button(ui, theme, t("chat.transfer_rows.decline"), "chat.transfer_rows.decline_hint") {
                         acts.push(Act::Decline(id.clone()));
                     }
                 });
@@ -185,7 +186,7 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &OfferRecord,
     if r.here && r.stage == Stage::Accepted && r.offer.pieces > 0 && (progress > 0 || live.is_some_and(|l| l.open)) {
         let frac = progress as f32 / r.offer.pieces as f32;
         let have = (progress.saturating_mul(fo::PIECE_SIZE)).min(r.offer.size);
-        let label = format!("{} of {}", fo::size_words(have), fo::size_words(r.offer.size));
+        let label = tf("chat.transfer_rows.progress", &[("done", &fo::size_words(have)), ("total", &fo::size_words(r.offer.size))]);
         widgets::progress_bar(ui, theme, frac, Some(&label));
     }
     if let Some(line) = ft::online_line(r, name) {
@@ -193,12 +194,12 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &OfferRecord,
     }
     ui.horizontal(|ui| {
         if let Some(path) = saved_here.as_ref().filter(|p| p.is_file()) {
-            if small(ui, theme, "Show in folder") {
+            if row_button(ui, theme, t("chat.transfer_rows.show_in_folder"), "chat.transfer_rows.show_in_folder_hint") {
                 crate::gui::widgets::file_caution::show_in_folder(path);
             }
         }
         if r.stage.ended() {
-            if small(ui, theme, "Remove") {
+            if row_button(ui, theme, t("chat.transfer_rows.remove"), "chat.transfer_rows.remove_hint") {
                 acts.push(Act::Remove(id.clone()));
             }
             return;
@@ -208,17 +209,17 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &OfferRecord,
         }
         if r.stage == Stage::Accepted {
             if r.paused {
-                if widgets::Button::primary("Resume").size(widgets::ButtonSize::Small).show(ui, theme) {
+                if widgets::Button::primary(t("chat.transfer_rows.resume")).size(widgets::ButtonSize::Small).hint("chat.transfer_rows.resume_hint").show(ui, theme) {
                     acts.push(Act::Resume(id.clone()));
                 }
-            } else if small(ui, theme, "Pause") {
+            } else if row_button(ui, theme, t("chat.transfer_rows.pause"), "chat.transfer_rows.pause_hint") {
                 acts.push(Act::Pause(id.clone()));
             }
-            if not_set_up && !r.paused && !r.outgoing && small(ui, theme, "Try again") {
+            if not_set_up && !r.paused && !r.outgoing && row_button(ui, theme, t("chat.transfer_rows.try_again"), "chat.transfer_rows.try_again_hint") {
                 acts.push(Act::Resume(id.clone()));
             }
         }
-        if widgets::Button::danger("Cancel").size(widgets::ButtonSize::Small).show(ui, theme) {
+        if widgets::Button::danger(t("common.cancel")).size(widgets::ButtonSize::Small).hint("chat.transfer_rows.cancel_hint").show(ui, theme) {
             acts.push(Act::Cancel(id.clone()));
         }
     });
@@ -249,6 +250,8 @@ fn muted(ui: &mut egui::Ui, theme: &Theme, text: &str) {
     ui.label(RichText::new(text).size(theme.font_size_small).color(theme.text_muted()));
 }
 
-fn small(ui: &mut egui::Ui, theme: &Theme, label: &str) -> bool {
-    widgets::Button::secondary(label).size(widgets::ButtonSize::Small).show(ui, theme)
+/// A row's small secondary button, with its hint by key. (Not named `small`: the words lint reads
+/// a call by its name, and egui's `small` is a text call.)
+fn row_button(ui: &mut egui::Ui, theme: &Theme, label: &str, hint: &'static str) -> bool {
+    widgets::Button::secondary(label).size(widgets::ButtonSize::Small).hint(hint).show(ui, theme)
 }

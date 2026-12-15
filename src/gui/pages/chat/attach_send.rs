@@ -25,6 +25,7 @@
 use crate::net::http::RequestExt;
 use super::*;
 use super::attach_body::{self, Body};
+use humanity_core::i18n::{t, tf};
 
 /// Where a file is going, which decides whether the file itself is encrypted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -241,13 +242,9 @@ pub(crate) const NOT_SIGNED_IN_YET: &str = "The file was not sent: this server h
 pub(crate) fn too_large_line(filename: &str, len: u64, limit: u64, to: Destination) -> String {
     let mb = |b: u64| b as f64 / (1024.0 * 1024.0);
     if to.encrypts_file() {
-        format!(
-            "{filename} is {:.1} MB. Files in a private conversation can be up to {} MB for you on this server; an admin can raise it in Server Settings > Roles.",
-            mb(len),
-            limit / (1024 * 1024)
-        )
+        tf("chat.attach_send.too_large_private", &[("file", &filename), ("size", &format!("{:.1}", mb(len))), ("limit", &(limit / (1024 * 1024)))])
     } else {
-        format!("{filename} is {:.1} MB, over your {} MB limit on this server. An admin can raise it in Server Settings > Roles.", mb(len), limit / (1024 * 1024))
+        tf("chat.attach_send.too_large", &[("file", &filename), ("size", &format!("{:.1}", mb(len))), ("limit", &(limit / (1024 * 1024)))])
     }
 }
 
@@ -284,7 +281,7 @@ pub(crate) fn attach_file_job(state: &mut GuiState, path: &std::path::Path) -> O
         Ok(m) => job_for(state, &filename, Body::File { path: path.to_path_buf(), len: m.len() }),
         Err(e) => {
             log::warn!("Attach read failed for {filename}: {e}");
-            state.pending_notices.push(format!("The file was not sent: {filename} could not be read ({e})."));
+            state.pending_notices.push(tf("chat.attach_send.not_sent_unreadable", &[("file", &filename), ("error", &e)]));
             None
         }
     }
@@ -401,7 +398,7 @@ where
     // never past `private_ceiling`, what the receiving side opens, whatever the job says).
     let limit = if job.to.encrypts_file() { job.limit.min(private_ceiling()) } else { job.limit };
     if job.body.len() > limit {
-        return Err(format!("the file is {} bytes, over the {limit} limit", job.body.len()));
+        return Err(tf("chat.attach_send.over_limit_bytes", &[("bytes", &job.body.len()), ("limit", &limit)]));
     }
     // A video going to a public place gets its poster picture, made here on the worker from the
     // file itself (docs/design/media-player.md, "Rung 2: the poster picture"). Never for a private
@@ -461,10 +458,10 @@ where
     U: FnOnce(&str, &str, Upload) -> Result<String, String>,
 {
     if !job.to.encrypts_file() {
-        return Err("a voice message goes only to a private conversation".to_string());
+        return Err(t("chat.attach_send.voice_private_only").to_string());
     }
     let marker = run(job, upload)?;
-    let att = crate::net::dm_pq::parse_file_marker(&marker).ok_or_else(|| "the voice message's marker could not be read".to_string())?;
+    let att = crate::net::dm_pq::parse_file_marker(&marker).ok_or_else(|| t("chat.attach_send.voice_marker_unreadable").to_string())?;
     Ok(crate::net::dm_pq::build_voice_marker(&att, ms))
 }
 
@@ -478,10 +475,10 @@ where
     U: FnOnce(&str, &str, Upload) -> Result<String, String>,
 {
     if !job.to.encrypts_file() {
-        return Err("something given goes only to a private conversation".to_string());
+        return Err(t("chat.attach_send.given_private_only").to_string());
     }
     let marker = run(job, upload)?;
-    let att = crate::net::dm_pq::parse_file_marker(&marker).ok_or_else(|| "the file's marker could not be read".to_string())?;
+    let att = crate::net::dm_pq::parse_file_marker(&marker).ok_or_else(|| t("chat.attach_send.file_marker_unreadable").to_string())?;
     Ok(crate::net::dm_pq::build_given_marker(&att, &given))
 }
 
@@ -496,7 +493,7 @@ where
     let limit = if job.to.encrypts_file() { job.limit.min(private_ceiling()) } else { job.limit };
     let bytes = attach_body::read(body, limit)?;
     given.blake3 = blake3::hash(&bytes).to_hex().to_string();
-    let given = given.tidy().ok_or_else(|| "its details could not be made".to_string())?;
+    let given = given.tidy().ok_or_else(|| t("chat.attach_send.details_not_made").to_string())?;
     job.body = Body::Bytes(bytes);
     run_given(job, given, upload)
 }
@@ -556,7 +553,7 @@ pub(crate) fn send_dm_to(state: &mut GuiState, key: &str, content: &str) -> Resu
     match super::build_dm_puts(state, key, content, ts) {
         Ok((to_them, to_me, inner)) => {
             if !super::outbox::keep_dm(state, key, &to_them, &to_me, &inner) {
-                return Err("this device could not keep the message".to_string());
+                return Err(t("chat.attach_send.not_kept").to_string());
             }
             super::outbox::pump(state, std::time::Instant::now(), true);
             state.chat_sent_timestamps.push(ts);
@@ -645,9 +642,9 @@ pub(super) fn start_attach(state: &mut GuiState, path: &std::path::Path) {
 pub(crate) fn conversation_name(state: &GuiState) -> String {
     let ch = &state.chat_active_channel;
     if let Some(pk) = ch.strip_prefix("dm:") {
-        state.chat_dms.iter().find(|d| d.user_key == pk).map(|d| d.user_name.clone()).unwrap_or_else(|| "this conversation".to_string())
+        state.chat_dms.iter().find(|d| d.user_key == pk).map(|d| d.user_name.clone()).unwrap_or_else(|| t("chat.attach_send.this_conversation").to_string())
     } else if let Some(gid) = ch.strip_prefix("p2pgroup:") {
-        state.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).unwrap_or_else(|| "this group".to_string())
+        state.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).unwrap_or_else(|| t("chat.attach_send.this_group").to_string())
     } else {
         format!("#{}", super::commons_room_of(ch).unwrap_or(ch))
     }
@@ -655,7 +652,7 @@ pub(crate) fn conversation_name(state: &GuiState) -> String {
 
 /// The words over the window while files are dragged onto the chat.
 pub(crate) fn drop_words(state: &GuiState) -> String {
-    format!("Drop to send in {}", conversation_name(state))
+    tf("chat.attach_send.drop_to_send", &[("place", &conversation_name(state))])
 }
 
 /// Files dropped on the window over the chat (gui/drop_files.rs). Over one of this server's
@@ -735,10 +732,7 @@ pub(super) fn next_queued(state: &mut GuiState) {
 
 /// What is said when the person leaves a conversation while files chosen for it are still to go.
 pub(crate) fn left_before_the_rest(n: usize) -> String {
-    if n == 1 {
-        return "The last file you chose was not sent, because you left the conversation it was for.".to_string();
-    }
-    format!("The last {n} files you chose were not sent, because you left the conversation they were for.")
+    humanity_core::i18n::tn("chat.attach_send.left_before_the_rest", n as i64, &[])
 }
 
 /// An image was pasted (Ctrl+V with a picture on the clipboard): start sending it, unless sending
@@ -765,8 +759,9 @@ fn attach_off_words(state: &GuiState) -> String {
 
 /// What is said when a private file's upload finishes after the person has left the
 /// conversation it was for.
-pub(crate) const LEFT_BEFORE_UPLOAD: &str =
-    "The file was not sent, because you left the conversation before it finished uploading.";
+pub(crate) fn left_before_upload() -> &'static str {
+    t("chat.attach_send.left_before_upload")
+}
 
 /// Drain a finished upload: send its text through the single content authority
 /// (`send_composed_content`), which seals a DM, encrypts a group message and keeps the
@@ -784,7 +779,7 @@ pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
             state.files_flow.sent_public = None;
             let is_marker = crate::net::dm_pq::parse_file_marker(&content).is_some();
             if is_marker && made_for != state.chat_active_channel {
-                state.pending_notices.push(LEFT_BEFORE_UPLOAD.to_string());
+                state.pending_notices.push(left_before_upload().to_string());
                 return;
             }
             let sent = send_composed_content(state, &content);
@@ -806,7 +801,7 @@ pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
             let e = e.trim_start_matches(CANNOT_CLEAN_TAG).to_string();
             log::warn!("Attachment upload failed: {e}");
             // Said to the person too (the server's own words when it refused), not only logged.
-            state.pending_notices.push(format!("The file was not sent: {e}"));
+            state.pending_notices.push(tf("chat.attach_send.not_sent", &[("error", &e)]));
         }
         Err(std::sync::mpsc::TryRecvError::Disconnected) => {
             state.clipboard_upload = None;
@@ -917,12 +912,12 @@ pub(crate) fn upload_error_words(e: crate::net::http::Failed) -> String {
             let text = crate::net::http::text(resp).unwrap_or_default();
             let text = text.trim();
             if text.is_empty() || text.starts_with('<') {
-                format!("the server refused it ({code}).")
+                tf("chat.attach_send.server_refused", &[("code", &code)])
             } else {
                 text.to_string()
             }
         }
-        other => format!("the server could not be reached ({other})."),
+        other => tf("chat.attach_send.unreachable", &[("error", &other)]),
     };
     crate::gui::widgets::image_cache::hide_token(&words)
 }

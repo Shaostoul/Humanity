@@ -7,14 +7,14 @@
 //! Takes `use super::*` like the page's other children.
 
 use super::*;
+use humanity_core::i18n::t;
 
-/// What a Block button says when hovered.
-pub(crate) const BLOCK_TIP: &str =
-    "Hide everything from them on every server, and take back the pass you gave them. They are not told.";
+/// What a Block button says when hovered, by key (the report dialog's "Also block them" and
+/// rows.rs's message menu read it too).
+pub(crate) const BLOCK_HINT: &str = "chat.blocking.block_hint";
 
-/// What an Unblock button says when hovered.
-pub(crate) const UNBLOCK_TIP: &str =
-    "Show their messages again. They are not told, and nothing is given back: to be friends again, follow them.";
+/// What an Unblock button says when hovered, by key.
+pub(crate) const UNBLOCK_HINT: &str = "chat.blocking.unblock_hint";
 
 /// The DM conversation header: Block, or (once blocked) a "Blocked" mark and Unblock.
 pub(super) fn draw_dm_header_block(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer: &str) {
@@ -22,11 +22,11 @@ pub(super) fn draw_dm_header_block(ui: &mut egui::Ui, theme: &Theme, state: &mut
         return;
     }
     if crate::engine::block::is_blocked(state, peer) {
-        ui.label(RichText::new("Blocked").size(theme.font_size_small).color(theme.warning()));
-        if widgets::Button::ghost("Unblock").tooltip(UNBLOCK_TIP).show(ui, theme) {
+        ui.label(RichText::new(t("chat.people.blocked")).size(theme.font_size_small).color(theme.warning()));
+        if widgets::Button::ghost(t("chat.blocking.unblock")).hint(UNBLOCK_HINT).show(ui, theme) {
             crate::engine::block::unblock(state, peer);
         }
-    } else if widgets::Button::ghost("Block").tooltip(BLOCK_TIP).show(ui, theme) {
+    } else if widgets::Button::ghost(t("chat.block")).hint(BLOCK_HINT).show(ui, theme) {
         crate::engine::block::block(state, peer);
     }
 }
@@ -40,20 +40,19 @@ pub(super) fn draw_profile_block(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     ui.add_space(theme.spacing_sm);
     if crate::engine::block::is_blocked(state, key) {
         ui.label(
-            RichText::new("You blocked them. You see nothing from them, and they are not told.")
+            RichText::new(t("chat.blocking.you_blocked"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
-        if widgets::Button::secondary("Unblock").full_width().tooltip(UNBLOCK_TIP).show(ui, theme) {
+        if widgets::Button::secondary(t("chat.blocking.unblock")).full_width().hint(UNBLOCK_HINT).show(ui, theme) {
             crate::engine::block::unblock(state, key);
         }
-    } else if widgets::Button::danger("Block").full_width().tooltip(BLOCK_TIP).show(ui, theme) {
+    } else if widgets::Button::danger(t("chat.block")).full_width().hint(BLOCK_HINT).show(ui, theme) {
         crate::engine::block::block(state, key);
     }
     // Unfollow (above) and Block take back what THIS device gave; the account's other devices gave
     // passes of their own, which stay until the person does the same there (BUG-437).
     if let Some(words) = crate::gui::pages::own_profile::other_devices_words(state) {
-        use crate::gui::widgets::Hint;
         ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted())).hint("person.other_devices_hint");
     }
 }
@@ -64,10 +63,10 @@ pub(super) fn member_menu(ui: &mut egui::Ui, state: &mut GuiState, key: &str) {
         return;
     }
     if crate::engine::block::is_blocked(state, key) {
-        if ui.button("Unblock").on_hover_text(UNBLOCK_TIP).clicked() {
+        if ui.button(t("chat.blocking.unblock")).hint(UNBLOCK_HINT).clicked() {
             crate::engine::block::unblock(state, key);
         }
-    } else if ui.button("Block").on_hover_text(BLOCK_TIP).clicked() {
+    } else if ui.button(t("chat.block")).hint(BLOCK_HINT).clicked() {
         crate::engine::block::block(state, key);
     }
 }

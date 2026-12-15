@@ -178,7 +178,7 @@ fn send_a_file_shows_the_file_with_its_type_then_what_is_hidden_in_it() {
         out = ctx.run_pass(egui::RawInput::default(), |ctx| draw(ctx, &theme, &mut gs));
     }
     let at = |t: &str| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, t).map(|f| f.rect).unwrap_or_else(|| panic!("{t:?} is drawn"));
-    let (file, hidden) = (at(THE_FILE), at(HIDDEN_DETAILS));
+    let (file, hidden) = (at(humanity_core::i18n::t(THE_FILE)), at(humanity_core::i18n::t(HIDDEN_DETAILS)));
     assert!(file.top() < hidden.top(), "The file, then Hidden details");
     let (badge, ending) = (at("Picture"), at(".jpg"));
     let name = text_starts_at(&out, "jpeg-phone.jpg (").expect("the name is drawn");

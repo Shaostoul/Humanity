@@ -11,9 +11,7 @@
 
 use super::*;
 use crate::gui::widgets::msg_format::{FormatSpan, SpanKind};
-
-/// What a "Got it" says when hovered.
-const GOT_IT_TIP: &str = "Hide this warning under this message. Nothing is sent or reported.";
+use humanity_core::i18n::{t, tf, tn};
 
 /// The row's formatting with its links made plain text, for a message whose links wait for the
 /// link line's Open: a held link is not drawn as a link, so a click on it does nothing.
@@ -82,7 +80,7 @@ pub(super) fn draw_under_message(
                         ui.label(RichText::new(&w.title).size(theme.font_size_body).strong().color(theme.warning()));
                         ui.label(RichText::new(&w.explain).size(theme.font_size_small).color(theme.text_primary()));
                         ui.label(RichText::new(&w.advice).size(theme.font_size_small).color(theme.text_secondary()));
-                        if widgets::Button::secondary("Got it").tooltip(GOT_IT_TIP).show(ui, theme) {
+                        if widgets::Button::secondary(t("chat.warnings.got_it")).hint("chat.warnings.got_it_hint").show(ui, theme) {
                             act = Some(UnderAct::GotIt(crate::engine::warnings::dismiss_key(msg, &w.id)));
                         }
                     });
@@ -105,7 +103,7 @@ pub(super) fn draw_under_message(
                 let line = crate::net::warnings::link_line(&msg.sender_name);
                 ui.label(RichText::new(line).size(theme.font_size_small).color(theme.warning()));
                 for url in &unique {
-                    let label = if unique.len() == 1 { "Open".to_string() } else { format!("Open {}", site_of(url)) };
+                    let label = if unique.len() == 1 { t("chat.warnings.open").to_string() } else { tf("chat.warnings.open_site", &[("site", &site_of(url))]) };
                     if widgets::Button::secondary(&label).tooltip(url.as_str()).show(ui, theme) {
                         ui.ctx().open_url(egui::OpenUrl::new_tab(url.as_str()));
                         act = Some(UnderAct::Opened(crate::engine::warnings::message_key(msg)));
@@ -124,8 +122,7 @@ pub(super) fn compact_line(state: &GuiState, msg: &ChatMessage) -> Option<String
     let titles: Vec<&str> = crate::engine::warnings::shown_under(state, msg).into_iter().map(|w| w.title.as_str()).collect();
     match titles.len() {
         0 => None,
-        1 => Some(format!("Warning: {}. Open the Chat page to read it.", titles[0])),
-        _ => Some(format!("Warnings: {}. Open the Chat page to read them.", titles.join(", "))),
+        n => Some(tn("chat.warnings.compact", n as i64, &[("titles", &titles.join(", "))])),
     }
 }
 

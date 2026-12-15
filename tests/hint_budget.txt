@@ -4,8 +4,6 @@
 # not listed has a budget of zero. HINT_REPORT=1 prints controls and coverage per page.
 # Controls without a hint: 1046 of 2513
 15 page apps
-104 page chat
-1 page chat_text
 28 page cloud_dev
 280 page construction
 107 page files

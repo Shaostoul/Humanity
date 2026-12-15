@@ -27,15 +27,15 @@ pub(super) fn draw_refusal_notice(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                 ui.label(RichText::new(humanity_core::i18n::t("voice_note.refused")).size(theme.font_size_body).color(theme.text_primary()));
             } else if refusal == crate::net::reach::Refusal::RequestSent {
                 ui.label(
-                    RichText::new("Contact request sent. They will see only your name, and can accept or ignore it.")
+                    RichText::new(humanity_core::i18n::t("chat.reach.request_sent"))
                         .size(theme.font_size_body)
                         .color(theme.text_primary()),
                 );
             } else {
                 ui.label(RichText::new(crate::engine::reach::REFUSED_SENTENCE).size(theme.font_size_body).color(theme.text_primary()));
                 ui.add_space(theme.spacing_xs);
-                send = widgets::Button::primary("Send request")
-                    .tooltip("Send them a request that carries only your name")
+                send = widgets::Button::primary(humanity_core::i18n::t("chat.reach.send_request"))
+                    .hint("chat.reach.send_request_hint")
                     .show(ui, theme);
             }
             if !state.reach.status.is_empty() {
@@ -62,13 +62,13 @@ pub(super) fn draw_requests_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.label(
-                RichText::new(format!("Requests ({count})"))
+                RichText::new(humanity_core::i18n::tf("chat.reach.requests_section", &[("count", &count)]))
                     .size(theme.font_size_body)
                     .color(theme.text_primary())
                     .strong(),
             );
             ui.label(
-                RichText::new("They asked to be in contact. You see only a name.")
+                RichText::new(humanity_core::i18n::t("chat.reach.requests_body"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );

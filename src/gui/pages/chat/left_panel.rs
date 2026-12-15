@@ -42,8 +42,8 @@
 //! shared section-header and colour helpers, so nothing had to be widened.
 
 use super::*;
-use crate::gui::widgets::Hint as _;
 use crate::gui::{connect_target, OFFICIAL_SERVER};
+use humanity_core::i18n::{t, t_marked, tf};
 
 // ─────────────────────────────── LEFT PANEL ───────────────────────────────
 
@@ -64,7 +64,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(dot_sz), egui::Sense::hover());
                     ui.painter().circle_filled(rect.center(), dot_sz / 2.0, theme.danger());
                     ui.label(
-                        RichText::new("Not connected")
+                        RichText::new(t("chat.left_panel.not_connected"))
                             .size(theme.font_size_body)
                             .color(theme.danger())
                             .strong(),
@@ -81,16 +81,12 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     && !state.encrypted_private_key.is_empty();
                 if identity_locked {
                     ui.label(
-                        RichText::new("Identity locked")
+                        RichText::new(t("chat.left_panel.identity_locked"))
                             .size(theme.font_size_body)
                             .color(theme.warning())
                             .strong(),
                     );
-                    ui.label(
-                        RichText::new("Your identity is locked. Unlock it to connect.")
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                    );
+                    widgets::glossary_words(ui, theme, t_marked("chat.left_panel.identity_locked_body"), theme.font_size_small, theme.text_muted());
                     ui.add_space(6.0);
                     // v0.278.0: route to PIN modal if the user has set up
                     // KeychainPin mode — otherwise it's the classic
@@ -100,20 +96,16 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     // recovery path.
                     let (btn_label, target_mode) = match state.auto_unlock_mode {
                         humanity_core::auto_unlock::AutoUnlockMode::KeychainPin if !state.pin_encrypted_seed.is_empty() => {
-                            ("Unlock with PIN", crate::gui::PassphraseMode::PinUnlock)
+                            (t("chat.page.unlock_pin"), crate::gui::PassphraseMode::PinUnlock)
                         }
-                        _ => ("Unlock with Passphrase", crate::gui::PassphraseMode::Unlock),
+                        _ => (t("chat.page.unlock_passphrase"), crate::gui::PassphraseMode::Unlock),
                     };
-                    if widgets::Button::primary(btn_label).full_width().show(ui, theme) {
+                    if widgets::Button::primary(btn_label).full_width().hint("chat.left_panel.unlock_hint").show(ui, theme) {
                         state.passphrase_needed = true;
                         state.passphrase_mode = target_mode;
                     }
                     ui.add_space(4.0);
-                    ui.label(
-                        RichText::new("Don't have the passphrase? Open Settings → Account & Recovery Phrase → Restore from Recovery Phrase, and enter your 24-word backup.")
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                    );
+                    widgets::glossary_words(ui, theme, t_marked("chat.left_panel.no_passphrase"), theme.font_size_small, theme.text_muted());
                     // Skip the server/name/Connect form below — it can't help.
                     return;
                 }
@@ -137,19 +129,20 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     ui.add_space(4.0);
                 }
 
-                ui.label(RichText::new("Server:").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("chat.left_panel.server_label")).size(theme.font_size_small).color(theme.text_muted()));
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut state.server_url)
                         .hint_text(OFFICIAL_SERVER)
                         .desired_width(ui.available_width() - 24.0)
                         .font(egui::TextStyle::Small),
-                );
+                )
+                .hint("chat.left_panel.server_field_hint");
                 // An address being typed is dialled by Connect, not letter by letter (BUG-160).
                 if field.changed() {
                     state.hold_dialling_until_connect();
                 }
                 ui.add_space(2.0);
-                ui.label(RichText::new("Name:").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("chat.left_panel.name_label")).size(theme.font_size_small).color(theme.text_muted()));
                 // A name may hold emoji: drawn as the pack's pictures (emoji.md rung 5).
                 widgets::emoji::text_box::show(
                     egui::TextEdit::singleline(&mut state.user_name)
@@ -157,14 +150,17 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         .font(egui::TextStyle::Small)
                         .layouter(&mut widgets::emoji::text_box::in_font(egui::TextStyle::Small, false)),
                     ui,
-                );
+                )
+                .response
+                .response
+                .hint("chat.left_panel.name_field_hint");
                 ui.add_space(4.0);
 
-                if widgets::Button::primary("Connect").full_width().show(ui, theme) {
+                if widgets::Button::primary(t("chat.left_panel.connect")).full_width().hint("chat.left_panel.connect_hint").show(ui, theme) {
                     // Full-PQ guard: refuse to connect with a locked seed —
                     // it would register a keyless name-squatter on the relay.
                     if state.private_key_bytes.is_none() {
-                        state.ws_status = "Unlock your identity first (Settings → Security → Unlock, or Restore from recovery phrase). Connecting locked would squat your name with no encryption key.".to_string();
+                        state.ws_status = t("chat.left_panel.unlock_first").to_string();
                     } else if crate::engine::warnings::holds_own_phrase(state, &[&state.user_name]) {
                         state.ws_status = crate::net::warnings::GUARD_LINE.to_string(); // step F: the name is sent at connect
                         state.user_name = crate::config::AppConfig::load().user_name; // back to the name last saved
@@ -206,7 +202,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         // Fresh socket: identify handshake not yet complete (v0.794).
                         state.ws_identified = false;
                         state.dm_fetch = Default::default();
-                        state.ws_status = "Connecting...".to_string();
+                        state.ws_status = t("chat.left_panel.connecting").to_string();
                         state.ws_manually_disconnected = false;
                         state.server_field_draft = false; // the typed address is dialled now
                         state.ws_reconnect_timer = 0.0;
@@ -253,6 +249,7 @@ fn draw_scratchpad_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         Vec2::new(ui.available_width(), row_height),
         egui::Sense::click(),
     );
+    let resp = resp.hint("chat.left_panel.scratchpad_hint");
 
     if ui.is_rect_visible(rect) {
         // Active row = a wash of the scratchpad's own identity accent; hover /
@@ -277,7 +274,7 @@ fn draw_scratchpad_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.painter().text(
             egui::pos2(rect.left() + theme.item_padding + 2.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
-            "# scratchpad",
+            t("chat.left_panel.scratchpad"),
             egui::FontId::proportional(theme.body_size),
             text_color,
         );
@@ -321,7 +318,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if tinted_section_header_with_buttons(
         ui,
         theme,
-        &format!("DMs ({})", dm_count),
+        &tf("chat.left_panel.dms_section", &[("count", &dm_count)]),
         collapsed,
         theme.dm_bg(),
         |ui| {
@@ -329,7 +326,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let cog_color = if cog_resp.hovered() { Color32::WHITE } else { theme.text_muted() };
             crate::gui::widgets::icons::paint_cog(ui.painter(), cog_rect, cog_color);
             cog_rect_cell.set(Some(cog_rect));
-            if cog_resp.on_hover_text("DM Settings").clicked() {
+            if cog_resp.on_hover_text(t("chat.left_panel.dm_settings")).hint("chat.left_panel.dm_settings_hint").clicked() {
                 dm_cog_clicked = true;
             }
         },
@@ -367,7 +364,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     egui::Frame::popup(ui.style())
                         .show(ui, |ui| {
                             ui.set_min_width(140.0);
-                            ui.label(RichText::new("DM Settings").size(theme.font_size_body).color(theme.text_primary()).strong());
+                            ui.label(RichText::new(t("chat.left_panel.dm_settings")).size(theme.font_size_body).color(theme.text_primary()).strong());
                             ui.separator();
                             // Press-and-HOLD (5s): wipes local DM history on THIS
                             // device; unrecoverable unless another device has it.
@@ -375,10 +372,10 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 ui,
                                 theme,
                                 egui::Id::unique("dm_clear_all_hold"),
-                                "Clear all DMs (hold)",
-                                "Hold to clear all DMs…",
+                                t("chat.left_panel.clear_dms"),
+                                t("chat.left_panel.clear_dms_holding"),
                                 5.0,
-                                "Press and HOLD to erase your local DM history on THIS device. It cannot be recovered unless another device still has a copy.",
+                                t("chat.left_panel.clear_dms_tip"),
                             ) {
                                 state.chat_dms.clear();
                                 state.dm_settings_popup_open = false;
@@ -395,10 +392,10 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 ui,
                                 theme,
                                 egui::Id::unique("dm_purge_hold"),
-                                "Delete my server mailbox (hold)",
-                                "Hold to delete mailbox…",
+                                t("chat.left_panel.purge_mailbox"),
+                                t("chat.left_panel.purge_mailbox_holding"),
                                 5.0,
-                                "Press and HOLD to delete all encrypted DM envelopes stored for you on the server. Messages already saved on your devices stay. Holding prevents an accidental misclick.",
+                                t("chat.left_panel.purge_mailbox_tip"),
                             ) {
                                 if let Some(ref client) = state.ws_client {
                                     if client.is_connected() {
@@ -462,7 +459,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ui.horizontal(|ui| {
                         ui.add_space(16.0);
                         ui.label(
-                            RichText::new("No conversations yet")
+                            RichText::new(t("chat.left_panel.no_dms"))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );
@@ -501,6 +498,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         Vec2::new(ui.available_width(), row_height),
                         egui::Sense::click(),
                     );
+                    let response = response.hint("chat.left_panel.dm_row_hint");
 
                     if ui.is_rect_visible(full_rect) {
                         let bg = if is_active || response.hovered() {
@@ -570,12 +568,12 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     }
                     // Right-click context menu on DMs
                     response.context_menu(|ui| {
-                        if ui.button("View Profile").clicked() {
+                        if ui.button(t("chat.left_panel.view_profile")).hint("chat.left_panel.view_profile_hint").clicked() {
                             // With the name the row shows (BUG-244: this set only the key, so the
                             // card drew no name, or the last person's).
                             super::modals::open_profile(state, &dm.user_key, &dm.user_name);
                         }
-                        if ui.button(RichText::new("Close Conversation").color(theme.danger())).clicked() {
+                        if ui.button(RichText::new(t("chat.left_panel.close_conversation")).color(theme.danger())).hint("chat.left_panel.close_conversation_hint").clicked() {
                             state.chat_dms.retain(|d| d.user_key != dm.user_key);
                             // Also delete from the local store — the sidebar
                             // is rebuilt from it, so a retain() alone would
@@ -625,7 +623,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if tinted_section_header_with_buttons(
         ui,
         theme,
-        &format!("Groups ({})", group_count),
+        &tf("chat.left_panel.groups_section", &[("count", &group_count)]),
         collapsed,
         theme.group_bg(),
         |ui| {
@@ -634,7 +632,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let (plus_rect, plus_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
                 let plus_color = if plus_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
                 crate::gui::widgets::icons::paint_plus(ui.painter(), plus_rect, plus_color);
-                if plus_resp.on_hover_text("Create Group").clicked() {
+                if plus_resp.on_hover_text(t("chat.modals.create_group_title")).hint("chat.left_panel.create_group_hint").clicked() {
                     create_clicked = true;
                 }
             }
@@ -643,7 +641,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let (arrow_rect, arrow_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
                 let arrow_color = if arrow_resp.hovered() { Color32::WHITE } else { theme.text_muted() };
                 crate::gui::widgets::icons::paint_arrow_right(ui.painter(), arrow_rect, arrow_color);
-                if arrow_resp.on_hover_text("Join Group").clicked() {
+                if arrow_resp.on_hover_text(t("chat.modals.join_group_title")).hint("chat.left_panel.join_group_hint").clicked() {
                     join_clicked = true;
                 }
             }
@@ -676,7 +674,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ui.horizontal(|ui| {
                         ui.add_space(16.0);
                         ui.label(
-                            RichText::new("No groups yet")
+                            RichText::new(t("chat.left_panel.no_groups"))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );
@@ -709,6 +707,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         Vec2::new(full_w, hdr_height),
                         egui::Sense::click(),
                     );
+                    let row_resp = row_resp.hint("chat.left_panel.group_row_hint");
                     // Cog (settings) sits at the right edge — opens the group
                     // menu (Copy invite / Leave / Disband). Computed here so both
                     // the paint pass and the interact below share the rect.
@@ -796,7 +795,8 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         cog_rect,
                         ui.scope_id().with("p2pcog").with(&p.group_id),
                         egui::Sense::click(),
-                    );
+                    )
+                    .hint("chat.left_panel.group_cog_hint");
                     if cog_resp.hovered() {
                         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                     }
@@ -815,7 +815,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 .strong(),
                         );
                         ui.separator();
-                        if ui.button("Copy invite ticket").clicked() {
+                        if ui.button(t("chat.left_panel.copy_invite_ticket")).hint("chat.left_panel.copy_invite_ticket_hint").clicked() {
                             p2p_copy_invite = Some((p.group_id.clone(), p.name.clone()));
                         }
                         // 3s hold: a short gate so a stray tap doesn't drop
@@ -824,10 +824,10 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             ui,
                             theme,
                             egui::Id::unique(("p2p_leave_hold", p.group_id.as_str())),
-                            "Leave group (hold)",
-                            "Hold to leave…",
+                            t("chat.left_panel.leave_group"),
+                            t("chat.left_panel.leave_group_holding"),
                             3.0,
-                            "Press and HOLD to leave this group. You can rejoin later with a new invite ticket.",
+                            t("chat.left_panel.leave_group_tip"),
                         ) {
                             p2p_leave_gid = Some(p.group_id.clone());
                             ui.close();
@@ -839,10 +839,10 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 ui,
                                 theme,
                                 egui::Id::unique(("p2p_disband_hold", p.group_id.as_str())),
-                                "Disband for everyone (hold)",
-                                "Hold to disband…",
+                                t("chat.left_panel.disband_group"),
+                                t("chat.left_panel.disband_group_holding"),
                                 5.0,
-                                "Press and HOLD to permanently disband this group for ALL members. This cannot be undone.",
+                                t("chat.left_panel.disband_group_tip"),
                             )
                         {
                             p2p_disband_gid = Some(p.group_id.clone());
@@ -904,7 +904,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 
     let virtual_server_count = if connected { 1 } else { 0 } + state.chat_servers.len();
 
-    let header_label = format!("Servers ({})", virtual_server_count);
+    let header_label = tf("chat.left_panel.servers_section", &[("count", &virtual_server_count)]);
 
     let mut add_server_clicked = false;
     let mut manage_servers_clicked = false;
@@ -918,7 +918,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             let (plus_rect, plus_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
             let plus_color = if plus_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
             crate::gui::widgets::icons::paint_plus(ui.painter(), plus_rect, plus_color);
-            if plus_resp.on_hover_text("Add Server").clicked() {
+            if plus_resp.on_hover_text(t("chat.modals.add_server_title")).hint("chat.left_panel.add_server_hint").clicked() {
                 add_server_clicked = true;
             }
             // Manage servers: the whole Server Control Center (health,
@@ -929,7 +929,8 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             let srv_color = if srv_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
             crate::gui::widgets::icons::paint_server(ui.painter(), srv_rect, srv_color);
             if srv_resp
-                .on_hover_text("Manage servers: health, control, config, host a node on this PC")
+                .on_hover_text(t("chat.left_panel.manage_servers"))
+                .hint("chat.left_panel.manage_servers_hint")
                 .clicked()
             {
                 manage_servers_clicked = true;
@@ -1340,7 +1341,7 @@ fn draw_server_row(
         }
         // Registered after the row interact, so it wins its region.
         let tri_click = egui::Rect::from_min_size(rect.min, Vec2::new(22.0, ROW_H));
-        let tri = ui.interact(tri_click, row_id.with("tri"), egui::Sense::click());
+        let tri = ui.interact(tri_click, row_id.with("tri"), egui::Sense::click()).hint("chat.server_row_hint");
         if tri.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
@@ -1400,7 +1401,7 @@ fn draw_server_row(
     let tag_reserve = ui
         .fonts_mut(|f| {
             f.layout_no_wrap(
-                "(all shared)".to_string(),
+                t("chat.left_panel.tag_all_shared").to_string(),
                 egui::FontId::proportional(theme.small_size),
                 theme.text_muted(),
             )
@@ -1434,17 +1435,17 @@ fn draw_server_row(
     // ── Right cluster contents ──
     // Tag: (current) / (all shared).
     let tag = if spec.is_current {
-        Some("(current)")
+        Some(t("chat.left_panel.tag_current"))
     } else if spec.all_shared {
-        Some("(all shared)")
+        Some(t("chat.left_panel.tag_all_shared"))
     } else {
         None
     };
-    if let Some(t) = tag {
+    if let Some(tag_words) = tag {
         ui.painter().text(
             egui::pos2(tag_right, cy),
             egui::Align2::RIGHT_CENTER,
-            t,
+            tag_words,
             egui::FontId::proportional(theme.small_size),
             theme.text_muted(),
         );
@@ -1462,14 +1463,14 @@ fn draw_server_row(
             row_id.with("badge"),
             egui::Sense::hover(),
         );
-        badge_resp.on_hover_text(format!(
-            "Bridges into the Commons: #{}",
-            spec.bridges.join(", #")
+        badge_resp.on_hover_text(tf(
+            "chat.left_panel.bridges_into",
+            &[("rooms", &spec.bridges.join(", #"))],
         ));
     }
     // Cog.
     let cog_rect = egui::Rect::from_center_size(cog_c, Vec2::splat(12.0));
-    let cog = ui.interact(cog_rect.expand(3.0), row_id.with("cog"), egui::Sense::click());
+    let cog = ui.interact(cog_rect.expand(3.0), row_id.with("cog"), egui::Sense::click()).hint("chat.left_panel.server_cog_hint");
     let cog_color = if cog.hovered() { theme.accent() } else { theme.text_muted() };
     crate::gui::widgets::icons::paint_cog(ui.painter(), cog_rect, cog_color);
     if cog.hovered() {
@@ -1499,19 +1500,19 @@ fn draw_server_row(
     if grip.drag_started() {
         state.server_drag = Some(spec.url.clone());
     }
-    grip.on_hover_text("Drag to reorder");
+    grip.hint("chat.left_panel.drag_hint");
     // X (hold to forget) or member count.
     let mut forget_fired = false;
     if spec.can_forget {
         let x_rect = egui::Rect::from_center_size(egui::pos2(slot_x, cy), Vec2::splat(18.0));
-        forget_fired = widgets::hold_to_confirm_at(
+        forget_fired = widgets::hold_to_confirm_at( // hint-exempt: its last argument (chat.left_panel.forget_server_tip) is the words it shows on hover
             ui,
             theme,
             row_id.with("forget"),
             "X",
             x_rect,
             3.0,
-            "HOLD 3 seconds to forget this server (Add Server re-adds it)",
+            t("chat.left_panel.forget_server_tip"),
         );
     } else if let Some(n) = spec.member_count {
         ui.painter().text(
@@ -1548,7 +1549,7 @@ fn active_server_menu(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sv
     }
     if is_server_admin {
         ui.separator();
-        if ui.button("Server Settings").clicked() {
+        if ui.button(t("chat.left_panel.server_settings")).hint("chat.left_panel.server_settings_hint").clicked() {
             // How::From, so Escape returns to Chat.
             state.go(crate::gui::GuiPage::ServerSettings, crate::gui::How::From);
         }
@@ -1558,7 +1559,7 @@ fn active_server_menu(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sv
     let url = state.server_url.clone();
     super::mute_menu::server_items(ui, theme, state, &url);
     ui.separator();
-    if ui.button(RichText::new("Disconnect").color(theme.danger())).clicked() {
+    if ui.button(RichText::new(t("chat.left_panel.disconnect")).color(theme.danger())).hint("chat.disconnect_server_hint").clicked() {
         disconnect = true;
     }
     disconnect
@@ -1742,11 +1743,12 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                                 Vec2::new(pw, super::channel_row::text_row_height(ui, theme)),
                                 egui::Sense::click(),
                             );
+                            let presp = presp.hint("chat.left_panel.voice_person_hint");
                             if presp.hovered() {
                                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                             }
                             if presp.clicked() {
-                                let nm = if pname.trim().is_empty() { "Player".to_string() } else { pname.clone() };
+                                let nm = if pname.trim().is_empty() { t("chat.left_panel.voice_unnamed_player").to_string() } else { pname.clone() };
                                 voice_user_click = Some((nm, pk.clone()));
                             }
                             if ui.is_rect_visible(prect) {
@@ -1762,12 +1764,13 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                                 );
                                 crate::gui::widgets::icons::paint_person(ui.painter(), irect, col);
                                 let mut dn = if pname.trim().is_empty() {
-                                    "(in voice)".to_string()
+                                    t("chat.left_panel.voice_unnamed").to_string()
                                 } else {
                                     pname.clone()
                                 };
                                 if is_me {
-                                    dn.push_str("  (you)");
+                                    dn.push_str("  ");
+                                    dn.push_str(t("chat.left_panel.voice_you"));
                                 }
                                 widgets::emoji::text(
                                     ui.painter(),

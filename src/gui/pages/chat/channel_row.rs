@@ -28,7 +28,6 @@
 //! another server either switches to that server and lands in the room (chat/left_panel.rs).
 
 use super::*;
-use crate::gui::widgets::Hint as _;
 use humanity_core::i18n::tf;
 use humanity_protocol::chat_access::{PostLevel, ReadLevel};
 

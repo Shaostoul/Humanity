@@ -4,6 +4,7 @@
 //! file-size ratchet: the organisation chat's composer line, rung 3g, took it over its budget).
 
 use super::super::*;
+use humanity_core::i18n::{t, tf};
 
 /// The empty box's words for the open conversation.
 pub(super) fn words(state: &mut GuiState) -> String {
@@ -12,12 +13,12 @@ pub(super) fn words(state: &mut GuiState) -> String {
     } else if state.chat_active_channel.starts_with("dm:") {
         let pk = &state.chat_active_channel["dm:".len()..];
         let name = state.chat_dms.iter().find(|d| d.user_key == pk)
-            .map(|d| d.user_name.as_str()).unwrap_or("user");
-        format!("Message {}", name)
+            .map(|d| d.user_name.as_str()).unwrap_or(t("chat.composer_hint.user"));
+        tf("chat.composer_hint.dm", &[("name", &name)])
     } else if let Some(gid) = state.chat_active_channel.strip_prefix("p2pgroup:") {
         let name = state.p2p_groups.iter().find(|g| g.group_id == gid)
-            .map(|g| g.name.as_str()).unwrap_or("group");
-        format!("Message {} (encrypted)", name)
+            .map(|g| g.name.as_str()).unwrap_or(t("chat.composer_hint.group"));
+        tf("chat.composer_hint.group_encrypted", &[("name", &name)])
     } else if let Some(room) = commons_room_of(&state.chat_active_channel) {
         // Name the outgoing server EXPLICITLY: in the first
         // field test a Commons send silently routed through a
@@ -31,14 +32,14 @@ pub(super) fn words(state: &mut GuiState) -> String {
             (false, None) => None,
         };
         if commons_room_read_only(state, room) == Some(true) {
-            format!("#{} is read-only (announcements from the operators)", room)
+            tf("chat.composer_hint.read_only", &[("room", &room)])
         } else {
             match via {
-                Some(v) => format!("Message #{} (sends via {})", room, v),
-                None => format!("#{}: no connected server carries this room", room),
+                Some(v) => tf("chat.composer_hint.sends_via", &[("room", &room), ("server", &v)]),
+                None => tf("chat.composer_hint.no_carrier", &[("room", &room)]),
             }
         }
     } else {
-        format!("Message #{}", state.chat_active_channel)
+        tf("chat.composer_hint.room", &[("room", &state.chat_active_channel)])
     }
 }

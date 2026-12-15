@@ -11,6 +11,8 @@ use egui::{Align, Color32, Frame, Layout, RichText, CornerRadius, ScrollArea, St
 use crate::gui::{ChatMessage, GuiState};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint as _;
+use humanity_core::i18n::{t, tf};
 
 // ── Extracted clusters (file-size ratchet) ──────────────────────────────────
 // What stays in this file is the PAGE: the three-panel frame, the centre
@@ -227,7 +229,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // the finished upload drains below and routes via send_composed_content.
     if let Some(mut picker) = state.chat_attach_picker.take() {
         use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult};
-        match file_picker_modal(ctx, theme, &mut picker, "Attach files: choose one or more") {
+        match file_picker_modal(ctx, theme, &mut picker, t("chat.page.attach_picker_title")) {
             FilePickerResult::Open => state.chat_attach_picker = Some(picker),
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => attach_send::start_attach_all(state, paths),
@@ -488,7 +490,7 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 if ac.starts_with("dm:") {
                     // DM header: back button + partner name. Plain "Back":
                     // the U+2190 arrow escape used here tofued (v0.723).
-                    if widgets::Button::ghost("Back").tooltip("Return to #global").show(ui, theme) {
+                    if widgets::Button::ghost(t("chat.page.back")).hint("chat.page.back_hint").show(ui, theme) {
                         state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
                     }
                     let partner_key = &ac["dm:".len()..];
@@ -497,7 +499,7 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         .map(|d| d.user_name.clone())
                         .unwrap_or_else(|| crate::engine::dm::dm_display_name(state, partner_key)); // e.g. blocked: not in the list
                     crate::gui::widgets::emoji::label(ui,
-                        RichText::new(format!("DM: {}", partner_name))
+                        RichText::new(tf("chat.phone.dm_title", &[("name", &partner_name)]))
                             .size(theme.font_size_heading)
                             .color(theme.dm_accent())
                             .strong(),
@@ -512,7 +514,7 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     // right-click menu (kept out of this row so it can't
                     // overflow + clip on a narrow panel — that's why the
                     // operator couldn't reach them before).
-                    if widgets::Button::ghost("Back").tooltip("Return to #global").show(ui, theme) {
+                    if widgets::Button::ghost(t("chat.page.back")).hint("chat.page.back_group_hint").show(ui, theme) {
                         state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
                     }
                     let gid = gid.to_string();
@@ -529,11 +531,11 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     // E2EE signal via plain text — the egui font has no lock
                     // emoji glyph (it tofus), so we say it in words, not a 🔒.
                     ui.label(
-                        RichText::new("end-to-end encrypted")
+                        RichText::new(t("chat.phone.encrypted"))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
-                    if widgets::Button::ghost("Copy invite").show(ui, theme) {
+                    if widgets::Button::ghost(t("chat.phone.copy_invite")).hint("chat.phone.copy_invite_hint").show(ui, theme) {
                         mint_and_copy_p2p_invite(ui.ctx(), state, &gid, &group_name);
                     }
                     if !state.p2p_group_invite_status.is_empty() {
@@ -566,7 +568,7 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         }
                     }
                     ui.label(
-                        RichText::new(format!("  |  Commons: {}", carriers.join(" + ")))
+                        RichText::new(format!("  |  {}", tf("chat.phone.commons", &[("servers", &carriers.join(" + "))])))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
@@ -755,9 +757,9 @@ pub(crate) fn channel_display_label(channel: &str) -> String {
         // a non-char-boundary if a relay ever supplied a non-ASCII key, and the
         // HUD calls this every frame.
         let short: String = rest.chars().take(8).collect();
-        format!("DM {short}")
+        tf("chat.page.panel_title_dm", &[("name", &short)])
     } else if channel.starts_with("p2pgroup:") {
-        "Group".to_string()
+        t("chat.page.panel_title_group").to_string()
     } else {
         format!("#{channel}")
     }
@@ -809,9 +811,9 @@ fn ingame_panel_title(state: &GuiState) -> String {
                     // Unknown partner (store not synced yet): short key prefix,
                     // chars-safe like channel_display_label.
                     .unwrap_or_else(|| pk.chars().take(8).collect());
-                format!("DM {name}")
+                tf("chat.page.panel_title_dm", &[("name", &name)])
             } else {
-                "Direct Messages".to_string()
+                t("chat.page.panel_title_dms").to_string()
             }
         }
         crate::gui::IngameChatMode::Groups => {
@@ -821,12 +823,12 @@ fn ingame_panel_title(state: &GuiState) -> String {
                     .iter()
                     .find(|g| g.group_id == gid)
                     .map(|g| g.name.clone())
-                    .unwrap_or_else(|| "Group".to_string())
+                    .unwrap_or_else(|| t("chat.page.panel_title_group").to_string())
             } else {
-                "Groups".to_string()
+                t("chat.page.panel_title_groups").to_string()
             }
         }
-        crate::gui::IngameChatMode::Options => "Chat Options".to_string(),
+        crate::gui::IngameChatMode::Options => t("chat.page.panel_title_options").to_string(),
     }
 }
 
@@ -876,12 +878,12 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 .color(theme.accent()),
                         );
                         ui.label(
-                            RichText::new(if connected { "connected" } else { "offline" })
+                            RichText::new(if connected { t("chat.page.connected") } else { t("chat.page.offline") })
                                 .size(theme.font_size_small)
                                 .color(if connected { theme.success() } else { theme.warning() }),
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.button("Close (Esc)").clicked() {
+                            if ui.button(t("chat.page.close_esc")).hint("chat.page.close_esc_hint").clicked() {
                                 close = true;
                             }
                         });
@@ -894,7 +896,12 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                     ui.horizontal(|ui| {
                         for m in crate::gui::IngameChatMode::ALL {
                             let selected = state.ingame_chat_mode == m;
-                            let resp = ui.selectable_label(selected, m.label());
+                            let resp = ui.selectable_label(selected, m.label()).hint(match m {
+                                crate::gui::IngameChatMode::Channels => "chat.page.mode_channels_hint",
+                                crate::gui::IngameChatMode::Dms => "chat.page.mode_dms_hint",
+                                crate::gui::IngameChatMode::Groups => "chat.page.mode_groups_hint",
+                                crate::gui::IngameChatMode::Options => "chat.page.mode_options_hint",
+                            });
                             let has_unread = match m {
                                 crate::gui::IngameChatMode::Channels => {
                                     state.chat_channels.iter().any(|c| c.unread)
@@ -975,7 +982,8 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             ui.horizontal_wrapped(|ui| {
                                 for (id, name, unread) in &chans {
                                     let is_active = active == *id;
-                                    let resp = crate::gui::widgets::emoji::selectable_label(ui, is_active, format!("#{name}"));
+                                    let resp = crate::gui::widgets::emoji::selectable_label(ui, is_active, format!("#{name}"))
+                                        .hint("chat.page.panel_channel_hint");
                                     if *unread && !is_active {
                                         ui.painter().circle_filled(
                                             resp.rect.right_top() + egui::vec2(-2.0, 4.0),
@@ -1010,9 +1018,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 .collect();
                             if dms.is_empty() {
                                 ui.label(
-                                    RichText::new(
-                                        "No conversations yet. Start one from a member's profile on the Chat page.",
-                                    )
+                                    RichText::new(t("chat.page.panel_no_dms"))
                                     .color(theme.text_muted())
                                     .size(theme.font_size_small),
                                 );
@@ -1025,7 +1031,8 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                         let (key, name, unread, _) = &dms[i];
                                         let is_active = active == format!("dm:{key}");
                                         let resp =
-                                            crate::gui::widgets::emoji::selectable_label(ui, is_active, format!("@ {name}"));
+                                            crate::gui::widgets::emoji::selectable_label(ui, is_active, format!("@ {name}"))
+                                                .hint("chat.page.panel_dm_hint");
                                         if *unread && !is_active {
                                             ui.painter().circle_filled(
                                                 resp.rect.right_top() + egui::vec2(-2.0, 4.0),
@@ -1049,9 +1056,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             if identity_locked {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
-                                    RichText::new(
-                                        "Your identity is locked. Unlock it to send direct messages.",
-                                    )
+                                    RichText::new(t("chat.page.panel_locked"))
                                     .color(theme.warning())
                                     .size(theme.font_size_small),
                                 );
@@ -1059,20 +1064,18 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                     humanity_core::auto_unlock::AutoUnlockMode::KeychainPin
                                         if !state.pin_encrypted_seed.is_empty() =>
                                     {
-                                        ("Unlock with PIN", crate::gui::PassphraseMode::PinUnlock)
+                                        (t("chat.page.unlock_pin"), crate::gui::PassphraseMode::PinUnlock)
                                     }
-                                    _ => ("Unlock with Passphrase", crate::gui::PassphraseMode::Unlock),
+                                    _ => (t("chat.page.unlock_passphrase"), crate::gui::PassphraseMode::Unlock),
                                 };
-                                if ui.button(btn_label).clicked() {
+                                if ui.button(btn_label).hint("chat.page.unlock_hint").clicked() {
                                     state.passphrase_needed = true;
                                     state.passphrase_mode = target_mode;
                                 }
                             } else if state.private_key_bytes.is_none() {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
-                                    RichText::new(
-                                        "No identity on this device yet. Set one up on the Chat page (Connect) to use DMs.",
-                                    )
+                                    RichText::new(t("chat.page.panel_no_identity"))
                                     .color(theme.text_muted())
                                     .size(theme.font_size_small),
                                 );
@@ -1080,7 +1083,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             if !dm_open && !dms.is_empty() {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
-                                    RichText::new("Select a conversation above.")
+                                    RichText::new(t("chat.page.panel_pick_dm"))
                                         .color(theme.text_muted())
                                         .size(theme.font_size_small),
                                 );
@@ -1096,9 +1099,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 .collect();
                             if p2p.is_empty() {
                                 ui.label(
-                                    RichText::new(
-                                        "No groups yet. Create or join one on the Chat page.",
-                                    )
+                                    RichText::new(t("chat.page.panel_no_groups"))
                                     .color(theme.text_muted())
                                     .size(theme.font_size_small),
                                 );
@@ -1106,7 +1107,8 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 ui.horizontal_wrapped(|ui| {
                                     for (gid, name) in &p2p {
                                         let is_active = active == format!("p2pgroup:{gid}");
-                                        let resp = crate::gui::widgets::emoji::selectable_label(ui, is_active, name);
+                                        let resp = crate::gui::widgets::emoji::selectable_label(ui, is_active, name)
+                                            .hint("chat.page.panel_group_hint");
                                         if resp.clicked() && !is_active {
                                             open_p2p_group = Some(gid.clone());
                                         }
@@ -1115,7 +1117,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 if !group_open {
                                     ui.add_space(theme.spacing_xs);
                                     ui.label(
-                                        RichText::new("Select a group above.")
+                                        RichText::new(t("chat.page.panel_pick_group"))
                                             .color(theme.text_muted())
                                             .size(theme.font_size_small),
                                     );
@@ -1128,11 +1130,9 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             if ui
                                 .checkbox(
                                     &mut state.hud_chat_feed_visible,
-                                    "Show chat feed in world (bottom-left)",
+                                    t("chat.page.hud_feed"),
                                 )
-                                .on_hover_text(
-                                    "The passive read-only message feed painted on the HUD while you play.",
-                                )
+                                .hint("chat.page.hud_feed_hint")
                                 .changed()
                             {
                                 crate::config::AppConfig::from_gui_state(state).save();
@@ -1140,7 +1140,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             ui.add_space(theme.spacing_xs);
                             ui.horizontal(|ui| {
                                 ui.label(
-                                    RichText::new("Panel height")
+                                    RichText::new(t("chat.page.panel_height"))
                                         .size(theme.font_size_small)
                                         .color(theme.text_secondary()),
                                 );
@@ -1151,8 +1151,9 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                         &mut state.ingame_chat_panel_height,
                                         100.0..=320.0,
                                     )
-                                    .suffix(" px"),
-                                );
+                                    .suffix(" px"), // i18n-exempt: a unit, the same in every language
+                                )
+                                .hint("chat.page.panel_height_hint");
                                 // Persist on release, not every drag frame --
                                 // config save hits the disk.
                                 if resp.drag_stopped() {
@@ -1160,7 +1161,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 }
                             });
                             ui.add_space(theme.spacing_sm);
-                            if ui.button("Open full Chat page").clicked() {
+                            if ui.button(t("chat.page.open_full")).hint("chat.page.open_full_hint").clicked() {
                                 open_full_chat = true;
                             }
                         }
@@ -1208,7 +1209,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                     .collect();
                                 if msgs.is_empty() {
                                     ui.label(
-                                        RichText::new("No messages yet.")
+                                        RichText::new(t("chat.page.panel_no_messages"))
                                             .color(theme.text_muted())
                                             .size(theme.font_size_small),
                                     );
@@ -1247,24 +1248,24 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // Emoji as the pack's pictures either way (docs/design/emoji.md rung 5).
                             let mut over_limit = line_limit::limit_here(state).map(|n| widgets::over_limit::layouter(theme, n, true));
                             let mut plain = widgets::emoji::text_box::one_line;
-                            let edit = egui::TextEdit::singleline(&mut state.chat_input)
+                            let edit = egui::TextEdit::singleline(&mut state.chat_input) // hint-exempt: hinted on its response below (chat.page.panel_input_hint)
                                 // Stable id (v0.972): same focus-loss
                                 // protection as the main composer.
                                 .id(egui::Id::unique("chat_overlay_input"))
                                 .desired_width(390.0)
-                                .hint_text("Message... (Enter to send, Esc to close)");
+                                .hint_text(t("chat.page.panel_input"));
                             let edit = match over_limit.as_mut() {
                                 Some(l) => edit.layouter(l),
                                 None => edit.layouter(&mut plain),
                             };
-                            let resp = widgets::emoji::text_box::show(edit, ui).response;
+                            let resp = widgets::emoji::text_box::show(edit, ui).response.response.hint("chat.page.panel_input_hint");
                             if state.chat_input_focus_pending {
                                 resp.request_focus();
                                 state.chat_input_focus_pending = false;
                             }
                             let enter_send =
                                 resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                            let button_send = ui.button("Send").clicked();
+                            let button_send = ui.button(t("chat.send")).hint("chat.page.panel_send_hint").clicked();
                             if enter_send || button_send {
                                 let text = state.chat_input.trim().to_string();
                                 if !text.is_empty() {
@@ -1412,15 +1413,14 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         None => (true, None), // plain channels always use the active socket
     };
     if commons_room.is_some() && !active_carries_room && carrier_idx.is_none() {
-        state.ws_status =
-            "No connected server carries this Commons room right now.".to_string();
+        state.ws_status = t("chat.page.commons_no_carrier").to_string();
         return false; // keep the draft in the input box
     }
     // Read-only Commons rooms refuse sends for non-mods, whichever carrier
     // would relay them (field test 5) -- same rule the room enforces at home.
     if let Some(room) = commons_room.as_deref() {
         if commons_room_read_only(state, room) == Some(true) {
-            state.ws_status = format!("#{} is read-only.", room);
+            state.ws_status = tf("chat.page.commons_read_only", &[("room", &room)]);
             return false; // keep the draft
         }
     }
@@ -1690,7 +1690,7 @@ pub(crate) fn mime_for_filename(name: &str) -> &'static str {
 /// Area at the panel boundary the button paints exactly there.
 /// Returns true if the button was clicked (toggle lock state).
 fn draw_panel_lock_button(ui: &mut egui::Ui, theme: &Theme, locked: bool) -> bool {
-    let tooltip = if locked { "Unlock panel width" } else { "Lock panel width" };
+    let hint_key = if locked { "chat.page.unlock_width_hint" } else { "chat.page.lock_width_hint" };
     // Locked reads as an active "held" state (warning token); unlocked is a quiet
     // muted glyph. Both from tokens so the lock affordance restyles with the app.
     let color = if locked { theme.warning() } else { theme.text_muted() };
@@ -1700,7 +1700,7 @@ fn draw_panel_lock_button(ui: &mut egui::Ui, theme: &Theme, locked: bool) -> boo
     } else {
         crate::gui::widgets::icons::paint_unlock(ui.painter(), rect, color);
     }
-    resp.on_hover_text(tooltip).clicked()
+    resp.hint(hint_key).clicked()
 }
 
 /// Draw a tinted section header with optional right-aligned buttons.
@@ -1740,7 +1740,8 @@ fn tinted_section_header_with_buttons(
         egui::pos2(full_rect.left(), full_rect.top()),
         Vec2::new(arrow_size + 16.0, header_height), // wider click target for the collapse area
     );
-    let arrow_resp = ui.interact(arrow_click_rect, ui.scope_id().with(label).with("arrow"), egui::Sense::click());
+    let arrow_resp = ui.interact(arrow_click_rect, ui.scope_id().with(label).with("arrow"), egui::Sense::click())
+        .hint("chat.page.section_arrow_hint");
 
     // Draw the arrow
     let arrow_rect = egui::Rect::from_min_size(
@@ -1883,8 +1884,8 @@ fn draw_role_badges(
 /// Returns true on the click that allows it. The box itself is
 /// `attach_view::draw_ask_box`, shared with a private file's picture.
 fn draw_click_to_load(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, indent: f32, host: &str) -> bool {
-    let first = format!("Picture from {host}. Click to load it.");
-    attach_view::draw_ask_box(ui, theme, row_bg, indent, &first, &format!("Loading this shows {host} your network address."))
+    let first = tf("chat.page.picture_ask", &[("host", &host)]);
+    attach_view::draw_ask_box(ui, theme, row_bg, indent, &first, &tf("chat.page.picture_ask_why", &[("host", &host)]))
 }
 
 /// Get the viewer's own role by matching their public key in the user list.
@@ -1933,7 +1934,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     if tinted_section_header_with_buttons(
         ui,
         theme,
-        &format!("Commons ({})", rooms.len()),
+        &tf("chat.page.commons_section", &[("count", &rooms.len())]),
         collapsed,
         theme.server_bg(),
         |ui| {
@@ -1948,7 +1949,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 egui::FontId::proportional(theme.font_size_small),
                 q_color,
             );
-            if q_resp.on_hover_text("What is the Commons?").clicked() {
+            if q_resp.hint("chat.page.commons_info_hint").clicked() {
                 info_clicked = true;
             }
         },
@@ -2053,13 +2054,13 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                         ui.scope_id().with(("commons_dots", &room.name)),
                         egui::Sense::hover(),
                     );
-                    dots_resp.on_hover_text(format!(
-                        "Relayed by: {}",
-                        room.carrier_urls
+                    dots_resp.on_hover_text(tf(
+                        "chat.page.relayed_by",
+                        &[("servers", &room.carrier_urls
                             .iter()
                             .map(|u| server_display_name(u))
                             .collect::<Vec<_>>()
-                            .join(", ")
+                            .join(", "))],
                     ));
                 }
                 // Right edge: unread dot, else the carrier count.
@@ -2080,9 +2081,10 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 }
                 if response.hovered() {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                    response.clone().on_hover_text(format!(
-                        "Bridged across {} of your servers",
-                        room.carriers
+                    response.clone().on_hover_text(humanity_core::i18n::tn(
+                        "chat.page.bridged_across",
+                        room.carriers as i64,
+                        &[],
                     ));
                 }
                 if response.clicked() && !is_active {
@@ -2322,7 +2324,8 @@ fn paint_timestamp_pill(
                 badge_rect,
                 egui::Id::unique(("react_pill_inline", msg_ts_ms, emoji.clone())),
                 egui::Sense::click(),
-            );
+            )
+            .hint("chat.page.reaction_pill_hint");
             if resp.clicked() {
                 pending_reactions.push((msg_sender_key.clone(), msg_ts_ms, emoji.clone()));
             }

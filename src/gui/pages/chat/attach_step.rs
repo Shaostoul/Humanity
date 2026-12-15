@@ -91,7 +91,7 @@ impl Looking {
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => return true,
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    self.look = Some(Err("the check stopped".to_string()));
+                    self.look = Some(Err(humanity_core::i18n::t("chat.attach_step.check_stopped").to_string()));
                     self.rx = None;
                 }
             }
@@ -154,7 +154,7 @@ pub(crate) fn draw_look(ui: &mut egui::Ui, theme: &Theme, looking: &mut Looking,
     let look = match &looking.look {
         Some(Ok(l)) => l,
         Some(Err(e)) => {
-            let line = format!("This file could not be read ({e}).");
+            let line = humanity_core::i18n::tf("chat.attach_step.unreadable", &[("error", e)]);
             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.danger()));
             return verdict(looking.look.as_ref(), *remove, private, protected);
         }
@@ -175,7 +175,7 @@ pub(crate) fn draw_look(ui: &mut egui::Ui, theme: &Theme, looking: &mut Looking,
             ui.label(RichText::new(policy::PROTECTED_ALWAYS).size(theme.font_size_small).color(theme.text_muted()));
         }
     } else if something {
-        widgets::toggle(ui, theme, policy::SWITCH_LABEL, remove);
+        widgets::with_hint(ui, "chat.attach_step.remove_details_hint", |ui| widgets::toggle(ui, theme, policy::SWITCH_LABEL, remove));
         if !*remove && look.description.summary.is_some() {
             ui.label(RichText::new(policy::KEPT_AS_IS).size(theme.font_size_small).color(theme.warning()));
         }
@@ -561,14 +561,14 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let direct_lines = step.direct.as_ref().map(|d| {
         let name = crate::engine::dm::dm_display_name(state, &d.peer);
         let why = crate::net::file_offer::goes_direct_line(d.limit, &name);
-        let blocker = crate::engine::file_transfer::cannot_offer(state, &d.peer).map(|b| format!("It cannot be offered now: {b}"));
-        (why, format!("{name}'s app asks them first, and both of your apps have to be open while it goes."), blocker)
+        let blocker = crate::engine::file_transfer::cannot_offer(state, &d.peer).map(|b| humanity_core::i18n::tf("chat.attach_step.cannot_offer", &[("why", &b)]));
+        (why, humanity_core::i18n::tf("chat.attach_step.asks_first", &[("name", &name)]), blocker)
     });
     let mut open = true;
     let mut send = false;
     let mut cancel = false;
     let mut verdict_now = Verdict { can_send: false, anyway: false };
-    widgets::dialog(ctx, theme, "chat_attach_step", "Send a file", &mut open, |ui| {
+    widgets::dialog(ctx, theme, "chat_attach_step", humanity_core::i18n::t("chat.attach_step.title"), &mut open, |ui| {
         // At most 460 points, and never wider than the window has (BUG-452: a bare
         // `set_max_width(460.0)` WIDENS the body past a 412-point phone's window, so every line
         // wrapped at 460 and ran off the right edge).
@@ -578,7 +578,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // file, with its type first (widgets/file_badge.rs), then what is hidden in it.
         let mut blocked = false;
         let mut too_big = false;
-        tint_section::show(ui, theme, Tint::Blue, THE_FILE, |ui| {
+        tint_section::show(ui, theme, Tint::Blue, humanity_core::i18n::t(THE_FILE), |ui| {
             ui.horizontal_wrapped(|ui| {
                 // From its first bytes too, so a file named like a picture that is a program is red
                 // before it goes (the website's attach step reads them the same way).
@@ -609,7 +609,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
         });
         ui.add_space(theme.spacing_sm);
-        tint_section::show(ui, theme, Tint::Green, HIDDEN_DETAILS, |ui| {
+        tint_section::show(ui, theme, Tint::Green, humanity_core::i18n::t(HIDDEN_DETAILS), |ui| {
             if step.looking.shrunk.is_some() && !step.original {
                 verdict_now = draw_phone_size_details(ui, theme, &step.looking);
             } else {
@@ -627,9 +627,9 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 (cancel, send) = keep_answers(ui, theme, verdict_now.can_send);
             } else {
                 ui.add_enabled_ui(verdict_now.can_send, |ui| {
-                    send = widgets::Button::primary("Send").show(ui, theme);
+                    send = widgets::Button::primary(humanity_core::i18n::t("chat.send")).hint("chat.attach_step.send_hint").show(ui, theme);
                 });
-                cancel = widgets::Button::secondary(humanity_core::i18n::t("common.cancel")).show(ui, theme);
+                cancel = widgets::Button::secondary(humanity_core::i18n::t("common.cancel")).hint("chat.attach_step.cancel_hint").show(ui, theme);
             }
         });
     });
@@ -685,9 +685,9 @@ fn draw_phone_size_details(ui: &mut egui::Ui, theme: &Theme, looking: &Looking) 
     Verdict { can_send: true, anyway: false }
 }
 
-/// The two parts of "Send a file" (widgets/tint_section.rs), the website's too.
-pub const THE_FILE: &str = "The file";
-pub const HIDDEN_DETAILS: &str = "Hidden details";
+/// The two parts of "Send a file" (widgets/tint_section.rs), the website's too: their words' keys.
+pub const THE_FILE: &str = "chat.attach_step.the_file";
+pub const HIDDEN_DETAILS: &str = "chat.attach_step.hidden_details";
 
 /// The step as the operator met it on his phone (2026-12-01): a phone screenshot with a long name
 /// picked in `channel` (a server's room), its look in (a photo that says where it was taken, the

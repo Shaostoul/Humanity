@@ -21,11 +21,11 @@ pub(super) fn draw_key_change_notice(ui: &mut egui::Ui, theme: &Theme, state: &m
             ui.label(RichText::new(notice).size(theme.font_size_body).color(theme.text_primary()));
             ui.add_space(theme.spacing_xs);
             accept = widgets::Button::primary(humanity_protocol::key_card::ACCEPT_LABEL)
-                .tooltip("Lock what you send them with their new key from now on")
+                .hint("chat.key_change.accept_hint")
                 .show(ui, theme);
         });
     if accept && crate::engine::key_cards::accept(state, peer) {
-        state.ws_status = "Their new key is accepted.".to_string();
+        state.ws_status = humanity_core::i18n::t("chat.key_change.accepted").to_string();
     }
 }
 

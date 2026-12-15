@@ -52,7 +52,7 @@ pub(crate) fn preview_of(content: &str) -> String {
     // Any version of the marker anywhere (the relay refuses reports holding one for the same
     // reason, `DM_FILE_MARKER_PREFIX`): only what comes before it is kept.
     match content.find("[[hum:file:") {
-        Some(at) if content[..at].trim().is_empty() => "File".to_string(),
+        Some(at) if content[..at].trim().is_empty() => humanity_core::i18n::t("chat.reply_preview.file").to_string(),
         Some(at) => cut(content[..at].trim_end(), PREVIEW_CHARS),
         None => cut(content, PREVIEW_CHARS),
     }

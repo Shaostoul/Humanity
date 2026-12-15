@@ -143,18 +143,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         .color(theme.text_primary()),
                 );
                 ui.add_space(8.0);
-                let hint = if state.p2p_group_loading {
-                    "Loading…"
+                let words = if state.p2p_group_loading {
+                    humanity_core::i18n::t("chat.rows.group_loading")
                 } else if state.p2p_group_chat_epoch_key.is_none() {
-                    "No epoch key yet. The group creator must open this group once to issue the first key, after that, everyone with an invite can read and write."
+                    humanity_core::i18n::t_marked("chat.rows.group_no_key")
                 } else {
-                    "No messages yet. Your messages here are end-to-end encrypted under the group key."
+                    humanity_core::i18n::t_marked("chat.rows.group_empty")
                 };
-                ui.label(
-                    RichText::new(hint)
-                        .size(theme.font_size_body)
-                        .color(theme.text_muted()),
-                );
+                widgets::glossary_words(ui, theme, words, theme.font_size_body, theme.text_muted());
             } else {
                 // A Commons view greets by the ROOM name, never
                 // the internal "commons:" id (field test 5).
@@ -167,10 +163,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 );
                 ui.add_space(8.0);
                 let hint = if commons_room_of(&active_channel).is_some() {
-                    "No messages here yet. History from your servers loads in \
-                     the background; new posts appear as they arrive."
+                    humanity_core::i18n::t("chat.rows.commons_empty")
                 } else {
-                    "No messages yet. Say something!"
+                    humanity_core::i18n::t("chat.rows.room_empty")
                 };
                 ui.label(
                     RichText::new(hint)
@@ -326,7 +321,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             ui.painter().rect_filled(row_rect, 0.0, row_bg);
             let preview = reply::cut(&reply.preview, reply::QUOTE_CHARS); // never inside a character
             // A reply to someone we blocked shows neither their name nor their words (step C).
-            let quoted = if crate::engine::block::is_blocked(state, &reply.sender_key) { "↩ a reply to someone you blocked".to_string() } else { format!("↩ {}: {}", reply.sender_name, preview) };
+            let quoted = if crate::engine::block::is_blocked(state, &reply.sender_key) { humanity_core::i18n::t("chat.rows.reply_to_blocked").to_string() } else { format!("↩ {}: {}", reply.sender_name, preview) };
             widgets::emoji::text(ui.painter(), // its emoji as the pack's pictures
                 egui::pos2(row_rect.left() + 40.0, row_rect.center().y),
                 egui::Align2::LEFT_CENTER,
@@ -372,14 +367,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                             // dropped focus mid-edit.
                             .id(egui::Id::unique("chat_edit_input"))
                             .desired_width(ui.available_width() - 130.0)
-                            .desired_rows(2).layouter(&mut widgets::emoji::text_box::lines), ui).response;
+                            .desired_rows(2).layouter(&mut widgets::emoji::text_box::lines), ui).response.response.hint("chat.rows.edit_box_hint");
                     ui.add_space(theme.spacing_xs);
-                    if widgets::Button::primary(humanity_core::i18n::t("common.save")).show(ui, theme)
+                    if widgets::Button::primary(humanity_core::i18n::t("common.save")).hint("chat.rows.edit_save_hint").show(ui, theme)
                         || (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
                     {
                         pending_edit_save = Some((msg.timestamp_ms, draft.trim().to_string()));
                     }
-                    if widgets::Button::secondary(humanity_core::i18n::t("common.cancel")).show(ui, theme) {
+                    if widgets::Button::secondary(humanity_core::i18n::t("common.cancel")).hint("chat.rows.edit_cancel_hint").show(ui, theme) {
                         pending_edit_cancel = true;
                     }
                 });
@@ -530,15 +525,15 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 // unreliable across the loaded font (📋 📌 ✎ all
                 // rendered as tofu in some sessions). The context
                 // menu prioritizes legibility over ornament.
-                if ui.button(humanity_core::i18n::t("chat.copy_text")).clicked() {
+                if ui.button(humanity_core::i18n::t("chat.copy_text")).hint("chat.rows.copy_text_hint").clicked() {
                     ui.ctx().copy_text(msg.content.clone());
                 }
                 // ↩ U+21A9 is in the Arrows block which IS in the
                 // loaded font — safe to keep.
-                if msg.timestamp_ms > 0 && ui.button(humanity_core::i18n::t("chat.quote_reply")).clicked() {
+                if msg.timestamp_ms > 0 && ui.button(humanity_core::i18n::t("chat.quote_reply")).hint("chat.rows.quote_reply_hint").clicked() {
                     pending_reply = Some(reply::context_for(msg, &state.chat_active_channel, msg.timestamp_ms));
                 }
-                if msg.timestamp_ms > 0 && !is_private_channel(&msg.channel) && ui.button(humanity_core::i18n::t("chat.pin_message")).clicked() {
+                if msg.timestamp_ms > 0 && !is_private_channel(&msg.channel) && ui.button(humanity_core::i18n::t("chat.pin_message")).hint("chat.rows.pin_message_hint").clicked() {
                     pending_pins.push((
                         msg.sender_key.clone(),
                         msg.sender_name.clone(),
@@ -546,7 +541,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         msg.timestamp_ms,
                     ));
                 }
-                if is_own && msg.timestamp_ms > 0 && !is_private_channel(&msg.channel) && ui.button(humanity_core::i18n::t("common.edit")).clicked() {
+                if is_own && msg.timestamp_ms > 0 && !is_private_channel(&msg.channel) && ui.button(humanity_core::i18n::t("common.edit")).hint("chat.rows.edit_hint").clicked() {
                     pending_edit = Some((msg.timestamp_ms, msg.content.clone()));
                 }
                 // v0.281.0: Delete entry — own messages always; any
@@ -555,8 +550,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 // can't bypass; we just hide the option when it's
                 // certain to be rejected.
                 if msg.timestamp_ms > 0 && (is_own || is_admin_or_mod) && !is_private_channel(&msg.channel) {
-                    let label = if is_own { "Delete" } else { "Delete (admin)" };
-                    if ui.button(label).clicked() {
+                    let label = if is_own { humanity_core::i18n::t("common.delete") } else { humanity_core::i18n::t("chat.rows.delete_admin") };
+                    let hint = if is_own { "chat.rows.delete_hint" } else { "chat.rows.delete_admin_hint" };
+                    if ui.button(label).hint(hint).clicked() {
                         pending_deletes.push((
                             msg.sender_key.clone(),
                             msg.timestamp_ms,
@@ -567,11 +563,11 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 // Report and Block name a person's own key only: never ours, never a
                 // bridged line's server id.
                 let a_person = !is_own && !msg.sender_key.is_empty() && msg.origin_server.is_empty();
-                if a_person && ui.button(humanity_core::i18n::t("chat.report")).on_hover_text(report_dialog::REPORT_TIP).clicked() {
+                if a_person && ui.button(humanity_core::i18n::t("chat.report")).hint(report_dialog::REPORT_HINT).clicked() {
                     pending_reports.push(ChatMessage::clone(msg));
                 }
                 if a_person
-                    && ui.button(humanity_core::i18n::t("chat.block")).on_hover_text(blocking::BLOCK_TIP).clicked()
+                    && ui.button(humanity_core::i18n::t("chat.block")).hint(blocking::BLOCK_HINT).clicked()
                 {
                     pending_blocks.push(msg.sender_key.clone());
                 }
@@ -887,6 +883,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                             Vec2::new(row_w, thumb_h + 4.0),
                             egui::Sense::click(),
                         );
+                        let resp = resp.hint("chat.rows.picture_hint");
                         ui.painter().rect_filled(row_rect, 0.0, row_bg);
                         if let Some(tex) = state.image_cache.get_texture(&url) {
                             let img_rect = egui::Rect::from_min_size(

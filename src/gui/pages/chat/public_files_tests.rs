@@ -74,7 +74,7 @@ fn a_card_knows_where_its_file_sits_and_what_it_is() {
     assert!(webm.plays_here() && webm.video_line().is_none(), "a WebM plays here");
     let theirs_mp4 = Card::of("https://files.example.com/clip.mp4", SERVER);
     assert!(!theirs_mp4.plays_here(), "a video on another website is never fetched before Download");
-    assert_eq!(theirs_mp4.video_line().as_deref(), Some(VIDEO_ELSEWHERE));
+    assert_eq!(theirs_mp4.video_line().as_deref(), Some(humanity_core::i18n::t("chat.public_files.video_elsewhere")));
     assert_eq!(Card::of("/uploads/1_a.pdf", SERVER).video_line(), None);
 }
 
