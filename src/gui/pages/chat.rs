@@ -438,7 +438,7 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
             if draw_panel_lock_button(ui, theme, state.chat_left_panel_locked) {
                 state.chat_left_panel_locked = !state.chat_left_panel_locked;
-                crate::config::AppConfig::from_gui_state(state).save();
+                state.save_settings();
             }
         });
     crate::gui::layers::area(ctx, egui::Id::unique("chat_right_lock_overlay"), crate::gui::layers::Layer::Page)
@@ -448,7 +448,7 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
             if draw_panel_lock_button(ui, theme, state.chat_right_panel_locked) {
                 state.chat_right_panel_locked = !state.chat_right_panel_locked;
-                crate::config::AppConfig::from_gui_state(state).save();
+                state.save_settings();
             }
         });
 }
@@ -1135,7 +1135,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 .hint("chat.page.hud_feed_hint")
                                 .changed()
                             {
-                                crate::config::AppConfig::from_gui_state(state).save();
+                                state.save_settings();
                             }
                             ui.add_space(theme.spacing_xs);
                             ui.horizontal(|ui| {
@@ -1157,7 +1157,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 // Persist on release, not every drag frame --
                                 // config save hits the disk.
                                 if resp.drag_stopped() {
-                                    crate::config::AppConfig::from_gui_state(state).save();
+                                    state.save_settings();
                                 }
                             });
                             ui.add_space(theme.spacing_sm);

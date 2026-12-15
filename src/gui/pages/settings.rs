@@ -848,7 +848,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     state.user_name = cleaned;
                     // Persist immediately, then reconnect so the relay
                     // re-registers this name to our key.
-                    crate::config::AppConfig::from_gui_state(state).save();
+                    state.save_settings();
                     state.apply_pq_identity();
                 }
             }
@@ -872,7 +872,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 .show_ui(ui, |ui| {
                     for b in &choices {
                         if ui.selectable_value(&mut state.default_page, b.page, humanity_core::i18n::t_dyn(&b.label)).hint("settings.boot_page_hint").changed() {
-                            crate::config::AppConfig::from_gui_state(state).save();
+                            state.save_settings();
                         }
                     }
                 })
@@ -1496,7 +1496,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.add_space(theme.spacing_sm);
 
         if widgets::Button::secondary(t("settings.account.save_addresses")).hint("settings.account.save_addresses_hint").show(ui, theme) {
-            crate::config::AppConfig::from_gui_state(state).save();
+            state.save_settings();
         }
     });
 }
@@ -1620,7 +1620,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                 .hint("settings.timestamp_format_hint");
             if current != before {
                 crate::gui::pages::chat::set_timestamp_format(current);
-                crate::config::AppConfig::from_gui_state(state).save();
+                state.save_settings();
                 // Re-format already-rendered messages so the change is instant.
                 for m in state.chat_messages.iter_mut() {
                     if m.timestamp_ms > 0 {
@@ -1646,7 +1646,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                 .hint("settings.timestamp_zone_hint");
             if current != before {
                 crate::gui::pages::chat::set_timestamp_zone(current);
-                crate::config::AppConfig::from_gui_state(state).save();
+                state.save_settings();
                 for m in state.chat_messages.iter_mut() {
                     if m.timestamp_ms > 0 {
                         m.timestamp = crate::gui::pages::chat::format_timestamp(m.timestamp_ms);
@@ -3607,7 +3607,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 );
             }
             if enter || save {
-                crate::config::AppConfig::from_gui_state(state).save();
+                state.save_settings();
             }
         });
         // What the setting resolves to right now, so a wrong path is
@@ -3630,7 +3630,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             FilePickerResult::Picked(paths) => {
                 if let Some(path) = paths.first() {
                     state.settings.ffmpeg_path = path.display().to_string();
-                    crate::config::AppConfig::from_gui_state(state).save();
+                    state.save_settings();
                 }
             }
         }

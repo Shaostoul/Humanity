@@ -1210,7 +1210,7 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
                 .changed()
             {
                 state.host_node.autostart = auto;
-                crate::config::AppConfig::from_gui_state(state).save();
+                state.save_settings();
             }
             ui.add_space(theme.spacing_xs);
             ui.horizontal(|ui| {
@@ -1231,7 +1231,7 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
                         state.host_node.local_only = n.local_only;
                         state.host_node.lan_too = n.lan_too;
                         state.host_node.tailnet = n.tailnet;
-                        crate::config::AppConfig::from_gui_state(state).save();
+                        state.save_settings();
                     }
                 }
                 if widgets::Button::ghost("Reset to defaults")
@@ -1475,7 +1475,7 @@ fn draw_running(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut 
             // An explicit Stop means "I do not want this running": disarm
             // autostart too, or the next launch would resurrect it.
             state.host_node.autostart = false;
-            crate::config::AppConfig::from_gui_state(state).save();
+            state.save_settings();
         }
         if widgets::Button::secondary("Add to my servers")
             .disabled(stopping)

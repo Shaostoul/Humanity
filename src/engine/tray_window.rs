@@ -213,7 +213,7 @@ pub(crate) fn hide(state: &mut EngineState) {
     let now = Instant::now();
     state.tray.last_tick = Some(now);
     state.tray.next_tick = Some(now + TICK);
-    crate::config::AppConfig::from_gui_state(&state.gui_state).save();
+    state.gui_state.save_settings();
     log::info!("window: hidden in the tray; no frames are drawn, the sockets are read every {} ms", TICK.as_millis());
     // Said every time a call or a room was left (the person must know it ended), else once a run.
     if left.voice || !state.tray.told {
@@ -396,7 +396,7 @@ fn tick(state: &mut EngineState, now: Instant) {
     // A signed release record seen for the first time is kept on the device (config.json
     // `update_signed_seen`), saved now, before an install by itself can end the app.
     if state.gui_state.updater.take_unsaved() {
-        crate::config::AppConfig::from_gui_state(&state.gui_state).save();
+        state.gui_state.save_settings();
     }
     state.gui_state.updater.install_if_away();
 }

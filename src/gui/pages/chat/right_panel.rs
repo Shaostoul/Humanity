@@ -213,7 +213,7 @@ fn draw_friends_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 
     if section_header(ui, theme, &humanity_core::i18n::tf("chat.right_panel.friends_section", &[("count", &friend_count)]), collapsed, theme.bg_tertiary()) {
         state.chat_friends_collapsed = !state.chat_friends_collapsed;
-        crate::config::AppConfig::from_gui_state(state).save();
+        state.save_settings();
     }
 
     if !collapsed {
@@ -250,7 +250,7 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 
     if section_header(ui, theme, &format!("{} ({})", server_name, member_count), collapsed, theme.bg_tertiary()) {
         state.chat_members_collapsed = !state.chat_members_collapsed;
-        crate::config::AppConfig::from_gui_state(state).save();
+        state.save_settings();
     }
 
     if !collapsed {

@@ -21,7 +21,7 @@ pub(crate) fn on_active_server(state: &mut EngineState, frame: &serde_json::Valu
     let outcome = EraseOutcome::from_receipt(frame);
     let server = state.gui_state.active_server_key();
     state.gui_state.account_erased_on_active(outcome);
-    crate::config::AppConfig::from_gui_state(&state.gui_state).save();
+    state.gui_state.save_settings();
     if let Some(sentence) = erase_refusal(outcome, state.gui_state.copresence_refused_note.as_deref()) {
         home_plot::refuse_shared_world(state, sentence.to_string(), None);
     }
@@ -39,7 +39,7 @@ pub(crate) fn on_active_server(state: &mut EngineState, frame: &serde_json::Valu
 /// (`home_plot::follow_server`), so only the link is closed and remembered.
 pub(crate) fn on_parked_server(state: &mut EngineState, ci: usize, frame: &serde_json::Value) {
     state.gui_state.account_erased_on_parked(ci, EraseOutcome::from_receipt(frame));
-    crate::config::AppConfig::from_gui_state(&state.gui_state).save();
+    state.gui_state.save_settings();
 }
 
 /// What the game says under the HUD when a server ADMIN erased this identity's data there (10i,

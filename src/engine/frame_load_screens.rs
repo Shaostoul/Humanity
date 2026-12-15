@@ -69,7 +69,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // The controls hint on the first entry into the world, once ever, saved at
     // once (first-hour audit 2026-10-04, Friction 1; gui/first_steps.rs).
     if state.gui_state.queue_controls_hint_once(state.world_loaded) {
-        crate::config::AppConfig::from_gui_state(&state.gui_state).save();
+        state.gui_state.save_settings();
     }
 
     humanity_core::frame_costs::span("cpu.span.screens");

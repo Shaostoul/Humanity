@@ -479,7 +479,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             if aa_resp.hint_below(rows_height(ctx, theme), "nav.display_mode_hint").clicked() {
                 state.nav.display = state.nav.display.next();
                 // Saved at once (v0.1066): the choice used to be lost on every restart.
-                crate::config::AppConfig::from_gui_state(state).save();
+                state.save_settings();
             }
         }));
     out

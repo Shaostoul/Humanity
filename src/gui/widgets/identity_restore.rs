@@ -113,7 +113,7 @@ pub(crate) fn restore(state: &mut GuiState, offer: &Offer, now: f64) {
 pub(crate) fn start_fresh(state: &mut GuiState, offer: &Offer) {
     state.identity_restore_dismissed_ms = offer.kept_ms;
     state.identity_restore = None;
-    crate::config::AppConfig::from_gui_state(state).save();
+    state.save_settings();
 }
 
 #[cfg(test)]

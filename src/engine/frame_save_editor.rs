@@ -486,7 +486,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // successful Enter is what Play repeats, so there is no default
         // toggle to find and no dead end to escape.
         state.gui_state.record_pairing();
-        crate::config::AppConfig::from_gui_state(&state.gui_state).save();
+        state.gui_state.save_settings();
         let app = state.gui_state.appearance.clone();
         let outfit = state.gui_state.outfit.clone();
         let cname = if state.gui_state.character_name.trim().is_empty() {

@@ -883,7 +883,7 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
         other => return Err(format!("'{other}' is not a pairing: home or server")),
     }
     gui.record_pairing();
-    crate::config::AppConfig::from_gui_state(gui).save();
+    gui.save_settings();
     log::info!("Paired with {pairing}: {}", gui.launcher_last_world);
     Ok(())
 }

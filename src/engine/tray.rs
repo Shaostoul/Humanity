@@ -421,7 +421,7 @@ fn act(state: &mut EngineState, a: Action) {
 /// Write the settings now: the frame's own save (`settings_dirty`) does not run while the window
 /// is hidden, and a mute is a choice the person expects kept.
 fn save_settings(state: &mut EngineState) {
-    crate::config::AppConfig::from_gui_state(&state.gui_state).save();
+    state.gui_state.save_settings();
 }
 
 /// A click on one of our notices: open its conversation, or only the window.

@@ -220,7 +220,7 @@ fn draw_step_welcome(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(8.0);
         if crate::gui::widgets::touch::small_button(ui, "Skip setup (offline mode)").clicked() {
             skip_setup(state);
-            crate::config::AppConfig::from_gui_state(state).save();
+            state.save_settings();
         }
         ui.add_space(4.0);
         // Back to the language step, which comes first (2026-12-08).
@@ -958,7 +958,7 @@ fn draw_step_ready(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         if widgets::primary_button(ui, theme, "  Enter HumanityOS  ") {
             finish_onboarding(state);
-            crate::config::AppConfig::from_gui_state(state).save();
+            state.save_settings();
         }
 
         ui.add_space(30.0);

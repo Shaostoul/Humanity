@@ -364,7 +364,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 let on = state.library_suggested_order == suggested;
                                 if tag_chip_resp(ui, theme, label, on).on_hover_text(tip).clicked() && !on {
                                     state.library_suggested_order = suggested;
-                                    crate::config::AppConfig::from_gui_state(state).save();
+                                    state.save_settings();
                                 }
                             }
                         });

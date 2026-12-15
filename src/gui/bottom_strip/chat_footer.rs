@@ -173,7 +173,7 @@ fn fold_or_unfold(state: &mut GuiState) {
 }
 
 fn save(state: &GuiState) {
-    crate::config::AppConfig::from_gui_state(state).save();
+    state.save_settings();
 }
 
 /// The folded line: one line on the sidebar's ground, the warning's text size and margins.

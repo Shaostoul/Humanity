@@ -192,7 +192,7 @@ pub fn show_again(state: &mut GuiState) {
 }
 
 fn save(state: &GuiState) {
-    crate::config::AppConfig::from_gui_state(state).save();
+    state.save_settings();
 }
 
 /// The bar's Mute, at `size`, and its menu, opening above the bar. On a page that shows the bar

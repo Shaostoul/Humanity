@@ -161,7 +161,7 @@ pub fn apply_tier(state: &mut GuiState, tier_id: &str) {
     // 3) Persist the choice so the first-connect prompt never re-asks.
     state.settings.privacy_tier = tier.id.clone();
     state.privacy_tier_selection = tier.id.clone();
-    crate::config::AppConfig::from_gui_state(state).save();
+    state.save_settings();
 }
 
 /// One selectable tier card. Returns true when clicked. Its words are keys (the levels' file).

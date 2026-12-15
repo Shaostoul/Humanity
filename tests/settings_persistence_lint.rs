@@ -307,3 +307,98 @@ fn privacy_toggles_mark_settings_dirty() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------------------------------
+// ONE WAY TO SAVE THE SETTINGS (2026-12-14; docs/design/base-service.md, section 8, prep A, seam 2).
+//
+// WHY: the base-service split runs the game as a second program. Two programs each writing their own
+// snapshot of config.json would undo each other's changes, so the game must ask the base service to
+// save. That is one change in one place only if every save already goes through the settings store,
+// `GuiState::save_settings` and `GuiState::save_settings_soon` (src/config.rs). Before this seam, 49
+// places each wrote `AppConfig::from_gui_state(..).save()` themselves.
+//
+// WHAT THIS HOLDS, outside src/config.rs and test code: no `from_gui_state(` (the snapshot a save
+// writes), except the reads named in SNAPSHOT_READS; no `.save_at(`; no `save_order::`.
+//
+// Seen red 2026-12-14 on a planted tree: a page saving `AppConfig::from_gui_state(state).save()`, one
+// calling `cfg.save_at(path)`, and one reaching `save_order::write`; the same snapshot inside an
+// inline test module was rightly left alone.
+// ---------------------------------------------------------------------------------------------------
+
+/// Files outside src/config.rs that may build the snapshot without saving it, each with its reason.
+const SNAPSHOT_READS: &[&str] = &[
+    // A rig sandbox with no config.json lays its light settings over the defaults at boot; never saved.
+    "src/engine/engine_boot.rs",
+];
+
+fn rust_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+fn is_test_file(rel: &str) -> bool {
+    rel.ends_with("_tests.rs") || rel.ends_with("/tests.rs") || rel.contains("/tests/") || rel.contains("crossing_tests") || rel.ends_with("ui_snapshots.rs")
+}
+
+/// A file's code without its inline test modules (`#[cfg(test)]` then `mod name {`, skipped to its
+/// closing brace) and without line comments.
+fn code_without_tests(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().map(|l| match l.find("//") { Some(at) if !l[..at].contains('"') => &l[..at], _ => l }).collect();
+    let mut kept = Vec::with_capacity(lines.len());
+    let mut i = 0;
+    while i < lines.len() {
+        if lines[i].trim() == "#[cfg(test)]" {
+            let mut j = i + 1;
+            while j < lines.len() && lines[j].trim().is_empty() {
+                j += 1;
+            }
+            let next = lines.get(j).map(|l| l.trim()).unwrap_or("");
+            let is_mod = next.starts_with("mod ") || next.starts_with("pub mod ") || next.starts_with("pub(crate) mod ");
+            if is_mod && next.ends_with('{') {
+                let mut depth = 0i64;
+                while j < lines.len() {
+                    depth += lines[j].matches('{').count() as i64 - lines[j].matches('}').count() as i64;
+                    j += 1;
+                    if depth <= 0 {
+                        break;
+                    }
+                }
+                i = j;
+                continue;
+            }
+        }
+        kept.push(lines[i]);
+        i += 1;
+    }
+    kept.join("\n")
+}
+
+#[test]
+fn every_settings_save_goes_through_the_settings_store() {
+    let mut files = Vec::new();
+    rust_files(&repo().join("src"), &mut files);
+    files.sort();
+    let mut wrong = Vec::new();
+    for f in &files {
+        let rel = f.strip_prefix(repo()).unwrap_or(f).to_string_lossy().replace('\\', "/");
+        if rel == "src/config.rs" || rel.starts_with("src/relay/") || is_test_file(&rel) {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(f) else { continue };
+        let code = code_without_tests(&text);
+        if code.contains("from_gui_state(") && !SNAPSHOT_READS.contains(&rel.as_str()) {
+            wrong.push(format!("{rel}: builds the settings snapshot itself; save with state.save_settings() or state.save_settings_soon()"));
+        }
+        if code.contains(".save_at(") || code.contains("save_order::") {
+            wrong.push(format!("{rel}: writes config.json itself; save with state.save_settings() or state.save_settings_soon()"));
+        }
+    }
+    assert!(wrong.is_empty(), "a settings save outside the settings store (src/config.rs):\n  {}", wrong.join("\n  "));
+}

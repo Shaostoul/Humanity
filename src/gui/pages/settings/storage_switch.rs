@@ -112,7 +112,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     if poll(&mut phase) {
         // Settings changed while the worker copied were saved into the old folder, perhaps after
         // config.json was copied: save them again, into the new one (the mode has switched).
-        crate::config::AppConfig::from_gui_state(state).save();
+        state.save_settings();
     }
     if draw_phase(ui, theme, hint, &phase, node_busy, storage::mode()) {
         start(&mut phase, switch_job());

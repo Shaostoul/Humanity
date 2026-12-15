@@ -77,7 +77,7 @@ pub(crate) struct Entry {
 }
 
 fn save_config(state: &GuiState) {
-    crate::config::AppConfig::from_gui_state(state).save();
+    state.save_settings();
 }
 
 /// Keep `record` (one the server has named) in the config, replacing the one with its id.

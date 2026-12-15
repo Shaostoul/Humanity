@@ -1267,7 +1267,7 @@ impl VideoProvider {
         self.remember_pending = false;
         if let Some(p) = &self.chosen {
             gui_state.settings.screen_media.insert(screen_id.to_string(), p.clone());
-            crate::config::AppConfig::from_gui_state(gui_state).save();
+            gui_state.save_settings();
             log::info!("[Screens] video screen {screen_id}: remembered {}", p.display());
         }
     }

@@ -252,7 +252,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             });
         });
     if changed {
-        crate::config::AppConfig::from_gui_state(state).save();
+        state.save_settings();
     }
 }
 

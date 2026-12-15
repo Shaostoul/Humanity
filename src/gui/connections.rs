@@ -322,7 +322,7 @@ impl GuiState {
             self.history_fetched = false;
             Switched::Dialling
         };
-        crate::config::AppConfig::from_gui_state(self).save();
+        self.save_settings();
         switched
     }
 

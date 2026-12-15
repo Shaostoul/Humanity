@@ -2451,6 +2451,25 @@ impl AppConfig {
     }
 }
 
+/// The settings store (2026-12-14; docs/design/base-service.md, section 8, prep A, seam 2): the ONE
+/// way the app writes its settings to config.json. Every settings change saves through these two, so
+/// the base-service split has a single place to change: in the base service they write the file, in
+/// the game they will ask the base service to (two programs writing one file would undo each
+/// other's changes). `tests/settings_persistence_lint.rs` keeps every other writer out.
+impl crate::gui::GuiState {
+    /// Save the settings now, waiting for the disk: for a choice that must be on disk before the
+    /// next step (the account erased, a server joined, the identity stored).
+    pub fn save_settings(&self) {
+        AppConfig::from_gui_state(self).save();
+    }
+
+    /// Save the settings on the save writer's thread, never waiting for the disk, in order with every
+    /// other save ([`AppConfig::save_soon`]): the frame's settings changes (engine/frame_tail.rs).
+    pub fn save_settings_soon(&self) {
+        AppConfig::from_gui_state(self).save_soon();
+    }
+}
+
 #[cfg(test)]
 mod play_mode_tests {
     //! Guard the play-mode permission surface (task #50). The truth table IS

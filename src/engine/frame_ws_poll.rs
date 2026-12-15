@@ -420,7 +420,7 @@ pub(crate) fn on_frame(
                     {
                         log::info!("Adopting display name from server: {}", name);
                         gs.user_name = name.clone();
-                        crate::config::AppConfig::from_gui_state(gs).save();
+                        gs.save_settings();
                     }
                     gs.chat_users.push(
                         crate::gui::ChatUser { name, public_key: key, role, status },
@@ -1449,7 +1449,7 @@ pub(crate) fn on_frame(
             // The user can rename back to a preferred name from
             // Settings once the conflicting registration clears.
             gs.user_name = fallback.clone();
-            crate::config::AppConfig::from_gui_state(gs).save();
+            gs.save_settings();
 
             // Disconnect current connection
             if let Some(ref mut client) = gs.ws_client {

@@ -208,7 +208,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         state.ws_reconnect_timer = 0.0;
                         state.ws_reconnect_delay = 5.0;
                         state.ws_reconnect_attempts = 0;
-                        crate::config::AppConfig::from_gui_state(state).save();
+                        state.save_settings();
                     }
                 }
             });
@@ -332,7 +332,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         },
     ) {
         state.chat_dm_collapsed = !state.chat_dm_collapsed;
-        crate::config::AppConfig::from_gui_state(state).save();
+        state.save_settings();
     }
     // Toggle popup open state on cog click.
     if dm_cog_clicked {
@@ -648,7 +648,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         },
     ) {
         state.chat_groups_collapsed = !state.chat_groups_collapsed;
-        crate::config::AppConfig::from_gui_state(state).save();
+        state.save_settings();
     }
 
     if create_clicked {
@@ -938,7 +938,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         },
     ) {
         state.chat_servers_collapsed = !state.chat_servers_collapsed;
-        crate::config::AppConfig::from_gui_state(state).save();
+        state.save_settings();
     }
     if manage_servers_clicked {
         state.go(crate::gui::GuiPage::RelayControl, crate::gui::How::From);
@@ -1092,7 +1092,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                     if out.forget_fired {
                         let rid = server.id.clone();
                         state.chat_servers.retain(|s| s.id != rid);
-                        crate::config::AppConfig::from_gui_state(state).save();
+                        state.save_settings();
                     }
                     if out.cog.clicked() && state.identity_keys.is_some() {
                         // Settings for THIS server: switch (instant when its
@@ -1165,7 +1165,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                                 if let Some(c) = state.chat_channels.iter_mut().find(|c| c.id == ch.id) {
                                     c.unread = false;
                                 }
-                                crate::config::AppConfig::from_gui_state(state).save();
+                                state.save_settings();
                             }
                         }
                     }
@@ -1216,7 +1216,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                                 }
                                 let to = to.min(state.chat_servers.len());
                                 state.chat_servers.insert(to, entry);
-                                crate::config::AppConfig::from_gui_state(state).save();
+                                state.save_settings();
                             }
                         }
                     } else if released {
@@ -1243,7 +1243,7 @@ pub(crate) fn server_folded(state: &GuiState, url: &str, is_current: bool) -> bo
 pub(crate) fn toggle_server_fold(state: &mut GuiState, url: &str, is_current: bool) {
     let folded = server_folded(state, url, is_current);
     state.chat_server_folds.insert(norm_server_url(url), !folded);
-    crate::config::AppConfig::from_gui_state(state).save();
+    state.save_settings();
 }
 
 /// Everything one server header row needs, prepared by the caller.

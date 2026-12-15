@@ -474,7 +474,7 @@ fn apply_chain_actions(ctx: &egui::Context, state: &mut GuiState, chains: &[Chai
                 state.onboarding_quest_progress.insert(key, now);
                 // Written at once, as the guide panel did since v0.1066: a tick
                 // kept only in memory was blank again on the next launch.
-                crate::config::AppConfig::from_gui_state(state).save();
+                state.save_settings();
             }
             ChainAction::Open(chain, step) => with_state(|ps| match step {
                 Some(s) => {
