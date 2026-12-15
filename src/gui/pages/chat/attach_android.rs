@@ -181,10 +181,10 @@ pub(crate) fn open(state: &mut GuiState, limit: u64) {
         let _ = std::fs::remove_dir_all(copies_root());
     }
     match humanity_core::platform::android_jni::pick_files_start() {
-        Ok(()) => state.files_flow.phone_pick.waiting = Some((state.chat_active_channel.clone(), limit)),
+        Ok(()) => state.tools.files_flow.phone_pick.waiting = Some((state.chat.chat_active_channel.clone(), limit)),
         Err(why) => {
             log::warn!("Attach: Android's picker did not open: {why}");
-            state.pending_notices.push(humanity_core::i18n::tf("chat.attach_picker_failed", &[("why", &why)]));
+            state.shell.pending_notices.push(humanity_core::i18n::tf("chat.attach_picker_failed", &[("why", &why)]));
         }
     }
 }
@@ -194,13 +194,13 @@ pub(crate) fn open(state: &mut GuiState, limit: u64) {
 /// page asks again every 0.4 s (a phone draws only on change, engine/redraw.rs).
 #[cfg(target_os = "android")]
 pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
-    if let Some((channel, limit)) = state.files_flow.phone_pick.waiting.clone() {
+    if let Some((channel, limit)) = state.tools.files_flow.phone_pick.waiting.clone() {
         match humanity_core::platform::android_jni::pick_files_take() {
             Ok(Some(raw)) => {
-                state.files_flow.phone_pick.waiting = None;
+                state.tools.files_flow.phone_pick.waiting = None;
                 match parse(&raw) {
                     Some(Outcome::Picked(uris)) if !uris.is_empty() => {
-                        state.pending_notices.push(humanity_core::i18n::tn("chat.attach_reading", uris.len() as i64, &[]));
+                        state.shell.pending_notices.push(humanity_core::i18n::tn("chat.attach_reading", uris.len() as i64, &[]));
                         let (tx, rx) = std::sync::mpsc::channel();
                         let repaint = ctx.clone();
                         let spawned = std::thread::Builder::new().name("attach-read".into()).spawn(move || {
@@ -208,24 +208,24 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
                             repaint.request_repaint();
                         });
                         if spawned.is_ok() {
-                            state.files_flow.phone_pick.reading = Some((channel, limit, rx));
+                            state.tools.files_flow.phone_pick.reading = Some((channel, limit, rx));
                         }
                     }
                     Some(Outcome::Failed(why)) => {
                         log::warn!("Attach: Android's picker failed: {why}");
-                        state.pending_notices.push(humanity_core::i18n::tf("chat.attach_picker_failed", &[("why", &why)]));
+                        state.shell.pending_notices.push(humanity_core::i18n::tf("chat.attach_picker_failed", &[("why", &why)]));
                     }
                     _ => {}
                 }
             }
             Ok(None) => ctx.request_repaint_after(std::time::Duration::from_millis(400)),
             Err(why) => {
-                state.files_flow.phone_pick.waiting = None;
+                state.tools.files_flow.phone_pick.waiting = None;
                 log::warn!("Attach: the picker's answer could not be read: {why}");
             }
         }
     }
-    let done = match &state.files_flow.phone_pick.reading {
+    let done = match &state.tools.files_flow.phone_pick.reading {
         Some((_, _, rx)) => match rx.try_recv() {
             Ok(read) => Some(read),
             Err(std::sync::mpsc::TryRecvError::Empty) => None,
@@ -234,7 +234,7 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
         None => None,
     };
     if let Some(read) = done {
-        if let Some((channel, limit, _)) = state.files_flow.phone_pick.reading.take() {
+        if let Some((channel, limit, _)) = state.tools.files_flow.phone_pick.reading.take() {
             finish(state, &channel, limit, read);
         }
     }
