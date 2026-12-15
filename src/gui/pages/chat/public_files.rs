@@ -29,6 +29,7 @@
 use super::*;
 use crate::gui::widgets::image_cache::{filename_from_url, route_image, ImageCache, ImageRoute};
 use crate::net::file_risk::{self, Caution};
+use humanity_core::i18n::{t, tf};
 
 /// Where the card sits under the message text.
 const INDENT: f32 = 40.0;
@@ -36,13 +37,6 @@ const INDENT: f32 = 40.0;
 /// The largest public file Download fetches. The relay's own limits are far below it; this bounds
 /// a link to another website.
 pub(crate) const MAX_PUBLIC_FILE: u64 = 1024 * 1024 * 1024;
-
-/// The line when a Download did not work.
-pub(crate) const NOT_SAVED: &str = "This file could not be downloaded.";
-
-/// The line under a video the app does not offer to play (one on another website, which is never
-/// fetched before Download is pressed).
-pub(crate) const VIDEO_ELSEWHERE: &str = "Download it to watch it in your computer's own player.";
 
 /// The chat's videos, each played inside its card (chat/inline_video.rs).
 pub(crate) use super::inline_video::ChatVideos;
@@ -167,13 +161,14 @@ impl Card {
         self.other_site.is_none() && matches!(self.ext().as_str(), "webm" | "mkv" | "mp4" | "mov" | "m4v")
     }
 
-    /// The line under a video the app does not offer to play, or None.
+    /// The line under a video the app does not offer to play (one on another website, which is never
+    /// fetched before Download is pressed), or None.
     pub(crate) fn video_line(&self) -> Option<String> {
         if self.plays_here() {
             return None;
         }
         match self.ext().as_str() {
-            "mp4" | "mov" | "m4v" | "webm" | "mkv" => Some(VIDEO_ELSEWHERE.to_string()),
+            "mp4" | "mov" | "m4v" | "webm" | "mkv" => Some(t("chat.public_files.video_elsewhere").to_string()),
             _ => None,
         }
     }
@@ -266,7 +261,8 @@ pub(crate) fn draw_card(ui: &mut egui::Ui, theme: &Theme, cache: &ImageCache, ca
     let saved = cache.downloaded_path(&key).map(|p| p.to_path_buf());
     let mut pressed = Pressed::default();
     let small = widgets::ButtonSize::Small;
-    let text = |s: &str, color: Color32| RichText::new(s).size(theme.font_size_small).color(color);
+    // Not named `text`: the words lint reads a call by its name, and egui's `text` is a text call.
+    let ink = |s: &str, color: Color32| RichText::new(s).size(theme.font_size_small).color(color);
     Frame::NONE
         .fill(row_bg)
         .inner_margin(egui::Margin { left: INDENT as i8, right: 8, top: 2, bottom: 4 })
@@ -282,22 +278,22 @@ pub(crate) fn draw_card(ui: &mut egui::Ui, theme: &Theme, cache: &ImageCache, ca
                     ui.horizontal_wrapped(|ui| {
                         // Its type first, always (widgets/file_badge.rs), from what is inside once saved.
                         widgets::file_badge::show(ui, theme, &card.file_type(saved.as_deref()));
-                        ui.label(text(&card.name, theme.text_primary()));
+                        ui.label(ink(&card.name, theme.text_primary()));
                         if let Some(size) = cache.size_of(&card.url) {
-                            ui.label(text(&super::attach_view::size_words(size), theme.text_muted()));
+                            ui.label(ink(&super::attach_view::size_words(size), theme.text_muted()));
                         }
                         if let Some(host) = &card.other_site {
-                            ui.label(text(&format!("on {host}"), theme.text_muted()));
+                            ui.label(ink(&tf("chat.public_files.on_host", &[("host", host)]), theme.text_muted()));
                         }
                         if cache.is_saving(&key) {
-                            ui.label(text("Downloading\u{2026}", theme.text_muted()));
+                            ui.label(ink(t("chat.public_files.downloading"), theme.text_muted()));
                             // Keep drawing until the worker reports, or "Saved to" waits for the mouse.
                             ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
-                        } else if widgets::Button::secondary("Download").size(small).tooltip("Save it in your downloads folder.").show(ui, theme) {
+                        } else if widgets::Button::secondary(t("chat.public_files.download")).size(small).hint("chat.public_files.download_hint").show(ui, theme) {
                             pressed.download = true;
                         }
                         if card.viewable_in_3d() {
-                            let tip = crate::gui::model_view::view_tip(&cache.size_of(&card.url).map_or_else(|| "its size not known yet".to_string(), super::attach_view::size_words));
+                            let tip = crate::gui::model_view::view_tip(&cache.size_of(&card.url).map_or_else(|| t("chat.public_files.size_unknown").to_string(), super::attach_view::size_words));
                             if widgets::Button::secondary(crate::gui::model_view::VIEW_IN_3D).size(small).tooltip(&tip).show(ui, theme) {
                                 pressed.view_3d = true;
                             }
@@ -310,17 +306,17 @@ pub(crate) fn draw_card(ui: &mut egui::Ui, theme: &Theme, cache: &ImageCache, ca
                         widgets::file_caution::show(ui, theme, &caution);
                     }
                     if let Some(host) = &card.other_site {
-                        ui.label(text(&format!("Saving this shows {host} your network address."), theme.text_muted()));
+                        ui.label(ink(&tf("chat.public_files.saving_shows", &[("host", host)]), theme.text_muted()));
                     }
                     if let Some(line) = card.video_line() {
-                        ui.add(egui::Label::new(text(&line, theme.text_muted())).wrap());
+                        ui.add(egui::Label::new(ink(&line, theme.text_muted())).wrap());
                     }
                     if cache.save_failed(&key) {
-                        ui.label(text(NOT_SAVED, theme.danger()));
+                        ui.label(ink(t("chat.public_files.not_saved"), theme.danger()));
                     } else if let Some(path) = &saved {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(text(&format!("Saved to {}", path.display()), theme.success()));
-                            if widgets::Button::secondary("Show in folder").size(small).tooltip("Open the folder it was saved in, with the file selected.").show(ui, theme) {
+                            ui.label(ink(&tf("chat.public_files.saved_to", &[("path", &path.display())]), theme.success()));
+                            if widgets::Button::secondary(t("chat.transfer_rows.show_in_folder")).size(small).hint("chat.public_files.show_in_folder_hint").show(ui, theme) {
                                 pressed.show = true;
                             }
                         });

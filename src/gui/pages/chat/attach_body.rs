@@ -39,11 +39,11 @@ pub(crate) fn read(body: Body, limit: u64) -> Result<Vec<u8>, String> {
     match body {
         Body::Bytes(b) => Ok(b),
         Body::File { path, len } => {
-            let f = std::fs::File::open(&path).map_err(|e| format!("the file could not be read ({e})"))?;
+            let f = std::fs::File::open(&path).map_err(|e| humanity_core::i18n::tf("chat.attach_body.unreadable", &[("error", &e)]))?;
             let mut bytes = Vec::with_capacity(len.min(limit) as usize + 16); // room for the tag
-            f.take(limit + 1).read_to_end(&mut bytes).map_err(|e| format!("the file could not be read ({e})"))?;
+            f.take(limit + 1).read_to_end(&mut bytes).map_err(|e| humanity_core::i18n::tf("chat.attach_body.unreadable", &[("error", &e)]))?;
             if bytes.len() as u64 > limit {
-                return Err(format!("the file is over the {limit} limit"));
+                return Err(humanity_core::i18n::tf("chat.attach_body.over_limit", &[("limit", &limit)]));
             }
             Ok(bytes)
         }

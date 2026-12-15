@@ -90,7 +90,7 @@ fn a_preview_never_holds_a_file_key_and_is_cut_between_characters() {
         let p = preview_of(&text);
         assert!(!p.contains("[[hum:") && !p.contains(humanity_core::text::prefix(&att.k, 12)) && !p.contains("c2VjcmV0"), "no part of the marker: {p}");
     }
-    assert_eq!(preview_of("[[hum:file:v2]]broken"), "File", "a marker alone that does not read");
+    assert_eq!(preview_of("[[hum:file:v2]]broken"), humanity_core::i18n::t("chat.reply_preview.file"), "a marker alone that does not read");
 
     let accented = "é".repeat(100);
     assert_eq!(preview_of(&accented), format!("{}…", "é".repeat(80)), "80 characters, not 80 bytes");

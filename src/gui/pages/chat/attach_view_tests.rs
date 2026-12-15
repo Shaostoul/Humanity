@@ -171,7 +171,7 @@ fn a_tampered_key_or_ciphertext_gives_the_failure_line() {
     assert!(matches!(settle(&mut cache, &ctx, &key), ImageStatus::Failed(_)), "the cache records the failure");
     let plan = Plan { key: key.clone(), url: "http://127.0.0.1:9/uploads/bb.enc".into(), show: Show::Load, unchecked: false, kept: None, given: None };
     let (texts, meshes) = draw_frame(&ctx, &mut cache, "Ann", &att, &plan);
-    assert_eq!(texts, vec![CANNOT_OPEN.to_string()], "the failure line, and only it");
+    assert_eq!(texts, vec![humanity_core::i18n::t("chat.attach_view.cannot_open").to_string()], "the failure line, and only it");
     assert!(meshes.iter().all(|t| *t == egui::TextureId::default()), "no picture is drawn");
 
     // A file's Save that cannot open says the same line and writes nothing.

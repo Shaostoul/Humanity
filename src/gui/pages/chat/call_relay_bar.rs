@@ -44,9 +44,9 @@ pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     let title = if warning.is_none() {
         humanity_core::i18n::tf("calls.room_through_web", &[("name", &name)])
     } else if state.call_relay.direct() {
-        format!("Voice in {name}: device to device only")
+        humanity_core::i18n::tf("chat.call_relay_bar.direct_only", &[("name", &name)])
     } else {
-        format!("Voice in {name}: not connected")
+        humanity_core::i18n::tf("chat.call_relay_bar.not_connected", &[("name", &name)])
     };
     let mut dismiss = false;
     // The call's own bar, in the urgent band (layer 2, gui/layers.rs), at the top centre under the menus.
@@ -65,7 +65,7 @@ pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
                         .color(theme.text_primary())
                         .strong(),
                 );
-                if widgets::Button::secondary("Dismiss").show(ui, theme) {
+                if widgets::Button::secondary(humanity_core::i18n::t("chat.call_relay_bar.dismiss")).hint("chat.call_relay_bar.dismiss_hint").show(ui, theme) {
                     dismiss = true;
                 }
             });

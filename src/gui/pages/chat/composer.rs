@@ -146,7 +146,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                         );
-                        if widgets::Button::ghost("X").show(ui, theme) {
+                        if widgets::Button::ghost("X").hint("chat.composer.cancel_reply_hint").show(ui, theme) {
                             state.chat_reply_to = None;
                         }
                     });
@@ -168,9 +168,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         .collect();
                     let label = match names.len() {
                         0 => String::new(), // unreachable per the is_empty check above
-                        1 => format!("{} is typing…", names[0]),
-                        2 => format!("{} and {} are typing…", names[0], names[1]),
-                        _ => format!("{} and {} others are typing…", names[0], names.len() - 1),
+                        1 => humanity_core::i18n::tf("chat.composer.typing_one", &[("name", &names[0])]),
+                        2 => humanity_core::i18n::tf("chat.composer.typing_two", &[("first", &names[0]), ("second", &names[1])]),
+                        _ => humanity_core::i18n::tf("chat.composer.typing_many", &[("name", &names[0]), ("others", &(names.len() - 1))]),
                     };
                     if !label.is_empty() {
                         ui.add_space(2.0);
@@ -277,7 +277,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         .max_height(box_want)
                         .auto_shrink([true, true])
                         .show(ui, |ui| {
-                            let mut edit = egui::TextEdit::multiline(&mut state.chat_input)
+                            let mut edit = egui::TextEdit::multiline(&mut state.chat_input) // hint-exempt: hinted on its response below (chat.composer.box_hint)
                                 .id(egui::Id::unique(INPUT_ID))
                                 .desired_width(composer_text_w)
                                 .desired_rows(1)
@@ -287,7 +287,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                                 )))
                                 .hint_text(hint);
                             edit = match over_limit.as_mut() { Some(l) => edit.layouter(l), None => edit.layouter(&mut plain) };
-                            widgets::emoji::text_box::show(edit, ui)
+                            let out = widgets::emoji::text_box::show(edit, ui);
+                            let _ = out.response.response.clone().hint("chat.composer.box_hint");
+                            out
                         })
                         });
                     let composer = composer_alloc.inner;
@@ -434,22 +436,24 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                                         ui.separator();
                                         for (idx, name) in matches.iter().enumerate() {
                                             let is_sel = idx == cur_index;
-                                            let btn = egui::Button::new(
-                                                RichText::new(format!("@{}", name)).color(
-                                                    if is_sel {
-                                                        theme.text_on_accent()
-                                                    } else {
-                                                        theme.text_primary()
-                                                    },
-                                                ),
+                                            let r = ui.add(
+                                                egui::Button::new(
+                                                    RichText::new(format!("@{}", name)).color(
+                                                        if is_sel {
+                                                            theme.text_on_accent()
+                                                        } else {
+                                                            theme.text_primary()
+                                                        },
+                                                    ),
+                                                )
+                                                .fill(if is_sel {
+                                                    theme.accent()
+                                                } else {
+                                                    Color32::TRANSPARENT
+                                                })
+                                                .min_size(Vec2::new(210.0, row_h - 2.0)),
                                             )
-                                            .fill(if is_sel {
-                                                theme.accent()
-                                            } else {
-                                                Color32::TRANSPARENT
-                                            })
-                                            .min_size(Vec2::new(210.0, row_h - 2.0));
-                                            let r = ui.add(btn);
+                                            .hint("chat.composer.mention_pick_hint");
                                             if r.hovered() {
                                                 new_index = idx;
                                             }
