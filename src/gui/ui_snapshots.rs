@@ -73,7 +73,7 @@ fn demo_state() -> GuiState {
 
     // ── Data-driven content (the real loaders) ──
     s.places = crate::gui::load_places(data);
-    s.placed_items = crate::gui::flatten_placed_items(&s.places);
+    s.build.placed_items = crate::gui::flatten_placed_items(&s.places);
     s.homestead_design = crate::gui::load_homestead_design(data);
     // Sample LIVE power so the Home page's "Live power" card renders in the snapshot
     // (in the app these come from ElectricalSystem via PowerStatus, v0.518).
@@ -95,7 +95,7 @@ fn demo_state() -> GuiState {
     s.world.air_pressure_atm = 1.0;
     s.world.air_temp_c = 20.0;
     s.world.air_breathable = true;
-    s.tower_configs = crate::gui::load_tower_configs(data);
+    s.build.tower_configs = crate::gui::load_tower_configs(data);
     // Loop-closure summary (Home page "Closed-loop self-sufficiency" card) comes from
     // the home machine layout; load the seed home.ron directly (same as
     // snapshot_construction) so the closed loops render adjacent to the
@@ -5185,7 +5185,7 @@ fn snapshot_inventory_garden_card() {
         900,
         crate::gui::font_size::DEFAULT_PERCENT,
         |ctx, theme, state| {
-            if state.tower_configs.first().map(|c| c.id.as_str()) != Some("kitchen_tower") {
+            if state.build.tower_configs.first().map(|c| c.id.as_str()) != Some("kitchen_tower") {
                 let mut s = GuiState::default();
                 s.trees_start_collapsed = false;
                 let cfg: crate::gui::TowerConfig = serde_json::from_value(serde_json::json!({
@@ -5196,7 +5196,7 @@ fn snapshot_inventory_garden_card() {
                     ],
                 }))
                 .expect("a tower design");
-                s.tower_configs.push(cfg);
+                s.build.tower_configs.push(cfg);
                 for (k, (name, stage, kept)) in [("Radish", "root_swell", LINE), ("Lettuce", "rosette", "")].into_iter().enumerate() {
                     s.crops.push(GuiCrop {
                         entity_bits: 9000 + k as u64,
@@ -5813,23 +5813,23 @@ fn snapshot_construction() {
                 &std::path::Path::new("data").join("machines").join("home.ron"),
             );
         }
-        state.construction_active = true;
+        state.build.construction_active = true;
         // The room-type registry (data/rooms.ron) the app loads on entering
         // the editor (lib.rs), and the Add-room picker's default, the first
         // key. Unseeded, the picker drew as an empty box.
-        if state.construction_room_types.is_empty() {
+        if state.build.construction_room_types.is_empty() {
             let reg = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data"));
             let mut keys: Vec<String> = reg.types.keys().cloned().collect();
             keys.sort();
-            state.construction_add_type = keys.first().cloned().unwrap_or_default();
-            state.construction_room_types = keys;
-            state.room_type_registry = reg;
+            state.build.construction_add_type = keys.first().cloned().unwrap_or_default();
+            state.build.construction_room_types = keys;
+            state.build.room_type_registry = reg;
         }
-        if state.construction_rooms.is_empty() {
+        if state.build.construction_rooms.is_empty() {
             // Study holds a few machines in the seed (smelter/forge/fuel), so the panel stays
             // readable while still exercising Machines + the Connections add-row + the whole-home
             // Buildability report (which is the same regardless of which room is selected).
-            state.construction_rooms = vec![crate::gui::ConstructionRoom {
+            state.build.construction_rooms = vec![crate::gui::ConstructionRoom {
                 id: "study".to_string(),
                 walls: [WallKind::Auto; 4],
                 wall_offsets: [0.0; 4],
@@ -5841,9 +5841,9 @@ fn snapshot_construction() {
                 color: [0.5, 0.5, 0.55, 1.0],
             }];
         }
-        state.construction_selected_room = Some(0);
+        state.build.construction_selected_room = Some(0);
         // Hold a palette item so the snapshot shows the active-item highlight (v0.529).
-        state.construction_place_type = Some("aeroponic_tower_nutrition".to_string());
+        state.build.construction_place_type = Some("aeroponic_tower_nutrition".to_string());
         crate::gui::pages::construction::draw(ctx, theme, state);
     });
 }
@@ -5856,7 +5856,7 @@ fn snapshot_construction() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_construction_storeys() {
     render_page_png("construction_storeys", 1280, 1200, |ctx, theme, state| {
-        if state.ship_structure.is_none() {
+        if state.build.ship_structure.is_none() {
             let body: humanity_ship::home_structure::HomeStructure = ron::from_str(
                 "(width: 20.0, depth: 14.0, height: 6.0, \
                  walls: [(a: (0.0, 7.0), b: (20.0, 7.0), height: 3.0), (a: (10.0, 0.0), b: (10.0, 7.0), base: 3.0, height: 3.0)], \
@@ -5871,11 +5871,11 @@ fn snapshot_construction_storeys() {
                 origin: (0.0, 0.0, 0.0),
                 body,
             };
-            state.ship_structure = Some(humanity_ship::ship_structure::ShipStructure { zones: vec![zone], ..Default::default() });
+            state.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure { zones: vec![zone], ..Default::default() });
         }
-        state.construction_active = true;
-        state.construction_storeys.chosen = 1;
-        state.construction_storeys.slab_selected = Some(0);
+        state.build.construction_active = true;
+        state.build.construction_storeys.chosen = 1;
+        state.build.construction_storeys.slab_selected = Some(0);
         crate::gui::pages::construction::draw(ctx, theme, state);
     });
 }
@@ -5906,16 +5906,16 @@ fn finishes_snapshot_ship() -> humanity_ship::ship_structure::ShipStructure {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_construction_finishes() {
     render_page_png("construction_finishes", 1280, 2000, |ctx, theme, state| {
-        if state.ship_structure.is_none() {
-            state.ship_structure = Some(finishes_snapshot_ship());
+        if state.build.ship_structure.is_none() {
+            state.build.ship_structure = Some(finishes_snapshot_ship());
         }
-        state.construction_active = true;
+        state.build.construction_active = true;
         // The room-type registry the app loads on entering the editor, so the panel resolves
         // "livingroom" as the app does (unloaded, it warns that the key is unknown).
-        if state.room_type_registry.types.is_empty() {
-            state.room_type_registry = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data"));
+        if state.build.room_type_registry.types.is_empty() {
+            state.build.room_type_registry = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data"));
         }
-        state.construction_zone_selected = Some("room-living".into());
+        state.build.construction_zone_selected = Some("room-living".into());
         crate::gui::pages::construction::draw(ctx, theme, state);
     });
 }
@@ -5926,11 +5926,11 @@ fn snapshot_construction_finishes() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_construction_wall_finish() {
     render_page_png("construction_wall_finish", 1280, 1800, |ctx, theme, state| {
-        if state.ship_structure.is_none() {
-            state.ship_structure = Some(finishes_snapshot_ship());
+        if state.build.ship_structure.is_none() {
+            state.build.ship_structure = Some(finishes_snapshot_ship());
         }
-        state.construction_active = true;
-        state.construction_wall_selected = Some(0);
+        state.build.construction_active = true;
+        state.build.construction_wall_selected = Some(0);
         crate::gui::pages::construction::draw(ctx, theme, state);
     });
 }
@@ -6037,7 +6037,7 @@ fn snapshot_maps_galaxy() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_showroom_picker() {
     render_page_png("showroom_picker", 1280, 900, |ctx, theme, state| {
-        state.showroom_mode = 0;
+        state.build.showroom_mode = 0;
         state.launcher_open_select = true;
         // Seed the WHERE column instead of letting the page rescan the saves
         // directory. Left to itself it read the saves of whatever machine ran
@@ -6087,7 +6087,7 @@ fn snapshot_picker_where_you_live() {
     let ws = std::cell::RefCell::new(Some(ws));
     // Tall enough to show the whole card (a shorter window scrolls the WHERE column).
     render_page_png("picker_where_you_live", 1280, 1560, |ctx, theme, state| {
-        state.showroom_mode = 0;
+        state.build.showroom_mode = 0;
         if let Some(ws) = ws.borrow_mut().take() {
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
             state.launcher_homes = vec![crate::gui::LauncherHome {
@@ -6163,7 +6163,7 @@ fn snapshot_picker_new_home() {
     frame(vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
     assert_eq!(wyl::draft_choice(&starts).start, "cabin", "the Cabin is picked");
     render_page_png("picker_new_home", 1280, 1000, |ctx, theme, state| {
-        state.showroom_mode = 0;
+        state.build.showroom_mode = 0;
         state.launcher_homes.clear();
         state.launcher_homes_loaded = true;
         state.launcher_who.clear();
@@ -6245,8 +6245,8 @@ fn snapshot_character_shape() {
         1440,
         crate::gui::font_size::DEFAULT_PERCENT,
         |ctx, theme, state| {
-            state.showroom_mode = 1;
-            state.showroom_return_to_picker = true;
+            state.build.showroom_mode = 1;
+            state.build.showroom_return_to_picker = true;
             state.character_name = "Wanderer".into();
             state.characters.body_choices = choices.clone();
             state.characters.body_sliders = sliders.clone();
@@ -6298,8 +6298,8 @@ fn snapshot_character_look() {
         1440,
         crate::gui::font_size::DEFAULT_PERCENT,
         |ctx, theme, state| {
-            state.showroom_mode = 1;
-            state.showroom_return_to_picker = true;
+            state.build.showroom_mode = 1;
+            state.build.showroom_return_to_picker = true;
             state.character_name = "Wanderer".into();
             state.characters.body_choices = vec!["female".into(), "male".into()];
             state.characters.detail_sliders = details.clone();

@@ -64,7 +64,7 @@ pub(crate) fn enter(data_dir: &Path, saves_dir: PathBuf) -> Homestead {
     // Through the history, as every page change goes (tests/page_change_lint.rs); the sim's world
     // exists on any device, so not `enter_world`'s phone answer.
     gui.enter_world_if(true);
-    gui.showroom_active = false;
+    gui.build.showroom_active = false;
     // Settings > Gameplay's levels (body heat, illness, animal care, death, the garden's) reach
     // their systems every step through the bridges' slice, as in the windowed frame.
     Homestead { sim, gui, built, notices: Vec::new(), clock: FrameClock::default(), routine: None }
@@ -158,7 +158,7 @@ impl Homestead {
             driving: false,
             fly_mode: false,
             felt: humanity_systems::flight::felt_gravity(&humanity_systems::flight::FlightState::default(), &dampener),
-            air: crate::engine::survival_env::air_spaces(self.gui.ship_structure.is_some(), &self.built.ship_air, self.built.homestead_bounds),
+            air: crate::engine::survival_env::air_spaces(self.gui.build.ship_structure.is_some(), &self.built.ship_air, self.built.homestead_bounds),
             ground: None,
         }
     }
@@ -181,7 +181,7 @@ impl Homestead {
         crate::engine::stock_piles::settle_farm(
             &mut self.sim.game_world.world,
             &mut self.sim.data_store,
-            &mut self.gui.placed_items,
+            &mut self.gui.build.placed_items,
             &mut self.gui.home_stock,
             0.0,
         );
@@ -341,7 +341,7 @@ pub(crate) const OBSERVABLES: &[Observable] = &[
         id: "storage.items",
         system: "home storage",
         what: "items in home storage, every stack's count summed",
-        read: |r| Some(r.gui.placed_items.iter().fold(0.0, |sum, p| sum + f64::from(p.qty))),
+        read: |r| Some(r.gui.build.placed_items.iter().fold(0.0, |sum, p| sum + f64::from(p.qty))),
     },
     Observable {
         id: "herd.animals",

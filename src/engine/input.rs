@@ -72,8 +72,8 @@ pub(crate) fn cursor_want_free(state: &EngineState) -> bool {
 /// (2026-10-04). Every term is described on `cursor_want_free`.
 pub fn cursor_free_for(gui: &GuiState, free_cursor_held: bool) -> bool {
     gui.active_page != GuiPage::None
-        || gui.showroom_active
-        || gui.construction_active
+        || gui.build.showroom_active
+        || gui.build.construction_active
         || free_cursor_held
         || gui.cloud_dev_sidebar_expanded()
         || gui.in_world_modal_open()
@@ -326,8 +326,8 @@ mod tests {
         let mut privacy = in_world();
         privacy.profile.privacy_tier_prompt_open = true;
         let mut pinned = in_world();
-        pinned.machine_labels.push(a_label());
-        pinned.selected_machine = Some(0);
+        pinned.build.machine_labels.push(a_label());
+        pinned.build.selected_machine = Some(0);
         for (what, g) in [("the vendor window", &vendor), ("the privacy window", &privacy), ("the pinned machine card", &pinned)] {
             assert!(cursor_free_for(g, false), "{what} must free the cursor");
             assert!(!mouse_look_allowed(g, false), "{what} must stop the camera turning under the pointer");
@@ -336,7 +336,7 @@ mod tests {
         // A pin left pointing at no label draws no card, so it must not free
         // the cursor either (a free cursor over nothing reads as a bug).
         let mut stale = in_world();
-        stale.selected_machine = Some(3);
+        stale.build.selected_machine = Some(3);
         assert!(!cursor_free_for(&stale, false), "a pin with no card drawn keeps the cursor grabbed");
         assert!(mouse_look_allowed(&stale, false));
 
@@ -370,8 +370,8 @@ mod tests {
         g.profile.privacy_tier_prompt_open = true;
         cases.push(g);
         let mut g = in_world();
-        g.machine_labels.push(a_label());
-        g.selected_machine = Some(0);
+        g.build.machine_labels.push(a_label());
+        g.build.selected_machine = Some(0);
         cases.push(g);
         for (i, g) in cases.iter().enumerate() {
             assert_eq!(cursor_free_for(g, false), !mouse_look_allowed(g, false), "case {i}: the cursor rule and the look rule disagree");

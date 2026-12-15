@@ -47,7 +47,7 @@ pub(crate) fn page_state(home: &mut Homestead) -> crate::gui::GuiState {
     let mut gui = std::mem::take(&mut home.gui);
     let machines = humanity_systems::persistence::live_save::active_home_machines_path(&data_dir());
     gui.homestead_loops = gui.home_machines.as_ref().map(|h| h.loops.clone()).unwrap_or_default();
-    gui.tower_configs = crate::gui::load_tower_configs(&data_dir());
+    gui.build.tower_configs = crate::gui::load_tower_configs(&data_dir());
     gui.garden_areas = crate::gui::load_garden_areas(&machines, &data_dir());
     gui
 }

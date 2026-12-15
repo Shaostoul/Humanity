@@ -250,9 +250,9 @@ fn body_name(id: &str) -> String {
 fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
     let g = &state.gui_state;
     let busy = g.active_page != crate::gui::GuiPage::None
-        || g.construction_active
-        || g.build_placing.is_some()
-        || g.showroom_active
+        || g.build.construction_active
+        || g.build.build_placing.is_some()
+        || g.build.showroom_active
         || g.world.player_death_cause.is_some()
         || state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson
         || state.driving_vehicle.is_some()
@@ -261,7 +261,7 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
         || g.targeted_npc.is_some()
         || g.targeted_control_panel.is_some()
         || g.targeted_machine.is_some()
-        || !g.structure_prompt.is_empty();
+        || !g.build.structure_prompt.is_empty();
     if busy {
         return None;
     }

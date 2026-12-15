@@ -59,8 +59,8 @@ impl GuiState {
         let standing_in_the_world = world_loaded
             && self.onboarding_complete
             && self.active_page == GuiPage::None
-            && !self.showroom_active
-            && !self.construction_active
+            && !self.build.showroom_active
+            && !self.build.construction_active
             && !self.identity.passphrase_needed;
         if self.controls_hint_shown || !standing_in_the_world {
             return false;
@@ -116,8 +116,8 @@ mod tests {
     fn the_controls_hint_waits_until_the_player_stands_in_the_world() {
         let covered: [(&str, fn(&mut GuiState)); 5] = [
             ("a page is open", |s| s.active_page = GuiPage::Chat),
-            ("the character picker is open", |s| s.showroom_active = true),
-            ("the build editor is open", |s| s.construction_active = true),
+            ("the character picker is open", |s| s.build.showroom_active = true),
+            ("the build editor is open", |s| s.build.construction_active = true),
             ("the passphrase prompt is up", |s| s.identity.passphrase_needed = true),
             ("onboarding is not finished", |s| {
                 s.onboarding_complete = false;

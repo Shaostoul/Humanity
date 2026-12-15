@@ -289,7 +289,7 @@ fn snapshot_garden_sim(state: &mut GuiState) {
             }
             let water = cfg.values.get("water").copied();
             let nutrient = cfg.values.get("nutrient").copied();
-            for tc in &state.tower_configs {
+            for tc in &state.build.tower_configs {
                 if let Some(w) = water {
                     irr.insert(tc.id.clone(), w);
                 }
@@ -388,7 +388,7 @@ fn garden_medium_editor(
     // An aeroponic tower also lists its planted slots (data flag: show_slots).
     if medium.show_slots {
         let cfg_id = machine_id.strip_prefix("aeroponic_tower_").unwrap_or("");
-        if let Some(tc) = state.tower_configs.iter().find(|t| t.id == cfg_id) {
+        if let Some(tc) = state.build.tower_configs.iter().find(|t| t.id == cfg_id) {
             ui.label(RichText::new(format!("{} slots planted as:", tc.slots)).color(theme.text_primary()).size(theme.font_size_small));
             egui::ScrollArea::vertical().id_salt("ga_slots").max_height(150.0).show(ui, |ui| {
                 for p in &tc.plantings {
@@ -1588,7 +1588,7 @@ pub(crate) fn draw_garden_section(
     // group per tower (a Plant button in its body), each a compact egui::Grid
     // with fixed columns; the growth bar is capped at theme.status_bar_width.
     // Seed-planted crops fall under "Other crops".
-    if state.tower_configs.is_empty() && state.crops.is_empty() {
+    if state.build.tower_configs.is_empty() && state.crops.is_empty() {
         ui.label(
             RichText::new("No garden plots yet. Add an aeroponic tower design at Home.")
                 .color(theme.text_muted()),
@@ -1597,7 +1597,7 @@ pub(crate) fn draw_garden_section(
         // Group order: one per configured tower, then "Other crops" if any
         // seed-planted (tower-less) crops exist.
         let mut groups: Vec<(Option<String>, String)> = state
-            .tower_configs
+            .build.tower_configs
             .iter()
             .map(|t| (Some(t.id.clone()), t.name.clone()))
             .collect();
@@ -1719,7 +1719,7 @@ pub(crate) fn draw_garden_section(
             // holds loose seed-planted crops with no fixed-slot design).
             let cfg = tid
                 .as_ref()
-                .and_then(|id| state.tower_configs.iter().find(|t| &t.id == id));
+                .and_then(|id| state.build.tower_configs.iter().find(|t| &t.id == id));
             // Bed/tray/field group data (v0.738 grain loop): the grow
             // area's crop (edit-modal Crop field if typed, else the
             // medium's default_crop) and its unit count. None for tower
@@ -2976,7 +2976,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             theme,
                             place,
                             &state.world.inventory_items,
-                            &state.placed_items,
+                            &state.build.placed_items,
                             // A built chest is addressed by its id, not its
                             // index (crate::gui::place_path), so its contents
                             // stay put as other things are built.
@@ -3034,7 +3034,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             age_s: it.age_s,
                         });
                         // Food goes into storage at the age it had (first-hour audit S6).
-                        state.placed_items.push(humanity_systems::inventory::placed::PlacedItem {
+                        state.build.placed_items.push(humanity_systems::inventory::placed::PlacedItem {
                             key: it.item_id,
                             name: it.name,
                             qty: it.quantity,
@@ -3049,7 +3049,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
                 }
                 if let Some(idx) = places_out.take_placed.take() {
-                    if let Some(pi) = state.placed_items.get(idx).cloned() {
+                    if let Some(pi) = state.build.placed_items.get(idx).cloned() {
                         state.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
                             item_id: pi.key,
                             qty: pi.qty,
@@ -3058,11 +3058,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             quality: pi.quality,
                             age_s: pi.age_s,
                         });
-                        state.placed_items.remove(idx);
+                        state.build.placed_items.remove(idx);
                         with_placed_sel(|s| *s = None);
                     }
                 } else if let Some((idx, target)) = places_out.move_placed.take() {
-                    if let Some(p) = state.placed_items.get_mut(idx) {
+                    if let Some(p) = state.build.placed_items.get_mut(idx) {
                         p.container = target;
                     }
                 }
@@ -3110,7 +3110,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 age_s: it.age_s,
                             });
                             // Food goes into storage at the age it had (first-hour audit S6).
-                            state.placed_items.push(humanity_systems::inventory::placed::PlacedItem {
+                            state.build.placed_items.push(humanity_systems::inventory::placed::PlacedItem {
                                 key: it.item_id.clone(),
                                 name: it.name.clone(),
                                 qty: it.quantity,
@@ -3123,7 +3123,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         }
                     }
                 } else if let Some(idx) = with_placed_sel(|s| *s) {
-                    if let Some(pi) = state.placed_items.get(idx).cloned() {
+                    if let Some(pi) = state.build.placed_items.get(idx).cloned() {
                         let synth = crate::gui::GuiItemSlot {
                             name: pi.name.clone(),
                             item_id: pi.key.clone(),
@@ -3180,10 +3180,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // Remember where it came from: a full backpack sends
                             // the rest back here (lib.rs, after the tick).
                             state.pending_take_origins.push(pi.clone());
-                            state.placed_items.remove(idx);
+                            state.build.placed_items.remove(idx);
                             with_placed_sel(|s| *s = None);
                         } else if let Some(target) = move_to {
-                            if let Some(p) = state.placed_items.get_mut(idx) {
+                            if let Some(p) = state.build.placed_items.get_mut(idx) {
                                 p.container = target;
                             }
                         }

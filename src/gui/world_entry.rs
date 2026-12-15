@@ -35,7 +35,7 @@ impl GuiState {
     /// Whether the character picker is open: Play's Who / Where (showroom mode 0), or its Edit
     /// look (whose Done goes back to the picker). The wardrobe and the mirror in the home are not.
     pub fn picker_open(&self) -> bool {
-        self.showroom_active && (self.showroom_mode == 0 || self.showroom_return_to_picker)
+        self.build.showroom_active && (self.build.showroom_mode == 0 || self.build.showroom_return_to_picker)
     }
 
     /// Whether the person stands in a world now: loaded, no page over it, the picker closed.

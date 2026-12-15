@@ -105,18 +105,18 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // player at, on the storey they had left from: upstairs, on a wall over a glass roof.
             // The spawn is still what the editor's Save writes when the avatar is moved.
             let home_idx = ship.home_zone_index();
-            gui.construction_zone = home_idx;
-            gui.build_char_pos = None;
-            gui.construction_storeys.avatar_seed = None;
+            gui.build.construction_zone = home_idx;
+            gui.build.build_char_pos = None;
+            gui.build.construction_storeys.avatar_seed = None;
             authored_spawn = ship.home_spawn_world();
-            gui.ship_structure = Some(ship);
+            gui.build.ship_structure = Some(ship);
             (meshes, info)
         }
         Err(why) => {
             // TELL the player when this is a fallback, not a fresh start (v0.791):
             // a file that cannot be used is quarantined (renamed, never overwritten)
             // and the default loads -- silently, this read as "all my saves are gone".
-            gui.construction_save_note = format!(
+            gui.build.construction_save_note = format!(
                 "The ship did not load ({why}); the default home is showing instead. Your files were kept. See logs/run.log."
             );
             log::error!("load_world: the ship did not assemble ({why}); the legacy default home is showing instead");
@@ -131,15 +131,15 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
     // on the default plot here, until a relay's welcome moves it. The save applied at startup
     // (engine/sim_boot.rs, before there was a ship) is carried from the plot its home stood on to
     // this one, its pieces and vehicles with it (`carry_loaded_save_home`, ship homes 1b).
-    crate::engine::home_plot::publish_home_frame_on(gui.ship_structure.as_ref(), data_store);
-    crate::engine::home_plot::carry_loaded_save_home(gui.ship_structure.as_ref(), world, data_store);
+    crate::engine::home_plot::publish_home_frame_on(gui.build.ship_structure.as_ref(), data_store);
+    crate::engine::home_plot::carry_loaded_save_home(gui.build.ship_structure.as_ref(), world, data_store);
     // Wall collision segments so the player can't walk through walls from the first frame
     // (v0.556; per-zone origin offsets v0.754).
-    let wall_colliders = match &gui.ship_structure {
+    let wall_colliders = match &gui.build.ship_structure {
         Some(ship) => humanity_ship::wall_collision::ship_wall_segments(ship),
         None => Vec::new(),
     };
-    let sight_colliders = match &gui.ship_structure {
+    let sight_colliders = match &gui.build.ship_structure {
         Some(ship) => humanity_ship::wall_collision::ship_sight_segments(ship),
         None => Vec::new(),
     };
@@ -154,7 +154,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             Some((mn, mx)) => (mn.min(rmin), mx.max(rmax)),
         })
     });
-    let (ship_air, aboard_bounds) = crate::engine::survival_env::ship_spaces(gui.ship_structure.as_ref());
+    let (ship_air, aboard_bounds) = crate::engine::survival_env::ship_spaces(gui.build.ship_structure.as_ref());
 
     // Hologram + spawn rooms
     let hologram_room_center = room_info.iter()
@@ -260,7 +260,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // skip in box mode also restores each machine's live ECS power role below. The
             // legacy ship layout keeps room-center-relative + skip-if-missing. v0.754: the
             // clamp is per machine into ITS zone's footprint at that zone's origin.
-            let zone_rects = gui.ship_structure.as_ref().map(|s| s.zone_rects());
+            let zone_rects = gui.build.ship_structure.as_ref().map(|s| s.zone_rects());
             // Explicit instances + every `arrays` grid expanded (dense garden towers).
             let all_instances = home.all_instances();
             // Electrical + plumbing island per machine, so spawned entities flow on their circuit. (v0.607/v0.608)
@@ -356,7 +356,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
     // home (ship homes increment 4).
     // A home on the ship's ventilation (a cabin, `own_air: false`) has none of its own.
     if start_row.own_air {
-        let home_m3 = crate::engine::home_spawn::own_home_air_m3(data_dir, gui.ship_structure.as_ref());
+        let home_m3 = crate::engine::home_spawn::own_home_air_m3(data_dir, gui.build.ship_structure.as_ref());
         spawn_home_air_space(world, home_kcal, home_m3);
         // Its air is the Air readout's, and the survival context's, from now (BUG-317: until the
         // first atmosphere step the readout said vacuum, and the first step breathed it).

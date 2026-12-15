@@ -147,7 +147,7 @@ pub(crate) fn jobs(state: &EngineState) -> Vec<GroupJob> {
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
         return Vec::new();
     }
-    let kinds = neighbour_kinds(state.gui_state.ship_structure.as_ref());
+    let kinds = neighbour_kinds(state.gui_state.build.ship_structure.as_ref());
     if kinds.is_empty() {
         return Vec::new();
     }
@@ -217,7 +217,7 @@ pub(crate) fn prepare(state: &mut EngineState) {
     if gpu!(state).renderer.room_gi.neighbours_off {
         return;
     }
-    let kinds = neighbour_kinds(state.gui_state.ship_structure.as_ref());
+    let kinds = neighbour_kinds(state.gui_state.build.ship_structure.as_ref());
     let reuse = humanity_core::reuse::enabled();
     let data_dir = humanity_core::storage::data_dir();
     for kind in kinds {
@@ -298,7 +298,7 @@ pub fn draws(ship: &ShipStructure, eye: Vec3, slots: &dyn Fn(&str) -> Option<Vec
 /// The neighbours' gardens to draw this frame (`home_meshes::push_home_plants`): their plants (the
 /// plant pass's meshes of `GROUP_PREFIX` keys) at every neighbour plot near the eye.
 pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
-    let Some(ship) = state.gui_state.ship_structure.as_ref() else { return };
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return };
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
         return;
     }

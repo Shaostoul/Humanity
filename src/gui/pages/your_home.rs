@@ -896,7 +896,7 @@ pub fn area_titles(state: &GuiState, view: &HomeView) -> HashMap<String, String>
     for a in view.crops.iter().map(|a| a.area.as_str()) {
         if a.is_empty() {
             out.insert(String::new(), t("your_home.by_hand").to_string());
-        } else if let Some(tower) = state.tower_configs.iter().find(|tc| tc.id == a) {
+        } else if let Some(tower) = state.build.tower_configs.iter().find(|tc| tc.id == a) {
             out.insert(a.to_string(), tower.name.clone());
         } else if let Some(g) = state.garden_areas.iter().find(|g| g.machine_id == a) {
             out.insert(a.to_string(), g.label.clone());

@@ -908,8 +908,8 @@ pub(crate) fn sync_screens(state: &mut EngineState, placements: &[PlacedMachine]
 fn interactive(state: &EngineState) -> bool {
     state.world_loaded
         && state.gui_state.active_page == GuiPage::None
-        && !state.gui_state.construction_active
-        && !state.gui_state.showroom_active
+        && !state.gui_state.build.construction_active
+        && !state.gui_state.build.showroom_active
         && !state.gui_state.in_world_modal_open()
         && state.gui_state.world.player_death_cause.is_none()
 }

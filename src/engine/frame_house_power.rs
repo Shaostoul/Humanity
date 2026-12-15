@@ -16,7 +16,7 @@ pub(crate) fn run(state: &mut EngineState) {
     {
         let watts = state
             .gui_state
-            .ship_structure
+            .build.ship_structure
             .as_ref()
             .map(|s| {
                 s.lighting_watts(|id| {

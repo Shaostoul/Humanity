@@ -303,7 +303,7 @@ fn files_are_home(state: &EngineState) -> bool {
 
 /// The files of the home in the world now (None before a world with a home is loaded).
 fn files_now(state: &EngineState) -> Option<HomeFiles> {
-    let ship = state.gui_state.ship_structure.as_ref()?;
+    let ship = state.gui_state.build.ship_structure.as_ref()?;
     let machines = humanity_systems::persistence::live_save::active_home_machines_path(&state.data_dir);
     let rel = machines.strip_prefix(&state.data_dir).ok().map(|p| p.to_string_lossy().replace('\\', "/"));
     HomeFiles::of(ship, rel, state.gui_state.home_machines.as_ref())
@@ -324,7 +324,7 @@ pub(crate) fn poll(state: &mut EngineState, changes: &[String]) {
         return;
     }
     let changed: Vec<String> = state.home_reload.pending.iter().cloned().collect();
-    if let Some(key) = waits(state.game_joined, state.gui_state.construction_active, files_are_home(state)) {
+    if let Some(key) = waits(state.game_joined, state.gui_state.build.construction_active, files_are_home(state)) {
         if state.home_reload.said_waiting != Some(key) {
             state.home_reload.said_waiting = Some(key);
             conclude(state, Outcome { changed, result: Did::Waiting(key), took_ms: 0.0 });
@@ -341,7 +341,7 @@ pub(crate) fn poll(state: &mut EngineState, changes: &[String]) {
 fn rebuild_from(state: &mut EngineState, files: &HomeFiles, changed: &BTreeSet<String>) -> Outcome {
     let started = Instant::now();
     let changed_list: Vec<String> = changed.iter().cloned().collect();
-    let Some(live) = state.gui_state.ship_structure.as_ref() else {
+    let Some(live) = state.gui_state.build.ship_structure.as_ref() else {
         return Outcome { changed: changed_list, result: Did::Unchanged, took_ms: 0.0 };
     };
     let result = match read_saved(&state.data_dir, files, changed, live, state.gui_state.home_machines.as_ref()) {
@@ -350,7 +350,7 @@ fn rebuild_from(state: &mut EngineState, files: &HomeFiles, changed: &BTreeSet<S
         Ok(Saved { ship, machines }) => {
             let (structure, machines_changed) = (ship.is_some(), machines.is_some());
             if let Some(ship) = ship {
-                state.gui_state.ship_structure = Some(ship);
+                state.gui_state.build.ship_structure = Some(ship);
             }
             if let Some(home) = machines {
                 state.gui_state.home_machines = Some(home);
@@ -401,7 +401,7 @@ pub(crate) fn reload_now(state: &mut EngineState) -> String {
     let Some(files) = files_now(state) else {
         return "no home in the world: enter the world first".to_string();
     };
-    if let Some(key) = waits(state.game_joined, state.gui_state.construction_active, files_are_home(state)) {
+    if let Some(key) = waits(state.game_joined, state.gui_state.build.construction_active, files_are_home(state)) {
         return format!("home files wait: {}", humanity_core::i18n::t(key));
     }
     // Every file of the home that is on disk (one the game reads from its built-in copy is not

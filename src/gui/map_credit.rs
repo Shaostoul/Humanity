@@ -91,12 +91,12 @@ mod tests {
         state.world.show_hud = false;
         assert!(shows(&state), "turning the HUD off hides the OpenStreetMap credit");
         state.world.show_hud = true;
-        state.construction_active = true;
+        state.build.construction_active = true;
         assert!(shows(&state), "the construction editor hides the OpenStreetMap credit");
-        state.construction_active = false;
-        state.showroom_active = true;
+        state.build.construction_active = false;
+        state.build.showroom_active = true;
         assert!(shows(&state), "the showroom hides the OpenStreetMap credit");
-        state.showroom_active = false;
+        state.build.showroom_active = false;
         state.active_page = GuiPage::Settings;
         assert!(!shows(&state), "a page covers the world: its own footer credits what it draws");
     }

@@ -252,11 +252,11 @@ pub(crate) fn try_pick(state: &mut EngineState) -> bool {
     let frame = Frame::of(&world);
     let sizes = &crate::gui::screen_tuning::tuning().sizes;
     let handle = handle_at(u, v, frame.w, frame.h, sizes);
-    state.gui_state.construction_machine_selected = Some(q.id.clone());
-    state.gui_state.construction_wall_selected = None;
-    state.gui_state.construction_light_selected = None;
-    state.gui_state.construction_structure_selected = None;
-    state.gui_state.construction_storeys.slab_selected = None;
+    state.gui_state.build.construction_machine_selected = Some(q.id.clone());
+    state.gui_state.build.construction_wall_selected = None;
+    state.gui_state.build.construction_light_selected = None;
+    state.gui_state.build.construction_structure_selected = None;
+    state.gui_state.build.construction_storeys.slab_selected = None;
     if handle == Handle::Cog {
         state.gui_state.world.screen_settings_open = Some(q.id.clone());
         return true;
@@ -275,11 +275,11 @@ pub(crate) fn apply_drag(state: &mut EngineState, grab: &ScreenGrab) {
     let (eye, dir) = cursor_ray(state);
     let Some(hit) = grab.frame.hit(eye, dir) else { return };
     let sizes = &crate::gui::screen_tuning::tuning().sizes;
-    let grid = state.gui_state.construction_grid_snap.then_some(sizes.grid_m);
+    let grid = state.gui_state.build.construction_grid_snap.then_some(sizes.grid_m);
     let out = drag(grab, hit, !state.shift_held, grid, sizes);
     let Some(home) = state.gui_state.home_machines.as_mut() else { return };
     if write_drag(home, grab, out) {
-        state.gui_state.construction_machines_dirty = true;
+        state.gui_state.build.construction_machines_dirty = true;
     }
 }
 

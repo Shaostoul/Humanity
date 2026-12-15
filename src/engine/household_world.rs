@@ -66,10 +66,10 @@ pub(crate) fn set_open(ship: &mut humanity_ship::ship_structure::ShipStructure, 
 pub(crate) fn apply_open(state: &mut crate::engine::state::EngineState) {
     let standing = crate::engine::home_plot::aboard(state).then_some(state.camera.position);
     let gs = &mut state.gui_state;
-    let Some(ship) = gs.ship_structure.as_ref() else { return };
+    let Some(ship) = gs.build.ship_structure.as_ref() else { return };
     let held: &[HeldPermit] = gs.chat.dm_store.as_ref().map_or(&[], |s| s.permits_held());
     let want = open_for(&mut gs.household, held, ship, standing, now_s());
-    let Some(ship) = gs.ship_structure.as_mut() else { return };
+    let Some(ship) = gs.build.ship_structure.as_mut() else { return };
     if set_open(ship, want) {
         crate::engine::home_meshes::open_plots_changed(state);
     }
@@ -151,7 +151,7 @@ pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::Pa
                 .collect()
         })
         .unwrap_or_default();
-    let ship = gs.ship_structure.as_ref();
+    let ship = gs.build.ship_structure.as_ref();
     json!({
         "me": me,
         "me_did": (!me.is_empty()).then(|| plot_owner_id(me)),

@@ -38,9 +38,9 @@ pub(crate) fn run(state: &mut EngineState) {
     // its orbit camera is above the roofline, where the walls and the solid
     // floors would wrongly hide everything.
     state.gui_state.world.sight_blockers.clear();
-    if !state.gui_state.construction_active
+    if !state.gui_state.build.construction_active
         && !state.sight_colliders.is_empty()
-        && (!state.gui_state.machine_labels.is_empty()
+        && (!state.gui_state.build.machine_labels.is_empty()
             || !state.gui_state.world.crew_labels.is_empty())
     {
         // Engine-side station_off: updated earlier THIS frame (the
@@ -48,7 +48,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let off = state.station_off;
         let blockers = &mut state.gui_state.world.sight_blockers;
         blockers.walls.extend(state.sight_colliders.iter().map(|s| s.moved(off)));
-        if let Some(ship) = state.gui_state.ship_structure.as_ref() {
+        if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
             blockers.slabs.extend(humanity_ship::sight::ship_solid_slabs(ship).map(|b| b.moved(off)));
             // The placed boxes and stairs, by their solids (2026-10-22).
             blockers.pieces.extend(humanity_ship::sight::ship_solid_pieces(ship).map(|p| p.moved(off)));
@@ -78,12 +78,12 @@ pub(crate) fn run(state: &mut EngineState) {
     {
         let off = state.station_off;
         let feet = state.camera.position.y - state.controller.eye_height();
-        let ship = state.gui_state.ship_structure.as_ref();
+        let ship = state.gui_state.build.ship_structure.as_ref();
         state.gui_state.targeted_machine = humanity_ship::sight::walk_up_target(
             state.camera.position,
             feet,
             state.camera.forward(),
-            state.gui_state.machine_labels.iter().map(|l| (l.pos + off, l.foot_y + off.y)),
+            state.gui_state.build.machine_labels.iter().map(|l| (l.pos + off, l.foot_y + off.y)),
             &state.gui_state.world.sight_blockers,
             |p, foot| ship.and_then(|s| humanity_ship::sight::storey_floor(s, p - off, foot)).map(|f| f + off.y),
         );
@@ -245,7 +245,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let cf = state.camera.forward();
         let mut best: Option<(usize, f32)> = None;
         if state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson
-            && !state.gui_state.construction_active
+            && !state.gui_state.build.construction_active
             && state.gui_state.active_page == GuiPage::None
         {
             let door_locks = state.door_locks.clone();

@@ -76,7 +76,7 @@ pub(crate) fn model_material_kept(drawn_at: u32, divisor: u32, reuse: bool) -> b
 /// back (a real edit's rebuild resets them, `home_meshes::rebuild_door_panels`).
 pub(crate) fn frame(state: &mut EngineState) {
     let since = state.home_draw.reuse_off_at.map_or(f32::MAX, |t| t.elapsed().as_secs_f32());
-    let aboard = state.aboard_station && state.gui_state.ship_structure.is_some();
+    let aboard = state.aboard_station && state.gui_state.build.ship_structure.is_some();
     if !home_rebuild_due(humanity_core::reuse::enabled(), aboard, since) {
         return;
     }

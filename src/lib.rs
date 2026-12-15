@@ -437,8 +437,8 @@ mod native_app {
         state.gui_state.character_name = name;
         state.gui_state.appearance = app.clone();
         state.gui_state.outfit = outfit;
-        state.gui_state.showroom_mode = mode;
-        state.gui_state.showroom_active = true;
+        state.gui_state.build.showroom_mode = mode;
+        state.gui_state.build.showroom_active = true;
         state.gui_state.appearance_dirty = true; // rebuild the avatar to match the player
         state.gui_state.outfit_dirty = true;
         state.showroom_return_pos = state.camera.position;
@@ -739,8 +739,8 @@ mod native_app {
     pub(crate) fn try_grab_opening(state: &mut EngineState) -> bool {
         let zo = active_zone_origin(state);
         // The openings of the storey being edited (ship homes increment 7, engine/editor_storeys.rs).
-        let chosen = state.gui_state.construction_storeys.chosen;
-        let gizmos = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+        let chosen = state.gui_state.build.construction_storeys.chosen;
+        let gizmos = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
             Some(hs) => opening_gizmos_on_storey(hs, zo, EditStorey::of(hs, chosen).index),
             None => return false,
         };
@@ -776,8 +776,8 @@ mod native_app {
     pub(crate) fn try_grab_opening_resize(state: &mut EngineState) -> bool {
         let zo = active_zone_origin(state);
         // The openings of the storey being edited (ship homes increment 7).
-        let chosen = state.gui_state.construction_storeys.chosen;
-        let handles = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+        let chosen = state.gui_state.build.construction_storeys.chosen;
+        let handles = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
             Some(hs) => opening_resize_handles_on_storey(hs, zo, EditStorey::of(hs, chosen).index),
             None => return false,
         };
@@ -799,8 +799,8 @@ mod native_app {
         }
         if let Some((id, _)) = best {
             state.construction_opening_resize = Some(id);
-            state.gui_state.construction_wall_selected = Some(id.0); // show the wall on the panel
-            state.gui_state.construction_storeys.slab_selected = None; // ... in place of a floor slab's
+            state.gui_state.build.construction_wall_selected = Some(id.0); // show the wall on the panel
+            state.gui_state.build.construction_storeys.slab_selected = None; // ... in place of a floor slab's
             true
         } else {
             false
@@ -817,7 +817,7 @@ mod native_app {
         // Copy the wall axis to locals so the cursor calls below don't conflict with the home borrow.
         // `wall_base`: where the wall stands (ship homes increment 7); an opening's sill and height
         // are measured from it, so a window upstairs is dragged against its own wall.
-        let (ax, az, ux, uz, len, wall_h, wall_base) = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone).and_then(|hs| hs.walls.get(wi)) {
+        let (ax, az, ux, uz, len, wall_h, wall_base) = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone).and_then(|hs| hs.walls.get(wi)) {
             Some(wall) => {
                 let (ax, az) = wall.a;
                 let (dx, dz) = (wall.b.0 - ax, wall.b.1 - az);
@@ -830,7 +830,7 @@ mod native_app {
             None => return,
         };
         let zo = active_zone_origin(state); // wall data is zone-local; the cursor/ray are world (v0.754)
-        let grid = state.gui_state.construction_grid_snap;
+        let grid = state.gui_state.build.construction_grid_snap;
         let val = if edge <= 1 {
             // On the plan of the storey being edited (ship homes increment 7).
             let Some(StoreyFloorHit { x: hx, z: hz, .. }) = cursor_storey_hit(state) else {
@@ -862,7 +862,7 @@ mod native_app {
             }
             y
         };
-        if let Some(op) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone)
+        if let Some(op) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
             .and_then(|hs| hs.walls.get_mut(wi))
             .and_then(|w| w.openings.get_mut(oi))
         {
@@ -884,7 +884,7 @@ mod native_app {
                 _ => {}
             }
         }
-        state.gui_state.construction_structure_dirty = true;
+        state.gui_state.build.construction_structure_dirty = true;
     }
 
 

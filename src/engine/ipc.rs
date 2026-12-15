@@ -136,7 +136,7 @@ pub(crate) fn parse_take_down(raw: &str) -> Option<u64> {
 /// this line's change included, so a change meant to be kept is made in the editor itself.
 pub(crate) fn console_this_session(gui: &mut crate::gui::GuiState, line: &str) -> (String, bool) {
     let said = crate::gui::pages::construction::exec_construction_command(gui, line);
-    let rebuild = std::mem::take(&mut gui.construction_structure_dirty);
+    let rebuild = std::mem::take(&mut gui.build.construction_structure_dirty);
     (said, rebuild)
 }
 
@@ -1307,7 +1307,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 Some((m, a)) => (m.trim(), Some(a.trim())),
                 None => (head, None),
             };
-            let label = state.gui_state.machine_labels.iter().position(|l| l.machine_id == machine);
+            let label = state.gui_state.build.machine_labels.iter().position(|l| l.machine_id == machine);
             let placed = label.and_then(|i| crate::engine::interact::machine_anchors(state, &lib, i).into_iter().find(|p| anchor.is_none_or(|a| lib.anchors.anchors[p.anchor].id == a)));
             match placed {
                 Some(placed) => {
@@ -1404,14 +1404,14 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         "0" => Some(false),
         _ => None,
     }) {
-        let free = state.gui_state.active_page == crate::gui::GuiPage::None && !state.gui_state.showroom_active;
-        if want != state.gui_state.construction_active && free {
+        let free = state.gui_state.active_page == crate::gui::GuiPage::None && !state.gui_state.build.showroom_active;
+        if want != state.gui_state.build.construction_active && free {
             crate::engine::editor::toggle_build_editor(state);
         }
         log::info!(
             "Showcase: build_editor {} -> the editor is {}",
             if want { "open" } else { "shut" },
-            if state.gui_state.construction_active { "open" } else { "shut" }
+            if state.gui_state.build.construction_active { "open" } else { "shut" }
         );
     }
     // {"select_machine":"wall_screen_4"} (2026-11-06): in the build editor, select a placed
@@ -1423,9 +1423,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         let centre = state.screens.quads.iter().find(|q| q.id == id).map(|q| q.geom.origin + (q.geom.u_axis + q.geom.v_axis) * 0.5);
         let at = centre.or_else(|| state.machine_pick.iter().find(|m| m.0 == id).map(|m| m.1));
         match at {
-            Some(c) if state.gui_state.construction_active => {
-                state.gui_state.construction_machine_selected = Some(id.clone());
-                state.gui_state.construction_focus_request = Some((c.x, c.y, c.z));
+            Some(c) if state.gui_state.build.construction_active => {
+                state.gui_state.build.construction_machine_selected = Some(id.clone());
+                state.gui_state.build.construction_focus_request = Some((c.x, c.y, c.z));
                 log::info!("Showcase: select_machine {id} -> selected, the editor's camera turned to it");
             }
             Some(_) => log::warn!("Showcase: select_machine {id} needs the build editor open (build_editor:1)"),
@@ -4973,8 +4973,8 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     // A rig, not a new player: no first-entry controls hint over its captures
     // (gui/first_steps.rs, first-hour audit 2026-10-04).
     state.gui_state.controls_hint_shown = true;
-    state.gui_state.showroom_active = false;
-    state.gui_state.construction_active = false;
+    state.gui_state.build.showroom_active = false;
+    state.gui_state.build.construction_active = false;
     let enter = req.get("enter").and_then(|v| v.as_bool()).unwrap_or(true);
     if enter { state.gui_state.enter_world() } else { state.gui_state.show_title() }
     let key_prefix: String =
@@ -5291,7 +5291,7 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
     // Increment 1b: the plot the home stands on (null for none) and every plot of the ship,
     // so a rig can check the camera and the other players against the plots
     // (scripts/verify-copresence.js --plots).
-    let (home_plot, ship_plots) = crate::engine::home_plot::probe_json(state.gui_state.ship_structure.as_ref());
+    let (home_plot, ship_plots) = crate::engine::home_plot::probe_json(state.gui_state.build.ship_structure.as_ref());
     let done = serde_json::json!({
         "world_loaded": state.world_loaded,
         "ws_identified": state.gui_state.chat.ws_identified,
@@ -5316,7 +5316,7 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // guest leg judges its dropped connection and the build editor's refusal by them.
         "last_welcome_rejoin": state.last_welcome_rejoin,
         "notices": state.gui_state.toasts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(),
-        "home_away": state.gui_state.ship_structure.as_ref().is_some_and(|s| s.home_is_away()),
+        "home_away": state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()),
         "copresence_refused": state.copresence_refused.is_some(),
         // The sentence the HUD shows while it holds (home_plot.rs `refuse_shared_world`), so a
         // rig can name the refusal it hit.
@@ -5433,7 +5433,7 @@ pub(crate) fn home_session_core(
     // The character as the live world holds it, as a save would write it.
     let me = crate::save_load::extract_world_save(world);
     let quests = me.quests.clone().unwrap_or_default();
-    let home = gs.ship_structure.as_ref().map(|ship| {
+    let home = gs.build.ship_structure.as_ref().map(|ship| {
         let bounds = crate::engine::home_plot::home_box(ship).map(|(lo, hi)| serde_json::json!({ "min": [lo.x, lo.y, lo.z], "max": [hi.x, hi.y, hi.z] }));
         serde_json::json!({
             "kind": ship.home_design().map(|d| d.kind),
@@ -5514,7 +5514,7 @@ pub(crate) fn poll_door_points_request(state: &EngineState) {
     if take_request_text(std::path::Path::new(REQUEST_PATH)).is_none() {
         return;
     }
-    write_done_atomically(DONE_PATH, &door_points_json(state.gui_state.ship_structure.as_ref()));
+    write_done_atomically(DONE_PATH, &door_points_json(state.gui_state.build.ship_structure.as_ref()));
     log::info!("Door points: wrote {DONE_PATH}");
 }
 
@@ -6343,8 +6343,8 @@ mod console_verb_tests {
         let mut gui = crate::gui::GuiState::default();
         gui.settings.play_mode = PlayMode::Dev;
         let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
-        gui.construction_zone = ship.home_zone_index();
-        gui.ship_structure = Some(ship);
+        gui.build.construction_zone = ship.home_zone_index();
+        gui.build.ship_structure = Some(ship);
         gui
     }
 
@@ -6360,7 +6360,7 @@ mod console_verb_tests {
     fn a_console_line_changes_the_live_home_and_arms_no_autosave() {
         let mut gui = dev_session();
         let pieces = |g: &crate::gui::GuiState| {
-            let ship = g.ship_structure.as_ref().unwrap();
+            let ship = g.build.ship_structure.as_ref().unwrap();
             ship.zones[ship.home_zone_index()].body.structures.clone()
         };
         let before = pieces(&gui).len();
@@ -6371,7 +6371,7 @@ mod console_verb_tests {
         let deck = after.last().unwrap();
         assert_eq!((deck.type_id.as_str(), deck.pos, deck.rot_deg), ("deck", (32.5, 2.8, 62.0), 0.0));
         assert!(rebuild, "the caller was not told to rebuild the home");
-        let armed = crate::engine::editor::arms_autosave(gui.construction_structure_dirty || gui.construction_machines_dirty, false);
+        let armed = crate::engine::editor::arms_autosave(gui.build.construction_structure_dirty || gui.build.construction_machines_dirty, false);
         assert!(!armed, "the console verb armed the autosave");
         let (_, rebuild) = console_this_session(&mut gui, "help");
         assert!(!rebuild, "a line that edits nothing asked for a rebuild");
@@ -6379,7 +6379,7 @@ mod console_verb_tests {
         let (said, _) = console_this_session(&mut gui, &format!("rm_structure {}", before + 1));
         assert_eq!(said, format!("removed structure #{}", before + 1));
         assert_eq!(pieces(&gui).len(), before);
-        assert!(!gui.construction_structure_dirty, "the console verb armed the autosave");
+        assert!(!gui.build.construction_structure_dirty, "the console verb armed the autosave");
     }
 
     /// The showcase poll takes the verb by its key and rebuilds the home when told to: through the
@@ -6636,7 +6636,7 @@ mod household_ipc_tests {
         gs.chat.dm_store = Some(store);
         gs.household = Household { my_plot: Some("p2".into()), usable: p1.clone(), walkable: p1.clone(), lit: Some("p1".into()), ..Default::default() };
         gs.household.verdicts.insert(PermitKey::of(&held), Judged { verdict: Verdict::Works, at: 1.0 });
-        gs.ship_structure = Some(ship);
+        gs.build.ship_structure = Some(ship);
 
         let v = crate::engine::household_world::probe_core(&gs, &doors);
         let mut keys: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
@@ -6798,7 +6798,7 @@ mod home_session_ipc_tests {
         gs.servers.server_url = server.clone();
         gs.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
         gs.save_slot = slot.clone();
-        gs.ship_structure = Some(ship);
+        gs.build.ship_structure = Some(ship);
         gs.world.vitals.satiation = 70.0;
         gs.fleet.counter_status = "You ate a crew meal from the ship's stores.".into();
         gs.fleet.ledger = Some(crate::gui::pages::fleet_ledger::FleetLedger {

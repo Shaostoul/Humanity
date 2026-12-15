@@ -66,7 +66,7 @@ pub(crate) enum PlaceKey {
 /// roof, interact and swing keys, wherever the person put them. Pure over the GUI state, so it is
 /// tested without a window.
 pub(crate) fn key_action(gui: &GuiState, acts: &[GameAction]) -> Option<PlaceKey> {
-    if gui.build_placing.is_none() || gui.active_page != GuiPage::None {
+    if gui.build.build_placing.is_none() || gui.active_page != GuiPage::None {
         return None;
     }
     if acts.contains(&GameAction::MenuBack) {
@@ -92,10 +92,10 @@ pub(crate) fn key(state: &mut EngineState, acts: &[GameAction], repeat: bool) ->
         return true;
     }
     match action {
-        PlaceKey::Stop => state.gui_state.build_placing = None,
+        PlaceKey::Stop => state.gui_state.build.build_placing = None,
         PlaceKey::TakeDown => take_down(state),
         PlaceKey::Turn => {
-            if let Some(p) = state.gui_state.build_placing.as_mut() {
+            if let Some(p) = state.gui_state.build.build_placing.as_mut() {
                 p.quarter_turns = (p.quarter_turns + 1) % 4;
             }
         }
@@ -138,7 +138,7 @@ pub(crate) fn press_build(state: &mut EngineState) -> bool {
 ///    the ConstructionSystem checks the spot and takes the materials; a shared one then waits in
 ///    `shared::OUT_CHANNEL` for `shared_build::tick` to send.
 pub(crate) fn press_build_on(gui: &mut GuiState, world: &hecs::World, data: &DataStore, sb: &shared_build::SharedBuild) -> Press {
-    let Some(p) = gui.build_placing.as_ref() else { return Press::NoGhost };
+    let Some(p) = gui.build.build_placing.as_ref() else { return Press::NoGhost };
     let Some(pose) = p.ghost.clone() else { return Press::NoGhost };
     let (blueprint_id, name, site, occupied, short) = (p.blueprint_id.clone(), p.name.clone(), p.site.clone(), p.occupied, p.short);
     let registry = data.get::<BlueprintRegistry>("blueprint_registry");
@@ -185,11 +185,11 @@ pub(crate) fn place_at(state: &mut EngineState, blueprint_id: &str, x: f32, z: f
         return "not aboard: the place verb builds on the ship".to_string();
     }
     let turns = turns % 4;
-    let deck = state.gui_state.ship_structure.as_ref().and_then(|s| BuildFrames::of_ship(s).frame_at(Vec3::new(x, 0.0, z)).map(|f| f.origin.y));
+    let deck = state.gui_state.build.ship_structure.as_ref().and_then(|s| BuildFrames::of_ship(s).frame_at(Vec3::new(x, 0.0, z)).map(|f| f.origin.y));
     let at = Vec3::new(x, deck.unwrap_or_else(|| state.controller.ground_floor()), z);
     let pose = planet_build::aboard_pose(state, &bp, at, turns);
     let occupied = placement::occupied(&state.game_world.world, &pose, None);
-    state.gui_state.build_placing = Some(BuildPlacing {
+    state.gui_state.build.build_placing = Some(BuildPlacing {
         blueprint_id: bp.id.clone(),
         name: bp.name.clone(),
         quarter_turns: turns,
@@ -200,7 +200,7 @@ pub(crate) fn place_at(state: &mut EngineState, blueprint_id: &str, x: f32, z: f
         hint: String::new(),
     });
     let pressed = press_build_on(&mut state.gui_state, &state.game_world.world, &state.data_store, &state.shared_build);
-    state.gui_state.build_placing = None;
+    state.gui_state.build.build_placing = None;
     format!("{} at ({x}, {z}), {turns} turn(s): {pressed:?}", bp.name)
 }
 
@@ -232,7 +232,7 @@ fn publish_cast_spot(state: &mut EngineState) {
         .get::<BlueprintRegistry>("blueprint_registry")
         .and_then(|r| r.get(&blueprint))
         .is_some_and(|bp| bp.outdoors_only);
-    let guest = state.gui_state.ship_structure.as_ref().is_some_and(|s| s.home_is_away());
+    let guest = state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away());
     let spot: BuildSpot = (id, cast_spot(&blueprint, placed, off_plot, outdoors_only, guest));
     state.data_store.insert(BUILD_SPOT_SLOT, std::sync::Mutex::new(Some(spot)));
 }
@@ -305,8 +305,8 @@ pub(crate) fn frame(state: &mut EngineState) {
             .map_or_else(|| id.clone(), |bp| bp.name.clone());
         // Picking up another piece keeps the turn: the next wall of a room
         // usually runs the way the last one did.
-        let quarter_turns = state.gui_state.build_placing.as_ref().map_or(0, |p| p.quarter_turns);
-        state.gui_state.build_placing = Some(BuildPlacing {
+        let quarter_turns = state.gui_state.build.build_placing.as_ref().map_or(0, |p| p.quarter_turns);
+        state.gui_state.build.build_placing = Some(BuildPlacing {
             blueprint_id: id,
             name,
             quarter_turns,
@@ -319,11 +319,11 @@ pub(crate) fn frame(state: &mut EngineState) {
         state.gui_state.enter_world();
     }
     let g = &state.gui_state;
-    if g.construction_active || g.showroom_active || g.world.player_death_cause.is_some() {
-        state.gui_state.build_placing = None;
+    if g.build.construction_active || g.build.showroom_active || g.world.player_death_cause.is_some() {
+        state.gui_state.build.build_placing = None;
         return;
     }
-    let Some(p) = state.gui_state.build_placing.as_ref() else { return };
+    let Some(p) = state.gui_state.build.build_placing.as_ref() else { return };
     // Where the piece would go, in the frame the player is in: the home
     // aboard, the build site they stand in on a planet (planet_build).
     let (name, turns) = (p.name.clone(), p.quarter_turns);
@@ -388,7 +388,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         ),
         (Err(why), _) => planet_build::cannot_build_hint(&name, *why),
     };
-    if let Some(p) = state.gui_state.build_placing.as_mut() {
+    if let Some(p) = state.gui_state.build.build_placing.as_mut() {
         p.hint = hint;
         p.short = short.is_some();
         match placed {
@@ -423,7 +423,7 @@ pub(crate) fn refused_off_plot(
 /// world, ship homes increment 5). The one decision `frame` and a building ability's cast
 /// (`publish_cast_spot`) use, kept pure so it is tested whole.
 pub(crate) fn refused_off_plot_here(gui: &GuiState, placed: &Result<planet_build::Ghost, planet_build::CannotBuild>) -> bool {
-    refused_off_plot(gui.ship_structure.as_ref(), crate::config::ship_editing_for(gui), placed)
+    refused_off_plot(gui.build.ship_structure.as_ref(), crate::config::ship_editing_for(gui), placed)
 }
 
 /// True when a piece built aboard with `pose` (ship metres) would reach outside the builder's own
@@ -614,7 +614,7 @@ fn take_down(state: &mut EngineState) {
     };
     let plan = take_down_plan(
         &state.game_world.world,
-        &state.gui_state.placed_items,
+        &state.gui_state.build.placed_items,
         state.data_store.get::<BlueprintRegistry>("blueprint_registry"),
         f.eye,
         f.forward,
@@ -655,7 +655,7 @@ pub(crate) fn take_down_entity_on(
     let Some(kept) = kept else { return Some(apply_take_down(world, data, e, name, materials)) };
     // A plot this game holds a working household permit for lets it take down its own pieces
     // there (ship homes 5b).
-    match shared_build::take_down_gate(&kept, gui.ship_structure.as_ref(), sb.ranks, &gui.household.usable) {
+    match shared_build::take_down_gate(&kept, gui.build.ship_structure.as_ref(), sb.ranks, &gui.household.usable) {
         Err(why) => Some(contract::refusal_message(Action::Unbuild, name, Reason::NotAllowed, Some(why))),
         Ok(()) => {
             sb.ask_take_down(shared_build::Unbuild { piece_id: kept.piece_id, name: name.to_string(), materials: materials.to_vec() });
@@ -985,7 +985,7 @@ mod tests {
         let (commons, theirs, yard) = (at(80.0, 40.0), at(30.0, 140.0), at(30.0, 20.0));
         let mut gui = GuiState::default();
         gui.settings.play_mode = crate::config::PlayMode::Dev;
-        gui.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).expect("assembles at p1"));
+        gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).expect("assembles at p1"));
         assert!(!refused_off_plot_here(&gui, &commons), "offline, the Dev mode builds in the Commons");
         assert!(!refused_off_plot_here(&gui, &theirs), "offline, the Dev mode builds on any plot");
         gui.copresence_active = true;
@@ -1000,7 +1000,7 @@ mod tests {
     fn holding() -> GuiState {
         let mut g = GuiState::default();
         g.active_page = GuiPage::None;
-        g.build_placing = Some(BuildPlacing {
+        g.build.build_placing = Some(BuildPlacing {
             blueprint_id: "wood_wall".into(),
             name: "Wood Wall".into(),
             quarter_turns: 0,
@@ -1035,7 +1035,7 @@ mod tests {
         g.active_page = GuiPage::Inventory;
         assert_eq!(press(&g, "KeyE"), None, "a page open: keys are the page's");
         let mut empty = holding();
-        empty.build_placing = None;
+        empty.build.build_placing = None;
         assert_eq!(press(&empty, "KeyR"), None, "nothing in hand: R toggles the roof");
     }
 
@@ -1375,7 +1375,7 @@ mod shared_world_tests {
     fn joined_at_p1() -> GuiState {
         let mut gui = GuiState::default();
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        gui.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("assembles at p1"));
+        gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("assembles at p1"));
         gui.copresence_active = true;
         gui
     }
@@ -1415,7 +1415,7 @@ mod shared_world_tests {
         hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Pieces { frame: "plot:p1".into(), seq: 0, server_time: T, part: 1, parts: 1, pieces: Vec::new() });
         let bp = reg.get("wood_wall").unwrap();
         let pose = placement::placement_pose(bp, Vec3::new(30.0, 0.0, 20.0), 0, &world, &reg, None);
-        gui.build_placing = Some(BuildPlacing {
+        gui.build.build_placing = Some(BuildPlacing {
             blueprint_id: "wood_wall".into(),
             name: "Wood Wall".into(),
             quarter_turns: 0,

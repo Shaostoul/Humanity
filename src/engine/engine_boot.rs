@@ -129,7 +129,7 @@ impl EngineState {
             .as_ref()
             .map(|h| h.loops.clone())
             .unwrap_or_default();
-        gui_state.tower_configs = crate::gui::load_tower_configs(&data_dir);
+        gui_state.build.tower_configs = crate::gui::load_tower_configs(&data_dir);
         gui_state.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(&data_dir), &data_dir);
         gui_state.grow_media = humanity_systems::grow_machines::load_grow_media(&data_dir);
         let lib = crate::gui::load_library(&data_dir);

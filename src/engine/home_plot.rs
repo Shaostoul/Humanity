@@ -709,7 +709,7 @@ pub(crate) fn forget_shared_entities(world: &mut hecs::World) -> usize {
 /// load (`follow_server`, world_load.rs), not before (the third review of 1b: "until the world
 /// loads afresh" meant until the app restarted, and nothing on screen said so after 12 s).
 pub(crate) fn refuse_shared_world(state: &mut EngineState, sentence: String, leave: Option<bool>) {
-    log::warn!("Co-presence: {sentence} (ours {:?})", state.gui_state.ship_structure.as_ref().map(|s| s.ship_hash()));
+    log::warn!("Co-presence: {sentence} (ours {:?})", state.gui_state.build.ship_structure.as_ref().map(|s| s.ship_hash()));
     if let Some(give_up) = leave {
         send_game_leave(state, give_up);
     }
@@ -807,7 +807,7 @@ pub(crate) fn respawn_through_relay(state: &mut EngineState) {
 /// when the home is not away, or cannot be placed (logged; it then stays away until the next
 /// world load or a welcome with a plot).
 fn bring_home_back(state: &mut EngineState) {
-    let Some(ship) = state.gui_state.ship_structure.as_ref() else { return };
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return };
     match home_back_from_away(ship, humanity_systems::persistence::live_save::active_home().ship_place.as_ref()) {
         None => {}
         Some(Ok(back)) => {
@@ -892,11 +892,11 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
         return false;
     }
     let server = state.gui_state.active_server_key();
-    let plan = plan_welcome(state.gui_state.ship_structure.as_ref(), welcome, &WelcomeContext::of(state, &server));
+    let plan = plan_welcome(state.gui_state.build.ship_structure.as_ref(), welcome, &WelcomeContext::of(state, &server));
     // What this welcome teaches about our plot on this server, kept in the live save so the next
     // world load builds the home there (increment 2; the save's since increment 6), and what it
     // does with the home, for the rig's probe.
-    let memory = plot_memory_after(&plan, state.gui_state.ship_structure.as_ref());
+    let memory = plot_memory_after(&plan, state.gui_state.build.ship_structure.as_ref());
     // Whether it makes us a guest the player has not been told about (first-hour audit
     // 2026-10-04, Blocker 1), read before this welcome's own word replaces the last one.
     let told = guest_notice(&plan, is_arrival(state.home_arrived_on.as_deref(), &server), state.last_welcome)
@@ -964,8 +964,8 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
                 // A guest cannot build aboard (`GUEST_NO_EDITOR`): an editor opened while the home
                 // was still on a plot (pressed between a reconnect and its welcome) shuts, and its
                 // close stands the player where this welcome does (lib.rs, `editor_close_spot`).
-                if state.gui_state.construction_active {
-                    state.gui_state.construction_active = false;
+                if state.gui_state.build.construction_active {
+                    state.gui_state.build.construction_active = false;
                     state.gui_state.pending_notices.push(GUEST_NO_EDITOR.to_string());
                 }
             }
@@ -1001,8 +1001,8 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
 fn move_home(state: &mut EngineState, ship: ShipStructure) {
     // Where the machines stood before the move, to carry what was placed around them.
     let before = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
-    state.gui_state.construction_zone = ship.home_zone_index();
-    state.gui_state.ship_structure = Some(ship);
+    state.gui_state.build.construction_zone = ship.home_zone_index();
+    state.gui_state.build.ship_structure = Some(ship);
     crate::engine::home_meshes::rebuild_homestead(state);
     let after = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
     carry_anchored_things(state, &machine_shifts(&before, &after));
@@ -1041,7 +1041,7 @@ pub(crate) fn home_frame(ship: &ShipStructure) -> Option<crate::save_load::HomeF
 /// live ship. Taken away when there is no frame (the legacy layout), so a save then records
 /// none.
 pub(crate) fn publish_home_frame(state: &mut EngineState) {
-    publish_home_frame_on(state.gui_state.ship_structure.as_ref(), &mut state.data_store);
+    publish_home_frame_on(state.gui_state.build.ship_structure.as_ref(), &mut state.data_store);
 }
 
 /// `publish_home_frame` on its own parts, for the sim side (engine/world_sim.rs).
@@ -1080,7 +1080,7 @@ pub(crate) fn home_box_change(published: Option<PlotBox>, live: Option<PlotBox>)
 /// the home was placed, so a Dev edit of the plots left every save writing the home's pieces
 /// in the wrong frame, and a Dev move of the home's plot moved the home but nothing in it.
 pub(crate) fn follow_home_box(state: &mut EngineState) {
-    let live = state.gui_state.ship_structure.as_ref().and_then(home_box);
+    let live = state.gui_state.build.ship_structure.as_ref().and_then(home_box);
     let published = state.data_store.get::<crate::save_load::HomeFrame>(crate::save_load::HOME_FRAME_KEY).map(|f| f.home);
     match home_box_change(published, live) {
         HomeBoxChange::Same => return,
@@ -1166,7 +1166,7 @@ pub(crate) fn welcome_settles_the_home(world: &mut hecs::World) {
 /// save that records no box is read as standing on the live ship's default plot
 /// (`saved_or_default_box`).
 pub(crate) fn carry_saved_pieces_home(state: &mut EngineState, saved: Option<[[f32; 3]; 2]>) {
-    let ship = state.gui_state.ship_structure.as_ref();
+    let ship = state.gui_state.build.ship_structure.as_ref();
     let (pieces, vehicles, marked) = carry_loaded_save(&mut state.game_world.world, &mut state.data_store, saved, ship);
     if pieces + vehicles + marked > 0 {
         log::info!("Loaded save: carried {pieces} built pieces and {vehicles} vehicles to the home's plot ({marked} left where they stood)");
@@ -1418,10 +1418,10 @@ fn carry_with_home(state: &mut EngineState, old_home: PlotBox, delta: Vec3) {
 /// ground floor under a slab stands on the ground floor. Also what a relay's correction does
 /// (engine/move_check.rs).
 pub(crate) fn put_player_at(state: &mut EngineState, at: Vec3) {
-    let camera_moves = !state.gui_state.showroom_active && !state.construction_cam_active;
+    let camera_moves = !state.gui_state.build.showroom_active && !state.construction_cam_active;
     let standing = Standing {
         camera: &mut state.camera.position,
-        showroom_open: state.gui_state.showroom_active,
+        showroom_open: state.gui_state.build.showroom_active,
         showroom_return: &mut state.showroom_return_pos,
         // The editor's camera, not its panel flag: the close that puts the player back
         // (lib.rs) runs while this is still set, also on the frame the panel was shut.
@@ -1449,7 +1449,7 @@ pub(crate) fn floor_for_placement(state: &EngineState, at: Vec3) -> Option<f32> 
     );
     let footing = crate::engine::footing::Footing {
         rooms: &state.gui_state.world.room_bounds,
-        ship: state.gui_state.ship_structure.as_ref(),
+        ship: state.gui_state.build.ship_structure.as_ref(),
         cars: &state.elevator_state,
         built: &built,
     };
@@ -1646,9 +1646,9 @@ fn editor_spot_note(why: &humanity_ship::standing::NoStanding, k: usize, moved: 
 /// saved spawn (v0.557's fallback), on its ground floor.
 pub(crate) fn editor_close_pick(state: &EngineState) -> (Option<Vec3>, Option<String>) {
     let g = &state.gui_state;
-    let body = humanity_ship::ship_structure::zone_body(&g.ship_structure, g.construction_zone);
-    let (Some(xz), Some(body)) = (g.build_char_pos, body) else {
-        let spawn = g.ship_structure.as_ref().and_then(|s| {
+    let body = humanity_ship::ship_structure::zone_body(&g.build.ship_structure, g.build.construction_zone);
+    let (Some(xz), Some(body)) = (g.build.build_char_pos, body) else {
+        let spawn = g.build.ship_structure.as_ref().and_then(|s| {
             let home = &s.zones[s.home_zone_index()];
             home.body.spawn.map(|(x, z)| {
                 let o = home.origin_vec();
@@ -1657,7 +1657,7 @@ pub(crate) fn editor_close_pick(state: &EngineState) -> (Option<Vec3>, Option<St
         });
         return (spawn, None);
     };
-    let storey = humanity_ship::storey_edits::EditStorey::of(body, g.construction_storeys.chosen).index;
+    let storey = humanity_ship::storey_edits::EditStorey::of(body, g.build.construction_storeys.chosen).index;
     let built = crate::engine::build_place::built_piece_boxes(
         &state.game_world.world,
         state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry"),
@@ -1665,12 +1665,12 @@ pub(crate) fn editor_close_pick(state: &EngineState) -> (Option<Vec3>, Option<St
     );
     let footing = crate::engine::footing::Footing {
         rooms: &g.world.room_bounds,
-        ship: g.ship_structure.as_ref(),
+        ship: g.build.ship_structure.as_ref(),
         cars: &state.elevator_state,
         built: &built,
     };
     let zo = crate::engine::editor::active_zone_origin(state);
-    match editor_pick_at(&footing, xz, storey, g.construction_zone, zo, body, state.controller.eye_height()) {
+    match editor_pick_at(&footing, xz, storey, g.build.construction_zone, zo, body, state.controller.eye_height()) {
         EditorPick::Stand(at) => (Some(at), None),
         EditorPick::Moved { at, note } => (Some(at), note),
         EditorPick::Refused(note) => (None, Some(note)),

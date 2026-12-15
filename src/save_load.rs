@@ -1496,7 +1496,7 @@ pub fn away_notice(r: &Resumed) -> Option<String> {
 /// empty comes back empty.
 pub fn after_resume(gui: &mut crate::gui::GuiState, save: &WorldSave, r: &Resumed) {
     if let Some(pool) = &save.placed_items {
-        gui.placed_items = pool.clone();
+        gui.build.placed_items = pool.clone();
     }
     // A world's notice (BUG-253): shown now in a running world, held for the person's entry while
     // the world is held (at startup, under the character picker); what the world before this load
@@ -2220,17 +2220,17 @@ mod tests {
             ..Default::default()
         };
         let mut gui = crate::gui::GuiState::default();
-        gui.placed_items = vec![plank.clone()];
+        gui.build.placed_items = vec![plank.clone()];
         let mut save = WorldSave::new_offline("Test", "homestead");
         save.placed_items = Some(Vec::new());
         let save: WorldSave = serde_json::from_str(&serde_json::to_string(&save).unwrap()).unwrap();
         after_resume(&mut gui, &save, &Resumed::default());
-        assert!(gui.placed_items.is_empty(), "the empty pool came back empty: {:?}", gui.placed_items);
+        assert!(gui.build.placed_items.is_empty(), "the empty pool came back empty: {:?}", gui.build.placed_items);
 
-        gui.placed_items = vec![plank];
+        gui.build.placed_items = vec![plank];
         let fresh = WorldSave::new_offline("Test", "homestead");
         after_resume(&mut gui, &fresh, &Resumed::default());
-        assert_eq!(gui.placed_items.len(), 1, "a save with no pool keeps the live one");
+        assert_eq!(gui.build.placed_items.len(), 1, "a save with no pool keeps the live one");
     }
 
     /// A save with no `placed_items` field loads with no pool (serde default),

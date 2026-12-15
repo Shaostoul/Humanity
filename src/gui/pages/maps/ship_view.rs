@@ -154,7 +154,7 @@ fn floor_quad(proj: &MapProjector, me: &MapSelf, min: (f64, f64), max: (f64, f64
 
 /// The ship's levels (none without a ship).
 fn ship_levels(state: &GuiState) -> Vec<ShipLevel> {
-    state.ship_structure.as_ref().map(levels::ship_levels).unwrap_or_default()
+    state.build.ship_structure.as_ref().map(levels::ship_levels).unwrap_or_default()
 }
 
 /// Where the canvas's four corners meet the floor at height `floor` (ship frame), or None when a
@@ -263,7 +263,7 @@ pub(super) fn draw_inside(paint: &egui::Painter, theme: &Theme, proj: &MapProjec
     // the plan, over its tiles (a floor plan reads by its walls, which from straight above are
     // thin tops), and with no world at all.
     if world == WorldDrawn::Nothing {
-        if let Some(ship) = state.ship_structure.as_ref() {
+        if let Some(ship) = state.build.ship_structure.as_ref() {
             draw_walls(paint, theme, proj, &me, ship, &level, floor);
         }
     }

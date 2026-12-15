@@ -294,7 +294,7 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanit
     // into `ceilings` (this transparent slot) and opaque-roof zones' into `ceilings_opaque`
     // (its own slot below, show_roof-gated like the old single opaque roof). The fibonacci
     // fallback still fills this slot with `roof_glass = false` (opaque), unchanged.
-    let roof_glass = state.gui_state.ship_structure.as_ref().map_or(false, |s| s.any_glass_roof());
+    let roof_glass = state.gui_state.build.ship_structure.as_ref().map_or(false, |s| s.any_glass_roof());
     state.homestead_ceiling_glass = roof_glass;
     let (ocol, omet, orough, otype) = OPAQUE_CEILING_LOOK;
     let opaque_look = (ocol, omet, orough, otype, 0.0);
@@ -337,7 +337,7 @@ pub(crate) fn rebuild_hull(state: &mut EngineState) {
     if state.hull_profile.is_none() {
         state.hull_profile = humanity_ship::hull::HullProfile::load(&state.data_dir);
     }
-    let meshes = match (state.gui_state.ship_structure.as_ref(), state.hull_profile.as_ref()) {
+    let meshes = match (state.gui_state.build.ship_structure.as_ref(), state.hull_profile.as_ref()) {
         (Some(ship), Some(profile)) => humanity_ship::hull::generate_hull(ship, profile),
         // No ship (legacy fibonacci layout) or no parseable profile: no hull.
         _ => humanity_ship::hull::HullMeshes::default(),
@@ -368,7 +368,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // -- this self-heals any older home whose snapped corners had sub-tolerance residue (which read
     // as two overlapping orbs that dragged apart). Idempotent: an on-grid corner is unchanged.
     // Runs across EVERY zone (v0.754): all zones render + collide, not just the edited one.
-    if let Some(ship) = state.gui_state.ship_structure.as_mut() {
+    if let Some(ship) = state.gui_state.build.ship_structure.as_mut() {
         for zone in ship.zones.iter_mut() {
             for wall in zone.body.walls.iter_mut() {
                 wall.a = humanity_ship::home_structure::quantize_corner(wall.a);
@@ -380,7 +380,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // the operator is building (the act surface -- a text-command console -- is the next stage).
     // Still the ACTIVE ZONE's body (the zone being edited -- what the operator is building right
     // now); a ship-level introspection surface is a follow-up.
-    if let Some(hs) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    if let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         let json = hs.to_introspection_json();
         let _ = std::fs::create_dir_all("debug");
         let _ = std::fs::write("debug/home_snapshot.json", json);
@@ -388,7 +388,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     parts.part("cpu.home_rebuild.snapshot");
     // v0.534/v0.754: regenerate the WHOLE SHIP (every zone, offset by its origin) when present,
     // else the legacy AABB-room layout.
-    let homestead = if let Some(ship) = state.gui_state.ship_structure.as_ref() {
+    let homestead = if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
         // The B editor's storey cut-away (ship homes increment 7, engine/editor_storeys.rs
         // `editor_cut_away`): while it works on a storey with others above, the zone it edits is
         // drawn with those storeys taken out, so the storey can be seen and edited from above. The
@@ -411,11 +411,11 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     parts.part("cpu.home_rebuild.meshes");
     // Rebuild the wall collision segments from the live ship (v0.556; per-zone offsets v0.754)
     // so editing a wall updates what the player walks into. Empty for the legacy AABB layout.
-    state.wall_colliders = match &state.gui_state.ship_structure {
+    state.wall_colliders = match &state.gui_state.build.ship_structure {
         Some(ship) => humanity_ship::wall_collision::ship_wall_segments(ship),
         None => Vec::new(),
     };
-    state.sight_colliders = match &state.gui_state.ship_structure {
+    state.sight_colliders = match &state.gui_state.build.ship_structure {
         Some(ship) => humanity_ship::wall_collision::ship_sight_segments(ship),
         None => Vec::new(),
     };
@@ -437,9 +437,9 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     rebuild_hull(state);
     parts.part("cpu.home_rebuild.hull");
     // Refresh lights + sealed bounds from the new room_info (height edits move them).
-    let auto_lights = auto_room_lights(state.gui_state.ship_structure.as_ref(), room_info.iter().map(|r| (r.center, r.dimensions)));
+    let auto_lights = auto_room_lights(state.gui_state.build.ship_structure.as_ref(), room_info.iter().map(|r| (r.center, r.dimensions)));
     // v0.571: placed lights (across ALL zones, v0.754) override the auto synthesis (empty -> auto).
-    state.room_lights = home_lights(state.gui_state.ship_structure.as_ref(), auto_lights, state.gui_state.gi_enabled);
+    state.room_lights = home_lights(state.gui_state.build.ship_structure.as_ref(), auto_lights, state.gui_state.gi_enabled);
     state.homestead_bounds = room_info.iter().fold(None, |acc, r| {
         let rmin = r.center - r.dimensions * 0.5;
         let rmax = r.center + r.dimensions * 0.5;
@@ -542,7 +542,7 @@ pub(crate) fn auto_room_lights(
 /// (`neighbours::NeighbourKey` does not hold the open set). Call it once after setting
 /// `ship.open`, only when it changed.
 pub(crate) fn open_plots_changed(state: &mut EngineState) {
-    let Some(ship) = state.gui_state.ship_structure.as_ref() else {
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
         return;
     };
     state.wall_colliders = humanity_ship::wall_collision::ship_wall_segments(ship);
@@ -645,7 +645,7 @@ pub(crate) fn hangar_placement(state: &EngineState) -> Option<(Vec3, f32)> {
     if rooms.is_empty() {
         return None;
     }
-    let zone_rects = state.gui_state.ship_structure.as_ref().map(|s| s.zone_rects());
+    let zone_rects = state.gui_state.build.ship_structure.as_ref().map(|s| s.zone_rects());
     // Match by CATALOG TYPE ("drone_hangar"), not by id or label text, so a renamed label or a
     // re-numbered instance id still resolves correctly.
     let hangar_id = home.all_instances().into_iter().find(|i| i.machine == "drone_hangar")?.id;
@@ -695,7 +695,7 @@ pub(crate) fn placements_of(gui: &crate::gui::GuiState) -> Option<Vec<humanity_s
             )
         })
         .collect();
-    let zone_rects = gui.ship_structure.as_ref().map(|s| s.zone_rects());
+    let zone_rects = gui.build.ship_structure.as_ref().map(|s| s.zone_rects());
     Some(home.placements(&rooms, zone_rects.as_deref()))
 }
 
@@ -883,7 +883,7 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
     // v0.538: a box home positions machines by ABSOLUTE world coords (not room-center-relative)
     // so they survive flood-fill room-id churn. v0.754: clamped per machine into ITS ship
     // zone's footprint at that zone's origin.
-    let zone_rects = state.gui_state.ship_structure.as_ref().map(|s| s.zone_rects());
+    let zone_rects = state.gui_state.build.ship_structure.as_ref().map(|s| s.zone_rects());
     let placements = match &state.gui_state.home_machines {
         Some(h) => h.placements(&rooms, zone_rects.as_deref()),
         None => return,
@@ -891,7 +891,7 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
     // Port pick volumes (v0.625): every machine's derived ports -> a grab-able world gizmo, so the
     // viewport can DRAG a port onto another machine to wire them. Keyed by id (placements may skip a
     // machine whose catalog/room is missing), so zip-by-index is unsafe -- look the type up by id.
-    state.port_pick = port_picks(state.gui_state.home_machines.as_ref().unwrap(), &placements, state.gui_state.ship_structure.as_ref());
+    state.port_pick = port_picks(state.gui_state.home_machines.as_ref().unwrap(), &placements, state.gui_state.build.ship_structure.as_ref());
     // ── Live ECS sync (v0.730, operator field report): the editor previously
     // rebuilt VISUALS only, so a machine placed in the construction editor had
     // NO entity until the next Enter World — no AutoRefine (a placed vehicle
@@ -911,14 +911,14 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
     // NOT leak a fresh mesh per machine every frame (the v0.527 regression). placements() is
     // deterministically ordered (instances then array cells), so index i is the same machine.
     if placements.len() == state.machine_objects.len()
-        && placements.len() == state.gui_state.machine_labels.len()
+        && placements.len() == state.gui_state.build.machine_labels.len()
         && placements.len() == state.machine_pick.len()
     {
         for (i, p) in placements.iter().enumerate() {
             state.machine_objects[i].2 = Vec3::new(p.pos.0, p.pos.1, p.pos.2);
             state.machine_objects[i].3 = p.rotation; // keep the yaw in sync on a position-only update
-            state.gui_state.machine_labels[i].pos = Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2);
-            state.gui_state.machine_labels[i].foot_y = p.pos.1;
+            state.gui_state.build.machine_labels[i].pos = Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2);
+            state.gui_state.build.machine_labels[i].foot_y = p.pos.1;
             // Keep the pick volume in sync (v0.553) -- else a move WITHOUT a count change (a room
             // drag, a clamp-on-resize) leaves the click ray-test + the highlight ring at the OLD
             // position. Same math as the slow-path build below.
@@ -997,7 +997,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // a shrink gives its tail to the home's spares (`machine_body_slots`), where it was orphaned.
     let slots = take_machine_slots(state, placements.len());
     state.machine_objects.clear();
-    state.gui_state.machine_labels.clear();
+    state.gui_state.build.machine_labels.clear();
     state.machine_pick.clear();
     // Catalog type by instance id (placements carry no catalog key): the
     // body mesh and the grow anchors below both need it.
@@ -1165,7 +1165,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
             .get(&p.id)
             .and_then(|ty| state.gui_state.home_machines.as_ref().and_then(|h| h.catalog.get(ty)))
             .and_then(crate::engine::built_uses::machine_use);
-        state.gui_state.machine_labels.push(crate::gui::MachineLabel {
+        state.gui_state.build.machine_labels.push(crate::gui::MachineLabel {
             pos: Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2),
             foot_y: p.pos.1,
             name: p.label.clone(),
@@ -1342,7 +1342,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
             crate::engine::stock_piles::settle_farm(
                 &mut state.game_world.world,
                 &mut state.data_store,
-                &mut state.gui_state.placed_items,
+                &mut state.gui_state.build.placed_items,
                 &mut state.gui_state.home_stock,
                 humanity_systems::farming::clock::LOOK_FRESH_S,
             );
@@ -1352,7 +1352,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
             crate::engine::stock_piles::settle_farm_areas(
                 &mut state.game_world.world,
                 &mut state.data_store,
-                &mut state.gui_state.placed_items,
+                &mut state.gui_state.build.placed_items,
                 &mut state.gui_state.home_stock,
                 &in_sight,
                 humanity_systems::farming::clock::LOOK_FRESH_S,
@@ -1376,7 +1376,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     state.grow_positions.len().hash(&mut h);
     // The neighbours' gardens are planned with the rest: a ship loaded after the first plan, and
     // the showcase switch that turns them off, plan again (`neighbour_gardens::jobs`).
-    crate::engine::neighbour_gardens::neighbour_kinds(state.gui_state.ship_structure.as_ref()).hash(&mut h);
+    crate::engine::neighbour_gardens::neighbour_kinds(state.gui_state.build.ship_structure.as_ref()).hash(&mut h);
     gpu!(state).renderer.room_gi.neighbours_off.hash(&mut h);
     crate::engine::neighbour_gardens::prepare(state);
     let sig = h.finish().max(1);
@@ -2505,7 +2505,7 @@ pub(crate) fn push_grow_enclosures(state: &mut EngineState, opaque: &mut Vec<Ren
     }
     let reuse = humanity_core::reuse::enabled();
     let now = std::time::Instant::now();
-    let pinned = state.gui_state.selected_machine.and_then(|i| state.gui_state.machine_labels.get(i)).map(|l| l.machine_id.clone());
+    let pinned = state.gui_state.build.selected_machine.and_then(|i| state.gui_state.build.machine_labels.get(i)).map(|l| l.machine_id.clone());
     let eye = state.camera.position;
     let pin = state.garden_draw.door_pin;
     // Those the build editor's cut-away leaves out are not drawn (`tents_shown`).
@@ -2969,11 +2969,11 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     // Every run of the layout, and what each CARRIES, for its marker bands (2026-10-04 review):
     // what the machine it leaves puts out (water leaving the purifier is potable water, leaving an
     // air handler condensate), else its connection kind, whose marker names only the group.
-    let zone_rects = state.gui_state.ship_structure.as_ref().map(|s| s.zone_rects());
+    let zone_rects = state.gui_state.build.ship_structure.as_ref().map(|s| s.zone_rects());
     let (runs, contents): (Vec<ConduitRun>, Vec<String>) = match &state.gui_state.home_machines {
         Some(h) => {
             let placements = h.placements(&rooms, zone_rects.as_deref());
-            let runs = conduit_runs(state.gui_state.ship_structure.as_ref(), h, &placements, &state.port_pick);
+            let runs = conduit_runs(state.gui_state.build.ship_structure.as_ref(), h, &placements, &state.port_pick);
             let types = h.instance_types();
             let contents = runs.iter().map(|r| h.line_content(&types, &r.from, &r.kind).to_string()).collect();
             (runs, contents)
@@ -3023,7 +3023,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     // `run_level`): a run hangs under the ceiling of the lower storey its ends stand on, the
     // underside of the floor above, and reaches a machine upstairs by a riser through that floor
     // under it (sleeved; `route_run`). With no slab there is the one level there always was.
-    let site = run_site(state.gui_state.ship_structure.as_ref());
+    let site = run_site(state.gui_state.build.ship_structure.as_ref());
     // The build editor's cut-away (`HomeDraw::cut`, set before this rebuild): the parts of a run
     // over its cut are left out with the machines up there (`parts_under_cut`).
     let cut = state.home_draw.cut.clone();
@@ -3151,7 +3151,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
 /// and their open fractions live in the same `door_panels` Vec as every other door's.
 pub(crate) fn rebuild_door_panels(state: &mut EngineState) {
     // v0.754: every zone's doors, at world positions (per-zone origin offsets).
-    let placements = match &state.gui_state.ship_structure {
+    let placements = match &state.gui_state.build.ship_structure {
         Some(ship) => humanity_ship::door_panels::ship_panel_placements(ship),
         None => Vec::new(),
     };
@@ -3185,7 +3185,7 @@ pub(crate) fn rebuild_door_panels(state: &mut EngineState) {
 /// does. Called wherever the doors are placed, so the frame asks the elevators about these only.
 fn note_landing_doors(state: &mut EngineState) {
     let no_cars = crate::engine::footing::ElevatorCars::new();
-    state.home_draw.landing_doors = match state.gui_state.ship_structure.as_ref() {
+    state.home_draw.landing_doors = match state.gui_state.build.ship_structure.as_ref() {
         Some(ship) => state
             .door_panels
             .iter()
@@ -3275,7 +3275,7 @@ pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject
         .interact
         .chairs
         .iter()
-        .filter_map(|c| state.gui_state.machine_labels.iter().position(|l| l.machine_id == c.machine_id).map(|i| (i, c.offset())))
+        .filter_map(|c| state.gui_state.build.machine_labels.iter().position(|l| l.machine_id == c.machine_id).map(|i| (i, c.offset())))
         .collect();
     for (i, &(mesh, material, pos, yaw)) in state.machine_objects.iter().enumerate() {
         let pos = pos + slid.iter().find(|s| s.0 == i).map_or(Vec3::ZERO, |s| s.1);
@@ -3530,7 +3530,7 @@ pub(crate) fn render_door_panels(
     gpu!(state).renderer.update_material_full(nanowall_mat, [g * 0.94, g, g * 1.06, 0.60], 0.85, 0.10 + 0.08 * shimmer, 1.0, 0.08 + 0.16 * shimmer);
     // v0.547: per-door open distance. The interaction ring shows it in build mode / dev overlay.
     // The ring is a constant-width LINE circle now (v0.568), so there is no polygon-ring mesh.
-    let show_widgets = state.gui_state.construction_active || state.gui_state.construction_dev_overlay;
+    let show_widgets = state.gui_state.build.construction_active || state.gui_state.build.construction_dev_overlay;
     let locks_live = state.door_locks.clone();
     // The editor's cut-away leaves out the doors over its cut (they still open and close: only
     // their drawing goes), with their rings, panels and locks.

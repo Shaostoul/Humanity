@@ -213,7 +213,7 @@ fn here(state: &EngineState) -> Here {
         .map(|g| g.local_hour.unwrap_or(g.hour) * 24.0 / g.hours_per_day.max(1) as f32)
         .unwrap_or(12.0);
     Here {
-        zone: zone_purpose_at(state.gui_state.ship_structure.as_ref(), p),
+        zone: zone_purpose_at(state.gui_state.build.ship_structure.as_ref(), p),
         room_id: room.map(|r| r.id.to_ascii_lowercase()).unwrap_or_default(),
         room_name: room.map(|r| r.display_name.to_ascii_lowercase()).unwrap_or_default(),
         room_volume_m3: room.map(|r| {

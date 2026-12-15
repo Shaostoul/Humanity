@@ -170,7 +170,7 @@ pub(crate) fn before_scene(state: &mut EngineState) {
     }
     let eye = state.camera.effective_position() - state.station_off;
     let held = HELD.with(|h| h.borrow().clone());
-    let lit = match state.gui_state.ship_structure.as_ref() {
+    let lit = match state.gui_state.build.ship_structure.as_ref() {
         Some(ship) if !gpu!(state).renderer.room_gi.neighbours_off => {
             let view = humanity_ship::neighbours::neighbour_view(ship);
             let ids: Vec<String> = lit_neighbours(&view, eye, &held).into_iter().map(|i| view.neighbours[i].plot.id.clone()).collect();

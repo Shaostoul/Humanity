@@ -87,10 +87,10 @@ pub(crate) fn frame_json(state: &EngineState) -> serde_json::Value {
         "at_ladder": c.in_climb_zone(),
         "on_lift": c.on_lift(),
         "aboard": state.aboard_station,
-        "room": room_json(crate::gui::pages::hud::room_card_at(&gs.world.room_bounds, gs.ship_structure.as_ref(), &gs.keybinds, eye).as_deref()),
+        "room": room_json(crate::gui::pages::hud::room_card_at(&gs.world.room_bounds, gs.build.ship_structure.as_ref(), &gs.keybinds, eye).as_deref()),
         // The HUD (and its room card) is drawn this frame: lib.rs's own conditions for hud::draw.
-        "hud_shown": gs.active_page == crate::gui::GuiPage::None && gs.world.show_hud && !gs.showroom_active && !gs.construction_active,
-        "cars": cars_now(gs.ship_structure.as_ref(), &state.elevator_state),
+        "hud_shown": gs.active_page == crate::gui::GuiPage::None && gs.world.show_hud && !gs.build.showroom_active && !gs.build.construction_active,
+        "cars": cars_now(gs.build.ship_structure.as_ref(), &state.elevator_state),
         "landings": landings,
         "last_m_s": last,
     })
@@ -98,7 +98,7 @@ pub(crate) fn frame_json(state: &EngineState) -> serde_json::Value {
 
 /// The recorder's done-JSON `storeys` block for the running game: every elevator aboard.
 pub(crate) fn done_json(state: &EngineState) -> serde_json::Value {
-    let elevators = state.gui_state.ship_structure.as_ref().map(|s| lifts_json(s, &state.elevator_state)).unwrap_or_default();
+    let elevators = state.gui_state.build.ship_structure.as_ref().map(|s| lifts_json(s, &state.elevator_state)).unwrap_or_default();
     serde_json::json!({ "elevators": elevators })
 }
 

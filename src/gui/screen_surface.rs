@@ -1470,7 +1470,7 @@ mod tests {
         let mut s = GuiState::default();
         let data = std::path::Path::new("data");
         s.places = crate::gui::load_places(data);
-        s.placed_items = crate::gui::flatten_placed_items(&s.places);
+        s.build.placed_items = crate::gui::flatten_placed_items(&s.places);
         s.homestead_design = crate::gui::load_homestead_design(data);
         s
     }

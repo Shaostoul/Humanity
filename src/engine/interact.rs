@@ -378,7 +378,7 @@ impl Engaged {
 /// `anchors`, each at the machine's draw position and turn, its model's turn inside its box
 /// (`model_yaw`) added: the anchors are written in the model's frame.
 pub(crate) fn machine_anchors(state: &EngineState, lib: &CharacterLibrary, label: usize) -> Vec<Placed> {
-    let (Some(l), Some(obj), Some(home)) = (state.gui_state.machine_labels.get(label), state.machine_objects.get(label), state.gui_state.home_machines.as_ref()) else {
+    let (Some(l), Some(obj), Some(home)) = (state.gui_state.build.machine_labels.get(label), state.machine_objects.get(label), state.gui_state.home_machines.as_ref()) else {
         return Vec::new();
     };
     let types = home.instance_types();
@@ -399,7 +399,7 @@ pub(crate) fn machine_anchor_near(state: &EngineState, lib: &CharacterLibrary, a
     let home = state.gui_state.home_machines.as_ref()?;
     let types = home.instance_types();
     let mut best: Option<(f32, Placed)> = None;
-    for (i, (l, obj)) in state.gui_state.machine_labels.iter().zip(&state.machine_objects).enumerate() {
+    for (i, (l, obj)) in state.gui_state.build.machine_labels.iter().zip(&state.machine_objects).enumerate() {
         let Some(mdef) = types.get(&l.machine_id).and_then(|t| home.catalog.get(t)) else { continue };
         if !mdef.anchors.iter().any(|a| a == &def.id) {
             continue;
@@ -443,7 +443,7 @@ const STATION_FAR_M: f32 = 0.25;
 /// its anchor's object, facing the side the body is on; None when there is none, or the ladder type
 /// names no anchor the library has.
 pub(crate) fn ladder_near(state: &EngineState, lib: &CharacterLibrary, feet: Vec3) -> Option<Placed> {
-    let ship = state.gui_state.ship_structure.as_ref()?;
+    let ship = state.gui_state.build.ship_structure.as_ref()?;
     let mut best: Option<(f32, Placed)> = None;
     for (zi, zone) in ship.zones.iter().enumerate() {
         if ship.is_away_home(zi) {
@@ -640,7 +640,7 @@ pub(crate) fn press_e(state: &mut EngineState) -> bool {
         e.leave = true;
         return true;
     }
-    if !state.aboard_station || state.gui_state.construction_active {
+    if !state.aboard_station || state.gui_state.build.construction_active {
         return false;
     }
     let Some(lib) = state.animation.library() else { return false };
@@ -675,7 +675,7 @@ pub(crate) fn grant(state: &mut EngineState, placed: Placed, feet: Vec3, facing:
     if let (AnchorKind::Sit, ObjectRef::Machine(label)) = (def.kind, placed.object) {
         crate::engine::crowd_walk::refresh_furniture(state);
         seat = seat_plan_now(state, def, &placed);
-        if let Some(id) = state.gui_state.machine_labels.get(label).map(|l| l.machine_id.clone()) {
+        if let Some(id) = state.gui_state.build.machine_labels.get(label).map(|l| l.machine_id.clone()) {
             state.interact.hold_chair(id, seat.back(&placed), def.tuck_after);
         }
     }
@@ -770,7 +770,7 @@ pub(crate) fn tick(state: &mut EngineState, dt: f32) {
         return;
     };
     // Off the ship, the build editor, or an anchor of a library read before this one: let go at once.
-    if !state.aboard_station || state.gui_state.construction_active || e.placed.anchor >= lib.anchors.anchors.len() {
+    if !state.aboard_station || state.gui_state.build.construction_active || e.placed.anchor >= lib.anchors.anchors.len() {
         state.interact.me = None;
         state.controller.held = None;
         return;

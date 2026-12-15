@@ -52,5 +52,5 @@ fn food_keeps_its_age_through_a_save() {
     crate::save_load::after_resume(&mut gui, &save, &crate::save_load::Resumed::default());
     assert_eq!(age_of(&fresh, p, "bread_0"), 7200.0, "the backpack's bread is as old as it was");
     assert_eq!(fresh.get::<&Container>(vessel).unwrap().content_age_s, 900.0, "the pantry's bread too");
-    assert_eq!(gui.placed_items[0].age_s, 40_000.0, "and the Barn's flour");
+    assert_eq!(gui.build.placed_items[0].age_s, 40_000.0, "and the Barn's flour");
 }

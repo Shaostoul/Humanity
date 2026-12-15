@@ -178,7 +178,7 @@ fn own_home() -> Option<String> {
 pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // Land any finished server-info fetch into the cache (v0.478).
     drain_server_info(state);
-    if state.showroom_mode == 0 {
+    if state.build.showroom_mode == 0 {
         draw_picker(ctx, theme, state);
     } else {
         draw_editor(ctx, theme, state);
@@ -231,7 +231,7 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .show(ui, theme)
                 {
                     remember_new_home(state);
-                    state.showroom_confirm = true;
+                    state.build.showroom_confirm = true;
                 }
             });
         });
@@ -262,7 +262,7 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 .hint("characters.back_hint")
                 .show(ui, theme)
             {
-                state.showroom_cancel = true;
+                state.build.showroom_cancel = true;
             }
             ui.add_space(theme.spacing_sm);
             ui.label(
@@ -483,8 +483,8 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.outfit_dirty = true;
     }
     if edit_look {
-        state.showroom_mode = 1;
-        state.showroom_return_to_picker = true;
+        state.build.showroom_mode = 1;
+        state.build.showroom_return_to_picker = true;
     }
 }
 
@@ -907,11 +907,11 @@ fn new_home_name() -> String {
 // ─────────────────────────────────────────────────────────────────────────
 
 fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
-    let wardrobe = state.showroom_mode == 2;
+    let wardrobe = state.build.showroom_mode == 2;
     let right_title = if wardrobe { t("characters.wardrobe") } else { t("characters.appearance") };
     // "Edit look" from the picker borrows this same editor, so Done has to go
     // back where it came from instead of dropping you into the world.
-    let from_picker = state.showroom_return_to_picker;
+    let from_picker = state.build.showroom_return_to_picker;
     // The editor's columns: the picker's WHO width on both sides (the editor's right column holds
     // a few controls, not the WHERE column's cards), so the stage keeps its place when Edit look
     // opens from the picker.
@@ -983,10 +983,10 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // Done is pressed, never while a slider is dragged.
                     state.characters.look_send = true;
                     if from_picker {
-                        state.showroom_return_to_picker = false;
-                        state.showroom_mode = 0;
+                        state.build.showroom_return_to_picker = false;
+                        state.build.showroom_mode = 0;
                     } else {
-                        state.showroom_confirm = true;
+                        state.build.showroom_confirm = true;
                     }
                 }
                 ui.add_space(theme.spacing_md);
@@ -1209,7 +1209,7 @@ fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     draw_details(ui, theme, state);
     // Reached from the picker there is no bedroom to walk to, so say where
     // outfits actually live.
-    if state.showroom_return_to_picker {
+    if state.build.showroom_return_to_picker {
         hint(ui, theme, t("characters.outfits_where"));
     }
 }
@@ -1499,19 +1499,19 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 fn draw_backdrop(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("characters.backdrop")).strong().color(theme.text_primary()));
-    let n = state.showroom_backdrop_names.len().max(1);
+    let n = state.build.showroom_backdrop_names.len().max(1);
     ui.horizontal(|ui| {
         if ui.button(RichText::new("  <  ")).hint("characters.backdrop_prev_hint").clicked() {
-            state.showroom_backdrop = (state.showroom_backdrop + n - 1) % n;
+            state.build.showroom_backdrop = (state.build.showroom_backdrop + n - 1) % n;
         }
         let name = state
-            .showroom_backdrop_names
-            .get(state.showroom_backdrop)
+            .build.showroom_backdrop_names
+            .get(state.build.showroom_backdrop)
             .cloned()
             .unwrap_or_default();
         ui.label(RichText::new(name).color(theme.text_secondary()));
         if ui.button(RichText::new("  >  ")).hint("characters.backdrop_next_hint").clicked() {
-            state.showroom_backdrop = (state.showroom_backdrop + 1) % n;
+            state.build.showroom_backdrop = (state.build.showroom_backdrop + 1) % n;
         }
     });
 }

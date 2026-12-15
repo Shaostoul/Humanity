@@ -403,15 +403,15 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .color(theme.text_secondary()),
         );
         ui.add_space(theme.spacing_xs);
-        if !state.build_status.is_empty() {
+        if !state.build.build_status.is_empty() {
             ui.label(
-                RichText::new(&state.build_status)
+                RichText::new(&state.build.build_status)
                     .size(theme.font_size_small)
                     .color(theme.success()),
             );
             ui.add_space(theme.spacing_xs);
         }
-        let blueprints = state.blueprints.clone();
+        let blueprints = state.build.blueprints.clone();
         ScrollArea::vertical()
             .id_salt("build_blueprint_list")
             .auto_shrink([false, false])
@@ -476,7 +476,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                         widgets::ButtonVariant::Primary,
                                     )) {
                                         state.pending_build = Some(bp.id.clone());
-                                        state.build_status = tf("crafting.placing", &[("name", &bp.name)]);
+                                        state.build.build_status = tf("crafting.placing", &[("name", &bp.name)]);
                                     }
                                     ui.label(
                                         RichText::new(tf("crafting.seconds", &[("n", &bp.build_time)]))
@@ -918,7 +918,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             // so the message is a way forward and not only a wall.
             let machine_type = recipe.station_required.trim_end_matches("_0");
             let buildable = state
-                .blueprints
+                .build.blueprints
                 .iter()
                 .find(|b| b.stations.iter().any(|s| s == machine_type))
                 .map(|b| b.name.clone());

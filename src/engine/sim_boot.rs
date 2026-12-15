@@ -525,7 +525,7 @@ pub(crate) fn starter_vehicles(game_world: &mut GameWorld, data_store: &DataStor
 pub(crate) fn seed_home_storage(gui_state: &mut crate::gui::GuiState, data_dir: &std::path::Path) {
     gui_state.places = crate::save_load::start_places(data_dir, &humanity_systems::persistence::live_save::active_home().start);
     // The live backpack stays ECS-driven (restored separately by apply_save_to_world).
-    gui_state.placed_items = crate::gui::flatten_placed_items(&gui_state.places);
+    gui_state.build.placed_items = crate::gui::flatten_placed_items(&gui_state.places);
 }
 
 /// The save's progress, applied once the settings have landed (lib.rs `resumed`, after the

@@ -62,19 +62,19 @@ pub struct StoreyEditor {
 pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // The slab tool is a shape of the drawing tool: when that stops (a right-click, the palette's
     // Wall, Close), so does it.
-    if !state.construction_wall_mode && state.construction_storeys.draw.is_some() {
-        state.construction_storeys.draw = None;
-        state.construction_storeys.draw_start = None;
+    if !state.build.construction_wall_mode && state.build.construction_storeys.draw.is_some() {
+        state.build.construction_storeys.draw = None;
+        state.build.construction_storeys.draw_start = None;
     }
     // So does the palette's Guard, the drawing tool drawing guards.
-    if !state.construction_wall_mode {
-        state.construction_wall_guard = false;
+    if !state.build.construction_wall_mode {
+        state.build.construction_wall_guard = false;
     }
-    let Some(hs) = zone_body(&state.ship_structure, state.construction_zone) else {
+    let Some(hs) = zone_body(&state.build.ship_structure, state.build.construction_zone) else {
         return;
     };
-    let es = EditStorey::of(hs, state.construction_storeys.chosen);
-    state.construction_storeys.chosen = es.index;
+    let es = EditStorey::of(hs, state.build.construction_storeys.chosen);
+    state.build.construction_storeys.chosen = es.index;
     let above = new_slab_top(es, SlabDraw::Above);
     // This storey's own floor, slab by slab (above the ground: the ground's floor is the home's).
     let floor_slabs: Vec<(usize, String)> = hs
@@ -84,7 +84,7 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         .filter(|(_, s)| es.index > 0 && s.is_floor_of(&es.storey))
         .map(|(i, s)| (i, slab_name(i, s)))
         .collect();
-    let draw = state.construction_storeys.draw;
+    let draw = state.build.construction_storeys.draw;
     let mut go_to: Option<usize> = None;
     let mut tool: Option<Option<SlabDraw>> = None;
     let mut pick: Option<usize> = None;
@@ -136,20 +136,20 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui.label(RichText::new(why).size(theme.font_size_small).color(theme.text_muted()));
     }
     if draw.is_some() {
-        let hint = if state.construction_storeys.draw_start.is_some() {
+        let hint = if state.build.construction_storeys.draw_start.is_some() {
             "Drawing a floor: click the opposite corner. Right-click to stop."
         } else {
             "Drawing a floor: click one corner on this storey's plan, then the opposite corner. Right-click to stop."
         };
         ui.label(RichText::new(hint).size(theme.font_size_small).color(theme.accent()));
     }
-    if !state.construction_storeys.note.is_empty() {
-        ui.label(RichText::new(&state.construction_storeys.note).size(theme.font_size_small).color(theme.warning()));
+    if !state.build.construction_storeys.note.is_empty() {
+        ui.label(RichText::new(&state.build.construction_storeys.note).size(theme.font_size_small).color(theme.warning()));
     }
     if !floor_slabs.is_empty() {
         ui.label(RichText::new(format!("This storey's floor: {} slab(s)", floor_slabs.len())).size(theme.font_size_small).color(theme.text_muted()));
         for (i, name) in &floor_slabs {
-            let selected = state.construction_storeys.slab_selected == Some(*i);
+            let selected = state.build.construction_storeys.slab_selected == Some(*i);
             let label = RichText::new(format!("  {name}"))
                 .size(theme.font_size_small)
                 .color(if selected { theme.text_on_accent() } else { theme.text_secondary() });
@@ -162,7 +162,7 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 
     if let Some(k) = go_to {
         choose_storey(state, k);
-        state.construction_storeys.slab_selected = None;
+        state.build.construction_storeys.slab_selected = None;
     }
     if let Some(t) = tool {
         set_slab_tool(state, t);
@@ -176,14 +176,14 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 /// label, corners (the footprint), height and thickness, solid or glass, and Remove. Every field
 /// of `FloorSlab` is here, so nothing about a floor needs its file edited by hand.
 pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(i) = state.construction_storeys.slab_selected else {
+    let Some(i) = state.build.construction_storeys.slab_selected else {
         return;
     };
-    let Some(hs) = zone_body(&state.ship_structure, state.construction_zone) else {
+    let Some(hs) = zone_body(&state.build.ship_structure, state.build.construction_zone) else {
         return;
     };
     let Some(s) = hs.floors.get(i) else {
-        state.construction_storeys.slab_selected = None;
+        state.build.construction_storeys.slab_selected = None;
         return;
     };
     let (w, d, h) = (hs.width, hs.depth, hs.height);
@@ -203,7 +203,7 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 
     let mut changed = false;
     let mut moved_storey = false;
-    if let Some(s) = zone_body_mut(&mut state.ship_structure, state.construction_zone).and_then(|hs| hs.floors.get_mut(i)) {
+    if let Some(s) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone).and_then(|hs| hs.floors.get_mut(i)) {
         ui.horizontal(|ui| {
             ui.label(RichText::new("Label").color(theme.text_muted()));
             let mut text = s.label.clone().unwrap_or_default();
@@ -256,7 +256,7 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 
     ui.add_space(theme.spacing_md);
     let (walls, zones, pieces) = standing;
-    let armed = state.construction_storeys.confirm_remove == Some(i);
+    let armed = state.build.construction_storeys.confirm_remove == Some(i);
     let mut remove = false;
     if armed {
         ui.label(
@@ -270,25 +270,25 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         ui.horizontal(|ui| {
             remove = ui.button(RichText::new("Remove anyway").color(theme.danger())).clicked();
             if ui.button("Keep it").clicked() {
-                state.construction_storeys.confirm_remove = None;
+                state.build.construction_storeys.confirm_remove = None;
             }
         });
     } else if ui.button(RichText::new("Remove floor slab").color(theme.danger())).clicked() {
         if walls + zones + pieces > 0 {
-            state.construction_storeys.confirm_remove = Some(i);
+            state.build.construction_storeys.confirm_remove = Some(i);
         } else {
             remove = true;
         }
     }
     if crate::gui::widgets::touch::small_button(ui, "Deselect").clicked() {
-        state.construction_storeys.slab_selected = None;
+        state.build.construction_storeys.slab_selected = None;
     }
     if remove {
         remove_slab_in_editor(state, i);
         return;
     }
     if changed {
-        state.construction_structure_dirty = true;
+        state.build.construction_structure_dirty = true;
     }
     if moved_storey {
         // The slab's height moved it, maybe onto another storey: keep working on its storey, so it
@@ -303,10 +303,10 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 pub(super) fn exec_storey_command(state: &mut GuiState, parts: &[&str]) -> String {
     let f = |i: usize| -> Option<f32> { parts.get(i).and_then(|s| s.parse::<f32>().ok()) };
     let n = |i: usize| -> Option<usize> { parts.get(i).and_then(|s| s.parse::<usize>().ok()).filter(|n| *n >= 1) };
-    let Some(hs) = zone_body(&state.ship_structure, state.construction_zone) else {
+    let Some(hs) = zone_body(&state.build.ship_structure, state.build.construction_zone) else {
         return "No home loaded.".into();
     };
-    let es = EditStorey::of(hs, state.construction_storeys.chosen);
+    let es = EditStorey::of(hs, state.build.construction_storeys.chosen);
     match parts.first().copied().unwrap_or_default() {
         "storey" => {
             if let Some(k) = n(1) {
@@ -314,7 +314,7 @@ pub(super) fn exec_storey_command(state: &mut GuiState, parts: &[&str]) -> Strin
                     return format!("no storey {k} (have {})", es.count);
                 }
                 choose_storey(state, k - 1);
-                state.construction_storeys.slab_selected = None;
+                state.build.construction_storeys.slab_selected = None;
                 return format!("working on {}", storey_name(k - 1).to_lowercase());
             }
             let list: Vec<String> = hs
@@ -330,15 +330,15 @@ pub(super) fn exec_storey_command(state: &mut GuiState, parts: &[&str]) -> Strin
                 return "usage: add_slab x0 z0 x1 z1 [above|here]".into();
             };
             let draw = if parts.get(5) == Some(&"here") { SlabDraw::Here } else { SlabDraw::Above };
-            let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else {
+            let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else {
                 return "No home loaded.".into();
             };
             match add_floor_slab(hs, es, draw, (x0, z0), (x1, z1)) {
                 Ok(i) => {
                     let top = hs.floors[i].top;
-                    state.construction_structure_dirty = true;
+                    state.build.construction_structure_dirty = true;
                     select_slab(state, i);
-                    format!("added floor slab #{} at {top:.2} m; working on {}", i + 1, storey_name(state.construction_storeys.chosen).to_lowercase())
+                    format!("added floor slab #{} at {top:.2} m; working on {}", i + 1, storey_name(state.build.construction_storeys.chosen).to_lowercase())
                 }
                 Err(why) => why,
             }
@@ -353,11 +353,11 @@ pub(super) fn exec_storey_command(state: &mut GuiState, parts: &[&str]) -> Strin
         }
         "slab_glass" => {
             let (Some(i), Some(on)) = (n(1), parts.get(2)) else { return "usage: slab_glass <n> on|off".into() };
-            let Some(s) = zone_body_mut(&mut state.ship_structure, state.construction_zone).and_then(|hs| hs.floors.get_mut(i - 1)) else {
+            let Some(s) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone).and_then(|hs| hs.floors.get_mut(i - 1)) else {
                 return format!("no floor slab #{i}");
             };
             s.material = if *on == "on" { SlabMaterial::Glass } else { SlabMaterial::Solid };
-            state.construction_structure_dirty = true;
+            state.build.construction_structure_dirty = true;
             format!("floor slab #{i} is {}", if *on == "on" { "glass" } else { "solid" })
         }
         other => format!("unknown storey verb '{other}'"),
@@ -372,14 +372,14 @@ pub(super) fn exec_storey_command(state: &mut GuiState, parts: &[&str]) -> Strin
 /// its handles hidden by the cut-away when it stood over the storey chosen, so the right panel
 /// worked on a machine nobody could see).
 pub(crate) fn choose_storey(g: &mut GuiState, k: usize) {
-    let count = zone_body(&g.ship_structure, g.construction_zone).map_or(1, |hs| hs.storeys().len());
+    let count = zone_body(&g.build.ship_structure, g.build.construction_zone).map_or(1, |hs| hs.storeys().len());
     let k = k.min(count.saturating_sub(1));
-    if k != g.construction_storeys.chosen {
-        g.construction_storeys.chosen = k;
-        g.construction_storeys.draw_start = None;
-        g.construction_wall_start = None;
-        if g.construction_machine_selected.as_deref().is_some_and(|id| !machine_on_storey(g, id, k)) {
-            g.construction_machine_selected = None;
+    if k != g.build.construction_storeys.chosen {
+        g.build.construction_storeys.chosen = k;
+        g.build.construction_storeys.draw_start = None;
+        g.build.construction_wall_start = None;
+        if g.build.construction_machine_selected.as_deref().is_some_and(|id| !machine_on_storey(g, id, k)) {
+            g.build.construction_machine_selected = None;
         }
     }
 }
@@ -389,84 +389,84 @@ pub(crate) fn choose_storey(g: &mut GuiState, k: usize) {
 /// that storey, by the body's own storeys, the rule the cut-away hides it by (`CutAway::hides`: a
 /// machine at or over the top of the storey being edited is taken out with the floors over it).
 fn machine_on_storey(g: &GuiState, id: &str, k: usize) -> bool {
-    let (Some(hs), Some(ship), Some(home)) = (zone_body(&g.ship_structure, g.construction_zone), g.ship_structure.as_ref(), g.home_machines.as_ref()) else {
+    let (Some(hs), Some(ship), Some(home)) = (zone_body(&g.build.ship_structure, g.build.construction_zone), g.build.ship_structure.as_ref(), g.home_machines.as_ref()) else {
         return false;
     };
-    let zone_id = ship.zones.get(g.construction_zone).map_or("", |z| z.id.as_str());
+    let zone_id = ship.zones.get(g.build.construction_zone).map_or("", |z| z.id.as_str());
     home.all_instances().into_iter().find(|m| m.id == id).is_some_and(|m| m.zone == zone_id && storey_index(&hs.storeys(), m.offset.1) == k)
 }
 
 /// Let go of every selection in the editor but the slab's (a slab selected takes the right panel
 /// alone).
 fn clear_other_selections(g: &mut GuiState) {
-    g.construction_wall_selected = None;
-    g.construction_structure_selected = None;
-    g.construction_light_selected = None;
-    g.construction_machine_selected = None;
-    g.construction_road_node_selected = None;
-    g.construction_conduit_node_selected = None;
-    g.construction_connection_selected = None;
-    g.construction_zone_selected = None;
+    g.build.construction_wall_selected = None;
+    g.build.construction_structure_selected = None;
+    g.build.construction_light_selected = None;
+    g.build.construction_machine_selected = None;
+    g.build.construction_road_node_selected = None;
+    g.build.construction_conduit_node_selected = None;
+    g.build.construction_connection_selected = None;
+    g.build.construction_zone_selected = None;
 }
 
 /// SELECT floor slab `i` of the edited body (its detail fills the right panel) and work on the
 /// storey it is the floor of, so it is in view and its corners are on the plan.
 pub(crate) fn select_slab(g: &mut GuiState, i: usize) {
-    let Some(k) = zone_body(&g.ship_structure, g.construction_zone).and_then(|hs| hs.floors.get(i).map(|s| hs.storey_of_y(s.top))) else {
+    let Some(k) = zone_body(&g.build.ship_structure, g.build.construction_zone).and_then(|hs| hs.floors.get(i).map(|s| hs.storey_of_y(s.top))) else {
         return;
     };
     clear_other_selections(g);
-    g.construction_storeys.slab_selected = Some(i);
-    g.construction_storeys.confirm_remove = None;
+    g.build.construction_storeys.slab_selected = Some(i);
+    g.build.construction_storeys.confirm_remove = None;
     choose_storey(g, k);
 }
 
 /// REMOVE floor slab `i` of the edited body (the panel's Remove, the object list's x): it is gone,
 /// nothing is selected, and the chosen storey stays in range (its storey may have gone with it).
 pub(crate) fn remove_slab_in_editor(g: &mut GuiState, i: usize) {
-    if zone_body_mut(&mut g.ship_structure, g.construction_zone).and_then(|hs| remove_floor_slab(hs, i)).is_some() {
-        g.construction_structure_dirty = true;
+    if zone_body_mut(&mut g.build.ship_structure, g.build.construction_zone).and_then(|hs| remove_floor_slab(hs, i)).is_some() {
+        g.build.construction_structure_dirty = true;
     }
-    g.construction_storeys.slab_selected = None;
-    g.construction_storeys.confirm_remove = None;
-    let k = g.construction_storeys.chosen;
+    g.build.construction_storeys.slab_selected = None;
+    g.build.construction_storeys.confirm_remove = None;
+    let k = g.build.construction_storeys.chosen;
     choose_storey(g, k);
     // `choose_storey` changes nothing when the index is still in range; the storey under it may
     // still have gone, so clamp the stored index too.
-    let count = zone_body(&g.ship_structure, g.construction_zone).map_or(1, |hs| hs.storeys().len());
-    g.construction_storeys.chosen = g.construction_storeys.chosen.min(count.saturating_sub(1));
+    let count = zone_body(&g.build.ship_structure, g.build.construction_zone).map_or(1, |hs| hs.storeys().len());
+    g.build.construction_storeys.chosen = g.build.construction_storeys.chosen.min(count.saturating_sub(1));
 }
 
 /// Turn the floor-slab drawing tool on (`draw`) or off (None). It is a shape of the drawing tool,
 /// so the wall tool's mode comes on and off with it, and a half-drawn wall is dropped.
 pub(crate) fn set_slab_tool(g: &mut GuiState, draw: Option<SlabDraw>) {
-    g.construction_storeys.draw = draw;
-    g.construction_storeys.draw_start = None;
-    g.construction_storeys.note.clear();
-    g.construction_wall_start = None;
-    g.construction_wall_mode = draw.is_some();
-    g.construction_wall_guard = false;
+    g.build.construction_storeys.draw = draw;
+    g.build.construction_storeys.draw_start = None;
+    g.build.construction_storeys.note.clear();
+    g.build.construction_wall_start = None;
+    g.build.construction_wall_mode = draw.is_some();
+    g.build.construction_wall_guard = false;
     if draw.is_some() {
         // The drawing tool takes the click from every held placement (the press chain in lib.rs).
-        g.construction_place_type = None;
-        g.construction_place_light = None;
-        g.construction_structure_type = None;
-        g.construction_place_conduit_node = false;
+        g.build.construction_place_type = None;
+        g.build.construction_place_light = None;
+        g.build.construction_structure_type = None;
+        g.build.construction_place_conduit_node = false;
     }
 }
 
 /// `storey_cut_key` from the GUI state alone (the HUD and its overlay ask it).
 pub(crate) fn storey_cut_key_of(g: &GuiState) -> Option<(usize, usize)> {
-    if !g.construction_active {
+    if !g.build.construction_active {
         return None;
     }
-    let es = zone_body(&g.ship_structure, g.construction_zone).map(|hs| EditStorey::of(hs, g.construction_storeys.chosen))?;
-    es.has_above().then_some((g.construction_zone, es.index))
+    let es = zone_body(&g.build.ship_structure, g.build.construction_zone).map(|hs| EditStorey::of(hs, g.build.construction_storeys.chosen))?;
+    es.has_above().then_some((g.build.construction_zone, es.index))
 }
 
 /// `editor_cut` from the GUI state alone: what the HUD's machine labels and the build editor's
 /// overlay follow, so they hide with what the cut-away hides.
 pub(crate) fn editor_cut_of(g: &GuiState) -> Option<CutAway> {
     let (zone, k) = storey_cut_key_of(g)?;
-    cut_away_of(g.ship_structure.as_ref()?, zone, k)
+    cut_away_of(g.build.ship_structure.as_ref()?, zone, k)
 }

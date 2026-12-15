@@ -20,7 +20,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // First or third person: both walk the body, so the walls hold it in both
     // (character animation rung 1).
     if state.camera.mode.walks_body()
-        && !state.gui_state.construction_active
+        && !state.gui_state.build.construction_active
         // Dev fly mode is noclip (v0.791.x): walls must not pin
         // the traveler inside the hull when they fly out.
         && !state.controller.fly_mode
@@ -45,7 +45,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The elevators' landing doors and the ladder hatches' gates (ship homes
         // increment 7, engine/footing.rs `shut_gates`).
         doors.extend(crate::engine::footing::shut_gates(
-            state.gui_state.ship_structure.as_ref(),
+            state.gui_state.build.ship_structure.as_ref(),
             &state.elevator_state,
             state.controller.on_ladder(state.camera.position.y),
         ));

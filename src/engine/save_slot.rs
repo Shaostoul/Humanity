@@ -310,7 +310,7 @@ pub(crate) fn write_active(state: &mut EngineState) -> Look {
     crate::engine::own_home::refresh_own_home(&mut state.gui_state);
     crate::save_load::save_active_home(
         &mut state.game_world.world,
-        &state.gui_state.placed_items,
+        &state.gui_state.build.placed_items,
         &state.data_store,
         !state.gui_state.settings.fresh_world_each_launch,
         state.gui_state.world.own_home.as_ref(),
@@ -460,7 +460,7 @@ pub(crate) fn follow(state: &mut EngineState) {
     if !swap && chosen.is_none() {
         return;
     }
-    if !may_swap(state.world_loaded, restored_save_waiting(), state.gui_state.construction_active) {
+    if !may_swap(state.world_loaded, restored_save_waiting(), state.gui_state.build.construction_active) {
         return;
     }
     if BACKOFF.with(|b| b.borrow().as_ref().is_some_and(|(s, at)| *s == want && at.elapsed().as_secs() < SWAP_RETRY_SECS)) {
@@ -505,7 +505,7 @@ fn known_home(gui: &GuiState, slot: &SaveSlot) -> Option<Choice> {
     Some(Choice {
         start: held.start.clone(),
         household: starts.household(&held.start, "").id.clone(),
-        place: place_on(gui.ship_structure.as_ref(), &held.id),
+        place: place_on(gui.build.ship_structure.as_ref(), &held.id),
     })
 }
 
@@ -543,7 +543,7 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
     let active = active_home();
     let starts = Starts::load(&state.data_dir);
     // The live ship's file (a Dev edit of the ship is kept), else the ship file on disk.
-    let file = match state.gui_state.ship_structure.as_ref() {
+    let file = match state.gui_state.build.ship_structure.as_ref() {
         Some(s) => s.ship_file(),
         None => ShipStructure::load_ship_file(&state.data_dir)?,
     };
@@ -551,19 +551,19 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
     let own = state.gui_state.world.own_home.clone();
     let ship = home_for(file, &state.data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own.as_ref(), dev, &active.slot)?;
     reload_household(state);
-    state.gui_state.construction_zone = ship.home_zone_index();
-    state.gui_state.ship_structure = Some(ship);
+    state.gui_state.build.construction_zone = ship.home_zone_index();
+    state.gui_state.build.ship_structure = Some(ship);
     crate::engine::home_plot::publish_home_frame(state);
     crate::engine::home_meshes::rebuild_homestead(state);
     humanity_systems::machine_levels::land_held(&mut state.game_world.world);
     let snap = crate::engine::editor::editor_snapshot(state);
     crate::engine::home_plot::history_after_move(&mut state.construction_history, snap);
     crate::engine::world_load::refresh_home_content(state);
-    if let Some(door) = state.gui_state.ship_structure.as_ref().and_then(crate::engine::home_plot::own_door) {
+    if let Some(door) = state.gui_state.build.ship_structure.as_ref().and_then(crate::engine::home_plot::own_door) {
         state.fps_spawn = door;
         crate::engine::home_plot::put_player_at(state, door);
     }
-    state.boot_plot = state.gui_state.ship_structure.as_ref().and_then(|s| s.home_plot()).map(|p| p.id.clone());
+    state.boot_plot = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.home_plot()).map(|p| p.id.clone());
     Ok(())
 }
 
@@ -716,7 +716,7 @@ pub fn assemble_start(
 /// (`home_for`) even when the app is closed without its save on quit. The save written then holds
 /// the home's frame as it stood, which the next world load carries to the plot (`HomeFrame`).
 pub(crate) fn set_ship_place(state: &mut EngineState, plot: Option<String>) {
-    let place = plot.and_then(|p| place_on(state.gui_state.ship_structure.as_ref(), &p));
+    let place = plot.and_then(|p| place_on(state.gui_state.build.ship_structure.as_ref(), &p));
     let mut active = active_home();
     if active.ship_place == place {
         return;
@@ -727,7 +727,7 @@ pub(crate) fn set_ship_place(state: &mut EngineState, plot: Option<String>) {
     crate::engine::own_home::refresh_own_home(&mut state.gui_state);
     crate::save_load::save_active_home(
         &mut state.game_world.world,
-        &state.gui_state.placed_items,
+        &state.gui_state.build.placed_items,
         &state.data_store,
         !state.gui_state.settings.fresh_world_each_launch,
         state.gui_state.world.own_home.as_ref(),
@@ -761,7 +761,7 @@ pub fn take_answer(gui: &mut GuiState, answer: HomeAnswer) -> Option<(SaveSlot, 
             let asked = crate::gui::pages::where_you_live::take_asked();
             let household = asked.filter(|(s, _)| *s == held.start).map(|(_, h)| h).unwrap_or_default();
             let household = crate::gui::pages::where_you_live::starts().household(&held.start, &household).id.clone();
-            let place = place_on(gui.ship_structure.as_ref(), &held.id);
+            let place = place_on(gui.build.ship_structure.as_ref(), &held.id);
             Some((slot, Choice { start: held.start.clone(), household, place }))
         }
         _ => None,

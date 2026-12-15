@@ -66,9 +66,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Alignment-snap guide lines (v0.613): while dragging an object, draw a faint amber
     // line along the snapped X and/or Z axis (spanning the box) so you see what you are
     // lining up with. Only while a drag is active; cleared implicitly when the grab ends.
-    if state.gui_state.construction_active && state.construction_object_grab.is_some() {
+    if state.gui_state.build.construction_active && state.construction_object_grab.is_some() {
         let zo = active_zone_origin(state);
-        if let Some(hs) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+        if let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
             // Guide coords are WORLD (snap ran in world space); the span covers the
             // ACTIVE zone's box at its origin (v0.754).
             let (bw, bd, gy) = (hs.width, hs.depth, zo.y + 0.05_f32);
@@ -84,7 +84,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
 
     // During the character-select showroom the home is HIDDEN so the avatar
     // floats against the backdrop; otherwise draw the full home.
-    let showroom = state.gui_state.showroom_active;
+    let showroom = state.gui_state.build.showroom_active;
     // Homestead at origin — vertex positions are in ship-local coords.
     if !showroom {
         for &(mesh_idx, mat_idx) in &state.homestead_floors {
@@ -99,7 +99,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // Selected-room highlight (v0.466): a translucent accent quad over the
         // selected room's floor, drawn in the transparent pass so the alpha
         // shows. Built once + cached; scaled per frame; survives rebuilds.
-        if let Some(ri) = state.gui_state.construction_selected_room {
+        if let Some(ri) = state.gui_state.build.construction_selected_room {
             if state.construction_hilite.is_none() {
                 let v = vec![
                     humanity_core::vertex::Vertex { position: [-0.5, 0.0, -0.5], normal: [0.0, 1.0, 0.0], uv: [0.0, 0.0] },
@@ -118,7 +118,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 state.construction_hilite = Some((m, mat));
             }
             if let Some((hm, hmat)) = state.construction_hilite {
-                if let Some(id) = state.gui_state.construction_rooms.get(ri).map(|r| r.id.clone()) {
+                if let Some(id) = state.gui_state.build.construction_rooms.get(ri).map(|r| r.id.clone()) {
                     if let Some(rb) = state.gui_state.world.room_bounds.iter().find(|b| b.id == id) {
                         let center = (rb.min + rb.max) * 0.5;
                         let size = rb.max - rb.min;
@@ -242,7 +242,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
         // The glass roof's GLAZING BARS (2026-11-14): opaque, shown and hidden exactly with the
         // glass roof they carry (below: first person, never build mode's top-down view).
-        if state.homestead_ceiling_glass && !state.gui_state.construction_active {
+        if state.homestead_ceiling_glass && !state.gui_state.build.construction_active {
             shell.push(state.homestead_roof_frame);
         }
         // The HULL WRAP (increment D): exterior plating around the whole zone
@@ -290,7 +290,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
         // The glass roof is hidden in BUILD MODE (v0.540) so it never obscures the
         // top-down editor view; it shows in first-person (a sealed clear roof).
-        if state.homestead_ceiling_glass && !state.gui_state.construction_active {
+        if state.homestead_ceiling_glass && !state.gui_state.build.construction_active {
             if let Some((mesh_idx, mat_idx)) = state.homestead_ceiling {
                 f.transparent_objects.push(RenderObject { fade: 0.0,
                     position: Vec3::ZERO,
@@ -320,8 +320,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Home machines: a separate list so the construction editor can rebuild just
     // them on an edit. Hidden in the showroom (avatar-only). (v0.525)
     // v0.636: the per-type HIDE set skips a type's meshes to declutter a busy build.
-    let hide_machines = state.gui_state.construction_hidden_types.contains("Machine");
-    let hide_pipes = state.gui_state.construction_hidden_types.contains("Pipe");
+    let hide_machines = state.gui_state.build.construction_hidden_types.contains("Machine");
+    let hide_pipes = state.gui_state.build.construction_hidden_types.contains("Pipe");
     if !showroom {
         if !hide_machines {
         // The machines and their in-world screens (rung 2), but those the build
@@ -357,13 +357,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // colour cycles through flow_rgb_mats by (marker index + time) for the moving-
         // rainbow look the operator asked for. Build mode + "Helper gizmos" toggle.
         // Cheap: a handful of spheres on one machine's pipes, no per-frame allocation.
-        if state.gui_state.construction_active
-            && state.gui_state.construction_show_helpers
-            && state.gui_state.construction_machine_selected.is_some()
+        if state.gui_state.build.construction_active
+            && state.gui_state.build.construction_show_helpers
+            && state.gui_state.build.construction_machine_selected.is_some()
             && !state.flow_rgb_mats.is_empty()
         {
             if let Some(sphere) = state.connection_flow_sphere {
-                let sel = state.gui_state.construction_machine_selected.clone();
+                let sel = state.gui_state.build.construction_machine_selected.clone();
                 let sel = sel.as_deref();
                 let t = state.start_time.elapsed().as_secs_f32();
                 const FLOW_SPEED: f32 = 1.5; // m/s the markers travel along the pipe
@@ -413,11 +413,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // SELECTED machine's ports, coloured by utility; the 4 in/out arrows (drawn in the
         // line overlay below) radiate from it. A real "node object" the operator wanted,
         // toward eventually plugging into a 3D model with real ports.
-        if state.gui_state.construction_active
-            && state.gui_state.construction_machine_selected.is_some()
+        if state.gui_state.build.construction_active
+            && state.gui_state.build.construction_machine_selected.is_some()
             && !hide_machines
         {
-            let sel = state.gui_state.construction_machine_selected.clone().unwrap_or_default();
+            let sel = state.gui_state.build.construction_machine_selected.clone().unwrap_or_default();
             let ports: Vec<(Vec3, String)> = state
                 .port_pick
                 .iter()
@@ -456,12 +456,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // RAIL CARS (v0.637, superstructure M2b): a small car animates along each rail
         // edge in build mode so the line reads as ALIVE -- the visual payoff that the rail
         // graph works. Render-only (no state); mirrors the conduit flow-marker pattern.
-        if state.gui_state.construction_active {
+        if state.gui_state.build.construction_active {
             // Collect the edge endpoints first so the structure borrow ends before we
             // mutate the renderer (lazy mesh/material) + push. EVERY zone's rail
             // edges, offset by their zone origins (the track meshes render there
             // too, v0.754).
-            let rail_edges: Vec<(Vec3, Vec3)> = match state.gui_state.ship_structure.as_ref() {
+            let rail_edges: Vec<(Vec3, Vec3)> = match state.gui_state.build.ship_structure.as_ref() {
                 Some(ship) => ship
                     .zones
                     .iter()
@@ -529,7 +529,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // `elevator_car_poses`, the same lifts the cars ride on).
         let cars: Vec<(Vec3, Quat, Vec3)> = state
             .gui_state
-            .ship_structure
+            .build.ship_structure
             .as_ref()
             .map(|ship| crate::engine::home_meshes::elevator_car_poses(ship, &state.elevator_state, state.home_draw.cut.clone()))
             .unwrap_or_default();

@@ -185,7 +185,7 @@ fn storage_room_labels(state: &crate::engine::state::EngineState) -> Vec<String>
 
 /// [`storage_room_labels`] on the GUI's state alone.
 fn storage_rooms_of(gui: &crate::gui::GuiState) -> Vec<String> {
-    let Some(ship) = gui.ship_structure.as_ref() else {
+    let Some(ship) = gui.build.ship_structure.as_ref() else {
         return Vec::new();
     };
     let Some(home) = ship.zones.get(ship.home_zone_index()) else {
@@ -256,7 +256,7 @@ pub(crate) fn receive_machine_outputs(data: &humanity_core::hot_reload::data_sto
         (id, qty, quality)
     });
     for (id, qty, quality) in made.chain(hand_made) {
-        let pool = &mut gui.placed_items;
+        let pool = &mut gui.build.placed_items;
         if let Some(p) = pool
             .iter_mut()
             .find(|p| p.key == id && p.container == container && p.wear == 0 && p.quality == quality)
@@ -315,7 +315,7 @@ pub(crate) fn publish_home_stock(
     data: &mut humanity_core::hot_reload::data_store::DataStore,
     gui: &mut crate::gui::GuiState,
 ) -> std::collections::HashMap<String, u32> {
-    let stock = publish_stock(world, data, &gui.placed_items);
+    let stock = publish_stock(world, data, &gui.build.placed_items);
     gui.home_stock = stock.clone();
     stock
 }
@@ -342,7 +342,7 @@ pub(crate) fn take_consumed_home_stock(
     gui: &mut crate::gui::GuiState,
     before: &std::collections::HashMap<String, u32>,
 ) {
-    take_stock(world, data, &mut gui.placed_items, before);
+    take_stock(world, data, &mut gui.build.placed_items, before);
 }
 
 /// [`take_consumed_home_stock`] on its parts.
@@ -454,7 +454,7 @@ pub fn store_path(places: &[crate::gui::Place], rooms: &[String]) -> Option<Stri
 /// The home's storage zones in world metres, with their crate slots: rack
 /// decks where the zone's filler builds racks, floor stacks otherwise.
 fn home_storage_slots(state: &crate::engine::state::EngineState, count: u32) -> Vec<Vec3> {
-    let Some(ship) = state.gui_state.ship_structure.as_ref() else {
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
         return Vec::new();
     };
     let Some(home) = ship.zones.get(ship.home_zone_index()) else {
@@ -516,7 +516,7 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
             .get::<humanity_systems::inventory::ItemRegistry>("item_registry");
         let stock: Vec<PlacedItem> = state
             .gui_state
-            .placed_items
+            .build.placed_items
             .iter()
             .filter(|p| in_storage_room(&state.gui_state.places, &p.container, &rooms))
             .cloned()

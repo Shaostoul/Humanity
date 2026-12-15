@@ -21,7 +21,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // type's length_m along the light's horizontal dir (real multi-point strip
     // paths are the next increment). ON fixtures glow with the light's color
     // (emissive, cached per quantized color); OFF fixtures are dark housings.
-    if state.gui_state.ship_structure.is_some() && !state.gui_state.showroom_active {
+    if state.gui_state.build.ship_structure.is_some() && !state.gui_state.build.showroom_active {
         if state.light_fixture_sphere.is_none() {
             let gpu = gpu!(state);
             let m = gpu.renderer.add_mesh(Mesh::sphere(&gpu.renderer.device, 1.0, 10, 14));
@@ -75,7 +75,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
         let fixtures: Vec<Fx> = state
             .gui_state
-            .ship_structure
+            .build.ship_structure
             .as_ref()
             .map(|s| {
                 s.zones
@@ -242,7 +242,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
 
     // (three axis great-circles -- X red, Y green, Z blue) at each placed light, so the
     // operator (and an AI) can see where each light sits + how far it reaches. Build mode.
-    if state.gui_state.construction_active && state.gui_state.ship_structure.is_some() {
+    if state.gui_state.build.construction_active && state.gui_state.build.ship_structure.is_some() {
         if state.construction_light_mesh.is_none() {
             let gpu = gpu!(state);
             let m = gpu.renderer.add_mesh(Mesh::octahedron(&gpu.renderer.device, 1.0));
@@ -258,7 +258,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The selected light's diamond uses the RGB hot material (created by the corner
         // block, which runs first under the same condition), so it shifts colour. (v0.576)
         let hot_light = state.construction_node_mat_hot.unwrap();
-        let sel_light = state.gui_state.construction_light_selected;
+        let sel_light = state.gui_state.build.construction_light_selected;
         // Resolve each light's range + (for a SPOT) its aim direction + cone half-angle,
         // so a spotlight draws a CONE instead of the omni range sphere (v0.582, operator).
         // ACTIVE zone's lights (the editable set), shifted to world by its origin (v0.754).
@@ -266,7 +266,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // Not the lights of the storeys the cut-away hides (ship homes increment 7).
         let cut = edit_storey(state);
         let lights: Vec<(usize, Vec3, f32, Option<(Vec3, f32)>)> =
-            zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)
+            zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
             .map(|h| {
                 h.lights
                     .iter()
@@ -293,16 +293,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // live the grabbed axis stays highlighted instead (idle -> hover ->
         // active, like the header buttons); any other drag suppresses hover so a
         // light being MOVED never flashes its rings in passing. (v0.792)
-        state.gui_state.construction_light_ring_hover = match &state.construction_object_grab {
+        state.gui_state.build.construction_light_ring_hover = match &state.construction_object_grab {
             Some(ObjectGrab::LightAim { axis, .. }) => Some(*axis),
             Some(_) => None,
             // A held placement tool / wall draw takes the click before the ring
             // pick in the press chain, so hovering must not promise a grab then
             // (the same guards compute_construction_hover applies).
-            None if state.gui_state.construction_wall_mode
-                || state.gui_state.construction_place_type.is_some()
-                || state.gui_state.construction_place_light.is_some()
-                || state.gui_state.construction_structure_type.is_some() => None,
+            None if state.gui_state.build.construction_wall_mode
+                || state.gui_state.build.construction_place_type.is_some()
+                || state.gui_state.build.construction_place_light.is_some()
+                || state.gui_state.build.construction_structure_type.is_some() => None,
             None => light_ring_under_cursor(state),
         };
         // The range wireframe's colour comes from the theme's muted text token
@@ -349,7 +349,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             // for thickness; on unselected lights they are a passive location cue.
             // The RANGE now reads from the wireframe icosphere below.
             let rr = light_ring_radius(state.camera.position, *pos);
-            let hover = state.gui_state.construction_light_ring_hover;
+            let hover = state.gui_state.build.construction_light_ring_hover;
             let rings: [(Vec3, [f32; 4]); 3] = [
                 (Vec3::X, [1.0, 0.30, 0.30, 0.7]),
                 (Vec3::Y, [0.35, 1.0, 0.35, 0.7]),
@@ -397,7 +397,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // that one is StripPoint 0 -- so only the path tail needs extra handles.
         if let Some(sel) = sel_light {
             let strip_pts: Vec<Vec3> =
-                zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)
+                zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
                     .and_then(|h| h.lights.get(sel))
                     .filter(|l| {
                         crate::renderer::light::light_type(&l.type_id).map(|t| t.kind)
@@ -423,7 +423,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // the wall (its world `lat` -- the same field the panel's Lat DragValue edits;
     // see try_pick_corridor_mouth). A broken row draws nothing here -- the Corridors
     // panel already shows the honest reason it cannot generate.
-    if state.gui_state.construction_active && state.gui_state.ship_structure.is_some() {
+    if state.gui_state.build.construction_active && state.gui_state.build.ship_structure.is_some() {
         if state.construction_light_mesh.is_none() {
             let gpu = gpu!(state);
             let m = gpu.renderer.add_mesh(Mesh::octahedron(&gpu.renderer.device, 1.0));
@@ -443,7 +443,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         let mmat = state.construction_corridor_mouth_mat.unwrap();
         let mouths: Vec<Vec3> = state
             .gui_state
-            .ship_structure
+            .build.ship_structure
             .as_ref()
             .map(|s| {
                 s.corridors

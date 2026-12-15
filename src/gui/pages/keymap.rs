@@ -79,9 +79,9 @@ fn fallback() -> Vec<KeymapContext> {
 /// `pub(crate)` so the top-right help toggle can ask the same question this overlay asks,
 /// instead of re-deriving "where am I" and drifting out of step with it.
 pub(crate) fn current_context(state: &GuiState) -> &'static str {
-    if state.construction_active {
+    if state.build.construction_active {
         "Construction editor"
-    } else if state.showroom_active {
+    } else if state.build.showroom_active {
         "Showroom"
     } else if state.active_page != GuiPage::None {
         "Menu"

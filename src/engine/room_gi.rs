@@ -57,7 +57,7 @@ pub const SNAP_REACH_M: f32 = 0.6;
 
 /// The home was built or edited: hand the renderer the new rooms.
 pub(crate) fn rooms_changed(state: &mut EngineState, room_info: &[RoomInfo]) {
-    let boxes = room_boxes(state.gui_state.ship_structure.as_ref(), room_info);
+    let boxes = room_boxes(state.gui_state.build.ship_structure.as_ref(), room_info);
     // One line per room, once per session (the first build), so the rig log
     // says what the probes traced without spamming every editor drag frame.
     static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -76,7 +76,7 @@ pub(crate) fn rooms_changed(state: &mut EngineState, room_info: &[RoomInfo]) {
     gpu!(state).renderer.set_room_gi_rooms(boxes);
     // The floors between storeys: the same build, so a slab added or removed
     // in the editor changes what it blocks on the next frame.
-    let slabs = occluder_slabs(state.gui_state.ship_structure.as_ref());
+    let slabs = occluder_slabs(state.gui_state.build.ship_structure.as_ref());
     gpu!(state).renderer.set_room_gi_slabs(slabs);
 }
 

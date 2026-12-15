@@ -77,7 +77,7 @@ pub struct Counter<'a> {
 impl<'a> Counter<'a> {
     /// The engine's counter, measured from where the player stands now.
     pub(crate) fn of(state: &'a mut EngineState) -> Counter<'a> {
-        let counter_m = nearest_counter_m(state.gui_state.home_machines.as_ref(), &state.gui_state.machine_labels, state.camera.position);
+        let counter_m = nearest_counter_m(state.gui_state.home_machines.as_ref(), &state.gui_state.build.machine_labels, state.camera.position);
         Counter { gs: &mut state.gui_state, world: &mut state.game_world.world, data: &mut state.data_store, data_dir: &state.data_dir, counter_m }
     }
 
@@ -185,10 +185,10 @@ fn meter(data: &mut DataStore) -> humanity_systems::persistence::ShipMeals {
 /// The fleet.
 pub(crate) fn frame(state: &mut EngineState) {
     let gs = &mut state.gui_state;
-    let pinned = gs.selected_machine.and_then(|i| gs.machine_labels.get(i)).map(|l| l.machine_id.clone());
-    let was_open = gs.machine_card_meal;
-    gs.machine_card_meal = card_offers_meal(gs.home_machines.as_ref(), pinned.as_deref());
-    if gs.machine_card_meal && !was_open {
+    let pinned = gs.build.selected_machine.and_then(|i| gs.build.machine_labels.get(i)).map(|l| l.machine_id.clone());
+    let was_open = gs.build.machine_card_meal;
+    gs.build.machine_card_meal = card_offers_meal(gs.home_machines.as_ref(), pinned.as_deref());
+    if gs.build.machine_card_meal && !was_open {
         // A card opened afresh starts without the last visit's result.
         gs.fleet.counter_status.clear();
     }

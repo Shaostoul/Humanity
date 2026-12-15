@@ -73,7 +73,7 @@ pub(crate) fn tick(state: &mut EngineState) {
     let locks_live = state.door_locks.clone();
     // The elevators' landing doors (ship homes increment 7 review): one at a landing opens only
     // while the car is there (`door_target`). Only the doors marked when they were placed ask.
-    let ship = state.gui_state.ship_structure.as_ref();
+    let ship = state.gui_state.build.ship_structure.as_ref();
     let cars = &state.elevator_state;
     let landing_doors = &state.home_draw.landing_doors;
     // A HAND opens a hinged door (rung 2b's follow-up, the operator 2026-11-10: "Sure."): the local

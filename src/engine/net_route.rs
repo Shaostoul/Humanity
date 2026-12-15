@@ -1089,7 +1089,7 @@ mod tests {
         let mut world = hecs::World::new();
         let mut gui = crate::gui::GuiState::default();
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        gui.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).unwrap());
+        gui.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).unwrap());
         gui.copresence_active = true;
         let mut sb = SharedBuild::default();
         welcome(&mut Ctx { sb: &mut sb, world: &mut world, data: &data, gui: &mut gui }, &serde_json::json!({ "type": "game_welcome" }));

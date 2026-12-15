@@ -246,7 +246,7 @@ pub(crate) fn gate_here(
     gate(&GateInput {
         joined: gui.copresence_active,
         ship_scope: crate::config::ship_editing_for(gui),
-        ship: gui.ship_structure.as_ref(),
+        ship: gui.build.ship_structure.as_ref(),
         registry,
         bp,
         pose,
@@ -668,7 +668,7 @@ fn check(cx: &mut Ctx, frames: &BTreeMap<String, u64>) {
 /// The frame `id` of the ship this game runs, or None (a frame this ship does not have: another
 /// version of the ship file, which the relay's join check should have refused).
 fn frame_of(gui: &GuiState, id: &str) -> Option<BuildFrame> {
-    gui.ship_structure.as_ref().and_then(|s| BuildFrames::of_ship(s).get(id).cloned())
+    gui.build.ship_structure.as_ref().and_then(|s| BuildFrames::of_ship(s).get(id).cloned())
 }
 
 /// The entity drawing `piece_id`, from the index, when it really is that piece.
@@ -954,7 +954,7 @@ fn give_back(cx: &mut Ctx, spent: &Spent) -> String {
     let away = humanity_systems::construction::uses::planet_store_paths(cx.world);
     let elsewhere = |c: &str| away.iter().any(|p| c == p || c.strip_prefix(p.as_str()).is_some_and(|rest| rest.starts_with('/')));
     for (id, qty) in spent.storage.iter().filter(|(_, q)| *q > 0) {
-        let pool = &mut cx.gui.placed_items;
+        let pool = &mut cx.gui.build.placed_items;
         match pool.iter_mut().find(|p| p.key == *id && p.wear == 0 && p.quality == 0 && !elsewhere(&p.container)) {
             Some(p) => {
                 p.age_s = humanity_systems::inventory::blend_age(p.age_s, p.qty, 0.0, *qty);
@@ -1134,7 +1134,7 @@ fn wire(m: &ToRelay) -> String {
 /// to file a refusal under. None on the player's own plot, in a shared space, or with no permit.
 fn permit_to_show(gui: &GuiState, frame: &str) -> Option<(crate::net::household::PermitKey, humanity_core::build_permission::Permit)> {
     let Some((FrameKind::Plot, plot)) = parse_frame_id(frame) else { return None };
-    let own = gui.ship_structure.as_ref().filter(|s| !s.home_is_away()).and_then(|s| s.home_plot()).map(|p| p.id.as_str());
+    let own = gui.build.ship_structure.as_ref().filter(|s| !s.home_is_away()).and_then(|s| s.home_plot()).map(|p| p.id.as_str());
     if own == Some(plot) {
         return None;
     }
@@ -1350,10 +1350,10 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         "pieces": piece_rows(world, state.data_store.get::<BlueprintRegistry>("blueprint_registry"), None),
         "save_constructions": crate::save_load::extract_world_save(world).constructions.len(),
         "pack": pack_counts(world),
-        "storage": storage_counts(world, &gui.placed_items),
+        "storage": storage_counts(world, &gui.build.placed_items),
         "pending": { "builds": builds, "unbuilds": unbuilds, "intents": queued + in_channel },
-        "hint": gui.build_placing.as_ref().map(|p| p.hint.clone()),
-        "editor_zone": gui.ship_structure.as_ref().and_then(|s| s.zones.get(gui.construction_zone)).map(|z| z.id.clone()),
+        "hint": gui.build.build_placing.as_ref().map(|p| p.hint.clone()),
+        "editor_zone": gui.build.ship_structure.as_ref().and_then(|s| s.zones.get(gui.build.construction_zone)).map(|z| z.id.clone()),
         "frames": state.shared_build.frame_seqs().map(|(f, s)| serde_json::json!({ "frame": f, "seq": s })).collect::<Vec<_>>(),
     })
 }

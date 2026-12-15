@@ -518,9 +518,9 @@ pub fn draw(
             // containment box was the whole house, so every card bled through the
             // interior partitions (homestead increment 1 field note).
             let mul = if state.chat.reveal_held { 3.0 } else { 1.0 };
-            let dot_dist = state.machine_label_dot_dist.max(0.5) * mul;
-            let name_dist = state.machine_label_name_dist.max(0.5) * mul;
-            let card_dist = state.machine_label_card_dist.max(0.5) * mul;
+            let dot_dist = state.build.machine_label_dot_dist.max(0.5) * mul;
+            let name_dist = state.build.machine_label_name_dist.max(0.5) * mul;
+            let card_dist = state.build.machine_label_card_dist.max(0.5) * mul;
             // (The room purpose card is drawn in the bottom-left stack, standing on the chat feed:
             // below, after the feed, BUG-236.)
 
@@ -532,7 +532,7 @@ pub fn draw(
             // leaves out is not drawn, so its label is not either (increment 7 follow-ups,
             // 2026-10-21), by the same rule and at the same point, the machine's foot.
             let cut = crate::gui::pages::construction::storeys::editor_cut_of(state);
-            for (i, label) in state.machine_labels.iter().enumerate() {
+            for (i, label) in state.build.machine_labels.iter().enumerate() {
                 if cut.is_some_and(|c| c.hides(Vec3::new(label.pos.x, label.foot_y, label.pos.z))) {
                     continue;
                 }
@@ -664,7 +664,7 @@ pub fn draw(
             // other "[E] ..." prompt may show (review of the shelter commit:
             // the machine, door and talk prompts kept promising what E would
             // not do). The placing hint below says what E does instead.
-            let e_builds = state.build_placing.as_ref().is_some_and(|p| p.ghost.is_some());
+            let e_builds = state.build.build_placing.as_ref().is_some_and(|p| p.ghost.is_some());
             // Crew NPC talk prompt (v0.797): looking at a crew member within
             // talk range shows "[E] Talk to X". Owns the +22 crosshair slot
             // while set -- the machine/door prompts below yield to it, which
@@ -685,12 +685,12 @@ pub fn draw(
             // used (the home's bed: "[E] sleep in the Bed", first-hour audit F5).
             if state.npc_prompt.is_empty() && !e_builds {
                 if let Some(i) = state.targeted_machine {
-                    if let Some(label) = state.machine_labels.get(i) {
+                    if let Some(label) = state.build.machine_labels.get(i) {
                         text_shadowed(
                             painter,
                             Pos2::new(center.x, center.y + 22.0),
                             Align2::CENTER_TOP,
-                            &label.prompt(state.selected_machine == Some(i)),
+                            &label.prompt(state.build.selected_machine == Some(i)),
                             13.0,
                             theme.accent(),
                         );
@@ -700,17 +700,17 @@ pub fn draw(
             // A built piece in hand (2026-09-27, engine/build_place.rs): what
             // it is, how it is turned, and its keys. Placing owns E, so the
             // bed / chest prompt below is empty meanwhile.
-            if let Some(hint) = state.build_placing.as_ref().map(|p| &p.hint).filter(|h| !h.is_empty()) {
+            if let Some(hint) = state.build.build_placing.as_ref().map(|p| &p.hint).filter(|h| !h.is_empty()) {
                 text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, hint, 13.0, theme.accent());
             }
             // Built bed / chest prompt (2026-09-27, engine/built_uses.rs): set
             // only when nothing the E chain tries first is targeted.
-            if !state.structure_prompt.is_empty() && state.npc_prompt.is_empty() {
+            if !state.build.structure_prompt.is_empty() && state.npc_prompt.is_empty() {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
                     Align2::CENTER_TOP,
-                    &state.structure_prompt,
+                    &state.build.structure_prompt,
                     13.0,
                     theme.accent(),
                 );
@@ -790,8 +790,8 @@ pub fn draw(
             // Pinned (E-opened) machine card: CENTERED on screen (upper third,
             // clear of the crosshair) — was pinned tiny at the top-left, which
             // the operator reported as invisible-in-practice (v0.730).
-            if let Some(i) = state.selected_machine {
-                if let Some(label) = state.machine_labels.get(i) {
+            if let Some(i) = state.build.selected_machine {
+                if let Some(label) = state.build.machine_labels.get(i) {
                     let size = machine_card_size_in(painter, label);
                     let card = Rect::from_min_size(
                         Pos2::new(center.x - size.x * 0.5, screen.top() + screen.height() * 0.22),
@@ -1033,7 +1033,7 @@ pub fn draw(
             // (`chat::draw_ingame_chat`) covers this corner and the player is typing, not walking;
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
-                let current_room_info = room_card_at(&state.world.room_bounds, state.ship_structure.as_ref(), &state.keybinds, cam_pos);
+                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.keybinds, cam_pos);
                 if let Some(room) = current_room_info.as_deref() {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
                     paint_room_card(painter, theme, room, base);
@@ -1772,11 +1772,11 @@ pub(crate) fn overlay_storeys(
 /// Storey by storey since the increment 7 follow-ups (`overlay_storeys`): each label stands on
 /// its own floor, and with the editor on one storey of several only that storey is labelled.
 pub fn draw_construction_overlay(ctx: &egui::Context, theme: &Theme, state: &GuiState, view_proj: Mat4) {
-    let Some(hs) = humanity_ship::ship_structure::zone_body(&state.ship_structure, state.construction_zone) else { return };
+    let Some(hs) = humanity_ship::ship_structure::zone_body(&state.build.ship_structure, state.build.construction_zone) else { return };
     // The ACTIVE zone's world origin (v0.754): body coords are zone-local, labels paint in world.
-    let zo = humanity_ship::ship_structure::zone_origin(&state.ship_structure, state.construction_zone);
+    let zo = humanity_ship::ship_structure::zone_origin(&state.build.ship_structure, state.build.construction_zone);
     let screen = ctx.content_rect();
-    let groups = overlay_storeys(hs, state.construction_active, state.construction_storeys.chosen);
+    let groups = overlay_storeys(hs, state.build.construction_active, state.build.construction_storeys.chosen);
     let norm = |dx: f32, dz: f32| -> Option<(f32, f32)> {
         let l = (dx * dx + dz * dz).sqrt();
         if l > 1e-4 { Some((dx / l, dz / l)) } else { None }
@@ -1797,7 +1797,7 @@ pub fn draw_construction_overlay(ctx: &egui::Context, theme: &Theme, state: &Gui
             let wall = &hs.walls[i];
             let mid = Vec3::new((wall.a.0 + wall.b.0) * 0.5, floor + 0.06, (wall.a.1 + wall.b.1) * 0.5) + zo;
             let len = ((wall.b.0 - wall.a.0).powi(2) + (wall.b.1 - wall.a.1).powi(2)).sqrt();
-            let col = if state.construction_wall_selected == Some(i) { theme.accent() } else { theme.text_primary() };
+            let col = if state.build.construction_wall_selected == Some(i) { theme.accent() } else { theme.text_primary() };
             if let Some(sp) = world_to_screen(mid, view_proj, screen) {
                 text_shadowed(painter, sp, Align2::CENTER_CENTER, &format!("{len:.2} m"), 13.0, col);
             }
@@ -1867,7 +1867,7 @@ pub fn draw_construction_overlay(ctx: &egui::Context, theme: &Theme, state: &Gui
         // Feature distances (v0.547): on the SELECTED wall, the clear GAP in each span between
         // the wall ends + the openings (so you can place a door exactly N m from a window / wall
         // end). Labelled near the floor at each gap's midpoint.
-        if let Some(sel) = state.construction_wall_selected.filter(|s| walls.contains(s)) {
+        if let Some(sel) = state.build.construction_wall_selected.filter(|s| walls.contains(s)) {
             let wall = &hs.walls[sel];
             if !wall.openings.is_empty() {
                 let (ax, az) = wall.a;
@@ -1923,7 +1923,7 @@ pub fn draw_construction_overlay(ctx: &egui::Context, theme: &Theme, state: &Gui
     }
     // Live readout while drawing: the pending segment length by the cursor, mid-way up the storey
     // being drawn on (the body's middle with one storey).
-    if let (Some(s), Some(cur)) = (state.construction_wall_start, state.construction_cursor_world) {
+    if let (Some(s), Some(cur)) = (state.build.construction_wall_start, state.build.construction_cursor_world) {
         let len = ((cur.0 - s.0).powi(2) + (cur.1 - s.1).powi(2)).sqrt();
         let y = groups.first().filter(|_| groups.len() == 1).map_or(hs.height * 0.5, |(st, _)| (st.floor + st.top) * 0.5);
         if let Some(sp) = world_to_screen(Vec3::new(cur.0, y, cur.1) + zo, view_proj, screen) {
@@ -2004,33 +2004,33 @@ fn draw_machine_card_body(painter: &egui::Painter, theme: &Theme, card: Rect, la
 /// machine. Options are same-station recipes.csv rows (published per frame by
 /// engine/frame_cards.rs).
 pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(i) = state.selected_machine else { return };
+    let Some(i) = state.build.selected_machine else { return };
     // Show whenever the machine HAS an auto recipe (even a single option) —
     // seeing WHAT the machine builds matters as much as switching it, and a
     // one-option dropdown still tells you that (v0.730; was >= 2) — OR when
     // it's a container holding something (Take, v0.731) — OR when the player
     // carries something an EMPTY vessel accepts (Store, v0.733: the genset
     // drum starts empty; without this the deposit path would be unreachable).
-    if state.machine_card_recipe_options.is_empty()
+    if state.build.machine_card_recipe_options.is_empty()
         && state.home_acts.card.is_none()
-        && state.machine_card_container.is_none()
-        && state.machine_card_storable.is_empty()
-        && state.machine_card_container_note.is_none()
-        && state.machine_card_fluid_actions.is_empty()
-        && !state.machine_card_vendor
-        && !state.machine_card_meal
+        && state.build.machine_card_container.is_none()
+        && state.build.machine_card_storable.is_empty()
+        && state.build.machine_card_container_note.is_none()
+        && state.build.machine_card_fluid_actions.is_empty()
+        && !state.build.machine_card_vendor
+        && !state.build.machine_card_meal
     {
         return;
     }
     // Card geometry mirrors the pinned card draw (now screen-centered, upper
     // third) so the selector sits right underneath the "[E] close" footer.
-    let Some(card_h) = state.machine_labels.get(i).map(|l| machine_card_size(l).y) else { return };
+    let Some(card_h) = state.build.machine_labels.get(i).map(|l| machine_card_size(l).y) else { return };
     let screen = ctx.content_rect();
     let sel_pos = Pos2::new(
         screen.center().x - CARD_W * 0.5,
         screen.top() + screen.height() * 0.22 + card_h + 20.0,
     );
-    let cur_id = state.machine_card_recipe.clone().unwrap_or_default();
+    let cur_id = state.build.machine_card_recipe.clone().unwrap_or_default();
     layers::area(ctx, egui::Id::unique("machine_recipe_selector"), layers::Layer::PageFloat)
         .fixed_pos(sel_pos)
         .show(ctx, |ui| {
@@ -2039,8 +2039,8 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 // controls as Your home's, each sent through the one judge (companion play rung 2,
                 // gui/home_acts.rs), never written onto the machine here.
                 use crate::gui::home_acts::{self, Surface};
-                if !state.machine_card_recipe_options.is_empty() {
-                    let options = state.machine_card_recipe_options.clone();
+                if !state.build.machine_card_recipe_options.is_empty() {
+                    let options = state.build.machine_card_recipe_options.clone();
                     if let Some(picked) = home_acts::recipe_control(ui, theme, "card", &cur_id, &options) {
                         if let Some(card) = state.home_acts.card.clone() {
                             let keep = card.controls.makes.as_ref().and_then(|(_, k)| *k);
@@ -2052,7 +2052,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 home_acts::draw_card_controls(ui, theme, state);
                 // Container contents + Take (v0.731): deposits can be automatic
                 // (harvest surplus routes in), this is the withdraw path.
-                if let Some((_, name, qty)) = state.machine_card_container.clone() {
+                if let Some((_, name, qty)) = state.build.machine_card_container.clone() {
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new(format!("Holds: {}x {}", qty, name))
@@ -2064,36 +2064,36 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                                       (limited by your pack's free volume).")
                             .show(ui, theme)
                         {
-                            state.machine_card_take_pending = true;
+                            state.build.machine_card_take_pending = true;
                         }
                     });
                 }
                 // What the vessel remembers (2026-09-26): residue that must be
                 // cleaned before it holds anything else, or a toxic history
                 // that bars food and drinking water for good.
-                if let Some(note) = state.machine_card_container_note.clone() {
+                if let Some(note) = state.build.machine_card_container_note.clone() {
                     ui.label(
                         RichText::new(note)
                             .size(theme.font_size_small)
                             .color(theme.warning()),
                     );
                 }
-                if state.machine_card_can_clean
+                if state.build.machine_card_can_clean
                     && crate::gui::widgets::Button::secondary("Clean")
                         .tooltip("Clean out the residue (it uses water from the home tanks) so it can hold something else. A toxic history stays.")
                         .show(ui, theme)
                 {
-                    state.machine_card_clean_pending = true;
+                    state.build.machine_card_clean_pending = true;
                 }
                 // Fill and pour at a water tank (2026-09-26): the vessels the
                 // player carries, filled from this tank or emptied into it.
                 // The tank is named with the action (the frame's bridges carry it out,
                 // engine/frame_sim_requests.rs, the way a soak routine's Fill goes).
-                let tank = state.machine_labels.get(i).map(|l| l.machine_id.clone());
-                for (key, label, tip) in state.machine_card_fluid_actions.clone() {
+                let tank = state.build.machine_labels.get(i).map(|l| l.machine_id.clone());
+                for (key, label, tip) in state.build.machine_card_fluid_actions.clone() {
                     if crate::gui::widgets::Button::secondary(&label).tooltip(&tip).show(ui, theme) {
                         if let Some(tank) = &tank {
-                            state.machine_card_fluid_pending = Some((tank.clone(), key));
+                            state.build.machine_card_fluid_pending = Some((tank.clone(), key));
                         }
                     }
                 }
@@ -2101,7 +2101,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 // items — how refined fuel gets from the pack into the genset
                 // drum. Only accepted classes are listed, so a wrong-class
                 // deposit (and its vessel damage) can't happen from here.
-                let storable = state.machine_card_storable.clone();
+                let storable = state.build.machine_card_storable.clone();
                 for (id, name, qty) in storable {
                     ui.horizontal(|ui| {
                         if crate::gui::widgets::Button::secondary(&format!("Store {}x {}", qty, name))
@@ -2109,13 +2109,13 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                                       (as much as fits).")
                             .show(ui, theme)
                         {
-                            state.machine_card_store_pending = Some(id.clone());
+                            state.build.machine_card_store_pending = Some(id.clone());
                         }
                     });
                 }
                 // Trade (v0.747, ladder rung 3): the trading post's card opens
                 // the vendor modal (buy at 125% of base, sell at 50%).
-                if state.machine_card_vendor {
+                if state.build.machine_card_vendor {
                     if crate::gui::widgets::Button::primary("Trade")
                         .tooltip("Buy and sell goods for credits.")
                         .show(ui, theme)
@@ -2126,7 +2126,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 }
                 // The mess hall's serving counter (ship homes increment 6): a free crew meal
                 // and drinking water; engine/mess_hall.rs carries out the ask this frame.
-                if state.machine_card_meal {
+                if state.build.machine_card_meal {
                     draw_counter_actions(ui, theme, state);
                 }
             });
@@ -2424,25 +2424,25 @@ mod cut_away_label_tests {
         let hz = ship.home_zone_index();
         let o = ship.zones[hz].origin_vec();
         let mut state = GuiState::default();
-        state.machine_labels = vec![
+        state.build.machine_labels = vec![
             label("Upstairs bed", o + Vec3::new(37.0, 3.0, 34.0), 0.6),
             label("Dining table", o + Vec3::new(39.0, 0.0, 34.0), 0.8),
         ];
-        state.ship_structure = Some(ship);
-        state.construction_zone = hz;
+        state.build.ship_structure = Some(ship);
+        state.build.construction_zone = hz;
         let (eye, target) = (o + Vec3::new(38.0, 6.0, 40.0), o + Vec3::new(38.0, 2.5, 34.0));
         let drawn = |state: &GuiState| {
             let shapes = hud_shapes(state, eye, target);
             (find_text_in_shapes(&shapes, "Upstairs bed").is_some(), find_text_in_shapes(&shapes, "Dining table").is_some())
         };
-        state.construction_active = true;
-        state.construction_storeys.chosen = 0;
+        state.build.construction_active = true;
+        state.build.construction_storeys.chosen = 0;
         let (up, down) = drawn(&state);
         assert!(!up, "the editor on the ground storey: the label of the machine upstairs floats over the cut-away");
         assert!(down, "the editor on the ground storey: the dining room's label is drawn");
-        state.construction_storeys.chosen = 1;
+        state.build.construction_storeys.chosen = 1;
         assert_eq!(drawn(&state), (true, true), "the editor on the upper storey cuts nothing");
-        state.construction_active = false;
+        state.build.construction_active = false;
         assert_eq!(drawn(&state), (true, true), "the editor closed cuts nothing");
     }
 
@@ -3098,7 +3098,7 @@ mod counter_card_tests {
     /// The serving counter's card pinned: one walk-up label, selected.
     fn at_the_counter() -> GuiState {
         let mut gs = GuiState::default();
-        gs.machine_labels = vec![crate::gui::MachineLabel {
+        gs.build.machine_labels = vec![crate::gui::MachineLabel {
             pos: Vec3::new(2.0, 1.2, 0.6),
             foot_y: 0.0,
             name: "Serving counter".into(),
@@ -3107,8 +3107,8 @@ mod counter_card_tests {
             machine_id: "mess-hall-counter".into(),
             on_use: None,
         }];
-        gs.selected_machine = Some(0);
-        gs.machine_card_meal = true;
+        gs.build.selected_machine = Some(0);
+        gs.build.machine_card_meal = true;
         gs
     }
 
@@ -3160,7 +3160,7 @@ mod counter_card_tests {
         click(&ctx, &theme, &mut gs, "Fill your bottles");
         assert_eq!(gs.fleet.counter_ask, Some(CounterAsk::Water), "Fill your bottles asks for water");
 
-        gs.machine_card_meal = false;
+        gs.build.machine_card_meal = false;
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "Take a meal").is_none(), "a card that is not a counter offers no meal");
     }
@@ -3179,8 +3179,8 @@ mod counter_card_tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut gs = at_the_counter();
-        gs.machine_card_meal = false;
-        gs.machine_labels[0].machine_id = "heater_1".into();
+        gs.build.machine_card_meal = false;
+        gs.build.machine_labels[0].machine_id = "heater_1".into();
         let controls = Controls { makes: None, on: Some(true), setpoint: Some((24.0, 10.0, 30.0)) };
         gs.home_acts.card = Some(CardControls { machine: "heater_1".into(), kind: "heater".into(), controls });
         frame(&ctx, &theme, &mut gs, Vec::new());

@@ -371,7 +371,7 @@ pub(crate) fn air_spaces(
 /// start is on the ship's ventilation (a cabin, `own_air: false`, ship homes increment 6) is the
 /// ship's air (`ShipStructure::air_spaces_for`).
 pub(crate) fn refresh_ship_spaces(state: &mut EngineState) {
-    (state.ship_air, state.aboard_bounds) = ship_spaces(state.gui_state.ship_structure.as_ref());
+    (state.ship_air, state.aboard_bounds) = ship_spaces(state.gui_state.build.ship_structure.as_ref());
 }
 
 /// `refresh_ship_spaces` on the ship alone: whose air each place breathes, and where aboard ends,

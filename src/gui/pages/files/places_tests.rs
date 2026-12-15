@@ -98,7 +98,7 @@ fn the_places_come_red_then_green_then_blue_and_admin_is_an_admins_alone() {
 fn launcher(ctx: &egui::Context, theme: &Theme) -> egui::FullOutput {
     crate::config::keep_saves_off_disk();
     let mut gs = GuiState::default();
-    gs.showroom_mode = 0;
+    gs.build.showroom_mode = 0;
     gs.launcher_homes_loaded = true;
     gs.character_name = "Wanderer".into();
     gs.launcher_where_kind = crate::gui::LauncherWhere::Server;

@@ -358,7 +358,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
 /// Is the person playing, with the HUD showing (where the banner is drawn, `pages/hud.rs`)?
 fn hud_showing(state: &EngineState) -> bool {
     let g = &state.gui_state;
-    state.world_loaded && g.active_page == crate::gui::GuiPage::None && g.world.show_hud && !g.showroom_active && !g.construction_active
+    state.world_loaded && g.active_page == crate::gui::GuiPage::None && g.world.show_hud && !g.build.showroom_active && !g.build.construction_active
 }
 
 /// When `c`'s conversation on its server last notified, for the burst guard.

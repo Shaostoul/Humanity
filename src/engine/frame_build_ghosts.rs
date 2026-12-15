@@ -14,8 +14,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Placement ghost: the held palette item, previewed (semi-transparent, faintly
     // glowing) on the room floor under the cursor, so you see where a click drops it.
     // The ghost mesh is cached + rebuilt only when the held type changes. (v0.529)
-    if state.gui_state.construction_active {
-        if let Some(mtype) = state.gui_state.construction_place_type.clone() {
+    if state.gui_state.build.construction_active {
+        if let Some(mtype) = state.gui_state.build.construction_place_type.clone() {
             let need = state
                 .construction_ghost
                 .as_ref()
@@ -66,8 +66,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // STRUCTURE placement ghost (v0.583): the held structural piece, previewed
         // translucent on the floor under the cursor with the current placement yaw.
         // The key encodes type + yaw so rotating ([ / ]) rebuilds the cached mesh.
-        if let Some(tid) = state.gui_state.construction_structure_type.clone() {
-            let yaw = state.gui_state.construction_structure_yaw;
+        if let Some(tid) = state.gui_state.build.construction_structure_type.clone() {
+            let yaw = state.gui_state.build.construction_structure_yaw;
             let key = format!("{tid}@{:.0}", yaw);
             let need = state
                 .construction_structure_ghost
@@ -101,7 +101,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     // Show the ghost at the place-height (v0.588) so you see where a deck
                     // lands at an upper level; a faint riser line marks the lift. On the
                     // floor of the storey being edited (ship homes increment 7).
-                    let py = floor_y + state.gui_state.construction_structure_place_y.max(0.0);
+                    let py = floor_y + state.gui_state.build.construction_structure_place_y.max(0.0);
                     if py > floor_y + 0.01 {
                         crate::renderer::line::push_polyline(
                             &mut f.ring_lines,
@@ -127,7 +127,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // once the first corner is set, a translucent preview wall from that corner to the
     // cursor -- so you see the segment before clicking the second corner. Uses one
     // cached unit-box mesh, scaled/rotated per frame (no per-frame allocation).
-    if state.gui_state.construction_active && state.gui_state.construction_wall_mode {
+    if state.gui_state.build.construction_active && state.gui_state.build.construction_wall_mode {
         if state.wall_tool_mesh.is_none() {
             let gpu = gpu!(state);
             let m = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
@@ -154,7 +154,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             });
             // Preview wall from the pending start corner (zone-LOCAL -> world by the
             // active zone origin, v0.754) to the cursor (already world).
-            if let Some((sx, sz)) = state.gui_state.construction_wall_start {
+            if let Some((sx, sz)) = state.gui_state.build.construction_wall_start {
                 let zo = active_zone_origin(state);
                 let a = Vec3::new(sx + zo.x, floor_y, sz + zo.z);
                 let b = Vec3::new(hx, floor_y, hz);
@@ -203,7 +203,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Click + drag one to reposition the corner (walls sharing it move together) with
     // snapping; idle -> hover -> active (grabbed) by colour. Cached sphere mesh + three
     // materials, reused -- no per-frame allocation.
-    if state.gui_state.construction_active && state.gui_state.ship_structure.is_some() {
+    if state.gui_state.build.construction_active && state.gui_state.build.ship_structure.is_some() {
         if state.construction_node_mesh.is_none() {
             let gpu = gpu!(state);
             let m = gpu.renderer.add_mesh(Mesh::sphere(&gpu.renderer.device, 1.0, 12, 16));
@@ -241,11 +241,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The corners of the storey being edited, on its floor (ship homes
         // increment 7, engine/editor_storeys.rs `storey_wall_corners`).
         let (corners, floor) = {
-            let hs = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone).unwrap();
-            let es = EditStorey::of(hs, state.gui_state.construction_storeys.chosen);
+            let hs = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone).unwrap();
+            let es = EditStorey::of(hs, state.gui_state.build.construction_storeys.chosen);
             (storey_wall_corners(hs, es.index), zo.y + es.storey.floor)
         };
-        let slab_grab = state.gui_state.construction_storeys.corner_grab;
+        let slab_grab = state.gui_state.build.construction_storeys.corner_grab;
         for c in &corners {
             // A slab corner's drag rides the node grab: only a wall corner is hot then.
             let hot = slab_grab.is_none() && grabbed.map_or(false, |g| (g.0 - c.0).abs() < 0.05 && (g.1 - c.1).abs() < 0.05);
@@ -291,13 +291,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             state.construction_wall_mat = Some(m);
         }
         let wall_mat = state.construction_wall_mat.unwrap();
-        let sel_wall = state.gui_state.construction_wall_selected;
+        let sel_wall = state.gui_state.build.construction_wall_selected;
         // The walls of the storey being edited, each at its own base (ship homes
         // increment 7).
         let wall_mids: Vec<(usize, f32, f32, f32)> =
-            zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)
+            zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
             .map(|h| {
-                let es = EditStorey::of(h, state.gui_state.construction_storeys.chosen);
+                let es = EditStorey::of(h, state.gui_state.build.construction_storeys.chosen);
                 let storeys = h.storeys();
                 h.walls
                     .iter()
@@ -319,7 +319,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
         // Highlight the selected machine with a ground ring (v0.553) -> also a LINE circle
         // now (v0.568), in the RGB active colour so it pulses like the header buttons.
-        if let Some(sel_id) = &state.gui_state.construction_machine_selected {
+        if let Some(sel_id) = &state.gui_state.build.construction_machine_selected {
             if let Some((_, center, radius)) =
                 state.machine_pick.iter().find(|(mid, _, _)| mid == sel_id)
             {

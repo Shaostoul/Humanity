@@ -23,13 +23,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let lift_press = state.controller.take_lift_press();
     // First or third person: both walk the body (character animation rung 1).
     if state.camera.mode.walks_body()
-        && !state.gui_state.construction_active
+        && !state.gui_state.build.construction_active
         // v0.881: home elevators only exist where the home is.
         && state.aboard_station
     {
         let p = state.camera.position;
         let feet = Vec3::new(p.x, p.y - state.controller.eye_height(), p.z);
-        let riding = match state.gui_state.ship_structure.as_ref() {
+        let riding = match state.gui_state.build.ship_structure.as_ref() {
             Some(ship) => crate::engine::footing::elevator_tick(ship, &mut state.elevator_state, feet, lift_press, dt),
             None => false,
         };
@@ -68,7 +68,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         let p = state.camera.position;
         let footing = crate::engine::footing::Footing {
             rooms: &state.gui_state.world.room_bounds,
-            ship: state.gui_state.ship_structure.as_ref(),
+            ship: state.gui_state.build.ship_structure.as_ref(),
             cars: &state.elevator_state,
             built: &built_aboard,
         };
@@ -96,12 +96,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // trigger -- you do not have to be pixel-perfect on the rungs. Third person too
     // since character animation rung 1: it walks the same body.
     if state.camera.mode.walks_body()
-        && !state.gui_state.construction_active
+        && !state.gui_state.build.construction_active
     {
         // v0.754: EVERY zone's ladders, at world positions; since ship homes
         // increment 7 the one whose span holds the feet (engine/footing.rs).
         let p = state.camera.position;
-        let zone = state.gui_state.ship_structure.as_ref().and_then(|ship| crate::engine::footing::ladder_at(ship, p));
+        let zone = state.gui_state.build.ship_structure.as_ref().and_then(|ship| crate::engine::footing::ladder_at(ship, p));
         state.controller.set_climb_zone(zone);
     } else {
         state.controller.set_climb_zone(None);
@@ -121,15 +121,15 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // have held the body (`footing::Footing::along`), with the walls only
         // where the sweep below applies them (not in the build editor).
         let walls: &[humanity_ship::wall_collision::WallSegment] =
-            if state.gui_state.construction_active { &[] } else { &state.wall_colliders[..] };
-        let gates = if state.gui_state.construction_active {
+            if state.gui_state.build.construction_active { &[] } else { &state.wall_colliders[..] };
+        let gates = if state.gui_state.build.construction_active {
             Vec::new()
         } else {
-            crate::engine::footing::shut_gates(state.gui_state.ship_structure.as_ref(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y))
+            crate::engine::footing::shut_gates(state.gui_state.build.ship_structure.as_ref(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y))
         };
         let footing = crate::engine::footing::Footing {
             rooms: &state.gui_state.world.room_bounds,
-            ship: state.gui_state.ship_structure.as_ref(),
+            ship: state.gui_state.build.ship_structure.as_ref(),
             cars: &state.elevator_state,
             built: &built_aboard,
         };

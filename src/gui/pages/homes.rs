@@ -317,7 +317,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         power_meter,
         whose,
     };
-    draw_design(ui, theme, &design, &state.tower_configs, &state.tower_compat, &now);
+    draw_design(ui, theme, &design, &state.build.tower_configs, &state.build.tower_compat, &now);
 }
 
 /// Whether the home has the homestead's coupled loops: the live household file's (a Cabin's
@@ -333,7 +333,7 @@ pub(crate) fn home_has_loops(state: &GuiState) -> bool {
 pub(crate) fn meter_basis(state: &GuiState) -> humanity_ship::machines::MeterBasis<'_> {
     humanity_ship::machines::MeterBasis {
         life_support_on_grid: humanity_systems::life_support::Mode::from_level(state.settings.level("life_support")).unwrap_or_default().on_grid(),
-        recorded: Some(&state.machine_day_energy),
+        recorded: Some(&state.build.machine_day_energy),
     }
 }
 

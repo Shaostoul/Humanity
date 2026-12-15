@@ -193,7 +193,7 @@ fn build_once(state: &mut EngineState, wall: bool) {
     crate::engine::stock_piles::settle_farm(
         &mut state.game_world.world,
         &mut state.data_store,
-        &mut state.gui_state.placed_items,
+        &mut state.gui_state.build.placed_items,
         &mut state.gui_state.home_stock,
         humanity_systems::farming::clock::LOOK_FRESH_S,
     );

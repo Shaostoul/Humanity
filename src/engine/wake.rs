@@ -40,7 +40,7 @@ pub(crate) const DEV_DOOR: &str = "door";
 /// machine file, which merges the ship's own rows (General Services' and Cabin Block A's pods), so
 /// General Services is always among them. Empty with no ship.
 pub(crate) fn places(state: &EngineState) -> Vec<WakePlace> {
-    let Some(ship) = state.gui_state.ship_structure.as_ref() else { return Vec::new() };
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return Vec::new() };
     places_for(ship, state.gui_state.home_machines.as_ref())
 }
 
@@ -148,7 +148,7 @@ pub(crate) fn respawn_spot(state: &mut EngineState) -> Option<Vec3> {
     let usual = usual(&state.data_store).flatten();
     let places = places(state);
     let w = respawners::choose(&places, asked.as_deref(), usual.as_deref())?.clone();
-    state.gui_state.wake.pending_join = join_field(state.gui_state.ship_structure.as_ref(), &w);
+    state.gui_state.wake.pending_join = join_field(state.gui_state.build.ship_structure.as_ref(), &w);
     log::info!("[Vitals] waking at {} ({}, machine {}) at {:?}", w.place, w.respawner.zone, w.respawner.machine_id, w.respawner.floor);
     state.gui_state.wake.last = Some((w.place.clone(), w.respawner.eye()));
     Some(w.respawner.eye())
@@ -183,7 +183,7 @@ pub(crate) fn add_to_join(join: &mut serde_json::Value, state: &mut EngineState)
 fn pods_drawn(state: &EngineState) -> Vec<String> {
     places(state)
         .iter()
-        .filter(|w| state.gui_state.machine_labels.iter().any(|l| l.machine_id == w.respawner.machine_id))
+        .filter(|w| state.gui_state.build.machine_labels.iter().any(|l| l.machine_id == w.respawner.machine_id))
         .map(|w| w.place.clone())
         .collect()
 }

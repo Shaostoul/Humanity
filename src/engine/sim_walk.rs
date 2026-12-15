@@ -295,7 +295,7 @@ pub(crate) fn walk(data_dir: &Path, route_path: &Path, without_wall: Option<[f32
     // The person steps into the world (the systems run from the first step, BUG-253), as
     // sim_home.rs's homestead does.
     state.gui_state.enter_world_if(true);
-    let ship = state.gui_state.ship_structure.as_ref().ok_or("the world entered with no ship structure: no homestead aboard")?;
+    let ship = state.gui_state.build.ship_structure.as_ref().ok_or("the world entered with no ship structure: no homestead aboard")?;
     let (origin, _) = crate::engine::home_plot::home_box(ship).ok_or("the homestead has no home box")?;
     let mut removed_walls = 0;
     if let Some(p) = without_wall {

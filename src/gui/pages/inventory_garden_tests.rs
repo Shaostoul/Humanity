@@ -411,7 +411,7 @@ fn towers(slots: usize) -> GuiState {
             "plantings": [{ "plant": "lettuce", "slots": slots, "role": "", "note": "" }],
         }))
         .expect("a tower design");
-        s.tower_configs.push(cfg);
+        s.build.tower_configs.push(cfg);
         for k in 0..slots {
             let bits = (g * 1000 + k) as u64;
             s.crops.push(GuiCrop {
@@ -504,7 +504,7 @@ fn basket_tower() -> GuiState {
         ],
     }))
     .expect("a tower design");
-    s.tower_configs.push(cfg);
+    s.build.tower_configs.push(cfg);
     for (k, (name, kept)) in [("Radish", "112 g of 300 g kept toward the next radish"), ("Lettuce", "")].into_iter().enumerate() {
         s.crops.push(GuiCrop {
             entity_bits: 7000 + k as u64,

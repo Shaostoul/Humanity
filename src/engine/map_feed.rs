@@ -108,7 +108,7 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
 /// the room `hud::room_card_at` names for your eye, the HUD's own pick.
 fn where_aboard(state: &EngineState) -> (Option<i32>, Option<(String, String)>) {
     let g = &state.gui_state;
-    let Some(ship) = g.ship_structure.as_ref().filter(|_| state.station_ride && g.active_page == GuiPage::Maps) else {
+    let Some(ship) = g.build.ship_structure.as_ref().filter(|_| state.station_ride && g.active_page == GuiPage::Maps) else {
         return (None, None);
     };
     let eye = state.camera.position;

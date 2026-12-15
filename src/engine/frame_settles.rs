@@ -224,12 +224,12 @@ pub(crate) fn run(state: &mut EngineState) {
         state.data_store.get::<std::sync::Mutex<String>>("build_status")
     {
         if let Ok(s) = slot.lock() {
-            if !s.is_empty() && *s != state.gui_state.build_status {
-                state.gui_state.build_status = s.clone();
+            if !s.is_empty() && *s != state.gui_state.build.build_status {
+                state.gui_state.build.build_status = s.clone();
             }
         }
     }
-    if state.gui_state.blueprints.is_empty() {
+    if state.gui_state.build.blueprints.is_empty() {
         if let Some(reg) = state
             .data_store
             .get::<humanity_systems::construction::BlueprintRegistry>(
@@ -253,7 +253,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 (a.category.clone(), a.name.clone())
                     .cmp(&(b.category.clone(), b.name.clone()))
             });
-            state.gui_state.blueprints = bps;
+            state.gui_state.build.blueprints = bps;
         }
     }
 

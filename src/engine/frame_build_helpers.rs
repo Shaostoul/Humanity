@@ -17,9 +17,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // widgets the operator asked for "on everything." All drawn with the reusable line
     // primitive (shows through walls), gated by the master toggle so a busy view can quiet
     // them. The interactive editing handles (corner orbs, resize cubes) are NOT gated.
-    if state.gui_state.construction_active && state.gui_state.construction_show_helpers {
-        if let Some(hs) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
-            let sel = state.gui_state.construction_structure_selected;
+    if state.gui_state.build.construction_active && state.gui_state.build.construction_show_helpers {
+        if let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
+            let sel = state.gui_state.build.construction_structure_selected;
             // WALL WIREFRAME (v0.594, operator): the layout outline -- top + bottom edge
             // of every wall (box perimeter + interior walls) + a vertical at each corner,
             // like looking at the floor-plan wireframe. Param-closure so it doesn't hold a
@@ -44,7 +44,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             wire(&mut f.ring_lines, (0.0, bd), (0.0, 0.0), 0.0, bh);
             // What the storey cut-away hides is not outlined either (ship homes
             // increment 7): no wall standing above it, none higher than its top.
-            let es = EditStorey::of(hs, state.gui_state.construction_storeys.chosen);
+            let es = EditStorey::of(hs, state.gui_state.build.construction_storeys.chosen);
             let cap = if es.has_above() { es.storey.top } else { f32::INFINITY };
             for w in hs.walls.iter().filter(|w| es.shows(w.base)) {
                 wire(&mut f.ring_lines, w.a, w.b, w.base, w.height.min(cap - w.base).max(0.1));
@@ -95,8 +95,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             const RN: [f32; 4] = [1.0, 0.75, 0.2, 0.9]; // node ring (amber)
             const RN_SEL: [f32; 4] = [1.0, 1.0, 1.0, 1.0]; // selected node (white, double ring)
             const RE: [f32; 4] = [0.5, 0.8, 1.0, 0.8]; // edge centerline (cyan)
-            let sel_road = state.gui_state.construction_road_node_selected;
-            let hide_road = state.gui_state.construction_hidden_types.contains("Road"); // v0.636
+            let sel_road = state.gui_state.build.construction_road_node_selected;
+            let hide_road = state.gui_state.build.construction_hidden_types.contains("Road"); // v0.636
             for n in hs.road_nodes.iter().filter(|_| !hide_road) {
                 // Grabbable handle: a ring at the node (white double-ring when selected,
                 // so you see which you're dragging). Click + hold to drag it. (v0.599)
@@ -134,7 +134,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             // (residential / industrial / hangar / the civic mall / ...) drawn as a
             // coloured wire box from its origin to origin+size, so the mothership layout
             // reads at a glance. Edited in the Zones panel.
-            let sel_zone = state.gui_state.construction_zone_selected.as_deref();
+            let sel_zone = state.gui_state.build.construction_zone_selected.as_deref();
             for z in hs.zones.iter().filter(|z| es.shows(z.origin.1)) {
                 let (ox, oy, oz) = (z.origin.0 + zo.x, z.origin.1 + zo.y, z.origin.2 + zo.z);
                 let (sw, sh, sd) = z.size;
@@ -183,7 +183,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 .machine_pick
                 .iter()
                 .enumerate()
-                .filter(|(i, _)| shown_machine(*i) && !state.gui_state.construction_hidden_types.contains("Machine"))
+                .filter(|(i, _)| shown_machine(*i) && !state.gui_state.build.construction_hidden_types.contains("Machine"))
                 .map(|(_, m)| m)
             {
                 let r = (radius - 0.3).max(0.2);
@@ -213,7 +213,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 [l(c.r()), l(c.g()), l(c.b()), 1.0]
             };
             {
-                let sel = state.gui_state.construction_machine_selected.clone();
+                let sel = state.gui_state.build.construction_machine_selected.clone();
                 // A machine the storey cut-away leaves out (one upstairs, kept
                 // selected while the ground is edited) has no port gizmos drawn
                 // either: by the machine, as its body (a greenhouse unit's gizmos
@@ -288,7 +288,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 }
                 // Highlight the SELECTED pipe/wire (v0.626): trace its routed polyline in
                 // bright white so you see exactly which connection the panel Remove acts on.
-                if let Some((fa, fb)) = state.gui_state.construction_connection_selected.clone() {
+                if let Some((fa, fb)) = state.gui_state.build.construction_connection_selected.clone() {
                     for (path, from_id, to_id) in &state.connection_flow_paths {
                         if ((from_id == &fa && to_id == &fb) || (from_id == &fb && to_id == &fa)) && path.len() >= 2 {
                             let pts: Vec<[f32; 3]> = path.iter().map(|p| [p.x, p.y, p.z]).collect();
@@ -305,8 +305,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 const CN: [f32; 4] = [0.4, 0.85, 0.95, 0.85];
                 const CN_SEL: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
                 const GRID_TIE: [f32; 4] = [1.0, 0.55, 0.15, 0.95]; // amber service-entrance
-                let sel_pipe = state.gui_state.construction_conduit_node_selected.as_deref();
-                let hide_pipe_nodes = state.gui_state.construction_hidden_types.contains("Pipe"); // v0.636
+                let sel_pipe = state.gui_state.build.construction_conduit_node_selected.as_deref();
+                let hide_pipe_nodes = state.gui_state.build.construction_hidden_types.contains("Pipe"); // v0.636
                 // Not those the storey cut-away leaves out with the runs over it.
                 for n in hm
                     .conduit_nodes
@@ -337,8 +337,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Build-mode AVATAR (v0.557): a little figure you drag by its pyramid gizmo to set
     // where you spawn when you leave build mode. Body box + sphere head + a bright
     // pyramid handle on the floor (white while grabbed).
-    if state.gui_state.construction_active {
-        if let Some((cx, cz)) = state.gui_state.build_char_pos {
+    if state.gui_state.build.construction_active {
+        if let Some((cx, cz)) = state.gui_state.build.build_char_pos {
             if state.construction_char_mesh.is_none() {
                 // Player-sized body (~0.5 wide x 1.55 tall x 0.3 deep). (v0.560)
                 let gpu = gpu!(state);
@@ -423,7 +423,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
 
     // Door/window OPENING gizmos (v0.546): a distinct cyan CUBE at each opening,
     // draggable along its wall (vs the yellow corner spheres). Cached mesh + material.
-    if state.gui_state.construction_active && state.gui_state.ship_structure.is_some() {
+    if state.gui_state.build.construction_active && state.gui_state.build.ship_structure.is_some() {
         if state.construction_opening_mesh.is_none() {
             let gpu = gpu!(state);
             let m = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
@@ -446,12 +446,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         let ozo = active_zone_origin(state); // gizmo world positions (v0.754)
         // The openings of the storey being edited (ship homes increment 7).
         let (gizmos, storey_k) = {
-            let hs = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone).unwrap();
-            let k = EditStorey::of(hs, state.gui_state.construction_storeys.chosen).index;
+            let hs = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone).unwrap();
+            let k = EditStorey::of(hs, state.gui_state.build.construction_storeys.chosen).index;
             (opening_gizmos_on_storey(hs, ozo, k), k)
         };
         const S: f32 = 0.35;
-        let hs = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone).unwrap();
+        let hs = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone).unwrap();
         for (idx, p) in &gizmos {
             // Align the cube to ITS wall (v0.560) instead of fixed north/south: rotate
             // by the wall's heading so its faces sit square to the wall at any angle.

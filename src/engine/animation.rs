@@ -1450,7 +1450,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     // A MIRROR shows the player whatever first person draws (2026-11-21, engine/mirrors.rs): with
     // no first-person body of its own, the body is posed for the reflection alone.
     let mirror_only = !third && !first && state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && crate::engine::mirrors::wants_my_body(state);
-    if (third || first || mirror_only) && !state.gui_state.construction_active {
+    if (third || first || mirror_only) && !state.gui_state.build.construction_active {
         // On a planet the way up is the local radial (rung 2a): the body stands on the ground under
         // the eye and faces the way the camera looks along the ground.
         let (up, facing) = if state.camera.surface_mode {
@@ -1598,7 +1598,7 @@ fn my_act_in(state: &EngineState, lib: &CharacterLibrary, p: &mut Person) -> Opt
             return Some(ActIn { anchor: placed.anchor, phase: None, t: None, placed: Some(placed) });
         }
     }
-    if let Some(sel) = state.gui_state.selected_machine {
+    if let Some(sel) = state.gui_state.build.selected_machine {
         for placed in crate::engine::interact::machine_anchors(state, lib, sel) {
             let def = &lib.anchors.anchors[placed.anchor];
             if def.kind != humanity_animation::AnchorKind::Station {
@@ -2096,7 +2096,7 @@ pub(crate) fn draw_people(
     } else if showroom {
         WorldGround::Flat(state.avatar_base.y + SHOWROOM_PODIUM_M)
     } else if state.aboard_station {
-        WorldGround::Ship { rooms: &state.gui_state.world.room_bounds, ship: state.gui_state.ship_structure.as_ref(), cars: &state.elevator_state, built: &built }
+        WorldGround::Ship { rooms: &state.gui_state.world.room_bounds, ship: state.gui_state.build.ship_structure.as_ref(), cars: &state.elevator_state, built: &built }
     } else if let (Some((def, cs, hm)), Some(rot)) = (planet_parts, planet_rot) {
         let depth = cs.last_drawn.iter().map(|p| p.depth).max().unwrap_or(0);
         // The walk's own rule (surface_walk::walk_ground_radius): a water world's drawn ground needs

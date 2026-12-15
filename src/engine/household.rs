@@ -836,7 +836,7 @@ pub(crate) fn tick(gs: &mut GuiState, now: f64, last_sent: &mut Option<f64>, out
     if last_sent.is_some_and(|t| now - t < CHECK_GAP_S) {
         return;
     }
-    let (Some(store), Some(ship)) = (gs.chat.dm_store.as_ref(), gs.ship_structure.as_ref()) else { return };
+    let (Some(store), Some(ship)) = (gs.chat.dm_store.as_ref(), gs.build.ship_structure.as_ref()) else { return };
     let unix = now_s();
     let neighbours: BTreeSet<&str> = ship.neighbour_plots().map(|p| p.id.as_str()).collect();
     let house = &mut gs.household;

@@ -91,7 +91,7 @@ fn clicking_a_camera_in_the_panel_makes_the_screen_show_it() {
     click_text(&mut core, &mut state, "A camera");
     let source = state.home_machines.as_ref().and_then(|h| current(h, "wall_screen_1")).map(|c| c.1);
     assert_eq!(source.as_deref(), Some("camera:camera_post_1"), "the camera radio chose the camera post");
-    assert!(state.construction_machines_dirty, "and asked the engine to follow");
+    assert!(state.build.construction_machines_dirty, "and asked the engine to follow");
     click_text(&mut core, &mut state, "A HumanityOS page");
     let source = state.home_machines.as_ref().and_then(|h| current(h, "wall_screen_1")).map(|c| c.1);
     assert_eq!(source.as_deref(), Some("page:tasks"), "the page radio chose a page again");

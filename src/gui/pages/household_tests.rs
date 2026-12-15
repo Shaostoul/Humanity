@@ -200,7 +200,7 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     held(gs, "k-cal", "p7", ada, Some(Verdict::Refused(Why::PermitWithdrawn)));
     held(gs, "k-cal", "p8", cal, Some(Verdict::Works));
     held(gs, "k-cal", "p99", ada, Some(Verdict::Works));
-    gs.ship_structure = Some(ship(&["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12"]));
+    gs.build.ship_structure = Some(ship(&["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12"]));
     (bo, hal, ada, cal)
 }
 

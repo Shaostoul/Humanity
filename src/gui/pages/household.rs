@@ -508,7 +508,7 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let now = now_s();
     let in_world = state.copresence_active;
     // A ship not loaded yet says nothing about which plots it has.
-    let on_ship = |plot: &str| state.ship_structure.as_ref().is_none_or(|s| s.plots.iter().any(|p| p.id == plot));
+    let on_ship = |plot: &str| state.build.ship_structure.as_ref().is_none_or(|s| s.plots.iter().any(|p| p.id == plot));
     let mut checking = false;
     for (i, r) in rows.iter().enumerate() {
         if i > 0 {

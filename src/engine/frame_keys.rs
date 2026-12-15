@@ -177,7 +177,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Undo/redo in the construction editor (v0.575): Ctrl+Z undo, Ctrl+Shift+Z (or
         // Ctrl+Y) redo, Ctrl+D duplicate (v0.600) as shipped. Gated to build mode so it never
         // fights the chat's paste.
-        if pressed && state.gui_state.construction_active {
+        if pressed && state.gui_state.build.construction_active {
             if does(GA::Redo) {
                 construction_redo(state);
             } else if does(GA::Undo) {
@@ -189,15 +189,15 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Rotate the held STRUCTURE piece ([ and ] as shipped, v0.583): 15-degree steps. Only
         // while a structure is held for placement, so it never fights other keys.
         if pressed
-            && state.gui_state.construction_active
-            && state.gui_state.construction_structure_type.is_some()
+            && state.gui_state.build.construction_active
+            && state.gui_state.build.construction_structure_type.is_some()
         {
             if does(GA::RotatePieceLeft) {
-                state.gui_state.construction_structure_yaw =
-                    (state.gui_state.construction_structure_yaw - 15.0).rem_euclid(360.0);
+                state.gui_state.build.construction_structure_yaw =
+                    (state.gui_state.build.construction_structure_yaw - 15.0).rem_euclid(360.0);
             } else if does(GA::RotatePieceRight) {
-                state.gui_state.construction_structure_yaw =
-                    (state.gui_state.construction_structure_yaw + 15.0).rem_euclid(360.0);
+                state.gui_state.build.construction_structure_yaw =
+                    (state.gui_state.build.construction_structure_yaw + 15.0).rem_euclid(360.0);
             }
         }
 
@@ -374,20 +374,20 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             // menu via Play/Characters) returns to that menu; the
             // in-world mirror/wardrobe (modes 1/2, opened from FPS)
             // returns to first-person. (v0.476.1)
-            if state.gui_state.showroom_active {
+            if state.gui_state.build.showroom_active {
                 // "Edit look" borrows the appearance editor FROM the
                 // picker, so Esc there backs out to the picker rather
                 // than dropping into the world past the Enter bar.
-                if state.gui_state.showroom_return_to_picker
-                    && state.gui_state.showroom_mode != 0
+                if state.gui_state.build.showroom_return_to_picker
+                    && state.gui_state.build.showroom_mode != 0
                 {
-                    state.gui_state.showroom_return_to_picker = false;
-                    state.gui_state.showroom_mode = 0;
+                    state.gui_state.build.showroom_return_to_picker = false;
+                    state.gui_state.build.showroom_mode = 0;
                     return;
                 }
-                let was_picker = state.gui_state.showroom_mode == 0;
-                state.gui_state.showroom_active = false;
-                state.gui_state.showroom_confirm = false;
+                let was_picker = state.gui_state.build.showroom_mode == 0;
+                state.gui_state.build.showroom_active = false;
+                state.gui_state.build.showroom_confirm = false;
                 state.controller.showroom_lock = false;
                 state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
                 state.camera.position = state.showroom_return_pos;
@@ -413,12 +413,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         if does(GA::OpenChat) && pressed
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.chat.chat_input_active
-            && !state.gui_state.showroom_active
+            && !state.gui_state.build.showroom_active
             // Build mode has its own UI + click ownership; the death
             // screen must keep the keyboard (Enter opened a hidden
             // panel UNDER the Foreground death dim and stole focus).
             // (v0.779)
-            && !state.gui_state.construction_active
+            && !state.gui_state.build.construction_active
             && state.gui_state.world.player_death_cause.is_none()
             && !egui_consumed
         {
@@ -621,8 +621,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // engine/interact.rs); a movement key gets up.
             } else if let Some(t) = state.gui_state.targeted_machine {
                 // Looking at a machine: toggle its card open/closed.
-                state.gui_state.selected_machine =
-                    if state.gui_state.selected_machine == Some(t) {
+                state.gui_state.build.selected_machine =
+                    if state.gui_state.build.selected_machine == Some(t) {
                         None
                     } else {
                         Some(t)
@@ -631,11 +631,11 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // A built bed (sleep) or chest (open): engine/built_uses.rs.
             } else if crate::engine::death_pack::activate(state) {
                 // A pack left where you fell: take back what fits (engine/death_pack.rs).
-            } else if state.gui_state.selected_machine.is_some() {
+            } else if state.gui_state.build.selected_machine.is_some() {
                 // Not looking at any machine but a card is pinned: E closes it
                 // (so "[E] close" works from anywhere, not just at the machine).
-                state.gui_state.selected_machine = None;
-            } else if !state.gui_state.showroom_active {
+                state.gui_state.build.selected_machine = None;
+            } else if !state.gui_state.build.showroom_active {
                 // Walk-up to a character station (v0.442, rewritten 2026-09-19).
                 //
                 // This used to match the room's ID against the literal strings
@@ -682,7 +682,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // AbilitySystem re-validates cost + cooldown anyway.
         if pressed
             && state.gui_state.active_page == GuiPage::None
-            && !state.gui_state.showroom_active
+            && !state.gui_state.build.showroom_active
         {
             let slot = humanity_core::input::bindings::HOTBAR.iter().position(|a| does(*a));
             if let Some(i) = slot {
@@ -711,7 +711,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         if does(GA::AttackSwing)
             && pressed
             && state.gui_state.active_page == GuiPage::None
-            && !state.gui_state.showroom_active
+            && !state.gui_state.build.showroom_active
         {
             state.gui_state.pending_swing = true;
         }
@@ -725,10 +725,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         if does(GA::CreatureEditor)
             && pressed
             && state.gui_state.active_page == GuiPage::None
-            && !state.gui_state.showroom_active
+            && !state.gui_state.build.showroom_active
             // Same gates as the chat panel (v0.779): build mode owns
             // its own clicks, and the death screen keeps the keyboard.
-            && !state.gui_state.construction_active
+            && !state.gui_state.build.construction_active
             && state.gui_state.world.player_death_cause.is_none()
             && state.gui_state.cheats_active(&state.theme)
         {
@@ -746,7 +746,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // checkbox on the Settings page (GUI-first).
         if does(GA::ToggleRoof) && pressed
             && state.gui_state.active_page == GuiPage::None
-            && !state.gui_state.showroom_active
+            && !state.gui_state.build.showroom_active
         {
             state.gui_state.world.show_roof = !state.gui_state.world.show_roof;
             return;
@@ -759,7 +759,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // as a Settings checkbox next to Show roof (GUI-first).
         if does(GA::ToggleHull) && pressed
             && state.gui_state.active_page == GuiPage::None
-            && !state.gui_state.showroom_active
+            && !state.gui_state.build.showroom_active
         {
             state.gui_state.world.show_hull = !state.gui_state.world.show_hull;
             return;
@@ -769,7 +769,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // live. On open, mirror the live layout into the editable GuiState.
         if does(GA::BuildEditor) && pressed
             && state.gui_state.active_page == GuiPage::None
-            && !state.gui_state.showroom_active
+            && !state.gui_state.build.showroom_active
         {
             crate::engine::editor::toggle_build_editor(state);
             return;

@@ -320,7 +320,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     // headless sim runner's increment 3 (it ran in frame_cards.rs, after the tick, on the frame
     // after the click; the bridges run on that same frame, before it, so the click lands on the
     // same frame as before), so a soak's routine fills its bottles the way a player does.
-    if let Some((tank, key)) = gui.machine_card_fluid_pending.take() {
+    if let Some((tank, key)) = gui.build.machine_card_fluid_pending.take() {
         if let Some(ft) = data.get::<humanity_systems::fluids::FluidTable>("fluid_table") {
             let items = data.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
             let toast = match humanity_systems::fluids::apply_action(ft, world, items, &tank, &key) {

@@ -37,7 +37,7 @@ fn opening_styles() -> impl Iterator<Item = &'static String> {
 pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // v0.534: when the home is a HomeStructure (a FIXED box + freely-drawn interior walls), the
     // editor is the node/wall editor. The legacy room-AABB editor below stays for other structures.
-    if state.ship_structure.is_some() {
+    if state.build.ship_structure.is_some() {
         draw_wall_editor(ctx, theme, state);
         return;
     }
@@ -61,26 +61,26 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             //    rooms are created on the active level; multistory homes + the mall stack in Y.
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Level").size(theme.font_size_small).color(theme.text_muted()));
-                if crate::gui::widgets::touch::small_button(ui, "-").clicked() { state.construction_level -= 1; }
-                let lvl = state.construction_level;
+                if crate::gui::widgets::touch::small_button(ui, "-").clicked() { state.build.construction_level -= 1; }
+                let lvl = state.build.construction_level;
                 let lbl = if lvl == 0 { "Ground".to_string() } else { format!("{lvl}") };
                 ui.label(RichText::new(lbl).strong().color(theme.accent()));
-                if crate::gui::widgets::touch::small_button(ui, "+").clicked() { state.construction_level += 1; }
+                if crate::gui::widgets::touch::small_button(ui, "+").clicked() { state.build.construction_level += 1; }
             });
-            let active_level = state.construction_level;
-            let here = state.construction_rooms.iter().filter(|r| r.level == active_level).count();
-            let total = state.construction_rooms.len();
+            let active_level = state.build.construction_level;
+            let here = state.build.construction_rooms.iter().filter(|r| r.level == active_level).count();
+            let total = state.build.construction_rooms.len();
             ui.label(RichText::new(format!("{here} room(s) on this floor, {total} total"))
                 .size(theme.font_size_small).color(theme.text_muted()));
             ui.add_space(theme.spacing_sm);
             egui::ScrollArea::vertical().id_salt("rooms_tree").show(ui, |ui| {
-                let n = state.construction_rooms.len();
+                let n = state.build.construction_rooms.len();
                 for ri in 0..n {
                     // Filter the tree to the active storey (the room indices stay real, so a
                     // selection on another level remains valid; the level stepper reveals it).
-                    if state.construction_rooms[ri].level != active_level { continue; }
-                    let name = state.construction_rooms[ri].id.clone();
-                    let selected = state.construction_selected_room == Some(ri);
+                    if state.build.construction_rooms[ri].level != active_level { continue; }
+                    let name = state.build.construction_rooms[ri].id.clone();
+                    let selected = state.build.construction_selected_room == Some(ri);
                     // A selected label sits on the accent selection fill, so
                     // its text takes the on-accent ink. Accent text on the
                     // accent fill drew the selected room (and the selected
@@ -88,7 +88,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     let label = RichText::new(format!("  {name}"))
                         .color(if selected { theme.text_on_accent() } else { theme.text_secondary() });
                     if ui.selectable_label(selected, label).clicked() {
-                        state.construction_selected_room = Some(ri);
+                        state.build.construction_selected_room = Some(ri);
                     }
                 }
             });
@@ -97,25 +97,25 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new("Add room").strong().color(theme.text_primary()));
             ui.horizontal(|ui| {
                 egui::ComboBox::from_id_salt("construction_add_type")
-                    .selected_text(state.construction_add_type.clone())
+                    .selected_text(state.build.construction_add_type.clone())
                     .show_ui(ui, |ui| {
-                        let opts = state.construction_room_types.clone();
+                        let opts = state.build.construction_room_types.clone();
                         for t in opts {
-                            ui.selectable_value(&mut state.construction_add_type, t.clone(), t);
+                            ui.selectable_value(&mut state.build.construction_add_type, t.clone(), t);
                         }
                     });
                 if ui.button(RichText::new("Add").strong()).clicked()
-                    && !state.construction_add_type.is_empty()
+                    && !state.build.construction_add_type.is_empty()
                 {
-                    let base = state.construction_add_type.clone();
+                    let base = state.build.construction_add_type.clone();
                     let mut id = base.clone();
                     let mut k = 2;
-                    while state.construction_rooms.iter().any(|r| r.id == id) {
+                    while state.build.construction_rooms.iter().any(|r| r.id == id) {
                         id = format!("{base}_{k}");
                         k += 1;
                     }
-                    let h = state.construction_height.max(2.5);
-                    state.construction_rooms.push(crate::gui::ConstructionRoom {
+                    let h = state.build.construction_height.max(2.5);
+                    state.build.construction_rooms.push(crate::gui::ConstructionRoom {
                         id,
                         walls: [WallKind::Auto; 4],
                         wall_offsets: [0.0; 4],
@@ -126,8 +126,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         material_type: 1,
                         color: [0.5, 0.5, 0.55, 1.0],
                     });
-                    state.construction_selected_room = Some(state.construction_rooms.len() - 1);
-                    state.construction_dirty = true;
+                    state.build.construction_selected_room = Some(state.build.construction_rooms.len() - 1);
+                    state.build.construction_dirty = true;
                 }
             });
         }));
@@ -144,27 +144,27 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
-            ui.checkbox(&mut state.construction_plan_view,
+            ui.checkbox(&mut state.build.construction_plan_view,
                 RichText::new("Top-down plan overlay").size(theme.font_size_small).color(theme.text_muted()));
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Ceiling height").color(theme.text_secondary()));
-                if crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut state.construction_height, 2.5..=12.0).suffix(" m")).changed() {
-                    state.construction_dirty = true;
+                if crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut state.build.construction_height, 2.5..=12.0).suffix(" m")).changed() {
+                    state.build.construction_dirty = true;
                 }
             });
             ui.add_space(theme.spacing_sm);
             ui.separator();
 
             // Clamp a stale selection (a room may have been deleted).
-            if let Some(ri) = state.construction_selected_room {
-                if ri >= state.construction_rooms.len() {
-                    state.construction_selected_room = None;
+            if let Some(ri) = state.build.construction_selected_room {
+                if ri >= state.build.construction_rooms.len() {
+                    state.build.construction_selected_room = None;
                 }
             }
 
             egui::ScrollArea::vertical().id_salt("details_scroll").show(ui, |ui| {
-                if let Some(ri) = state.construction_selected_room {
-                    let name = state.construction_rooms[ri].id.clone();
+                if let Some(ri) = state.build.construction_selected_room {
+                    let name = state.build.construction_rooms[ri].id.clone();
                     ui.label(RichText::new(name).strong().size(theme.font_size_body).color(theme.text_primary()));
                     ui.add_space(theme.spacing_xs);
                     // ---- Storey (v0.471): move this room between floors. World Y = level * story
@@ -172,15 +172,15 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Storey").size(theme.font_size_small).color(theme.text_muted()));
                         if crate::gui::widgets::touch::small_button(ui, "-").clicked() {
-                            state.construction_rooms[ri].level -= 1;
-                            state.construction_dirty = true;
+                            state.build.construction_rooms[ri].level -= 1;
+                            state.build.construction_dirty = true;
                         }
-                        let rl = state.construction_rooms[ri].level;
+                        let rl = state.build.construction_rooms[ri].level;
                         let rlbl = if rl == 0 { "Ground".to_string() } else { format!("Level {rl}") };
                         ui.label(RichText::new(rlbl).color(theme.text_secondary()));
                         if crate::gui::widgets::touch::small_button(ui, "+").clicked() {
-                            state.construction_rooms[ri].level += 1;
-                            state.construction_dirty = true;
+                            state.build.construction_rooms[ri].level += 1;
+                            state.build.construction_dirty = true;
                         }
                     });
                     ui.add_space(theme.spacing_xs);
@@ -192,13 +192,13 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     for wi in 0..4 {
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(WALL_LABELS[wi]).size(theme.font_size_small).color(theme.text_muted()));
-                            let cur = state.construction_rooms[ri].walls[wi];
+                            let cur = state.build.construction_rooms[ri].walls[wi];
                             egui::ComboBox::from_id_salt(("wall", ri, wi))
                                 .selected_text(cur.label())
                                 .show_ui(ui, |ui| {
                                     for kd in WALL_CHOICES {
-                                        if ui.selectable_value(&mut state.construction_rooms[ri].walls[wi], kd, kd.label()).changed() {
-                                            state.construction_dirty = true;
+                                        if ui.selectable_value(&mut state.build.construction_rooms[ri].walls[wi], kd, kd.label()).changed() {
+                                            state.build.construction_dirty = true;
                                         }
                                     }
                                 });
@@ -210,8 +210,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // Re-clamp every opening to its wall first: a room resize can shrink a wall,
                     // so this keeps the stored value equal to the real on-wall placement.
                     {
-                        let ceiling = state.construction_height.max(2.5);
-                        let room = &mut state.construction_rooms[ri];
+                        let ceiling = state.build.construction_height.max(2.5);
+                        let room = &mut state.build.construction_rooms[ri];
                         for op in room.openings.iter_mut() {
                             let len = if op.wall < 2 { room.dimensions[0] } else { room.dimensions[2] };
                             op.w = op.w.clamp(0.4, len.max(0.4));
@@ -236,48 +236,48 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         for kind in EditorOpeningKind::ALL {
                             if ui.button(format!("Add {}", kind.label())).clicked() {
                                 let (w, h) = kind.default_size();
-                                let room = &state.construction_rooms[ri];
+                                let room = &state.build.construction_rooms[ri];
                                 let wall = (0..4).find(|&wi| room.walls[wi] != WallKind::Open).unwrap_or(0);
                                 let len = if wall < 2 { room.dimensions[0] } else { room.dimensions[2] };
-                                let ceiling = state.construction_height.max(2.5);
+                                let ceiling = state.build.construction_height.max(2.5);
                                 let u = (len * 0.5).clamp(w * 0.5, (len - w * 0.5).max(w * 0.5));
                                 let v = if kind.floor_pinned() {
                                     h * 0.5
                                 } else {
                                     (0.9 + h * 0.5).min(ceiling - h * 0.5).max(h * 0.5)
                                 };
-                                state.construction_rooms[ri].openings.push(EditorOpening { kind, wall, u, v, w, h });
-                                state.construction_dirty = true;
+                                state.build.construction_rooms[ri].openings.push(EditorOpening { kind, wall, u, v, w, h });
+                                state.build.construction_dirty = true;
                             }
                         }
                     });
                     let mut remove_op: Option<usize> = None;
-                    let n_op = state.construction_rooms[ri].openings.len();
+                    let n_op = state.build.construction_rooms[ri].openings.len();
                     for oi in 0..n_op {
-                        let ceiling = state.construction_height.max(2.5);
+                        let ceiling = state.build.construction_height.max(2.5);
                         ui.separator();
                         ui.horizontal(|ui| {
-                            let cur = state.construction_rooms[ri].openings[oi].kind;
+                            let cur = state.build.construction_rooms[ri].openings[oi].kind;
                             egui::ComboBox::from_id_salt(("op_kind", ri, oi))
                                 .selected_text(cur.label())
                                 .show_ui(ui, |ui| {
                                     for k in EditorOpeningKind::ALL {
-                                        if ui.selectable_value(&mut state.construction_rooms[ri].openings[oi].kind, k, k.label()).changed() {
+                                        if ui.selectable_value(&mut state.build.construction_rooms[ri].openings[oi].kind, k, k.label()).changed() {
                                             if k.floor_pinned() {
-                                                let oh = state.construction_rooms[ri].openings[oi].h;
-                                                state.construction_rooms[ri].openings[oi].v = oh * 0.5;
+                                                let oh = state.build.construction_rooms[ri].openings[oi].h;
+                                                state.build.construction_rooms[ri].openings[oi].v = oh * 0.5;
                                             }
-                                            state.construction_dirty = true;
+                                            state.build.construction_dirty = true;
                                         }
                                     }
                                 });
-                            let cur_wall = state.construction_rooms[ri].openings[oi].wall;
+                            let cur_wall = state.build.construction_rooms[ri].openings[oi].wall;
                             egui::ComboBox::from_id_salt(("op_wall", ri, oi))
                                 .selected_text(WALL_LABELS[cur_wall])
                                 .show_ui(ui, |ui| {
                                     for wi in 0..4 {
-                                        if ui.selectable_value(&mut state.construction_rooms[ri].openings[oi].wall, wi, WALL_LABELS[wi]).changed() {
-                                            state.construction_dirty = true;
+                                        if ui.selectable_value(&mut state.build.construction_rooms[ri].openings[oi].wall, wi, WALL_LABELS[wi]).changed() {
+                                            state.build.construction_dirty = true;
                                         }
                                     }
                                 });
@@ -285,70 +285,70 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 remove_op = Some(oi);
                             }
                         });
-                        let wall = state.construction_rooms[ri].openings[oi].wall;
-                        let len = state.construction_rooms[ri].wall_len(wall);
-                        let floor = state.construction_rooms[ri].openings[oi].kind.floor_pinned();
+                        let wall = state.build.construction_rooms[ri].openings[oi].wall;
+                        let len = state.build.construction_rooms[ri].wall_len(wall);
+                        let floor = state.build.construction_rooms[ri].openings[oi].kind.floor_pinned();
                         ui.horizontal(|ui| {
-                            let op = &mut state.construction_rooms[ri].openings[oi];
+                            let op = &mut state.build.construction_rooms[ri].openings[oi];
                             let hw = (op.w * 0.5).min(len * 0.5);
                             ui.label(RichText::new("Along").size(theme.font_size_small).color(theme.text_muted()));
                             if ui.add(egui::DragValue::new(&mut op.u).speed(0.05).suffix(" m").range(hw..=(len - hw).max(hw))).changed() {
-                                state.construction_dirty = true;
+                                state.build.construction_dirty = true;
                             }
                             if !floor {
                                 let hh = (op.h * 0.5).min(ceiling * 0.5);
                                 ui.label(RichText::new("Up").size(theme.font_size_small).color(theme.text_muted()));
                                 if ui.add(egui::DragValue::new(&mut op.v).speed(0.05).suffix(" m").range(hh..=(ceiling - hh).max(hh))).changed() {
-                                    state.construction_dirty = true;
+                                    state.build.construction_dirty = true;
                                 }
                             }
                         });
                         ui.horizontal(|ui| {
-                            let op = &mut state.construction_rooms[ri].openings[oi];
+                            let op = &mut state.build.construction_rooms[ri].openings[oi];
                             ui.label(RichText::new("W").size(theme.font_size_small).color(theme.text_muted()));
                             if ui.add(egui::DragValue::new(&mut op.w).speed(0.05).suffix(" m").range(0.4..=len.max(0.4))).changed() {
-                                state.construction_dirty = true;
+                                state.build.construction_dirty = true;
                             }
                             ui.label(RichText::new("H").size(theme.font_size_small).color(theme.text_muted()));
                             if ui.add(egui::DragValue::new(&mut op.h).speed(0.05).suffix(" m").range(0.4..=ceiling.max(0.4))).changed() {
-                                state.construction_dirty = true;
+                                state.build.construction_dirty = true;
                             }
                         });
                     }
                     if let Some(oi) = remove_op {
-                        if oi < state.construction_rooms[ri].openings.len() {
-                            state.construction_rooms[ri].openings.remove(oi);
-                            state.construction_dirty = true;
+                        if oi < state.build.construction_rooms[ri].openings.len() {
+                            state.build.construction_rooms[ri].openings.remove(oi);
+                            state.build.construction_dirty = true;
                         }
                     }
                     ui.add_space(theme.spacing_xs);
                     ui.separator();
                     // Position: pin (explicit) vs computed.
                     ui.horizontal(|ui| {
-                        let mut pinned = state.construction_rooms[ri].position.is_some();
+                        let mut pinned = state.build.construction_rooms[ri].position.is_some();
                         if ui.checkbox(&mut pinned, RichText::new("Pin position").size(theme.font_size_small).color(theme.text_muted())).changed() {
-                            state.construction_rooms[ri].position = if pinned { Some([0.0, 0.0, 0.0]) } else { None };
-                            state.construction_dirty = true;
+                            state.build.construction_rooms[ri].position = if pinned { Some([0.0, 0.0, 0.0]) } else { None };
+                            state.build.construction_dirty = true;
                         }
                     });
-                    if state.construction_rooms[ri].position.is_some() {
+                    if state.build.construction_rooms[ri].position.is_some() {
                         ui.horizontal(|ui| {
                             ui.label(RichText::new("X").size(theme.font_size_small).color(theme.text_muted()));
-                            let pos = state.construction_rooms[ri].position.as_mut().unwrap();
+                            let pos = state.build.construction_rooms[ri].position.as_mut().unwrap();
                             let cx = ui.add(egui::DragValue::new(&mut pos[0]).speed(0.1).suffix(" m").range(-200.0..=200.0)).changed();
                             ui.label(RichText::new("Z").size(theme.font_size_small).color(theme.text_muted()));
                             let cz = ui.add(egui::DragValue::new(&mut pos[2]).speed(0.1).suffix(" m").range(-200.0..=200.0)).changed();
-                            if cx || cz { state.construction_dirty = true; }
+                            if cx || cz { state.build.construction_dirty = true; }
                         });
                     }
                     // Size (width x depth; height is the global ceiling slider).
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("W").size(theme.font_size_small).color(theme.text_muted()));
-                        let d = &mut state.construction_rooms[ri].dimensions;
+                        let d = &mut state.build.construction_rooms[ri].dimensions;
                         let cw = ui.add(egui::DragValue::new(&mut d[0]).speed(0.1).suffix(" m").range(0.5..=80.0)).changed();
                         ui.label(RichText::new("D").size(theme.font_size_small).color(theme.text_muted()));
                         let cd = ui.add(egui::DragValue::new(&mut d[2]).speed(0.1).suffix(" m").range(0.5..=80.0)).changed();
-                        if cw || cd { state.construction_dirty = true; }
+                        if cw || cd { state.build.construction_dirty = true; }
                     });
                     ui.add_space(theme.spacing_xs);
                     ui.separator();
@@ -356,12 +356,12 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     //    finally place machines, the same home.ron the AI edits). ──
                     ui.label(RichText::new("Machines").strong().color(theme.text_primary()));
                     {
-                        let room_id = state.construction_rooms[ri].id.clone();
+                        let room_id = state.build.construction_rooms[ri].id.clone();
                         // Offset reach is derived from THIS room's real size (v0.522): a machine
                         // can be placed anywhere from the center out to a wall, but not past it.
                         // Was a fixed +/-40 m / 0..10 m, which left big rooms (the 144 m hangar)
                         // mostly unreachable and let machines clip through low (5 m) ceilings.
-                        let room_dims = state.construction_rooms[ri].dimensions; // [W, H, D]
+                        let room_dims = state.build.construction_rooms[ri].dimensions; // [W, H, D]
                         let hx = (room_dims[0] * 0.5).max(0.5); // half-width  -> x reach
                         let hz = (room_dims[2] * 0.5).max(0.5); // half-depth  -> z reach
                         let hy = room_dims[1].max(0.5); //          ceiling height -> y reach
@@ -556,12 +556,12 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         }
                         // A machine edit happened -> the engine refreshes the live 3D view. (v0.525)
                         if machines_changed {
-                            state.construction_machines_dirty = true;
+                            state.build.construction_machines_dirty = true;
                         }
                     }
                     ui.add_space(theme.spacing_xs);
                     if ui.button(RichText::new("Delete room").color(theme.danger())).clicked() {
-                        state.construction_remove = Some(ri);
+                        state.build.construction_remove = Some(ri);
                     }
                 } else {
                     ui.label(
@@ -582,7 +582,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 // And what each machine really drew over its last game day (2026-10-22).
                 let basis = humanity_ship::machines::MeterBasis {
                     life_support_on_grid: humanity_systems::life_support::Mode::from_level(state.settings.level("life_support")).unwrap_or_default().on_grid(),
-                    recorded: Some(&state.machine_day_energy),
+                    recorded: Some(&state.build.machine_day_energy),
                 };
                 draw_buildability(ui, theme, home, basis, legend_mode(state));
             }
@@ -591,7 +591,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             ui.separator();
             ui.horizontal(|ui| {
                 if ui.button(RichText::new("Save layout").strong()).clicked() {
-                    state.construction_save = true;
+                    state.build.construction_save = true;
                 }
                 if state.home_machines.is_some()
                     && ui.button(RichText::new("Save machines").strong()).clicked()
@@ -599,11 +599,11 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     state.home_machines_save = true;
                 }
                 if ui.button("Close").clicked() {
-                    state.construction_active = false;
+                    state.build.construction_active = false;
                     // Drop any held placement item so reopening doesn't drop a machine on the first
                     // click (the ghost slot itself is harmless + reused on reopen). (v0.531)
-                    state.construction_place_type = None;
-                    state.construction_structure_type = None; // safety, though structures need a HomeStructure
+                    state.build.construction_place_type = None;
+                    state.build.construction_structure_type = None; // safety, though structures need a HomeStructure
                 }
             });
             // Where a save goes is the play mode's (engine/own_home.rs): only the Dev mode writes
@@ -617,29 +617,29 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         }));
 
     // Apply a deferred delete after both panels (the index stays valid through the closures).
-    if let Some(ri) = state.construction_remove.take() {
-        if ri < state.construction_rooms.len() {
+    if let Some(ri) = state.build.construction_remove.take() {
+        if ri < state.build.construction_rooms.len() {
             // Drop this room's machines too, so they do not become orphaned -- invisible
             // in-world AND un-removable through the GUI (you could no longer select the
             // deleted room to reach them). Capture the id BEFORE removing the room; persist
             // the cleanup so home.ron stays consistent with the layout. (v0.522)
-            let dead_room = state.construction_rooms[ri].id.clone();
+            let dead_room = state.build.construction_rooms[ri].id.clone();
             if let Some(home) = state.home_machines.as_mut() {
                 if home.remove_room(&dead_room) {
                     state.home_machines_save = true;
                 }
             }
-            state.construction_rooms.remove(ri);
-            state.construction_dirty = true;
+            state.build.construction_rooms.remove(ri);
+            state.build.construction_dirty = true;
         }
-        state.construction_selected_room = None;
+        state.build.construction_selected_room = None;
     }
 
     // (v0.529: placement moved to the viewport. The palette now sets construction_place_type, the
     // engine renders it as a ghost on the cursor + drops it where you click the floor.)
 
     // ── CENTER: top-down plan overlay (optional; default OFF so the orbit cam is primary) ──
-    if state.construction_plan_view {
+    if state.build.construction_plan_view {
         ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(egui::Color32::from_black_alpha(150)))
             .show(root, |ui| {
@@ -670,18 +670,18 @@ pub(crate) fn sync_ship_machine_lock(state: &mut GuiState) {
         return;
     }
     let locked = h.locked_ids();
-    if state.construction_machine_selected.as_ref().is_some_and(|id| locked.contains(id)) {
-        state.construction_machine_selected = None;
+    if state.build.construction_machine_selected.as_ref().is_some_and(|id| locked.contains(id)) {
+        state.build.construction_machine_selected = None;
     }
     if state
-        .construction_connection_selected
+        .build.construction_connection_selected
         .as_ref()
         .is_some_and(|(a, b)| locked.contains(a) || locked.contains(b))
     {
-        state.construction_connection_selected = None;
+        state.build.construction_connection_selected = None;
     }
     state
-        .construction_multi
+        .build.construction_multi
         .retain(|k| !k.strip_prefix("Machine:").is_some_and(|id| locked.contains(id)));
 }
 
@@ -705,7 +705,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     ui.separator();
                     ui.add_space(theme.spacing_xs);
                     if ui.button(RichText::new("Save home").color(theme.text_primary())).clicked() {
-                        state.construction_save = true;
+                        state.build.construction_save = true;
                         // "Save home" means the WHOLE home (v0.735, operator field
                         // report: a placed vehicle assembler silently vanished).
                         // The structure and the machine layout persist to two
@@ -715,20 +715,20 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             state.home_machines_save = true;
                         }
                     }
-                    if !state.construction_save_note.is_empty() {
+                    if !state.build.construction_save_note.is_empty() {
                         ui.label(
-                            RichText::new(&state.construction_save_note)
+                            RichText::new(&state.build.construction_save_note)
                                 .size(theme.font_size_small)
                                 .color(theme.success()),
                         );
                     }
                     if ui.button(RichText::new("Close").color(theme.text_muted())).clicked() {
-                        state.construction_wall_mode = false;
-                        state.construction_wall_start = None;
-                        state.construction_place_type = None;
-                        state.construction_structure_type = None;
-                        state.construction_structure_selected = None;
-                        state.construction_active = false;
+                        state.build.construction_wall_mode = false;
+                        state.build.construction_wall_start = None;
+                        state.build.construction_place_type = None;
+                        state.build.construction_structure_type = None;
+                        state.build.construction_structure_selected = None;
+                        state.build.construction_active = false;
                     }
                     ui.add_space(theme.spacing_xs);
                 });
@@ -747,7 +747,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 // PLOTS and DISTRICTS (increment 1a): ship-file records with no zone of their
                 // own, so they live here too. Dev mode only, like the corridors.
                 draw_plots_and_districts(ui, theme, state);
-                if let Some(hs) = zone_body(&state.ship_structure, state.construction_zone) {
+                if let Some(hs) = zone_body(&state.build.ship_structure, state.build.construction_zone) {
                     ui.label(RichText::new(format!("Fixed box  {:.0} x {:.0} x {:.0} m", hs.width, hs.depth, hs.height))
                         .size(theme.font_size_small).color(theme.text_muted()));
                 }
@@ -760,27 +760,27 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 // (v0.583, operator: a dedicated section to the left of Defense). This panel keeps the
                 // live status hint so the active tool's flow is always visible. (The floor-slab
                 // tool, a shape of the drawing tool, shows its own hint in the storey section.)
-                if state.construction_storeys.draw.is_some() {
+                if state.build.construction_storeys.draw.is_some() {
                     // Its hint is above, under the storey selector.
-                } else if state.construction_wall_mode {
+                } else if state.build.construction_wall_mode {
                     // A guard (the palette's Guard, increment 7) is drawn the way a wall is.
-                    let what = if state.construction_wall_guard { "guard" } else { "wall" };
-                    let hint = if state.construction_wall_start.is_some() {
+                    let what = if state.build.construction_wall_guard { "guard" } else { "wall" };
+                    let hint = if state.build.construction_wall_start.is_some() {
                         format!("Drawing a {what}: click the next corner. Right-click to finish.")
                     } else {
                         format!("Drawing a {what}: click the first corner on the floor.")
                     };
                     ui.label(RichText::new(hint).size(theme.font_size_small).color(theme.accent()));
-                } else if state.construction_structure_type.is_some() {
+                } else if state.build.construction_structure_type.is_some() {
                     ui.label(RichText::new("Placing a structure: click the floor to drop it. [ and ] rotate it. Right-click cancels.")
                         .size(theme.font_size_small).color(theme.accent()));
                     // Place-at-height (v0.588): drop the piece this far above the floor -- set it to a
                     // staircase's top so a deck lands as an upper-level landing.
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Place at height").size(theme.font_size_small).color(theme.text_muted()));
-                        ui.add(egui::DragValue::new(&mut state.construction_structure_place_y).speed(0.1).range(0.0..=200.0).suffix(" m"));
+                        ui.add(egui::DragValue::new(&mut state.build.construction_structure_place_y).speed(0.1).range(0.0..=200.0).suffix(" m"));
                         if crate::gui::widgets::touch::small_button(ui, "floor").clicked() {
-                            state.construction_structure_place_y = 0.0;
+                            state.build.construction_structure_place_y = 0.0;
                         }
                     });
                 } else {
@@ -791,9 +791,9 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 // top of the left panel above options"). Filters the Objects browser below.
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Search").size(theme.font_size_small).color(theme.text_muted()));
-                    ui.add(egui::TextEdit::singleline(&mut state.construction_object_filter).hint_text("object name...").desired_width(150.0));
+                    ui.add(egui::TextEdit::singleline(&mut state.build.construction_object_filter).hint_text("object name...").desired_width(150.0));
                     if crate::gui::widgets::touch::small_button(ui, "clear").clicked() {
-                        state.construction_object_filter.clear();
+                        state.build.construction_object_filter.clear();
                     }
                 });
                 ui.add_space(theme.spacing_xs);
@@ -804,36 +804,36 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .default_open(false)
                     .show(ui, |ui| {
                         // Grid snap: endpoint + edge snapping are always on (airtight seals); this is the 0.25 m grid.
-                        ui.checkbox(&mut state.construction_grid_snap, RichText::new("Grid snap (0.25 m)").size(theme.font_size_small).color(theme.text_primary()));
+                        ui.checkbox(&mut state.build.construction_grid_snap, RichText::new("Grid snap (0.25 m)").size(theme.font_size_small).color(theme.text_primary()));
                         // Dimension overlay (v0.595): the floating measurement text -- toggle off to de-clutter.
-                        ui.checkbox(&mut state.construction_dimension_overlay, RichText::new("Dimension overlay (measurements)").size(theme.font_size_small).color(theme.text_primary()));
+                        ui.checkbox(&mut state.build.construction_dimension_overlay, RichText::new("Dimension overlay (measurements)").size(theme.font_size_small).color(theme.text_primary()));
                         // Dev overlay: keep the dimension overlay + door interaction rings visible in normal play too.
-                        ui.checkbox(&mut state.construction_dev_overlay, RichText::new("Dev overlay in play").size(theme.font_size_small).color(theme.text_primary()));
+                        ui.checkbox(&mut state.build.construction_dev_overlay, RichText::new("Dev overlay in play").size(theme.font_size_small).color(theme.text_primary()));
                         // Helper gizmos: quiet the bounds/range overlays on machines/structures/roads/conduits + the wall wireframe.
-                        ui.checkbox(&mut state.construction_show_helpers, RichText::new("Helper gizmos (bounds / wireframe / nodes)").size(theme.font_size_small).color(theme.text_primary()));
+                        ui.checkbox(&mut state.build.construction_show_helpers, RichText::new("Helper gizmos (bounds / wireframe / nodes)").size(theme.font_size_small).color(theme.text_primary()));
                         // GI master switch: off = only LOCAL placed lights illuminate. Rebuilds room_lights.
                         if ui.checkbox(&mut state.gi_enabled, RichText::new("Sun / global light (off = local lights only)").size(theme.font_size_small).color(theme.text_primary())).changed() {
-                            state.construction_structure_dirty = true;
+                            state.build.construction_structure_dirty = true;
                         }
                         // Sun-position override (operator: the real astronomical sun tracks Earth's
                         // slow orbital drift only -- the ship itself has no rotation to speed up, so a
                         // bad real-world sun angle has no way to be fixed while editing). Lets the
                         // editor pick any hour-of-day lighting angle instead, independent of real time.
-                        ui.checkbox(&mut state.construction_sun_override, RichText::new("Override sun angle (pick a time of day for lighting)").size(theme.font_size_small).color(theme.text_primary()))
+                        ui.checkbox(&mut state.build.construction_sun_override, RichText::new("Override sun angle (pick a time of day for lighting)").size(theme.font_size_small).color(theme.text_primary()))
                             .on_hover_text("The real sun position barely changes minute to minute (it tracks Earth's slow orbit, and the ship doesn't rotate) -- turn this on to light the scene from whatever hour of day sees your build best.");
-                        if state.construction_sun_override {
+                        if state.build.construction_sun_override {
                             ui.horizontal(|ui| {
                                 ui.label(RichText::new("Hour of day").size(theme.font_size_small).color(theme.text_muted()));
-                                crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut state.construction_sun_override_hour, 0.0..=24.0).suffix("h"));
+                                crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut state.build.construction_sun_override_hour, 0.0..=24.0).suffix("h"));
                                 if crate::gui::widgets::touch::small_button(ui, "noon").clicked() {
-                                    state.construction_sun_override_hour = 12.0;
+                                    state.build.construction_sun_override_hour = 12.0;
                                 }
                             });
                         }
                         // Undo depth (Blender-style): how many editor actions Ctrl+Z can step back.
                         ui.horizontal(|ui| {
                             ui.label(RichText::new("Undo steps (Ctrl+Z / Ctrl+Shift+Z)").size(theme.font_size_small).color(theme.text_muted()));
-                            ui.add(egui::DragValue::new(&mut state.construction_undo_depth).speed(1.0).range(1..=4096));
+                            ui.add(egui::DragValue::new(&mut state.build.construction_undo_depth).speed(1.0).range(1..=4096));
                         });
                     });
                 ui.add_space(theme.spacing_sm);
@@ -875,17 +875,17 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .show(ui, |ui| {
                         ui.label(RichText::new("Type a command; 'help' lists them. State -> debug/home_snapshot.json")
                             .size(theme.font_size_small).color(theme.text_muted()));
-                        let resp = ui.add(egui::TextEdit::singleline(&mut state.construction_console_input)
+                        let resp = ui.add(egui::TextEdit::singleline(&mut state.build.construction_console_input)
                             .hint_text("e.g. add_light ceiling_panel 27 2.7 44")
                             .desired_width(f32::INFINITY));
                         let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                         if ui.button("Run").clicked() || enter {
-                            let line = state.construction_console_input.clone();
-                            state.construction_console_output = exec_construction_command(state, &line);
-                            state.construction_console_input.clear();
+                            let line = state.build.construction_console_input.clone();
+                            state.build.construction_console_output = exec_construction_command(state, &line);
+                            state.build.construction_console_input.clear();
                         }
-                        if !state.construction_console_output.is_empty() {
-                            ui.label(RichText::new(&state.construction_console_output)
+                        if !state.build.construction_console_output.is_empty() {
+                            ui.label(RichText::new(&state.build.construction_console_output)
                                 .size(theme.font_size_small).color(theme.text_secondary()));
                         }
                     });
@@ -901,17 +901,17 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             // HELD building / structure to place takes the panel (v0.602): show its details +
             // connection points BEFORE you drop it (operator: "click a building to build... bring up
             // details + pertinent connection points -- water, electricity, internet, conveyor").
-            if state.construction_place_type.is_some() {
+            if state.build.construction_place_type.is_some() {
                 draw_building_info(ui, theme, state);
                 return;
             }
-            if state.construction_structure_type.is_some() {
+            if state.build.construction_structure_type.is_some() {
                 draw_held_structure_info(ui, theme, state);
                 return;
             }
             // A selected FLOOR SLAB takes the panel (increment 7): every pick of something else lets
             // go of it, except a wall chosen by its door or window handle, which wins.
-            if state.construction_storeys.slab_selected.is_some() && state.construction_wall_selected.is_none() {
+            if state.build.construction_storeys.slab_selected.is_some() && state.build.construction_wall_selected.is_none() {
                 storeys::draw_slab_detail(ui, theme, state);
                 return;
             }
@@ -919,45 +919,45 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             // Gate on NO other object being selected so a viewport pick of a wall/light/etc. (which
             // doesn't clear the browser's node selection) is never SHADOWED by a stale node detail --
             // node selections are only ever set by the browser, which clears the others first. (v0.597)
-            let other_selected = state.construction_structure_selected.is_some()
-                || state.construction_light_selected.is_some()
-                || state.construction_machine_selected.is_some()
-                || state.construction_wall_selected.is_some();
-            if !other_selected && state.construction_road_node_selected.is_some() {
+            let other_selected = state.build.construction_structure_selected.is_some()
+                || state.build.construction_light_selected.is_some()
+                || state.build.construction_machine_selected.is_some()
+                || state.build.construction_wall_selected.is_some();
+            if !other_selected && state.build.construction_road_node_selected.is_some() {
                 draw_road_node_detail(ui, theme, state);
                 return;
             }
-            if !other_selected && state.construction_conduit_node_selected.is_some() {
+            if !other_selected && state.build.construction_conduit_node_selected.is_some() {
                 draw_conduit_node_detail(ui, theme, state);
                 return;
             }
             // A selected PIPE/WIRE takes the panel (v0.626): clicked the connection in the 3D view.
             // try_pick_connection clears every other selection when it fires, so this is unambiguous.
-            if !other_selected && state.construction_connection_selected.is_some() {
+            if !other_selected && state.build.construction_connection_selected.is_some() {
                 draw_connection_detail(ui, theme, state);
                 return;
             }
             // A selected ZONE takes the panel (v0.634): clicked its box in the 3D view.
-            if !other_selected && state.construction_zone_selected.is_some() {
+            if !other_selected && state.build.construction_zone_selected.is_some() {
                 draw_zone_detail(ui, theme, state);
                 return;
             }
             // A selected STRUCTURE takes the panel (v0.583): clicked its gizmo or list row.
-            if state.construction_structure_selected.is_some() {
+            if state.build.construction_structure_selected.is_some() {
                 draw_structure_detail(ui, theme, state);
                 return;
             }
             // A selected LIGHT takes the panel (v0.576): clicked its diamond gizmo in the viewport.
-            if state.construction_light_selected.is_some() {
+            if state.build.construction_light_selected.is_some() {
                 draw_light_detail(ui, theme, state);
                 return;
             }
             // A selected machine takes the panel (v0.553): clicked in the viewport or the list.
-            if state.construction_machine_selected.is_some() {
+            if state.build.construction_machine_selected.is_some() {
                 draw_machine_detail(ui, theme, state);
                 return;
             }
-            let sel = match state.construction_wall_selected {
+            let sel = match state.build.construction_wall_selected {
                 Some(s) => s,
                 None => {
                     ui.label(RichText::new("Select a wall to edit its corners and openings, or use Add wall to draw one.")
@@ -965,9 +965,9 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     return;
                 }
             };
-            let n = zone_body(&state.ship_structure, state.construction_zone).map_or(0, |h| h.walls.len());
+            let n = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or(0, |h| h.walls.len());
             if sel >= n {
-                state.construction_wall_selected = None;
+                state.build.construction_wall_selected = None;
                 return;
             }
             ui.label(RichText::new(format!("Wall {}", sel + 1)).strong().size(theme.font_size_body).color(theme.text_primary()));
@@ -975,7 +975,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 
             let mut changed = false;
             let mut wall_len = 0.0f32;
-            if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+            if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                 let w = hs.width;
                 let d = hs.depth;
                 let hmax = hs.height;
@@ -1098,7 +1098,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new("Openings").strong().color(theme.text_primary()));
             ui.horizontal(|ui| {
                 if ui.button("+ Door").clicked() {
-                    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         hs.walls[sel].openings.push(Opening {
                             kind: OpeningKind::Door,
                             at: (wall_len * 0.5 - 0.5).max(0.0),
@@ -1111,7 +1111,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     changed = true;
                 }
                 if ui.button("+ Window").clicked() {
-                    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         hs.walls[sel].openings.push(Opening {
                             kind: OpeningKind::Window,
                             at: (wall_len * 0.5 - 0.75).max(0.0),
@@ -1125,12 +1125,12 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 }
             });
 
-            let n_op = zone_body(&state.ship_structure, state.construction_zone).map_or(0, |h| h.walls[sel].openings.len());
+            let n_op = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or(0, |h| h.walls[sel].openings.len());
             let mut remove_op: Option<usize> = None;
             for oi in 0..n_op {
                 ui.add_space(theme.spacing_xs);
                 ui.group(|ui| {
-                    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         let op = &mut hs.walls[sel].openings[oi];
                         let kind_label = match op.kind {
                             OpeningKind::Door => "Door",
@@ -1244,7 +1244,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 });
             }
             if let Some(oi) = remove_op {
-                if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                     if oi < hs.walls[sel].openings.len() {
                         hs.walls[sel].openings.remove(oi);
                     }
@@ -1253,7 +1253,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             }
 
             if changed {
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
             }
         }));
 }
@@ -1270,19 +1270,19 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 /// intensity/range overrides -- editable, so clicking a light's diamond gizmo brings up its info the
 /// same way clicking a wall does. Deselect / Remove at the bottom.
 fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let li = match state.construction_light_selected {
+    let li = match state.build.construction_light_selected {
         Some(i) => i,
         None => return,
     };
-    let n = zone_body(&state.ship_structure, state.construction_zone).map_or(0, |h| h.lights.len());
+    let n = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or(0, |h| h.lights.len());
     if li >= n {
-        state.construction_light_selected = None;
+        state.build.construction_light_selected = None;
         return;
     }
     let mut changed = false;
     let mut remove = false;
     {
-        let hs = match zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+        let hs = match zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
             Some(h) => h,
             None => return,
         };
@@ -1406,23 +1406,23 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
     ui.horizontal(|ui| {
         if ui.button(RichText::new("Deselect").color(theme.text_muted())).clicked() {
-            state.construction_light_selected = None;
+            state.build.construction_light_selected = None;
         }
         if ui.button(RichText::new("Remove").color(theme.text_primary())).clicked() {
             remove = true;
         }
     });
     if remove {
-        if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+        if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
             if li < hs.lights.len() {
                 hs.lights.remove(li);
             }
         }
-        state.construction_light_selected = None;
+        state.build.construction_light_selected = None;
         changed = true;
     }
     if changed {
-        state.construction_structure_dirty = true;
+        state.build.construction_structure_dirty = true;
     }
 }
 
@@ -1431,7 +1431,7 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// (power / water / nutrient / fuel / air / waste), each with a swatch of the pipes' marker. Derived from the
 /// machine def's stats + power role (no schema change). Read-only; shown while you hold it to place.
 fn draw_building_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(tid) = state.construction_place_type.clone() else { return };
+    let Some(tid) = state.build.construction_place_type.clone() else { return };
     let def = state.home_machines.as_ref().and_then(|h| h.catalog.get(&tid).cloned().map(|d| (d, h.stats_for(&tid))));
     let Some((def, stats)) = def else {
         ui.label(RichText::new(format!("Placing {tid}")).strong().color(theme.text_primary()));
@@ -1587,7 +1587,7 @@ fn legend_swatch(ui: &mut egui::Ui, theme: &Theme, look: &LegendLook) {
 /// Right-panel info for the STRUCTURE piece currently held for placement (v0.602): label, category,
 /// size, and its note. Read-only.
 fn draw_held_structure_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(tid) = state.construction_structure_type.clone() else { return };
+    let Some(tid) = state.build.construction_structure_type.clone() else { return };
     let Some(ty) = humanity_ship::structure::structure_type(&tid) else {
         ui.label(RichText::new(format!("Placing {tid}")).strong().color(theme.text_primary()));
         return;
@@ -1603,7 +1603,7 @@ fn draw_held_structure_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
 }
 
 fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let id = match &state.construction_machine_selected {
+    let id = match &state.build.construction_machine_selected {
         Some(id) => id.clone(),
         None => return,
     };
@@ -1629,7 +1629,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let day = home
                 .catalog
                 .get(&inst.machine)
-                .map(|d| home.day_draw(&inst, d, Some(&state.machine_day_energy)))
+                .map(|d| home.day_draw(&inst, d, Some(&state.build.machine_day_energy)))
                 .filter(|d| d.watts > 0.0 || d.source != humanity_ship::machines::DaySource::Data)
                 .map(|d| humanity_ship::machines::day_draw_line(&d));
             (inst, def, conns, is_direct, day)
@@ -1639,7 +1639,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         Some(t) => t,
         None => {
             // The machine was removed out from under the selection.
-            state.construction_machine_selected = None;
+            state.build.construction_machine_selected = None;
             return;
         }
     };
@@ -1675,7 +1675,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         m.rotation = r;
                     }
                 }
-                state.construction_machines_dirty = true;
+                state.build.construction_machines_dirty = true;
             }
         });
     }
@@ -1732,7 +1732,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
     ui.horizontal(|ui| {
         if ui.button("Deselect").clicked() {
-            state.construction_machine_selected = None;
+            state.build.construction_machine_selected = None;
         }
         // Only a direct instance can be removed here; an array machine would silently no-op, so we
         // hide the button and explain instead of pretending it worked.
@@ -1740,8 +1740,8 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if let Some(h) = state.home_machines.as_mut() {
                 h.remove_instance(&id);
             }
-            state.construction_machine_selected = None;
-            state.construction_machines_dirty = true;
+            state.build.construction_machine_selected = None;
+            state.build.construction_machines_dirty = true;
         }
     });
     if !is_direct {
@@ -1809,7 +1809,7 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
                        size (also via Testing page > Screenshots).\n");
             s
         }
-        "list" => match zone_body(&state.ship_structure, state.construction_zone) {
+        "list" => match zone_body(&state.build.ship_structure, state.build.construction_zone) {
             Some(h) => format!("{} walls, {} openings, {} lights, {} floor slabs, {} storeys. Full JSON: debug/home_snapshot.json",
                 h.walls.len(), h.walls.iter().map(|w| w.openings.len()).sum::<usize>(), h.lights.len(), h.floors.len(), h.storeys().len()),
             None => "No home loaded.".into(),
@@ -1821,22 +1821,22 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
                 return "usage: add_wall x1 z1 x2 z2 [mat]".into();
             };
             let mat = u(5).unwrap_or(1) as u32;
-            let chosen = state.construction_storeys.chosen;
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let chosen = state.build.construction_storeys.chosen;
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             // On the storey being worked on, as the wall tool places it (increment 7).
             let es = humanity_ship::storey_edits::EditStorey::of(h, chosen);
             let mut wall = humanity_ship::storey_edits::new_wall_on_storey(h, es, (x1, z1), (x2, z2));
             wall.material = mat;
             h.walls.push(wall);
-            state.construction_structure_dirty = true;
+            state.build.construction_structure_dirty = true;
             format!("added wall #{} ({x1},{z1})->({x2},{z2}) mat {mat} on {}", h.walls.len(), humanity_ship::storey_edits::storey_name(es.index).to_lowercase())
         }
         "rm_wall" => {
             let Some(i) = u(1) else { return "usage: rm_wall <n>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if i >= 1 && i <= h.walls.len() {
                 h.walls.remove(i - 1);
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
                 format!("removed wall #{i}")
             } else {
                 format!("no wall #{i} (have {})", h.walls.len())
@@ -1844,10 +1844,10 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
         }
         "set_material" => {
             let (Some(w), Some(mat)) = (u(1), u(2)) else { return "usage: set_material <wall> <mat>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if w >= 1 && w <= h.walls.len() {
                 h.walls[w - 1].material = mat as u32;
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
                 format!("wall #{w} material -> {mat}")
             } else {
                 format!("no wall #{w}")
@@ -1856,14 +1856,14 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
         "add_door" => {
             let Some(w) = u(1) else { return "usage: add_door <wall> <at> <width>".into(); };
             let (Some(at), Some(width)) = (f(2), f(3)) else { return "usage: add_door <wall> <at> <width>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if w >= 1 && w <= h.walls.len() {
                 h.walls[w - 1].openings.push(humanity_ship::home_structure::Opening {
                     kind: humanity_ship::home_structure::OpeningKind::Door,
                     at, width, sill: 0.0, height: 2.1, style: "swing".into(), open_dist: 2.6,
                     locked: false, auto_open: true, control_panel: false, locks: Vec::new(),
                 });
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
                 format!("added door to wall #{w} at {at} w {width}")
             } else {
                 format!("no wall #{w}")
@@ -1876,19 +1876,19 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
                 let ids: Vec<&str> = crate::renderer::light::light_types().iter().map(|t| t.id.as_str()).collect();
                 return format!("unknown light type '{tid}'. types: {}", ids.join(", "));
             }
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             h.lights.push(humanity_ship::home_structure::PlacedLight {
                 type_id: tid.to_string(), pos: (x, y, z), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: Vec::new(), subdivision: humanity_ship::home_structure::default_strip_subdivision(),
             });
-            state.construction_structure_dirty = true;
+            state.build.construction_structure_dirty = true;
             format!("added light #{} ({tid}) at ({x},{y},{z})", h.lights.len())
         }
         "rm_light" => {
             let Some(i) = u(1) else { return "usage: rm_light <n>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if i >= 1 && i <= h.lights.len() {
                 h.lights.remove(i - 1);
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
                 format!("removed light #{i}")
             } else {
                 format!("no light #{i} (have {})", h.lights.len())
@@ -1905,26 +1905,26 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
                 return "wall is drawn, not placed -- use add_wall x1 z1 x2 z2 [mat].".into();
             }
             let yaw = f(5).unwrap_or(0.0);
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             h.structures.push(humanity_ship::home_structure::PlacedStructure {
                 id: h.next_structure_id(tid), type_id: tid.to_string(), pos: (x, y, z), rot_deg: yaw, pair: None,
             });
-            state.construction_structure_dirty = true;
+            state.build.construction_structure_dirty = true;
             format!("added structure #{} ({tid}) at ({x},{y},{z}) yaw {yaw}", h.structures.len())
         }
         "rm_structure" => {
             let Some(i) = u(1) else { return "usage: rm_structure <n>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if i >= 1 && i <= h.structures.len() {
                 h.remove_structure(i - 1); // and every pair naming it (increment 4: pairs name ids)
                 // Keep the right-panel selection consistent (same fixup the GUI removers do), so a
                 // console remove never leaves the detail panel pointed at a shifted piece. (v0.583)
-                state.construction_structure_selected = match state.construction_structure_selected {
+                state.build.construction_structure_selected = match state.build.construction_structure_selected {
                     Some(s) if s + 1 == i => None,
                     Some(s) if s + 1 > i => Some(s - 1),
                     other => other,
                 };
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
                 format!("removed structure #{i}")
             } else {
                 format!("no structure #{i} (have {})", h.structures.len())
@@ -1936,13 +1936,13 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
             if humanity_ship::home_structure::wall_material(mat as u32).is_none() {
                 return format!("unknown material {mat} (1-8).");
             }
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if w >= 1 && w <= h.walls.len() {
                 // New coat goes on TOP (index 0) -> the exposed face, matching the gizmo editor.
                 h.walls[w - 1].layers.insert(0, humanity_ship::home_structure::SurfaceLayer {
                     material: mat as u32, thickness_m: th.max(0.001),
                 });
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
                 format!("wall #{w}: added {:.0} cm layer of material {mat} on top", th * 100.0)
             } else {
                 format!("no wall #{w}")
@@ -1950,11 +1950,11 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
         }
         "rm_layer" => {
             let (Some(w), Some(n)) = (u(1), u(2)) else { return "usage: rm_layer <wall> <n>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             match h.walls.get_mut(w.wrapping_sub(1)) {
                 Some(wl) if w >= 1 && n >= 1 && n <= wl.layers.len() => {
                     wl.layers.remove(n - 1);
-                    state.construction_structure_dirty = true;
+                    state.build.construction_structure_dirty = true;
                     format!("wall #{w}: removed layer #{n}")
                 }
                 _ => format!("no wall #{w} layer #{n}"),
@@ -1965,14 +1965,14 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
             let (Some(at), Some(width), Some(sill), Some(height)) = (f(2), f(3), f(4), f(5)) else {
                 return "usage: add_window <wall> <at> <width> <sill> <height>".into();
             };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if w >= 1 && w <= h.walls.len() {
                 h.walls[w - 1].openings.push(humanity_ship::home_structure::Opening {
                     kind: humanity_ship::home_structure::OpeningKind::Window,
                     at, width, sill, height, style: "fixed".into(), open_dist: 2.6,
                     locked: false, auto_open: true, control_panel: false, locks: Vec::new(),
                 });
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
                 format!("added window to wall #{w}")
             } else {
                 format!("no wall #{w}")
@@ -1981,11 +1981,11 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
         "set_style" => {
             let (Some(w), Some(o)) = (u(1), u(2)) else { return "usage: set_style <wall> <opening> <style>".into(); };
             let Some(style) = parts.get(3) else { return "usage: set_style <wall> <opening> <style>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             match h.walls.get_mut(w.wrapping_sub(1)).and_then(|wl| wl.openings.get_mut(o.wrapping_sub(1))) {
                 Some(op) if w >= 1 && o >= 1 => {
                     op.style = style.to_string();
-                    state.construction_structure_dirty = true;
+                    state.build.construction_structure_dirty = true;
                     format!("wall #{w} opening #{o} style -> {style}")
                 }
                 _ => format!("no wall #{w} opening #{o}"),
@@ -1998,13 +1998,13 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
                 let ids: Vec<&str> = humanity_ship::lock_types::lock_types().iter().map(|t| t.id.as_str()).collect();
                 return format!("unknown lock type '{tid}'. types: {}", ids.join(", "));
             }
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             match h.walls.get_mut(w.wrapping_sub(1)).and_then(|wl| wl.openings.get_mut(o.wrapping_sub(1))) {
                 Some(op) if w >= 1 && o >= 1 => {
                     op.locks.push(humanity_ship::home_structure::LockInstance {
                         type_id: tid.to_string(), state: humanity_ship::lock_types::LockState::Locked, secret: None, offset: 0.0,
                     });
-                    state.construction_structure_dirty = true;
+                    state.build.construction_structure_dirty = true;
                     format!("locked wall #{w} opening #{o} with {tid}")
                 }
                 _ => format!("no wall #{w} opening #{o}"),
@@ -2012,18 +2012,18 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
         }
         "add_road_node" => {
             let (Some(x), Some(z)) = (f(1), f(2)) else { return "usage: add_road_node <x> <z>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             let id = h.unique_road_node_id();
             h.road_nodes.push(humanity_ship::home_structure::RoadNode { id, pos: (x, z) });
-            state.construction_structure_dirty = true;
+            state.build.construction_structure_dirty = true;
             format!("added road node N{id} at ({x},{z})")
         }
         "rm_road_node" => {
             let Some(id) = u(1).map(|v| v as u32) else { return "usage: rm_road_node <id>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if h.road_node_pos(id).is_some() {
                 h.remove_road_node(id);
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
                 format!("removed road node N{id} (+ its edges)")
             } else {
                 format!("no road node N{id}")
@@ -2042,20 +2042,20 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
                 return "a road edge needs two different nodes.".into();
             }
             let width = f(4).unwrap_or(4.0).max(0.5);
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if h.road_node_pos(from).is_none() || h.road_node_pos(to).is_none() {
                 return format!("need both nodes (N{from}, N{to}).");
             }
             h.road_edges.push(humanity_ship::home_structure::RoadEdge { from, to, class: cls.to_string(), width });
-            state.construction_structure_dirty = true;
+            state.build.construction_structure_dirty = true;
             format!("added {cls} road N{from}->N{to} ({width} m wide)")
         }
         "rm_road" => {
             let Some(i) = u(1) else { return "usage: rm_road <n>".into(); };
-            let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) else { return "No home loaded.".into(); };
+            let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             if i >= 1 && i <= h.road_edges.len() {
                 h.road_edges.remove(i - 1);
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
                 format!("removed road edge #{i}")
             } else {
                 format!("no road edge #{i} (have {})", h.road_edges.len())
@@ -2090,7 +2090,7 @@ fn zone_label(type_id: &str) -> String {
 /// into (residential, industrial, hangar, the civic mall, ...). Render is a wireframe box per zone in
 /// build mode (lib.rs). Deferred actions so it never holds a home_structure borrow across the closures.
 fn draw_zones_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let zones: Vec<(String, String, (f32, f32, f32), (f32, f32, f32))> = match zone_body(&state.ship_structure, state.construction_zone) {
+    let zones: Vec<(String, String, (f32, f32, f32), (f32, f32, f32))> = match zone_body(&state.build.ship_structure, state.build.construction_zone) {
         Some(h) => h.zones.iter().map(|z| (z.id.clone(), z.type_id.clone(), z.origin, z.size)).collect(),
         None => return,
     };
@@ -2107,19 +2107,19 @@ fn draw_zones_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .show(ui, |ui| {
             ui.label(RichText::new("Rooms and areas inside this zone. The mothership's districts (hangar, the Concourse...) are edited under Districts, near the top, in the Dev mode.")
                 .size(theme.font_size_small).color(theme.text_muted()));
-            if state.zone_add_type.is_empty() {
-                state.zone_add_type = types[0].id.clone();
+            if state.build.zone_add_type.is_empty() {
+                state.build.zone_add_type = types[0].id.clone();
             }
             ui.horizontal(|ui| {
                 egui::ComboBox::from_id_salt("zone_add").width(160.0)
-                    .selected_text(zone_label(&state.zone_add_type))
+                    .selected_text(zone_label(&state.build.zone_add_type))
                     .show_ui(ui, |ui| {
                         for t in types {
-                            ui.selectable_value(&mut state.zone_add_type, t.id.clone(), &t.label);
+                            ui.selectable_value(&mut state.build.zone_add_type, t.id.clone(), &t.label);
                         }
                     });
                 if ui.button("Add zone").clicked() {
-                    add_type = Some(state.zone_add_type.clone());
+                    add_type = Some(state.build.zone_add_type.clone());
                 }
             });
             for (id, type_id, origin, size) in &zones {
@@ -2151,7 +2151,7 @@ fn draw_zones_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
             }
         });
-    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
         if let Some(t) = add_type {
             let sz = humanity_ship::structure::zone_type(&t).map(|zt| zt.default_size).unwrap_or((20.0, 4.0, 20.0));
             // Seed the new zone centred in the structure footprint.
@@ -2175,7 +2175,7 @@ fn draw_zones_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// operator asked for; main/sub/subsub hierarchy is a later stage. Uses deferred actions so it never
 /// holds a home_machines borrow across the egui closures.
 fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let (bw, bd, bh) = zone_body(&state.ship_structure, state.construction_zone).map(|h| (h.width, h.depth, h.height)).unwrap_or((55.0, 89.0, 3.0));
+    let (bw, bd, bh) = zone_body(&state.build.ship_structure, state.build.construction_zone).map(|h| (h.width, h.depth, h.height)).unwrap_or((55.0, 89.0, 3.0));
     let machine_ids: Vec<String> = state.home_machines.as_ref().map(|h| h.all_instances().into_iter().map(|i| i.id).collect()).unwrap_or_default();
     let nodes: Vec<(String, (f32, f32, f32))> = state.home_machines.as_ref().map(|h| h.conduit_nodes.iter().map(|n| (n.id.clone(), n.pos)).collect()).unwrap_or_default();
     let edges: Vec<(String, String, String)> = state.home_machines.as_ref().map(|h| h.conduit_edges.iter().map(|e| (conduit_end_str(&e.from), conduit_end_str(&e.to), e.kind.clone())).collect()).unwrap_or_default();
@@ -2195,10 +2195,10 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
                 // v0.629: place nodes by CLICKING the floor in the 3D view (a "main line" you then drag
                 // machine ports onto). Toggles a place mode; right-click in the view cancels it.
-                let placing = state.construction_place_conduit_node;
+                let placing = state.build.construction_place_conduit_node;
                 let label = if placing { "Placing... (right-click to stop)" } else { "Place in view" };
                 if ui.button(RichText::new(label).color(if placing { theme.accent() } else { theme.text_secondary() })).clicked() {
-                    state.construction_place_conduit_node = !placing;
+                    state.build.construction_place_conduit_node = !placing;
                 }
             });
             for (id, pos) in &nodes {
@@ -2220,23 +2220,23 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let endpoints: Vec<(String, String)> = machine_ids.iter().map(|id| (format!("m:{id}"), format!("M:{id}")))
                 .chain(nodes.iter().map(|(id, _)| (format!("n:{id}"), format!("N:{id}")))).collect();
             if endpoints.len() >= 2 {
-                if state.conduit_from.is_empty() { state.conduit_from = endpoints[0].0.clone(); }
-                if state.conduit_to.is_empty() { state.conduit_to = endpoints[1].0.clone(); }
+                if state.build.conduit_from.is_empty() { state.build.conduit_from = endpoints[0].0.clone(); }
+                if state.build.conduit_to.is_empty() { state.build.conduit_to = endpoints[1].0.clone(); }
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("cd_from").width(78.0).selected_text(state.conduit_from.clone()).show_ui(ui, |ui| {
-                        for (k, l) in &endpoints { ui.selectable_value(&mut state.conduit_from, k.clone(), l); }
+                    egui::ComboBox::from_id_salt("cd_from").width(78.0).selected_text(state.build.conduit_from.clone()).show_ui(ui, |ui| {
+                        for (k, l) in &endpoints { ui.selectable_value(&mut state.build.conduit_from, k.clone(), l); }
                     });
                     ui.label("->");
-                    egui::ComboBox::from_id_salt("cd_to").width(78.0).selected_text(state.conduit_to.clone()).show_ui(ui, |ui| {
-                        for (k, l) in &endpoints { ui.selectable_value(&mut state.conduit_to, k.clone(), l); }
+                    egui::ComboBox::from_id_salt("cd_to").width(78.0).selected_text(state.build.conduit_to.clone()).show_ui(ui, |ui| {
+                        for (k, l) in &endpoints { ui.selectable_value(&mut state.build.conduit_to, k.clone(), l); }
                     });
                 });
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("cd_kind").width(82.0).selected_text(state.conduit_kind.clone()).show_ui(ui, |ui| {
-                        for k in ["water", "power", "greywater", "gas"] { ui.selectable_value(&mut state.conduit_kind, k.to_string(), k); }
+                    egui::ComboBox::from_id_salt("cd_kind").width(82.0).selected_text(state.build.conduit_kind.clone()).show_ui(ui, |ui| {
+                        for k in ["water", "power", "greywater", "gas"] { ui.selectable_value(&mut state.build.conduit_kind, k.to_string(), k); }
                     });
                     if ui.button("Branch").clicked() {
-                        add_edge = Some((state.conduit_from.clone(), state.conduit_to.clone(), state.conduit_kind.clone()));
+                        add_edge = Some((state.build.conduit_from.clone(), state.build.conduit_to.clone(), state.build.conduit_kind.clone()));
                     }
                 });
             } else {
@@ -2278,7 +2278,7 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     if changed {
-        state.construction_machines_dirty = true;
+        state.build.construction_machines_dirty = true;
     }
 }
 
@@ -2287,7 +2287,7 @@ fn draw_lights_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // operator request): pick a light there, click the floor to place it --
     // same flow as machines/structures. This section is now just the pointer
     // (the light LIST lives in the Objects browser above; click one to edit).
-    if zone_body(&state.ship_structure, state.construction_zone).is_none() {
+    if zone_body(&state.build.ship_structure, state.build.construction_zone).is_none() {
         return;
     }
     egui::CollapsingHeader::new(RichText::new("Lights").strong().color(theme.text_primary()))
@@ -2312,20 +2312,20 @@ fn draw_lights_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// The selected-structure detail (v0.583): type, pose (x/y/z + yaw), teleporter pairing, remove.
 /// Edits mark the home dirty so the mesh rebuilds live.
 fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let sel = match state.construction_structure_selected {
+    let sel = match state.build.construction_structure_selected {
         Some(s) => s,
         None => return,
     };
-    let n = zone_body(&state.ship_structure, state.construction_zone).map_or(0, |h| h.structures.len());
+    let n = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or(0, |h| h.structures.len());
     if sel >= n {
-        state.construction_structure_selected = None;
+        state.build.construction_structure_selected = None;
         return;
     }
     let mut changed = false;
     let mut deselect = false;
     // Snapshot fields needed for the pairing combo (other teleporters) before the mutable borrow:
     // each piece's place in the list (shown as #n), type and id (what a pair names, increment 4).
-    let pieces: Vec<(usize, String, String)> = zone_body(&state.ship_structure, state.construction_zone)
+    let pieces: Vec<(usize, String, String)> = zone_body(&state.build.ship_structure, state.build.construction_zone)
         .map(|h| {
             h.structures
                 .iter()
@@ -2334,7 +2334,7 @@ fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
                 .collect()
         })
         .unwrap_or_default();
-    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
         let ps = &mut hs.structures[sel];
         let ty = humanity_ship::structure::structure_type(&ps.type_id);
         let label = ty.map(|t| t.label.clone()).unwrap_or_else(|| ps.type_id.clone());
@@ -2405,10 +2405,10 @@ fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         }
     }
     if deselect {
-        state.construction_structure_selected = None;
+        state.build.construction_structure_selected = None;
     }
     if changed {
-        state.construction_structure_dirty = true;
+        state.build.construction_structure_dirty = true;
     }
 }
 
@@ -2417,7 +2417,7 @@ fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 /// RAIL-graph editor (v0.635, superstructure M2): drop rail stops + wire straight edges into a multi-stop
 /// line. Mirrors the road editor (simpler -- no class/width). Renders as a gizmo (lib.rs); cars are M2b.
 fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let (nn, ne) = zone_body(&state.ship_structure, state.construction_zone).map_or((0, 0), |h| (h.rail_nodes.len(), h.rail_edges.len()));
+    let (nn, ne) = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or((0, 0), |h| (h.rail_nodes.len(), h.rail_edges.len()));
     egui::CollapsingHeader::new(RichText::new(format!("Rail ({nn} nodes, {ne} edges)")).strong().color(theme.text_primary()))
         .id_salt("hs_rail_sec")
         .default_open(false)
@@ -2425,17 +2425,17 @@ fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new("Lay a rail line as a graph: drop stops, wire edges. Cars run it (M2b).")
                 .size(theme.font_size_small).color(theme.text_muted()));
             if ui.button("+ Rail node").clicked() {
-                if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                     let pos = (h.width * 0.5, h.depth * 0.5);
                     h.add_rail_node(pos);
                 }
             }
             let mut rm_node: Option<u32> = None;
             for i in 0..nn {
-                let id = zone_body(&state.ship_structure, state.construction_zone).unwrap().rail_nodes[i].id;
+                let id = zone_body(&state.build.ship_structure, state.build.construction_zone).unwrap().rail_nodes[i].id;
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("N{id}")).size(theme.font_size_small).color(theme.text_secondary()));
-                    if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                    if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         let p = &mut h.rail_nodes[i].pos;
                         ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m"));
                         ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m"));
@@ -2446,38 +2446,38 @@ fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 });
             }
             if let Some(id) = rm_node {
-                if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                     h.remove_rail_node(id);
                 }
             }
             if nn >= 2 {
                 ui.separator();
-                let ids: Vec<u32> = zone_body(&state.ship_structure, state.construction_zone).unwrap().rail_nodes.iter().map(|n| n.id).collect();
-                if !ids.contains(&state.rail_edge_from) {
-                    state.rail_edge_from = ids[0];
+                let ids: Vec<u32> = zone_body(&state.build.ship_structure, state.build.construction_zone).unwrap().rail_nodes.iter().map(|n| n.id).collect();
+                if !ids.contains(&state.build.rail_edge_from) {
+                    state.build.rail_edge_from = ids[0];
                 }
-                if !ids.contains(&state.rail_edge_to) {
-                    state.rail_edge_to = ids[1];
+                if !ids.contains(&state.build.rail_edge_to) {
+                    state.build.rail_edge_to = ids[1];
                 }
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("rail_from").width(54.0).selected_text(format!("N{}", state.rail_edge_from)).show_ui(ui, |ui| {
-                        for id in &ids { ui.selectable_value(&mut state.rail_edge_from, *id, format!("N{id}")); }
+                    egui::ComboBox::from_id_salt("rail_from").width(54.0).selected_text(format!("N{}", state.build.rail_edge_from)).show_ui(ui, |ui| {
+                        for id in &ids { ui.selectable_value(&mut state.build.rail_edge_from, *id, format!("N{id}")); }
                     });
                     ui.label("->");
-                    egui::ComboBox::from_id_salt("rail_to").width(54.0).selected_text(format!("N{}", state.rail_edge_to)).show_ui(ui, |ui| {
-                        for id in &ids { ui.selectable_value(&mut state.rail_edge_to, *id, format!("N{id}")); }
+                    egui::ComboBox::from_id_salt("rail_to").width(54.0).selected_text(format!("N{}", state.build.rail_edge_to)).show_ui(ui, |ui| {
+                        for id in &ids { ui.selectable_value(&mut state.build.rail_edge_to, *id, format!("N{id}")); }
                     });
                     if ui.button("Add rail").clicked() {
-                        if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
-                            h.add_rail_edge(state.rail_edge_from, state.rail_edge_to);
+                        if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
+                            h.add_rail_edge(state.build.rail_edge_from, state.build.rail_edge_to);
                         }
                     }
                 });
             }
             let mut rm_edge: Option<usize> = None;
-            let ne_now = zone_body(&state.ship_structure, state.construction_zone).map_or(0, |h| h.rail_edges.len());
+            let ne_now = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or(0, |h| h.rail_edges.len());
             for i in 0..ne_now {
-                let Some((f, t)) = zone_body(&state.ship_structure, state.construction_zone).and_then(|h| h.rail_edges.get(i)).map(|e| (e.from, e.to)) else {
+                let Some((f, t)) = zone_body(&state.build.ship_structure, state.build.construction_zone).and_then(|h| h.rail_edges.get(i)).map(|e| (e.from, e.to)) else {
                     break;
                 };
                 ui.horizontal(|ui| {
@@ -2488,7 +2488,7 @@ fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 });
             }
             if let Some(i) = rm_edge {
-                if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                     h.remove_rail_edge(i);
                 }
             }
@@ -2496,12 +2496,12 @@ fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 }
 
 fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let (nn, ne) = zone_body(&state.ship_structure, state.construction_zone).map_or((0, 0), |h| (h.road_nodes.len(), h.road_edges.len()));
+    let (nn, ne) = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or((0, 0), |h| (h.road_nodes.len(), h.road_edges.len()));
     let mut changed = false;
     // Default the class picker to the first road type.
-    if state.construction_road_class.is_empty() {
+    if state.build.construction_road_class.is_empty() {
         if let Some(rt) = humanity_ship::structure::road_types().first() {
-            state.construction_road_class = rt.id.clone();
+            state.build.construction_road_class = rt.id.clone();
         }
     }
     egui::CollapsingHeader::new(RichText::new(format!("Roads ({nn} nodes, {ne} edges)")).strong().color(theme.text_primary()))
@@ -2512,7 +2512,7 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .size(theme.font_size_small).color(theme.text_muted()));
             // Add a node at the home centre (drag it from there, or set x/z below).
             if ui.button("+ Road node").clicked() {
-                if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                     let id = h.unique_road_node_id();
                     let pos = (h.width * 0.5, h.depth * 0.5);
                     h.road_nodes.push(humanity_ship::home_structure::RoadNode { id, pos });
@@ -2522,10 +2522,10 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // Node list: id + x/z drag + remove.
             let mut rm_node: Option<u32> = None;
             for i in 0..nn {
-                let id = zone_body(&state.ship_structure, state.construction_zone).unwrap().road_nodes[i].id;
+                let id = zone_body(&state.build.ship_structure, state.build.construction_zone).unwrap().road_nodes[i].id;
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("N{id}")).size(theme.font_size_small).color(theme.text_secondary()));
-                    if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                    if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         let p = &mut h.road_nodes[i].pos;
                         changed |= ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m")).changed();
                         changed |= ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m")).changed();
@@ -2536,7 +2536,7 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 });
             }
             if let Some(id) = rm_node {
-                if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                     h.remove_road_node(id);
                 }
                 changed = true;
@@ -2545,24 +2545,24 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if nn >= 2 {
                 ui.separator();
                 ui.horizontal(|ui| {
-                    let ids: Vec<u32> = zone_body(&state.ship_structure, state.construction_zone).map(|h| h.road_nodes.iter().map(|n| n.id).collect()).unwrap_or_default();
-                    egui::ComboBox::from_id_salt("road_from").selected_text(format!("from N{}", state.construction_road_from))
-                        .show_ui(ui, |ui| { for id in &ids { ui.selectable_value(&mut state.construction_road_from, *id, format!("N{id}")); } });
-                    egui::ComboBox::from_id_salt("road_to").selected_text(format!("to N{}", state.construction_road_to))
-                        .show_ui(ui, |ui| { for id in &ids { ui.selectable_value(&mut state.construction_road_to, *id, format!("N{id}")); } });
+                    let ids: Vec<u32> = zone_body(&state.build.ship_structure, state.build.construction_zone).map(|h| h.road_nodes.iter().map(|n| n.id).collect()).unwrap_or_default();
+                    egui::ComboBox::from_id_salt("road_from").selected_text(format!("from N{}", state.build.construction_road_from))
+                        .show_ui(ui, |ui| { for id in &ids { ui.selectable_value(&mut state.build.construction_road_from, *id, format!("N{id}")); } });
+                    egui::ComboBox::from_id_salt("road_to").selected_text(format!("to N{}", state.build.construction_road_to))
+                        .show_ui(ui, |ui| { for id in &ids { ui.selectable_value(&mut state.build.construction_road_to, *id, format!("N{id}")); } });
                 });
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("road_class").selected_text(state.construction_road_class.clone())
+                    egui::ComboBox::from_id_salt("road_class").selected_text(state.build.construction_road_class.clone())
                         .show_ui(ui, |ui| {
                             for rt in humanity_ship::structure::road_types() {
-                                ui.selectable_value(&mut state.construction_road_class, rt.id.clone(), rt.label.clone());
+                                ui.selectable_value(&mut state.build.construction_road_class, rt.id.clone(), rt.label.clone());
                             }
                         });
-                    ui.add(egui::DragValue::new(&mut state.construction_road_width).speed(0.25).range(0.5..=30.0).prefix("w ").suffix(" m"));
+                    ui.add(egui::DragValue::new(&mut state.build.construction_road_width).speed(0.25).range(0.5..=30.0).prefix("w ").suffix(" m"));
                     if ui.button("Add edge").clicked() {
-                        let (f, t, cls, w) = (state.construction_road_from, state.construction_road_to, state.construction_road_class.clone(), state.construction_road_width);
+                        let (f, t, cls, w) = (state.build.construction_road_from, state.build.construction_road_to, state.build.construction_road_class.clone(), state.build.construction_road_width);
                         if f != t {
-                            if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                            if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                                 if h.road_node_pos(f).is_some() && h.road_node_pos(t).is_some() {
                                     h.road_edges.push(humanity_ship::home_structure::RoadEdge { from: f, to: t, class: cls, width: w });
                                     changed = true;
@@ -2575,9 +2575,9 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // Edge list + remove. Re-read the count: a node removal above may have PRUNED edges this
             // same frame, so the captured `ne` is stale -- indexing it would panic. (v0.586 fix)
             let mut rm_edge: Option<usize> = None;
-            let ne_now = zone_body(&state.ship_structure, state.construction_zone).map_or(0, |h| h.road_edges.len());
+            let ne_now = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or(0, |h| h.road_edges.len());
             for i in 0..ne_now {
-                let Some((f, t, cls)) = zone_body(&state.ship_structure, state.construction_zone)
+                let Some((f, t, cls)) = zone_body(&state.build.ship_structure, state.build.construction_zone)
                     .and_then(|h| h.road_edges.get(i))
                     .map(|e| (e.from, e.to, e.class.clone()))
                 else {
@@ -2591,7 +2591,7 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 });
             }
             if let Some(i) = rm_edge {
-                if let Some(h) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                     if i < h.road_edges.len() {
                         h.road_edges.remove(i);
                     }
@@ -2600,21 +2600,21 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         });
     if changed {
-        state.construction_structure_dirty = true;
+        state.build.construction_structure_dirty = true;
     }
 }
 
 /// Right-panel detail for a selected ROAD-graph node (v0.597): its id, editable x/z position, how
 /// many road edges connect here, and Remove. Edits flag the home dirty so the mesh rebuilds live.
 fn draw_road_node_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let id = match state.construction_road_node_selected {
+    let id = match state.build.construction_road_node_selected {
         Some(i) => i,
         None => return,
     };
     let mut changed = false;
     let mut deselect = false;
-    let edges = zone_body(&state.ship_structure, state.construction_zone).map_or(0, |h| h.road_edges.iter().filter(|e| e.from == id || e.to == id).count());
-    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+    let edges = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or(0, |h| h.road_edges.iter().filter(|e| e.from == id || e.to == id).count());
+    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
         if let Some(idx) = hs.road_nodes.iter().position(|n| n.id == id) {
             ui.label(RichText::new(format!("Road node N{id}")).strong().size(theme.font_size_body).color(theme.text_primary()));
             ui.label(RichText::new(format!("{edges} road segment(s) connect here")).size(theme.font_size_small).color(theme.text_muted()));
@@ -2636,25 +2636,25 @@ fn draw_road_node_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         }
     }
     if deselect {
-        state.construction_road_node_selected = None;
+        state.build.construction_road_node_selected = None;
     }
     if changed {
-        state.construction_structure_dirty = true;
+        state.build.construction_structure_dirty = true;
     }
 }
 
 /// Right-panel detail for a ZONE selected by clicking its box in the 3D view (v0.634): type + purpose,
 /// editable origin/size, Duplicate, Remove, Deselect. Zones render live, so edits show immediately.
 fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let id = match &state.construction_zone_selected {
+    let id = match &state.build.construction_zone_selected {
         Some(i) => i.clone(),
         None => return,
     };
-    let z = zone_body(&state.ship_structure, state.construction_zone).and_then(|hs| hs.zones.iter().find(|z| z.id == id).cloned());
+    let z = zone_body(&state.build.ship_structure, state.build.construction_zone).and_then(|hs| hs.zones.iter().find(|z| z.id == id).cloned());
     let z = match z {
         Some(z) => z,
         None => {
-            state.construction_zone_selected = None; // the zone was removed out from under the selection
+            state.build.construction_zone_selected = None; // the zone was removed out from under the selection
             return;
         }
     };
@@ -2674,28 +2674,28 @@ fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let current_rt = z.room_type.clone().unwrap_or_default();
     ui.horizontal(|ui| {
         ui.label(RichText::new("room type").size(theme.font_size_small).color(theme.text_muted()));
-        let shown = if current_rt.is_empty() { "(none)".to_string() } else { state.room_type_registry.name(&current_rt) };
+        let shown = if current_rt.is_empty() { "(none)".to_string() } else { state.build.room_type_registry.name(&current_rt) };
         egui::ComboBox::from_id_salt("zone_room_type").width(160.0).selected_text(shown).show_ui(ui, |ui| {
             if ui.selectable_label(current_rt.is_empty(), "(none)").clicked() {
                 new_room_type = Some(None);
             }
-            for k in &state.construction_room_types {
-                if ui.selectable_label(&current_rt == k, state.room_type_registry.name(k)).clicked() {
+            for k in &state.build.construction_room_types {
+                if ui.selectable_label(&current_rt == k, state.build.room_type_registry.name(k)).clicked() {
                     new_room_type = Some(Some(k.clone()));
                 }
             }
         });
     });
     if !current_rt.is_empty() {
-        match state.room_type_registry.types.get(&current_rt) {
+        match state.build.room_type_registry.types.get(&current_rt) {
             Some(def) => {
                 ui.label(RichText::new(&def.purpose).size(theme.font_size_small).color(theme.text_muted()));
                 // The same join the HUD uses, through the GUI entry point on the structure.
-                let actions: Vec<String> = zone_body(&state.ship_structure, state.construction_zone)
-                    .map(|hs| hs.room_actions_for(&id, &state.room_type_registry))
+                let actions: Vec<String> = zone_body(&state.build.ship_structure, state.build.construction_zone)
+                    .map(|hs| hs.room_actions_for(&id, &state.build.room_type_registry))
                     .unwrap_or_default()
                     .iter()
-                    .map(|a| state.room_type_registry.action_label(a))
+                    .map(|a| state.build.room_type_registry.action_label(a))
                     .collect();
                 if !actions.is_empty() {
                     ui.label(RichText::new(format!("Here: {}", actions.join("  /  "))).size(theme.font_size_small).color(theme.text_muted()));
@@ -2740,7 +2740,7 @@ fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
     let mut new_sel: Option<Option<String>> = None;
     let room_type_changed = new_room_type.is_some();
-    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
         if ch || room_type_changed {
             if let Some(zz) = hs.zones.iter_mut().find(|z| z.id == id) {
                 zz.origin = o;
@@ -2759,15 +2759,15 @@ fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     if let Some(sel) = new_sel {
-        state.construction_zone_selected = sel;
+        state.build.construction_zone_selected = sel;
     }
     if deselect {
-        state.construction_zone_selected = None;
+        state.build.construction_zone_selected = None;
     }
     // A room_type change re-joins the detected rooms to rooms.ron (the HUD's "you are in" name
     // + actions), which happens in the structure rebuild; flag it so the change shows at once.
     if room_type_changed {
-        state.construction_structure_dirty = true;
+        state.build.construction_structure_dirty = true;
     }
 }
 
@@ -2775,7 +2775,7 @@ fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// connected-edge count, Remove. Edits flag the machines dirty so the routing rebuilds.
 fn draw_conduit_node_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_ship::machines::ConduitEnd;
-    let id = match &state.construction_conduit_node_selected {
+    let id = match &state.build.construction_conduit_node_selected {
         Some(i) => i.clone(),
         None => return,
     };
@@ -2826,17 +2826,17 @@ fn draw_conduit_node_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         }
     }
     if deselect {
-        state.construction_conduit_node_selected = None;
+        state.build.construction_conduit_node_selected = None;
     }
     if changed {
-        state.construction_machines_dirty = true;
+        state.build.construction_machines_dirty = true;
     }
 }
 
 /// Right-panel detail for a PIPE/WIRE selected by clicking it in the 3D view (v0.626). Shows the wire's
 /// utility + endpoints and a Remove button, so a connection is a first-class editable object like a wall.
 fn draw_connection_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some((from, to)) = state.construction_connection_selected.clone() else {
+    let Some((from, to)) = state.build.construction_connection_selected.clone() else {
         return;
     };
     let kind = state
@@ -2851,7 +2851,7 @@ fn draw_connection_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
         .unwrap_or_default();
     if kind.is_empty() {
         // The connection vanished (e.g. an endpoint was deleted) -- drop the stale selection.
-        state.construction_connection_selected = None;
+        state.build.construction_connection_selected = None;
         return;
     }
     ui.label(RichText::new("Wire / pipe").strong().size(theme.font_size_body).color(theme.text_primary()));
@@ -2864,11 +2864,11 @@ fn draw_connection_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             if let Some(h) = state.home_machines.as_mut() {
                 h.remove_connection_between(&from, &to);
             }
-            state.construction_connection_selected = None;
-            state.construction_machines_dirty = true;
+            state.build.construction_connection_selected = None;
+            state.build.construction_machines_dirty = true;
         }
         if ui.button("Deselect").clicked() {
-            state.construction_connection_selected = None;
+            state.build.construction_connection_selected = None;
         }
     });
 }
@@ -2916,16 +2916,16 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     };
     let mut rows: Vec<Row> = Vec::new();
     // The edited zone's origin, for the rows below whose positions are local to it.
-    let zo = humanity_ship::ship_structure::zone_origin(&state.ship_structure, state.construction_zone);
+    let zo = humanity_ship::ship_structure::zone_origin(&state.build.ship_structure, state.build.construction_zone);
     let world = |p: (f32, f32, f32), o: glam::Vec3| (p.0 + o.x, p.1 + o.y, p.2 + o.z);
-    if let Some(hs) = zone_body(&state.ship_structure, state.construction_zone) {
+    if let Some(hs) = zone_body(&state.build.ship_structure, state.build.construction_zone) {
         for (i, w) in hs.walls.iter().enumerate() {
             rows.push(Row {
                 tag: "Wall",
                 key: Key::Wall(i),
                 name: format!("Wall {}", i + 1),
                 pos: ((w.a.0 + w.b.0) * 0.5, hs.height * 0.5, (w.a.1 + w.b.1) * 0.5),
-                selected: state.construction_wall_selected == Some(i),
+                selected: state.build.construction_wall_selected == Some(i),
                 removable: true,
                 on: None,
                 at: world(((w.a.0 + w.b.0) * 0.5, hs.height * 0.5, (w.a.1 + w.b.1) * 0.5), zo),
@@ -2935,23 +2935,23 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let name = humanity_ship::structure::structure_type(&ps.type_id)
                 .map(|t| t.label.clone())
                 .unwrap_or_else(|| ps.type_id.clone());
-            rows.push(Row { tag: "Struct", key: Key::Structure(i), name, pos: ps.pos, selected: state.construction_structure_selected == Some(i), removable: true, on: None, at: world(ps.pos, zo) });
+            rows.push(Row { tag: "Struct", key: Key::Structure(i), name, pos: ps.pos, selected: state.build.construction_structure_selected == Some(i), removable: true, on: None, at: world(ps.pos, zo) });
         }
         for (i, l) in hs.lights.iter().enumerate() {
             let name = crate::renderer::light::light_type(&l.type_id)
                 .map(|t| t.name.clone())
                 .unwrap_or_else(|| l.type_id.clone());
-            rows.push(Row { tag: "Light", key: Key::Light(i), name, pos: l.pos, selected: state.construction_light_selected == Some(i), removable: true, on: Some(l.on), at: world(l.pos, zo) });
+            rows.push(Row { tag: "Light", key: Key::Light(i), name, pos: l.pos, selected: state.build.construction_light_selected == Some(i), removable: true, on: Some(l.on), at: world(l.pos, zo) });
         }
         for n in &hs.road_nodes {
-            rows.push(Row { tag: "Road", key: Key::RoadNode(n.id), name: format!("Node N{}", n.id), pos: (n.pos.0, 0.0, n.pos.1), selected: state.construction_road_node_selected == Some(n.id), removable: true, on: None, at: world((n.pos.0, 0.0, n.pos.1), zo) });
+            rows.push(Row { tag: "Road", key: Key::RoadNode(n.id), name: format!("Node N{}", n.id), pos: (n.pos.0, 0.0, n.pos.1), selected: state.build.construction_road_node_selected == Some(n.id), removable: true, on: None, at: world((n.pos.0, 0.0, n.pos.1), zo) });
         }
         // Floor slabs (increment 7), each named with the storey it is the floor of.
         for (i, s) in hs.floors.iter().enumerate() {
             let (x0, z0, x1, z1) = s.rect();
             let c = ((x0 + x1) * 0.5, s.top, (z0 + z1) * 0.5);
             let name = format!("{}, {}", humanity_ship::storey_edits::slab_name(i, s), humanity_ship::storey_edits::storey_name(hs.storey_of_y(s.top)).to_lowercase());
-            rows.push(Row { tag: "Floor", key: Key::Slab(i), name, pos: c, selected: state.construction_storeys.slab_selected == Some(i), removable: true, on: None, at: world(c, zo) });
+            rows.push(Row { tag: "Floor", key: Key::Slab(i), name, pos: c, selected: state.build.construction_storeys.slab_selected == Some(i), removable: true, on: None, at: world(c, zo) });
         }
     }
     if let Some(h) = state.home_machines.as_ref() {
@@ -2965,16 +2965,16 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if locked.contains(&inst.id) {
                 continue;
             }
-            let selected = state.construction_machine_selected.as_deref() == Some(inst.id.as_str());
+            let selected = state.build.construction_machine_selected.as_deref() == Some(inst.id.as_str());
             let removable = direct.contains(&inst.id);
-            let mo = state.ship_structure.as_ref().map_or(glam::Vec3::ZERO, |s| s.machine_zone_origin(&inst.zone));
+            let mo = state.build.ship_structure.as_ref().map_or(glam::Vec3::ZERO, |s| s.machine_zone_origin(&inst.zone));
             rows.push(Row { tag: "Machine", key: Key::Machine(inst.id.clone()), name: short(&inst.machine), pos: inst.offset, selected, removable, on: None, at: world(inst.offset, mo) });
         }
         for cn in &h.conduit_nodes {
             if h.ship_part.locked && h.ship_part.conduit_nodes.contains(&cn.id) {
                 continue; // the ship's node, read-only outside the Dev mode
             }
-            let selected = state.construction_conduit_node_selected.as_deref() == Some(cn.id.as_str());
+            let selected = state.build.construction_conduit_node_selected.as_deref() == Some(cn.id.as_str());
             rows.push(Row { tag: "Pipe", key: Key::ConduitNode(cn.id.clone()), name: format!("Node {}", cn.id), pos: cn.pos, selected, removable: true, on: None, at: cn.pos });
         }
     }
@@ -2993,9 +2993,9 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     // Snapshot the multi-set + locked/hidden-types so the row loop can read them without borrowing state.
-    let multi = state.construction_multi.clone();
-    let locked_types = state.construction_locked_types.clone();
-    let hidden_types = state.construction_hidden_types.clone();
+    let multi = state.build.construction_multi.clone();
+    let locked_types = state.build.construction_locked_types.clone();
+    let hidden_types = state.build.construction_hidden_types.clone();
     enum Act {
         Select(Key),
         ToggleMulti(String),
@@ -3052,7 +3052,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             // Filter comes from the box at the TOP of the left panel (v0.603). NO inner scroll area --
             // the left panel's single scrollbar handles overflow (nested scroll is confusing, operator).
-            let filter = state.construction_object_filter.to_lowercase();
+            let filter = state.build.construction_object_filter.to_lowercase();
             {
                 // Group rows by type into collapsible sub-headers, in a stable order. (v0.598)
                 for (tag, plural) in [("Wall", "Walls"), ("Floor", "Floor slabs"), ("Struct", "Structures"), ("Machine", "Machines"), ("Light", "Lights"), ("Road", "Road nodes"), ("Pipe", "Pipe nodes")] {
@@ -3135,110 +3135,110 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
     // Apply the single pending action after the borrow on `rows`/home ends.
     let clear_sel = |s: &mut GuiState| {
-        s.construction_wall_selected = None;
-        s.construction_structure_selected = None;
-        s.construction_light_selected = None;
-        s.construction_machine_selected = None;
-        s.construction_road_node_selected = None;
-        s.construction_conduit_node_selected = None;
-        s.construction_connection_selected = None; // v0.626: a list select drops the pipe highlight
-        s.construction_zone_selected = None; // v0.634: ... and the zone highlight
-        s.construction_storeys.slab_selected = None; // increment 7: ... and the floor slab
+        s.build.construction_wall_selected = None;
+        s.build.construction_structure_selected = None;
+        s.build.construction_light_selected = None;
+        s.build.construction_machine_selected = None;
+        s.build.construction_road_node_selected = None;
+        s.build.construction_conduit_node_selected = None;
+        s.build.construction_connection_selected = None; // v0.626: a list select drops the pipe highlight
+        s.build.construction_zone_selected = None; // v0.634: ... and the zone highlight
+        s.build.construction_storeys.slab_selected = None; // increment 7: ... and the floor slab
     };
     match act {
         Some(Act::Select(k)) => {
             clear_sel(state);
-            state.construction_multi.clear(); // a plain single-select resets the multi-set
+            state.build.construction_multi.clear(); // a plain single-select resets the multi-set
             match k {
-                Key::Wall(i) => state.construction_wall_selected = Some(i),
-                Key::Structure(i) => state.construction_structure_selected = Some(i),
-                Key::Light(i) => state.construction_light_selected = Some(i),
-                Key::Machine(id) => state.construction_machine_selected = Some(id),
-                Key::RoadNode(id) => state.construction_road_node_selected = Some(id),
-                Key::ConduitNode(id) => state.construction_conduit_node_selected = Some(id),
+                Key::Wall(i) => state.build.construction_wall_selected = Some(i),
+                Key::Structure(i) => state.build.construction_structure_selected = Some(i),
+                Key::Light(i) => state.build.construction_light_selected = Some(i),
+                Key::Machine(id) => state.build.construction_machine_selected = Some(id),
+                Key::RoadNode(id) => state.build.construction_road_node_selected = Some(id),
+                Key::ConduitNode(id) => state.build.construction_conduit_node_selected = Some(id),
                 // And works on the storey it is the floor of, so it is in view.
                 Key::Slab(i) => storeys::select_slab(state, i),
             }
         }
         Some(Act::ToggleMulti(key)) => {
-            if !state.construction_multi.remove(&key) {
-                state.construction_multi.insert(key);
+            if !state.build.construction_multi.remove(&key) {
+                state.build.construction_multi.insert(key);
             }
         }
-        Some(Act::ClearMulti) => state.construction_multi.clear(),
+        Some(Act::ClearMulti) => state.build.construction_multi.clear(),
         Some(Act::ToggleLock(tag)) => {
-            if !state.construction_locked_types.remove(&tag) {
-                state.construction_locked_types.insert(tag);
+            if !state.build.construction_locked_types.remove(&tag) {
+                state.build.construction_locked_types.insert(tag);
             }
         }
         Some(Act::ToggleHidden(tag)) => {
-            if !state.construction_hidden_types.remove(&tag) {
-                state.construction_hidden_types.insert(tag);
+            if !state.build.construction_hidden_types.remove(&tag) {
+                state.build.construction_hidden_types.insert(tag);
             }
         }
-        Some(Act::UnlockAll) => state.construction_locked_types.clear(),
+        Some(Act::UnlockAll) => state.build.construction_locked_types.clear(),
         Some(Act::DeleteMulti) => {
             group_delete(state);
             clear_sel(state);
-            state.construction_multi.clear();
+            state.build.construction_multi.clear();
         }
         Some(Act::NudgeMulti(dx, dz)) => group_nudge(state, dx, dz),
-        Some(Act::Focus(p)) => state.construction_focus_request = Some(p),
+        Some(Act::Focus(p)) => state.build.construction_focus_request = Some(p),
         Some(Act::ToggleLight(i)) => {
-            if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+            if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                 if let Some(l) = hs.lights.get_mut(i) {
                     l.on = !l.on;
                 }
             }
-            state.construction_structure_dirty = true;
+            state.build.construction_structure_dirty = true;
         }
         Some(Act::Remove(k)) => {
             match k {
                 Key::Wall(i) => {
-                    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         if i < hs.walls.len() {
                             hs.walls.remove(i);
                         }
                     }
-                    state.construction_wall_selected = None;
-                    state.construction_structure_dirty = true;
+                    state.build.construction_wall_selected = None;
+                    state.build.construction_structure_dirty = true;
                 }
                 Key::Structure(i) => {
-                    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         hs.remove_structure(i); // and every pair naming it
                     }
-                    state.construction_structure_selected = None;
-                    state.construction_structure_dirty = true;
+                    state.build.construction_structure_selected = None;
+                    state.build.construction_structure_dirty = true;
                 }
                 Key::Light(i) => {
-                    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         if i < hs.lights.len() {
                             hs.lights.remove(i);
                         }
                     }
-                    state.construction_light_selected = None;
-                    state.construction_structure_dirty = true;
+                    state.build.construction_light_selected = None;
+                    state.build.construction_structure_dirty = true;
                 }
                 Key::Machine(id) => {
                     if let Some(h) = state.home_machines.as_mut() {
                         h.remove_instance(&id); // prunes connections + conduit edges too (v0.596 fix)
                     }
-                    state.construction_machine_selected = None;
-                    state.construction_machines_dirty = true;
+                    state.build.construction_machine_selected = None;
+                    state.build.construction_machines_dirty = true;
                 }
                 Key::RoadNode(id) => {
-                    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+                    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         hs.remove_road_node(id); // prunes edges touching it
                     }
-                    state.construction_road_node_selected = None;
-                    state.construction_structure_dirty = true;
+                    state.build.construction_road_node_selected = None;
+                    state.build.construction_structure_dirty = true;
                 }
                 Key::ConduitNode(id) => {
                     if let Some(h) = state.home_machines.as_mut() {
                         h.remove_conduit_node(&id); // prunes edges touching it
                     }
-                    state.construction_conduit_node_selected = None;
-                    state.construction_machines_dirty = true;
+                    state.build.construction_conduit_node_selected = None;
+                    state.build.construction_machines_dirty = true;
                 }
                 // Its storey goes with it when it was that floor's last slab.
                 Key::Slab(i) => storeys::remove_slab_in_editor(state, i),
@@ -3252,7 +3252,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// are removed in DESCENDING index order so earlier removals don't shift later indices; id-keyed types
 /// (machines, road/pipe nodes) remove via the pruning helpers (so connections/edges stay consistent).
 fn group_delete(state: &mut GuiState) {
-    let keys: Vec<String> = state.construction_multi.iter().cloned().collect();
+    let keys: Vec<String> = state.build.construction_multi.iter().cloned().collect();
     let (mut wall_idx, mut struct_idx, mut light_idx) = (Vec::new(), Vec::new(), Vec::new());
     let (mut machine_ids, mut road_ids, mut pipe_ids) = (Vec::new(), Vec::new(), Vec::new());
     let mut slab_idx: Vec<usize> = Vec::new();
@@ -3271,7 +3271,7 @@ fn group_delete(state: &mut GuiState) {
     }
     let mut struct_dirty = false;
     let mut mach_dirty = false;
-    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
         struct_idx.sort_unstable();
         struct_idx.dedup();
         for &i in struct_idx.iter().rev() {
@@ -3298,8 +3298,8 @@ fn group_delete(state: &mut GuiState) {
     }
     if !slab_idx.is_empty() {
         // The storeys may have gone with their floors: keep the chosen one in range.
-        state.construction_storeys.slab_selected = None;
-        let k = state.construction_storeys.chosen;
+        state.build.construction_storeys.slab_selected = None;
+        let k = state.build.construction_storeys.chosen;
         storeys::choose_storey(state, k);
     }
     if let Some(h) = state.home_machines.as_mut() {
@@ -3307,18 +3307,18 @@ fn group_delete(state: &mut GuiState) {
         for id in &pipe_ids { h.remove_conduit_node(id); }
         mach_dirty = !machine_ids.is_empty() || !pipe_ids.is_empty();
     }
-    if struct_dirty { state.construction_structure_dirty = true; }
-    if mach_dirty { state.construction_machines_dirty = true; }
+    if struct_dirty { state.build.construction_structure_dirty = true; }
+    if mach_dirty { state.build.construction_machines_dirty = true; }
 }
 
 /// Nudge every object in the multi-select set by (dx, dz) metres on the floor, keeping each object's
 /// height (v0.612). Walls move both corners; array-derived machines are skipped (only direct instances
 /// can move). Mirrors the per-object drag, just applied to the whole set at once.
 fn group_nudge(state: &mut GuiState, dx: f32, dz: f32) {
-    let keys: Vec<String> = state.construction_multi.iter().cloned().collect();
+    let keys: Vec<String> = state.build.construction_multi.iter().cloned().collect();
     let mut struct_dirty = false;
     let mut mach_dirty = false;
-    if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+    if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
         for k in &keys {
             let Some((tag, rest)) = k.split_once(':') else { continue };
             match tag {
@@ -3361,8 +3361,8 @@ fn group_nudge(state: &mut GuiState, dx: f32, dz: f32) {
             }
         }
     }
-    if struct_dirty { state.construction_structure_dirty = true; }
-    if mach_dirty { state.construction_machines_dirty = true; }
+    if struct_dirty { state.build.construction_structure_dirty = true; }
+    if mach_dirty { state.build.construction_machines_dirty = true; }
 }
 
 fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -3443,7 +3443,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                             if let Some(h) = state.home_machines.as_mut() {
                                 h.add_connection(&from, &to, &kind);
                             }
-                            state.construction_machines_dirty = true;
+                            state.build.construction_machines_dirty = true;
                         }
                     }
                 });
@@ -3472,7 +3472,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                             c.spec = sp.clone();
                         }
                     }
-                    state.construction_machines_dirty = true;
+                    state.build.construction_machines_dirty = true;
                 }
             }
 
@@ -3560,13 +3560,13 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                             c.spec = sp;
                         }
                     }
-                    state.construction_machines_dirty = true;
+                    state.build.construction_machines_dirty = true;
                 }
                 if let Some(i) = remove_conn {
                     if let Some(h) = state.home_machines.as_mut() {
                         h.remove_connection(i);
                     }
-                    state.construction_machines_dirty = true;
+                    state.build.construction_machines_dirty = true;
                 }
             }
         });
@@ -3582,7 +3582,7 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // Then the machine catalog's categories. One palette, two data sources. The Structure category is
     // gated to the new HomeStructure editor (placement needs a HomeStructure) so the legacy room-AABB
     // home never shows a placeable-looking ghost that can't drop. (v0.583)
-    let mut categories: Vec<(String, Vec<(String, String)>)> = if state.ship_structure.is_some() {
+    let mut categories: Vec<(String, Vec<(String, String)>)> = if state.build.ship_structure.is_some() {
         humanity_ship::structure::palette_categories()
     } else {
         Vec::new()
@@ -3590,7 +3590,7 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // Lights placed like machines (v0.784, operator: "add the lights to the
     // bottom build menu instead of the add light button on the left panel").
     // Data-driven from light_types.ron; click the floor to drop one.
-    if state.ship_structure.is_some() {
+    if state.build.ship_structure.is_some() {
         let lights: Vec<(String, String)> = crate::renderer::light::light_types()
             .iter()
             .map(|t| (t.id.clone(), t.name.clone()))
@@ -3606,14 +3606,14 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         return;
     }
     // Keep the selected category valid; default to the largest one for a full first view.
-    if !categories.iter().any(|(c, _)| c == &state.construction_palette_category) {
-        state.construction_palette_category = categories
+    if !categories.iter().any(|(c, _)| c == &state.build.construction_palette_category) {
+        state.build.construction_palette_category = categories
             .iter()
             .max_by_key(|(_, items)| items.len())
             .map(|(c, _)| c.clone())
             .unwrap_or_default();
     }
-    let expanded = state.construction_palette_expanded;
+    let expanded = state.build.construction_palette_expanded;
     // When the category tabs wrap onto extra rows, the panel grows by exactly
     // that much (measured last frame, below), so the item grid keeps its rows
     // instead of being squeezed under the tabs.
@@ -3625,7 +3625,7 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         .show(root, |ui| {
             ui.add_space(theme.spacing_xs);
             // Category tabs + the expand toggle (right-aligned).
-            let is_structure = state.construction_palette_category == "Structure";
+            let is_structure = state.build.construction_palette_category == "Structure";
             // The right-hand controls are laid out FIRST (right to left), then
             // the tabs fill what is left and WRAP onto a second row when there
             // are more categories than fit. Tabs first with the button after
@@ -3638,9 +3638,9 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     let expand = ui.button(if expanded { "Collapse" } else { "Expand" });
                     one_row_h = expand.rect.height();
                     if expand.clicked() {
-                        state.construction_palette_expanded = !expanded;
+                        state.build.construction_palette_expanded = !expanded;
                     }
-                    if state.construction_selected_room.is_none() {
+                    if state.build.construction_selected_room.is_none() {
                         ui.label(RichText::new("select a room to place into")
                             .size(theme.font_size_small).color(theme.text_muted()));
                     }
@@ -3650,11 +3650,11 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             ui.label(RichText::new("Place").strong().color(theme.text_primary()));
                             ui.separator();
                             for (cat, items) in &categories {
-                                let selected = cat == &state.construction_palette_category;
+                                let selected = cat == &state.build.construction_palette_category;
                                 let txt = RichText::new(format!("{cat} ({})", items.len()))
                                     .color(if selected { theme.text_on_accent() } else { theme.text_secondary() });
                                 if ui.selectable_label(selected, txt).clicked() {
-                                    state.construction_palette_category = cat.clone();
+                                    state.build.construction_palette_category = cat.clone();
                                 }
                             }
                         },
@@ -3675,7 +3675,7 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             // scrolls; expanded shows ~5 rows.
             let items: Vec<(String, String)> = categories
                 .iter()
-                .find(|(c, _)| c == &state.construction_palette_category)
+                .find(|(c, _)| c == &state.build.construction_palette_category)
                 .map(|(_, its)| its.clone())
                 .unwrap_or_default();
             // Whatever height the (possibly wrapped) tab rows left over, so a
@@ -3696,18 +3696,18 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             // 7): a guard is a wall in a balustrade material, and a loose guard
                             // section placed on its own would stop nobody.
                             let is_guard_tool = is_structure && id == humanity_ship::storey_edits::GUARD_TYPE;
-                            let is_lights = state.construction_palette_category == "Lights";
+                            let is_lights = state.build.construction_palette_category == "Lights";
                             let held = if is_wall_tool || is_guard_tool {
                                 // The drawing tool draws floors instead while the slab tool is on.
-                                state.construction_wall_mode
-                                    && state.construction_storeys.draw.is_none()
-                                    && state.construction_wall_guard == is_guard_tool
+                                state.build.construction_wall_mode
+                                    && state.build.construction_storeys.draw.is_none()
+                                    && state.build.construction_wall_guard == is_guard_tool
                             } else if is_structure {
-                                state.construction_structure_type.as_deref() == Some(id.as_str())
+                                state.build.construction_structure_type.as_deref() == Some(id.as_str())
                             } else if is_lights {
-                                state.construction_place_light.as_deref() == Some(id.as_str())
+                                state.build.construction_place_light.as_deref() == Some(id.as_str())
                             } else {
-                                state.construction_place_type.as_deref() == Some(id.as_str())
+                                state.build.construction_place_type.as_deref() == Some(id.as_str())
                             };
                             let mut btn = egui::Button::new(
                                 RichText::new(label)
@@ -3721,30 +3721,30 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 // Toggle: click the held item to cancel; click another to switch.
                                 // Selecting any one tool clears the others (can't hold two at once).
                                 if is_wall_tool || is_guard_tool {
-                                    state.construction_wall_mode = !held;
-                                    state.construction_wall_guard = !held && is_guard_tool;
-                                    state.construction_wall_start = None;
-                                    state.construction_storeys.draw = None; // walls, not floors
-                                    state.construction_storeys.draw_start = None;
-                                    state.construction_place_type = None;
-                                    state.construction_structure_type = None;
-                                    state.construction_place_light = None;
+                                    state.build.construction_wall_mode = !held;
+                                    state.build.construction_wall_guard = !held && is_guard_tool;
+                                    state.build.construction_wall_start = None;
+                                    state.build.construction_storeys.draw = None; // walls, not floors
+                                    state.build.construction_storeys.draw_start = None;
+                                    state.build.construction_place_type = None;
+                                    state.build.construction_structure_type = None;
+                                    state.build.construction_place_light = None;
                                 } else if is_structure {
-                                    state.construction_structure_type = if held { None } else { Some(id.clone()) };
-                                    state.construction_place_type = None;
-                                    state.construction_place_light = None;
-                                    state.construction_wall_mode = false;
+                                    state.build.construction_structure_type = if held { None } else { Some(id.clone()) };
+                                    state.build.construction_place_type = None;
+                                    state.build.construction_place_light = None;
+                                    state.build.construction_wall_mode = false;
                                 } else if is_lights {
                                     // Hold a LIGHT for viewport placement (v0.784).
-                                    state.construction_place_light = if held { None } else { Some(id.clone()) };
-                                    state.construction_place_type = None;
-                                    state.construction_structure_type = None;
-                                    state.construction_wall_mode = false;
+                                    state.build.construction_place_light = if held { None } else { Some(id.clone()) };
+                                    state.build.construction_place_type = None;
+                                    state.build.construction_structure_type = None;
+                                    state.build.construction_wall_mode = false;
                                 } else {
-                                    state.construction_place_type = if held { None } else { Some(id.clone()) };
-                                    state.construction_structure_type = None;
-                                    state.construction_place_light = None;
-                                    state.construction_wall_mode = false;
+                                    state.build.construction_place_type = if held { None } else { Some(id.clone()) };
+                                    state.build.construction_structure_type = None;
+                                    state.build.construction_place_light = None;
+                                    state.build.construction_wall_mode = false;
                                 }
                             }
                             if (i + 1) % 10 == 0 {
@@ -3875,7 +3875,7 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     }
     let painter = ui.painter_at(rect);
 
-    if state.construction_rooms.is_empty() {
+    if state.build.construction_rooms.is_empty() {
         painter.text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
@@ -3887,7 +3887,7 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     }
 
     let (mut min_x, mut min_z, mut max_x, mut max_z) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-    for r in &state.construction_rooms {
+    for r in &state.build.construction_rooms {
         let p = r.position.unwrap_or([0.0, 0.0, 0.0]);
         min_x = min_x.min(p[0]);
         min_z = min_z.min(p[2]);
@@ -3912,11 +3912,11 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 
     let mut moved: Option<(usize, f32, f32)> = None;
     let mut clicked: Option<usize> = None;
-    let count = state.construction_rooms.len();
+    let count = state.build.construction_rooms.len();
     for ri in 0..count {
-        let r = &state.construction_rooms[ri];
+        let r = &state.build.construction_rooms[ri];
         // Multistory (v0.471): the top-down plan shows one storey at a time (the active level).
-        if r.level != state.construction_level { continue; }
+        if r.level != state.build.construction_level { continue; }
         let p = r.position.unwrap_or([0.0, 0.0, 0.0]);
         let room_rect = egui::Rect::from_two_pos(
             to_canvas(p[0], p[2]),
@@ -3928,7 +3928,7 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         );
         painter.rect_filled(room_rect, egui::CornerRadius::same(2), fill);
         let resp = ui.interact(room_rect, egui::Id::unique(("plan_room", ri)), egui::Sense::click_and_drag());
-        let selected = state.construction_selected_room == Some(ri);
+        let selected = state.build.construction_selected_room == Some(ri);
         let stroke = if selected {
             egui::Stroke::new(2.5_f32, theme.accent())
         } else if resp.hovered() || resp.dragged() {
@@ -3948,16 +3948,16 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     }
 
     if let Some(ri) = clicked {
-        state.construction_selected_room = Some(ri);
+        state.build.construction_selected_room = Some(ri);
     }
     if let Some((ri, dwx, dwz)) = moved {
-        let r = &mut state.construction_rooms[ri];
+        let r = &mut state.build.construction_rooms[ri];
         let mut p = r.position.unwrap_or([0.0, 0.0, 0.0]);
         let snap = |v: f32| (v / 0.25).round() * 0.25;
         p[0] = snap(p[0] + dwx);
         p[2] = snap(p[2] + dwz);
         r.position = Some(p);
-        state.construction_dirty = true;
+        state.build.construction_dirty = true;
     }
 }
 
@@ -4086,14 +4086,14 @@ mod multi_select_tests {
     fn group_delete_removes_selected_machines_and_prunes_connections() {
         let mut state = GuiState::default();
         state.home_machines = Some(home_abc());
-        state.construction_multi.insert("Machine:a".into());
-        state.construction_multi.insert("Machine:b".into());
+        state.build.construction_multi.insert("Machine:a".into());
+        state.build.construction_multi.insert("Machine:b".into());
         group_delete(&mut state);
         let h = state.home_machines.as_ref().unwrap();
         assert_eq!(h.instances.len(), 1, "a + b deleted, c remains");
         assert_eq!(h.instances[0].id, "c");
         assert!(h.connections.is_empty(), "the a-b connection was pruned");
-        assert!(state.construction_machines_dirty, "machines marked dirty");
+        assert!(state.build.construction_machines_dirty, "machines marked dirty");
     }
 
     /// v0.612: group_nudge shifts only the selected machines' floor offsets, keeping the rest put.
@@ -4101,7 +4101,7 @@ mod multi_select_tests {
     fn group_nudge_shifts_only_selected_machines() {
         let mut state = GuiState::default();
         state.home_machines = Some(home_abc());
-        state.construction_multi.insert("Machine:a".into());
+        state.build.construction_multi.insert("Machine:a".into());
         group_nudge(&mut state, 0.5, -0.5);
         let h = state.home_machines.as_ref().unwrap();
         let a = h.instances.iter().find(|i| i.id == "a").unwrap();

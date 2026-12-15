@@ -72,7 +72,7 @@ impl Game {
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(16), humanity_core::ecs::components::Controllable));
         let mut gui = GuiState::default();
-        gui.ship_structure = Some(ship(plot));
+        gui.build.ship_structure = Some(ship(plot));
         gui.copresence_active = true;
         Game { sb: SharedBuild::default(), world, data, gui }
     }
@@ -421,7 +421,7 @@ fn out_of_view_takes_only_that_frames_pieces_down() {
 fn a_refusal_refunds_exactly_what_was_spent_and_says_why() {
     let mut g = Game::at("p1");
     g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3 }));
-    g.gui.placed_items = vec![PlacedItem { key: "wood_plank_0".into(), name: "Wood Plank".into(), qty: 3, container: "0/1".into(), ..Default::default() }];
+    g.gui.build.placed_items = vec![PlacedItem { key: "wood_plank_0".into(), name: "Wood Plank".into(), qty: 3, container: "0/1".into(), ..Default::default() }];
     let spent = Spent { pack: vec![("wood_plank_0".into(), 4)], storage: vec![("wood_plank_0".into(), 2)] };
     let pose = g.paid("plot:p1", "wood_wall", 30.0, 20.0, spent);
     g.frame(0.3);
@@ -440,8 +440,8 @@ fn a_refusal_refunds_exactly_what_was_spent_and_says_why() {
 
     g.hear(&refused(Some(req), Action::Build, Reason::Occupied, None));
     assert_eq!(g.ops(), vec![plank_op(4)], "the 4 planks from the pack go back");
-    assert_eq!(g.gui.placed_items.len(), 1, "{:?}", g.gui.placed_items);
-    assert_eq!((g.gui.placed_items[0].qty, g.gui.placed_items[0].container.as_str()), (5, "0/1"), "the 2 from storage go back onto the stored planks");
+    assert_eq!(g.gui.build.placed_items.len(), 1, "{:?}", g.gui.build.placed_items);
+    assert_eq!((g.gui.build.placed_items[0].qty, g.gui.build.placed_items[0].container.as_str()), (5, "0/1"), "the 2 from storage go back onto the stored planks");
     assert_eq!(g.gui.pending_notices, vec!["Wood Wall not built: one already stands there. 6 Wood Plank back.".to_string()]);
     assert_eq!(g.sb.counts(), (0, 0, 0), "nothing waits");
     g.hear(&refused(Some(req), Action::Build, Reason::Occupied, None));
@@ -536,13 +536,13 @@ fn our_take_down_gives_the_materials_back_once_and_what_the_pack_cannot_hold_lan
         inventory.tick(&mut g.world, 0.016, &g.data);
         let returned = std::mem::take(&mut *g.data.get::<Mutex<Vec<(String, u32)>>>("inventory_transfer_returns").unwrap().lock().unwrap());
         for (key, qty) in returned {
-            crate::gui::return_to_storage(&mut g.gui.placed_items, &key, qty, None, &key);
+            crate::gui::return_to_storage(&mut g.gui.build.placed_items, &key, qty, None, &key);
         }
     };
     // What the player holds of the planks, as the probe counts it: (the backpack, home storage).
     let held = |g: &Game| {
         let n = |m: BTreeMap<String, u32>| m.get("wood_plank_0").copied().unwrap_or(0);
-        (n(pack_counts(&g.world)), n(storage_counts(&g.world, &g.gui.placed_items)))
+        (n(pack_counts(&g.world)), n(storage_counts(&g.world, &g.gui.build.placed_items)))
     };
     set_pack(&mut g, 20);
     tick(&mut g, &mut inventory);
@@ -551,7 +551,7 @@ fn our_take_down_gives_the_materials_back_once_and_what_the_pack_cannot_hold_lan
     // F at the foundation, as F finds what it looks at and asks.
     let reg = registry();
     let eye = Vec3::new(20.0, 1.7, 23.0);
-    let (seven, name, materials) = build_place::take_down_plan(&g.world, &g.gui.placed_items, Some(&reg), eye, Vec3::new(0.0, -1.6, -3.0).normalize(), None, Default::default()).expect("F finds the foundation");
+    let (seven, name, materials) = build_place::take_down_plan(&g.world, &g.gui.build.placed_items, Some(&reg), eye, Vec3::new(0.0, -1.6, -3.0).normalize(), None, Default::default()).expect("F finds the foundation");
     assert_eq!((seven, name.as_str()), (g.entity(7), "Wood Foundation"));
     assert_eq!(materials, vec![("wood_plank_0".to_string(), 8)], "F gives back a finished foundation's whole price");
     assert_eq!(build_place::take_down_entity_on(&mut g.sb, &mut g.world, &g.data, &g.gui, seven, &name, &materials), None);
@@ -1025,10 +1025,10 @@ fn a_rank_given_mid_session_reaches_the_gate() {
     g.hear_json(check(serde_json::json!({}), serde_json::json!({ "can_edit_ship": true, "take_down_any": false })));
     let now = gate_now(&g);
     assert_eq!(now, Gate::Shared("zone:commons".into()), "the check's rank never reached the gate: left: {now:?}");
-    assert_eq!(take_down_gate(&in_commons, g.gui.ship_structure.as_ref(), g.sb.ranks, &g.gui.household.usable), Ok(()), "and F there too");
+    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.household.usable), Ok(()), "and F there too");
     g.hear_json(check(serde_json::json!({}), serde_json::json!({ "can_edit_ship": false, "take_down_any": false })));
     assert_eq!(gate_now(&g), rank_words, "taken away: refused again");
-    assert_eq!(take_down_gate(&in_commons, g.gui.ship_structure.as_ref(), g.sb.ranks, &g.gui.household.usable), Err(Why::ShipRank));
+    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.household.usable), Err(Why::ShipRank));
 }
 
 /// A LIST STILL ARRIVING AT THE CHECK'S SEQ IS LEFT TO ITS PARTS. A list the player asked for goes
@@ -1229,7 +1229,7 @@ impl Game {
     /// permits read against `now_s`: what `household_world::apply_open` sets on the ship each frame.
     fn open_at(&mut self, at: Option<Vec3>, now_s: u64) -> humanity_ship::ship_structure::OpenPlots {
         let held = self.held();
-        let ship = self.gui.ship_structure.clone().expect("a ship");
+        let ship = self.gui.build.ship_structure.clone().expect("a ship");
         open_for(&mut self.gui.household, &held, &ship, at, now_s)
     }
 
@@ -1322,7 +1322,7 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     assert_eq!(open.plots, BTreeSet::from(["p1".to_string()]));
     assert_eq!(g.verdict("ada", "p1"), Some(Verdict::Works));
     assert_eq!(g.verdict("cy", "p3"), Some(Verdict::Refused(Why::PermitNotFromHolder)));
-    let ship = g.gui.ship_structure.as_mut().unwrap();
+    let ship = g.gui.build.ship_structure.as_mut().unwrap();
     let shut_to_me = |s: &ShipStructure| humanity_ship::door_panels::neighbour_panel_placements(s).iter().filter(|p| !p.others_only).count();
     assert_eq!(shut_to_me(&*ship), 0, "every neighbour's door is shut to this player before");
     assert!(set_open(ship, open.clone()), "the ship takes it");

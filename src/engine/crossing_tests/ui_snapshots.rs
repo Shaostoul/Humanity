@@ -135,7 +135,7 @@ fn ship_view_state(state: &mut crate::gui::GuiState, plan: bool) {
     me.you_facing_ship = glam::DVec3::new(0.6, 0.0, -0.8);
     me.level = Some(1);
     me.you_room = Some(("room-bedroom".into(), "Bedroom".into()));
-    state.ship_structure = Some(ship);
+    state.build.ship_structure = Some(ship);
     crate::engine::map_feed::frame_update(&mut state.tools.maps, me, true, false);
     state.tools.maps.level_pick = Some(1);
     state.tools.maps.plan = plan;
@@ -153,7 +153,7 @@ fn ship_view_state(state: &mut crate::gui::GuiState, plan: bool) {
 fn snapshot_maps_ship_upstairs() {
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
     render_page_png("maps_ship_upstairs", 1280, 900, |ctx, theme, state| {
-        if state.ship_structure.is_none() {
+        if state.build.ship_structure.is_none() {
             ship_view_state(state, false);
         }
         crate::gui::pages::maps::draw(ctx, theme, state);
@@ -169,7 +169,7 @@ fn snapshot_maps_ship_upstairs() {
 fn snapshot_maps_ship_plan() {
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
     render_page_png("maps_ship_plan", 1280, 900, |ctx, theme, state| {
-        if state.ship_structure.is_none() {
+        if state.build.ship_structure.is_none() {
             ship_view_state(state, true);
         }
         crate::gui::pages::maps::draw(ctx, theme, state);
@@ -250,11 +250,11 @@ fn snapshot_music_stand_ins() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_hud_general_services_hall() {
     render_page_png("hud_general_services_hall", 2560, 1440, |ctx, theme, state| {
-        if state.ship_structure.is_none() {
+        if state.build.ship_structure.is_none() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
             let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
             state.world.room_bounds = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
-            state.ship_structure = Some(ship);
+            state.build.ship_structure = Some(ship);
         }
         ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_ui| {}));
         // In the hall, a step south of the public pod's door (data/machines/ship.ron respawn_pod_gs).

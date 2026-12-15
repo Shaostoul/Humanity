@@ -190,7 +190,7 @@ fn room_resolved(z: Option<&Zone>) -> Finish {
 
 /// The selected room's finish, under its room type in the zone panel.
 pub(super) fn zone_finish_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, zone_id: &str) {
-    let Some(z) = zone_body(&state.ship_structure, state.construction_zone).and_then(|hs| hs.zones.iter().find(|z| z.id == zone_id).cloned()) else {
+    let Some(z) = zone_body(&state.build.ship_structure, state.build.construction_zone).and_then(|hs| hs.zones.iter().find(|z| z.id == zone_id).cloned()) else {
         return;
     };
     ui.add_space(theme.spacing_sm);
@@ -205,10 +205,10 @@ pub(super) fn zone_finish_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut
     }
     profile_preview(ui, theme, &f.over(&default));
     if changed {
-        if let Some(zz) = zone_body_mut(&mut state.ship_structure, state.construction_zone).and_then(|hs| hs.zones.iter_mut().find(|z| z.id == zone_id)) {
+        if let Some(zz) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone).and_then(|hs| hs.zones.iter_mut().find(|z| z.id == zone_id)) {
             zz.finish = f;
         }
-        state.construction_structure_dirty = true;
+        state.build.construction_structure_dirty = true;
     }
     shell_finish_controls(ui, theme, state, &z);
 }
@@ -226,7 +226,7 @@ fn shell_edges_of(hs: &HomeStructure, z: &Zone) -> Vec<usize> {
 /// for each outer wall the selected room runs along, each open field taking the rooms along that
 /// wall (named by this room's choice). It sets that whole wall's inside face, every room along it.
 fn shell_finish_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, z: &Zone) {
-    let Some(hs) = zone_body(&state.ship_structure, state.construction_zone) else {
+    let Some(hs) = zone_body(&state.build.ship_structure, state.build.construction_zone) else {
         return;
     };
     let edges = shell_edges_of(hs, z);
@@ -256,10 +256,10 @@ fn shell_finish_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
         .header_response
         .hint("construction.finish_shell_hint");
     if changed {
-        if let Some(hs) = zone_body_mut(&mut state.ship_structure, state.construction_zone) {
+        if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
             hs.shell_finish = sf;
         }
-        state.construction_structure_dirty = true;
+        state.build.construction_structure_dirty = true;
     }
 }
 
@@ -284,7 +284,7 @@ fn room_facing(hs: &HomeStructure, wi: usize, left: bool) -> Option<&Zone> {
 /// The selected wall's own finish, one block per side, each open field taking the room on that
 /// side. True when a choice changed (the wall panel rebuilds the home then).
 pub(super) fn wall_finish_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel: usize) -> bool {
-    let Some(hs) = zone_body(&state.ship_structure, state.construction_zone) else {
+    let Some(hs) = zone_body(&state.build.ship_structure, state.build.construction_zone) else {
         return false;
     };
     let Some(wall) = hs.walls.get(sel) else {
@@ -318,7 +318,7 @@ pub(super) fn wall_finish_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut
         changed = true;
     }
     if changed {
-        if let Some(w) = zone_body_mut(&mut state.ship_structure, state.construction_zone).and_then(|hs| hs.walls.get_mut(sel)) {
+        if let Some(w) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone).and_then(|hs| hs.walls.get_mut(sel)) {
             w.finish = fin;
         }
     }

@@ -1043,13 +1043,13 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // These live on GuiState (session-tunable); the defaults (21 / 13 / 8) are the
         // saved-feel values. Not persisted to settings yet.
         with_hint(ui, "settings.graphics.machine_label_dot_hint", |ui| {
-            widgets::labeled_slider(ui, theme, t("graphics.machine_label_dot"), &mut state.machine_label_dot_dist, 2.0..=60.0)
+            widgets::labeled_slider(ui, theme, t("graphics.machine_label_dot"), &mut state.build.machine_label_dot_dist, 2.0..=60.0)
         });
         with_hint(ui, "settings.graphics.machine_label_name_hint", |ui| {
-            widgets::labeled_slider(ui, theme, t("graphics.machine_label_name"), &mut state.machine_label_name_dist, 1.0..=40.0)
+            widgets::labeled_slider(ui, theme, t("graphics.machine_label_name"), &mut state.build.machine_label_name_dist, 1.0..=40.0)
         });
         with_hint(ui, "settings.graphics.machine_label_card_hint", |ui| {
-            widgets::labeled_slider(ui, theme, t("graphics.machine_label_card"), &mut state.machine_label_card_dist, 1.0..=30.0)
+            widgets::labeled_slider(ui, theme, t("graphics.machine_label_card"), &mut state.build.machine_label_card_dist, 1.0..=30.0)
         });
         graphics_hint(ui, theme, hint, "machine_labels");
 

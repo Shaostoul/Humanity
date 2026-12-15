@@ -279,18 +279,18 @@ fn the_editors_save_writes_the_spawn_only_from_an_avatar_moved_onto_the_ground()
     )
     .expect("the test zone parses");
     let mut g = crate::gui::GuiState::default();
-    g.ship_structure = Some(humanity_ship::ship_structure::ShipStructure { zones: vec![zone], ..Default::default() });
-    g.construction_zone = 0;
-    g.build_char_pos = Some((2.0, 2.0));
-    g.construction_storeys.chosen = 0;
-    g.construction_storeys.avatar_seed = Some((0, (2.0, 2.0), 0));
+    g.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure { zones: vec![zone], ..Default::default() });
+    g.build.construction_zone = 0;
+    g.build.build_char_pos = Some((2.0, 2.0));
+    g.build.construction_storeys.chosen = 0;
+    g.build.construction_storeys.avatar_seed = Some((0, (2.0, 2.0), 0));
     assert_eq!(spawn_from_avatar(&g), None, "not moved since it was put at the player's feet");
-    g.build_char_pos = Some((6.0, 8.0));
+    g.build.build_char_pos = Some((6.0, 8.0));
     assert_eq!(spawn_from_avatar(&g), Some((6.0, 8.0)), "moved on the ground floor");
-    g.construction_storeys.chosen = 1;
+    g.build.construction_storeys.chosen = 1;
     assert_eq!(spawn_from_avatar(&g), None, "moved upstairs: no ground spot");
-    g.construction_storeys.avatar_seed = Some((0, (6.0, 8.0), 1));
-    g.construction_storeys.chosen = 0;
+    g.build.construction_storeys.avatar_seed = Some((0, (6.0, 8.0), 1));
+    g.build.construction_storeys.chosen = 0;
     assert_eq!(spawn_from_avatar(&g), Some((6.0, 8.0)), "seeded upstairs, then taken down to the ground floor");
 }
 
@@ -312,21 +312,21 @@ fn the_editors_save_never_puts_the_spawn_inside_a_stair() {
     let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
     let hz = ship.home_zone_index();
     let mut g = crate::gui::GuiState::default();
-    g.ship_structure = Some(ship);
-    g.construction_zone = hz;
-    g.construction_storeys.chosen = 0;
-    g.construction_storeys.avatar_seed = Some((hz, (53.5, 40.5), 0));
+    g.build.ship_structure = Some(ship);
+    g.build.construction_zone = hz;
+    g.build.construction_storeys.chosen = 0;
+    g.build.construction_storeys.avatar_seed = Some((hz, (53.5, 40.5), 0));
     // Where the steps more than a step up stand (x 36.5 to 40.16, z 38.05 to 39.25), and a body's
     // radius round it.
     let r = humanity_ship::wall_collision::PLAYER_RADIUS;
     let on_flight = |p: (f32, f32)| p.0 > 36.5 - r && p.0 < 40.16 + r && p.1 > 38.05 - r && p.1 < 39.25 + r;
-    g.build_char_pos = Some((38.89, 38.65));
+    g.build.build_char_pos = Some((38.89, 38.65));
     let spawn = spawn_from_avatar(&g).expect("an avatar moved on the ground storey writes a spawn");
     assert!(!on_flight(spawn), "the spawn written from step 8 of stairs-1 is ({:.2}, {:.2}), on the flight", spawn.0, spawn.1);
-    let hs = zone_body(&g.ship_structure, hz).expect("the home's body");
+    let hs = zone_body(&g.build.ship_structure, hz).expect("the home's body");
     assert_eq!(humanity_ship::standing::standing_on(hs, 0, spawn.0, spawn.1), Ok(()), "the spawn written from step 8, ({:.2}, {:.2})", spawn.0, spawn.1);
     assert_eq!(humanity_ship::standing::top_at(hs, 0, spawn.0, spawn.1), None, "the spawn written from step 8 is over a tread");
-    g.build_char_pos = Some((40.6, 38.65));
+    g.build.build_char_pos = Some((40.6, 38.65));
     assert_eq!(spawn_from_avatar(&g), Some((40.6, 38.65)), "step 2 of stairs-1, 0.375 m up, is stood on from the floor");
 }
 
@@ -347,11 +347,11 @@ fn the_editors_save_never_puts_the_spawn_inside_a_built_box() {
         let body = humanity_ship::standing::fixtures::walled_platform(roofed);
         let zone = humanity_ship::ship_structure::ShipZone { id: "home".into(), label: String::new(), purpose: "residence".into(), origin: (0.0, 0.0, 0.0), body };
         let mut g = crate::gui::GuiState::default();
-        g.ship_structure = Some(humanity_ship::ship_structure::ShipStructure { zones: vec![zone], ..Default::default() });
-        g.construction_zone = 0;
-        g.construction_storeys.chosen = 0;
-        g.construction_storeys.avatar_seed = Some((0, (8.0, 8.0), 0));
-        g.build_char_pos = Some((4.0, 5.0));
+        g.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure { zones: vec![zone], ..Default::default() });
+        g.build.construction_zone = 0;
+        g.build.construction_storeys.chosen = 0;
+        g.build.construction_storeys.avatar_seed = Some((0, (8.0, 8.0), 0));
+        g.build.build_char_pos = Some((4.0, 5.0));
         let spawn = spawn_from_avatar(&g).map(|(a, b)| ((a * 100.0).round() / 100.0, (b * 100.0).round() / 100.0));
         assert_eq!(spawn, Some((0.5, 5.0)), "{what}: the spawn written from the platform");
     }
@@ -374,21 +374,21 @@ fn a_machine_selection_follows_the_storey() {
     let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
     let hz = ship.home_zone_index();
     let mut g = crate::gui::GuiState::default();
-    g.ship_structure = Some(ship);
+    g.build.ship_structure = Some(ship);
     g.home_machines = humanity_systems::grow_machines::load_home(&data.join("machines").join("home.ron"));
     assert!(g.home_machines.is_some(), "the household's machines load");
-    g.construction_zone = hz;
-    g.construction_storeys.chosen = 1;
-    g.construction_machine_selected = Some("bed_1".into());
+    g.build.construction_zone = hz;
+    g.build.construction_storeys.chosen = 1;
+    g.build.construction_machine_selected = Some("bed_1".into());
     choose_storey(&mut g, 1);
-    assert_eq!(g.construction_machine_selected.as_deref(), Some("bed_1"), "the bed upstairs, its own storey chosen again");
+    assert_eq!(g.build.construction_machine_selected.as_deref(), Some("bed_1"), "the bed upstairs, its own storey chosen again");
     choose_storey(&mut g, 0);
-    assert_eq!(g.construction_machine_selected.as_deref(), None, "the bed upstairs, the ground storey chosen");
-    g.construction_machine_selected = Some("bed_2".into());
+    assert_eq!(g.build.construction_machine_selected.as_deref(), None, "the bed upstairs, the ground storey chosen");
+    g.build.construction_machine_selected = Some("bed_2".into());
     choose_storey(&mut g, 0);
-    assert_eq!(g.construction_machine_selected.as_deref(), Some("bed_2"), "the bed downstairs, the ground storey chosen again");
+    assert_eq!(g.build.construction_machine_selected.as_deref(), Some("bed_2"), "the bed downstairs, the ground storey chosen again");
     choose_storey(&mut g, 1);
-    assert_eq!(g.construction_machine_selected.as_deref(), None, "the bed downstairs, the upper storey chosen");
+    assert_eq!(g.build.construction_machine_selected.as_deref(), None, "the bed downstairs, the upper storey chosen");
 }
 
 /// THE CUT-AWAY LEAVES OUT WHAT STANDS OVER IT, NOT ONLY WHAT IS IN THE BODY (ship homes increment

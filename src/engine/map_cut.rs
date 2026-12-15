@@ -36,13 +36,13 @@ pub(crate) fn map_level(g: &GuiState) -> Option<ShipLevel> {
         return None;
     }
     let ordinal = crate::gui::pages::maps::ship_view::shown_level(&g.tools.maps)?;
-    levels::by_ordinal(&levels::ship_levels(g.ship_structure.as_ref()?), ordinal)
+    levels::by_ordinal(&levels::ship_levels(g.build.ship_structure.as_ref()?), ordinal)
 }
 
 /// The cut-aways the home is drawn with for the Maps page (`map_level`): one per home with a
 /// storey above the level; none for the whole ship (or the top level, where nothing is above).
 pub(crate) fn map_cuts(g: &GuiState) -> Cuts {
-    let (Some(level), Some(ship)) = (map_level(g), g.ship_structure.as_ref()) else {
+    let (Some(level), Some(ship)) = (map_level(g), g.build.ship_structure.as_ref()) else {
         return Cuts::default();
     };
     Cuts(levels::level_cuts(ship, &level))
@@ -51,7 +51,7 @@ pub(crate) fn map_cuts(g: &GuiState) -> Cuts {
 /// The home's shell for the Maps page's level (`levels::level_meshes`), None for the whole ship.
 pub(crate) fn map_level_meshes(g: &GuiState) -> Option<humanity_ship::fibonacci::HomesteadMeshes> {
     let level = map_level(g)?;
-    levels::level_meshes(g.ship_structure.as_ref()?, &level)
+    levels::level_meshes(g.build.ship_structure.as_ref()?, &level)
 }
 
 /// The world layer's lists while a level is shown: the frame's own, less the roof (both ceiling

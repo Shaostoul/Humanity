@@ -23,8 +23,8 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.world.power_ship = ps.ship;
     }
     // The machines' day record (2026-10-22), copied when an hour completes.
-    if humanity_ship::machines::day_energy::revision(&state.data_store) != state.gui_state.machine_day_energy.revision {
-        state.gui_state.machine_day_energy = humanity_ship::machines::day_energy::snapshot(&state.data_store);
+    if humanity_ship::machines::day_energy::revision(&state.data_store) != state.gui_state.build.machine_day_energy.revision {
+        state.gui_state.build.machine_day_energy = humanity_ship::machines::day_energy::snapshot(&state.data_store);
     }
 
     // Bridge the live home WATER readout (PlumbingSystem writes it via Mutex). (v0.608)
@@ -62,7 +62,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // static RON placeholders (the cistern's hardcoded
     // "33 days", the battery's "~4 kWh"). Cheap: a few
     // dozen machines, one small hashmap per frame.
-    if !state.gui_state.machine_labels.is_empty() {
+    if !state.gui_state.build.machine_labels.is_empty() {
         use humanity_core::ecs::components::{Battery, MachineInstanceId, WaterTank};
         // Patch (or append) the first stat row whose kind is in
         // `kinds`; keeps the RON author's icon choice when a row
@@ -136,7 +136,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 ),
             );
         }
-        for label in &mut state.gui_state.machine_labels {
+        for label in &mut state.gui_state.build.machine_labels {
             let Some((tank, bat, cont)) = live.get(&label.machine_id) else { continue };
             if let Some((liters, cap)) = tank {
                 let frac = if *cap > 0.0 { liters / cap } else { 0.0 };
@@ -201,13 +201,13 @@ pub(crate) fn run(state: &mut EngineState) {
         let mut container_pub: Option<(String, String, u32)> = None;
         let sel_mid = state
             .gui_state
-            .selected_machine
-            .and_then(|i| state.gui_state.machine_labels.get(i))
+            .build.selected_machine
+            .and_then(|i| state.gui_state.build.machine_labels.get(i))
             .map(|l| l.machine_id.clone());
         // Cleared here; the selected-machine block below
         // repopulates it when a vessel is pinned.
-        state.gui_state.machine_card_storable.clear();
-        state.gui_state.machine_card_fluid_actions.clear();
+        state.gui_state.build.machine_card_storable.clear();
+        state.gui_state.build.machine_card_fluid_actions.clear();
         state.gui_state.home_acts.card = None;
         if let Some(mid) = sel_mid {
             // What the pinned machine takes, for the card's controls (companion play rung 2): read
@@ -231,7 +231,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // surplus), so the card panel is the WITHDRAW path —
             // "Take" moves as much as fits (volume-gated) from
             // the machine's Container into the backpack.
-            let take = std::mem::take(&mut state.gui_state.machine_card_take_pending);
+            let take = std::mem::take(&mut state.gui_state.build.machine_card_take_pending);
             let item_reg = state
                 .data_store
                 .get::<humanity_systems::inventory::ItemRegistry>("item_registry");
@@ -274,7 +274,7 @@ pub(crate) fn run(state: &mut EngineState) {
             });
             // Clean (2026-09-26): wash an emptied vessel of its
             // residue with water from the home tanks.
-            if std::mem::take(&mut state.gui_state.machine_card_clean_pending) {
+            if std::mem::take(&mut state.gui_state.build.machine_card_clean_pending) {
                 if let Some(e) = cont_entity {
                     let water_ok = state
                         .data_store
@@ -341,7 +341,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // crude oil (2026-10-20), whatever asks.
             let store = state
                 .gui_state
-                .machine_card_store_pending
+                .build.machine_card_store_pending
                 .take()
                 .filter(|i| humanity_systems::inventory::containers::vessel_takes_item(fuels.as_ref(), i));
             if let (Some(e), Some(item)) = (cont_entity, store) {
@@ -439,7 +439,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     break;
                 }
             }
-            state.gui_state.machine_card_storable = storable;
+            state.gui_state.build.machine_card_storable = storable;
             // What the vessel remembers, for the card (2026-09-26).
             let name_of = |id: &str| {
                 item_reg
@@ -447,9 +447,9 @@ pub(crate) fn run(state: &mut EngineState) {
                     .map(|d| d.name.clone())
                     .unwrap_or_else(|| id.to_string())
             };
-            state.gui_state.machine_card_can_clean =
+            state.gui_state.build.machine_card_can_clean =
                 cont_snapshot.as_ref().map_or(false, |c| c.needs_cleaning());
-            state.gui_state.machine_card_container_note = cont_snapshot.as_ref().and_then(|c| {
+            state.gui_state.build.machine_card_container_note = cont_snapshot.as_ref().and_then(|c| {
                 let mut parts = Vec::new();
                 if c.needs_cleaning() {
                     if let Some(last) = &c.last_content {
@@ -470,7 +470,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // only lists what can be done now.
             if let Some(ft) = state.data_store.get::<humanity_systems::fluids::FluidTable>("fluid_table") {
                 use humanity_systems::fluids::card_actions;
-                state.gui_state.machine_card_fluid_actions = card_actions(ft, &state.game_world.world, item_reg, &mid)
+                state.gui_state.build.machine_card_fluid_actions = card_actions(ft, &state.game_world.world, item_reg, &mid)
                     .into_iter()
                     .map(|a| (a.key, a.label, a.tip))
                     .collect();
@@ -489,7 +489,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // Inventory page, so a stalled smelter looked idle at the
         // machine itself (operator field report 2026-07-06).
         if let (Some(sel), Some(cur)) =
-            (state.gui_state.selected_machine, current.as_ref())
+            (state.gui_state.build.selected_machine, current.as_ref())
         {
             let recipe_name = options
                 .iter()
@@ -513,7 +513,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     if val.chars().count() > 20 {
                         val = format!("{}...", val.chars().take(17).collect::<String>());
                     }
-                    if let Some(lbl) = state.gui_state.machine_labels.get_mut(sel) {
+                    if let Some(lbl) = state.gui_state.build.machine_labels.get_mut(sel) {
                         if let Some(row) =
                             lbl.stats.iter_mut().find(|s| s.kind == "progress")
                         {
@@ -530,15 +530,15 @@ pub(crate) fn run(state: &mut EngineState) {
                 }
             }
         }
-        state.gui_state.machine_card_recipe = current;
-        state.gui_state.machine_card_recipe_options = options;
-        state.gui_state.machine_card_container = container_pub;
+        state.gui_state.build.machine_card_recipe = current;
+        state.gui_state.build.machine_card_recipe_options = options;
+        state.gui_state.build.machine_card_container = container_pub;
         // Trading post? (v0.747, ladder rung 3): the pinned
         // card grows a Trade button that opens the vendor.
-        state.gui_state.machine_card_vendor = state
+        state.gui_state.build.machine_card_vendor = state
             .gui_state
-            .selected_machine
-            .and_then(|i| state.gui_state.machine_labels.get(i))
+            .build.selected_machine
+            .and_then(|i| state.gui_state.build.machine_labels.get(i))
             .map(|l| l.machine_id.clone())
             .and_then(|mid| {
                 state.gui_state.home_machines.as_ref().map(|hm| {

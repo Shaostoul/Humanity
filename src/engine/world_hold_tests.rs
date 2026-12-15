@@ -107,23 +107,23 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
 
     // Play: the 3D world loads behind the picker (Who / Where), which is open over it.
     gui.active_page = GuiPage::None;
-    gui.showroom_active = true;
-    gui.showroom_mode = 0;
+    gui.build.showroom_active = true;
+    gui.build.showroom_mode = 0;
     f.run(&mut gui, true, 30);
     assert_eq!(toasts_saying(&gui, POLLEN), 0, "with the picker open, no garden toast: {:?}", gui.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
     assert!(gui.chat.held_world_notices.iter().any(|n| n.contains(POLLEN)), "the garden's notice waits for the world: {:?}", gui.chat.held_world_notices);
     assert_eq!(f.flowering_days(), 0.0, "no time passed for the garden before Enter");
 
     // The picker's Edit look is still the picker: held.
-    gui.showroom_mode = 1;
-    gui.showroom_return_to_picker = true;
+    gui.build.showroom_mode = 1;
+    gui.build.showroom_return_to_picker = true;
     f.run(&mut gui, true, 5);
     assert_eq!(toasts_saying(&gui, POLLEN), 0, "in the picker's Edit look, no garden toast");
-    gui.showroom_mode = 0;
-    gui.showroom_return_to_picker = false;
+    gui.build.showroom_mode = 0;
+    gui.build.showroom_return_to_picker = false;
 
     // Enter: the pairing committed, the picker closed (lib.rs's showroom_confirm).
-    gui.showroom_active = false;
+    gui.build.showroom_active = false;
     f.run(&mut gui, true, 30);
     assert_eq!(toasts_saying(&gui, POLLEN), 1, "Enter shows the garden's notice once: {:?}", gui.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
     assert!(gui.world.world_entered && gui.world.world_running, "the world runs once entered");
@@ -147,7 +147,7 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
 fn a_load_while_held_drops_the_old_worlds_notices_and_its_own_waits() {
     let mut gui = GuiState::default();
     gui.active_page = GuiPage::None;
-    gui.showroom_active = true;
+    gui.build.showroom_active = true;
     assert!(!gui.note_world_frame(true), "the picker holds the world");
     gui.world_notice("The old world's beds are flowering.".to_string());
     let save = humanity_systems::persistence::WorldSave::new_offline("t", "homestead");
@@ -156,7 +156,7 @@ fn a_load_while_held_drops_the_old_worlds_notices_and_its_own_waits() {
     assert!(gui.pending_notices.is_empty(), "the away notice waits for Enter: pending {:?}", gui.pending_notices);
     assert!(!gui.chat.held_world_notices.iter().any(|n| n.contains("old world")), "the old world's line is dropped: {:?}", gui.chat.held_world_notices);
     assert!(gui.chat.held_world_notices.iter().any(|n| n.starts_with("While you were away")), "the load's own line waits: {:?}", gui.chat.held_world_notices);
-    gui.showroom_active = false;
+    gui.build.showroom_active = false;
     assert!(gui.note_world_frame(true), "Enter runs the world");
     assert!(gui.pending_notices.iter().any(|n| n.starts_with("While you were away")), "and shows what waited: {:?}", gui.pending_notices);
 }
@@ -192,8 +192,8 @@ fn on_the_picker_a_craft_at_an_unpowered_station_answers_at_once_while_the_garde
     // Play's picker is open over the loaded world: the garden's line waits.
     let mut gui = GuiState::default();
     gui.active_page = GuiPage::None;
-    gui.showroom_active = true;
-    gui.showroom_mode = 0;
+    gui.build.showroom_active = true;
+    gui.build.showroom_mode = 0;
     f.run(&mut gui, true, 10);
     assert!(gui.chat.held_world_notices.iter().any(|n| n.contains(POLLEN)), "the garden's line waits for Enter: {:?}", gui.chat.held_world_notices);
 
@@ -211,7 +211,7 @@ fn on_the_picker_a_craft_at_an_unpowered_station_answers_at_once_while_the_garde
     assert!(!gui.chat.held_world_notices.iter().any(|n| n.starts_with("Fry:")), "the answer is not held: {:?}", gui.chat.held_world_notices);
 
     // Enter: the garden's line, once.
-    gui.showroom_active = false;
+    gui.build.showroom_active = false;
     f.run(&mut gui, true, 5);
     assert_eq!(toasts_saying(&gui, POLLEN), 1, "Enter shows the garden's line once");
 }

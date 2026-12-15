@@ -25,7 +25,7 @@ fn the_starts() -> Starts {
 /// the test never reads this computer's saves folder).
 fn new_home_state() -> GuiState {
     let mut gs = GuiState::default();
-    gs.showroom_mode = 0;
+    gs.build.showroom_mode = 0;
     gs.launcher_homes_loaded = true;
     gs.character_name = "Wanderer".into();
     gs.launcher_who = String::new();
@@ -39,7 +39,7 @@ fn new_home_state() -> GuiState {
 /// the test makes no network request).
 fn server_state() -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
-    gs.showroom_mode = 0;
+    gs.build.showroom_mode = 0;
     gs.launcher_homes_loaded = true;
     gs.character_name = "Wanderer".into();
     gs.servers.server_url = "https://ship.example".into();
@@ -62,7 +62,7 @@ fn server_state() -> (GuiState, std::sync::mpsc::Receiver<String>) {
 /// answer is `operator_answer`, set after the card's first frame has asked (as the app gets it).
 pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClient) {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    gs.showroom_mode = 0;
+    gs.build.showroom_mode = 0;
     gs.launcher_homes = vec![crate::gui::LauncherHome {
         world: "My Homestead".into(),
         character: "Shaostoul".into(),
@@ -287,7 +287,7 @@ fn the_new_home_row_offers_the_starts_from_data() {
     assert_eq!(enter_bar(&picker(&ctx, &theme, &mut gs, Vec::new())), "Enter as Wanderer -> a new Cabin (solo)", "the Apartment cannot be chosen");
 
     click(&ctx, &theme, &mut gs, "Enter");
-    assert!(gs.showroom_confirm, "Enter commits the pairing");
+    assert!(gs.build.showroom_confirm, "Enter commits the pairing");
     assert_eq!(
         live_save::choice_for(&SaveSlot::Offline),
         Some(live_save::Choice { start: "cabin".into(), household: "solo".into(), place: None }),
@@ -296,7 +296,7 @@ fn the_new_home_row_offers_the_starts_from_data() {
 
     // A home of your own already saved: no choice, and Enter remembers nothing.
     OWN_HOME.with(|o| *o.borrow_mut() = Some("My Homestead".into()));
-    gs.showroom_confirm = false;
+    gs.build.showroom_confirm = false;
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     assert_eq!(missing(&out, &[t("characters.new_home_taken").to_string()]), Vec::<String>::new());
     assert_eq!(present(&out, &[t("where_you_live.title").to_string(), "Cabin".to_string()]), Vec::<String>::new(), "no choice over a home already saved");
@@ -549,8 +549,8 @@ fn every_control_on_the_picker_answers_a_click() {
     assert_eq!(wyl::take_asked(), Some(("homestead".to_string(), "solo".to_string())), "for just you");
 
     click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.enter"), 0);
-    assert!(gs.showroom_confirm, "Enter commits the pairing");
-    gs.showroom_confirm = false;
+    assert!(gs.build.showroom_confirm, "Enter commits the pairing");
+    gs.build.showroom_confirm = false;
 
     click_at_size(&ctx, &theme, &mut gs, w, h, "My Homestead", 0);
     assert_eq!(gs.launcher_where_kind, LauncherWhere::Home, "the home's card selects your own home");
@@ -561,8 +561,8 @@ fn every_control_on_the_picker_answers_a_click() {
     assert_eq!(gs.character_name, t("characters.default_name"));
 
     click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.edit_look"), 0);
-    assert_eq!(gs.showroom_mode, 1, "Edit look opens the editor");
-    assert!(gs.showroom_return_to_picker, "whose Done comes back here");
+    assert_eq!(gs.build.showroom_mode, 1, "Edit look opens the editor");
+    assert!(gs.build.showroom_return_to_picker, "whose Done comes back here");
 }
 
 /// THE CHARACTER STANDS IN THE MIDDLE OF THE STAGE: with the columns of the operator's 2000 x 1125

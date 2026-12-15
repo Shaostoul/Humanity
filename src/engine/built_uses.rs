@@ -37,7 +37,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         ),
         _ => u.prompt(&name),
     });
-    state.gui_state.structure_prompt = prompt.unwrap_or_default();
+    state.gui_state.build.structure_prompt = prompt.unwrap_or_default();
 }
 
 /// Once per frame: the crafting stations WHERE THE PLAYER IS, for
@@ -70,7 +70,7 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         state.data_store.get::<BlueprintRegistry>("blueprint_registry"),
         &here,
         &machines,
-        state.gui_state.ship_structure.as_ref(),
+        state.gui_state.build.ship_structure.as_ref(),
     );
     // Electric stations here with no power, for the Crafting page.
     let mut unpowered = std::collections::HashSet::new();
@@ -88,7 +88,7 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
     state.data_store.insert("stations_where", std::sync::Mutex::new(here.clone()));
     // A hand craft also draws on the home's storage (BUG-147), aboard with
     // the home on this ship: a guest's home is put away, not here.
-    let home_away = state.gui_state.ship_structure.as_ref().is_some_and(|s| s.home_is_away());
+    let home_away = state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away());
     let storage_here = here == StationsWhere::Home && !home_away;
     state.data_store.insert(
         humanity_systems::crafting::home_store::HOME_STORAGE_HERE,
@@ -311,10 +311,10 @@ mod tests {
 fn target(state: &EngineState) -> Option<(hecs::Entity, uses::StructureUse, String)> {
     let g = &state.gui_state;
     let busy = g.active_page != crate::gui::GuiPage::None
-        || g.construction_active
+        || g.build.construction_active
         // A piece in hand: E builds it (engine/build_place.rs).
-        || g.build_placing.is_some()
-        || g.showroom_active
+        || g.build.build_placing.is_some()
+        || g.build.showroom_active
         || state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson
         || state.driving_vehicle.is_some()
         || state.targeted_vehicle.is_some()
@@ -350,7 +350,7 @@ pub(crate) fn reach_blockers(state: &EngineState, aboard: bool) -> humanity_ship
     if !aboard {
         return Default::default();
     }
-    humanity_ship::sight::ReachBlockers { walls: &state.wall_colliders, doors: &state.shut_doors, ship: state.gui_state.ship_structure.as_ref() }
+    humanity_ship::sight::ReachBlockers { walls: &state.wall_colliders, doors: &state.shut_doors, ship: state.gui_state.build.ship_structure.as_ref() }
 }
 
 /// THE HOME'S DOORS THAT ARE SHUT NOW, as the walk meets them (lib.rs, the wall sweep): every door
@@ -409,7 +409,7 @@ pub(crate) fn machine_use(def: &humanity_ship::machines::MachineDef) -> Option<u
 /// home's bed): true when it was, so the E chain in lib.rs goes no further. False for every
 /// other machine, whose card E opens.
 pub(crate) fn use_machine(state: &mut EngineState) -> bool {
-    let Some(label) = state.gui_state.targeted_machine.and_then(|t| state.gui_state.machine_labels.get(t)) else {
+    let Some(label) = state.gui_state.targeted_machine.and_then(|t| state.gui_state.build.machine_labels.get(t)) else {
         return false;
     };
     // A respawner: E makes it where you wake (game-setting-and-intro.md 5.6, rung 2).
@@ -440,7 +440,7 @@ pub(crate) fn use_machine_label(data: &humanity_core::hot_reload::data_store::Da
 /// container like any other. Returns false when the crosshair prompt is
 /// empty, so the E chain carries on to what comes after.
 pub(crate) fn activate(state: &mut EngineState) -> bool {
-    if state.gui_state.structure_prompt.is_empty() {
+    if state.gui_state.build.structure_prompt.is_empty() {
         return false;
     }
     let Some((e, u, name)) = target(state) else { return false };
@@ -485,6 +485,6 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
             ));
         }
     }
-    state.gui_state.structure_prompt.clear();
+    state.gui_state.build.structure_prompt.clear();
     true
 }

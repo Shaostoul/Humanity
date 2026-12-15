@@ -359,7 +359,7 @@ impl RoutineRun {
                     self.miss("nothing to drink and no water to fill a bottle from".to_string());
                     return;
                 };
-                gui.machine_card_fluid_pending = Some((tank, key));
+                gui.build.machine_card_fluid_pending = Some((tank, key));
                 self.pending.push(Pending::Filled { full_before: full_vessel_litres(world, data) });
                 self.pending.push(Pending::Consume { kind, pack, harvested: false });
             }
@@ -597,7 +597,7 @@ fn store_in(world: &hecs::World, data: &DataStore, gui: &mut GuiState, item: &st
         .map_or_else(|| item.to_string(), |d| d.name.clone());
     for (qty, wear, quality, age_s) in stacks {
         gui.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp { item_id: item.to_string(), qty, add: false, wear, quality, age_s });
-        gui.placed_items.push(humanity_systems::inventory::placed::PlacedItem { key: item.to_string(), name: name.clone(), qty, container: target.clone(), wear, quality, age_s });
+        gui.build.placed_items.push(humanity_systems::inventory::placed::PlacedItem { key: item.to_string(), name: name.clone(), qty, container: target.clone(), wear, quality, age_s });
     }
     true
 }
@@ -606,8 +606,8 @@ fn store_in(world: &hecs::World, data: &DataStore, gui: &mut GuiState, item: &st
 /// page sends it (a transfer into the backpack, the stack in storage one smaller, where it came
 /// from kept for an overflow's return). False when storage holds none of them.
 fn take_from_storage(gui: &mut GuiState, foods: &[String]) -> bool {
-    let Some(idx) = foods.iter().find_map(|f| gui.placed_items.iter().position(|p| &p.key == f && p.qty > 0)) else { return false };
-    let mut one = gui.placed_items[idx].clone();
+    let Some(idx) = foods.iter().find_map(|f| gui.build.placed_items.iter().position(|p| &p.key == f && p.qty > 0)) else { return false };
+    let mut one = gui.build.placed_items[idx].clone();
     one.qty = 1;
     gui.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
         item_id: one.key.clone(),
@@ -618,10 +618,10 @@ fn take_from_storage(gui: &mut GuiState, foods: &[String]) -> bool {
         age_s: one.age_s,
     });
     gui.pending_take_origins.push(one);
-    if gui.placed_items[idx].qty <= 1 {
-        gui.placed_items.remove(idx);
+    if gui.build.placed_items[idx].qty <= 1 {
+        gui.build.placed_items.remove(idx);
     } else {
-        gui.placed_items[idx].qty -= 1;
+        gui.build.placed_items[idx].qty -= 1;
     }
     true
 }

@@ -170,8 +170,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // worked and the editor did not.)
         if state.gui_state.active_page == GuiPage::None
             && state.gui_state.world.show_hud
-            && !state.gui_state.showroom_active
-            && !state.gui_state.construction_active
+            && !state.gui_state.build.showroom_active
+            && !state.gui_state.build.construction_active
         {
             hud::draw(
                 ctx,
@@ -194,10 +194,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // angles, live drawing readout. Also shows in play when the dev
         // overlay is on (v0.547).
         if state.gui_state.active_page == GuiPage::None
-            && (state.gui_state.construction_active
-                || state.gui_state.construction_dev_overlay)
-            && state.gui_state.construction_dimension_overlay // v0.595 toggle
-            && !state.gui_state.showroom_active
+            && (state.gui_state.build.construction_active
+                || state.gui_state.build.construction_dev_overlay)
+            && state.gui_state.build.construction_dimension_overlay // v0.595 toggle
+            && !state.gui_state.build.showroom_active
         {
             hud::draw_construction_overlay(
                 ctx,
@@ -210,7 +210,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Character-select showroom panel (v0.441): appearance +
         // backdrop + Enter, over the orbiting avatar.
         if state.gui_state.active_page == GuiPage::None
-            && state.gui_state.showroom_active
+            && state.gui_state.build.showroom_active
         {
             crate::gui::pages::showroom::draw(ctx, &state.theme, &mut state.gui_state);
         }
@@ -253,7 +253,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Construction editor panel (v0.455): per-wall kinds + height,
         // rebuilds the home live. Toggled with B.
         if state.gui_state.active_page == GuiPage::None
-            && state.gui_state.construction_active
+            && state.gui_state.build.construction_active
         {
             crate::gui::pages::construction::draw(ctx, &state.theme, &mut state.gui_state);
             // In-world screens in build mode (2026-11-06): the handles on
@@ -269,7 +269,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.cursor_pos,
                 (win.width as f32, win.height as f32),
                 state.construction_object_grab.as_ref(),
-                state.gui_state.construction_machine_selected.as_deref(),
+                state.gui_state.build.construction_machine_selected.as_deref(),
             );
             crate::gui::pages::screen_settings::draw(ctx, &state.theme, &mut state.gui_state);
         }

@@ -228,7 +228,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         changed |= set_size(home, &id, size);
     }
     if changed {
-        state.construction_machines_dirty = true;
+        state.build.construction_machines_dirty = true;
     }
 }
 

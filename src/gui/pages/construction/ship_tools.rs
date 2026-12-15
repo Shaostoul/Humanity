@@ -14,10 +14,10 @@ use super::*;
 /// Switching zones clears zone-scoped selections (their indices point into the new body) and moves
 /// the build avatar to the new zone's spawn.
 pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(n_zones) = state.ship_structure.as_ref().map(|s| s.zones.len()) else {
+    let Some(n_zones) = state.build.ship_structure.as_ref().map(|s| s.zones.len()) else {
         return;
     };
-    state.construction_zone = state.construction_zone.min(n_zones.saturating_sub(1));
+    state.build.construction_zone = state.build.construction_zone.min(n_zones.saturating_sub(1));
     // PLAY-MODE SCOPE (task #50): only the Dev play mode may touch the ship's
     // superstructure, and only offline (ship homes increment 5: in a shared world
     // the ship is the server's, `config::ship_editing_for`). Otherwise the editor
@@ -28,7 +28,7 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
     let ship_scope = crate::config::ship_editing_for(state);
     // Owned display strings so the ship borrow ends before the mutations below.
     let zone_names: Vec<String> = state
-        .ship_structure
+        .build.ship_structure
         .as_ref()
         .map(|s| {
             s.zones
@@ -37,17 +37,17 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
                 .collect()
         })
         .unwrap_or_default();
-    let home_idx = state.ship_structure.as_ref().map_or(0, |s| s.home_zone_index());
+    let home_idx = state.build.ship_structure.as_ref().map_or(0, |s| s.home_zone_index());
     let mut switch_to: Option<usize> = None;
     if !ship_scope {
         // Snap back to home if the mode changed mid-edit (or a stale selection
         // survived from an earlier Dev session). Routed through the shared
         // switch_to block below so zone-scoped selections are cleared the same
         // way a legitimate zone switch clears them.
-        if state.construction_zone != home_idx {
+        if state.build.construction_zone != home_idx {
             switch_to = Some(home_idx);
         }
-        state.construction_zone_delete_arm = false; // no armed delete outside Dev
+        state.build.construction_zone_delete_arm = false; // no armed delete outside Dev
         ui.horizontal(|ui| {
             ui.label(RichText::new("Ship zone").size(theme.font_size_small).color(theme.text_muted()));
             ui.label(
@@ -65,34 +65,34 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
     ui.horizontal(|ui| {
         ui.label(RichText::new("Ship zone").size(theme.font_size_small).color(theme.text_muted()));
         egui::ComboBox::from_id_salt("ship_zone_selector")
-            .selected_text(zone_names.get(state.construction_zone).cloned().unwrap_or_default())
+            .selected_text(zone_names.get(state.build.construction_zone).cloned().unwrap_or_default())
             .show_ui(ui, |ui| {
                 for (i, name) in zone_names.iter().enumerate() {
-                    if ui.selectable_label(i == state.construction_zone, name).clicked() {
+                    if ui.selectable_label(i == state.build.construction_zone, name).clicked() {
                         switch_to = Some(i);
                     }
                 }
             });
         if crate::gui::widgets::touch::small_button(ui, "Add zone").clicked() {
-            if let Some(ship) = state.ship_structure.as_mut() {
+            if let Some(ship) = state.build.ship_structure.as_mut() {
                 let idx = ship.add_zone("New Zone", "commons");
                 switch_to = Some(idx);
             }
-            state.construction_structure_dirty = true; // render + collide the new box immediately
+            state.build.construction_structure_dirty = true; // render + collide the new box immediately
         }
     });
     // Per-zone metadata: label, purpose tag, world origin. Origin edits rebuild live (the whole
     // zone box moves). Deferred flags keep the ship borrow local to each block.
     let mut zone_edited = false;
     let home_plot_id: Option<String> = state
-        .ship_structure
+        .build.ship_structure
         .as_ref()
         .and_then(|s| s.home.as_ref())
         .map(|a| a.plot.clone());
     if let Some(z) = state
-        .ship_structure
+        .build.ship_structure
         .as_mut()
-        .and_then(|s| s.zones.get_mut(state.construction_zone))
+        .and_then(|s| s.zones.get_mut(state.build.construction_zone))
     {
         ui.horizontal(|ui| {
             ui.label(RichText::new("Label").size(theme.font_size_small).color(theme.text_muted()));
@@ -134,35 +134,35 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
         }
     }
     if zone_edited {
-        state.construction_structure_dirty = true;
+        state.build.construction_structure_dirty = true;
         // Machine offsets are zone-local since increment 1a, so the zone's machines move with
         // it: place them again from the new origin.
-        state.construction_machines_dirty = true;
+        state.build.construction_machines_dirty = true;
     }
     // Delete the EDITED zone (never the home zone, never the last zone) with a 2-click confirm.
-    if state.construction_zone != home_idx && n_zones > 1 {
+    if state.build.construction_zone != home_idx && n_zones > 1 {
         ui.horizontal(|ui| {
-            if state.construction_zone_delete_arm {
+            if state.build.construction_zone_delete_arm {
                 ui.label(RichText::new("Delete this zone?").size(theme.font_size_small).color(theme.warning()));
                 if crate::gui::widgets::touch::small_button(ui, RichText::new("Confirm delete").color(theme.danger())).clicked() {
                     let removed = state
-                        .ship_structure
+                        .build.ship_structure
                         .as_mut()
                         .map_or(false, |s| {
-                            let idx = state.construction_zone;
+                            let idx = state.build.construction_zone;
                             s.remove_zone(idx)
                         });
-                    state.construction_zone_delete_arm = false;
+                    state.build.construction_zone_delete_arm = false;
                     if removed {
-                        switch_to = Some(home_idx.min(state.construction_zone));
-                        state.construction_structure_dirty = true;
+                        switch_to = Some(home_idx.min(state.build.construction_zone));
+                        state.build.construction_structure_dirty = true;
                     }
                 }
                 if crate::gui::widgets::touch::small_button(ui, "Cancel").clicked() {
-                    state.construction_zone_delete_arm = false;
+                    state.build.construction_zone_delete_arm = false;
                 }
             } else if crate::gui::widgets::touch::small_button(ui, RichText::new("Delete zone").color(theme.danger())).clicked() {
-                state.construction_zone_delete_arm = true;
+                state.build.construction_zone_delete_arm = true;
             }
         });
     }
@@ -170,28 +170,28 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
     if let Some(mut i) = switch_to {
         // Runs unconditionally (even i == current): after a DELETE the indices shifted, so the
         // old selections must clear regardless of whether the index number happens to match.
-        let count = state.ship_structure.as_ref().map_or(0, |s| s.zones.len());
+        let count = state.build.ship_structure.as_ref().map_or(0, |s| s.zones.len());
         i = i.min(count.saturating_sub(1));
-        state.construction_zone = i;
-        state.construction_zone_delete_arm = false;
+        state.build.construction_zone = i;
+        state.build.construction_zone_delete_arm = false;
         // Zone-scoped selections index into the OLD body; clear them all.
-        state.construction_wall_selected = None;
-        state.construction_light_selected = None;
-        state.construction_structure_selected = None;
-        state.construction_road_node_selected = None;
-        state.construction_zone_selected = None;
-        state.construction_machine_selected = None;
-        state.construction_wall_start = None;
-        state.construction_storeys.slab_selected = None;
-        state.construction_storeys.draw_start = None;
+        state.build.construction_wall_selected = None;
+        state.build.construction_light_selected = None;
+        state.build.construction_structure_selected = None;
+        state.build.construction_road_node_selected = None;
+        state.build.construction_zone_selected = None;
+        state.build.construction_machine_selected = None;
+        state.build.construction_wall_start = None;
+        state.build.construction_storeys.slab_selected = None;
+        state.build.construction_storeys.draw_start = None;
         // Move the build avatar to the new zone's spawn (its box centre if none saved), which is
         // on the ground floor: the avatar stands on the chosen storey (ship homes increment 7), so
         // the editor works on the new zone's ground storey.
-        let spawn = zone_body(&state.ship_structure, i)
+        let spawn = zone_body(&state.build.ship_structure, i)
             .map(|b| b.spawn.unwrap_or((b.width * 0.5, b.depth * 0.5)));
-        state.build_char_pos = spawn;
-        state.construction_storeys.chosen = 0;
-        state.construction_structure_dirty = true; // refresh introspection + gizmo state
+        state.build.build_char_pos = spawn;
+        state.build.construction_storeys.chosen = 0;
+        state.build.construction_structure_dirty = true; // refresh introspection + gizmo state
     }
     ui.add_space(theme.spacing_xs);
 }
@@ -232,7 +232,7 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
     if !crate::config::ship_editing_for(state) {
         return;
     }
-    let Some(ship) = state.ship_structure.as_ref() else {
+    let Some(ship) = state.build.ship_structure.as_ref() else {
         return;
     };
     if ship.zones.len() < 2 {
@@ -261,18 +261,18 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
         .collect();
     let zone_names: Vec<String> = ship.zones.iter().map(|z| z.id.clone()).collect();
     let n_zones = zone_names.len();
-    state.construction_corridor_from_zone = state.construction_corridor_from_zone.min(n_zones - 1);
-    state.construction_corridor_to_zone = state.construction_corridor_to_zone.min(n_zones - 1);
+    state.build.construction_corridor_from_zone = state.build.construction_corridor_from_zone.min(n_zones - 1);
+    state.build.construction_corridor_to_zone = state.build.construction_corridor_to_zone.min(n_zones - 1);
     let (from_id, to_id) = (
-        zone_names[state.construction_corridor_from_zone].clone(),
-        zone_names[state.construction_corridor_to_zone].clone(),
+        zone_names[state.build.construction_corridor_from_zone].clone(),
+        zone_names[state.build.construction_corridor_to_zone].clone(),
     );
     // The Center suggestion: midpoint of the two SELECTED zones' overlapping span on the axis
     // ACROSS the run. The run axis picks itself from the larger clear gap between the boxes,
     // mirroring `corridor_geometry` exactly so the button never disagrees with the validator.
     let center_lat = {
-        let zf = &ship.zones[state.construction_corridor_from_zone];
-        let zt = &ship.zones[state.construction_corridor_to_zone];
+        let zf = &ship.zones[state.build.construction_corridor_from_zone];
+        let zt = &ship.zones[state.build.construction_corridor_to_zone];
         let (fo, to) = (zf.origin_vec(), zt.origin_vec());
         let gap_x = (to.x - (fo.x + zf.body.width)).max(fo.x - (to.x + zt.body.width));
         let gap_z = (to.z - (fo.z + zf.body.depth)).max(fo.z - (to.z + zt.body.depth));
@@ -318,8 +318,8 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
             .width(80.0)
             .show_ui(ui, |ui| {
                 for (i, name) in zone_names.iter().enumerate() {
-                    if ui.selectable_label(i == state.construction_corridor_from_zone, name).clicked() {
-                        state.construction_corridor_from_zone = i;
+                    if ui.selectable_label(i == state.build.construction_corridor_from_zone, name).clicked() {
+                        state.build.construction_corridor_from_zone = i;
                         clear_error = true;
                     }
                 }
@@ -330,8 +330,8 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
             .width(80.0)
             .show_ui(ui, |ui| {
                 for (i, name) in zone_names.iter().enumerate() {
-                    if ui.selectable_label(i == state.construction_corridor_to_zone, name).clicked() {
-                        state.construction_corridor_to_zone = i;
+                    if ui.selectable_label(i == state.build.construction_corridor_to_zone, name).clicked() {
+                        state.build.construction_corridor_to_zone = i;
                         clear_error = true;
                     }
                 }
@@ -342,7 +342,7 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // owns this position; no authored door is consulted.
         ui.label(RichText::new("Lat").size(theme.font_size_small).color(theme.text_muted()));
         if ui
-            .add(egui::DragValue::new(&mut state.construction_corridor_lat).speed(0.1).suffix(" m"))
+            .add(egui::DragValue::new(&mut state.build.construction_corridor_lat).speed(0.1).suffix(" m"))
             .changed()
         {
             clear_error = true;
@@ -351,21 +351,21 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
             .on_hover_text("Snap the centreline to the middle of the two zones' shared span")
             .clicked()
         {
-            state.construction_corridor_lat = center_lat;
+            state.build.construction_corridor_lat = center_lat;
             clear_error = true;
         }
     });
     ui.horizontal(|ui| {
         ui.label(RichText::new("Door").size(theme.font_size_small).color(theme.text_muted()));
         ui.add(
-            egui::DragValue::new(&mut state.construction_corridor_door_w)
+            egui::DragValue::new(&mut state.build.construction_corridor_door_w)
                 .speed(0.1)
                 .range(0.8..=6.0)
                 .suffix(" m"),
         );
         ui.label(RichText::new("x").size(theme.font_size_small).color(theme.text_muted()));
         ui.add(
-            egui::DragValue::new(&mut state.construction_corridor_door_h)
+            egui::DragValue::new(&mut state.build.construction_corridor_door_h)
                 .speed(0.1)
                 .range(1.8..=4.0)
                 .suffix(" m"),
@@ -375,32 +375,32 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
     ui.horizontal(|ui| {
         ui.label(RichText::new("Width").size(theme.font_size_small).color(theme.text_muted()));
         ui.add(
-            egui::DragValue::new(&mut state.construction_corridor_width)
+            egui::DragValue::new(&mut state.build.construction_corridor_width)
                 .speed(0.1)
                 .range(0.5..=20.0)
                 .suffix(" m"),
         );
-        ui.checkbox(&mut state.construction_corridor_glass, RichText::new("Glass top").size(theme.font_size_small));
+        ui.checkbox(&mut state.build.construction_corridor_glass, RichText::new("Glass top").size(theme.font_size_small));
         create = crate::gui::widgets::touch::small_button(ui, "Create").clicked();
     });
     if clear_error {
-        state.construction_corridor_error.clear();
+        state.build.construction_corridor_error.clear();
     }
     if create {
         let candidate = ShipCorridor {
             from_zone: from_id,
             to_zone: to_id,
-            lat: state.construction_corridor_lat,
-            width: state.construction_corridor_width,
-            door_width: state.construction_corridor_door_w,
-            door_height: state.construction_corridor_door_h,
-            glass_top: state.construction_corridor_glass,
+            lat: state.build.construction_corridor_lat,
+            width: state.build.construction_corridor_width,
+            door_width: state.build.construction_corridor_door_w,
+            door_height: state.build.construction_corridor_door_h,
+            glass_top: state.build.construction_corridor_glass,
         };
         // Validate through the SAME resolver generation uses; show the failure verbatim. A row
         // to the home is refused first: the home's corridor comes from its plot's door
         // (increment 1a), so a second one would be left out of every save.
         let verdict = state
-            .ship_structure
+            .build.ship_structure
             .as_ref()
             .map(|s| {
                 if s.is_plot_door(&candidate) {
@@ -412,27 +412,27 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
             .unwrap_or(Err("no ship loaded".to_string()));
         match verdict {
             Ok(()) => {
-                if let Some(s) = state.ship_structure.as_mut() {
+                if let Some(s) = state.build.ship_structure.as_mut() {
                     s.corridors.push(candidate);
                 }
-                state.construction_corridor_error.clear();
-                state.construction_structure_dirty = true; // render + collide the new tube now
+                state.build.construction_corridor_error.clear();
+                state.build.construction_structure_dirty = true; // render + collide the new tube now
             }
-            Err(e) => state.construction_corridor_error = e,
+            Err(e) => state.build.construction_corridor_error = e,
         }
     }
-    if !state.construction_corridor_error.is_empty() {
+    if !state.build.construction_corridor_error.is_empty() {
         ui.label(
-            RichText::new(&state.construction_corridor_error)
+            RichText::new(&state.build.construction_corridor_error)
                 .size(theme.font_size_small)
                 .color(theme.warning()),
         );
     }
     if let Some(i) = delete {
-        if let Some(s) = state.ship_structure.as_mut() {
+        if let Some(s) = state.build.ship_structure.as_mut() {
             if i < s.corridors.len() {
                 s.corridors.remove(i);
-                state.construction_structure_dirty = true;
+                state.build.construction_structure_dirty = true;
             }
         }
     }
@@ -454,7 +454,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
     if !crate::config::ship_editing_for(state) {
         return;
     }
-    let Some(ship) = state.ship_structure.as_ref() else { return };
+    let Some(ship) = state.build.ship_structure.as_ref() else { return };
     if ship.home.is_none() {
         return; // a ship that was not assembled from a plot has no plots to edit
     }
@@ -561,7 +561,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                 });
                 // Would this plot still take the home design on the next load? The same refusal
                 // the load would give, so a problem shows here before the save refuses it.
-                if let Some(Err(e)) = state.ship_structure.as_ref().and_then(|s| s.plot_check(&p.id)) {
+                if let Some(Err(e)) = state.build.ship_structure.as_ref().and_then(|s| s.plot_check(&p.id)) {
                     ui.label(RichText::new(e).size(theme.font_size_small).color(theme.warning()));
                 }
             }
@@ -584,7 +584,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                     }
                 }
             });
-            if let Some(Err(e)) = state.ship_structure.as_ref().map(|s| s.validate()) {
+            if let Some(Err(e)) = state.build.ship_structure.as_ref().map(|s| s.validate()) {
                 ui.label(RichText::new(format!("The ship will not save as it is: {e}")).size(theme.font_size_small).color(theme.warning()));
             }
         });
@@ -592,7 +592,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
     // DISTRICTS: the mothership's labelled volumes, in ship metres (they were sub-zones of the
     // home body until increment 1a).
     let districts: Vec<(String, String, (f32, f32, f32), (f32, f32, f32))> = state
-        .ship_structure
+        .build.ship_structure
         .as_ref()
         .map(|s| s.districts.iter().map(|d| (d.id.clone(), d.type_id.clone(), d.origin, d.size)).collect())
         .unwrap_or_default();
@@ -653,7 +653,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
             }
         });
 
-    let Some(ship) = state.ship_structure.as_mut() else { return };
+    let Some(ship) = state.build.ship_structure.as_mut() else { return };
     match act {
         None => return,
         Some(Act::Move(id, o)) => {
@@ -701,8 +701,8 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
     }
     // A plot move can move the home (its machines are zone-local) and every edit here changes
     // what is drawn: rebuild both.
-    state.construction_structure_dirty = true;
-    state.construction_machines_dirty = true;
+    state.build.construction_structure_dirty = true;
+    state.build.construction_machines_dirty = true;
 }
 
 #[cfg(test)]
@@ -757,7 +757,7 @@ mod tests {
         ctx.global_style_mut(|s| s.animation_time = 0.0);
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut state = GuiState::default();
-        state.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles"));
+        state.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles"));
 
         state.settings.play_mode = crate::config::PlayMode::Normal;
         let out = frame(&ctx, &theme, &mut state, Vec::new());
@@ -768,13 +768,13 @@ mod tests {
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "p1  homestead  (yours)  (offline)").is_some(), "your plot, marked");
         assert!(find_text_in_shapes(&out.shapes, "lat 40.0 m").is_some(), "p1's door lat, shown");
-        state.construction_structure_dirty = false;
+        state.build.construction_structure_dirty = false;
         click(&ctx, &theme, &mut state, "Add plot");
-        let ship = state.ship_structure.as_ref().unwrap();
+        let ship = state.build.ship_structure.as_ref().unwrap();
         assert_eq!(ship.plots.len(), 29, "Add plot added a plot");
         let added = ship.plots.last().unwrap();
         assert_eq!((added.id.as_str(), added.kind.as_str(), added.origin), ("p13", "homestead", (0.0, 0.0, 1188.0)), "a homestead past p12");
-        assert!(state.construction_structure_dirty && state.construction_machines_dirty, "and asked for a rebuild");
+        assert!(state.build.construction_structure_dirty && state.build.construction_machines_dirty, "and asked for a rebuild");
 
         click(&ctx, &theme, &mut state, "Districts (13)");
         let out = frame(&ctx, &theme, &mut state, Vec::new());
@@ -810,20 +810,20 @@ mod tests {
         theme.apply_to_egui(&ctx);
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut state = GuiState::default();
-        state.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles"));
-        let ship = state.ship_structure.as_ref().unwrap();
+        state.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles"));
+        let ship = state.build.ship_structure.as_ref().unwrap();
         let home = ship.home_zone_index();
         let commons = ship.zones.iter().position(|z| z.id == "commons").expect("the Commons");
         state.settings.play_mode = crate::config::PlayMode::Dev;
 
         let out = selector_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Add zone").is_some(), "offline, the Dev mode has the whole-ship zone tools");
-        state.construction_zone = commons; // picked offline, from the combo
+        state.build.construction_zone = commons; // picked offline, from the combo
 
         state.copresence_active = true;
         let out = selector_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Add zone").is_none(), "in a shared world the Dev mode was given the whole-ship zone tools");
-        assert_eq!(state.construction_zone, home, "in a shared world the editor goes back to the home");
+        assert_eq!(state.build.construction_zone, home, "in a shared world the editor goes back to the home");
         assert!(find_text_in_shapes(&out.shapes, "the ship belongs to the server").is_some(), "the line under it says why");
         assert!(find_text_in_shapes(&out.shapes, "Characters > Your Homes").is_some(), "and where whole-ship editing still works");
 
@@ -848,10 +848,10 @@ mod tests {
         let locked = |s: &GuiState| s.home_machines.as_ref().expect("the machines load").is_locked("aqua_c1");
         super::super::sync_ship_machine_lock(&mut state);
         assert!(!locked(&state), "offline, the Dev mode edits the Commons' fish tank");
-        state.construction_machine_selected = Some("aqua_c1".into());
+        state.build.construction_machine_selected = Some("aqua_c1".into());
         state.copresence_active = true;
         super::super::sync_ship_machine_lock(&mut state);
         assert!(locked(&state), "in a shared world the Dev mode was let edit the ship's machines");
-        assert_eq!(state.construction_machine_selected, None, "a ship machine picked offline is let go");
+        assert_eq!(state.build.construction_machine_selected, None, "a ship machine picked offline is let go");
     }
 }

@@ -397,7 +397,7 @@ pub(crate) fn ghost(state: &EngineState, blueprint_id: &str, quarter_turns: u8) 
 pub(crate) fn aboard_pose(state: &EngineState, bp: &humanity_systems::construction::Blueprint, at: Vec3, quarter_turns: u8) -> Transform {
     let world = &state.game_world.world;
     // A wall laid along the builder's own plot line lands on it (`onto_plot_line`).
-    let line = |pose: Transform| match state.gui_state.ship_structure.as_ref().and_then(|s| s.home_plot()) {
+    let line = |pose: Transform| match state.gui_state.build.ship_structure.as_ref().and_then(|s| s.home_plot()) {
         Some(p) => onto_plot_line(bp, pose, (p.origin.0, p.origin.2), (p.origin.0 + p.size.0, p.origin.2 + p.size.2)),
         None => pose,
     };
@@ -648,7 +648,7 @@ pub(crate) fn push_render_objects(
         parts.into_iter().map(move |(p, material, glass)| Piece { scale: p.scale, tf: p, site, material, fade: 0.0, ghost: false, glass })
     });
     // The piece in hand (engine/build_place.rs): a half-dithered scaffold where it would go.
-    let in_hand = state.gui_state.build_placing.as_ref().and_then(|p| {
+    let in_hand = state.gui_state.build.build_placing.as_ref().and_then(|p| {
         let g = p.ghost.as_ref()?;
         Some(Piece { tf: g.clone(), scale: g.scale, site: p.site.as_ref(), material: scaffold_mat, fade: 0.5, ghost: true, glass: false })
     });

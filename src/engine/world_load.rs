@@ -185,11 +185,11 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // room's light under the slab over it (ship homes increment 7). This copy of the arithmetic
     // used to live here too and put the light inside the slab.
     let auto_lights = crate::engine::home_meshes::auto_room_lights(
-        state.gui_state.ship_structure.as_ref(),
+        state.gui_state.build.ship_structure.as_ref(),
         room_info.iter().map(|r| (r.center, r.dimensions)),
     );
     // v0.571: placed lights (across ALL zones, v0.754) override the auto synthesis (empty -> auto).
-    state.room_lights = home_lights(state.gui_state.ship_structure.as_ref(), auto_lights, state.gui_state.gi_enabled);
+    state.room_lights = home_lights(state.gui_state.build.ship_structure.as_ref(), auto_lights, state.gui_state.gi_enabled);
 
     // The box around every room, whose air each place breathes and where aboard ends (built by
     // the sim side, survival_env.rs `ship_spaces`).
@@ -223,7 +223,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
     if drawing(state, "the machines' bodies (and the chairs and grow anchors their builder records), the screens, the decorations and the pipes") {
         match &machines {
             Some(placed) => {
-                state.gui_state.machine_labels.clear();
+                state.gui_state.build.machine_labels.clear();
                 // A new world's chairs stand where they are placed (BUG-298).
                 state.interact.chairs.clear();
                 // The machines' bodies (each model with its texture, as every later rebuild draws it),
@@ -550,9 +550,9 @@ pub(crate) fn load_world(state: &mut EngineState) {
         // every world-load -- cheap, and needed so the wetroom mirror + bedroom
         // wardrobe can open the showroom later even when Play did not open the picker.
         state.showroom_backdrops = humanity_core::showroom::load_backdrops(&state.data_dir);
-        state.gui_state.showroom_backdrop_names =
+        state.gui_state.build.showroom_backdrop_names =
             state.showroom_backdrops.iter().map(|b| b.name.clone()).collect();
-        state.gui_state.showroom_backdrop = 0;
+        state.gui_state.build.showroom_backdrop = 0;
         state.showroom_last_backdrop = usize::MAX;
         if drawing(state, "the showroom's ground and sphere") {
             let gpu = gpu!(state);
@@ -565,7 +565,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
             state.showroom_body = Some(body);
         }
         state.gui_state.appearance_dirty = false;
-        state.gui_state.showroom_confirm = false;
+        state.gui_state.build.showroom_confirm = false;
 
         // load_world NO LONGER opens the character-select showroom (v0.476).
         // It just spawns you in first-person at the respawner. The unified
@@ -576,7 +576,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
         // old picker (the "Wanderer" duplicate the operator hit on Esc) never
         // appears on Esc, and Play opens the picker every time, not just the
         // first. This is THE root-cause fix for the duplicate character-select.
-        state.gui_state.showroom_active = false;
+        state.gui_state.build.showroom_active = false;
         state.controller.showroom_lock = false;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
         state.camera.position = state.fps_spawn;
@@ -924,7 +924,7 @@ pub(crate) fn refresh_home_content(state: &mut EngineState) {
     spawn_herd(&mut state.game_world.world, &state.data_store, &anchors, carries(HomeContent::Herd));
     place_decorations(state, &anchors, carries(HomeContent::Decorations));
     spawn_wilds(&mut state.game_world.world, &state.data_store, state.gui_state.settings.level_value("hostile_wildlife"), carries(HomeContent::WildSpawns));
-    if let Some(b) = state.gui_state.ship_structure.as_ref().and_then(crate::engine::home_plot::home_box) {
+    if let Some(b) = state.gui_state.build.ship_structure.as_ref().and_then(crate::engine::home_plot::home_box) {
         state.hologram_room_center = hologram_spot(b.0);
     }
     clear_hologram(state);
@@ -932,7 +932,7 @@ pub(crate) fn refresh_home_content(state: &mut EngineState) {
         build_hologram(state);
     }
     let kcal = state.gui_state.home_machines.as_ref().map_or(0.0, crate::engine::home_spawn::home_metabolic_kcal);
-    let m3 = crate::engine::home_spawn::own_home_air_m3(&state.data_dir, state.gui_state.ship_structure.as_ref());
+    let m3 = crate::engine::home_spawn::own_home_air_m3(&state.data_dir, state.gui_state.build.ship_structure.as_ref());
     replace_home_air(&mut state.game_world.world, start.own_air, kcal, m3);
 }
 

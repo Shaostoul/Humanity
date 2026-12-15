@@ -21,16 +21,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // grow together"): the shared reservoir pH / temperature /
         // humidity window per tower. Static (tower configs + the
         // plant registry), so compute once and cache in GuiState.
-        if state.gui_state.tower_compat.is_empty()
-            && !state.gui_state.tower_configs.is_empty()
+        if state.gui_state.build.tower_compat.is_empty()
+            && !state.gui_state.build.tower_configs.is_empty()
         {
             if let Some(reg) = plant_reg {
-                let towers = state.gui_state.tower_configs.clone();
+                let towers = state.gui_state.build.tower_configs.clone();
                 // The pH each tower's solution is held at (its
                 // grow medium in soil_ph.ron), the same setpoint
                 // the farming model grows it at.
                 let ph = humanity_systems::farming::soil_ph::SoilPhData::load();
-                state.gui_state.tower_compat = towers
+                state.gui_state.build.tower_compat = towers
                     .iter()
                     .map(|t| {
                         let held = ph.medium_for(&t.id).and_then(|m| m.held_ph).map(|p| p as f32);

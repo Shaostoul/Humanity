@@ -50,7 +50,7 @@ fn the_homestead_sim_builds_with_no_gpu() {
 
     // The ship assembled with the home on its plot (not the legacy fallback), with rooms, a
     // spawn room and walls to collide with.
-    assert!(gui.ship_structure.is_some(), "the ship did not assemble: {}", gui.construction_save_note);
+    assert!(gui.build.ship_structure.is_some(), "the ship did not assemble: {}", gui.build.construction_save_note);
     assert!(built.fallback_layout.is_none());
     assert!(built.boot_plot.is_some(), "the home stands on no plot");
     assert!(!built.room_info.is_empty(), "the home has no rooms");

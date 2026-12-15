@@ -255,7 +255,7 @@ pub(crate) fn frame(state: &mut EngineState, plan: bool) {
         publish(state);
         return;
     }
-    let ship_id = state.gui_state.ship_structure.as_ref().map(|s| s.id.clone()).unwrap_or_default();
+    let ship_id = state.gui_state.build.ship_structure.as_ref().map(|s| s.id.clone()).unwrap_or_default();
     if state.map_view.tiles.ship != ship_id {
         release(state);
         state.map_view.tiles.ship = ship_id;
@@ -280,7 +280,7 @@ fn check_edits(state: &mut EngineState, level: &ShipLevel) {
     if state.map_view.tiles.items.get(&level.ordinal).is_some_and(|(seen, _)| *seen == edits) {
         return;
     }
-    let Some(ship) = state.gui_state.ship_structure.as_ref() else { return };
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return };
     let machines: Vec<(Vec3, f32, usize)> = state.machine_objects.iter().map(|&(mesh, _, pos, yaw)| (pos, yaw, mesh)).collect();
     let items = plan_items(ship, level, &machines, &state.home_draw.cut);
     let tiles = &mut state.map_view.tiles;

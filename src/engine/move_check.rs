@@ -139,10 +139,10 @@ pub(crate) fn teleport_rearm(cooldown: f32, on_a_pad: bool, dt: f32) -> (f32, bo
 /// that walk was planned from the other side.
 pub(crate) fn teleporter_tick(state: &mut EngineState, dt: f32) {
     let p = state.camera.position;
-    let link = state.gui_state.ship_structure.as_ref().and_then(|ship| ship.transit_link_at(p));
+    let link = state.gui_state.build.ship_structure.as_ref().and_then(|ship| ship.transit_link_at(p));
     let (cooldown, armed) = teleport_rearm(state.teleport_cooldown, link.is_some(), dt);
     state.teleport_cooldown = cooldown;
-    let walking_in_person = state.camera.mode.walks_body() && !state.gui_state.construction_active && !state.controller.fly_mode;
+    let walking_in_person = state.camera.mode.walks_body() && !state.gui_state.build.construction_active && !state.controller.fly_mode;
     let Some(link) = link.filter(|_| armed && walking_in_person) else { return };
     let at = teleport_landing(&link, state.controller.eye_height());
     state.camera.position = at;
@@ -359,7 +359,7 @@ pub(crate) fn parse_walk(spec: &str) -> Option<ScriptedWalk> {
 /// way: its zone, its pads' ids and their floor points in ship metres.
 pub(crate) fn transit_probe_json(state: &EngineState) -> serde_json::Value {
     let v = |p: Vec3| serde_json::json!([p.x, p.y, p.z]);
-    let links = state.gui_state.ship_structure.as_ref().map(|s| s.transit_links()).unwrap_or_default();
+    let links = state.gui_state.build.ship_structure.as_ref().map(|s| s.transit_links()).unwrap_or_default();
     serde_json::Value::Array(
         links.iter().map(|l| serde_json::json!({ "zone": l.zone, "from": l.from, "to": l.to, "from_at": v(l.from_at), "to_at": v(l.to_at), "reach_m": l.reach_m })).collect(),
     )

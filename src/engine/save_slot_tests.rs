@@ -122,7 +122,7 @@ fn a_fresh_server_save_carries_only_the_look() {
         design: humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in"),
         machines: Default::default(),
     });
-    gui.placed_items = vec![humanity_systems::inventory::placed::PlacedItem {
+    gui.build.placed_items = vec![humanity_systems::inventory::placed::PlacedItem {
         key: "gold_ingot_0".into(),
         name: "Gold ingot".into(),
         qty: 50,
@@ -164,10 +164,10 @@ fn a_fresh_server_save_carries_only_the_look() {
     assert_eq!(world.get::<&Health>(player).unwrap().current, Health::default().current, "a fresh body");
     let bank: Vec<f32> = world.query::<&Battery>().iter().map(|b| b.charge_wh).collect();
     assert_eq!(bank, vec![5_000.0], "the bank at its spawn charge, not your home's 9.0 kWh");
-    assert!(!gui.placed_items.iter().any(|p| p.key == "gold_ingot_0"), "your barn's gold stays home: {:?}", gui.placed_items);
+    assert!(!gui.build.placed_items.iter().any(|p| p.key == "gold_ingot_0"), "your barn's gold stays home: {:?}", gui.build.placed_items);
     let cabin_pool = crate::gui::flatten_placed_items(&crate::save_load::start_places(&data_dir, "cabin"));
     assert_eq!(
-        gui.placed_items.iter().map(|p| p.key.clone()).collect::<Vec<_>>(),
+        gui.build.placed_items.iter().map(|p| p.key.clone()).collect::<Vec<_>>(),
         cabin_pool.iter().map(|p| p.key.clone()).collect::<Vec<_>>(),
         "the Cabin's own storage"
     );

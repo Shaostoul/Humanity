@@ -137,7 +137,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         if let Some((gm, gmat)) = state.showroom_ground {
             let is_sphere = state
                 .showroom_backdrops
-                .get(state.gui_state.showroom_backdrop)
+                .get(state.gui_state.build.showroom_backdrop)
                 .map(|b| b.sphere)
                 .unwrap_or(false);
             if is_sphere {

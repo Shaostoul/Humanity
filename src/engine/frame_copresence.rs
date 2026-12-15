@@ -16,8 +16,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // moves / interpolates RemotePlayer entities, which the render pass draws.
     {
         let in_world = state.gui_state.active_page == GuiPage::None
-            && !state.gui_state.showroom_active
-            && !state.gui_state.construction_active;
+            && !state.gui_state.build.showroom_active
+            && !state.gui_state.build.construction_active;
         let connected = state
             .gui_state
             .chat.ws_client
@@ -71,7 +71,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 refused_here: state.copresence_refused.as_deref()
                     == Some(state.gui_state.active_server_key().as_str()),
                 world_loaded: state.world_loaded,
-                has_ship: state.gui_state.ship_structure.is_some(),
+                has_ship: state.gui_state.build.ship_structure.is_some(),
                 slot_ready: crate::engine::save_slot::slot_ready(&state.gui_state),
             };
             match crate::engine::home_plot::join_step(&gate) {
@@ -103,7 +103,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     });
                     // Our ship and our own door, for the plot (increment 1b).
                     // Never a join without a ship (round 4).
-                    if crate::engine::home_plot::add_join_fields(&mut join, state.gui_state.ship_structure.as_ref(), &humanity_systems::persistence::live_save::active_home().start) {
+                    if crate::engine::home_plot::add_join_fields(&mut join, state.gui_state.build.ship_structure.as_ref(), &humanity_systems::persistence::live_save::active_home().start) {
                         // After a death: the respawner to wake at, so the relay stands us
                         // there (game-setting-and-intro.md 5.6, rung 2, engine/wake.rs).
                         crate::engine::wake::add_to_join(&mut join, state);

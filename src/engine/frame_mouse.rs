@@ -43,12 +43,12 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
     // Construction astral editor: LEFT grabs/drops a room (left is a no-op in the
     // orbit cam, so we own it). Gated on !egui_consumed so panel clicks never
     // start a grab. (v0.466)
-    if state.gui_state.construction_active && left && !egui_consumed {
+    if state.gui_state.build.construction_active && left && !egui_consumed {
         // Per-type LOCK (v0.614): a locked type can't be picked/grabbed in the viewport.
         // Precomputed as bools (no borrow held across the mutable try_pick_* calls below).
         // A type that's LOCKED or HIDDEN (v0.636) can't be picked/grabbed in the viewport.
-        let locked = &state.gui_state.construction_locked_types;
-        let hidden = &state.gui_state.construction_hidden_types;
+        let locked = &state.gui_state.build.construction_locked_types;
+        let hidden = &state.gui_state.build.construction_hidden_types;
         let blocked = |t: &str| locked.contains(t) || hidden.contains(t);
         let (lock_wall, lock_struct, lock_machine, lock_light, lock_road, lock_pipe, hide_zone) = (
             blocked("Wall"),
@@ -63,11 +63,11 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
             // Any viewport press re-decides the selection, so drop a stale PIPE / ZONE
             // selection up front (v0.626/v0.634); the try_pick_* below re-set them on a hit.
             // GUI clicks (egui_consumed) never reach here, so the right-panel Remove is safe.
-            state.gui_state.construction_connection_selected = None;
-            state.gui_state.construction_zone_selected = None;
+            state.gui_state.build.construction_connection_selected = None;
+            state.gui_state.build.construction_zone_selected = None;
             // Wall-drawing mode owns the click first (v0.534): drop a corner node.
             // Else holding a palette item -> drop it; else grab a room.
-            if state.gui_state.construction_place_conduit_node {
+            if state.gui_state.build.construction_place_conduit_node {
                 // Place-a-conduit-node mode (v0.629): drop a pipe-graph junction at the
                 // cursor floor point -- a "main line" node you then drag ports onto. The
                 // tool stays held (place several); right-click cancels.
@@ -75,27 +75,27 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
                     if let Some(home) = state.gui_state.home_machines.as_mut() {
                         home.add_conduit_node((hx, 0.35, hz), "power");
                     }
-                    state.gui_state.construction_machines_dirty = true;
+                    state.gui_state.build.construction_machines_dirty = true;
                 }
-            } else if state.gui_state.construction_wall_mode {
+            } else if state.gui_state.build.construction_wall_mode {
                 try_place_wall_node(state);
-            } else if state.gui_state.construction_place_type.is_some() {
+            } else if state.gui_state.build.construction_place_type.is_some() {
                 try_place_held_machine(state);
-            } else if state.gui_state.construction_place_light.is_some() {
+            } else if state.gui_state.build.construction_place_light.is_some() {
                 // Holding a LIGHT from the palette (v0.784) -> drop it at the
                 // cursor; ceiling types hang under the zone ceiling, lamps sit
                 // low. The tool stays held; right-click cancels.
                 try_place_held_light(state);
-            } else if state.gui_state.construction_structure_type.is_some() {
+            } else if state.gui_state.build.construction_structure_type.is_some() {
                 // Holding a STRUCTURAL piece (v0.583) -> drop it on the floor.
                 try_place_structure(state);
-            } else if state.gui_state.ship_structure.is_some() && try_grab_opening_resize(state) {
+            } else if state.gui_state.build.ship_structure.is_some() && try_grab_opening_resize(state) {
                 // Grabbed an opening RESIZE handle (v0.578): the per-frame drag resizes
                 // the door/window (width via left/right, height via top/bottom).
-            } else if state.gui_state.ship_structure.is_some() && try_grab_opening(state) {
+            } else if state.gui_state.build.ship_structure.is_some() && try_grab_opening(state) {
                 // Grabbed a door/window opening gizmo (v0.546): the per-frame drag
                 // slides it along its wall.
-            } else if state.gui_state.ship_structure.is_some() && try_grab_node(state) {
+            } else if state.gui_state.build.ship_structure.is_some() && try_grab_node(state) {
                 // Grabbed a wall corner-node gizmo (v0.541): the per-frame drag moves
                 // it (+ any walls sharing it) with snapping.
             } else if try_grab_char(state) {
@@ -103,44 +103,44 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
                 // spawn right there when you leave build mode.
             } else if (!lock_road || !lock_pipe) && try_pick_node(state) {
                 // Clicked a ROAD / CONDUIT node orb (v0.599): select + drag it.
-            } else if !lock_light && state.gui_state.ship_structure.is_some() && try_pick_strip_point(state) {
+            } else if !lock_light && state.gui_state.build.ship_structure.is_some() && try_pick_strip_point(state) {
                 // Grabbed a STRIP control-point handle (v0.790): drag steers that
                 // path point across the floor. Before try_pick_light so the small
                 // handles beat the body diamond.
-            } else if !lock_light && state.gui_state.ship_structure.is_some() && try_pick_light_ring(state) {
+            } else if !lock_light && state.gui_state.build.ship_structure.is_some() && try_pick_light_ring(state) {
                 // Grabbed a light ROTATION ring (v0.790, viewport-fixed v0.792):
                 // sweeping the cursor around the ring rotates the aim about that
                 // ring's axis.
-            } else if state.gui_state.ship_structure.is_some() && try_pick_corridor_mouth(state) {
+            } else if state.gui_state.build.ship_structure.is_some() && try_pick_corridor_mouth(state) {
                 // Grabbed a corridor DOOR-MOUTH handle (v0.790): drag slides the
                 // corridor along the wall (its world `lat`).
-            } else if !lock_light && state.gui_state.ship_structure.is_some() && try_pick_light(state) {
+            } else if !lock_light && state.gui_state.build.ship_structure.is_some() && try_pick_light(state) {
                 // Clicked a placed-LIGHT diamond gizmo (v0.576) -> its detail shows on
                 // the right panel, like a wall.
-            } else if !lock_struct && state.gui_state.ship_structure.is_some() && try_pick_structure(state) {
+            } else if !lock_struct && state.gui_state.build.ship_structure.is_some() && try_pick_structure(state) {
                 // Clicked a placed STRUCTURE (v0.583) -> its detail shows on the right.
             } else if !lock_machine && crate::engine::screens::edit::try_pick(state) {
                 // An in-world screen's picture (2026-11-06): its cog opens its
                 // settings panel, an edge or a corner resizes it, the middle moves
                 // it along its wall. Before the machine pick, whose body it is.
-            } else if !lock_machine && state.gui_state.ship_structure.is_some() && try_pick_port(state) {
+            } else if !lock_machine && state.gui_state.build.ship_structure.is_some() && try_pick_port(state) {
                 // Grabbed a machine PORT (v0.625): drag onto another machine to WIRE
                 // them. Runs before the machine pick so a port beats moving the body.
-            } else if !lock_machine && state.gui_state.ship_structure.is_some() && try_pick_machine(state) {
+            } else if !lock_machine && state.gui_state.build.ship_structure.is_some() && try_pick_machine(state) {
                 // Selected a machine in the viewport (v0.553) -> its detail shows on
                 // the right panel. Click only; machines are not dragged here. Gated to
                 // the box-home path so it never shadows the legacy room-grab.
-            } else if state.gui_state.ship_structure.is_some() && try_pick_connection(state) {
+            } else if state.gui_state.build.ship_structure.is_some() && try_pick_connection(state) {
                 // Clicked a PIPE/WIRE (v0.626): select that connection -> its detail +
                 // a Remove button show on the right panel. After machines (so a machine
                 // under the cursor wins) but before walls (pipes are in the foreground).
-            } else if state.gui_state.ship_structure.is_some() && try_pick_slab(state) {
+            } else if state.gui_state.build.ship_structure.is_some() && try_pick_slab(state) {
                 // Clicked a FLOOR SLAB's outline (ship homes increment 7): select it;
                 // its detail shows on the right and its corner handles appear.
-            } else if !lock_wall && state.gui_state.ship_structure.is_some() && try_pick_wall(state) {
+            } else if !lock_wall && state.gui_state.build.ship_structure.is_some() && try_pick_wall(state) {
                 // Clicked a WALL SURFACE (v0.573): select that wall for editing --
                 // unambiguous vs hunting for the right corner orb at an intersection.
-            } else if !hide_zone && state.gui_state.ship_structure.is_some() && try_pick_zone(state) {
+            } else if !hide_zone && state.gui_state.build.ship_structure.is_some() && try_pick_zone(state) {
                 // Clicked a ZONE box (v0.634): select + drag it. LAST before the room grab
                 // so the big macro volumes never steal a click from anything in front.
             } else {
@@ -153,16 +153,16 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
             if state.construction_grab_press.is_some() {
                 if let Some(c) = state.construction_node_grab {
                     // A wall of the storey being edited (ship homes increment 7).
-                    let chosen = state.gui_state.construction_storeys.chosen;
-                    let sel = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)
+                    let chosen = state.gui_state.build.construction_storeys.chosen;
+                    let sel = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
                         .and_then(|hs| storey_wall_at_corner(hs, EditStorey::of(hs, chosen).index, c));
                     if let Some(i) = sel {
-                        state.gui_state.construction_wall_selected = Some(i);
-                        state.gui_state.construction_machine_selected = None;
+                        state.gui_state.build.construction_wall_selected = Some(i);
+                        state.gui_state.build.construction_machine_selected = None;
                     }
                 } else if let Some((wi, _)) = state.construction_opening_grab {
-                    state.gui_state.construction_wall_selected = Some(wi);
-                    state.gui_state.construction_machine_selected = None;
+                    state.gui_state.build.construction_wall_selected = Some(wi);
+                    state.gui_state.build.construction_machine_selected = None;
                 }
             }
             // Port DRAG-TO-CONNECT release (v0.625): if we were dragging a machine port,
@@ -175,7 +175,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
                     if let Some(home) = state.gui_state.home_machines.as_mut() {
                         use humanity_ship::machines::ConduitEnd;
                         if home.add_conduit_edge(ConduitEnd::Machine(src_id.clone()), ConduitEnd::Node(node_id), util.id()) {
-                            state.gui_state.construction_machines_dirty = true;
+                            state.gui_state.build.construction_machines_dirty = true;
                             // Skills rung 1: running a line is that trade's practice (power:
                             // electrical, water and waste: plumbing, data: networking, air: HVAC
                             // and life support; data/skills/practice.json).
@@ -190,7 +190,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
                                 _ => (src_id.clone(), target.clone()),
                             };
                             if home.add_connection(&from, &to, util.id()) {
-                                state.gui_state.construction_machines_dirty = true;
+                                state.gui_state.build.construction_machines_dirty = true;
                                 humanity_systems::skills::practice(&state.data_store, &format!("connect.{}", util.id()), None);
                             }
                         }
@@ -204,7 +204,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
             // stream's or a clip's surface anew at the screen's final shape (it is
             // kept through the drag, `screens::sync_screens`).
             if matches!(state.construction_object_grab, Some(ObjectGrab::Screen(_))) {
-                state.gui_state.construction_machines_dirty = true;
+                state.gui_state.build.construction_machines_dirty = true;
             }
             state.construction_object_grab = None; // release a dragged object (v0.593)
             state.construction_opening_grab = None; // release a dragged opening
@@ -212,24 +212,24 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
             state.construction_char_grab = false; // release a dragged avatar (v0.557)
             state.construction_grab_press = None;
         }
-    } else if state.gui_state.construction_active
+    } else if state.gui_state.build.construction_active
         && right
         && pressed
-        && (state.gui_state.construction_place_type.is_some()
-            || state.gui_state.construction_structure_type.is_some()
-            || state.gui_state.construction_place_light.is_some()
-            || state.gui_state.construction_place_conduit_node
-            || state.gui_state.construction_wall_mode)
+        && (state.gui_state.build.construction_place_type.is_some()
+            || state.gui_state.build.construction_structure_type.is_some()
+            || state.gui_state.build.construction_place_light.is_some()
+            || state.gui_state.build.construction_place_conduit_node
+            || state.gui_state.build.construction_wall_mode)
     {
         // Right-click cancels the held placement item / structure / light /
         // conduit-node tool OR exits wall-drawing and clears the pending
         // corner (v0.529/v0.534/v0.583/v0.629/v0.784).
-        state.gui_state.construction_place_type = None;
-        state.gui_state.construction_structure_type = None;
-        state.gui_state.construction_place_light = None;
-        state.gui_state.construction_place_conduit_node = false;
-        state.gui_state.construction_wall_mode = false;
-        state.gui_state.construction_wall_start = None;
+        state.gui_state.build.construction_place_type = None;
+        state.gui_state.build.construction_structure_type = None;
+        state.gui_state.build.construction_place_light = None;
+        state.gui_state.build.construction_place_conduit_node = false;
+        state.gui_state.build.construction_wall_mode = false;
+        state.gui_state.build.construction_wall_start = None;
     } else if !egui_consumed && state.gui_state.active_page == GuiPage::None {
         // In-world screens (rung 1): a primary press or release
         // while the look ray (or the free cursor) rests on a

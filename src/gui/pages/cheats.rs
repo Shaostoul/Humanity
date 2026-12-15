@@ -318,7 +318,7 @@ fn said_id() -> egui::Id {
 /// tray or field's default crop (v0.738), so survival-mode planting can be tried at once.
 fn starter_seeds(state: &GuiState) -> Vec<String> {
     let mut seeds: Vec<String> = Vec::new();
-    let crops = state.tower_configs.iter().flat_map(|t| t.plantings.iter().map(|p| p.plant.clone()))
+    let crops = state.build.tower_configs.iter().flat_map(|t| t.plantings.iter().map(|p| p.plant.clone()))
         .chain(state.grow_media.iter().filter_map(|m| m.default_crop.clone()));
     for crop in crops {
         let sid = format!("seed_{crop}_0");

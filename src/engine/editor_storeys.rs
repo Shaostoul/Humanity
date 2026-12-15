@@ -46,8 +46,8 @@ const SLAB_EDGE_PICK_M: f32 = 0.3;
 
 /// The storey the editor works on in the zone it is editing (None without a ship).
 pub(crate) fn edit_storey(state: &EngineState) -> Option<EditStorey> {
-    zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)
-        .map(|hs| EditStorey::of(hs, state.gui_state.construction_storeys.chosen))
+    zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
+        .map(|hs| EditStorey::of(hs, state.gui_state.build.construction_storeys.chosen))
 }
 
 /// The floor plan the pick keeps to (`storey_floor_hit`), world metres: the storey's floor height,
@@ -115,8 +115,8 @@ pub(crate) fn storey_floor_hit(
 /// world metres. None with one storey (or no ship), so a one-storey zone, every zone today, picks
 /// exactly as before storeys.
 pub(crate) fn storey_plan(state: &EngineState) -> Option<StoreyPlan> {
-    let hs = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)?;
-    let es = EditStorey::of(hs, state.gui_state.construction_storeys.chosen);
+    let hs = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)?;
+    let es = EditStorey::of(hs, state.gui_state.build.construction_storeys.chosen);
     if es.count <= 1 {
         return None;
     }
@@ -182,18 +182,18 @@ pub(crate) fn avatar_seed(hs: &HomeStructure, zone_origin: Vec3, eye: Vec3, eye_
 /// the ground and the close stood the player on the storey they left from: upstairs, that spot is
 /// on the upper hall's south wall, over the glass roof of the house's south half.
 pub(crate) fn seed_build_avatar(state: &mut EngineState) {
-    if state.gui_state.build_char_pos.is_some() {
+    if state.gui_state.build.build_char_pos.is_some() {
         return;
     }
     let zo = active_zone_origin(state);
     let (eye, eye_height) = (state.construction_return_pos, state.controller.eye_height());
     let g = &mut state.gui_state;
-    let Some((spot, k)) = zone_body(&g.ship_structure, g.construction_zone).map(|hs| avatar_seed(hs, zo, eye, eye_height)) else {
+    let Some((spot, k)) = zone_body(&g.build.ship_structure, g.build.construction_zone).map(|hs| avatar_seed(hs, zo, eye, eye_height)) else {
         return;
     };
     choose_storey(g, k);
-    g.build_char_pos = Some(spot);
-    g.construction_storeys.avatar_seed = Some((g.construction_zone, spot, g.construction_storeys.chosen));
+    g.build.build_char_pos = Some(spot);
+    g.build.construction_storeys.avatar_seed = Some((g.build.construction_zone, spot, g.build.construction_storeys.chosen));
 }
 
 /// The home's spawn the editor's Save writes (lib.rs, "Save home"; `HomeStructure::spawn`, where
@@ -214,10 +214,10 @@ pub(crate) fn seed_build_avatar(state: &mut EngineState) {
 /// one is written as it is.
 pub(crate) fn spawn_from_avatar(g: &GuiState) -> Option<(f32, f32)> {
     use humanity_ship::standing::{nearest_standing_clear_of, solid_keep_outs};
-    let spot = g.build_char_pos?;
-    let hs = zone_body(&g.ship_structure, g.construction_zone)?;
-    let k = EditStorey::of(hs, g.construction_storeys.chosen).index;
-    let moved = g.construction_storeys.avatar_seed != Some((g.construction_zone, spot, k));
+    let spot = g.build.build_char_pos?;
+    let hs = zone_body(&g.build.ship_structure, g.build.construction_zone)?;
+    let k = EditStorey::of(hs, g.build.construction_storeys.chosen).index;
+    let moved = g.build.construction_storeys.avatar_seed != Some((g.build.construction_zone, spot, k));
     if !(moved && k == 0) {
         return None;
     }
@@ -394,7 +394,7 @@ pub(crate) fn storey_cut_key(state: &EngineState) -> Option<(usize, usize)> {
 /// of the storey being edited, or None to draw the ship as it is.
 pub(crate) fn editor_cut_away(state: &EngineState) -> Option<ShipStructure> {
     let (zone, k) = storey_cut_key(state)?;
-    cut_away_ship(state.gui_state.ship_structure.as_ref()?, zone, k)
+    cut_away_ship(state.gui_state.build.ship_structure.as_ref()?, zone, k)
 }
 
 /// EVERY CUT-AWAY the home is drawn with (`HomeDraw::cut`): none for the whole ship, the build
@@ -434,7 +434,7 @@ pub(crate) fn editor_cut(state: &EngineState) -> Option<CutAway> {
 /// page shows cut open (engine/map_cut.rs `map_cuts`); else the whole ship (empty). The editor
 /// wins: the page and the editor are never both on screen, and the editor is the one that edits.
 pub(crate) fn wanted_cuts(state: &EngineState) -> Cuts {
-    if state.gui_state.construction_active {
+    if state.gui_state.build.construction_active {
         return editor_cut(state).into();
     }
     crate::engine::map_cut::map_cuts(&state.gui_state)
@@ -444,7 +444,7 @@ pub(crate) fn wanted_cuts(state: &EngineState) -> Cuts {
 /// ship, the Maps page's level, or None for the whole ship. The rooms are the caller's to keep
 /// whole (a cut changes the picture only).
 pub(crate) fn wanted_cut_meshes(state: &EngineState) -> Option<humanity_ship::fibonacci::HomesteadMeshes> {
-    if state.gui_state.construction_active {
+    if state.gui_state.build.construction_active {
         return editor_cut_away(state).map(|cut| cut.generate_meshes());
     }
     crate::engine::map_cut::map_level_meshes(&state.gui_state)
@@ -464,7 +464,7 @@ pub(crate) fn follow_storey_view(state: &mut EngineState) {
     if !state.home_draw.view_stale(want) {
         return;
     }
-    if !state.gui_state.construction_structure_dirty && state.gui_state.ship_structure.is_some() {
+    if !state.gui_state.build.construction_structure_dirty && state.gui_state.build.ship_structure.is_some() {
         rebuild_homestead(state);
     }
 }
@@ -475,43 +475,43 @@ pub(crate) fn follow_storey_view(state: &mut EngineState) {
 /// selector follows it onto the storey it is the floor of, and a floor drawn "above" goes on as
 /// more of that floor. Why a floor could not be drawn is said in a notice and under the tool.
 pub(crate) fn try_place_slab_corner(state: &mut EngineState) {
-    let Some(draw) = state.gui_state.construction_storeys.draw else {
+    let Some(draw) = state.gui_state.build.construction_storeys.draw else {
         return;
     };
     let Some(hit) = cursor_storey_hit(state) else {
         return;
     };
     let zo = active_zone_origin(state);
-    let grid = state.gui_state.construction_grid_snap;
+    let grid = state.gui_state.build.construction_grid_snap;
     let g = &mut state.gui_state;
-    let Some(hs) = zone_body(&g.ship_structure, g.construction_zone) else {
+    let Some(hs) = zone_body(&g.build.ship_structure, g.build.construction_zone) else {
         return;
     };
     let p = snap_node_position(hs, (f32::NAN, f32::NAN), (hit.x - zo.x, hit.z - zo.z), grid);
-    let es = EditStorey::of(hs, g.construction_storeys.chosen);
-    let Some(start) = g.construction_storeys.draw_start else {
-        g.construction_storeys.draw_start = Some(p);
+    let es = EditStorey::of(hs, g.build.construction_storeys.chosen);
+    let Some(start) = g.build.construction_storeys.draw_start else {
+        g.build.construction_storeys.draw_start = Some(p);
         return;
     };
     if (start.0 - p.0).abs() < 0.05 && (start.1 - p.1).abs() < 0.05 {
         return; // a second click on the first corner (a double-click) draws nothing
     }
-    let Some(hs) = zone_body_mut(&mut g.ship_structure, g.construction_zone) else {
+    let Some(hs) = zone_body_mut(&mut g.build.ship_structure, g.build.construction_zone) else {
         return;
     };
     match add_floor_slab(hs, es, draw, start, p) {
         Ok(i) => {
-            g.construction_storeys.draw_start = None;
-            g.construction_storeys.note.clear();
-            g.construction_structure_dirty = true;
+            g.build.construction_storeys.draw_start = None;
+            g.build.construction_storeys.note.clear();
+            g.build.construction_structure_dirty = true;
             select_slab(g, i);
             if draw == SlabDraw::Above {
-                g.construction_storeys.draw = Some(SlabDraw::Here);
+                g.build.construction_storeys.draw = Some(SlabDraw::Here);
             }
         }
         Err(why) => {
-            g.construction_storeys.draw_start = None;
-            g.construction_storeys.note = why.clone();
+            g.build.construction_storeys.draw_start = None;
+            g.build.construction_storeys.note = why.clone();
             g.pending_notices.push(why);
         }
     }
@@ -520,7 +520,7 @@ pub(crate) fn try_place_slab_corner(state: &mut EngineState) {
 /// True when the floor-slab type is locked or hidden in the object list (its picks and handles
 /// are off, like every other type's).
 fn slabs_blocked(g: &GuiState) -> bool {
-    g.construction_locked_types.contains("Floor") || g.construction_hidden_types.contains("Floor")
+    g.build.construction_locked_types.contains("Floor") || g.build.construction_hidden_types.contains("Floor")
 }
 
 /// The SELECTED slab's four corner handles, (corner, world position at its top): for the view to
@@ -528,16 +528,16 @@ fn slabs_blocked(g: &GuiState) -> bool {
 /// the cut-away, or slabs are locked or hidden.
 pub(crate) fn slab_corner_handles(state: &EngineState) -> Vec<(u8, Vec3)> {
     let g = &state.gui_state;
-    let Some(i) = g.construction_storeys.slab_selected else {
+    let Some(i) = g.build.construction_storeys.slab_selected else {
         return Vec::new();
     };
-    let Some(hs) = zone_body(&g.ship_structure, g.construction_zone) else {
+    let Some(hs) = zone_body(&g.build.ship_structure, g.build.construction_zone) else {
         return Vec::new();
     };
     let Some(s) = hs.floors.get(i) else {
         return Vec::new();
     };
-    if slabs_blocked(g) || !EditStorey::of(hs, g.construction_storeys.chosen).shows(s.top) {
+    if slabs_blocked(g) || !EditStorey::of(hs, g.build.construction_storeys.chosen).shows(s.top) {
         return Vec::new();
     }
     let zo = active_zone_origin(state);
@@ -554,9 +554,9 @@ pub(crate) fn slab_corner_handles(state: &EngineState) -> Vec<(u8, Vec3)> {
 /// whose per-frame `apply_node_drag` hands it to `apply_slab_corner_drag`), with a tap-or-drag
 /// threshold of its own, so a tap on it does not select a wall that shares the corner.
 pub(crate) fn try_grab_slab_corner(state: &mut EngineState) -> bool {
-    state.gui_state.construction_storeys.corner_grab = None;
+    state.gui_state.build.construction_storeys.corner_grab = None;
     let handles = slab_corner_handles(state);
-    let Some(i) = state.gui_state.construction_storeys.slab_selected.filter(|_| !handles.is_empty()) else {
+    let Some(i) = state.gui_state.build.construction_storeys.slab_selected.filter(|_| !handles.is_empty()) else {
         return false;
     };
     let sz = gpu!(state).window.inner_size();
@@ -576,8 +576,8 @@ pub(crate) fn try_grab_slab_corner(state: &mut EngineState) -> bool {
         return false;
     };
     let zo = active_zone_origin(state);
-    state.gui_state.construction_storeys.corner_grab = Some((i, c));
-    state.gui_state.construction_storeys.press = Some(state.cursor_pos);
+    state.gui_state.build.construction_storeys.corner_grab = Some((i, c));
+    state.gui_state.build.construction_storeys.press = Some(state.cursor_pos);
     state.construction_node_grab = Some((p.x - zo.x, p.z - zo.z));
     state.construction_grab_press = None;
     true
@@ -587,34 +587,34 @@ pub(crate) fn try_grab_slab_corner(state: &mut EngineState) -> bool {
 /// drag threshold, the corner follows the cursor on the storey's plan, snapped the way wall
 /// corners are, the opposite corner staying put. True when a slab corner is grabbed (handled).
 pub(crate) fn apply_slab_corner_drag(state: &mut EngineState) -> bool {
-    let Some((i, c)) = state.gui_state.construction_storeys.corner_grab else {
+    let Some((i, c)) = state.gui_state.build.construction_storeys.corner_grab else {
         return false;
     };
-    if let Some(press) = state.gui_state.construction_storeys.press {
+    if let Some(press) = state.gui_state.build.construction_storeys.press {
         let d = ((state.cursor_pos.0 - press.0).powi(2) + (state.cursor_pos.1 - press.1).powi(2)).sqrt();
         if d < DRAG_THRESHOLD_PX {
             return true; // still a tap: nothing moves
         }
-        state.gui_state.construction_storeys.press = None;
+        state.gui_state.build.construction_storeys.press = None;
     }
     let Some(hit) = cursor_storey_hit(state) else {
         return true;
     };
     let zo = active_zone_origin(state);
-    let grid = state.gui_state.construction_grid_snap;
+    let grid = state.gui_state.build.construction_grid_snap;
     let g = &mut state.gui_state;
-    let Some(p) = zone_body(&g.ship_structure, g.construction_zone).map(|hs| {
+    let Some(p) = zone_body(&g.build.ship_structure, g.build.construction_zone).map(|hs| {
         let (w, d) = (hs.width, hs.depth);
         let p = snap_node_position(hs, (f32::NAN, f32::NAN), (hit.x - zo.x, hit.z - zo.z), grid);
         (p.0.clamp(0.0, w), p.1.clamp(0.0, d))
     }) else {
         return true;
     };
-    if let Some(s) = zone_body_mut(&mut g.ship_structure, g.construction_zone).and_then(|hs| hs.floors.get_mut(i)) {
+    if let Some(s) = zone_body_mut(&mut g.build.ship_structure, g.build.construction_zone).and_then(|hs| hs.floors.get_mut(i)) {
         if slab_corner(s, c) != p {
             let now = move_slab_corner(s, c, p);
-            g.construction_storeys.corner_grab = Some((i, now));
-            g.construction_structure_dirty = true;
+            g.build.construction_storeys.corner_grab = Some((i, now));
+            g.build.construction_structure_dirty = true;
         }
     }
     true
@@ -627,10 +627,10 @@ pub(crate) fn try_pick_slab(state: &mut EngineState) -> bool {
     if slabs_blocked(&state.gui_state) {
         return false;
     }
-    let Some(hs) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) else {
+    let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) else {
         return false;
     };
-    let es = EditStorey::of(hs, state.gui_state.construction_storeys.chosen);
+    let es = EditStorey::of(hs, state.gui_state.build.construction_storeys.chosen);
     let zo = active_zone_origin(state);
     let sz = gpu!(state).window.inner_size();
     let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
@@ -663,13 +663,13 @@ pub(crate) fn try_pick_slab(state: &mut EngineState) -> bool {
 /// whether it is the selected one: for the view's helper lines.
 pub(crate) fn slab_outlines(state: &EngineState) -> Vec<([Vec3; 4], bool)> {
     let g = &state.gui_state;
-    let Some(hs) = zone_body(&g.ship_structure, g.construction_zone) else {
+    let Some(hs) = zone_body(&g.build.ship_structure, g.build.construction_zone) else {
         return Vec::new();
     };
-    if g.construction_hidden_types.contains("Floor") {
+    if g.build.construction_hidden_types.contains("Floor") {
         return Vec::new();
     }
-    let es = EditStorey::of(hs, g.construction_storeys.chosen);
+    let es = EditStorey::of(hs, g.build.construction_storeys.chosen);
     let zo = active_zone_origin(state);
     hs.floors
         .iter()
@@ -680,7 +680,7 @@ pub(crate) fn slab_outlines(state: &EngineState) -> Vec<([Vec3; 4], bool)> {
                 let (x, z) = slab_corner(s, c);
                 Vec3::new(x + zo.x, zo.y + s.top, z + zo.z)
             };
-            ([at(0), at(1), at(2), at(3)], g.construction_storeys.slab_selected == Some(i))
+            ([at(0), at(1), at(2), at(3)], g.build.construction_storeys.slab_selected == Some(i))
         })
         .collect()
 }
@@ -690,11 +690,11 @@ pub(crate) fn slab_outlines(state: &EngineState) -> Vec<([Vec3; 4], bool)> {
 /// None while no first corner is down.
 pub(crate) fn slab_draw_preview(state: &EngineState) -> Option<([Vec3; 4], f32)> {
     let g = &state.gui_state;
-    let (draw, start) = (g.construction_storeys.draw?, g.construction_storeys.draw_start?);
-    let hs = zone_body(&g.ship_structure, g.construction_zone)?;
+    let (draw, start) = (g.build.construction_storeys.draw?, g.build.construction_storeys.draw_start?);
+    let hs = zone_body(&g.build.ship_structure, g.build.construction_zone)?;
     let hit = cursor_storey_hit(state)?;
     let zo = active_zone_origin(state);
-    let top = new_slab_top(EditStorey::of(hs, g.construction_storeys.chosen), draw).ok()?;
+    let top = new_slab_top(EditStorey::of(hs, g.build.construction_storeys.chosen), draw).ok()?;
     let (sx, sz) = (start.0 + zo.x, start.1 + zo.z);
     let y = hit.y;
     Some(([Vec3::new(sx, y, sz), Vec3::new(hit.x, y, sz), Vec3::new(hit.x, y, hit.z), Vec3::new(sx, y, hit.z)], zo.y + top))

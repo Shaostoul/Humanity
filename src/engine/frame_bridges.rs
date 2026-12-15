@@ -56,7 +56,7 @@ pub(crate) fn run(state: &mut EngineState) {
         driving: state.driving_vehicle.is_some(),
         fly_mode: state.controller.fly_mode,
         felt: humanity_systems::flight::felt_gravity(&state.flight, &state.flight_data.dampener),
-        air: crate::engine::survival_env::air_spaces(state.gui_state.ship_structure.is_some(), &state.ship_air, state.homestead_bounds),
+        air: crate::engine::survival_env::air_spaces(state.gui_state.build.ship_structure.is_some(), &state.ship_air, state.homestead_bounds),
         ground: Some(GroundSources {
             defs: &state.planet_defs,
             heightmaps: &state.planet_heightmaps,

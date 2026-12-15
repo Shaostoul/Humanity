@@ -23,7 +23,7 @@ use crate::engine::state::EngineState;
 
 /// Once per frame: publish the front door (the views and guides are `report`'s, on the step).
 pub(crate) fn frame(state: &mut EngineState) {
-    humanity_systems::quests::publish_front_door(&mut state.data_store, state.gui_state.ship_structure.as_ref());
+    humanity_systems::quests::publish_front_door(&mut state.data_store, state.gui_state.build.ship_structure.as_ref());
 }
 
 /// Once a step (`frame_sim::bridges_slice`, the windowed frame's and the soak's): the views that

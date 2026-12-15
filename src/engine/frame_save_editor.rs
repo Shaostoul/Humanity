@@ -20,7 +20,7 @@ pub(crate) fn run(state: &mut EngineState) {
         crate::engine::own_home::refresh_own_home(&mut state.gui_state);
         crate::save_load::save_active_home(
             &mut state.game_world.world,
-            &state.gui_state.placed_items,
+            &state.gui_state.build.placed_items,
             &state.data_store,
             !state.gui_state.settings.fresh_world_each_launch,
             state.gui_state.world.own_home.as_ref(),
@@ -79,7 +79,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // columns, not of the window (2026-11-02, docs/design/top-menu-and-game-pages.md
     // section 5): the camera's lens is shifted by the stage's offset, from the
     // panel's last frame; 0 whenever the showroom is closed.
-    state.camera.lens_shift_x = if state.gui_state.showroom_active { crate::gui::pages::showroom::stage_shift() } else { 0.0 };
+    state.camera.lens_shift_x = if state.gui_state.build.showroom_active { crate::gui::pages::showroom::stage_shift() } else { 0.0 };
     // ── Character-select showroom sync (v0.441): apply the panel's edits ──
     // Rebuild the avatar when appearance changed (it is the tail of
     // placeholder_objects, so truncate to its start + re-place).
@@ -98,12 +98,12 @@ pub(crate) fn run(state: &mut EngineState) {
             base + Vec3::new(0.0, 0.9 * app.height_scale, 0.0);
     }
     // Rebuild the ground material when the backdrop changed.
-    if state.gui_state.showroom_active
-        && state.gui_state.showroom_backdrop != state.showroom_last_backdrop
+    if state.gui_state.build.showroom_active
+        && state.gui_state.build.showroom_backdrop != state.showroom_last_backdrop
     {
-        state.showroom_last_backdrop = state.gui_state.showroom_backdrop;
+        state.showroom_last_backdrop = state.gui_state.build.showroom_backdrop;
         if let Some(bd) =
-            state.showroom_backdrops.get(state.gui_state.showroom_backdrop)
+            state.showroom_backdrops.get(state.gui_state.build.showroom_backdrop)
         {
             let gmat = gpu!(state).renderer.add_material_typed(
                 [bd.ground.0, bd.ground.1, bd.ground.2, 1.0],
@@ -121,7 +121,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // pan, wheel to dolly, WASD to fly the focal point, Space/Shift up/down for
     // levels). Reconciled here (not in the B handler) so the panel's Close button
     // restores first person too.
-    if state.gui_state.construction_active && !state.construction_cam_active {
+    if state.gui_state.build.construction_active && !state.construction_cam_active {
         state.construction_cam_active = true;
         state.controller.showroom_lock = false; // full orbit controls, not the fixed showroom orbit
         state.construction_return_pos = state.camera.position;
@@ -142,7 +142,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state.camera.orbit_target = Vec3::new(focus.x, focus.y - state.controller.eye_height() + 1.2, focus.z);
         state.camera.orbit_distance = 12.0;
         state.camera.orbit_distance_max = (size * 4.0).max(400.0);
-    } else if !state.gui_state.construction_active && state.construction_cam_active {
+    } else if !state.gui_state.build.construction_active && state.construction_cam_active {
         state.construction_cam_active = false;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
         // Spawn at the build-mode avatar (v0.557) -- "where I'm at" when I leave build
@@ -161,8 +161,8 @@ pub(crate) fn run(state: &mut EngineState) {
             chosen,
             state.construction_return_pos,
             state.game_joined,
-            state.gui_state.ship_structure.as_ref().is_some_and(|s| s.home_is_away()),
-            state.gui_state.ship_structure.as_ref().and_then(|s| s.home_plot()).map(|p| p.aabb()),
+            state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()),
+            state.gui_state.build.ship_structure.as_ref().and_then(|s| s.home_plot()).map(|p| p.aabb()),
         );
         if state.game_joined && close.at != state.construction_return_pos {
             crate::engine::move_check::declare(state, humanity_ship::moves::MoveDecl::Editor);
@@ -176,7 +176,7 @@ pub(crate) fn run(state: &mut EngineState) {
         } else if let Some(note) = pick_note {
             state.gui_state.pending_notices.push(note);
         }
-        state.gui_state.construction_selected_room = None;
+        state.gui_state.build.construction_selected_room = None;
         state.construction_grab = None;
         state.construction_gizmo_grab = None;
         state.construction_node_grab = None; // v0.542: drop a live corner grab on close
@@ -188,8 +188,8 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     // Double-click-to-focus (v0.593): a left-list row asked the camera to snap to an
     // object so you can see what you clicked. Re-aim the orbit target + zoom in if far.
-    if state.gui_state.construction_active {
-        if let Some((fx, fy, fz)) = state.gui_state.construction_focus_request.take() {
+    if state.gui_state.build.construction_active {
+        if let Some((fx, fy, fz)) = state.gui_state.build.construction_focus_request.take() {
             state.camera.orbit_target = Vec3::new(fx, fy, fz);
             state.camera.orbit_distance = state.camera.orbit_distance.min(9.0);
         }
@@ -200,7 +200,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // Gated on the editor being open (v0.542): a grab MUST NOT keep dragging in
     // first-person -- a Close click consumes the mouse-release, so without this gate a
     // live node grab silently rewrote walls to chase the cursor after leaving the editor.
-    if state.gui_state.construction_active {
+    if state.gui_state.build.construction_active {
         // Only DRAG while the left button is physically held (v0.593): `lmb_held` is set
         // from raw input before the egui-consumed gate, so if a mouse-up is consumed by a
         // side panel mid-drag (the release-clear is skipped), a grab can no longer keep
@@ -232,12 +232,12 @@ pub(crate) fn run(state: &mut EngineState) {
         let azo = active_zone_origin(state);
         // On the plan of the storey being edited (ship homes increment 7).
         let hit = cursor_storey_hit(state).map(|h| (h.x - azo.x, h.z - azo.z));
-        state.gui_state.construction_cursor_world = hit.map(|(hx, hz)| {
-            if state.gui_state.construction_wall_mode {
-                if let Some(hs) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+        state.gui_state.build.construction_cursor_world = hit.map(|(hx, hz)| {
+            if state.gui_state.build.construction_wall_mode {
+                if let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
                     let grabbed =
-                        state.gui_state.construction_wall_start.unwrap_or((f32::NAN, f32::NAN));
-                    return snap_node_position(hs, grabbed, (hx, hz), state.gui_state.construction_grid_snap);
+                        state.gui_state.build.construction_wall_start.unwrap_or((f32::NAN, f32::NAN));
+                    return snap_node_position(hs, grabbed, (hx, hz), state.gui_state.build.construction_grid_snap);
                 }
             }
             (hx, hz)
@@ -246,10 +246,10 @@ pub(crate) fn run(state: &mut EngineState) {
     // Construction editor (v0.455/459): apply the edited walls + ceiling height
     // AND room position/size + add/remove to the live layout, then rebuild.
     // Reconcile by ID (both directions) so add/remove/reorder can't desync.
-    if state.gui_state.construction_dirty {
-        state.gui_state.construction_dirty = false;
-        let rooms = state.gui_state.construction_rooms.clone();
-        let height = state.gui_state.construction_height;
+    if state.gui_state.build.construction_dirty {
+        state.gui_state.build.construction_dirty = false;
+        let rooms = state.gui_state.build.construction_rooms.clone();
+        let height = state.gui_state.build.construction_height;
         if let Some(layout) = &mut state.homestead_layout {
             // "Pin" seeds Some([0,0,0]); turn that into the room's CURRENT
             // resolved (computed) position so pinning freezes-in-place rather
@@ -327,7 +327,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // Reflect any pin-seeded positions back into the editor mirror so the
         // DragValues show the real coordinates next frame.
         if let Some(layout) = &state.homestead_layout {
-            for er in state.gui_state.construction_rooms.iter_mut() {
+            for er in state.gui_state.build.construction_rooms.iter_mut() {
                 if er.position == Some([0.0, 0.0, 0.0]) {
                     if let Some(rc) = layout.rooms.iter().find(|r| r.id == er.id) {
                         er.position = rc.position;
@@ -340,8 +340,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // Undo-history tick (v0.575): checkpoint at the dirty-flag choke point, BEFORE the
     // rebuild blocks below consume the flags. Coalesces a drag into one undo step.
     {
-        let edited = state.gui_state.construction_structure_dirty
-            || state.gui_state.construction_machines_dirty;
+        let edited = state.gui_state.build.construction_structure_dirty
+            || state.gui_state.build.construction_machines_dirty;
         construction_history_tick(state, edited);
         // Arm the autosave (v0.791): any structure/machine edit means there
         // is unsaved ship state. The 60 s autosave + window-close flush
@@ -349,7 +349,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // editor asks for as it opens is no edit (engine/editor.rs `arms_autosave`).
         let entry = std::mem::take(&mut state.construction_entry_rebuild);
         if crate::engine::editor::arms_autosave(edited, entry) {
-            state.gui_state.construction_unsaved = true;
+            state.gui_state.build.construction_unsaved = true;
             // An edit outside the Dev mode makes the home the character's own:
             // from now on every save records it (engine/own_home.rs).
             if !crate::engine::own_home::authors_data_files(state.gui_state.settings.play_mode) {
@@ -359,8 +359,8 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     // Machine-only edit (offset / add / remove / connect): refresh just the machine
     // meshes so the change shows live, without a full room rebuild. (v0.525)
-    if state.gui_state.construction_machines_dirty {
-        state.gui_state.construction_machines_dirty = false;
+    if state.gui_state.build.construction_machines_dirty {
+        state.gui_state.build.construction_machines_dirty = false;
         rebuild_machine_objects(state);
     }
     // Pipe markings (2026-10-04): Settings or a showcase pin changed the mode.
@@ -369,8 +369,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // Interior-wall edit (v0.534): the editor mutated gui_state.home_structure
     // (added/removed a wall, moved a corner, changed an opening). Rebuild the home
     // mesh live so the change shows immediately; persistence waits for Save.
-    if state.gui_state.construction_structure_dirty {
-        state.gui_state.construction_structure_dirty = false;
+    if state.gui_state.build.construction_structure_dirty {
+        state.gui_state.build.construction_structure_dirty = false;
         rebuild_homestead(state);
     }
     // The editor's Save buttons: "Save home" asks for both halves (the structure and
@@ -380,20 +380,20 @@ pub(crate) fn run(state: &mut EngineState) {
     // home design always, the ship file and the ship's machines with
     // ship editing, offline only (config::ship_editing_for), the household's machines); Normal and Creative keep the
     // character's own home in their save and write no data file at all.
-    let save_structure = std::mem::take(&mut state.gui_state.construction_save);
+    let save_structure = std::mem::take(&mut state.gui_state.build.construction_save);
     let save_machines = std::mem::take(&mut state.gui_state.home_machines_save);
     if save_structure || save_machines {
-        if state.gui_state.ship_structure.is_some() {
+        if state.gui_state.build.ship_structure.is_some() {
             if save_structure {
                 // Persist the build-mode SPAWN point with the EDITED zone (v0.582) so
                 // the moved avatar survives the save (was lost -- spawn lived only in
                 // GuiState). build_char_pos is zone-local, exactly what body.spawn holds.
                 // Only an avatar moved onto the ground floor (`spawn_from_avatar`).
                 let spawn = crate::engine::editor::spawn_from_avatar(&state.gui_state);
-                if let (Some(spawn), Some(hs)) = (spawn, zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone)) {
+                if let (Some(spawn), Some(hs)) = (spawn, zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)) {
                     hs.spawn = Some(spawn);
                 }
-                let ship = state.gui_state.ship_structure.as_mut().unwrap();
+                let ship = state.gui_state.build.ship_structure.as_mut().unwrap();
                 // Drop corridor rows that no longer resolve (a referenced door/zone was
                 // edited away) BEFORE writing: validate() rejects a whole file over one
                 // bad corridor, so a saved file must always re-load. Live editing keeps
@@ -407,18 +407,18 @@ pub(crate) fn run(state: &mut EngineState) {
             match crate::engine::own_home::keep_edits_now(state) {
                 Ok(note) => {
                     log::info!("Construction: {note}");
-                    state.gui_state.construction_save_note = note;
+                    state.gui_state.build.construction_save_note = note;
                 }
                 Err(e) => {
                     log::warn!("Construction: save failed: {e}");
-                    state.gui_state.construction_save_note = format!("Save FAILED: {e}");
+                    state.gui_state.build.construction_save_note = format!("Save FAILED: {e}");
                 }
             }
         } else if !crate::engine::own_home::authors_data_files(state.gui_state.settings.play_mode) {
             // The legacy fallback layout (the ship did not assemble) has no home
             // design of the player's to keep, and outside Dev nothing is written
             // to the data files.
-            state.gui_state.construction_save_note = "Not kept: outside the Dev mode the fallback layout's \
+            state.gui_state.build.construction_save_note = "Not kept: outside the Dev mode the fallback layout's \
                                  changes are not saved (your home did not load from its design)."
                 .to_string();
         } else {
@@ -439,12 +439,12 @@ pub(crate) fn run(state: &mut EngineState) {
                     match home.save(&path) {
                         Ok(()) => {
                             log::info!("Construction: machine layout saved to {}", path.display());
-                            state.gui_state.construction_save_note =
+                            state.gui_state.build.construction_save_note =
                                 "Saved home structure + machines.".to_string();
                         }
                         Err(e) => {
                             log::warn!("Construction: machine save failed: {e}");
-                            state.gui_state.construction_save_note =
+                            state.gui_state.build.construction_save_note =
                                 format!("Machine save FAILED: {e}");
                         }
                     }
@@ -455,12 +455,12 @@ pub(crate) fn run(state: &mut EngineState) {
     // Picker "Back": cancel the showroom and return to the menu WITHOUT
     // entering the world (same as Esc in the picker). Mirrors the Esc
     // handler so the visible Back button and the Esc key agree. (v0.476.1)
-    if state.gui_state.showroom_cancel {
-        state.gui_state.showroom_cancel = false;
-        let was_picker = state.gui_state.showroom_mode == 0;
-        state.gui_state.showroom_active = false;
-        state.gui_state.showroom_confirm = false;
-        state.gui_state.showroom_return_to_picker = false;
+    if state.gui_state.build.showroom_cancel {
+        state.gui_state.build.showroom_cancel = false;
+        let was_picker = state.gui_state.build.showroom_mode == 0;
+        state.gui_state.build.showroom_active = false;
+        state.gui_state.build.showroom_confirm = false;
+        state.gui_state.build.showroom_return_to_picker = false;
         state.controller.showroom_lock = false;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
         state.camera.position = state.showroom_return_pos;
@@ -470,10 +470,10 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     // Enter: commit the WHO/WHERE pairing. Persist appearance + emerge
     // into first-person, and remember the pairing so Play repeats it.
-    if state.gui_state.showroom_confirm {
-        state.gui_state.showroom_confirm = false;
-        state.gui_state.showroom_active = false;
-        state.gui_state.showroom_return_to_picker = false;
+    if state.gui_state.build.showroom_confirm {
+        state.gui_state.build.showroom_confirm = false;
+        state.gui_state.build.showroom_active = false;
+        state.gui_state.build.showroom_return_to_picker = false;
         // SOLO vs SHARED intent (v0.801, operator: "I tried to join my
         // offline world from the character select but that didn't work"):
         // a RED offline home means solo - no game_join, no avatar in the
@@ -508,7 +508,7 @@ pub(crate) fn run(state: &mut EngineState) {
         crate::engine::own_home::refresh_own_home(&mut state.gui_state);
         crate::save_load::save_active_home(
             &mut state.game_world.world,
-            &state.gui_state.placed_items,
+            &state.gui_state.build.placed_items,
             &state.data_store,
             !state.gui_state.settings.fresh_world_each_launch,
             state.gui_state.world.own_home.as_ref(),

@@ -22,9 +22,9 @@ pub(crate) use storeys::*;
 /// light only: unselected lights draw rings as a location cue, but arming/highlighting
 /// them would steal attention (and clicks) from whatever sits underneath.
 pub(crate) fn light_ring_under_cursor(state: &EngineState) -> Option<u8> {
-    let li = state.gui_state.construction_light_selected?;
+    let li = state.gui_state.build.construction_light_selected?;
     let zo = active_zone_origin(state); // the light is zone-local; test in world (v0.754)
-    let l = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)
+    let l = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
         .and_then(|h| h.lights.get(li))?;
     let center = Vec3::new(l.pos.0, l.pos.1, l.pos.2) + zo;
     let radius = light_ring_radius(state.camera.position, center);
@@ -57,7 +57,7 @@ pub(crate) const DRAG_THRESHOLD_PX: f32 = 6.0;
 /// selection (restoring a stale selection would yank the right panel).
 pub(crate) fn editor_snapshot(state: &EngineState) -> EditorSnapshot {
     EditorSnapshot {
-        structure: state.gui_state.ship_structure.clone(),
+        structure: state.gui_state.build.ship_structure.clone(),
         machines: state.gui_state.home_machines.clone(),
     }
 }
@@ -66,15 +66,15 @@ pub(crate) fn editor_snapshot(state: &EngineState) -> EditorSnapshot {
 /// than via the dirty flags means the restore never looks like a fresh edit to the history tick --
 /// so it can't spuriously checkpoint and there's no restore/edit frame race.
 pub(crate) fn editor_restore(state: &mut EngineState, snap: EditorSnapshot) {
-    state.gui_state.ship_structure = snap.structure;
+    state.gui_state.build.ship_structure = snap.structure;
     state.gui_state.home_machines = snap.machines;
     // An undo can remove zones; keep the active-zone index valid (v0.754).
     let max_zone = state
         .gui_state
-        .ship_structure
+        .build.ship_structure
         .as_ref()
         .map_or(0, |s| s.zones.len().saturating_sub(1));
-    state.gui_state.construction_zone = state.gui_state.construction_zone.min(max_zone);
+    state.gui_state.build.construction_zone = state.gui_state.build.construction_zone.min(max_zone);
     rebuild_homestead(state);
     rebuild_machine_objects(state);
 }
@@ -96,7 +96,7 @@ pub(crate) fn construction_history_tick(state: &mut EngineState, edited: bool) {
     // open (increment 7). Its redraw is no edit, so it runs here, at the per-frame choke point,
     // ahead of the history it must stay out of (`follow_storey_view`).
     follow_storey_view(state);
-    let active = state.gui_state.construction_active;
+    let active = state.gui_state.build.construction_active;
     let prev_active = state.construction_history.prev_active;
     state.construction_history.prev_active = active;
     if active && !prev_active {
@@ -121,7 +121,7 @@ pub(crate) fn construction_history_tick(state: &mut EngineState, edited: bool) {
     let released_with_edit = prev_held && state.construction_history.edited_during_hold;
     if released_with_edit || edited {
         let cur = editor_snapshot(state);
-        let depth = state.gui_state.construction_undo_depth.clamp(1, 4096);
+        let depth = state.gui_state.build.construction_undo_depth.clamp(1, 4096);
         history_checkpoint(&mut state.construction_history, cur, depth);
     }
 }
@@ -163,9 +163,9 @@ pub(crate) fn history_undo(h: &mut ConstructionHistory, cur: EditorSnapshot) -> 
 /// instances aren't duplicated this way). Marks the right dirty flag so the copy renders live.
 pub(crate) fn construction_duplicate(state: &mut EngineState) {
     let g = &mut state.gui_state;
-    if let Some(i) = g.construction_structure_selected {
+    if let Some(i) = g.build.construction_structure_selected {
         let mut new_idx = None;
-        if let Some(hs) = zone_body_mut(&mut g.ship_structure, g.construction_zone) {
+        if let Some(hs) = zone_body_mut(&mut g.build.ship_structure, g.build.construction_zone) {
             if let Some(mut np) = hs.structures.get(i).cloned() {
                 np.pos.0 += 1.0;
                 np.pos.2 += 1.0;
@@ -176,14 +176,14 @@ pub(crate) fn construction_duplicate(state: &mut EngineState) {
             }
         }
         if let Some(ni) = new_idx {
-            g.construction_structure_selected = Some(ni);
+            g.build.construction_structure_selected = Some(ni);
         }
-        g.construction_structure_dirty = true;
+        g.build.construction_structure_dirty = true;
         return;
     }
-    if let Some(i) = g.construction_light_selected {
+    if let Some(i) = g.build.construction_light_selected {
         let mut new_idx = None;
-        if let Some(hs) = zone_body_mut(&mut g.ship_structure, g.construction_zone) {
+        if let Some(hs) = zone_body_mut(&mut g.build.ship_structure, g.build.construction_zone) {
             if let Some(mut nl) = hs.lights.get(i).cloned() {
                 nl.pos.0 += 1.0;
                 nl.pos.2 += 1.0;
@@ -192,14 +192,14 @@ pub(crate) fn construction_duplicate(state: &mut EngineState) {
             }
         }
         if let Some(ni) = new_idx {
-            g.construction_light_selected = Some(ni);
+            g.build.construction_light_selected = Some(ni);
         }
-        g.construction_structure_dirty = true;
+        g.build.construction_structure_dirty = true;
         return;
     }
-    if let Some(i) = g.construction_wall_selected {
+    if let Some(i) = g.build.construction_wall_selected {
         let mut new_idx = None;
-        if let Some(hs) = zone_body_mut(&mut g.ship_structure, g.construction_zone) {
+        if let Some(hs) = zone_body_mut(&mut g.build.ship_structure, g.build.construction_zone) {
             if let Some(mut nw) = hs.walls.get(i).cloned() {
                 nw.a.0 += 1.0;
                 nw.a.1 += 1.0;
@@ -210,12 +210,12 @@ pub(crate) fn construction_duplicate(state: &mut EngineState) {
             }
         }
         if let Some(ni) = new_idx {
-            g.construction_wall_selected = Some(ni);
+            g.build.construction_wall_selected = Some(ni);
         }
-        g.construction_structure_dirty = true;
+        g.build.construction_structure_dirty = true;
         return;
     }
-    if let Some(id) = g.construction_machine_selected.clone() {
+    if let Some(id) = g.build.construction_machine_selected.clone() {
         // A copy is a placement too: outside Creative and Dev it takes the machine's item
         // (first-hour audit 2026-10-04, Missing stakes 1), or Ctrl+D would place any machine
         // in the home free. Paid only when a copy will be made: a locked ship machine or an
@@ -260,9 +260,9 @@ pub(crate) fn construction_duplicate(state: &mut EngineState) {
             }
         }
         if let Some(nid) = new_id {
-            g.construction_machine_selected = Some(nid);
+            g.build.construction_machine_selected = Some(nid);
         }
-        g.construction_machines_dirty = true;
+        g.build.construction_machines_dirty = true;
     }
 }
 
@@ -316,7 +316,7 @@ pub(crate) fn construction_redo(state: &mut EngineState) {
 /// In the Dev mode they go to the data files; in Normal and Creative to the
 /// character's save (engine/own_home.rs `keep_edits_now`).
 pub(crate) fn autosave_ship_structure(state: &mut EngineState, force: bool) {
-    if !state.gui_state.construction_unsaved {
+    if !state.gui_state.build.construction_unsaved {
         return;
     }
     // Self-throttle to once per 60 s (same pattern as save_load's periodic
@@ -338,7 +338,7 @@ pub(crate) fn autosave_ship_structure(state: &mut EngineState, force: bool) {
         }
     }
     LAST_SECS.store(now, std::sync::atomic::Ordering::Relaxed);
-    state.gui_state.construction_unsaved = false;
+    state.gui_state.build.construction_unsaved = false;
     // Where the edits go is the play mode's (engine/own_home.rs, 2026-10-04): the Dev mode writes
     // the data files as it always did (the home design, the ship file and the ship's machines,
     // the household's machines; `own_home::write_data_files`, which was this function's body);
@@ -354,8 +354,8 @@ pub(crate) fn autosave_ship_structure(state: &mut EngineState, force: bool) {
 /// Empty when nothing is selected. (v0.468)
 pub(crate) fn selected_room_handles(state: &EngineState)
     -> Vec<(usize, humanity_ship::fibonacci::OpeningHandle)> {
-    let Some(sel) = state.gui_state.construction_selected_room else { return Vec::new(); };
-    let Some(sel_room) = state.gui_state.construction_rooms.get(sel) else { return Vec::new(); };
+    let Some(sel) = state.gui_state.build.construction_selected_room else { return Vec::new(); };
+    let Some(sel_room) = state.gui_state.build.construction_rooms.get(sel) else { return Vec::new(); };
     let sel_id = sel_room.id.clone();
     let Some(layout) = &state.homestead_layout else { return Vec::new(); };
     let positions = humanity_ship::fibonacci::resolve_positions(layout);
@@ -442,16 +442,16 @@ pub(crate) fn try_begin_room_grab(state: &mut EngineState) {
         }
     }
     let Some((rb_index, _, hit_x, hit_z)) = best else {
-        state.gui_state.construction_selected_room = None; // clicked empty space
+        state.gui_state.build.construction_selected_room = None; // clicked empty space
         return;
     };
     // room_bounds and construction_rooms cross-walk by id.
     let id = state.gui_state.world.room_bounds[rb_index].id.clone();
-    let Some(ri) = state.gui_state.construction_rooms.iter().position(|r| r.id == id) else {
+    let Some(ri) = state.gui_state.build.construction_rooms.iter().position(|r| r.id == id) else {
         return;
     };
-    let pos = state.gui_state.construction_rooms[ri].position.unwrap_or([0.0, 0.0, 0.0]);
-    state.gui_state.construction_selected_room = Some(ri);
+    let pos = state.gui_state.build.construction_rooms[ri].position.unwrap_or([0.0, 0.0, 0.0]);
+    state.gui_state.build.construction_selected_room = Some(ri);
     state.construction_grab = Some(ConstructionGrab {
         room_index: ri,
         floor_y: state.gui_state.world.room_bounds[rb_index].min.y,
@@ -473,7 +473,7 @@ pub(crate) fn cursor_floor_hit(state: &EngineState) -> Option<(usize, f32, f32)>
 /// gizmos add it to zone-local body coords; ray hits subtract it before writing body coords.
 /// ZERO with no ship, so the legacy single-home math (world == box-local) is unchanged.
 pub(crate) fn active_zone_origin(state: &EngineState) -> Vec3 {
-    zone_origin(&state.gui_state.ship_structure, state.gui_state.construction_zone)
+    zone_origin(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
 }
 
 /// Where a machine row's offset is measured from, in world metres: the origin of the zone it
@@ -482,7 +482,7 @@ pub(crate) fn active_zone_origin(state: &EngineState) -> Vec3 {
 pub(crate) fn machine_zone_origin(state: &EngineState, zone_id: &str) -> Vec3 {
     state
         .gui_state
-        .ship_structure
+        .build.ship_structure
         .as_ref()
         .map_or(Vec3::ZERO, |s| s.machine_zone_origin(zone_id))
 }
@@ -491,9 +491,9 @@ pub(crate) fn machine_zone_origin(state: &EngineState, zone_id: &str) -> Vec3 {
 pub(crate) fn active_zone_id(state: &EngineState) -> String {
     state
         .gui_state
-        .ship_structure
+        .build.ship_structure
         .as_ref()
-        .and_then(|s| s.zones.get(state.gui_state.construction_zone))
+        .and_then(|s| s.zones.get(state.gui_state.build.construction_zone))
         .map(|z| z.id.clone())
         .unwrap_or_else(|| "home".to_string())
 }
@@ -605,21 +605,21 @@ fn pay_for_editor_machine(state: &mut EngineState, machine_type: &str, label: &s
     let free = state.gui_state.settings.play_mode.allows(crate::config::Capability::FreeResources);
     let storage = humanity_systems::crafting::home_store::HomeStore::here(&state.data_store).reachable();
     let items = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
-    pay_for_machine(&mut state.game_world.world, &mut state.gui_state.placed_items, storage, items, free, machine_type, label)
+    pay_for_machine(&mut state.game_world.world, &mut state.gui_state.build.placed_items, storage, items, free, machine_type, label)
 }
 
 /// Drop the currently-held palette machine where the cursor hits a room floor. Keeps the item
 /// held so you can place several; right-click or re-click the palette item to stop. Appears live
 /// via construction_machines_dirty. (v0.529; v0.538: box mode stores ABSOLUTE coords)
 pub(crate) fn try_place_held_machine(state: &mut EngineState) {
-    let Some(mtype) = state.gui_state.construction_place_type.clone() else {
+    let Some(mtype) = state.gui_state.build.construction_place_type.clone() else {
         return;
     };
     let Some(hit) = cursor_storey_hit(state) else {
         return;
     };
     let (hx, hz) = (hit.x, hit.z);
-    let box_mode = state.gui_state.ship_structure.is_some();
+    let box_mode = state.gui_state.build.ship_structure.is_some();
     let zone = active_zone_id(state);
     // The room is advisory in a box home (`MachineInstance::room`); a new upper floor has no room
     // until a zone of its storey makes one, so the machine is tagged with its zone there.
@@ -676,7 +676,7 @@ pub(crate) fn try_place_held_machine(state: &mut EngineState) {
                 screen_source: None,
                 screen_size_m: None,
             });
-            state.gui_state.construction_machines_dirty = true;
+            state.gui_state.build.construction_machines_dirty = true;
         }
     }
 }
@@ -687,7 +687,7 @@ pub(crate) fn try_place_held_machine(state: &mut EngineState) {
 /// at table height. The new light is auto-selected so its detail panel opens
 /// for tuning. Stays held so you can run a row of lights; right-click cancels.
 pub(crate) fn try_place_held_light(state: &mut EngineState) {
-    let Some(tid) = state.gui_state.construction_place_light.clone() else {
+    let Some(tid) = state.gui_state.build.construction_place_light.clone() else {
         return;
     };
     let Some(hit) = cursor_storey_hit(state) else {
@@ -697,8 +697,8 @@ pub(crate) fn try_place_held_light(state: &mut EngineState) {
     let (lx, lz) = (hit.x - zo.x, hit.z - zo.z);
     let storey = edit_storey(state);
     let Some(hs) = humanity_ship::ship_structure::zone_body_mut(
-        &mut state.gui_state.ship_structure,
-        state.gui_state.construction_zone,
+        &mut state.gui_state.build.ship_structure,
+        state.gui_state.build.construction_zone,
     ) else {
         return;
     };
@@ -717,8 +717,8 @@ pub(crate) fn try_place_held_light(state: &mut EngineState) {
         path: Vec::new(),
         subdivision: humanity_ship::home_structure::default_strip_subdivision(),
     });
-    state.gui_state.construction_light_selected = Some(hs.lights.len() - 1);
-    state.gui_state.construction_structure_dirty = true;
+    state.gui_state.build.construction_light_selected = Some(hs.lights.len() - 1);
+    state.gui_state.build.construction_structure_dirty = true;
 }
 
 /// Drop the currently-held STRUCTURAL piece (stairs/ladder/elevator/...) where the cursor hits a
@@ -726,7 +726,7 @@ pub(crate) fn try_place_held_light(state: &mut EngineState) {
 /// floor height, with the current placement yaw. Stays held so you can place several;
 /// right-click cancels.
 pub(crate) fn try_place_structure(state: &mut EngineState) {
-    let Some(tid) = state.gui_state.construction_structure_type.clone() else {
+    let Some(tid) = state.gui_state.build.construction_structure_type.clone() else {
         return;
     };
     if humanity_ship::structure::structure_type(&tid).is_none() {
@@ -738,16 +738,16 @@ pub(crate) fn try_place_structure(state: &mut EngineState) {
     let (hx, hz) = (hit.x, hit.z);
     let zo = active_zone_origin(state); // world floor hit -> active-zone-local body coords (v0.754)
     let floor_y = hit.y; // the floor of the storey being edited (increment 7)
-    let place_y = floor_y + state.gui_state.construction_structure_place_y.max(0.0);
-    if let Some(hs) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    let place_y = floor_y + state.gui_state.build.construction_structure_place_y.max(0.0);
+    if let Some(hs) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         hs.structures.push(humanity_ship::home_structure::PlacedStructure {
             id: hs.next_structure_id(&tid),
             type_id: tid,
             pos: (hx - zo.x, place_y - zo.y, hz - zo.z),
-            rot_deg: state.gui_state.construction_structure_yaw,
+            rot_deg: state.gui_state.build.construction_structure_yaw,
             pair: None,
         });
-        state.gui_state.construction_structure_dirty = true;
+        state.gui_state.build.construction_structure_dirty = true;
         // Skills rung 1: laying out a space is drafting practice (data/skills/practice.json).
         humanity_systems::skills::practice(&state.data_store, "lay_out", None);
     }
@@ -760,7 +760,7 @@ pub(crate) fn try_place_structure(state: &mut EngineState) {
 /// coords (v0.754: world x/z equals box-local x/z only for a zone at the world origin).
 pub(crate) fn try_place_wall_node(state: &mut EngineState) {
     // The drawing tool draws a floor slab instead while the slab tool is on (increment 7).
-    if state.gui_state.construction_storeys.draw.is_some() {
+    if state.gui_state.build.construction_storeys.draw.is_some() {
         try_place_slab_corner(state);
         return;
     }
@@ -773,19 +773,19 @@ pub(crate) fn try_place_wall_node(state: &mut EngineState) {
     // v0.541: snap a drawn corner to an existing corner / the box edge / the grid (same rules as
     // dragging), so successive walls share corners + reach the perimeter for an airtight seal.
     // (NaN "grabbed" sentinel skips nothing, so a new corner CAN snap onto an existing one.)
-    let grid = state.gui_state.construction_grid_snap;
-    let p = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    let grid = state.gui_state.build.construction_grid_snap;
+    let p = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         Some(hs) => snap_node_position(hs, (f32::NAN, f32::NAN), (hx, hz), grid),
         None => ((hx * 4.0).round() / 4.0, (hz * 4.0).round() / 4.0),
     };
-    match state.gui_state.construction_wall_start {
-        None => state.gui_state.construction_wall_start = Some(p),
+    match state.gui_state.build.construction_wall_start {
+        None => state.gui_state.build.construction_wall_start = Some(p),
         Some(start) => {
             // Ignore a zero-length segment (a double-click on the same spot).
             if (start.0 - p.0).abs() > 0.05 || (start.1 - p.1).abs() > 0.05 {
-                let chosen = state.gui_state.construction_storeys.chosen;
-                let guard = state.gui_state.construction_wall_guard;
-                if let Some(hs) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone) {
+                let chosen = state.gui_state.build.construction_storeys.chosen;
+                let guard = state.gui_state.build.construction_wall_guard;
+                if let Some(hs) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
                     // It stands on the storey's floor and rises to the next floor (increment 7); the
                     // palette's Guard draws a guard there instead (a balustrade wall, 1.0 m).
                     let es = EditStorey::of(hs, chosen);
@@ -793,12 +793,12 @@ pub(crate) fn try_place_wall_node(state: &mut EngineState) {
                     let Some(wall) = wall else { return };
                     hs.walls.push(wall);
                     humanity_systems::skills::practice(&state.data_store, "lay_out", None);
-                    state.gui_state.construction_storeys.slab_selected = None;
-                    state.gui_state.construction_structure_dirty = true;
-                    state.gui_state.construction_wall_selected = Some(hs.walls.len() - 1);
-                    state.gui_state.construction_machine_selected = None; // keep selection exclusive
+                    state.gui_state.build.construction_storeys.slab_selected = None;
+                    state.gui_state.build.construction_structure_dirty = true;
+                    state.gui_state.build.construction_wall_selected = Some(hs.walls.len() - 1);
+                    state.gui_state.build.construction_machine_selected = None; // keep selection exclusive
                 }
-                state.gui_state.construction_wall_start = Some(p); // chain into the next segment
+                state.gui_state.build.construction_wall_start = Some(p); // chain into the next segment
             }
         }
     }
@@ -810,10 +810,10 @@ pub(crate) fn try_place_wall_node(state: &mut EngineState) {
 /// already dragging (the grabbed one is highlighted instead). Generous pick radii since the orbs
 /// are tiny (0.05 m).
 pub(crate) fn compute_construction_hover(state: &EngineState) -> HoverGizmo {
-    if !state.gui_state.construction_active
-        || state.gui_state.construction_wall_mode
-        || state.gui_state.construction_place_type.is_some()
-        || state.gui_state.construction_structure_type.is_some()
+    if !state.gui_state.build.construction_active
+        || state.gui_state.build.construction_wall_mode
+        || state.gui_state.build.construction_place_type.is_some()
+        || state.gui_state.build.construction_structure_type.is_some()
         || state.construction_node_grab.is_some()
         || state.construction_object_grab.is_some()
         || state.construction_opening_grab.is_some()
@@ -821,7 +821,7 @@ pub(crate) fn compute_construction_hover(state: &EngineState) -> HoverGizmo {
     {
         return HoverGizmo::None;
     }
-    let Some(hs) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) else {
+    let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) else {
         return HoverGizmo::None;
     };
     let sz = gpu_ref!(state).window.inner_size();
@@ -836,7 +836,7 @@ pub(crate) fn compute_construction_hover(state: &EngineState) -> HoverGizmo {
     };
     let zo = active_zone_origin(state); // gizmos live at zone-local + origin (v0.754)
     // The storey being edited (increment 7): its walls' corners on its floor, its openings.
-    let es = EditStorey::of(hs, state.gui_state.construction_storeys.chosen);
+    let es = EditStorey::of(hs, state.gui_state.build.construction_storeys.chosen);
     let mut best_t = f32::INFINITY;
     let mut best = HoverGizmo::None;
     for c in storey_wall_corners(hs, es.index) {
@@ -856,7 +856,7 @@ pub(crate) fn compute_construction_hover(state: &EngineState) -> HoverGizmo {
         }
     }
     // The avatar stands on the chosen storey's floor (increment 7, `build_avatar_floor_y`).
-    if let Some((cx, cz)) = state.gui_state.build_char_pos {
+    if let Some((cx, cz)) = state.gui_state.build.build_char_pos {
         if let Some(t) = test(Vec3::new(cx + zo.x, build_avatar_floor_y(state) + 0.7, cz + zo.z), 0.7) {
             if t < best_t {
                 best = HoverGizmo::Char;
@@ -877,8 +877,8 @@ pub(crate) fn try_grab_node(state: &mut EngineState) -> bool {
     // Compute the gizmo set as owned values so the home_structure borrow ends before the
     // mutable grab assignment below. The corners are the storey's being edited, on its floor
     // (increment 7); with one storey, every corner on the deck, as before.
-    let chosen = state.gui_state.construction_storeys.chosen;
-    let (top_y, corners) = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    let chosen = state.gui_state.build.construction_storeys.chosen;
+    let (top_y, corners) = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         Some(hs) => {
             let es = EditStorey::of(hs, chosen);
             (es.storey.floor - 0.05, storey_wall_corners(hs, es.index)) // orb centre (top-at-floor); matches the render (v0.568)
@@ -906,7 +906,7 @@ pub(crate) fn try_grab_node(state: &mut EngineState) -> bool {
     if let Some((c, _)) = best {
         state.construction_node_grab = Some(c);
         state.construction_grab_press = Some(state.cursor_pos); // tap-vs-drag (v0.549)
-        state.gui_state.construction_storeys.slab_selected = None; // a wall's corner, not the slab's
+        state.gui_state.build.construction_storeys.slab_selected = None; // a wall's corner, not the slab's
         true
     } else {
         false
@@ -947,11 +947,11 @@ pub(crate) fn try_pick_machine(state: &mut EngineState) -> bool {
         // Arm a drag (v0.593): click-and-hold the machine to move it (keeping its height).
         state.construction_object_grab = Some(ObjectGrab::Machine(id.clone()));
         state.construction_grab_press = Some(state.cursor_pos);
-        state.gui_state.construction_machine_selected = Some(id);
-        state.gui_state.construction_wall_selected = None;
-        state.gui_state.construction_light_selected = None;
-        state.gui_state.construction_structure_selected = None;
-        state.gui_state.construction_storeys.slab_selected = None;
+        state.gui_state.build.construction_machine_selected = Some(id);
+        state.gui_state.build.construction_wall_selected = None;
+        state.gui_state.build.construction_light_selected = None;
+        state.gui_state.build.construction_structure_selected = None;
+        state.gui_state.build.construction_storeys.slab_selected = None;
         true
     } else {
         false
@@ -964,7 +964,7 @@ pub(crate) fn try_pick_machine(state: &mut EngineState) -> bool {
 /// machine's ports are grab-able (they're the only ones rendered), so this never fights the machine
 /// pick. Returns true on a hit so the click doesn't also start moving the machine.
 pub(crate) fn try_pick_port(state: &mut EngineState) -> bool {
-    let Some(sel) = state.gui_state.construction_machine_selected.clone() else {
+    let Some(sel) = state.gui_state.build.construction_machine_selected.clone() else {
         return false;
     };
     if state.port_pick.is_empty() {
@@ -1055,14 +1055,14 @@ pub(crate) fn try_pick_connection(state: &mut EngineState) -> bool {
     }
     if let Some((_, from, to)) = best {
         let g = &mut state.gui_state;
-        g.construction_connection_selected = Some((from, to));
-        g.construction_storeys.slab_selected = None;
-        g.construction_machine_selected = None;
-        g.construction_wall_selected = None;
-        g.construction_light_selected = None;
-        g.construction_structure_selected = None;
-        g.construction_road_node_selected = None;
-        g.construction_conduit_node_selected = None;
+        g.build.construction_connection_selected = Some((from, to));
+        g.build.construction_storeys.slab_selected = None;
+        g.build.construction_machine_selected = None;
+        g.build.construction_wall_selected = None;
+        g.build.construction_light_selected = None;
+        g.build.construction_structure_selected = None;
+        g.build.construction_road_node_selected = None;
+        g.build.construction_conduit_node_selected = None;
         true
     } else {
         false
@@ -1077,7 +1077,7 @@ pub(crate) fn try_pick_zone(state: &mut EngineState) -> bool {
     // The zones of the storey being edited (increment 7): their floors are on it.
     let band = storey_pick_band(state);
     let zy = active_zone_origin(state).y;
-    let zones: Vec<(String, (f32, f32, f32), (f32, f32, f32))> = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    let zones: Vec<(String, (f32, f32, f32), (f32, f32, f32))> = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         Some(hs) => hs.zones.iter().filter(|z| in_storey_band(band, zy + z.origin.1)).map(|z| (z.id.clone(), z.origin, z.size)).collect(),
         None => return false,
     };
@@ -1131,15 +1131,15 @@ pub(crate) fn try_pick_zone(state: &mut EngineState) -> bool {
             })
             .unwrap_or(true);
         let g = &mut state.gui_state;
-        g.construction_zone_selected = Some(id.clone());
-        g.construction_storeys.slab_selected = None;
-        g.construction_machine_selected = None;
-        g.construction_wall_selected = None;
-        g.construction_light_selected = None;
-        g.construction_structure_selected = None;
-        g.construction_road_node_selected = None;
-        g.construction_conduit_node_selected = None;
-        g.construction_connection_selected = None;
+        g.build.construction_zone_selected = Some(id.clone());
+        g.build.construction_storeys.slab_selected = None;
+        g.build.construction_machine_selected = None;
+        g.build.construction_wall_selected = None;
+        g.build.construction_light_selected = None;
+        g.build.construction_structure_selected = None;
+        g.build.construction_road_node_selected = None;
+        g.build.construction_conduit_node_selected = None;
+        g.build.construction_connection_selected = None;
         if near_edge {
             state.construction_object_grab = Some(ObjectGrab::Zone(id));
             state.construction_grab_press = Some(state.cursor_pos);
@@ -1159,13 +1159,13 @@ pub(crate) fn try_pick_wall(state: &mut EngineState) -> bool {
     let zo = active_zone_origin(state); // wall coords are zone-local; test in world (v0.754)
     let sz = gpu!(state).window.inner_size();
     let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
-    let Some(hs) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) else {
+    let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) else {
         return false;
     };
     // The walls standing in the storey being edited, each from its BASE to its top and no higher
     // than the cut-away's top, where the view cuts it (increment 7, `ray_hits_wall`). With one
     // storey: every wall, from the deck to its top, as before.
-    let es = EditStorey::of(hs, state.gui_state.construction_storeys.chosen);
+    let es = EditStorey::of(hs, state.gui_state.build.construction_storeys.chosen);
     let storeys = hs.storeys();
     let cap = if es.has_above() { es.storey.top } else { f32::INFINITY };
     let mut best: Option<(usize, f32)> = None; // (wall index, ray t)
@@ -1180,10 +1180,10 @@ pub(crate) fn try_pick_wall(state: &mut EngineState) -> bool {
         }
     }
     if let Some((i, _)) = best {
-        state.gui_state.construction_wall_selected = Some(i);
-        state.gui_state.construction_machine_selected = None;
-        state.gui_state.construction_light_selected = None;
-        state.gui_state.construction_storeys.slab_selected = None;
+        state.gui_state.build.construction_wall_selected = Some(i);
+        state.gui_state.build.construction_machine_selected = None;
+        state.gui_state.build.construction_light_selected = None;
+        state.gui_state.build.construction_storeys.slab_selected = None;
         true
     } else {
         false
@@ -1196,7 +1196,7 @@ pub(crate) fn try_pick_wall(state: &mut EngineState) -> bool {
 pub(crate) fn try_pick_light(state: &mut EngineState) -> bool {
     let zo = active_zone_origin(state); // lights are zone-local; test in world (v0.754)
     let band = storey_pick_band(state); // the storey being edited's lights (increment 7)
-    let lights: Vec<(usize, Vec3)> = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    let lights: Vec<(usize, Vec3)> = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         Some(hs) => hs
             .lights
             .iter()
@@ -1226,11 +1226,11 @@ pub(crate) fn try_pick_light(state: &mut EngineState) -> bool {
         // Arm a drag (v0.593): click-and-hold the diamond to move the light (keeping its height).
         state.construction_object_grab = Some(ObjectGrab::Light(i));
         state.construction_grab_press = Some(state.cursor_pos);
-        state.gui_state.construction_light_selected = Some(i);
-        state.gui_state.construction_wall_selected = None;
-        state.gui_state.construction_machine_selected = None;
-        state.gui_state.construction_structure_selected = None;
-        state.gui_state.construction_storeys.slab_selected = None;
+        state.gui_state.build.construction_light_selected = Some(i);
+        state.gui_state.build.construction_wall_selected = None;
+        state.gui_state.build.construction_machine_selected = None;
+        state.gui_state.build.construction_structure_selected = None;
+        state.gui_state.build.construction_storeys.slab_selected = None;
         true
     } else {
         false
@@ -1245,7 +1245,7 @@ pub(crate) fn try_pick_light(state: &mut EngineState) -> bool {
 pub(crate) fn try_pick_corridor_mouth(state: &mut EngineState) -> bool {
     let handles: Vec<(usize, Vec3)> = state
         .gui_state
-        .ship_structure
+        .build.ship_structure
         .as_ref()
         .map(|s| {
             s.corridors
@@ -1296,11 +1296,11 @@ pub(crate) fn try_pick_corridor_mouth(state: &mut EngineState) -> bool {
 /// lockstep. Runs BEFORE try_pick_light in the chain so the small handles beat the body
 /// diamond. Only fires when the selected light is a strip (Bar).
 pub(crate) fn try_pick_strip_point(state: &mut EngineState) -> bool {
-    let Some(li) = state.gui_state.construction_light_selected else {
+    let Some(li) = state.gui_state.build.construction_light_selected else {
         return false;
     };
     let zo = active_zone_origin(state); // strip points are zone-local; test in world (v0.754)
-    let pts: Vec<Vec3> = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)
+    let pts: Vec<Vec3> = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
         .and_then(|h| h.lights.get(li))
     {
         Some(l)
@@ -1343,7 +1343,7 @@ pub(crate) fn try_pick_strip_point(state: &mut EngineState) -> bool {
 /// pathless strip renders along its `dir`, so rotating it is real editing; on a point light
 /// rotation is meaningless but harmless (per the operator, the rings stay for consistency).
 pub(crate) fn try_pick_light_ring(state: &mut EngineState) -> bool {
-    let Some(li) = state.gui_state.construction_light_selected else {
+    let Some(li) = state.gui_state.build.construction_light_selected else {
         return false;
     };
     let Some(axis) = light_ring_under_cursor(state) else {
@@ -1362,7 +1362,7 @@ pub(crate) fn try_pick_structure(state: &mut EngineState) -> bool {
     use humanity_ship::structure::{rotated_half_extents, structure_type, StructureKind};
     let zo = active_zone_origin(state); // pieces are zone-local; test in world (v0.754)
     let band = storey_pick_band(state); // the pieces standing on the storey being edited (increment 7)
-    let pieces: Vec<(usize, Vec3, Vec3)> = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    let pieces: Vec<(usize, Vec3, Vec3)> = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         Some(hs) => hs
             .structures
             .iter()
@@ -1397,11 +1397,11 @@ pub(crate) fn try_pick_structure(state: &mut EngineState) -> bool {
         // Arm a drag (v0.593): click-and-hold the piece to move it (keeping its height).
         state.construction_object_grab = Some(ObjectGrab::Structure(i));
         state.construction_grab_press = Some(state.cursor_pos);
-        state.gui_state.construction_structure_selected = Some(i);
-        state.gui_state.construction_wall_selected = None;
-        state.gui_state.construction_machine_selected = None;
-        state.gui_state.construction_light_selected = None;
-        state.gui_state.construction_storeys.slab_selected = None;
+        state.gui_state.build.construction_structure_selected = Some(i);
+        state.gui_state.build.construction_wall_selected = None;
+        state.gui_state.build.construction_machine_selected = None;
+        state.gui_state.build.construction_light_selected = None;
+        state.gui_state.build.construction_storeys.slab_selected = None;
         true
     } else {
         false
@@ -1421,7 +1421,7 @@ pub(crate) fn try_pick_node(state: &mut EngineState) -> bool {
     let sz = gpu!(state).window.inner_size();
     let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
     let mut best: Option<(f32, Sel)> = None;
-    if let Some(hs) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    if let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         for n in &hs.road_nodes {
             let p = Vec3::new(n.pos.0 + zo.x, zo.y + 0.06, n.pos.1 + zo.z);
             let t = (p - origin).dot(dir);
@@ -1453,20 +1453,20 @@ pub(crate) fn try_pick_node(state: &mut EngineState) -> bool {
         return false;
     };
     // Clear every selection, then set the picked node + arm its grab.
-    state.gui_state.construction_storeys.slab_selected = None;
-    state.gui_state.construction_wall_selected = None;
-    state.gui_state.construction_structure_selected = None;
-    state.gui_state.construction_light_selected = None;
-    state.gui_state.construction_machine_selected = None;
-    state.gui_state.construction_road_node_selected = None;
-    state.gui_state.construction_conduit_node_selected = None;
+    state.gui_state.build.construction_storeys.slab_selected = None;
+    state.gui_state.build.construction_wall_selected = None;
+    state.gui_state.build.construction_structure_selected = None;
+    state.gui_state.build.construction_light_selected = None;
+    state.gui_state.build.construction_machine_selected = None;
+    state.gui_state.build.construction_road_node_selected = None;
+    state.gui_state.build.construction_conduit_node_selected = None;
     match sel {
         Sel::Road(id) => {
-            state.gui_state.construction_road_node_selected = Some(id);
+            state.gui_state.build.construction_road_node_selected = Some(id);
             state.construction_object_grab = Some(ObjectGrab::RoadNode(id));
         }
         Sel::Conduit(id) => {
-            state.gui_state.construction_conduit_node_selected = Some(id.clone());
+            state.gui_state.build.construction_conduit_node_selected = Some(id.clone());
             state.construction_object_grab = Some(ObjectGrab::ConduitNode(id));
         }
     }
@@ -1477,7 +1477,7 @@ pub(crate) fn try_pick_node(state: &mut EngineState) -> bool {
 /// Hit-test the cursor ray against the build-mode avatar (v0.557). On a hit, start dragging it;
 /// returns true so the click doesn't also grab a room.
 pub(crate) fn try_grab_char(state: &mut EngineState) -> bool {
-    let Some((cx, cz)) = state.gui_state.build_char_pos else {
+    let Some((cx, cz)) = state.gui_state.build.build_char_pos else {
         return false;
     };
     let zo = active_zone_origin(state); // the avatar stands in the ACTIVE zone (v0.754)
@@ -1505,9 +1505,9 @@ pub(crate) fn apply_char_drag(state: &mut EngineState) {
     if let Some(StoreyFloorHit { x: hx, z: hz, .. }) = cursor_storey_hit(state) {
         let zo = active_zone_origin(state);
         let (hx, hz) = (hx - zo.x, hz - zo.z);
-        let (bw, bd) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)
+        let (bw, bd) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
             .map_or((1e6, 1e6), |hs| (hs.width, hs.depth));
-        state.gui_state.build_char_pos = Some((hx.clamp(0.3, bw - 0.3), hz.clamp(0.3, bd - 0.3)));
+        state.gui_state.build.build_char_pos = Some((hx.clamp(0.3, bw - 0.3), hz.clamp(0.3, bd - 0.3)));
     }
 }
 
@@ -1535,8 +1535,8 @@ pub(crate) fn apply_node_drag(state: &mut EngineState) {
     // World floor hit -> the ACTIVE zone's local coords (the grabbed corner is local). (v0.754)
     let zo = active_zone_origin(state);
     let (hx, hz) = (hx - zo.x, hz - zo.z);
-    let grid = state.gui_state.construction_grid_snap;
-    let snapped = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    let grid = state.gui_state.build.construction_grid_snap;
+    let snapped = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         Some(hs) => snap_node_position(hs, grabbed, (hx, hz), grid),
         None => return,
     };
@@ -1545,13 +1545,13 @@ pub(crate) fn apply_node_drag(state: &mut EngineState) {
     }
     // Every wall end at the corner moves, on this storey only: a wall of another storey under or
     // over the same (x, z) stays (`move_storey_corner`).
-    let chosen = state.gui_state.construction_storeys.chosen;
-    if let Some(hs) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    let chosen = state.gui_state.build.construction_storeys.chosen;
+    if let Some(hs) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         let k = EditStorey::of(hs, chosen).index;
         move_storey_corner(hs, k, grabbed, snapped);
     }
     state.construction_node_grab = Some(snapped);
-    state.gui_state.construction_structure_dirty = true;
+    state.gui_state.build.construction_structure_dirty = true;
 }
 
 /// Per-frame while an OBJECT (light / machine / structure) is grabbed (v0.593): move it to the
@@ -1564,7 +1564,7 @@ pub(crate) fn apply_node_drag(state: &mut EngineState) {
 pub(crate) fn gather_other_positions(state: &EngineState, grab: &ObjectGrab) -> Vec<(f32, f32)> {
     let mut out = Vec::new();
     let zo = active_zone_origin(state);
-    if let Some(hs) = zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    if let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         for (i, l) in hs.lights.iter().enumerate() {
             // StripPoint 0 IS the light's pos (v0.790), so dragging it must not snap to itself.
             let dragging_this = matches!(grab, ObjectGrab::Light(g) if *g == i)
@@ -1640,7 +1640,7 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
         }
         _ => {}
     }
-    let (mut nx, mut nz) = if state.gui_state.construction_grid_snap {
+    let (mut nx, mut nz) = if state.gui_state.build.construction_grid_snap {
         ((hx * 4.0).round() / 4.0, (hz * 4.0).round() / 4.0)
     } else {
         (hx, hz)
@@ -1660,22 +1660,22 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
     let zo = active_zone_origin(state);
     match grab {
         ObjectGrab::Light(i) => {
-            if let Some(hs) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone) {
+            if let Some(hs) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
                 if let Some(l) = hs.lights.get_mut(i) {
                     l.pos.0 = nx - zo.x;
                     l.pos.2 = nz - zo.z; // l.pos.1 (height) preserved
                 }
             }
-            state.gui_state.construction_structure_dirty = true;
+            state.gui_state.build.construction_structure_dirty = true;
         }
         ObjectGrab::Structure(i) => {
-            if let Some(hs) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone) {
+            if let Some(hs) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
                 if let Some(ps) = hs.structures.get_mut(i) {
                     ps.pos.0 = nx - zo.x;
                     ps.pos.2 = nz - zo.z; // ps.pos.1 (height) preserved
                 }
             }
-            state.gui_state.construction_structure_dirty = true;
+            state.gui_state.build.construction_structure_dirty = true;
         }
         ObjectGrab::Machine(id) => {
             // A ship machine that became read-only mid-drag (the mode changed) stays put.
@@ -1695,23 +1695,23 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
                     // Zone-local (increment 1a): the world hit minus the machine's zone origin.
                     let mo = state
                         .gui_state
-                        .ship_structure
+                        .build.ship_structure
                         .as_ref()
                         .map_or(Vec3::ZERO, |s| s.machine_zone_origin(&inst.zone));
                     inst.offset.0 = nx - mo.x;
                     inst.offset.2 = nz - mo.z; // offset.1 (height) preserved
                 }
             }
-            state.gui_state.construction_machines_dirty = true;
+            state.gui_state.build.construction_machines_dirty = true;
         }
         ObjectGrab::RoadNode(id) => {
             // Road nodes live in the XZ plane (v0.599): drag moves both. Zone-local (v0.754).
-            if let Some(hs) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone) {
+            if let Some(hs) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
                 if let Some(n) = hs.road_nodes.iter_mut().find(|n| n.id == id) {
                     n.pos = (nx - zo.x, nz - zo.z);
                 }
             }
-            state.gui_state.construction_structure_dirty = true;
+            state.gui_state.build.construction_structure_dirty = true;
         }
         ObjectGrab::ConduitNode(id) => {
             if let Some(home) = state.gui_state.home_machines.as_mut() {
@@ -1720,13 +1720,13 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
                     cn.pos.2 = nz; // cn.pos.1 (height) preserved
                 }
             }
-            state.gui_state.construction_machines_dirty = true;
+            state.gui_state.build.construction_machines_dirty = true;
         }
         ObjectGrab::Zone(id) => {
             // Drag an intra-zone volume on the floor so its CENTRE follows the cursor (keeps
             // y + size); zone-local coords (v0.754). Volumes render live from the body's
             // zones list, so no rebuild flag is needed. (v0.634)
-            if let Some(hs) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone) {
+            if let Some(hs) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
                 if let Some(z) = hs.zones.iter_mut().find(|z| z.id == id) {
                     z.origin.0 = (nx - zo.x) - z.size.0 * 0.5;
                     z.origin.2 = (nz - zo.z) - z.size.2 * 0.5;
@@ -1738,7 +1738,7 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
             // the strip's start (`pos`), 1.. index `path` -- the exact fields the right
             // panel's DragValues edit, so viewport drags and panel edits never diverge.
             // Heights are preserved (drag steers the run; y stays a panel edit).
-            if let Some(hs) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone) {
+            if let Some(hs) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
                 if let Some(l) = hs.lights.get_mut(light) {
                     if point == 0 {
                         l.pos.0 = nx - zo.x;
@@ -1749,7 +1749,7 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
                     }
                 }
             }
-            state.gui_state.construction_structure_dirty = true;
+            state.gui_state.build.construction_structure_dirty = true;
         }
         // Handled by the early match above (own projection math); unreachable here, kept
         // only so this match stays exhaustive.
@@ -1766,8 +1766,8 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
 /// panel shows the honest reason -- never a crash.
 pub(crate) fn apply_corridor_mouth_drag(state: &mut EngineState, ci: usize, hx: f32, hz: f32) {
     use humanity_ship::ship_structure::CorridorAxis;
-    let grid = state.gui_state.construction_grid_snap;
-    let Some(ship) = state.gui_state.ship_structure.as_mut() else {
+    let grid = state.gui_state.build.construction_grid_snap;
+    let Some(ship) = state.gui_state.build.ship_structure.as_mut() else {
         return;
     };
     let Some(c) = ship.corridors.get(ci).cloned() else {
@@ -1792,7 +1792,7 @@ pub(crate) fn apply_corridor_mouth_drag(state: &mut EngineState, ci: usize, hx: 
     if let Some(row) = ship.corridors.get_mut(ci) {
         row.lat = lat;
     }
-    state.gui_state.construction_structure_dirty = true; // rebuild the tube + door cuts live
+    state.gui_state.build.construction_structure_dirty = true; // rebuild the tube + door cuts live
 }
 
 /// Per-frame while a light rotation ring is grabbed (v0.790; any light kind since v0.792):
@@ -1809,7 +1809,7 @@ pub(crate) fn apply_light_aim_drag(state: &mut EngineState, li: usize, axis_idx:
         _ => Vec3::Z,
     };
     let zo = active_zone_origin(state); // the light is zone-local; the hit is world (v0.754)
-    let center = match zone_body(&state.gui_state.ship_structure, state.gui_state.construction_zone)
+    let center = match zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
         .and_then(|h| h.lights.get(li))
     {
         Some(l) => Vec3::new(l.pos.0, l.pos.1, l.pos.2) + zo,
@@ -1831,7 +1831,7 @@ pub(crate) fn apply_light_aim_drag(state: &mut EngineState, li: usize, axis_idx:
         let delta = (angle - prev + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
             - std::f32::consts::PI;
         if delta.abs() > 1e-5 {
-            if let Some(l) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone)
+            if let Some(l) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
                 .and_then(|h| h.lights.get_mut(li))
             {
                 let d = Vec3::new(l.dir.0, l.dir.1, l.dir.2);
@@ -1841,7 +1841,7 @@ pub(crate) fn apply_light_aim_drag(state: &mut EngineState, li: usize, axis_idx:
                 let nd = (Quat::from_axis_angle(axis, delta) * d).normalize_or_zero();
                 let nd = if nd == Vec3::ZERO { Vec3::NEG_Y } else { nd };
                 l.dir = (nd.x, nd.y, nd.z);
-                state.gui_state.construction_structure_dirty = true; // re-aim the live cone
+                state.gui_state.build.construction_structure_dirty = true; // re-aim the live cone
             }
         }
     }
@@ -1893,8 +1893,8 @@ pub(crate) fn apply_opening_drag(state: &mut EngineState) {
     // World floor hit -> the active zone's local coords (wall data is zone-local). (v0.754)
     let zo = active_zone_origin(state);
     let (hx, hz) = (hx - zo.x, hz - zo.z);
-    let grid = state.gui_state.construction_grid_snap;
-    if let Some(hs) = zone_body_mut(&mut state.gui_state.ship_structure, state.gui_state.construction_zone) {
+    let grid = state.gui_state.build.construction_grid_snap;
+    if let Some(hs) = zone_body_mut(&mut state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         let Some(wall) = hs.walls.get_mut(wi) else {
             return;
         };
@@ -1914,7 +1914,7 @@ pub(crate) fn apply_opening_drag(state: &mut EngineState) {
             op.at = (along - half).clamp(0.0, (len - op.width).max(0.0));
         }
     }
-    state.gui_state.construction_structure_dirty = true;
+    state.gui_state.build.construction_structure_dirty = true;
 }
 
 /// World positions of every opening RESIZE handle (v0.578): 4 per opening at the aperture edges --
@@ -1966,13 +1966,13 @@ pub(crate) fn apply_room_drag(state: &mut EngineState) {
     let snap = |v: f32| (v / 0.25).round() * 0.25;
     let new_x = snap(hit_x - grab.offset_x);
     let new_z = snap(hit_z - grab.offset_z);
-    if let Some(room) = state.gui_state.construction_rooms.get_mut(grab.room_index) {
+    if let Some(room) = state.gui_state.build.construction_rooms.get_mut(grab.room_index) {
         let mut p = room.position.unwrap_or([0.0, 0.0, 0.0]);
         if (p[0] - new_x).abs() > f32::EPSILON || (p[2] - new_z).abs() > f32::EPSILON {
             p[0] = new_x;
             p[2] = new_z;
             room.position = Some(p);
-            state.gui_state.construction_dirty = true;
+            state.gui_state.build.construction_dirty = true;
         }
     }
 }
@@ -2003,7 +2003,7 @@ pub(crate) fn apply_gizmo_drag(state: &mut EngineState) {
     let len = g.wall_len;
     let wh = g.wall_height;
 
-    let Some(room) = state.gui_state.construction_rooms.get_mut(g.room_index) else { return; };
+    let Some(room) = state.gui_state.build.construction_rooms.get_mut(g.room_index) else { return; };
 
     // Legacy WallKind slide (no placed opening): write wall_offsets, build clamps the rest.
     let Some(oi) = g.opening_index else {
@@ -2011,7 +2011,7 @@ pub(crate) fn apply_gizmo_drag(state: &mut EngineState) {
         let new_off = snap(u_clamped - g.base_t);
         if (room.wall_offsets[g.wall_index] - new_off).abs() > f32::EPSILON {
             room.wall_offsets[g.wall_index] = new_off;
-            state.gui_state.construction_dirty = true;
+            state.gui_state.build.construction_dirty = true;
         }
         return;
     };
@@ -2055,7 +2055,7 @@ pub(crate) fn apply_gizmo_drag(state: &mut EngineState) {
         }
     }
     if *op != before {
-        state.gui_state.construction_dirty = true;
+        state.gui_state.build.construction_dirty = true;
     }
 }
 
@@ -2068,22 +2068,22 @@ pub(crate) fn apply_gizmo_drag(state: &mut EngineState) {
 pub(crate) fn toggle_build_editor(state: &mut EngineState) {
     // A guest's home is put away, off the ship (ship homes increment 2, engine/home_plot.rs): there
     // is no home of theirs aboard to edit, so the editor does not open, and says why.
-    if !state.gui_state.construction_active && state.gui_state.ship_structure.as_ref().is_some_and(|s| s.home_is_away()) {
+    if !state.gui_state.build.construction_active && state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()) {
         state.gui_state.pending_notices.push(crate::engine::home_plot::GUEST_NO_EDITOR.to_string());
         return;
     }
-    state.gui_state.construction_active = !state.gui_state.construction_active;
+    state.gui_state.build.construction_active = !state.gui_state.build.construction_active;
     // Clear any held placement item on entering/leaving build mode, so a
     // stale held type can't make the next viewport click drop a machine in
     // the wrong context. (v0.531)
-    state.gui_state.construction_place_type = None;
-    state.gui_state.construction_place_light = None; // v0.784
-    state.gui_state.construction_place_conduit_node = false; // v0.629
-    state.gui_state.construction_storeys.draw = None; // and the floor-slab tool (increment 7)
-    state.gui_state.construction_storeys.draw_start = None;
+    state.gui_state.build.construction_place_type = None;
+    state.gui_state.build.construction_place_light = None; // v0.784
+    state.gui_state.build.construction_place_conduit_node = false; // v0.629
+    state.gui_state.build.construction_storeys.draw = None; // and the floor-slab tool (increment 7)
+    state.gui_state.build.construction_storeys.draw_start = None;
     state.construction_ghost = None;
     state.construction_port_drag = None; // drop any in-flight wire drag (v0.625)
-    if state.gui_state.construction_active {
+    if state.gui_state.build.construction_active {
         // Force a structure rebuild on ENTRY so the machine PICK VOLUMES
         // (`machine_pick`) are rebuilt in the editor's coordinate space. Without
         // this they held stale data from `load_world` (built before
@@ -2092,7 +2092,7 @@ pub(crate) fn toggle_build_editor(state: &mut EngineState) {
         // triggered a rebuild -- the operator's "I have to drag a light first"
         // repro. `construction_structure_dirty` routes through the exact same
         // rebuild_homestead -> rebuild_machine_objects path that workaround hit. (v0.624)
-        state.gui_state.construction_structure_dirty = true;
+        state.gui_state.build.construction_structure_dirty = true;
         // That rebuild is not an edit, and must not arm the autosave (`arms_autosave`).
         state.construction_entry_rebuild = true;
         // The rooms.ron registry for the ZONE detail panel (room-identity
@@ -2103,15 +2103,15 @@ pub(crate) fn toggle_build_editor(state: &mut EngineState) {
         let reg = humanity_ship::room_types::RoomTypeRegistry::load(&state.data_dir);
         let mut keys: Vec<String> = reg.types.keys().cloned().collect();
         keys.sort();
-        state.gui_state.construction_room_types = keys;
-        state.gui_state.room_type_registry = reg;
+        state.gui_state.build.construction_room_types = keys;
+        state.gui_state.build.room_type_registry = reg;
         if let Some(layout) = &state.homestead_layout {
             // PIN EVERY room to its current resolved position on open, so
             // editing one room no longer reshuffles the auto-laid-out
             // others (the operator's "I felt lost as the rooms rearranged
             // themselves"). The whole home becomes an explicit floor plan.
             let resolved = humanity_ship::fibonacci::resolve_positions(layout);
-            state.gui_state.construction_rooms = layout.rooms.iter()
+            state.gui_state.build.construction_rooms = layout.rooms.iter()
                 .enumerate()
                 .map(|(i, rc)| {
                     let w = &rc.walls;
@@ -2144,7 +2144,7 @@ pub(crate) fn toggle_build_editor(state: &mut EngineState) {
                     }
                 })
                 .collect();
-            state.gui_state.construction_height = if layout.default_wall_height > 0.0 {
+            state.gui_state.build.construction_height = if layout.default_wall_height > 0.0 {
                 layout.default_wall_height
             } else {
                 3.0
@@ -2153,9 +2153,9 @@ pub(crate) fn toggle_build_editor(state: &mut EngineState) {
         // Add-Room picker default: the first registry key. The sorted key
         // list itself was filled above, before this legacy-layout branch,
         // so it is not loaded twice.
-        if state.gui_state.construction_add_type.is_empty() {
-            state.gui_state.construction_add_type =
-                state.gui_state.construction_room_types.first().cloned().unwrap_or_default();
+        if state.gui_state.build.construction_add_type.is_empty() {
+            state.gui_state.build.construction_add_type =
+                state.gui_state.build.construction_room_types.first().cloned().unwrap_or_default();
         }
     }
 }

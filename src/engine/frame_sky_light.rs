@@ -31,14 +31,14 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     // position (sun_world_pos above) is left alone -- only the LIGHT ray direction/
     // color used for illumination is swapped, trading disc/light consistency for
     // being able to actually see the build.
-    let (light_dir, light_color) = if state.gui_state.construction_active
-        && state.gui_state.construction_sun_override
+    let (light_dir, light_color) = if state.gui_state.build.construction_active
+        && state.gui_state.build.construction_sun_override
     {
         let dir = humanity_systems::time::TimeSystem::sun_direction(
-            state.gui_state.construction_sun_override_hour,
+            state.gui_state.build.construction_sun_override_hour,
         );
         (dir, humanity_systems::time::TimeSystem::sun_color(
-            state.gui_state.construction_sun_override_hour,
+            state.gui_state.build.construction_sun_override_hour,
         ))
     } else {
         (
@@ -135,8 +135,8 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     // co-rotation ceiling (the air's top, 100 km for Earth) both ease
     // to the plain Sun (key_lights::camera_sun_release, release_tests).
     let sun_release = crate::engine::frame_lock::above_air(state);
-    let light_color = if !(state.gui_state.construction_active
-        && state.gui_state.construction_sun_override)
+    let light_color = if !(state.gui_state.build.construction_active
+        && state.gui_state.build.construction_sun_override)
     {
         let tint = state
             .frame_lock_body

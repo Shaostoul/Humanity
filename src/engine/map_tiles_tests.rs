@@ -33,9 +33,9 @@ fn an_edit_drops_exactly_the_tiles_it_touched() {
     let (lo, hi) = ship.world_bounds();
     let baked = keys_covering(ground.ordinal, 3, [lo.x, lo.z, hi.x, hi.z]);
     let mut gui = crate::gui::GuiState::default();
-    gui.construction_zone = ship.home_zone_index();
-    gui.ship_structure = Some(ship);
-    let items = |g: &crate::gui::GuiState| plan_items(g.ship_structure.as_ref().unwrap(), &ground, &[], &cuts);
+    gui.build.construction_zone = ship.home_zone_index();
+    gui.build.ship_structure = Some(ship);
+    let items = |g: &crate::gui::GuiState| plan_items(g.build.ship_structure.as_ref().unwrap(), &ground, &[], &cuts);
     let before = items(&gui);
     assert!(dirty_rects(&before, &items(&gui)).is_empty(), "a rebuild that changed nothing marked a footprint");
 

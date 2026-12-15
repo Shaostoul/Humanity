@@ -109,7 +109,7 @@ pub(crate) fn keep_editor_edits(gui: &mut GuiState, data_dir: &Path, machines_pa
 pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &Path) -> Result<String, String> {
     let mut errors: Vec<String> = Vec::new();
     let mut note = String::new();
-    if let Some(ship) = gui.ship_structure.as_ref() {
+    if let Some(ship) = gui.build.ship_structure.as_ref() {
         let ship_scope = crate::config::ship_editing_for(gui);
         match ship.save_assembled(data_dir, ship_scope) {
             Ok(n) => {
@@ -150,7 +150,7 @@ pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &
 /// where it went, and that it is kept for this session only while "Start every session from the
 /// default home" is on.
 pub(crate) fn keep_own_home(gui: &mut GuiState) -> Result<String, String> {
-    let own = capture(gui.ship_structure.as_ref(), gui.home_machines.as_ref()).ok_or_else(|| {
+    let own = capture(gui.build.ship_structure.as_ref(), gui.home_machines.as_ref()).ok_or_else(|| {
         "Not kept: your home did not load from its design (the fallback layout is showing), so \
          outside the Dev mode there is no home of yours to keep these changes in."
             .to_string()
@@ -175,7 +175,7 @@ pub(crate) fn refresh_own_home(gui: &mut GuiState) {
     if !gui.world.own_home_live || authors_data_files(gui.settings.play_mode) {
         return;
     }
-    if let Some(now) = capture(gui.ship_structure.as_ref(), gui.home_machines.as_ref()) {
+    if let Some(now) = capture(gui.build.ship_structure.as_ref(), gui.home_machines.as_ref()) {
         gui.world.own_home = Some(now);
     }
 }
@@ -190,7 +190,7 @@ pub(crate) fn keep_edits_now(state: &mut EngineState) -> Result<String, String> 
         Kept::Save(note) => {
             crate::save_load::save_active_home(
                 &mut state.game_world.world,
-                &state.gui_state.placed_items,
+                &state.gui_state.build.placed_items,
                 &state.data_store,
                 !state.gui_state.settings.fresh_world_each_launch,
                 state.gui_state.world.own_home.as_ref(),
@@ -247,7 +247,7 @@ pub(crate) fn reapply_saved_home(state: &mut EngineState, save: &humanity_system
     // A server's save is the SHIPPED design (ship homes increment 6, `save_slot::design_of`), never
     // data/homes/<kind>.ron, which an offline Dev session can change; your own home the file's.
     let server = humanity_systems::persistence::live_save::active_home().is_server();
-    if let Some(ship) = state.gui_state.ship_structure.as_ref() {
+    if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
         if let (Some(plot), Some(now)) = (ship.home_plot().map(|p| p.id.clone()), ship.home_design()) {
             let design = own_design.filter(|d| d.kind == now.kind).or_else(|| {
                 if server {
@@ -258,7 +258,7 @@ pub(crate) fn reapply_saved_home(state: &mut EngineState, save: &humanity_system
             });
             if let Some(design) = design {
                 match ship.ship_file().assemble(design, &plot) {
-                    Ok(next) => state.gui_state.ship_structure = Some(next),
+                    Ok(next) => state.gui_state.build.ship_structure = Some(next),
                     Err(e) => log::warn!("own home: the restored home does not go on plot {plot} ({e}); the home stays as it stood"),
                 }
             }
@@ -354,7 +354,7 @@ pub(crate) fn settle_restore(state: &mut EngineState, target: Option<&MachineHom
             *need.entry(item.as_str()).or_insert(0) += 1;
         }
         for (item, n) in &need {
-            let have = crate::engine::editor::count_available(&state.game_world.world, &state.gui_state.placed_items, storage, item);
+            let have = crate::engine::editor::count_available(&state.game_world.world, &state.gui_state.build.placed_items, storage, item);
             if have < *n {
                 let items = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
                 return Err(format!(
@@ -365,7 +365,7 @@ pub(crate) fn settle_restore(state: &mut EngineState, target: Option<&MachineHom
             }
         }
         for (_, item) in &charges {
-            crate::engine::editor::take_one(&mut state.game_world.world, &mut state.gui_state.placed_items, storage, item);
+            crate::engine::editor::take_one(&mut state.game_world.world, &mut state.gui_state.build.placed_items, storage, item);
             let name = item_name(state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry"), item);
             state.gui_state.pending_notices.push(format!("Putting it back took your {name} again."));
         }
@@ -411,7 +411,7 @@ mod tests {
     fn session(dir: &Path, mode: PlayMode) -> GuiState {
         let mut gui = GuiState::default();
         gui.settings.play_mode = mode;
-        gui.ship_structure = Some(ShipStructure::load_and_assemble(dir, None).expect("the ship assembles"));
+        gui.build.ship_structure = Some(ShipStructure::load_and_assemble(dir, None).expect("the ship assembles"));
         gui.home_machines = humanity_systems::grow_machines::load_home(&dir.join("machines").join("home.ron"));
         gui
     }
@@ -435,7 +435,7 @@ mod tests {
         if let Some(item) = paid {
             home.paid.insert(id.clone(), item.to_string());
         }
-        let ship = gui.ship_structure.as_mut().unwrap();
+        let ship = gui.build.ship_structure.as_mut().unwrap();
         let hz = ship.home_zone_index();
         let body = &mut ship.zones[hz].body;
         let mut wall = body.walls[0].clone();
@@ -466,7 +466,7 @@ mod tests {
         let machines_path = dir.join("machines").join("home.ron");
         let mut gui = session(&dir, PlayMode::Normal);
         let before = data_files(&dir);
-        let walls_before = walls(gui.ship_structure.as_ref().unwrap());
+        let walls_before = walls(gui.build.ship_structure.as_ref().unwrap());
         let id = place_and_build(&mut gui, Some("smelter_0"));
 
         let kept = keep_editor_edits(&mut gui, &dir, &machines_path).expect("kept");
@@ -513,7 +513,7 @@ mod tests {
         let dir = data_dir("dev");
         let machines_path = dir.join("machines").join("home.ron");
         let mut gui = session(&dir, PlayMode::Dev);
-        let walls_before = walls(gui.ship_structure.as_ref().unwrap());
+        let walls_before = walls(gui.build.ship_structure.as_ref().unwrap());
         let id = place_and_build(&mut gui, Some("smelter_0"));
         let kept = keep_editor_edits(&mut gui, &dir, &machines_path).expect("written");
         assert!(matches!(kept, Kept::DataFiles(_)), "a Dev-mode edit is written to the data files: {kept:?}");
@@ -543,9 +543,9 @@ mod tests {
         let machines_path = dir.join("machines").join("home.ron");
         let mut gui = session(&dir, PlayMode::Dev);
         gui.copresence_active = true;
-        let walls_before = walls(gui.ship_structure.as_ref().unwrap());
+        let walls_before = walls(gui.build.ship_structure.as_ref().unwrap());
         place_and_build(&mut gui, None);
-        let ship = gui.ship_structure.as_mut().unwrap();
+        let ship = gui.build.ship_structure.as_mut().unwrap();
         ship.zones.iter_mut().find(|z| z.id == "commons").expect("the Commons").label = "Relabelled in a shared world".into();
         let machines = gui.home_machines.as_mut().unwrap();
         machines.instances.iter_mut().find(|i| i.id == "aqua_c1").expect("the Commons' fish tank").offset.0 += 1.0;

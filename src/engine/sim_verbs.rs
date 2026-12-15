@@ -94,7 +94,7 @@ impl Session {
         crate::engine::world_load::load_world(&mut state);
         // The person steps into the world (the systems run from the first step, BUG-253).
         state.gui_state.enter_world_if(true);
-        if state.gui_state.ship_structure.is_none() {
+        if state.gui_state.build.ship_structure.is_none() {
             drop(state);
             let _ = std::fs::remove_dir_all(&saves);
             return Err("the world entered with no ship structure: no homestead aboard".into());
