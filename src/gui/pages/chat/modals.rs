@@ -1175,12 +1175,12 @@ const INCOMING_CALL: &str = "Incoming call"; // i18n-exempt: an id, never shown
 /// Where a call's bar stands in the urgent band: under the incoming call's card while one rings.
 fn call_bar_top(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> f32 {
     let top = layers::urgent_top(ctx, theme, state.active_page);
-    let card = state.call_incoming.as_ref().and_then(|_| ctx.memory(|m| m.area_rect(egui::Id::unique(INCOMING_CALL))));
+    let card = state.calls.call_incoming.as_ref().and_then(|_| ctx.memory(|m| m.area_rect(egui::Id::unique(INCOMING_CALL))));
     card.map_or(top, |r| top + r.height() + theme.spacing_sm)
 }
 
 pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let (peer_key, peer_name) = match state.call_incoming.clone() {
+    let (peer_key, peer_name) = match state.calls.call_incoming.clone() {
         Some(p) => p,
         None => return,
     };
@@ -1234,7 +1234,7 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     super::call_gate::draw(ctx, theme, state); // a call held by the call gate: its card
     super::voice_note::tick(ctx, state); // voice messages: a recording's end, its sealed send
     // Outgoing ring (waiting for the callee to accept).
-    if let Some((_, peer_name)) = state.call_outgoing.clone() {
+    if let Some((_, peer_name)) = state.calls.call_outgoing.clone() {
         let mut cancel = false;
         let top = call_bar_top(ctx, theme, state);
         layers::window(ctx, egui::Id::unique("call_bar_ringing"), "call_bar_ringing", layers::Layer::Urgent)
@@ -1262,17 +1262,17 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
         return;
     }
 
-    let (peer_key, peer_name) = match state.call_active.clone() {
+    let (peer_key, peer_name) = match state.calls.call_active.clone() {
         Some(p) => p,
         None => return super::call_relay_bar::draw_room_bar(ctx, theme, state), // step E's line for a voice room
     };
-    let connected = state.voice_connected_peers.contains(&peer_key);
+    let connected = state.calls.voice_connected_peers.contains(&peer_key);
     // Step E: when the call cannot go through the server, say so instead of "connecting...".
-    let relay_line = state.call_relay.line_for(&crate::net::call_relay::CallScope::Call(peer_key.clone()));
-    let route_line = state.call_relay.route_line_for(&crate::net::call_relay::CallScope::Call(peer_key.clone()));
+    let relay_line = state.calls.call_relay.line_for(&crate::net::call_relay::CallScope::Call(peer_key.clone()));
+    let route_line = state.calls.call_relay.route_line_for(&crate::net::call_relay::CallScope::Call(peer_key.clone()));
     let mut hangup = false;
     let mut toggle_mute = false;
-    let muted = state.call_muted;
+    let muted = state.calls.call_muted;
     let top = call_bar_top(ctx, theme, state);
     layers::window(ctx, egui::Id::unique("call_bar"), "call_bar", layers::Layer::Urgent)
         .title_bar(false)
@@ -1322,7 +1322,7 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
             super::call_gate::voice_failed_line(ui, theme); // the microphone would not open: said, not silent
         });
     if toggle_mute {
-        state.call_muted = !state.call_muted;
+        state.calls.call_muted = !state.calls.call_muted;
     }
     if hangup {
         hang_up_call(state);
@@ -1332,7 +1332,7 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
 /// Hang up the 1:1 call: the call bar's Hang up, and closing the window into the tray
 /// (`voice_room::leave_all_voice`). Tells the peer, ends the call here, and drops the connection.
 pub(crate) fn hang_up_call(state: &mut GuiState) {
-    let Some((peer_key, _)) = state.call_active.take() else { return };
+    let Some((peer_key, _)) = state.calls.call_active.take() else { return };
     if let Some(ref client) = state.ws_client {
         let _ = client.send(&serde_json::json!({
             "type": "voice_call",
@@ -1341,19 +1341,19 @@ pub(crate) fn hang_up_call(state: &mut GuiState) {
             "action": "hangup",
         }).to_string());
     }
-    state.call_muted = false;
-    state.voice_connected_peers.remove(&peer_key);
+    state.calls.call_muted = false;
+    state.calls.voice_connected_peers.remove(&peer_key);
     // Drop the str0m connection NOW; leaving it to ICE timeout would
     // make on_voice_offer's already-connected guard refuse this peer's
     // next call for ~30s.
-    if let Some(ref webrtc) = state.webrtc {
+    if let Some(ref webrtc) = state.calls.webrtc {
         webrtc.close_peer(peer_key);
     }
 }
 
 /// Cancel the outgoing ring: the ringing bar's Cancel, and closing the window into the tray.
 pub(crate) fn cancel_outgoing_call(state: &mut GuiState) {
-    let Some((peer_key, _)) = state.call_outgoing.take() else { return };
+    let Some((peer_key, _)) = state.calls.call_outgoing.take() else { return };
     if let Some(ref client) = state.ws_client {
         let _ = client.send(&serde_json::json!({
             "type": "voice_call",
@@ -1362,6 +1362,6 @@ pub(crate) fn cancel_outgoing_call(state: &mut GuiState) {
             "action": "hangup",
         }).to_string());
     }
-    state.call_outgoing_deadline = None;
+    state.calls.call_outgoing_deadline = None;
 }
 

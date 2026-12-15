@@ -799,8 +799,8 @@ pub(crate) fn on_frame(
                 // our first post-join roster (the web's
                 // "newcomer offers, incumbents wait" rule).
                 // Later joiners will offer to us instead.
-                if let Some(room_id) = gs.voice_active_room.clone() {
-                    if !gs.voice_incumbents_captured {
+                if let Some(room_id) = gs.calls.voice_active_room.clone() {
+                    if !gs.calls.voice_incumbents_captured {
                         let my_key = gs.profile_public_key.clone();
                         let mut me_present = false;
                         let mut incumbents: Vec<String> = Vec::new();
@@ -819,11 +819,11 @@ pub(crate) fn on_frame(
                         // Only act on the roster that lists US (post-join),
                         // so we capture the correct incumbent set.
                         if me_present {
-                            gs.voice_incumbents_captured = true;
+                            gs.calls.voice_incumbents_captured = true;
                             humanity_core::debug::push_debug(format!(
                                 "Voice: in room {}, dialing {} incumbent(s)", room_id, incumbents.len()
                             ));
-                            if let Some(ref webrtc) = gs.webrtc {
+                            if let Some(ref webrtc) = gs.calls.webrtc {
                                 for peer in &incumbents {
                                     webrtc.offer_to_voice(peer.clone(), room_id.clone());
                                 }
@@ -1084,10 +1084,10 @@ pub(crate) fn on_frame(
             let wanted = voice_signal_wanted(
                 &signal_type,
                 &room_id,
-                gs.voice_active_room.as_deref(),
+                gs.calls.voice_active_room.as_deref(),
             );
             if !from.is_empty() && !signal_type.is_empty() && wanted {
-                if let Some(ref webrtc) = gs.webrtc {
+                if let Some(ref webrtc) = gs.calls.webrtc {
                     webrtc.submit_voice_signal(from, room_id, signal_type, data);
                 }
             }
@@ -1133,13 +1133,13 @@ pub(crate) fn on_frame(
                         // move to in-call and send the voice offer
                         // over CALL_ROOM_ID (which wears the web
                         // webrtc_signal envelope). v0.705.
-                        if gs.call_outgoing
+                        if gs.calls.call_outgoing
                             .as_ref().map(|(k, _)| *k == from).unwrap_or(false)
                         {
-                            if let Some((k, n)) = gs.call_outgoing.take() {
-                                gs.call_outgoing_deadline = None;
-                                gs.call_active = Some((k.clone(), n));
-                                if let Some(ref webrtc) = gs.webrtc {
+                            if let Some((k, n)) = gs.calls.call_outgoing.take() {
+                                gs.calls.call_outgoing_deadline = None;
+                                gs.calls.call_active = Some((k.clone(), n));
+                                if let Some(ref webrtc) = gs.calls.webrtc {
                                     webrtc.offer_to_voice(
                                         k,
                                         crate::net::webrtc::CALL_ROOM_ID.to_string(),
@@ -1152,27 +1152,27 @@ pub(crate) fn on_frame(
                     "offline" => crate::engine::call_relay::callee_offline(gs, &from),
                     "hangup" | "reject" => {
                         // Peer ended it (either side of any state).
-                        let matches_incoming = gs.call_incoming
+                        let matches_incoming = gs.calls.call_incoming
                             .as_ref().map(|(k, _)| *k == from).unwrap_or(false);
-                        let matches_outgoing = gs.call_outgoing
+                        let matches_outgoing = gs.calls.call_outgoing
                             .as_ref().map(|(k, _)| *k == from).unwrap_or(false);
-                        let matches_active = gs.call_active
+                        let matches_active = gs.calls.call_active
                             .as_ref().map(|(k, _)| *k == from).unwrap_or(false);
                         if matches_incoming {
-                            gs.call_incoming = None;
+                            gs.calls.call_incoming = None;
                         }
                         if matches_outgoing {
                             // They declined (or hung up) our ring.
-                            gs.call_outgoing = None;
-                            gs.call_outgoing_deadline = None;
+                            gs.calls.call_outgoing = None;
+                            gs.calls.call_outgoing_deadline = None;
                         }
                         if matches_active {
-                            gs.call_active = None;
-                            gs.voice_connected_peers.remove(&from);
+                            gs.calls.call_active = None;
+                            gs.calls.voice_connected_peers.remove(&from);
                             // Drop the transport now so this peer's
                             // NEXT call isn't refused by the stale
                             // connection's is_alive guard.
-                            if let Some(ref webrtc) = gs.webrtc {
+                            if let Some(ref webrtc) = gs.calls.webrtc {
                                 webrtc.close_peer(from.clone());
                             }
                         }
@@ -1209,12 +1209,12 @@ pub(crate) fn on_frame(
                     "offer" | "answer" | "ice"
                 );
                 if is_call_signal {
-                    let call_peer_ok = gs.call_active
+                    let call_peer_ok = gs.calls.call_active
                         .as_ref()
                         .map(|(k, _)| *k == from)
                         .unwrap_or(false);
                     if call_peer_ok {
-                        if let Some(ref webrtc) = gs.webrtc {
+                        if let Some(ref webrtc) = gs.calls.webrtc {
                             webrtc.submit_voice_signal(
                                 from,
                                 crate::net::webrtc::CALL_ROOM_ID.to_string(),
@@ -1233,7 +1233,7 @@ pub(crate) fn on_frame(
                     // docs/design/blocking-and-safe-mode.md).
                     match dc_offer_reason(gs, &from) {
                         Some(reason) => {
-                            if let Some(ref webrtc) = gs.webrtc {
+                            if let Some(ref webrtc) = gs.calls.webrtc {
                                 webrtc.submit_offer(from, data, reason);
                             }
                         }
@@ -1242,7 +1242,7 @@ pub(crate) fn on_frame(
                             clip(&from, 12)
                         ),
                     }
-                } else if let Some(ref webrtc) = gs.webrtc {
+                } else if let Some(ref webrtc) = gs.calls.webrtc {
                     webrtc.submit_signal(from, signal_type, data);
                 }
             }
@@ -1629,11 +1629,11 @@ fn carry_channel_marks(old: &[crate::gui::ChatChannel], new: &mut [crate::gui::C
 /// server we joined on: a server switch parks that channel list, joined flag
 /// and all. Returns the frame to send.
 fn voice_rejoin_frame(gs: &mut crate::gui::GuiState, first_on_socket: bool) -> Option<String> {
-    let room = gs.voice_active_room.clone().filter(|_| first_on_socket)?;
+    let room = gs.calls.voice_active_room.clone().filter(|_| first_on_socket)?;
     if !gs.chat_channels.iter().any(|c| c.id == room && c.voice_joined) {
         return None;
     }
-    gs.voice_incumbents_captured = false;
+    gs.calls.voice_incumbents_captured = false;
     Some(serde_json::json!({ "type": "voice_room", "action": "join", "room_id": room }).to_string())
 }
 
@@ -1725,8 +1725,8 @@ mod voice_rejoin_tests {
 
     fn in_voice(room: &str) -> GuiState {
         let mut gs = GuiState::default();
-        gs.voice_active_room = Some(room.to_string());
-        gs.voice_incumbents_captured = true;
+        gs.calls.voice_active_room = Some(room.to_string());
+        gs.calls.voice_incumbents_captured = true;
         gs.chat_channels.push(ChatChannel { id: room.into(), voice_joined: true, ..Default::default() });
         gs
     }
@@ -1738,7 +1738,7 @@ mod voice_rejoin_tests {
         let mut gs = in_voice("lounge");
         let join: serde_json::Value = serde_json::from_str(&super::voice_rejoin_frame(&mut gs, true).expect("a join")).unwrap();
         assert_eq!((join["type"].as_str(), join["action"].as_str(), join["room_id"].as_str()), (Some("voice_room"), Some("join"), Some("lounge")));
-        assert!(!gs.voice_incumbents_captured, "the incumbents are dialed again");
+        assert!(!gs.calls.voice_incumbents_captured, "the incumbents are dialed again");
         assert!(super::voice_rejoin_frame(&mut in_voice("lounge"), false).is_none(), "a later peer_list is a broadcast");
         let mut elsewhere = in_voice("lounge");
         elsewhere.chat_channels.clear(); // switched server: that list is parked

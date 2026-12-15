@@ -38,13 +38,13 @@ pub(crate) fn dc_offer_reason(
         .flat_map(|g| g.members.iter().map(String::as_str))
         .chain(gs.p2p_group_fp_to_key.values().map(String::as_str))
         .collect();
-    let voice_room_peers: Vec<&str> = match gs.voice_active_room.as_deref() {
+    let voice_room_peers: Vec<&str> = match gs.calls.voice_active_room.as_deref() {
         Some(room) => gs
             .chat_channels
             .iter()
             .filter(|c| c.id == room)
             .flat_map(|c| c.voice_participants.iter().map(|(k, _)| k.as_str()))
-            .chain(gs.voice_connected_peers.iter().map(String::as_str))
+            .chain(gs.calls.voice_connected_peers.iter().map(String::as_str))
             .collect(),
         None => Vec::new(),
     };
@@ -52,9 +52,9 @@ pub(crate) fn dc_offer_reason(
         my_key: &me,
         sender_is_friend,
         group_members,
-        call_peer: gs.call_active.as_ref().map(|(k, _)| k.as_str()),
+        call_peer: gs.calls.call_active.as_ref().map(|(k, _)| k.as_str()),
         voice_room_peers,
-        asked_peer: gs.webrtc_test_peer.as_deref(),
+        asked_peer: gs.calls.webrtc_test_peer.as_deref(),
     };
     direct_offer_reason(from, &facts)
 }
@@ -104,7 +104,7 @@ mod dc_offer_tests {
         assert_eq!(super::dc_offer_reason(&mut gs, "g1"), Some(OfferReason::GroupMember), "a member of a group we are in");
         assert_eq!(super::dc_offer_reason(&mut gs, "g2"), Some(OfferReason::GroupMember), "on the open group's roster");
 
-        gs.call_active = Some(("c1".into(), "Cee".into()));
+        gs.calls.call_active = Some(("c1".into(), "Cee".into()));
         assert_eq!(super::dc_offer_reason(&mut gs, "c1"), Some(OfferReason::CallOrRoom));
 
         // Someone in a voice room counts only while we are in that room.
@@ -114,10 +114,10 @@ mod dc_offer_tests {
             ..Default::default()
         });
         assert_eq!(super::dc_offer_reason(&mut gs, "r1"), None, "not in the room ourselves");
-        gs.voice_active_room = Some("lounge".into());
+        gs.calls.voice_active_room = Some("lounge".into());
         assert_eq!(super::dc_offer_reason(&mut gs, "r1"), Some(OfferReason::CallOrRoom));
 
-        gs.webrtc_test_peer = Some("t1".into());
+        gs.calls.webrtc_test_peer = Some("t1".into());
         assert_eq!(super::dc_offer_reason(&mut gs, "t1"), Some(OfferReason::AskedByUs));
 
         assert_eq!(super::dc_offer_reason(&mut gs, "stranger"), None, "still nobody else");
@@ -138,7 +138,7 @@ mod dc_offer_tests {
             members: vec!["me".into(), "g1".into(), "g3".into()],
             is_creator: false,
         });
-        gs.call_active = Some(("g1".into(), "Gee".into()));
+        gs.calls.call_active = Some(("g1".into(), "Gee".into()));
         assert_eq!(super::dc_offer_reason(&mut gs, "g1"), None, "a blocked group member gets no answer");
         assert_eq!(super::dc_offer_reason(&mut gs, "g3"), Some(OfferReason::GroupMember), "the rest of the group still does");
     }

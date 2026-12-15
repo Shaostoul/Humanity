@@ -1732,7 +1732,7 @@ impl AppConfig {
             concept_tour_seen: state.concept_tour_seen,
             controls_hint_shown: state.controls_hint_shown,
             first_minutes: state.first_minutes.clone(),
-            wip_mute: crate::gui::bottom_strip::mute::kept(state.wip_mute.as_ref()),
+            wip_mute: crate::gui::bottom_strip::mute::kept(state.calls.wip_mute.as_ref()),
             chat_footer: state.chat_footer.clone(),
             fov: state.settings.fov,
             mouse_sensitivity: state.settings.mouse_sensitivity,
@@ -1893,11 +1893,11 @@ impl AppConfig {
             // v0.488 voice input prefs (top-level GuiState, not SettingsState).
             voice_input_device: state.audio_input_device.clone(),
             voice_output_device: state.audio_output_device.clone(),
-            voice_gain: state.voice_gain,
-            voice_filter_mode: state.voice_filter_mode,
-            voice_echo_cancel: state.voice_echo_cancel,
-            voice_transmit_mode: state.voice_transmit_mode,
-            voice_vad_threshold: state.voice_vad_threshold,
+            voice_gain: state.calls.voice_gain,
+            voice_filter_mode: state.calls.voice_filter_mode,
+            voice_echo_cancel: state.calls.voice_echo_cancel,
+            voice_transmit_mode: state.calls.voice_transmit_mode,
+            voice_vad_threshold: state.calls.voice_vad_threshold,
             timestamp_format: crate::gui::pages::chat::timestamp_format().as_str().to_string(),
             timestamp_zone: crate::gui::pages::chat::timestamp_zone().as_str().to_string(),
             // Never write plaintext key back; use encrypted fields from state
@@ -1960,7 +1960,7 @@ impl AppConfig {
         state.concept_tour_seen = self.concept_tour_seen;
         state.controls_hint_shown = self.controls_hint_shown;
         state.first_minutes = self.first_minutes.clone();
-        state.wip_mute = crate::gui::bottom_strip::mute::kept(self.wip_mute.as_ref());
+        state.calls.wip_mute = crate::gui::bottom_strip::mute::kept(self.wip_mute.as_ref());
         state.chat_footer = self.chat_footer.clone();
         state.settings.fov = self.fov;
         // Guard against a non-positive saved value (a 0.0 would freeze the camera look).
@@ -2295,11 +2295,11 @@ impl AppConfig {
         // v0.488 voice input prefs.
         state.audio_input_device = self.voice_input_device.clone();
         state.audio_output_device = self.voice_output_device.clone();
-        state.voice_gain = self.voice_gain;
-        state.voice_filter_mode = self.voice_filter_mode;
-        state.voice_echo_cancel = self.voice_echo_cancel;
-        state.voice_transmit_mode = self.voice_transmit_mode;
-        state.voice_vad_threshold = self.voice_vad_threshold;
+        state.calls.voice_gain = self.voice_gain;
+        state.calls.voice_filter_mode = self.voice_filter_mode;
+        state.calls.voice_echo_cancel = self.voice_echo_cancel;
+        state.calls.voice_transmit_mode = self.voice_transmit_mode;
+        state.calls.voice_vad_threshold = self.voice_vad_threshold;
         // Timestamp display format → the app-wide formatter (process global).
         crate::gui::pages::chat::set_timestamp_format(
             crate::gui::pages::chat::TimestampFormat::from_config_str(&self.timestamp_format),

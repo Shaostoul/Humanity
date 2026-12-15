@@ -13,9 +13,9 @@ use crate::net::reach::ReachSettings;
 
 /// Ring an idle app as `who`; true when it rang.
 fn rings(gs: &mut GuiState, who: &str) -> bool {
-    gs.call_incoming = None;
+    gs.calls.call_incoming = None;
     crate::engine::call_relay::on_ring(gs, who.to_string(), "Someone".into());
-    gs.call_incoming.is_some()
+    gs.calls.call_incoming.is_some()
 }
 
 /// A ring our own call setting would not let through is ignored here too (the relay checks

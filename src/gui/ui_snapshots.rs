@@ -3782,7 +3782,7 @@ fn wip_session_mute(version: &str) -> Option<crate::gui::bottom_strip::WipMute> 
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_wip_strip_muted() {
     render_page_png("wip_strip_muted", 1280, 720, |ctx, theme, state| {
-        state.wip_mute = wip_session_mute("0.0.0-snapshot");
+        state.calls.wip_mute = wip_session_mute("0.0.0-snapshot");
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Humanity);
     });
 }
@@ -3808,7 +3808,7 @@ fn snapshot_wip_strip_title_muted() {
     render_page_png("wip_strip_title_muted", 1280, 720, |ctx, theme, state| {
         state.active_page = crate::gui::GuiPage::Title;
         state.onboarding_complete = true;
-        state.wip_mute = wip_session_mute("0.0.0-snapshot");
+        state.calls.wip_mute = wip_session_mute("0.0.0-snapshot");
         crate::gui::bottom_strip::mute::open_menu_for_snapshot(ctx);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -3822,7 +3822,7 @@ fn snapshot_wip_strip_title_muted() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_wip_mute_settings() {
     render_page_png("wip_mute_settings", 960, 2000, |ctx, theme, state| {
-        state.wip_mute = wip_session_mute(crate::gui::VERSION);
+        state.calls.wip_mute = wip_session_mute(crate::gui::VERSION);
         settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_notifications_content);
     });
 }
@@ -7572,7 +7572,7 @@ fn snapshot_popup_over_menus() {
     render_page_png_at("popup_over_menus", 2560, 1440, 100.0, |ctx, theme, state| {
         state.active_page = crate::gui::GuiPage::Files;
         state.notify.panel_open = true;
-        state.call_incoming = Some(("peer_key".to_string(), "Ada".to_string()));
+        state.calls.call_incoming = Some(("peer_key".to_string(), "Ada".to_string()));
         if state.toasts.is_empty() {
             state.toast("Saved", crate::gui::ToastKind::Success, ctx.input(|i| i.time));
         }

@@ -132,7 +132,7 @@ pub(super) fn button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, pho
         return;
     }
     let label = t("voice_note.button");
-    let recording_here = state.voice_notes.active.as_ref().is_some_and(|a| a.channel == state.chat_active_channel);
+    let recording_here = state.calls.voice_notes.active.as_ref().is_some_and(|a| a.channel == state.chat_active_channel);
     let font = egui::FontId::proportional(theme.font_size_body);
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, theme.text_primary());
     let height = if phone { theme.touch_target } else { ui.spacing().interact_size.y.max(28.0) };
@@ -158,8 +158,8 @@ pub(super) fn button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, pho
     let resp = resp.hint("voice_note.button_hint");
     let (now, pointer) = ui.input(|i| (i.time, i.pointer.interact_pos()));
     let down = resp.is_pointer_button_down_on();
-    let pressed = down && !state.voice_notes.button_down;
-    state.voice_notes.button_down = down;
+    let pressed = down && !state.calls.voice_notes.button_down;
+    state.calls.voice_notes.button_down = down;
     press(state, Press { pressed, down, clicked: resp.clicked(), pointer, now });
 }
 
@@ -180,7 +180,7 @@ pub(crate) struct Press {
 pub(crate) fn press(state: &mut GuiState, p: Press) {
     let rules = vn::rules();
     let channel = state.chat_active_channel.clone();
-    let Some(active) = state.voice_notes.active.as_mut().filter(|a| a.channel == channel) else {
+    let Some(active) = state.calls.voice_notes.active.as_mut().filter(|a| a.channel == channel) else {
         if p.pressed {
             if let Some(origin) = p.pointer {
                 start(state, Mode::Hold { origin, at: p.now });
@@ -217,8 +217,8 @@ pub(crate) fn press(state: &mut GuiState, p: Press) {
 /// Start recording in the conversation on screen, through the call gate (a phone's microphone).
 fn start(state: &mut GuiState, mode: Mode) {
     let channel = state.chat_active_channel.clone();
-    state.voice_notes.line = None;
-    if state.voice_notes.finishing.is_some() {
+    state.calls.voice_notes.line = None;
+    if state.calls.voice_notes.finishing.is_some() {
         return; // the last one is still being made into a file
     }
     if !super::call_gate::clear(state, super::call_gate::CallIntent::RecordVoice) {
@@ -228,10 +228,10 @@ fn start(state: &mut GuiState, mode: Mode) {
     let level = rules.level(&state.settings.files_in_messages.voice_level).clone();
     let max_bytes = max_bytes_here(state, &channel);
     match Recorder::start(&state.audio_input_device, level.bitrate_bps, rules.max_ms(), max_bytes) {
-        Ok(recorder) => state.voice_notes.active = Some(Active { recorder, channel, mode, slid_away: false }),
+        Ok(recorder) => state.calls.voice_notes.active = Some(Active { recorder, channel, mode, slid_away: false }),
         Err(e) => {
             let words = error_words(&e);
-            state.voice_notes.say(&channel, words, true);
+            state.calls.voice_notes.say(&channel, words, true);
         }
     }
 }
@@ -247,18 +247,18 @@ pub(crate) fn error_words(e: &RecordError) -> String {
 
 /// Stop the recording on screen and send it once its file is made.
 pub(crate) fn stop(state: &mut GuiState) {
-    if let Some(a) = state.voice_notes.active.take() {
+    if let Some(a) = state.calls.voice_notes.active.take() {
         a.recorder.stop();
         let reached_max = a.recorder.reached_max();
-        state.voice_notes.finishing = Some(Finishing { recorder: a.recorder, channel: a.channel, reached_max });
+        state.calls.voice_notes.finishing = Some(Finishing { recorder: a.recorder, channel: a.channel, reached_max });
     }
 }
 
 /// Stop the recording on screen and throw it away.
 pub(crate) fn discard(state: &mut GuiState) {
-    if let Some(a) = state.voice_notes.active.take() {
+    if let Some(a) = state.calls.voice_notes.active.take() {
         a.recorder.discard();
-        state.voice_notes.finishing = Some(Finishing { recorder: a.recorder, channel: a.channel, reached_max: false });
+        state.calls.voice_notes.finishing = Some(Finishing { recorder: a.recorder, channel: a.channel, reached_max: false });
     }
 }
 
@@ -268,28 +268,28 @@ pub(crate) fn discard(state: &mut GuiState) {
 pub(crate) fn tick(ctx: &egui::Context, state: &mut GuiState) {
     let now = ctx.input(|i| i.time);
     // A recording ends when its conversation is no longer open, or a call takes the microphone.
-    let call = state.call_active.is_some() || state.voice_active_room.is_some();
-    if state.voice_notes.active.as_ref().is_some_and(|a| a.channel != state.chat_active_channel || call) {
+    let call = state.calls.call_active.is_some() || state.calls.voice_active_room.is_some();
+    if state.calls.voice_notes.active.as_ref().is_some_and(|a| a.channel != state.chat_active_channel || call) {
         discard(state);
     }
     // One that reached its longest stopped by itself: sent as it is.
-    if state.voice_notes.active.as_ref().is_some_and(|a| a.recorder.ended()) {
+    if state.calls.voice_notes.active.as_ref().is_some_and(|a| a.recorder.ended()) {
         stop(state);
     }
-    if state.voice_notes.active.is_some() {
+    if state.calls.voice_notes.active.is_some() {
         ctx.request_repaint_after(std::time::Duration::from_millis(60));
     }
-    if let Some(f) = state.voice_notes.finishing.as_mut() {
+    if let Some(f) = state.calls.voice_notes.finishing.as_mut() {
         match f.recorder.take() {
             None => ctx.request_repaint_after(std::time::Duration::from_millis(20)),
             Some(result) => {
-                let f = state.voice_notes.finishing.take().expect("finishing is set");
+                let f = state.calls.voice_notes.finishing.take().expect("finishing is set");
                 match result {
                     Ok(Some(rec)) => finished(state, &f.channel, rec, f.reached_max),
                     Ok(None) => {} // thrown away: nothing to say
                     Err(e) => {
                         let words = error_words(&e);
-                        state.voice_notes.say(&f.channel, words, true);
+                        state.calls.voice_notes.say(&f.channel, words, true);
                     }
                 }
             }
@@ -297,21 +297,21 @@ pub(crate) fn tick(ctx: &egui::Context, state: &mut GuiState) {
     }
     // One waiting for the file before it.
     if state.clipboard_upload.is_none() {
-        if let Some((channel, rec)) = state.voice_notes.waiting.take() {
+        if let Some((channel, rec)) = state.calls.voice_notes.waiting.take() {
             send_now(state, &channel, rec);
         }
     }
     // A voice message's "sending" line goes once the upload is done (drain said anything wrong).
-    if state.voice_notes.sending && state.clipboard_upload.is_none() {
-        state.voice_notes.sending = false;
-        if state.voice_notes.line.as_ref().is_some_and(|l| l.sticky) {
-            state.voice_notes.line = None;
+    if state.calls.voice_notes.sending && state.clipboard_upload.is_none() {
+        state.calls.voice_notes.sending = false;
+        if state.calls.voice_notes.line.as_ref().is_some_and(|l| l.sticky) {
+            state.calls.voice_notes.line = None;
         }
     }
-    if let Some(line) = state.voice_notes.line.as_mut() {
+    if let Some(line) = state.calls.voice_notes.line.as_mut() {
         let at = *line.shown_at.get_or_insert(now);
         if !line.sticky && now - at > LINE_SECONDS {
-            state.voice_notes.line = None;
+            state.calls.voice_notes.line = None;
         }
     }
 }
@@ -320,7 +320,7 @@ pub(crate) fn tick(ctx: &egui::Context, state: &mut GuiState) {
 pub(crate) fn finished(state: &mut GuiState, channel: &str, rec: Recording, reached_max: bool) {
     let rules = vn::rules();
     if rec.ms < rules.min_ms as u64 {
-        state.voice_notes.say(channel, t("voice_note.too_short").to_string(), false);
+        state.calls.voice_notes.say(channel, t("voice_note.too_short").to_string(), false);
         return;
     }
     let limit = attach_send::limit_for(Limits::of(state), Destination::of(channel));
@@ -328,18 +328,18 @@ pub(crate) fn finished(state: &mut GuiState, channel: &str, rec: Recording, reac
     if size + SEAL_BYTES > limit || rec.bytes.len() > rules.max_bytes() {
         let cap = limit.min(rules.max_bytes() as u64);
         let words = tf("voice_note.too_large", &[("size", &attach_view::size_words(size)), ("limit", &attach_view::size_words(cap))]);
-        state.voice_notes.say(channel, words, true);
+        state.calls.voice_notes.say(channel, words, true);
         return;
     }
     if state.clipboard_upload.is_some() {
-        state.voice_notes.waiting = Some((channel.to_string(), rec));
-        state.voice_notes.say_sticky(channel, t("voice_note.waiting").to_string());
+        state.calls.voice_notes.waiting = Some((channel.to_string(), rec));
+        state.calls.voice_notes.say_sticky(channel, t("voice_note.waiting").to_string());
         return;
     }
     send_now(state, channel, rec);
     if reached_max {
         let words = tf("voice_note.max_reached", &[("max", &clock_ms(rules.max_ms()))]);
-        state.voice_notes.say(channel, words, false);
+        state.calls.voice_notes.say(channel, words, false);
     }
 }
 
@@ -349,7 +349,7 @@ pub(crate) fn finished(state: &mut GuiState, channel: &str, rec: Recording, reac
 pub(crate) fn voice_job(state: &mut GuiState, channel: &str, bytes: Vec<u8>) -> Option<attach_send::AttachJob> {
     let to = Destination::of(channel);
     let Some(token) = attach_send::upload_token_here(state) else {
-        state.voice_notes.say(channel, attach_send::NOT_SIGNED_IN_YET.to_string(), true);
+        state.calls.voice_notes.say(channel, attach_send::NOT_SIGNED_IN_YET.to_string(), true);
         return None;
     };
     Some(attach_send::AttachJob {
@@ -428,8 +428,8 @@ fn send_now(state: &mut GuiState, channel: &str, rec: Recording) {
         let _ = tx.send(attach_send::run_voice(job, ms, |server, token, up| upload(server, token, up)));
     });
     state.clipboard_upload = Some((channel.to_string(), rx));
-    state.voice_notes.sending = true;
-    state.voice_notes.say_sticky(channel, t("voice_note.sending").to_string());
+    state.calls.voice_notes.sending = true;
+    state.calls.voice_notes.say_sticky(channel, t("voice_note.sending").to_string());
 }
 
 // ── The recording bar ───────────────────────────────────────────────────────
@@ -439,8 +439,8 @@ fn send_now(state: &mut GuiState, channel: &str, rec: Recording) {
 pub(super) fn draw_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let channel = state.chat_active_channel.clone();
     let rules = vn::rules();
-    let Some(active) = state.voice_notes.active.as_ref().filter(|a| a.channel == channel) else {
-        if let Some(line) = state.voice_notes.line.as_ref().filter(|l| l.channel == channel) {
+    let Some(active) = state.calls.voice_notes.active.as_ref().filter(|a| a.channel == channel) else {
+        if let Some(line) = state.calls.voice_notes.line.as_ref().filter(|l| l.channel == channel) {
             let color = if line.warn { theme.warning() } else { theme.text_muted() };
             ui.label(RichText::new(&line.words).size(theme.font_size_small).color(color));
         }

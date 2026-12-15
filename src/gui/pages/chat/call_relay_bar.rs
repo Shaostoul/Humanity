@@ -26,12 +26,12 @@ pub(super) fn route_line(ui: &mut egui::Ui, theme: &Theme, line: &str) {
 /// connection (the stream route): a bar at the top, like the call bar, saying so, until the person
 /// dismisses it or leaves the room.
 pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(room) = state.voice_active_room.clone() else { return };
+    let Some(room) = state.calls.voice_active_room.clone() else { return };
     let scope = CallScope::Room(room.clone());
-    let warning = state.call_relay.line_for(&scope);
-    let route = state.call_relay.route_line_for(&scope);
+    let warning = state.calls.call_relay.line_for(&scope);
+    let route = state.calls.call_relay.route_line_for(&scope);
     let Some(line) = warning.or(route) else { return };
-    if state.call_relay.dismissed() {
+    if state.calls.call_relay.dismissed() {
         return;
     }
     let name = state
@@ -43,7 +43,7 @@ pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     // In a Direct mode (10p) the room may well be connected, device to device.
     let title = if warning.is_none() {
         humanity_core::i18n::tf("calls.room_through_web", &[("name", &name)])
-    } else if state.call_relay.direct() {
+    } else if state.calls.call_relay.direct() {
         humanity_core::i18n::tf("chat.call_relay_bar.direct_only", &[("name", &name)])
     } else {
         humanity_core::i18n::tf("chat.call_relay_bar.not_connected", &[("name", &name)])
@@ -76,6 +76,6 @@ pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
             }
         });
     if dismiss {
-        state.call_relay.dismiss();
+        state.calls.call_relay.dismiss();
     }
 }

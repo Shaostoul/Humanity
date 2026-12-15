@@ -1166,7 +1166,7 @@ fn chat_video_sound(state: &EngineState) -> bool {
 /// Is a call or a voice room live, or a call ringing either way (ringing out before it connects, or
 /// ringing in)? The music falls silent for all of it (section 12a).
 fn voice_live(gs: &crate::gui::GuiState) -> bool {
-    crate::gui::pages::chat::voice_wanted(gs) || gs.call_outgoing.is_some() || gs.call_incoming.is_some()
+    crate::gui::pages::chat::voice_wanted(gs) || gs.calls.call_outgoing.is_some() || gs.calls.call_incoming.is_some()
 }
 
 /// One frame of the music (called from the audio block of lib.rs's frame).

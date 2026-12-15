@@ -166,7 +166,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
         let have_key = !state.gui_state.profile_public_key.is_empty();
 
         // Lazy start.
-        if ws_connected && have_key && state.gui_state.webrtc.is_none() {
+        if ws_connected && have_key && state.gui_state.calls.webrtc.is_none() {
             let my_key = state.gui_state.profile_public_key.clone();
             // The server's own STUN entry comes from the server
             // this session is connected to (ws/wss URL -> http/https
@@ -186,7 +186,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
             };
             let handle =
                 crate::net::webrtc::WebrtcManager::start(my_key, relay_base);
-            state.gui_state.webrtc = Some(handle);
+            state.gui_state.calls.webrtc = Some(handle);
             humanity_core::debug::push_debug("WebRTC P2P manager started");
         }
 
@@ -195,13 +195,13 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
         // collect first (immutable borrow of webrtc), then act
         // (the WS send + debug push) to avoid overlapping
         // borrows of gui_state.
-        if state.gui_state.webrtc.is_some() {
+        if state.gui_state.calls.webrtc.is_some() {
             // Short, log-friendly form of a long pubkey hex.
             fn short(k: &str) -> String {
                 humanity_core::text::clip(k, 12).into_owned()
             }
             let (outbound, events) = {
-                let w = state.gui_state.webrtc.as_ref().unwrap();
+                let w = state.gui_state.calls.webrtc.as_ref().unwrap();
                 (w.poll_outbound(), w.poll_events())
             };
             for json in outbound {
@@ -218,8 +218,8 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                         ));
                         // On open, fire the dev test frame if the
                         // chat page armed one for this peer.
-                        if state.gui_state.webrtc_test_peer.as_deref() == Some(peer.as_str()) {
-                            if let Some(ref w) = state.gui_state.webrtc {
+                        if state.gui_state.calls.webrtc_test_peer.as_deref() == Some(peer.as_str()) {
+                            if let Some(ref w) = state.gui_state.calls.webrtc {
                                 w.send_text(peer.clone(), "native p2p test".to_string());
                             }
                             humanity_core::debug::push_debug(format!(
@@ -251,7 +251,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                         humanity_core::debug::push_debug(format!(
                             "Voice: CONNECTED with {}", short(&peer)
                         ));
-                        state.gui_state.voice_connected_peers.insert(peer);
+                        state.gui_state.calls.voice_connected_peers.insert(peer);
                     }
                     crate::net::webrtc::WebrtcEvent::VoiceFrame { peer, seq, rtp_time, opus } => {
                         // Phase D: inbound Opus from a voice peer -> the voice
@@ -264,25 +264,25 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                             continue;
                         }
                         crate::net::voice::push_remote_opus(peer.clone(), seq, rtp_time, opus.clone());
-                        state.gui_state.voice_rx_frames = state.gui_state.voice_rx_frames.wrapping_add(1);
-                        if state.gui_state.voice_rx_frames % 100 == 1 {
+                        state.gui_state.calls.voice_rx_frames = state.gui_state.calls.voice_rx_frames.wrapping_add(1);
+                        if state.gui_state.calls.voice_rx_frames % 100 == 1 {
                             humanity_core::debug::push_debug(format!(
                                 "Voice: receiving audio from {} ({} frames)",
-                                short(&peer), state.gui_state.voice_rx_frames
+                                short(&peer), state.gui_state.calls.voice_rx_frames
                             ));
                         }
                     }
                     crate::net::webrtc::WebrtcEvent::Closed { peer } => {
-                        state.gui_state.voice_connected_peers.remove(&peer);
+                        state.gui_state.calls.voice_connected_peers.remove(&peer);
                         // If this peer was our 1:1 call, the call is over
                         // (covers the web side closing its RTCPeerConnection
                         // without us seeing a hangup message, e.g. tab close).
-                        if state.gui_state.call_active
+                        if state.gui_state.calls.call_active
                             .as_ref()
                             .map(|(k, _)| *k == peer)
                             .unwrap_or(false)
                         {
-                            state.gui_state.call_active = None;
+                            state.gui_state.calls.call_active = None;
                         }
                         humanity_core::debug::push_debug(format!(
                             "WebRTC: channel CLOSED with {}", short(&peer)

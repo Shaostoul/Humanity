@@ -444,15 +444,15 @@ mod tests {
     #[test]
     fn hiding_leaves_every_call_and_voice_room() {
         let (mut gs, sent) = voice_gs();
-        gs.voice_active_room = Some("12".into());
-        gs.call_active = Some(("peer".into(), "Pat".into()));
-        gs.voice_connected_peers.insert("peer".into());
-        gs.mic_test_active = true;
+        gs.calls.voice_active_room = Some("12".into());
+        gs.calls.call_active = Some(("peer".into(), "Pat".into()));
+        gs.calls.voice_connected_peers.insert("peer".into());
+        gs.calls.mic_test_active = true;
         let left = quiet_for_tray(&mut gs);
         assert!(left.voice);
-        assert_eq!(gs.voice_active_room, None, "the room is left");
-        assert_eq!(gs.call_active, None, "the call is hung up");
-        assert!(!gs.mic_test_active && gs.voice_connected_peers.is_empty() && !gs.voice_session_prev);
+        assert_eq!(gs.calls.voice_active_room, None, "the room is left");
+        assert_eq!(gs.calls.call_active, None, "the call is hung up");
+        assert!(!gs.calls.mic_test_active && gs.calls.voice_connected_peers.is_empty() && !gs.calls.voice_session_prev);
         assert!(!crate::gui::pages::chat::voice_wanted(&gs), "no session is wanted");
         let frames: Vec<serde_json::Value> = sent.try_iter().map(|s| serde_json::from_str(&s).unwrap()).collect();
         assert!(frames.iter().any(|f| f["type"] == "voice_room" && f["action"] == "leave" && f["room_id"] == "12"), "the server is told: {frames:?}");
@@ -461,10 +461,10 @@ mod tests {
 
         // An outgoing ring is cancelled; an incoming one rings out with nothing sent back.
         let (mut gs, sent) = voice_gs();
-        gs.call_outgoing = Some(("callee".into(), "Cy".into()));
-        gs.call_incoming = Some(("caller".into(), "Dee".into()));
+        gs.calls.call_outgoing = Some(("callee".into(), "Cy".into()));
+        gs.calls.call_incoming = Some(("caller".into(), "Dee".into()));
         let left = quiet_for_tray(&mut gs);
-        assert!(left.voice && gs.call_outgoing.is_none() && gs.call_incoming.is_none());
+        assert!(left.voice && gs.calls.call_outgoing.is_none() && gs.calls.call_incoming.is_none());
         let frames: Vec<serde_json::Value> = sent.try_iter().map(|s| serde_json::from_str(&s).unwrap()).collect();
         assert_eq!(frames.len(), 1, "only the cancel goes out: {frames:?}");
         assert_eq!((frames[0]["to"].as_str(), frames[0]["action"].as_str()), (Some("callee"), Some("hangup")));

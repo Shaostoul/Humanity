@@ -143,7 +143,7 @@ fn a_mute_hides_the_bar_and_frees_its_room() {
     let (bottom, h, above) = room(&theme, &mut state, V, NOW);
     assert!(bottom < SCREEN.bottom() - 10.0 && h > 10.0, "not muted, the bar takes its line (page ends at {bottom}, height {h})");
     assert!((above - bottom).abs() < 0.5, "room_above is the page's room");
-    state.wip_mute = Some(mute_for(choice("day"), V, NOW));
+    state.calls.wip_mute = Some(mute_for(choice("day"), V, NOW));
     let (bottom, h, above) = room(&theme, &mut state, V, NOW + 60);
     assert_eq!(bottom, SCREEN.bottom(), "a day's mute hid nothing: the page ends at {bottom}");
     assert_eq!(h, 0.0, "muted, nothing may stand on the bar's height");
@@ -158,7 +158,7 @@ fn a_mute_ends_at_its_time() {
     let theme = crate::gui::theme::load_theme();
     for (id, secs) in [("day", 86_400), ("week", 604_800)] {
         let mut state = on_page(GuiPage::Inventory);
-        state.wip_mute = Some(mute_for(choice(id), V, NOW));
+        state.calls.wip_mute = Some(mute_for(choice(id), V, NOW));
         assert_eq!(room(&theme, &mut state, V, NOW + secs - 1).1, 0.0, "{id}: still muted the second before its end");
         assert!(room(&theme, &mut state, V, NOW + secs).1 > 10.0, "{id}: back at the {id}'s end");
     }
@@ -180,20 +180,20 @@ fn a_session_mute_ends_at_the_next_launch_and_a_days_does_not() {
         fresh
     };
     let mut state = on_page(GuiPage::Humanity);
-    state.wip_mute = Some(mute_for(choice("session"), V, NOW));
+    state.calls.wip_mute = Some(mute_for(choice("session"), V, NOW));
     assert_eq!(room(&theme, &mut state, V, NOW + 3600).1, 0.0, "muted for the session it was chosen in");
     let mut next = relaunch(&state);
-    assert_eq!(next.wip_mute, None, "a session's mute is not kept");
+    assert_eq!(next.calls.wip_mute, None, "a session's mute is not kept");
     assert!(room(&theme, &mut next, V, NOW + 3600).1 > 10.0, "the next launch shows the bar");
     // A hand-written session mute in config.json is not taken either.
     let hand: crate::config::AppConfig = serde_json::from_str(&format!(r#"{{"wip_mute":{{"version":"{V}"}}}}"#)).expect("reads");
     let mut fresh = on_page(GuiPage::Humanity);
     hand.apply_to_gui_state(&mut fresh);
-    assert_eq!(fresh.wip_mute, None, "a session mute found in config.json is not taken");
+    assert_eq!(fresh.calls.wip_mute, None, "a session mute found in config.json is not taken");
 
-    state.wip_mute = Some(mute_for(choice("day"), V, NOW));
+    state.calls.wip_mute = Some(mute_for(choice("day"), V, NOW));
     let mut next = relaunch(&state);
-    assert_eq!(next.wip_mute, Some(WipMute { until: Some(NOW + 86_400), version: V.into() }), "a day's mute is kept");
+    assert_eq!(next.calls.wip_mute, Some(WipMute { until: Some(NOW + 86_400), version: V.into() }), "a day's mute is kept");
     assert_eq!(room(&theme, &mut next, V, NOW + 3600).1, 0.0, "and still holds after a relaunch");
 }
 
@@ -223,7 +223,7 @@ fn a_new_version_shows_the_bar_again() {
     let theme = crate::gui::theme::load_theme();
     for id in ["session", "day", "week"] {
         let mut state = on_page(GuiPage::Humanity);
-        state.wip_mute = Some(mute_for(choice(id), "0.1546.2", NOW));
+        state.calls.wip_mute = Some(mute_for(choice(id), "0.1546.2", NOW));
         assert!(room(&theme, &mut state, V, NOW + 60).1 > 10.0, "{id}: a new version shows the bar again");
     }
 }
@@ -240,12 +240,12 @@ fn the_title_screen_and_the_warnings_own_page_show_it_while_muted() {
     for setup_done in [false, true] {
         let mut title = on_page(GuiPage::Title);
         title.onboarding_complete = setup_done;
-        title.wip_mute = mute.clone();
+        title.calls.wip_mute = mute.clone();
         assert!(room(&theme, &mut title, V, NOW + 60).1 > 10.0, "the title screen shows it while muted (setup done: {setup_done})");
     }
     let mut lib = on_page(GuiPage::Library);
     lib.library = crate::gui::load_library(std::path::Path::new("data")).sections;
-    lib.wip_mute = mute.clone();
+    lib.calls.wip_mute = mute.clone();
     assert!(crate::gui::pages::library::show_doc(&lib, DETAILS_SLUG), "the Library ships the warning's page");
     assert!(room(&theme, &mut lib, V, NOW + 60).1 > 10.0, "the warning's own page shows it while muted");
     let other = lib.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).find(|e| e.slug != DETAILS_SLUG).map(|e| e.slug.clone()).expect("another document");
@@ -281,7 +281,7 @@ fn the_bars_mute_and_its_choices_take_clicks() {
     }
     click(&ctx, day.center(), &mut build);
     drop(build);
-    assert_eq!(state.wip_mute, Some(WipMute { until: Some(NOW + 86_400), version: V.into() }), "For one day muted the bar for a day");
+    assert_eq!(state.calls.wip_mute, Some(WipMute { until: Some(NOW + 86_400), version: V.into() }), "For one day muted the bar for a day");
     let mut h = -1.0;
     frame(&ctx, Vec::new(), &mut |ctx| {
         draw_at(ctx, &theme, &mut state, V, NOW);
@@ -302,7 +302,7 @@ fn the_bars_mute_and_its_choices_take_clicks() {
     let again = rect_of("show_again").expect("muted, the menu offers Show it again");
     click(&ctx, again.center(), &mut build);
     drop(build);
-    assert_eq!(state.wip_mute, None, "Show it again unmuted it");
+    assert_eq!(state.calls.wip_mute, None, "Show it again unmuted it");
 }
 
 /// Settings > Notifications > Muted says the bar is muted and until when, and Show it again there
@@ -315,8 +315,8 @@ fn the_settings_row_shows_until_when_and_both_ways_take_clicks() {
     let theme = crate::gui::theme::load_theme();
     let ctx = context(&theme);
     let mut state = on_page(GuiPage::Settings);
-    state.wip_mute = Some(mute_for(choice("week"), V, NOW));
-    assert!(muted_words(state.wip_mute.as_ref().unwrap()).starts_with("Muted until 20"), "the row says until when: {}", muted_words(state.wip_mute.as_ref().unwrap()));
+    state.calls.wip_mute = Some(mute_for(choice("week"), V, NOW));
+    assert!(muted_words(state.calls.wip_mute.as_ref().unwrap()).starts_with("Muted until 20"), "the row says until when: {}", muted_words(state.calls.wip_mute.as_ref().unwrap()));
     assert_eq!(muted_words(&mute_for(choice("session"), V, NOW)), "Muted until HumanityOS is closed");
     let mut build = |ctx: &egui::Context| {
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| settings_row_at(ui, &theme, &mut state, V, NOW + 60)));
@@ -335,7 +335,7 @@ fn the_settings_row_shows_until_when_and_both_ways_take_clicks() {
     let week = rect_of("settings_week").expect("the row's Mute opened its choices");
     click(&ctx, week.center(), &mut build);
     drop(build);
-    assert_eq!(state.wip_mute, Some(WipMute { until: Some(NOW + 60 + 604_800), version: V.into() }), "For one week, chosen in Settings, muted it");
+    assert_eq!(state.calls.wip_mute, Some(WipMute { until: Some(NOW + 60 + 604_800), version: V.into() }), "For one week, chosen in Settings, muted it");
     // On 1.0 the row is gone with the warning.
     let mut drew = false;
     let ctx = context(&theme);

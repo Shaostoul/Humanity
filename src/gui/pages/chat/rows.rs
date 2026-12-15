@@ -955,7 +955,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         // A private file (10k): its picture inline, or a card with Save; a voice message, its player.
         if let Some(ref att) = enc_att {
             let plan = attach_view::plan(state, msg, att);
-            super::voice_note::draw_attachment(ui, theme, &mut state.voice_notes, &mut state.image_cache, &mut state.image_viewer_url, msg, att, &plan, row_bg);
+            super::voice_note::draw_attachment(ui, theme, &mut state.calls.voice_notes, &mut state.image_cache, &mut state.image_viewer_url, msg, att, &plan, row_bg);
         }
         if let Some(inv) = invite.as_ref().filter(|_| !pictures_hidden) {
             let mine = msg.sender_key == state.profile_public_key;

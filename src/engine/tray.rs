@@ -296,11 +296,11 @@ fn poll_dev_request(state: &mut EngineState) {
             // before any frame could start a voice session from them; whatever the close did not
             // take down is cleared here at once (the critic's review of part 2, 2026-10-31).
             let gs = &mut state.gui_state;
-            gs.voice_active_room = Some("rig-voice-room".into());
-            gs.call_active = Some(("rig-peer".into(), "Rig peer".into()));
+            gs.calls.voice_active_room = Some("rig-voice-room".into());
+            gs.calls.call_active = Some(("rig-peer".into(), "Rig peer".into()));
             let hid = crate::engine::tray_window::close_to_tray(state);
             let gs = &mut state.gui_state;
-            let left_by_close = gs.voice_active_room.is_none() && gs.call_active.is_none();
+            let left_by_close = gs.calls.voice_active_room.is_none() && gs.calls.call_active.is_none();
             if !left_by_close {
                 crate::gui::pages::chat::leave_all_voice(gs);
             }
@@ -376,11 +376,11 @@ fn poll_dev_request(state: &mut EngineState) {
         "menu": format!("{:?}", look.menu(n::data::get())),
         "chat_channel": state.gui_state.chat_active_channel,
         "voice": {
-            "room": state.gui_state.voice_active_room,
-            "call": state.gui_state.call_active.as_ref().map(|c| c.0.clone()),
+            "room": state.gui_state.calls.voice_active_room,
+            "call": state.gui_state.calls.call_active.as_ref().map(|c| c.0.clone()),
             "wanted": crate::gui::pages::chat::voice_wanted(&state.gui_state),
             "session_running": crate::net::voice::voice_session_running(),
-            "mic_test": state.gui_state.mic_test_active,
+            "mic_test": state.gui_state.calls.mic_test_active,
         },
         "pending_notices": state.gui_state.pending_notices.len(),
     });

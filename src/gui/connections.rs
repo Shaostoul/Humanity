@@ -400,7 +400,7 @@ impl GuiState {
         // The WebRTC manager rode this socket, as on a drop: the call it carried is over, and
         // the next connection starts a manager with nothing left in it from this one (BUG-458).
         self.end_call_without_connection();
-        self.webrtc = None;
+        self.calls.webrtc = None;
         self.ws_status = "Disconnected".to_string();
         self.ws_manually_disconnected = true;
         self.chat_users.clear();
@@ -626,9 +626,9 @@ impl GuiState {
     /// nothing behind it and the microphone open, and for as long as it did every ring was turned
     /// away as busy and Call did nothing.
     pub fn end_call_without_connection(&mut self) {
-        self.voice_connected_peers.clear();
-        if let Some((_, name)) = self.call_active.take() {
-            self.call_muted = false;
+        self.calls.voice_connected_peers.clear();
+        if let Some((_, name)) = self.calls.call_active.take() {
+            self.calls.call_muted = false;
             self.pending_notices.push(humanity_core::i18n::tf("calls.ended_disconnected", &[("name", &name)]));
         }
     }
@@ -643,7 +643,7 @@ impl GuiState {
     pub fn active_socket_dropped(&mut self) {
         self.ws_client = None;
         self.end_call_without_connection();
-        self.webrtc = None;
+        self.calls.webrtc = None;
         // The relay ended this socket's upload token with it, and the people it listed are not
         // known online until the next socket's peer_list (a file transfer dialled them on the new
         // socket's first frame, before sign-in: BUG-446).

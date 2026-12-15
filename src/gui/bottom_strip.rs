@@ -141,7 +141,7 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
         return;
     }
     // A mute hides it, except on the title screen and on its own page (mute::always_here).
-    let muted = mute::muted(state.wip_mute.as_ref(), version, now) && !mute::always_here(state);
+    let muted = mute::muted(state.calls.wip_mute.as_ref(), version, now) && !mute::always_here(state);
     // On a phone, while a text box is typed in, the keyboard takes half the screen (most of it turned
     // sideways): the warning steps aside until the box is left, so the box shows (2026-11-27,
     // docs/design/phone-tester-path.md; the website's strip does the same, web/shared/theme.css).

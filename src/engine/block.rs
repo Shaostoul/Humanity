@@ -319,17 +319,17 @@ fn take_back(gs: &mut GuiState, key: &str) {
 /// from them waiting on us.
 fn forget_live(gs: &mut GuiState, key: &str) {
     gs.chat_typing_users.remove(key);
-    if gs.call_incoming.as_ref().is_some_and(|(k, _)| k == key) {
-        gs.call_incoming = None;
+    if gs.calls.call_incoming.as_ref().is_some_and(|(k, _)| k == key) {
+        gs.calls.call_incoming = None;
     }
-    if gs.call_outgoing.as_ref().is_some_and(|(k, _)| k == key) {
-        gs.call_outgoing = None;
-        gs.call_outgoing_deadline = None;
+    if gs.calls.call_outgoing.as_ref().is_some_and(|(k, _)| k == key) {
+        gs.calls.call_outgoing = None;
+        gs.calls.call_outgoing_deadline = None;
     }
-    if gs.call_active.as_ref().is_some_and(|(k, _)| k == key) {
-        gs.call_active = None;
-        gs.voice_connected_peers.remove(key);
-        if let Some(ref webrtc) = gs.webrtc {
+    if gs.calls.call_active.as_ref().is_some_and(|(k, _)| k == key) {
+        gs.calls.call_active = None;
+        gs.calls.voice_connected_peers.remove(key);
+        if let Some(ref webrtc) = gs.calls.webrtc {
             webrtc.close_peer(key.to_string());
         }
     }
@@ -515,7 +515,7 @@ pub(crate) mod tests {
             store.add_request(crate::net::reach::ContactRequest { key: ben.clone(), ts: 1, pass: String::new() });
         }
         gs.chat_typing_users.insert(ben.clone(), ("Ben".into(), std::time::Instant::now()));
-        gs.call_incoming = Some((ben.clone(), "Ben".into()));
+        gs.calls.call_incoming = Some((ben.clone(), "Ben".into()));
         gs.trades.push(crate::gui::GuiTrade { id: "t1".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "pending".into(), ..Default::default() });
         gs.trades.push(crate::gui::GuiTrade { id: "t2".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "active".into(), ..Default::default() });
 
@@ -528,7 +528,7 @@ pub(crate) mod tests {
         assert!(!store.is_friend(&ben), "so they are no friend");
         assert_eq!(store.ticks(&ben), crate::net::reach::FriendTicks::default(), "Block clears the choice");
         assert!(store.requests().is_empty(), "their request is gone");
-        assert!(gs.chat_typing_users.is_empty() && gs.call_incoming.is_none(), "their typing and their ring are forgotten");
+        assert!(gs.chat_typing_users.is_empty() && gs.calls.call_incoming.is_none(), "their typing and their ring are forgotten");
         assert_eq!(gs.trades.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["t2"], "their trade request goes; a trade under way stays");
         assert_eq!(gs.pending_notices, [BLOCKED_LINE.to_string()], "the one line");
         assert_eq!(gs.block_list.as_ref().unwrap().entries().len(), 1);

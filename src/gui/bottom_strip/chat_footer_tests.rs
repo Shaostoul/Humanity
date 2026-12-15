@@ -146,7 +146,7 @@ fn unfolded_the_box_is_on_screen_above_the_warning_and_with_it_muted() {
             let mut s = state_on(GuiPage::Library, Mode::Unfolded);
             s.chat_footer.height = height;
             if muted {
-                s.wip_mute = Some(bottom_strip::WipMute { until: Some(NOW + 3_600), version: "0.0.0-test".into() });
+                s.calls.wip_mute = Some(bottom_strip::WipMute { until: Some(NOW + 3_600), version: "0.0.0-test".into() });
             }
             let f = settle(&ctx, &theme, &mut s);
             let footer_bottom = SCREEN.y - warning;
@@ -231,7 +231,7 @@ fn off_draws_nothing_and_takes_no_room() {
 
     let (ctx, theme) = ctx_theme();
     let mut muted = state_on(GuiPage::Library, Mode::Off);
-    muted.wip_mute = Some(bottom_strip::WipMute { until: Some(NOW + 3_600), version: "0.0.0-test".into() });
+    muted.calls.wip_mute = Some(bottom_strip::WipMute { until: Some(NOW + 3_600), version: "0.0.0-test".into() });
     let f = settle(&ctx, &theme, &mut muted);
     assert_eq!(f.strip_h, 0.0, "muted and Off: nothing at the bottom");
     assert_eq!(f.page_bottom, SCREEN.y, "the page has the whole window");

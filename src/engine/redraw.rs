@@ -245,7 +245,7 @@ pub(crate) fn net_fingerprint(state: &EngineState) -> u64 {
 /// the microphone's frames go to the peer in the frame (engine/frame_hud_voice.rs), so a phone
 /// asleep between touches sent no voice; a call is a live thing, drawn every frame like the world.
 fn draw_now(asked: bool, g: &crate::gui::GuiState) -> bool {
-    asked || g.call_outgoing.is_some() || crate::gui::pages::chat::voice_wanted(g)
+    asked || g.calls.call_outgoing.is_some() || crate::gui::pages::chat::voice_wanted(g)
 }
 
 /// [`net_fingerprint`]'s number, from the pages' state alone (testable without an engine).
@@ -257,13 +257,13 @@ fn fingerprint(g: &crate::gui::GuiState) -> u64 {
     g.ws_identified.hash(&mut h);
     g.ws_client.is_some().hash(&mut h);
     g.history_rx.is_some().hash(&mut h);
-    g.webrtc.is_some().hash(&mut h);
+    g.calls.webrtc.is_some().hash(&mut h);
     // A call's state and its connection coming up arrive as WebRTC events, not chat messages
     // (BUG-455): the call bar's "connecting" changes with them.
-    g.voice_connected_peers.len().hash(&mut h);
-    g.call_active.hash(&mut h);
-    g.call_incoming.hash(&mut h);
-    g.call_outgoing.hash(&mut h);
+    g.calls.voice_connected_peers.len().hash(&mut h);
+    g.calls.call_active.hash(&mut h);
+    g.calls.call_incoming.hash(&mut h);
+    g.calls.call_outgoing.hash(&mut h);
     for c in &g.connections {
         c.msgs_in.hash(&mut h);
     }
@@ -332,13 +332,13 @@ mod tests {
     fn a_live_call_or_voice_room_keeps_a_phone_drawing() {
         let mut gs = GuiState::default();
         assert!(!draw_now(false, &gs), "nothing asked and no voice: the phone sleeps");
-        gs.call_outgoing = Some(("peer".into(), "Peer".into()));
+        gs.calls.call_outgoing = Some(("peer".into(), "Peer".into()));
         assert!(draw_now(false, &gs), "ringing out: the ring's bar counts down and the answer starts the call");
-        gs.call_outgoing = None;
-        gs.call_active = Some(("peer".into(), "Peer".into()));
+        gs.calls.call_outgoing = None;
+        gs.calls.call_active = Some(("peer".into(), "Peer".into()));
         assert!(draw_now(false, &gs), "in a call: every frame sends the microphone");
-        gs.call_active = None;
-        gs.voice_active_room = Some("room".into());
+        gs.calls.call_active = None;
+        gs.calls.voice_active_room = Some("room".into());
         assert!(draw_now(false, &gs), "in a voice room: the same");
     }
 
@@ -349,10 +349,10 @@ mod tests {
     fn a_call_connecting_changes_what_the_phone_shows() {
         let mut gs = GuiState::default();
         let before = fingerprint(&gs);
-        gs.voice_connected_peers.insert("peer".into());
+        gs.calls.voice_connected_peers.insert("peer".into());
         assert_ne!(fingerprint(&gs), before, "a voice peer connecting is something to draw");
         let connected = fingerprint(&gs);
-        gs.call_active = Some(("peer".into(), "Peer".into()));
+        gs.calls.call_active = Some(("peer".into(), "Peer".into()));
         assert_ne!(fingerprint(&gs), connected, "a call starting or ending is something to draw");
     }
 }

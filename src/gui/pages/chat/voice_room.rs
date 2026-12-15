@@ -45,10 +45,10 @@ pub(crate) fn apply_voice_room(state: &mut GuiState, room_id: &str, joining: boo
     // Phase C: track the active room so the roster handler dials the incumbents
     // (newcomer-offers rule). Reset the incumbent-capture flag on each join.
     if joining {
-        state.voice_active_room = Some(ch_id.clone());
-        state.voice_incumbents_captured = false;
+        state.calls.voice_active_room = Some(ch_id.clone());
+        state.calls.voice_incumbents_captured = false;
     } else {
-        state.voice_active_room = None;
+        state.calls.voice_active_room = None;
     }
     if let Some(ref client) = state.ws_client {
         if client.is_connected() {
@@ -66,7 +66,7 @@ pub(crate) fn apply_voice_room(state: &mut GuiState, room_id: &str, joining: boo
 /// stops the session on it (lib.rs), and the network pump drops a peer's voice frame without it
 /// (engine/frame_net.rs), so nothing feeds a session that is not wanted.
 pub(crate) fn voice_wanted(state: &GuiState) -> bool {
-    state.voice_active_room.is_some() || state.call_active.is_some()
+    state.calls.voice_active_room.is_some() || state.calls.call_active.is_some()
 }
 
 /// What [`leave_all_voice`] ended.
@@ -87,9 +87,9 @@ pub(crate) struct LeftVoice {
 /// sound would come in bursts with no frame to play it. An incoming ring is let ring out, unsent.
 pub(crate) fn leave_all_voice(state: &mut GuiState) -> LeftVoice {
     let mut left = LeftVoice::default();
-    if let Some(room) = state.voice_active_room.clone() {
+    if let Some(room) = state.calls.voice_active_room.clone() {
         set_voice_room(state, &room, false);
-        if state.voice_active_room.take().is_some() {
+        if state.calls.voice_active_room.take().is_some() {
             // A room no longer in this server's list (`set_voice_room` finds no row): the leave
             // is still said, so the server takes this person out of it.
             if let Some(client) = state.ws_client.as_ref().filter(|c| c.is_connected()) {
@@ -98,27 +98,27 @@ pub(crate) fn leave_all_voice(state: &mut GuiState) -> LeftVoice {
         }
         left.voice = true;
     }
-    if state.call_active.is_some() {
+    if state.calls.call_active.is_some() {
         super::modals::hang_up_call(state);
         left.voice = true;
     }
-    if state.call_outgoing.is_some() {
+    if state.calls.call_outgoing.is_some() {
         super::modals::cancel_outgoing_call(state);
         left.voice = true;
     }
-    if let Some((_, name)) = state.call_incoming.take() {
+    if let Some((_, name)) = state.calls.call_incoming.take() {
         left.missed_ring = Some(name);
     }
-    if state.mic_test_active || state.mic_test_prev {
-        state.mic_test_active = false;
-        state.mic_test_prev = false;
+    if state.calls.mic_test_active || state.calls.mic_test_prev {
+        state.calls.mic_test_active = false;
+        state.calls.mic_test_prev = false;
         crate::net::voice::stop_mic_test();
     }
-    if state.voice_session_prev {
+    if state.calls.voice_session_prev {
         crate::net::voice::stop_voice_session();
-        state.voice_session_prev = false;
+        state.calls.voice_session_prev = false;
     }
-    state.voice_connected_peers.clear();
+    state.calls.voice_connected_peers.clear();
     crate::net::voice::clear_voice_queues();
     left
 }

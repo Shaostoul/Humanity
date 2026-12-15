@@ -422,7 +422,7 @@ fn never_locked_actions_go_without_the_pin() {
         }
     }
     gs.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, voice_joined: true, ..Default::default() });
-    gs.voice_active_room = Some("lounge".into());
+    gs.calls.voice_active_room = Some("lounge".into());
     gs.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Book club".into(), members: vec![me.clone()], is_creator: false });
     protect(&mut gs, "7391", &["ben", "cy"]);
 
@@ -446,7 +446,7 @@ fn never_locked_actions_go_without_the_pin() {
     perform(&mut gs, ProtectedAction::Report("cy".into()));
     assert!(gs.reports.dialog.is_some(), "Report goes without the PIN");
     perform(&mut gs, ProtectedAction::LeaveRoom("lounge".into()));
-    assert!(!gs.chat_channels[0].voice_joined && gs.voice_active_room.is_none(), "leaving a voice room goes without the PIN");
+    assert!(!gs.chat_channels[0].voice_joined && gs.calls.voice_active_room.is_none(), "leaving a voice room goes without the PIN");
     assert!(frames(&sent).iter().any(|f| f["type"] == "voice_room" && f["action"] == "leave"));
     let (url, requests) = local_server(2);
     gs.server_url = url;
@@ -482,7 +482,7 @@ fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
     gs.p2p_groups_last_fetch = Some(std::time::Instant::now());
     gs.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), voice_enabled: true, voice_joined: true, ..Default::default() });
     gs.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), voice_enabled: true, ..Default::default() });
-    gs.voice_active_room = Some("lounge".into());
+    gs.calls.voice_active_room = Some("lounge".into());
 
     let items = review_items(&gs);
     assert_eq!(
@@ -503,7 +503,7 @@ fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
     assert!(frames(&sent).iter().any(|f| f["type"] == "cert_revoke"), "and tells the server the pass is withdrawn");
 
     review_remove(&mut gs, &items[3]);
-    assert!(!gs.chat_channels[0].voice_joined && gs.voice_active_room.is_none(), "Remove for a room leaves it");
+    assert!(!gs.chat_channels[0].voice_joined && gs.calls.voice_active_room.is_none(), "Remove for a room leaves it");
     assert!(frames(&sent).iter().any(|f| f["type"] == "voice_room" && f["action"] == "leave" && f["room_id"] == "lounge"));
 
     let (url, requests) = local_server(2);

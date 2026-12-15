@@ -30,17 +30,17 @@ use crate::net::webrtc::WebrtcEvent;
 /// app is never in both (Call is off inside a voice room, and a ring there is turned away); if
 /// it ever were, the call would win.
 pub(crate) fn wanted_scope(gs: &GuiState) -> Option<CallScope> {
-    if let Some((peer, _)) = &gs.call_active {
+    if let Some((peer, _)) = &gs.calls.call_active {
         return Some(CallScope::Call(peer.clone()));
     }
-    let room = gs.voice_active_room.as_ref()?;
+    let room = gs.calls.voice_active_room.as_ref()?;
     let scope = CallScope::Room(room.clone());
     let me = &gs.profile_public_key;
     let listed = gs
         .chat_channels
         .iter()
         .any(|c| &c.id == room && c.voice_participants.iter().any(|(k, _)| k == me));
-    (listed || gs.call_relay.scope() == Some(&scope)).then_some(scope)
+    (listed || gs.calls.call_relay.scope() == Some(&scope)).then_some(scope)
 }
 
 /// Once a frame: ask for the credentials of the call or room the app is in, end the one it
@@ -54,18 +54,18 @@ pub(crate) fn pump(gs: &mut GuiState) {
     // How this person's calls connect (10p): the setting, the protected setup applied, handed to
     // the WebRTC manager (only a change goes down) and to the call UI's lines.
     let mode = effective_call_connection(gs);
-    gs.call_relay.set_direct(mode.shows_my_address());
-    if gs.webrtc.is_none() {
-        gs.call_relay.reset();
+    gs.calls.call_relay.set_direct(mode.shows_my_address());
+    if gs.calls.webrtc.is_none() {
+        gs.calls.call_relay.reset();
         return;
     }
-    if let Some(webrtc) = &gs.webrtc {
+    if let Some(webrtc) = &gs.calls.webrtc {
         let words = crate::net::call_connection::words();
         let public = crate::net::call_connection::public_stun_hosts(mode, &gs.settings.call_public_stun, words);
         webrtc.set_call_connection(mode, public);
     }
     let wanted = wanted_scope(gs);
-    let steps = gs.call_relay.update(wanted, Instant::now());
+    let steps = gs.calls.call_relay.update(wanted, Instant::now());
     for step in steps {
         apply(gs, step);
     }
@@ -83,16 +83,16 @@ pub(crate) const MANAGER_RESTART_WAIT: std::time::Duration = std::time::Duration
 /// looked: every call's commands went to a thread that was not there, so no call connected again
 /// until the chat socket reconnected or the app was closed and opened (BUG-458).
 pub(crate) fn replace_ended_manager(gs: &mut GuiState, now: Instant) {
-    let Some(ended) = gs.webrtc.as_ref().and_then(|w| w.ended_at()) else { return };
-    if gs.call_active.is_some() || !gs.voice_connected_peers.is_empty() {
+    let Some(ended) = gs.calls.webrtc.as_ref().and_then(|w| w.ended_at()) else { return };
+    if gs.calls.call_active.is_some() || !gs.calls.voice_connected_peers.is_empty() {
         log::warn!("WebRTC: the call manager's thread ended; its call is over");
         gs.end_call_without_connection();
     }
     if now.saturating_duration_since(ended) >= MANAGER_RESTART_WAIT {
         log::warn!("WebRTC: starting a new call manager in place of the one that ended");
-        gs.webrtc = None;
+        gs.calls.webrtc = None;
         // The voice room the app is in: its people are dialled again by the new manager.
-        gs.voice_incumbents_captured = false;
+        gs.calls.voice_incumbents_captured = false;
     }
 }
 
@@ -114,7 +114,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     }
     match call_relay::parse_reply(frame) {
         Some(reply) => {
-            if let Some(step) = gs.call_relay.on_reply(reply) {
+            if let Some(step) = gs.calls.call_relay.on_reply(reply) {
                 apply(gs, step);
             }
         }
@@ -129,15 +129,15 @@ pub(crate) fn on_event(gs: &mut GuiState, ev: WebrtcEvent) {
         // Reached over the stream route (TURN over TLS on port 443, 2026-12-08): said once, and
         // the call bar keeps the line while the call lasts.
         WebrtcEvent::RelayReady { scope, over_stream } => {
-            if gs.call_relay.on_ready(&scope, over_stream) {
-                if let Some(line) = gs.call_relay.route_line_for(&scope) {
+            if gs.calls.call_relay.on_ready(&scope, over_stream) {
+                if let Some(line) = gs.calls.call_relay.route_line_for(&scope) {
                     gs.pending_notices.push(line.to_string());
                 }
             }
         }
         WebrtcEvent::RelayUnavailable { scope, lost } => {
-            if gs.call_relay.on_unavailable(&scope, lost) {
-                if let Some(line) = gs.call_relay.line_for(&scope) {
+            if gs.calls.call_relay.on_unavailable(&scope, lost) {
+                if let Some(line) = gs.calls.call_relay.line_for(&scope) {
                     gs.pending_notices.push(line.to_string());
                 }
             }
@@ -154,20 +154,20 @@ fn apply(gs: &mut GuiState, step: Step) {
             None => log::debug!("call_credentials not sent: not connected"),
         },
         Step::Use(creds) => {
-            if let Some(webrtc) = &gs.webrtc {
+            if let Some(webrtc) = &gs.calls.webrtc {
                 webrtc.use_relay(creds);
             }
         }
         Step::End(scope) => {
-            if let Some(webrtc) = &gs.webrtc {
+            if let Some(webrtc) = &gs.calls.webrtc {
                 webrtc.end_relay(scope);
             }
         }
         Step::GaveUp(scope) => {
             // 10f's sentence, or in a Direct mode the line that it goes device to device (10p).
-            let line = gs.call_relay.line_for(&scope).unwrap_or(call_relay::NOT_SET_UP_LINE);
+            let line = gs.calls.call_relay.line_for(&scope).unwrap_or(call_relay::NOT_SET_UP_LINE);
             gs.pending_notices.push(line.to_string());
-            if let Some(webrtc) = &gs.webrtc {
+            if let Some(webrtc) = &gs.calls.webrtc {
                 webrtc.relay_unavailable(scope);
             }
         }
@@ -180,11 +180,11 @@ fn apply(gs: &mut GuiState, step: Step) {
 /// something asks (engine/redraw.rs): checked in the drawn frame alone (frame_hud_voice.rs, as it
 /// was), an idle phone kept "calling" for ever.
 pub(crate) fn ring_out_timeout(gs: &mut GuiState, now: Instant) {
-    if gs.call_outgoing_deadline.is_none_or(|deadline| now < deadline) {
+    if gs.calls.call_outgoing_deadline.is_none_or(|deadline| now < deadline) {
         return;
     }
-    gs.call_outgoing_deadline = None;
-    let Some((key, name)) = gs.call_outgoing.take() else { return };
+    gs.calls.call_outgoing_deadline = None;
+    let Some((key, name)) = gs.calls.call_outgoing.take() else { return };
     if let Some(client) = &gs.ws_client {
         let _ = client.send(
             &serde_json::json!({"type": "voice_call", "from": gs.profile_public_key, "to": key, "action": "hangup"}).to_string(),
@@ -197,11 +197,11 @@ pub(crate) fn ring_out_timeout(gs: &mut GuiState, now: Instant) {
 /// `handle_voice_call`, BUG-456). Our ring to them ends at once, in plain words; an answer from
 /// anyone we are not ringing changes nothing (anyone can send this action to us).
 pub(crate) fn callee_offline(gs: &mut GuiState, from: &str) {
-    if !gs.call_outgoing.as_ref().is_some_and(|(k, _)| k == from) {
+    if !gs.calls.call_outgoing.as_ref().is_some_and(|(k, _)| k == from) {
         return;
     }
-    if let Some((_, name)) = gs.call_outgoing.take() {
-        gs.call_outgoing_deadline = None;
+    if let Some((_, name)) = gs.calls.call_outgoing.take() {
+        gs.calls.call_outgoing_deadline = None;
         gs.pending_notices.push(humanity_core::i18n::tf("calls.not_online", &[("name", &name)]));
     }
 }
@@ -231,12 +231,12 @@ pub(crate) fn on_ring(gs: &mut GuiState, from: String, from_name: String) -> boo
         log::info!("call: a ring our call setting does not let through was ignored");
         return false;
     }
-    let busy = gs.call_active.is_some() || gs.call_incoming.is_some() || gs.call_outgoing.is_some() || gs.voice_active_room.is_some();
+    let busy = gs.calls.call_active.is_some() || gs.calls.call_incoming.is_some() || gs.calls.call_outgoing.is_some() || gs.calls.voice_active_room.is_some();
     if busy {
         gs.pending_notices.push(missed_call_line(&from_name));
         false
     } else {
-        gs.call_incoming = Some((from, from_name));
+        gs.calls.call_incoming = Some((from, from_name));
         true
     }
 }
@@ -255,18 +255,18 @@ mod tests {
         let (client, sent) = crate::net::ws_client::WsClient::recording();
         gs.ws_client = Some(client);
         on_ring(&mut gs, "ab".into(), "Ann".into());
-        assert_eq!(gs.call_incoming, Some(("ab".into(), "Ann".into())), "an idle ring rings");
+        assert_eq!(gs.calls.call_incoming, Some(("ab".into(), "Ann".into())), "an idle ring rings");
         assert!(gs.pending_notices.is_empty());
 
         on_ring(&mut gs, "cd".into(), "Cy".into());
-        assert_eq!(gs.call_incoming, Some(("ab".into(), "Ann".into())), "the first ring is untouched");
+        assert_eq!(gs.calls.call_incoming, Some(("ab".into(), "Ann".into())), "the first ring is untouched");
         assert!(sent.try_recv().is_err(), "a busy ring sends nothing back");
         assert_eq!(gs.pending_notices, vec![missed_call_line("Cy")]);
 
-        gs.call_incoming = None;
-        gs.voice_active_room = Some("12".into());
+        gs.calls.call_incoming = None;
+        gs.calls.voice_active_room = Some("12".into());
         on_ring(&mut gs, "ef".into(), "Ed".into());
-        assert_eq!(gs.call_incoming, None, "in a voice room counts as busy");
+        assert_eq!(gs.calls.call_incoming, None, "in a voice room counts as busy");
         assert!(sent.try_recv().is_err());
     }
     use crate::net::call_relay::{RelayStatus, NOT_SET_UP_LINE};
@@ -280,14 +280,14 @@ mod tests {
         let mut gs = app();
         let (client, sent) = crate::net::ws_client::WsClient::recording();
         gs.ws_client = Some(client);
-        gs.call_outgoing = Some(("ab".into(), "Ann".into()));
-        gs.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
+        gs.calls.call_outgoing = Some(("ab".into(), "Ann".into()));
+        gs.calls.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
         pump(&mut gs);
-        assert!(gs.call_outgoing.is_some(), "still ringing inside its wait");
-        gs.call_outgoing_deadline = Some(std::time::Instant::now() - std::time::Duration::from_millis(1));
+        assert!(gs.calls.call_outgoing.is_some(), "still ringing inside its wait");
+        gs.calls.call_outgoing_deadline = Some(std::time::Instant::now() - std::time::Duration::from_millis(1));
         pump(&mut gs); // no WebRTC manager: the tick a sleeping phone runs
-        assert_eq!(gs.call_outgoing, None, "the ring ends after its wait, without a frame");
-        assert_eq!(gs.call_outgoing_deadline, None);
+        assert_eq!(gs.calls.call_outgoing, None, "the ring ends after its wait, without a frame");
+        assert_eq!(gs.calls.call_outgoing_deadline, None);
         let frame: serde_json::Value = serde_json::from_str(&sent.try_recv().expect("the callee is told to stop ringing")).unwrap();
         assert_eq!((frame["type"].as_str(), frame["to"].as_str(), frame["action"].as_str()), (Some("voice_call"), Some("ab"), Some("hangup")));
         assert_eq!(gs.pending_notices, vec![humanity_core::i18n::tf("calls.no_answer", &[("name", &"Ann")])], "and the caller is told");
@@ -301,18 +301,18 @@ mod tests {
         crate::config::keep_saves_off_disk();
         let mut gs = app();
         gs.server_url = "ws://127.0.0.1:9/ws".into();
-        gs.call_outgoing = Some(("ab".into(), "Ann".into()));
-        gs.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
+        gs.calls.call_outgoing = Some(("ab".into(), "Ann".into()));
+        gs.calls.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
         let mut world = hecs::World::new();
         let mut out = Vec::new();
         // From someone else: not this ring's answer.
         let other = serde_json::json!({"type": "voice_call", "from": "cd", "from_name": "Cy", "to": "me", "action": "offline"});
         crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &other, "", 0.0, &mut out);
-        assert!(gs.call_outgoing.is_some(), "another person's answer leaves this ring alone");
+        assert!(gs.calls.call_outgoing.is_some(), "another person's answer leaves this ring alone");
         let frame = serde_json::json!({"type": "voice_call", "from": "ab", "from_name": "Ann", "to": "me", "action": "offline"});
         crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &frame, "", 0.0, &mut out);
-        assert_eq!(gs.call_outgoing, None, "the ring ends at once");
-        assert_eq!(gs.call_outgoing_deadline, None);
+        assert_eq!(gs.calls.call_outgoing, None, "the ring ends at once");
+        assert_eq!(gs.calls.call_outgoing_deadline, None);
         assert_eq!(gs.pending_notices, vec![humanity_core::i18n::tf("calls.not_online", &[("name", &"Ann")])], "in plain words");
     }
 
@@ -329,7 +329,7 @@ mod tests {
     fn the_call_or_room_the_app_is_in() {
         let mut gs = app();
         assert_eq!(wanted_scope(&gs), None);
-        gs.voice_active_room = Some("12".into());
+        gs.calls.voice_active_room = Some("12".into());
         gs.chat_channels.push(ChatChannel { id: "12".into(), ..Default::default() });
         assert_eq!(wanted_scope(&gs), None, "not before the roster lists us");
         gs.chat_channels[0].voice_participants = vec![("me".into(), "Me".into())];
@@ -337,13 +337,13 @@ mod tests {
         assert_eq!(wanted_scope(&gs), Some(room.clone()));
 
         // Asked once; a roster update that leaves us out does not end it.
-        gs.call_relay.update(Some(room.clone()), Instant::now());
+        gs.calls.call_relay.update(Some(room.clone()), Instant::now());
         gs.chat_channels[0].voice_participants.clear();
         assert_eq!(wanted_scope(&gs), Some(room.clone()), "still in the room");
-        gs.voice_active_room = None;
+        gs.calls.voice_active_room = None;
         assert_eq!(wanted_scope(&gs), None, "left");
 
-        gs.call_active = Some(("ab".into(), "Ab".into()));
+        gs.calls.call_active = Some(("ab".into(), "Ab".into()));
         assert_eq!(wanted_scope(&gs), Some(CallScope::Call("ab".into())));
     }
 
@@ -354,11 +354,11 @@ mod tests {
     fn a_refusal_is_said_once() {
         let mut gs = app();
         let call = CallScope::Call("ab".into());
-        gs.call_relay.update(Some(call.clone()), Instant::now());
+        gs.calls.call_relay.update(Some(call.clone()), Instant::now());
         let refusal = serde_json::json!({ "type": "call_credentials", "call": "ab", "refused": true });
         assert!(on_frame(&mut gs, &refusal));
         assert_eq!(gs.pending_notices, vec![NOT_SET_UP_LINE.to_string()], "the line is said");
-        assert_eq!(gs.call_relay.status_of(&call), Some(RelayStatus::Unavailable));
+        assert_eq!(gs.calls.call_relay.status_of(&call), Some(RelayStatus::Unavailable));
         assert!(on_frame(&mut gs, &refusal));
         assert_eq!(gs.pending_notices.len(), 1, "once");
         assert!(!on_frame(&mut gs, &serde_json::json!({ "type": "reports" })), "not ours");
@@ -376,14 +376,14 @@ mod tests {
         use crate::net::call_connection::CallConnection;
         let mut gs = app();
         pump(&mut gs);
-        assert!(!gs.call_relay.direct(), "Private by default");
+        assert!(!gs.calls.call_relay.direct(), "Private by default");
         gs.settings.call_connection = CallConnection::Direct;
         pump(&mut gs);
-        assert!(gs.call_relay.direct(), "Direct reaches the call UI");
+        assert!(gs.calls.call_relay.direct(), "Direct reaches the call UI");
         assert_eq!(effective_call_connection(&gs), CallConnection::Direct);
         gs.protected.setup.on = true;
         pump(&mut gs);
-        assert!(!gs.call_relay.direct(), "the protected setup is always Private");
+        assert!(!gs.calls.call_relay.direct(), "the protected setup is always Private");
         assert_eq!(effective_call_connection(&gs), CallConnection::Private);
     }
 
@@ -395,18 +395,18 @@ mod tests {
     fn the_forwarder_failing_is_said_and_a_lost_socket_forgets() {
         let mut gs = app();
         let room = CallScope::Room("12".into());
-        gs.call_relay.update(Some(room.clone()), Instant::now());
+        gs.calls.call_relay.update(Some(room.clone()), Instant::now());
         let granted = serde_json::json!({
             "type": "call_credentials", "room": "12",
             "urls": ["turn:127.0.0.1:3478?transport=udp"], "username": "1:x", "credential": "c", "ttl": 3600
         });
         assert!(on_frame(&mut gs, &granted));
-        assert_eq!(gs.call_relay.status_of(&room), Some(RelayStatus::Connecting));
+        assert_eq!(gs.calls.call_relay.status_of(&room), Some(RelayStatus::Connecting));
         on_event(&mut gs, WebrtcEvent::RelayUnavailable { scope: room.clone(), lost: false });
         assert_eq!(gs.pending_notices, vec![humanity_core::i18n::t("calls.unreachable_line").to_string()]);
         assert_ne!(gs.pending_notices[0], NOT_SET_UP_LINE, "not blamed on the server's setup");
         pump(&mut gs); // no WebRTC manager (the socket went away)
-        assert_eq!(gs.call_relay.scope(), None, "forgotten with the manager");
+        assert_eq!(gs.calls.call_relay.scope(), None, "forgotten with the manager");
     }
 
     /// A call that reached the forwarder over the stream route (TURN over TLS on port 443, because
@@ -417,7 +417,7 @@ mod tests {
     fn a_call_over_the_stream_route_is_said_once() {
         let mut gs = app();
         let call = CallScope::Call("ab".into());
-        gs.call_relay.update(Some(call.clone()), Instant::now());
+        gs.calls.call_relay.update(Some(call.clone()), Instant::now());
         let granted = serde_json::json!({
             "type": "call_credentials", "call": "ab",
             "urls": ["turn:127.0.0.1:3478?transport=udp", "turns:turn.example.org:443?transport=tcp"],
@@ -429,15 +429,15 @@ mod tests {
         assert_eq!(gs.pending_notices, vec![line.to_string()], "said once");
         on_event(&mut gs, WebrtcEvent::RelayReady { scope: call.clone(), over_stream: true });
         assert_eq!(gs.pending_notices.len(), 1, "once");
-        assert_eq!(gs.call_relay.route_line_for(&call), Some(line), "the call bar keeps it");
-        assert_eq!(gs.call_relay.line_for(&call), None, "and it is no warning");
+        assert_eq!(gs.calls.call_relay.route_line_for(&call), Some(line), "the call bar keeps it");
+        assert_eq!(gs.calls.call_relay.line_for(&call), None, "and it is no warning");
 
         let mut udp = app();
-        udp.call_relay.update(Some(call.clone()), Instant::now());
+        udp.calls.call_relay.update(Some(call.clone()), Instant::now());
         assert!(on_frame(&mut udp, &granted));
         on_event(&mut udp, WebrtcEvent::RelayReady { scope: call.clone(), over_stream: false });
         assert!(udp.pending_notices.is_empty(), "over UDP nothing is said");
-        assert_eq!(udp.call_relay.route_line_for(&call), None);
+        assert_eq!(udp.calls.call_relay.route_line_for(&call), None);
     }
 
     /// BUG-458: when the chat socket drops (or the person disconnects), the WebRTC manager goes
@@ -449,24 +449,24 @@ mod tests {
     fn a_call_ends_when_its_connection_goes() {
         for drop_it in [GuiState::active_socket_dropped as fn(&mut GuiState), GuiState::disconnect_active] {
             let mut gs = GuiState::default();
-            gs.call_active = Some(("ab".into(), "Ann".into()));
-            gs.call_muted = true;
-            gs.voice_connected_peers.insert("ab".into());
+            gs.calls.call_active = Some(("ab".into(), "Ann".into()));
+            gs.calls.call_muted = true;
+            gs.calls.voice_connected_peers.insert("ab".into());
             gs.ws_manually_disconnected = true; // no reconnect countdown in a test
             drop_it(&mut gs);
-            assert_eq!(gs.call_active, None, "the call ends with the connection");
-            assert!(gs.voice_connected_peers.is_empty() && !gs.call_muted);
-            assert!(gs.webrtc.is_none(), "the manager goes with the socket");
+            assert_eq!(gs.calls.call_active, None, "the call ends with the connection");
+            assert!(gs.calls.voice_connected_peers.is_empty() && !gs.calls.call_muted);
+            assert!(gs.calls.webrtc.is_none(), "the manager goes with the socket");
             assert_eq!(gs.pending_notices, vec!["The call with Ann ended: the connection was lost.".to_string()]);
             // Idle again: the next ring rings.
             assert!(on_ring(&mut gs, "ab".into(), "Ann".into()), "the next ring rings");
         }
         // A ring either way is left alone: it can still be answered on the next connection.
         let mut gs = GuiState::default();
-        gs.call_incoming = Some(("ab".into(), "Ann".into()));
+        gs.calls.call_incoming = Some(("ab".into(), "Ann".into()));
         gs.ws_manually_disconnected = true;
         gs.active_socket_dropped();
-        assert!(gs.call_incoming.is_some() && gs.pending_notices.is_empty());
+        assert!(gs.calls.call_incoming.is_some() && gs.pending_notices.is_empty());
     }
 
     /// BUG-458: a WebRTC manager whose thread ended is noticed: its call ends at once, and after
@@ -482,21 +482,21 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         let ended = dead.ended_at().expect("the thread ended");
-        gs.webrtc = Some(dead);
-        gs.call_active = Some(("ab".into(), "Ann".into()));
-        gs.voice_connected_peers.insert("ab".into());
-        gs.voice_incumbents_captured = true;
+        gs.calls.webrtc = Some(dead);
+        gs.calls.call_active = Some(("ab".into(), "Ann".into()));
+        gs.calls.voice_connected_peers.insert("ab".into());
+        gs.calls.voice_incumbents_captured = true;
         replace_ended_manager(&mut gs, ended);
-        assert_eq!(gs.call_active, None, "the call a dead manager carried ends");
+        assert_eq!(gs.calls.call_active, None, "the call a dead manager carried ends");
         assert_eq!(gs.pending_notices.len(), 1, "and the person is told, once");
-        assert!(gs.webrtc.is_some(), "not replaced at once (a manager that cannot start is not retried every frame)");
+        assert!(gs.calls.webrtc.is_some(), "not replaced at once (a manager that cannot start is not retried every frame)");
         replace_ended_manager(&mut gs, ended + MANAGER_RESTART_WAIT);
-        assert!(gs.webrtc.is_none(), "after the wait the handle goes, and the frame starts a new manager");
-        assert!(!gs.voice_incumbents_captured, "a voice room's people are dialled again");
+        assert!(gs.calls.webrtc.is_none(), "after the wait the handle goes, and the frame starts a new manager");
+        assert!(!gs.calls.voice_incumbents_captured, "a voice room's people are dialled again");
         assert_eq!(gs.pending_notices.len(), 1);
         // A live manager is left alone.
-        gs.webrtc = Some(crate::net::webrtc::WebrtcManager::start_on("me".into(), String::new(), "127.0.0.1:0"));
+        gs.calls.webrtc = Some(crate::net::webrtc::WebrtcManager::start_on("me".into(), String::new(), "127.0.0.1:0"));
         replace_ended_manager(&mut gs, Instant::now() + MANAGER_RESTART_WAIT);
-        assert!(gs.webrtc.is_some(), "a running manager stays");
+        assert!(gs.calls.webrtc.is_some(), "a running manager stays");
     }
 }

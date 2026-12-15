@@ -434,5 +434,5 @@ fn a_direct_message_menu_calls_the_person() {
     let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     let _ = page_pass(&ctx, &theme, &mut state, &PORTRAIT, vec![egui::Event::PointerMoved(at), press(true)]);
     let _ = page_pass(&ctx, &theme, &mut state, &PORTRAIT, vec![press(false)]);
-    assert_eq!(state.call_outgoing, Some(("kAnn".to_string(), "Ann".to_string())), "a tap on Call rings Ann");
+    assert_eq!(state.calls.call_outgoing, Some(("kAnn".to_string(), "Ann".to_string())), "a tap on Call rings Ann");
 }

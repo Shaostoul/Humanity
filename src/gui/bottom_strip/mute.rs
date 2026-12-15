@@ -181,13 +181,13 @@ pub fn muted_words(m: &WipMute) -> String {
 
 /// Mute it as `choice` says, and keep that (a session mute takes a kept one out of config.json).
 pub fn choose(state: &mut GuiState, choice: &Choice, version: &str, now: i64) {
-    state.wip_mute = Some(mute_for(choice, version, now));
+    state.calls.wip_mute = Some(mute_for(choice, version, now));
     save(state);
 }
 
 /// Show it again now: the mute is gone, here and in config.json.
 pub fn show_again(state: &mut GuiState) {
-    state.wip_mute = None;
+    state.calls.wip_mute = None;
     save(state);
 }
 
@@ -199,7 +199,7 @@ fn save(state: &GuiState) {
 /// whatever the mute ([`always_here`]), a mute in force reads "Muted", and the menu says until
 /// when, with Show it again above the choices.
 pub(crate) fn draw_control(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, version: &str, now: i64, size: f32) {
-    let in_force = muted(state.wip_mute.as_ref(), version, now);
+    let in_force = muted(state.calls.wip_mute.as_ref(), version, now);
     let (label, hint) = if in_force { (t("wip.muted"), "wip.muted_hint") } else { (t("wip.mute"), "wip.mute_hint") };
     let menu = egui::Id::unique(MENU);
     // A finger's size on a phone (widgets/touch.rs).
@@ -211,7 +211,7 @@ pub(crate) fn draw_control(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     let _ = crate::gui::widgets::drop_down::drop_down(&open, menu, true, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
         ui.set_min_width(14.0 * theme.font_size_body);
         let mut done = false;
-        if let Some(m) = state.wip_mute.clone().filter(|m| muted(Some(m), version, now)) {
+        if let Some(m) = state.calls.wip_mute.clone().filter(|m| muted(Some(m), version, now)) {
             ui.label(RichText::new(muted_words(&m)).size(theme.font_size_small).color(theme.text_secondary()));
             let again = ui.button(t("wip.show_again")).hint("wip.show_again_hint");
             #[cfg(test)]
@@ -253,7 +253,7 @@ pub(crate) fn settings_row_at(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     let small = theme.font_size_small;
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t("wip.settings_label")).color(theme.text_primary()));
-        match state.wip_mute.clone().filter(|m| muted(Some(m), version, now)) {
+        match state.calls.wip_mute.clone().filter(|m| muted(Some(m), version, now)) {
             Some(m) => {
                 ui.label(RichText::new(muted_words(&m)).size(small).color(theme.text_secondary()));
                 let again = ui.scope(|ui| widgets::Button::secondary(t("wip.show_again")).hint("wip.show_again_hint").show(ui, theme));

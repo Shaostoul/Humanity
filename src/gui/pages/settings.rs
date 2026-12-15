@@ -3117,9 +3117,9 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         // ── Input processing (v0.488): gain, noise filter, transmit mode ──
         ui.add_space(theme.spacing_sm);
         // Mic gain, 0-200% (100% = unchanged). Stored as a 0.0..=2.0 multiplier.
-        let mut gain_pct = state.voice_gain * 100.0;
+        let mut gain_pct = state.calls.voice_gain * 100.0;
         if widgets::labeled_slider(ui, theme, t("settings.audio.gain"), &mut gain_pct, 0.0..=200.0) {
-            state.voice_gain = (gain_pct / 100.0).clamp(0.0, 2.0);
+            state.calls.voice_gain = (gain_pct / 100.0).clamp(0.0, 2.0);
             state.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.audio.gain_desc"));
@@ -3129,19 +3129,19 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         ui.label(RichText::new(t("settings.audio.noise_filter")).size(theme.font_size_small).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
             for m in crate::net::voice::VoiceFilterMode::ALL {
-                let selected = state.voice_filter_mode == m;
+                let selected = state.calls.voice_filter_mode == m;
                 // Each choice's words say "No AI" or "AI" (the AI rule: only RNNoise is AI).
                 if ui.selectable_label(selected, t(m.label_key())).hint(m.hint_key()).clicked() && !selected {
-                    state.voice_filter_mode = m;
+                    state.calls.voice_filter_mode = m;
                     state.settings_dirty = true;
                 }
             }
         });
-        widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t(state.voice_filter_mode.hint_key()));
+        widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t(state.calls.voice_filter_mode.hint_key()));
 
         // Echo cancelling (2026-12-02): ours on the desktop; on a phone, the phone's own.
         if crate::net::voice::OWN_ECHO_CANCELLER {
-            if widgets::toggle(ui, theme, humanity_core::i18n::t("settings.voice_echo_cancel"), &mut state.voice_echo_cancel) {
+            if widgets::toggle(ui, theme, humanity_core::i18n::t("settings.voice_echo_cancel"), &mut state.calls.voice_echo_cancel) {
                 state.settings_dirty = true;
             }
             widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t("settings.voice_echo_cancel_hint"));
@@ -3155,7 +3155,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         ui.horizontal_wrapped(|ui| {
             use crate::net::voice::VoiceTransmitMode;
             for m in VoiceTransmitMode::ALL {
-                let selected = state.voice_transmit_mode == m;
+                let selected = state.calls.voice_transmit_mode == m;
                 let tip = match m {
                     VoiceTransmitMode::OpenMic => "settings.audio.transmit_open_mic_hint",
                     VoiceTransmitMode::PushToTalk => "settings.audio.transmit_push_to_talk_hint",
@@ -3163,26 +3163,26 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                     VoiceTransmitMode::PushToMute => "settings.audio.transmit_push_to_mute_hint",
                 };
                 if ui.selectable_label(selected, m.label()).hint(tip).clicked() && !selected {
-                    state.voice_transmit_mode = m;
+                    state.calls.voice_transmit_mode = m;
                     state.settings_dirty = true;
                 }
             }
         });
-        widgets::setting_hint(ui, theme, hint, state.voice_transmit_mode.hint());
+        widgets::setting_hint(ui, theme, hint, state.calls.voice_transmit_mode.hint());
 
         // Push key binding (push-to-talk / push-to-mute only): the keymap's push_to_talk, armed
         // here as on the Controls page (the raw winit handler takes the key, so it can bind
         // CapsLock and read it in-game; settings_controls.rs).
-        if state.voice_transmit_mode.uses_key() {
+        if state.calls.voice_transmit_mode.uses_key() {
             ui.add_space(theme.spacing_xs);
             super::settings_controls::push_key_row(ui, theme, state);
         }
 
         // Activation threshold (voice-activated only). Stored 0.0..=1.0, shown as %.
-        if state.voice_transmit_mode == crate::net::voice::VoiceTransmitMode::VoiceActivated {
-            let mut vad_pct = state.voice_vad_threshold * 100.0;
+        if state.calls.voice_transmit_mode == crate::net::voice::VoiceTransmitMode::VoiceActivated {
+            let mut vad_pct = state.calls.voice_vad_threshold * 100.0;
             if widgets::labeled_slider(ui, theme, t("settings.audio.threshold"), &mut vad_pct, 0.0..=30.0) {
-                state.voice_vad_threshold = (vad_pct / 100.0).clamp(0.0, 1.0);
+                state.calls.voice_vad_threshold = (vad_pct / 100.0).clamp(0.0, 1.0);
                 state.settings_dirty = true;
             }
             widgets::setting_hint(ui, theme, hint, t("settings.audio.threshold_desc"));
@@ -3195,7 +3195,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         // Toggle button. While active it gets an animated RGB border (same channeling
         // color as the nav) so it is unmistakably live, and the section repaints so
         // the meter stays live.
-        let active = state.mic_test_active;
+        let active = state.calls.mic_test_active;
         let label = if active { t("settings.audio.test_stop") } else { t("settings.audio.test_start") };
         let btn = ui.horizontal(|ui| widgets::Button::secondary(label).hint("settings.audio.test_hint").active(active).show(ui, theme));
         if active {
@@ -3210,12 +3210,12 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             ui.ctx().request_repaint();
         }
         if btn.inner {
-            state.mic_test_active = !state.mic_test_active;
+            state.calls.mic_test_active = !state.calls.mic_test_active;
         }
 
         // Live mic level meter + status.
         ui.add_space(theme.spacing_xs);
-        let lvl = state.mic_meter.clamp(0.0, 1.0);
+        let lvl = state.calls.mic_meter.clamp(0.0, 1.0);
         let (rect, _) = ui.allocate_exact_size(
             egui::vec2(ui.available_width().min(280.0), 10.0),
             egui::Sense::hover(),
@@ -3232,7 +3232,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         }
         // While the test runs, show whether the transmit gate is open right now,
         // so push-to-talk / voice-activated modes are visibly working.
-        if state.mic_test_active {
+        if state.calls.mic_test_active {
             let (txt, col) = if crate::net::voice::is_transmitting() {
                 (t("settings.audio.transmitting"), theme.success())
             } else {

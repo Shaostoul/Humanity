@@ -584,7 +584,7 @@ pub(crate) fn ensure_group_mesh(state: &GuiState) {
     if !crate::net::webrtc::DIRECT_CONNECTIONS {
         return;
     }
-    let webrtc = match &state.webrtc {
+    let webrtc = match &state.calls.webrtc {
         Some(w) => w,
         None => return, // manager not started yet (pre-connect)
     };
@@ -608,7 +608,7 @@ pub(crate) fn broadcast_group_obj(state: &GuiState, group_id: &str, submission_j
     if state.p2p_group_active_id != group_id {
         return;
     }
-    let webrtc = match &state.webrtc {
+    let webrtc = match &state.calls.webrtc {
         Some(w) => w,
         None => return,
     };

@@ -152,7 +152,7 @@ impl CallGate {
 
 /// May `intent` start now? `true`: go ahead. `false`: the card says why and holds it.
 pub(crate) fn clear(state: &mut GuiState, intent: CallIntent) -> bool {
-    mic_access::with_access(|mic| state.call_gate.decide(intent, mic))
+    mic_access::with_access(|mic| state.calls.call_gate.decide(intent, mic))
 }
 
 /// Start a call the gate held, once it may (the same paths the buttons take).
@@ -170,10 +170,10 @@ fn start(state: &mut GuiState, intent: CallIntent) {
 pub(crate) fn may_ring(state: &GuiState, key: &str) -> bool {
     !key.is_empty()
         && key != state.profile_public_key
-        && state.call_active.is_none()
-        && state.call_outgoing.is_none()
-        && state.call_incoming.is_none()
-        && state.voice_active_room.is_none()
+        && state.calls.call_active.is_none()
+        && state.calls.call_outgoing.is_none()
+        && state.calls.call_incoming.is_none()
+        && state.calls.voice_active_room.is_none()
 }
 
 /// Call `key` through the gate (a device that cannot carry the call, or a microphone not yet
@@ -200,9 +200,9 @@ pub(crate) fn ring(state: &mut GuiState, key: &str, name: &str) {
         }
         let _ = client.send(&ring.to_string());
     }
-    state.call_outgoing = Some((key.to_string(), name.to_string()));
-    state.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
-    state.call_muted = false;
+    state.calls.call_outgoing = Some((key.to_string(), name.to_string()));
+    state.calls.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
+    state.calls.call_muted = false;
 }
 
 /// Answer (`accept`) or decline the ring from `key` (the incoming call's card; moved here from
@@ -220,10 +220,10 @@ pub(crate) fn reply_to_ring(state: &mut GuiState, key: String, name: String, acc
             "action": action,
         }).to_string());
     }
-    state.call_incoming = None;
+    state.calls.call_incoming = None;
     if accept {
-        state.call_active = Some((key, name));
-        state.call_muted = false;
+        state.calls.call_active = Some((key, name));
+        state.calls.call_muted = false;
     }
 }
 
@@ -251,28 +251,28 @@ pub(crate) fn voice_failed_line(ui: &mut egui::Ui, theme: &Theme) {
 
 /// The card, while one is open (drawn with the call bar, on any page).
 pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if !state.call_gate.showing() {
+    if !state.calls.call_gate.showing() {
         return;
     }
     // An answer whose ring stopped (the caller hung up, or it rang out) has nothing left to hold.
-    if let Some(CallIntent::Answer { key, .. }) = &state.call_gate.pending {
-        if state.call_incoming.as_ref().map(|(k, _)| k) != Some(key) {
-            state.call_gate.cancel();
+    if let Some(CallIntent::Answer { key, .. }) = &state.calls.call_gate.pending {
+        if state.calls.call_incoming.as_ref().map(|(k, _)| k) != Some(key) {
+            state.calls.call_gate.cancel();
             return;
         }
     }
     let (focused, now) = ctx.input(|i| (i.focused, i.time));
-    if let Some(intent) = mic_access::with_access(|mic| state.call_gate.tick(mic, focused, now)) {
+    if let Some(intent) = mic_access::with_access(|mic| state.calls.call_gate.tick(mic, focused, now)) {
         start(state, intent);
         return;
     }
-    let step = state.call_gate.step();
+    let step = state.calls.call_gate.step();
     if matches!(step, Step::Asking { .. } | Step::NotAllowed | Step::Missing) {
         // Android's answer is looked for, not told (the module docs): a frame now and then until it comes.
         ctx.request_repaint_after(std::time::Duration::from_millis(250));
     }
     // A voice message's card says the same steps in its own words (2026-12-08).
-    let voice = state.call_gate.pending == Some(CallIntent::RecordVoice);
+    let voice = state.calls.call_gate.pending == Some(CallIntent::RecordVoice);
     let words = match (step, voice) {
         (Step::Why, false) => t("calls.mic_why").to_string(),
         (Step::Asking { .. }, false) => t("calls.mic_asking").to_string(),
@@ -309,13 +309,13 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         close = widgets::Button::secondary(t(label)).hint(hint).show(ui, theme);
     });
     if allow {
-        mic_access::with_access(|mic| state.call_gate.allow_pressed(mic, now));
+        mic_access::with_access(|mic| state.calls.call_gate.allow_pressed(mic, now));
     }
     if settings {
         mic_access::with_access(|mic| mic.open_settings());
     }
     if close || !open {
-        state.call_gate.cancel();
+        state.calls.call_gate.cancel();
     }
 }
 

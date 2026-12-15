@@ -45,7 +45,7 @@ fn tick_until(ctx: &egui::Context, gs: &mut GuiState, what: &str, mut done: impl
 
 /// How long the recording on screen has heard.
 fn heard(gs: &GuiState) -> u64 {
-    gs.voice_notes.active.as_ref().map_or(0, |a| a.recorder.elapsed_ms())
+    gs.calls.voice_notes.active.as_ref().map_or(0, |a| a.recorder.elapsed_ms())
 }
 
 /// The button's press, held at `at` from `pos`.
@@ -89,13 +89,13 @@ fn hold_speak_and_let_go_sends_it_sealed() {
     let mut gs = in_dm();
     let at = egui::pos2(300.0, 600.0);
     press_at(&mut gs, at, 10.0);
-    assert!(gs.voice_notes.active.is_some(), "the press records");
+    assert!(gs.calls.voice_notes.active.is_some(), "the press records");
     tick_until(&ctx, &mut gs, "1.5 s heard", |gs| heard(gs) == 1_500);
     hold_at(&mut gs, at + egui::vec2(10.0, -5.0), 11.0);
     let_go(&mut gs, at, 11.6, false);
-    assert!(gs.voice_notes.active.is_none(), "letting go stops it");
+    assert!(gs.calls.voice_notes.active.is_none(), "letting go stops it");
     tick_until(&ctx, &mut gs, "the upload", |gs| gs.clipboard_upload.is_some());
-    assert_eq!(gs.voice_notes.line.as_ref().map(|l| l.words.as_str()), Some(t("voice_note.sending")));
+    assert_eq!(gs.calls.voice_notes.line.as_ref().map(|l| l.words.as_str()), Some(t("voice_note.sending")));
     let (up, marker) = sent(&mut gs, &server);
     assert!(up.encrypted && !up.share, "sealed, never shared");
     assert_eq!((up.filename.as_str(), up.mime.as_str()), ("attachment.enc", "application/octet-stream"), "under the neutral name and type");
@@ -109,7 +109,7 @@ fn hold_speak_and_let_go_sends_it_sealed() {
     let sound = vn::decode(&plain, rules.max_bytes(), rules.max_ms()).expect("an Ogg Opus file this app plays");
     assert_eq!(sound.ms, 1_500);
     tick(&ctx, &mut gs);
-    assert!(gs.voice_notes.line.is_none(), "once it has gone, the sending line goes");
+    assert!(gs.calls.voice_notes.line.is_none(), "once it has gone, the sending line goes");
     set_test_upload(None);
     set_stand_in(None);
 }
@@ -130,24 +130,24 @@ fn a_tap_records_without_holding_and_cancel_throws_it_away() {
     let at = egui::pos2(300.0, 600.0);
     press_at(&mut gs, at, 10.0);
     let_go(&mut gs, at, 10.2, true);
-    assert_eq!(gs.voice_notes.active.as_ref().map(|a| a.mode), Some(Mode::Tap), "a tap keeps recording");
+    assert_eq!(gs.calls.voice_notes.active.as_ref().map(|a| a.mode), Some(Mode::Tap), "a tap keeps recording");
     tick_until(&ctx, &mut gs, "1 s heard", |gs| heard(gs) == 1_000);
     press_at(&mut gs, at, 13.0);
-    assert!(gs.voice_notes.active.is_some(), "the second press alone does not stop it");
+    assert!(gs.calls.voice_notes.active.is_some(), "the second press alone does not stop it");
     let_go(&mut gs, at, 13.1, true);
-    assert!(gs.voice_notes.active.is_none(), "the second tap stops it");
+    assert!(gs.calls.voice_notes.active.is_none(), "the second tap stops it");
     tick_until(&ctx, &mut gs, "the upload", |gs| gs.clipboard_upload.is_some());
     let (_, marker) = sent(&mut gs, &server);
     assert_eq!(crate::net::dm_pq::file_marker_voice_ms(&marker), Some(1_000));
 
     // The keyboard: Enter on the focused button, then Cancel.
     press(&mut gs, Press { pressed: false, down: false, clicked: true, pointer: None, now: 20.0 });
-    assert_eq!(gs.voice_notes.active.as_ref().map(|a| a.mode), Some(Mode::Tap), "Enter starts one without holding");
+    assert_eq!(gs.calls.voice_notes.active.as_ref().map(|a| a.mode), Some(Mode::Tap), "Enter starts one without holding");
     tick_until(&ctx, &mut gs, "1 s heard", |gs| heard(gs) == 1_000);
     discard(&mut gs);
-    tick_until(&ctx, &mut gs, "the end", |gs| gs.voice_notes.finishing.is_none());
+    tick_until(&ctx, &mut gs, "the end", |gs| gs.calls.voice_notes.finishing.is_none());
     assert!(gs.clipboard_upload.is_none() && server.try_recv().is_err(), "Cancel sends nothing");
-    assert!(gs.voice_notes.line.is_none(), "and says nothing");
+    assert!(gs.calls.voice_notes.line.is_none(), "and says nothing");
     set_test_upload(None);
     set_stand_in(None);
 }
@@ -168,14 +168,14 @@ fn sliding_away_before_letting_go_throws_it_away() {
     press_at(&mut gs, at, 10.0);
     tick_until(&ctx, &mut gs, "1 s heard", |gs| heard(gs) == 1_000);
     hold_at(&mut gs, far, 11.0);
-    assert!(gs.voice_notes.active.as_ref().unwrap().slid_away);
+    assert!(gs.calls.voice_notes.active.as_ref().unwrap().slid_away);
     let mut screen = Screen::new();
     assert!(screen.shows(&mut gs, t("voice_note.release_cancels")), "the bar says letting go cancels");
     hold_at(&mut gs, at, 11.2);
-    assert!(!gs.voice_notes.active.as_ref().unwrap().slid_away, "slid back: it would send");
+    assert!(!gs.calls.voice_notes.active.as_ref().unwrap().slid_away, "slid back: it would send");
     hold_at(&mut gs, far, 11.4);
     let_go(&mut gs, far, 11.5, false);
-    tick_until(&ctx, &mut gs, "the end", |gs| gs.voice_notes.active.is_none() && gs.voice_notes.finishing.is_none());
+    tick_until(&ctx, &mut gs, "the end", |gs| gs.calls.voice_notes.active.is_none() && gs.calls.voice_notes.finishing.is_none());
     assert!(gs.clipboard_upload.is_none() && server.try_recv().is_err(), "slid away, letting go cancels");
     set_test_upload(None);
     set_stand_in(None);
@@ -201,14 +201,14 @@ fn what_is_not_sent_says_why_and_one_waits_its_turn() {
     press_at(&mut gs, at, 10.0);
     tick_until(&ctx, &mut gs, "0.4 s heard", |gs| heard(gs) == 400);
     let_go(&mut gs, at, 11.0, false);
-    tick_until(&ctx, &mut gs, "the end", |gs| gs.voice_notes.finishing.is_none());
-    assert_eq!(gs.voice_notes.line.as_ref().map(|l| l.words.as_str()), Some(t("voice_note.too_short")));
+    tick_until(&ctx, &mut gs, "the end", |gs| gs.calls.voice_notes.finishing.is_none());
+    assert_eq!(gs.calls.voice_notes.line.as_ref().map(|l| l.words.as_str()), Some(t("voice_note.too_short")));
     assert!(server.try_recv().is_err(), "too short: nothing sent");
 
     // Too big for this person's private-file limit here.
     gs.upload_limits = attach_send::UploadLimits { server: SERVER.into(), key: "me".into(), room: None, private: Some(500 * 1024) };
     finished(&mut gs, DM, Recording { bytes: vec![0; 600 * 1024], ms: 60_000 }, false);
-    let line = gs.voice_notes.line.clone().unwrap();
+    let line = gs.calls.voice_notes.line.clone().unwrap();
     assert!(line.warn && line.words.contains("600 KB") && line.words.contains("500 KB"), "its size and the limit: {}", line.words);
     assert!(gs.clipboard_upload.is_none());
 
@@ -217,7 +217,7 @@ fn what_is_not_sent_says_why_and_one_waits_its_turn() {
     let (_busy_tx, busy_rx) = mpsc::channel();
     gs.clipboard_upload = Some((DM.to_string(), busy_rx));
     finished(&mut gs, DM, good, false);
-    assert_eq!(gs.voice_notes.line.as_ref().map(|l| l.words.as_str()), Some(t("voice_note.waiting")));
+    assert_eq!(gs.calls.voice_notes.line.as_ref().map(|l| l.words.as_str()), Some(t("voice_note.waiting")));
     tick(&ctx, &mut gs);
     assert!(server.try_recv().is_err(), "it waits its turn");
     gs.clipboard_upload = None;
@@ -230,7 +230,7 @@ fn what_is_not_sent_says_why_and_one_waits_its_turn() {
     press_at(&mut gs, at, 20.0);
     tick_until(&ctx, &mut gs, "1 s heard", |gs| heard(gs) == 1_000);
     gs.chat_active_channel = "general".into();
-    tick_until(&ctx, &mut gs, "the end", |gs| gs.voice_notes.active.is_none() && gs.voice_notes.finishing.is_none());
+    tick_until(&ctx, &mut gs, "the end", |gs| gs.calls.voice_notes.active.is_none() && gs.calls.voice_notes.finishing.is_none());
     assert!(server.try_recv().is_err() && gs.clipboard_upload.is_none(), "left: nothing sent");
     set_test_upload(None);
     set_stand_in(None);
@@ -245,8 +245,8 @@ fn no_microphone_is_said_in_words() {
     set_stand_in(Some(StandIn::Missing("no microphone was found".into())));
     let mut gs = in_dm();
     press_at(&mut gs, egui::pos2(300.0, 600.0), 10.0);
-    tick_until(&ctx, &mut gs, "the end", |gs| gs.voice_notes.line.is_some());
-    let line = gs.voice_notes.line.clone().unwrap();
+    tick_until(&ctx, &mut gs, "the end", |gs| gs.calls.voice_notes.line.is_some());
+    let line = gs.calls.voice_notes.line.clone().unwrap();
     assert!(line.warn && line.words.contains("no microphone was found") && line.words.contains("type a message"), "{}", line.words);
     let mut screen = Screen::new();
     assert!(screen.shows(&mut gs, "no microphone was found"), "the line is drawn over the box");
@@ -291,15 +291,15 @@ fn a_phone_asks_for_the_microphone_first_and_records_nothing_by_itself() {
     let mut gs = in_dm();
     let mut screen = Screen::new();
     press_at(&mut gs, egui::pos2(300.0, 600.0), 10.0);
-    assert!(gs.voice_notes.active.is_none(), "nothing records before the microphone is allowed");
-    assert!(gs.call_gate.showing());
+    assert!(gs.calls.voice_notes.active.is_none(), "nothing records before the microphone is allowed");
+    assert!(gs.calls.call_gate.showing());
     assert!(screen.shows_modals(&mut gs, t("voice_note.mic_why")), "the voice message's reason");
     assert!(screen.shows_modals(&mut gs, t("voice_note.gate_title")));
     mic.0.borrow_mut().allowed = true;
     screen.modals(&mut gs);
     screen.modals(&mut gs);
-    assert!(!gs.call_gate.showing(), "allowed: the card closes");
-    assert!(gs.voice_notes.active.is_none(), "and nothing records by itself");
+    assert!(!gs.calls.call_gate.showing(), "allowed: the card closes");
+    assert!(gs.calls.voice_notes.active.is_none(), "and nothing records by itself");
     PhoneMic::done();
 }
 
@@ -336,61 +336,61 @@ fn the_player_row_plays_pauses_and_jumps() {
     }
     assert!(find_text_in_shapes(&out.shapes, crate::net::dm_pq::VOICE_FILE_NAME).is_none(), "a player, not the file card");
     let key = super::super::attach_view::cache_key(&att);
-    assert!(matches!(gs.voice_notes.players.get(&key).map(|p| &p.load), Some(Load::Idle)), "nothing fetched until Play");
+    assert!(matches!(gs.calls.voice_notes.players.get(&key).map(|p| &p.load), Some(Load::Idle)), "nothing fetched until Play");
 
     set_test_fetch(Some(sound.clone()));
     screen.tap_rows(&mut gs, t("voice_note.play"));
-    assert!(gs.voice_notes.players[&key].playing);
+    assert!(gs.calls.voice_notes.players[&key].playing);
     let start = Instant::now();
-    while !matches!(gs.voice_notes.players[&key].load, Load::Ready(_)) {
+    while !matches!(gs.calls.voice_notes.players[&key].load, Load::Ready(_)) {
         assert!(start.elapsed() < Duration::from_secs(10), "fetched, opened and decoded");
         screen.rows(&mut gs, vec![]);
         std::thread::sleep(Duration::from_millis(5));
     }
-    let Load::Ready(frames) = &gs.voice_notes.players[&key].load else { unreachable!() };
+    let Load::Ready(frames) = &gs.calls.voice_notes.players[&key].load else { unreachable!() };
     assert_eq!(frames.len(), 2_000 * 48, "the whole sound, at its length");
 
     let mut audio = humanity_core::audio::AudioManager::without_device();
     audio.set_mixer_buffer_seconds(1.0); // one mixer buffer plays one second of the 2 s sound
-    sync_sound(&mut gs.voice_notes, &mut audio);
-    assert!(gs.voice_notes.players[&key].handle.is_some(), "the mixer has it");
+    sync_sound(&mut gs.calls.voice_notes, &mut audio);
+    assert!(gs.calls.voice_notes.players[&key].handle.is_some(), "the mixer has it");
     assert!(screen.shows_rows(&mut gs, t("voice_note.pause")), "Pause while it plays");
     screen.tap_rows(&mut gs, t("voice_note.pause"));
-    assert!(!gs.voice_notes.players[&key].playing);
-    sync_sound(&mut gs.voice_notes, &mut audio);
+    assert!(!gs.calls.voice_notes.players[&key].playing);
+    sync_sound(&mut gs.calls.voice_notes, &mut audio);
     audio.run_mixer_once();
-    let h = gs.voice_notes.players.get_mut(&key).unwrap().handle.as_mut().unwrap();
+    let h = gs.calls.voice_notes.players.get_mut(&key).unwrap().handle.as_mut().unwrap();
     assert_eq!(h.state(), kira::sound::PlaybackState::Paused, "Pause pauses the mixer's sound");
     // A jump while paused. The mixer reports the last frame it PLAYED, so until it plays again it
     // still says 0: the bar must show the jump anyway, not snap back. (The two checks are gathered
     // and asserted together, so each is seen on its own when the code under it breaks.)
     let mut wrong = Vec::new();
-    gs.voice_notes.players.get_mut(&key).unwrap().seek = Some(1.5);
-    sync_sound(&mut gs.voice_notes, &mut audio);
+    gs.calls.voice_notes.players.get_mut(&key).unwrap().seek = Some(1.5);
+    sync_sound(&mut gs.calls.voice_notes, &mut audio);
     audio.run_mixer_once();
-    sync_sound(&mut gs.voice_notes, &mut audio);
-    let pos = gs.voice_notes.players[&key].pos;
+    sync_sound(&mut gs.calls.voice_notes, &mut audio);
+    let pos = gs.calls.voice_notes.players[&key].pos;
     if (pos - 1.5).abs() > 1e-9 {
         wrong.push(format!("paused, the bar shows the jump (it shows {pos})"));
     }
-    gs.voice_notes.players.get_mut(&key).unwrap().playing = true;
-    sync_sound(&mut gs.voice_notes, &mut audio);
+    gs.calls.voice_notes.players.get_mut(&key).unwrap().playing = true;
+    sync_sound(&mut gs.calls.voice_notes, &mut audio);
     // One buffer plays a second. From 1.5 s the 2 s sound ends within it; had the jump not reached
     // the mixer, it would be at 1 s and still playing.
     audio.run_mixer_once();
-    sync_sound(&mut gs.voice_notes, &mut audio);
-    let p = &gs.voice_notes.players[&key];
+    sync_sound(&mut gs.calls.voice_notes, &mut audio);
+    let p = &gs.calls.voice_notes.players[&key];
     if !(!p.playing && p.handle.is_none() && p.pos == 0.0) {
         wrong.push(format!("the jump reached the mixer: from 1.5 s it plays to its end and goes back to the start (playing {}, at {})", p.playing, p.pos));
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 
     // One that cannot be opened.
-    gs.voice_notes.players.clear();
+    gs.calls.voice_notes.players.clear();
     set_test_fetch(Some(vec![0; 64]));
     screen.tap_rows(&mut gs, t("voice_note.play"));
     let start = Instant::now();
-    while !matches!(gs.voice_notes.players[&key].load, Load::Failed) {
+    while !matches!(gs.calls.voice_notes.players[&key].load, Load::Failed) {
         assert!(start.elapsed() < Duration::from_secs(10), "it fails");
         screen.rows(&mut gs, vec![]);
         std::thread::sleep(Duration::from_millis(5));
@@ -418,7 +418,7 @@ fn a_voice_message_from_someone_not_accepted_waits() {
     let mut screen = Screen::new();
     assert!(screen.shows_rows(&mut gs, t("voice_note.accept")), "it asks first");
     assert!(!screen.shows_rows(&mut gs, t("voice_note.play")), "no player before it is accepted");
-    assert!(gs.voice_notes.players.is_empty(), "nothing fetched");
+    assert!(gs.calls.voice_notes.players.is_empty(), "nothing fetched");
     screen.tap_rows(&mut gs, t("voice_note.accept"));
     assert!(screen.shows_rows(&mut gs, t("voice_note.play")), "accepted: the player");
 }

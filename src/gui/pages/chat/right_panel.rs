@@ -321,9 +321,9 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 if let Some((peer_key, peer_name)) = target {
                     let label = humanity_core::i18n::tf("chat.right_panel.p2p_test", &[("name", &peer_name)]);
                     if widgets::Button::secondary(&label).full_width().hint("chat.right_panel.p2p_test_hint").show(ui, theme) {
-                        if let Some(ref webrtc) = state.webrtc {
+                        if let Some(ref webrtc) = state.calls.webrtc {
                             // Arm the one-shot test send for when the channel opens.
-                            state.webrtc_test_peer = Some(peer_key.clone());
+                            state.calls.webrtc_test_peer = Some(peer_key.clone());
                             // Offer (honors the offerer rule internally: only the
                             // larger pubkey actually offers; the smaller side waits
                             // for the peer's offer — both presses on both machines

@@ -152,20 +152,20 @@ fn a_phone_asks_for_the_microphone_only_when_a_call_starts() {
     s.settled(&mut state);
     assert_eq!(mic.0.borrow().asked, 0, "nothing asked before a call starts");
     s.tap(&mut state, "Call");
-    assert!(state.call_outgoing.is_none(), "a phone's Call rang before the microphone was allowed");
-    assert_eq!(state.call_gate.step(), Step::Why);
+    assert!(state.calls.call_outgoing.is_none(), "a phone's Call rang before the microphone was allowed");
+    assert_eq!(state.calls.call_gate.step(), Step::Why);
     assert_eq!(mic.0.borrow().asked, 0, "the card says why before Android asks anything");
     assert!(s.shows(&mut state, t("calls.mic_why")), "the reason is drawn");
     s.tap(&mut state, t("calls.mic_allow"));
     assert_eq!(mic.0.borrow().asked, 1, "Allow asks Android once");
-    assert!(matches!(state.call_gate.step(), Step::Asking { .. }));
-    assert!(state.call_outgoing.is_none(), "no ring while Android asks");
+    assert!(matches!(state.calls.call_gate.step(), Step::Asking { .. }));
+    assert!(state.calls.call_outgoing.is_none(), "no ring while Android asks");
     mic.0.borrow_mut().allowed = true;
     s.frame(&mut state, vec![]);
-    assert_eq!(state.call_outgoing.as_ref().map(|(k, _)| k.as_str()), Some("pat_key"), "allowed: the call rings by itself");
-    assert!(!state.call_gate.showing(), "and the card closes");
+    assert_eq!(state.calls.call_outgoing.as_ref().map(|(k, _)| k.as_str()), Some("pat_key"), "allowed: the call rings by itself");
+    assert!(!state.calls.call_gate.showing(), "and the card closes");
     // The next call goes straight through.
-    state.call_outgoing = None;
+    state.calls.call_outgoing = None;
     assert!(clear(&mut state, CallIntent::Ring { key: "pat_key".into(), name: "Pat".into() }));
     assert_eq!(mic.0.borrow().asked, 1, "an allowed microphone is not asked about again");
     done();
@@ -242,16 +242,16 @@ fn a_phone_without_calls_says_why_and_rings_nobody() {
     let mut s = Screen::new();
     let mut state = with_card();
     s.tap(&mut state, "Call");
-    assert!(state.call_outgoing.is_none(), "a phone without calls rang");
-    assert_eq!(state.call_gate.step(), Step::Missing);
+    assert!(state.calls.call_outgoing.is_none(), "a phone without calls rang");
+    assert_eq!(state.calls.call_gate.step(), Step::Missing);
     let words = unavailable_words(&state);
     assert!(words.contains("https://village.example/chat"), "the website chat on this server: {words}");
     assert!(s.shows(&mut state, "https://village.example/chat"), "the words are drawn, with the address");
     s.tap(&mut state, t("calls.mic_settings"));
     assert_eq!(mic.0.borrow().settings_opened, 1, "the button opens Android's settings");
     s.tap(&mut state, t("calls.gate_close"));
-    assert!(!state.call_gate.showing(), "Close closes the card");
-    assert!(state.call_outgoing.is_none());
+    assert!(!state.calls.call_gate.showing(), "Close closes the card");
+    assert!(state.calls.call_outgoing.is_none());
     assert_eq!(mic.0.borrow().asked, 0, "Android is not asked: it would not ask");
     done();
 }
@@ -264,14 +264,14 @@ fn a_phones_accept_waits_and_keeps_the_call_ringing() {
     let mut s = Screen::new();
     let mut state = with_card();
     state.chat_user_modal_open = false;
-    state.call_incoming = Some(("pat_key".into(), "Pat".into()));
+    state.calls.call_incoming = Some(("pat_key".into(), "Pat".into()));
     s.tap(&mut state, "Accept");
-    assert!(state.call_active.is_none(), "a phone's Accept answered before the microphone was allowed");
-    assert!(state.call_incoming.is_some(), "the call still rings");
+    assert!(state.calls.call_active.is_none(), "a phone's Accept answered before the microphone was allowed");
+    assert!(state.calls.call_incoming.is_some(), "the call still rings");
     assert!(s.shows(&mut state, t("calls.mic_why")));
-    state.call_incoming = None; // the caller hung up
+    state.calls.call_incoming = None; // the caller hung up
     s.frame(&mut state, vec![]);
-    assert!(!state.call_gate.showing(), "a ring that stopped leaves nothing to hold");
+    assert!(!state.calls.call_gate.showing(), "a ring that stopped leaves nothing to hold");
     done();
 }
 
@@ -284,13 +284,13 @@ fn a_phones_voice_room_join_waits_for_the_microphone() {
     state.chat_user_modal_open = false;
     state.chat_channels.push(crate::gui::ChatChannel { id: "square".into(), name: "square".into(), ..Default::default() });
     super::super::set_voice_room(&mut state, "square", true);
-    assert!(state.voice_active_room.is_none(), "a phone joined a voice room");
-    assert_eq!(state.call_gate.step(), Step::Why);
+    assert!(state.calls.voice_active_room.is_none(), "a phone joined a voice room");
+    assert_eq!(state.calls.call_gate.step(), Step::Why);
     let mut s = Screen::new();
     s.tap(&mut state, t("calls.mic_allow"));
     mic.0.borrow_mut().allowed = true;
     s.frame(&mut state, vec![]);
-    assert_eq!(state.voice_active_room.as_deref(), Some("square"), "allowed: the room is joined");
+    assert_eq!(state.calls.voice_active_room.as_deref(), Some("square"), "allowed: the room is joined");
     done();
 }
 

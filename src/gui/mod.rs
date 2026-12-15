@@ -4,6 +4,8 @@
 //! Widgets are reusable components. Pages compose widgets into screens.
 
 #[cfg(feature = "native")]
+pub mod areas; // GuiState's parts, one per area (docs/design/base-service.md, prep B)
+#[cfg(feature = "native")]
 pub mod theme;
 #[cfg(feature = "native")]
 pub mod widgets;
@@ -693,17 +695,8 @@ pub struct GuiState {
     /// connection is never in this list -- it lives in the legacy ws_* /
     /// chat_* fields; see ServerConnection for the model.
     pub connections: Vec<ServerConnection>,
-    /// Native WebRTC DataChannel P2P manager handle (increment 1). Lazily
-    /// started after the WS connect/identify so we have our pubkey hex. `None`
-    /// until then. Native-only — relay/wasm builds don't open peer channels.
-    #[cfg(feature = "native")]
-    pub webrtc: Option<crate::net::webrtc::WebrtcHandle>,
-    /// DEV: the peer pubkey hex the chat page armed a P2P self-test for. When
-    /// the channel to this peer opens, `lib.rs` auto-sends "native p2p test".
-    /// Cleared is fine to leave; it just gates the one-shot test send. inc-1
-    /// transport proof only — not user-facing UI.
-    #[cfg(feature = "native")]
-    pub webrtc_test_peer: Option<String>,
+    /// Calls and voice (src/gui/areas/calls.rs; docs/design/base-service.md, prep B).
+    pub calls: crate::gui::areas::calls::CallsArea,
     /// Whether the user manually disconnected (suppresses auto-reconnect).
     pub ws_manually_disconnected: bool,
     /// Servers whose account this identity erased (`connections::erased_entry`, BUG-135), and
@@ -803,9 +796,6 @@ pub struct GuiState {
     pub controls_hint_shown: bool,
     /// Where the person is in the first-five-minutes tour (AppConfig `first_minutes`).
     pub first_minutes: first_minutes::FirstMinutes,
-    /// The unfinished-software warning muted for a while (gui/bottom_strip/mute.rs; AppConfig
-    /// `wip_mute` keeps one with a time, never one for this session).
-    pub wip_mute: Option<bottom_strip::WipMute>,
     /// The chat footer on the other pages: off, folded or unfolded, and its height (AppConfig
     /// `chat_footer`, gui/bottom_strip/chat_footer.rs).
     pub chat_footer: bottom_strip::chat_footer::ChatFooter,
@@ -1787,36 +1777,12 @@ pub struct GuiState {
     pub frame_times: Vec<f32>,
     /// Count of WebSocket messages received this session (network overlay).
     pub ws_msgs_in: u64,
-    /// Settings audio (v0.485). mic_test_active is the toggle: while true, lib.rs
-    /// keeps a mic to Opus to speaker loopback running so you can confirm audio
-    /// works. The device fields are the chosen input/output (empty = system
-    /// default); the *_devices lists are cached (enumerating cpal every frame is
-    /// slow), refreshed on demand. mic_meter is a decayed level for the meter.
-    pub mic_test_active: bool,
     pub audio_input_device: String,
     pub audio_output_device: String,
     pub audio_input_devices: Vec<String>,
     pub audio_output_devices: Vec<String>,
     pub audio_devices_loaded: bool,
-    pub mic_meter: f32,
-    /// Previous mic_test_active, so lib.rs starts/stops the loopback only on the
-    /// toggle EDGE (not every frame, which would spin-retry a failing start).
-    pub mic_test_prev: bool,
     // ── v0.488 voice input prefs (persisted via AppConfig) ──────────────
-    /// Mic input gain, 1.0 = 100%. Range 0.0..=2.0 (200%).
-    pub voice_gain: f32,
-    /// Noise filter applied to the mic before encode.
-    pub voice_filter_mode: crate::net::voice::VoiceFilterMode,
-    /// Echo cancelling for calls (2026-12-02): on unless the person turns it off. Not used on
-    /// Android, where the phone cancels echo itself (`net::voice::OWN_ECHO_CANCELLER`).
-    pub voice_echo_cancel: bool,
-    /// When the mic is actually transmitted (open mic / PTT / VAD / push-to-mute).
-    pub voice_transmit_mode: crate::net::voice::VoiceTransmitMode,
-    /// Voice-activation RMS threshold (0.0..=1.0).
-    pub voice_vad_threshold: f32,
-    /// Runtime: is the push key (the `push_to_talk` binding) held this frame? Set by the key
-    /// handler; gates transmit for PTT / push-to-mute. Not persisted.
-    pub voice_ptt_held: bool,
     /// The keymap (Settings > Controls): data/keybinds.toml's defaults with the person's own
     /// keybinds.toml over them (2026-12-08, src/config/keybinds_file.rs); the key handler resolves
     /// every key event through it.
@@ -2268,52 +2234,9 @@ pub struct GuiState {
     pub peer_kyber_keys: std::collections::HashMap<String, String>,
     /// Key cards: the pins, what was asked of the servers, who has none (engine/key_cards.rs).
     pub key_cards: crate::engine::key_cards::KeyCardsState,
-    /// Count of inbound voice Opus frames received (Phase C diagnostics, v0.492).
-    /// Proves audio is flowing over the WebRTC pipe before playback (Phase D).
-    pub voice_rx_frames: u64,
-    /// The numeric id of the voice room we are currently joined to, if any
-    /// (Phase C, v0.492). Drives the roster-based WebRTC offer logic.
-    pub voice_active_room: Option<String>,
-    /// Whether we have already offered to the incumbents present in our first
-    /// roster after joining. Per the web's "newcomer offers, incumbents wait"
-    /// rule, we offer to the peers present at our join, and let later joiners
-    /// offer to us. Reset on each join. (Phase C, v0.492.)
-    pub voice_incumbents_captured: bool,
-    /// Peers whose voice WebRTC transport is connected (Phase D, v0.494). We send
-    /// our captured mic Opus to each of these. Populated on VoiceConnected,
-    /// cleared on Closed / leave.
-    pub voice_connected_peers: std::collections::HashSet<String>,
-    /// Previous "joined to a voice room" state, so lib.rs starts/stops the live
-    /// voice session only on the edge. (Phase D, v0.494.)
-    pub voice_session_prev: bool,
-    /// Incoming 1:1 voice call ringing: `(peer pubkey hex, display name)`.
-    /// Set when a `voice_call ring` arrives; the chat page renders the
-    /// Accept / Decline modal from this. (v0.703 — closes the parity bug
-    /// where a web caller rang a native user forever.)
-    pub call_incoming: Option<(String, String)>,
-    /// Active 1:1 call: `(peer pubkey hex, display name)`. While set, the
-    /// live voice session runs (same pump as voice rooms) and the chat page
-    /// shows the in-call bar with Hang up.
-    pub call_active: Option<(String, String)>,
-    /// Outgoing 1:1 call we placed, waiting for the peer to accept:
-    /// `(peer pubkey hex, display name)`. On their `accept` we create the
-    /// WebRTC offer and move to `call_active`; on `reject` / timeout we
-    /// clear it. (v0.705 — native-initiated calls.)
-    pub call_outgoing: Option<(String, String)>,
-    /// Ring-out deadline: if the peer hasn't accepted by this instant we
-    /// auto-cancel (matches the web's 30 s setTimeout). Not serialized.
-    pub call_outgoing_deadline: Option<std::time::Instant>,
-    /// Mic muted during a 1:1 call: the voice pump skips sending our Opus
-    /// while true (the peer still reaches us; we just stop transmitting).
-    pub call_muted: bool,
-    /// A call waiting on what this device can do before it starts (chat/call_gate.rs, 2026-11-30).
-    pub call_gate: crate::gui::pages::chat::CallGate,
     /// The scanner, while it is open: what it is for, the camera's question and the camera itself
     /// (gui/scan/mod.rs, 2026-12-08).
     pub scan: crate::gui::scan::Scanner,
-    /// Voice messages: the recording being made, the one being sent, the last one's line and the
-    /// player rows (chat/voice_note.rs, 2026-12-08).
-    pub voice_notes: crate::gui::pages::chat::VoiceNotes,
     /// Open file-attach picker modal (v0.708, in-app file browser).
     /// Some = the chat attach picker is open.
     pub chat_attach_picker: Option<crate::gui::widgets::file_browser::FilePickerState>,
@@ -2546,9 +2469,6 @@ pub struct GuiState {
     pub pass_pacer: crate::net::put_pacer::PutPacer,
     /// Pass sends waiting for the server's `dm_put_ok` / `dm_put_refused` (10l, net/put_answers.rs).
     pub pending_puts: crate::net::put_answers::PendingPuts,
-    /// Calls through the server (step E, 2026-10-09): the call or voice room whose credentials
-    /// were asked for, and how far its connection through the server got (engine/call_relay.rs).
-    pub call_relay: crate::net::call_relay::CallRelayUi,
     /// Warnings under received messages (step F, 2026-10-10): the patterns, and the ones dismissed.
     pub warnings: crate::net::warnings::WarningsUi,
     /// The protected setup (step G, 2026-10-10): its saved state (config.json only) and the PIN
@@ -3314,10 +3234,7 @@ impl Default for GuiState {
             ws_client: None,
             connections: Vec::new(),
             ws_status: "Not connected".to_string(),
-            #[cfg(feature = "native")]
-            webrtc: None,
-            #[cfg(feature = "native")]
-            webrtc_test_peer: None,
+            calls: Default::default(),
             ws_manually_disconnected: false,
             account_erased_on: std::collections::BTreeMap::new(),
             ws_reconnect_timer: 0.0,
@@ -3347,7 +3264,6 @@ impl Default for GuiState {
             concept_tour_seen: false,
             controls_hint_shown: false,
             first_minutes: first_minutes::FirstMinutes::default(),
-            wip_mute: None,
             chat_footer: Default::default(),
             // The title screen, the Boot page's default (operator 2026-12-11, "Yes, open Title").
             default_page: GuiPage::Title,
@@ -3814,20 +3730,11 @@ impl Default for GuiState {
             show_system_overlay: false,
             frame_times: Vec::new(),
             ws_msgs_in: 0,
-            mic_test_active: false,
             audio_input_device: String::new(),
             audio_output_device: String::new(),
             audio_input_devices: Vec::new(),
             audio_output_devices: Vec::new(),
             audio_devices_loaded: false,
-            mic_meter: 0.0,
-            mic_test_prev: false,
-            voice_gain: 1.0,
-            voice_filter_mode: crate::net::voice::VoiceFilterMode::default(),
-            voice_echo_cancel: true,
-            voice_transmit_mode: crate::net::voice::VoiceTransmitMode::default(),
-            voice_vad_threshold: 0.05,
-            voice_ptt_held: false,
             keybinds: humanity_core::input::bindings::Keybinds::default(),
             keybinds_dirty: false,
             keybind_file_problems: Vec::new(),
@@ -3983,19 +3890,7 @@ impl Default for GuiState {
             own_key_card: String::new(),
             peer_kyber_keys: std::collections::HashMap::new(),
             key_cards: Default::default(),
-            voice_rx_frames: 0,
-            voice_active_room: None,
-            voice_incumbents_captured: false,
-            voice_connected_peers: std::collections::HashSet::new(),
-            voice_session_prev: false,
-            call_incoming: None,
-            call_active: None,
-            call_outgoing: None,
-            call_outgoing_deadline: None,
-            call_muted: false,
-            call_gate: Default::default(),
             scan: Default::default(),
-            voice_notes: Default::default(),
             chat_attach_picker: None,
             ffmpeg_picker: None,
             donate_solana_address: String::new(),
@@ -4045,7 +3940,6 @@ impl Default for GuiState {
             admin_erase: Default::default(),
             pass_pacer: Default::default(),
             pending_puts: Default::default(),
-            call_relay: Default::default(),
             warnings: Default::default(),
             protected: Default::default(),
             server_settings: None,

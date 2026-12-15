@@ -462,7 +462,7 @@ pub(crate) enum RingStep {
 /// caller's hang-up, a block and closing into the tray all do, or once [`RING_FOR`] has passed.
 pub(crate) fn ring_step(gs: &mut GuiState, now: std::time::Instant) -> RingStep {
     let Some(r) = gs.notify.ringing.as_mut() else { return RingStep::Wait };
-    let still = gs.call_incoming.as_ref().is_some_and(|(k, _)| *k == r.key);
+    let still = gs.calls.call_incoming.as_ref().is_some_and(|(k, _)| *k == r.key);
     if !still || now >= r.until {
         return gs.notify.ringing.take().map_or(RingStep::Wait, RingStep::Ended);
     }
@@ -621,7 +621,7 @@ mod tests {
     fn a_ringing_call_rings_again_and_ends_however_the_ring_ends() {
         let start = std::time::Instant::now();
         let ringing = |g: &mut GuiState| {
-            g.call_incoming = Some(("ann".into(), "Ann".into()));
+            g.calls.call_incoming = Some(("ann".into(), "Ann".into()));
             g.notify.ringing = Some(n::Ringing {
                 key: "ann".into(),
                 tag: "t".into(),
@@ -636,11 +636,11 @@ mod tests {
         assert!(matches!(ring_step(&mut g, start), RingStep::Wait), "not yet time");
         assert!(matches!(ring_step(&mut g, start + RING_EVERY), RingStep::Again(Some(_))), "rings again");
         assert!(matches!(ring_step(&mut g, start + RING_EVERY), RingStep::Wait), "once per three seconds");
-        g.call_incoming = None; // answered or declined (the ringing screen), or hung up
+        g.calls.call_incoming = None; // answered or declined (the ringing screen), or hung up
         assert!(matches!(ring_step(&mut g, start + RING_EVERY), RingStep::Ended(_)), "answered: the notice ends");
         assert!(g.notify.ringing.is_none() && matches!(ring_step(&mut g, start), RingStep::Wait));
         ringing(&mut g);
-        g.call_incoming = Some(("cy".into(), "Cy".into()));
+        g.calls.call_incoming = Some(("cy".into(), "Cy".into()));
         assert!(matches!(ring_step(&mut g, start), RingStep::Ended(_)), "another caller's ring in its place");
         ringing(&mut g);
         assert!(matches!(ring_step(&mut g, start + RING_FOR), RingStep::Ended(_)), "45 seconds at most");

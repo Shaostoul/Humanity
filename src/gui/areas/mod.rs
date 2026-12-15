@@ -1,0 +1,5 @@
+//! `GuiState`'s areas, one struct per area, each the base service's, the game's or shared
+//! (docs/design/base-service.md, prep B: "so a tool window can hold only what its page needs").
+//! The design's table sorts every field into one area; `GuiState` holds one field per area.
+
+pub mod calls;

@@ -320,7 +320,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Settings > Audio's push key arms the same capture as the
         // Controls page). Not consumed: the key may also type.
         if does(GA::PushToTalk) {
-            state.gui_state.voice_ptt_held = pressed;
+            state.gui_state.calls.voice_ptt_held = pressed;
         }
 
         // Clipboard image paste (Ctrl+V as shipped) — detected HERE at the
