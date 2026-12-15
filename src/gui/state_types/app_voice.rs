@@ -155,11 +155,12 @@ impl Arg<'_> {
     }
 }
 
-/// The sentences both apps pin in humanity_protocol::key_card (the shared fixture
-/// scripts/tests/fixtures/key-card-v1.json holds them word for word), which take a person's name.
+/// The sentences both apps pin (the shared fixture scripts/tests/fixtures/key-card-v1.json holds
+/// them word for word), which take a person's name. Their keys come from
+/// humanity_protocol::key_card, which has no word source of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pinned {
-    /// Why nothing was sealed to them ([`key_card::Refusal::text`]).
+    /// Why nothing was sealed to them ([`key_card::Refusal::key`]).
     NotSent(key_card::Refusal),
 }
 
@@ -183,7 +184,7 @@ impl AppVoice {
     /// One of the pinned sentences, naming `name` through [`Relayed::as_name`].
     pub fn pinned(words: Pinned, name: &Relayed) -> Self {
         match words {
-            Pinned::NotSent(why) => Self { key: "key_card.refusal", text: why.text(&name.as_name()) },
+            Pinned::NotSent(why) => Self { key: why.key(), text: tf(why.key(), &[("name", &name.as_name())]) },
         }
     }
 
@@ -192,7 +193,7 @@ impl AppVoice {
         &self.text
     }
 
-    /// Which words these are: the i18n key (or `key_card.refusal` for a pinned sentence).
+    /// Which words these are: the i18n key.
     pub fn key(&self) -> &'static str {
         self.key
     }

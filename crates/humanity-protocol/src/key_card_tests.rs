@@ -157,11 +157,11 @@ fn fixture_now() -> Value {
         "compare": rows,
         "refusals": {
             "name": "Ann",
-            "no_card": Refusal::NoCard.text("Ann"),
-            "fetching": Refusal::Fetching.text("Ann"),
-            "changed": Refusal::Changed.text("Ann"),
-            "notice": change_notice("Ann"),
-            // The button's words, now the chat page's key (key_card.rs keeps no word source).
+            // The words are en.json's (key_card.rs keeps no word source, 2026-12-15).
+            "no_card": humanity_core::i18n::tf(Refusal::NoCard.key(), &[("name", &"Ann")]),
+            "fetching": humanity_core::i18n::tf(Refusal::Fetching.key(), &[("name", &"Ann")]),
+            "changed": humanity_core::i18n::tf(Refusal::Changed.key(), &[("name", &"Ann")]),
+            "notice": humanity_core::i18n::tf("chat.key_change.notice", &[("name", &"Ann")]),
             "accept": humanity_core::i18n::t("chat.key_change.accept"),
         },
     })

@@ -171,6 +171,7 @@ code, a new control without a hint) and on FEWER (asking for the win to be locke
 |---|---|---|
 | `tests/i18n_lint.rs` `native_ui_literals_only_shrink` | words written into UI calls per Rust file (`I18N_DUMP=<file>` lists them) | `tests/i18n_literal_budget.txt` |
 | `tests/i18n_lint.rs` `every_key_the_code_asks_for_is_in_english` | a key in the source that en.json lacks | none: always zero |
+| `scripts/check-held-i18n-keys.js` (2026-12-15) | a key-shaped literal anywhere in Rust code (a `label_key()` fn, a data array, a key another crate returns) that en.json lacks | none: always zero |
 | `tests/i18n_lint.rs` `every_language_file_is_a_subset_of_english` | a translation holding a key English no longer has | none |
 | `tests/i18n_lint.rs` `native_hint_coverage_only_grows` | controls without a hint per page (`HINT_REPORT=1`) | `tests/hint_budget.txt` |
 | `scripts/tests/i18n-web.test.js` | `i18n-en.js` is current; words written into each web file | `scripts/tests/fixtures/i18n-web-budget.txt` |

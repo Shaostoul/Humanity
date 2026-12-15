@@ -344,6 +344,21 @@ pub fn tn(key: &'static str, n: i64, vars: &[(&str, &dyn std::fmt::Display)]) ->
     fill(t_dyn(&full), &all)
 }
 
+/// A list in words, "A", "A and B", "A, B and C", in the person's language: the items are
+/// joined by `common.list_separator` and the last by `common.list_and` (`{{rest}}`, `{{last}}`).
+/// The one list joiner, so a translation changes every list at once (2026-12-15: the Safety page's
+/// reach lines and the recovery section each had their own English ", " and " and ").
+pub fn list_and<S: AsRef<str>>(words: &[S]) -> String {
+    match words {
+        [] => String::new(),
+        [one] => one.as_ref().to_string(),
+        [rest @ .., last] => {
+            let rest: Vec<&str> = rest.iter().map(AsRef::as_ref).collect();
+            tf("common.list_and", &[("rest", &rest.join(t("common.list_separator"))), ("last", &last.as_ref())])
+        }
+    }
+}
+
 /// Choose the language by code ("es"). False (and no change) for a code no
 /// file provides. The choice is the person's; `config.rs` keeps it.
 pub fn set_language(code: &str) -> bool {
@@ -498,6 +513,15 @@ pub fn device_choice() -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A list reads "A", "A and B", "A, B and C" in English, from the two words in en.json.
+    #[test]
+    fn a_list_joins_with_the_languages_own_words() {
+        assert_eq!(list_and::<&str>(&[]), "");
+        assert_eq!(list_and(&["Calls"]), "Calls");
+        assert_eq!(list_and(&["Calls", "Trades"]), "Calls and Trades");
+        assert_eq!(list_and(&[String::from("Ann"), String::from("Ben"), String::from("Cy")]), "Ann, Ben and Cy");
+    }
 
     /// A catalog built from strings, so these tests never touch the
     /// process-wide language the rest of the suite reads.

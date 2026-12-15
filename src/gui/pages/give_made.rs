@@ -353,7 +353,7 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
         // The card's own sentence says it was not sent and why.
         Next::GiveUp(r) => with_panel(|p| {
             p.sending = None;
-            p.note = r.text(&to.name);
+            p.note = crate::engine::key_cards::refusal_words(r, &to.name);
         }),
         Next::Send => match crate::gui::pages::chat::attach_send::send_dm_to(state, &to.key, &marker) {
             Ok(()) => {

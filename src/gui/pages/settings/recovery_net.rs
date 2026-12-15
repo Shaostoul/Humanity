@@ -229,7 +229,7 @@ pub fn with_keys(base: &str, mut people: Vec<Friend>) -> Result<Vec<TrustedPerso
     let mut out = Vec::new();
     for f in people.iter_mut() {
         if f.key_changed {
-            return Err(Refusal::Changed.text(&f.name));
+            return Err(crate::engine::key_cards::refusal_words(Refusal::Changed, &f.name));
         }
         if f.kyber_b64.is_none() {
             let (code, v) = get(&format!("{base}/api/key-card/{}", enc(&f.key)))?;
@@ -243,7 +243,7 @@ pub fn with_keys(base: &str, mut people: Vec<Friend>) -> Result<Vec<TrustedPerso
             .kyber_b64
             .as_deref()
             .and_then(|k| B64.decode(k.trim()).ok())
-            .ok_or_else(|| Refusal::NoCard.text(&f.name))?;
+            .ok_or_else(|| crate::engine::key_cards::refusal_words(Refusal::NoCard, &f.name))?;
         out.push(TrustedPerson { did: f.did.clone(), name: f.name.clone(), kyber_public: kyber });
     }
     Ok(out)
@@ -467,11 +467,7 @@ pub fn close_ask(base: &str, live: &Arc<LiveAsk>) {
     let _ = post(&format!("{base}/api/v2/recovery/close"), &body);
 }
 
-/// "A, B and C".
+/// "A, B and C", in the person's language (`humanity_core::i18n::list_and`).
 pub fn list(names: &[String]) -> String {
-    match names.len() {
-        0 => String::new(),
-        1 => names[0].clone(),
-        n => tf("settings.recovery_net.list_and", &[("rest", &names[..n - 1].join(", ")), ("last", &names[n - 1])]),
-    }
+    humanity_core::i18n::list_and(names)
 }

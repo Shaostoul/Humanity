@@ -288,7 +288,7 @@ pub(crate) fn decide(gs: &mut GuiState, id: &serde_json::Value, decision: report
     }
     client.send(&report::decide_frame(id, decision, note.trim()));
     request_list(gs);
-    gs.chat.reports.status = format!("Sent: {}.", decision.label());
+    gs.chat.reports.status = humanity_core::i18n::tf("report.decision_sent", &[("decision", &decision.label())]);
 }
 
 /// Each test was seen red once on purpose, recorded at the test.

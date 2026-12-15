@@ -13,6 +13,7 @@
 //! into nothing and compared by string, so they live here as a closed set rather than in a data
 //! file: adding one is a protocol change on three programs, never a content edit.
 
+use humanity_core::i18n::{list_and, t, t_dyn, tf};
 use serde::{Deserialize, Serialize};
 
 use super::dm_store::SentPass;
@@ -55,13 +56,13 @@ impl ReachKind {
         Self::ALL.into_iter().find(|k| k.wire() == word)
     }
 
-    /// The row's name on the Safety page.
+    /// The row's name on the Safety page (`reach.kind.*` in en.json).
     pub fn label(self) -> &'static str {
         match self {
-            ReachKind::Message => "Messages",
-            ReachKind::VoiceMessage => "Voice messages",
-            ReachKind::Call => "Calls",
-            ReachKind::Trade => "Trades",
+            ReachKind::Message => t("reach.kind.message"),
+            ReachKind::VoiceMessage => t("reach.kind.voice_message"),
+            ReachKind::Call => t("reach.kind.call"),
+            ReachKind::Trade => t("reach.kind.trade"),
         }
     }
 
@@ -69,9 +70,9 @@ impl ReachKind {
     /// voice message is under the Message tick (`TICKS`).
     pub fn tick_label(self) -> &'static str {
         match self {
-            ReachKind::Message | ReachKind::VoiceMessage => "Message",
-            ReachKind::Call => "Call",
-            ReachKind::Trade => "Trade",
+            ReachKind::Message | ReachKind::VoiceMessage => t("reach.tick.message"),
+            ReachKind::Call => t("reach.tick.call"),
+            ReachKind::Trade => t("reach.tick.trade"),
         }
     }
 }
@@ -110,70 +111,27 @@ impl Audience {
         Self::ALL.into_iter().find(|a| a.wire() == word)
     }
 
-    /// The plain words 10c gives for each audience.
+    /// The plain words 10c gives for each audience (`reach.audience.*`).
     pub fn label(self) -> &'static str {
         match self {
-            Audience::Nobody => "Nobody",
-            Audience::Chosen => "People I choose",
-            Audience::Friends => "Friends",
-            Audience::Groups => "Friends and people in my groups",
-            Audience::Anyone => "Anyone",
+            Audience::Nobody => t("reach.audience.nobody"),
+            Audience::Chosen => t("reach.audience.chosen"),
+            Audience::Friends => t("reach.audience.friends"),
+            Audience::Groups => t("reach.audience.groups"),
+            Audience::Anyone => t("reach.audience.anyone"),
         }
     }
 
-    /// The one line under a row saying what this choice means for that kind of contact.
+    /// The one line under a row saying what this choice means for that kind of contact:
+    /// `reach.meaning.<kind>.<audience>` in en.json, by the two wire words (every pair has one,
+    /// `every_kind_and_audience_has_its_sentence`). The three "People I choose" lines name the
+    /// list the ticks are on (10c-ii), and the voice message's names the Message tick that
+    /// carries it (`MESSAGE_TICK_WORDS`). Under "People I choose" a contact request still gets
+    /// through for messages (the relay refuses one only under "Nobody"). The web client says the
+    /// same words (web/shared/reach.js `reachExplain`; scripts/tests/reach-web.test.js reads
+    /// them out of en.json).
     pub fn meaning(self, kind: ReachKind) -> &'static str {
-        match (kind, self) {
-            (ReachKind::Message, Audience::Nobody) => {
-                "No one can message you here, friends included, and contact requests are turned off."
-            }
-            // The three "People I choose" lines name the list the ticks are on (10c-ii), word for
-            // word as the web client says them (web/shared/reach.js `reachExplain`). A contact
-            // request still gets through this one (the relay refuses one only under "Nobody").
-            (ReachKind::Message, Audience::Chosen) => {
-                "Only the friends you tick for Message on your \"People I choose\" list can message you. Anyone else can send a contact request that shows you only their name."
-            }
-            (ReachKind::Message, Audience::Friends) => {
-                "Your friends can message you. Anyone else can send a contact request with just their name."
-            }
-            (ReachKind::Message, Audience::Groups) => {
-                "Friends and people who share a group with you can message you. Anyone else can send a contact request."
-            }
-            (ReachKind::Message, Audience::Anyone) => {
-                "Anyone on this server can message you. People who are not your friends have a small daily limit."
-            }
-            // Voice messages (2026-12-08): the Message tick carries them (`MESSAGE_TICK_WORDS`), so
-            // the People I choose line names that tick.
-            (ReachKind::VoiceMessage, Audience::Nobody) => "No one can send you voice messages, friends included.",
-            (ReachKind::VoiceMessage, Audience::Chosen) => {
-                "Only the friends you tick for Message on your \"People I choose\" list can send you voice messages."
-            }
-            (ReachKind::VoiceMessage, Audience::Friends) => "Your friends can send you voice messages.",
-            (ReachKind::VoiceMessage, Audience::Groups) => {
-                "Friends and people who share a group with you can send you voice messages."
-            }
-            (ReachKind::VoiceMessage, Audience::Anyone) => {
-                "Anyone on this server can send you voice messages. People who are not your friends have a small daily limit."
-            }
-            (ReachKind::Call, Audience::Nobody) => "No one can call you, friends included.",
-            (ReachKind::Call, Audience::Chosen) => {
-                "Only the friends you tick for Call on your \"People I choose\" list can call you."
-            }
-            (ReachKind::Call, Audience::Friends) => "Any of your friends can call you.",
-            (ReachKind::Call, Audience::Groups) => "Friends and people who share a group with you can call you.",
-            (ReachKind::Call, Audience::Anyone) => "Anyone on this server can call you.",
-            (ReachKind::Trade, Audience::Nobody) => "No one can send you trade requests.",
-            (ReachKind::Trade, Audience::Chosen) => {
-                "Only the friends you tick for Trade on your \"People I choose\" list can send you trade requests."
-            }
-            (ReachKind::Trade, Audience::Friends) => "Your friends can send you trade requests.",
-            (ReachKind::Trade, Audience::Groups) => {
-                "Friends and people who share a group with you can send you trade requests."
-            }
-            (ReachKind::Trade, Audience::Anyone) => {
-                "Anyone on this server can send you trade requests. People who are not your friends have a small daily limit."
-            }
-        }
+        t_dyn(&format!("reach.meaning.{}.{}", kind.wire(), self.wire()))
     }
 }
 
@@ -428,35 +386,28 @@ pub fn grants_beyond(may: &str, want: &str) -> bool {
     ReachKind::ALL.into_iter().any(|k| may_names(may, k) && !may_names(want, k))
 }
 
-/// "A", "A and B", "A, B and C".
-fn join_and(words: &[&str]) -> String {
-    match words {
-        [] => String::new(),
-        [one] => one.to_string(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    }
-}
-
 /// The line above the "People I choose" list saying when its ticks count (10c-ii).
-pub const CHOSEN_TICKS_NOTE: &str = "These ticks count for a row set to People I choose.";
-
-/// [`chosen_in_use_line`] when no row is set to "People I choose".
-pub const CHOSEN_TICKS_UNUSED: &str = "Not in use now: no row is set to People I choose.";
-
-/// For a row NOT set to "People I choose": who gets through it instead of the ticked friends.
-/// Word for word as the web client says it (web/shared/reach.js `REACH_THROUGH`).
-fn who_gets_through(audience: Audience) -> &'static str {
-    match audience {
-        Audience::Nobody => "no one gets through",
-        // Not reached: a row on "People I choose" is named in the "In use now" list instead.
-        Audience::Chosen => "the friends you tick get through",
-        Audience::Friends => "every friend gets through",
-        Audience::Groups => "every friend and everyone in your groups gets through",
-        Audience::Anyone => "anyone gets through",
-    }
+pub fn chosen_ticks_note() -> &'static str {
+    t("reach.chosen_ticks_note")
 }
 
-/// The line directly under [`CHOSEN_TICKS_NOTE`] on the Safety page (10c-ii), both above the
+/// For the rows NOT set to "People I choose" that share `audience`: "{rows} are set to Friends,
+/// so every friend gets through for those." Word for word as the web client says it
+/// (web/shared/reach.js `REACH_THROUGH`). One whole sentence per audience, so a language that
+/// puts the audience or the verb elsewhere can.
+fn others_line(audience: Audience, rows: &str) -> String {
+    let key = match audience {
+        Audience::Nobody => "reach.others.nobody",
+        // Not reached: a row on "People I choose" is named in the "In use now" list instead.
+        Audience::Chosen => "reach.others.chosen",
+        Audience::Friends => "reach.others.friends",
+        Audience::Groups => "reach.others.groups",
+        Audience::Anyone => "reach.others.anyone",
+    };
+    tf(key, &[("rows", &rows)])
+}
+
+/// The line directly under [`chosen_ticks_note`] on the Safety page (10c-ii), both above the
 /// list: which rows use the ticks now, and for each other row who gets through instead, built
 /// from the person's settings. For example "In use now: Calls. Messages and Trades are set to
 /// Friends, so every friend gets through for those." The other rows are grouped by audience in
@@ -466,9 +417,9 @@ fn who_gets_through(audience: Audience) -> &'static str {
 pub fn chosen_in_use_line(settings: &ReachSettings) -> String {
     let chosen: Vec<&str> = ReachKind::ALL.into_iter().filter(|k| settings.get(*k) == Audience::Chosen).map(ReachKind::label).collect();
     if chosen.is_empty() {
-        return CHOSEN_TICKS_UNUSED.to_string();
+        return t("reach.chosen_ticks_unused").to_string();
     }
-    let mut line = format!("In use now: {}.", join_and(&chosen));
+    let mut line = tf("reach.in_use", &[("rows", &list_and(&chosen))]);
     // The other rows' audiences, each once, in the order the rows first show it.
     let mut audiences: Vec<Audience> = Vec::new();
     for kind in ReachKind::ALL {
@@ -479,7 +430,8 @@ pub fn chosen_in_use_line(settings: &ReachSettings) -> String {
     }
     for audience in audiences {
         let rows: Vec<&str> = ReachKind::ALL.into_iter().filter(|k| settings.get(*k) == audience).map(ReachKind::label).collect();
-        line.push_str(&format!(" {} are set to {}, so {} for those.", join_and(&rows), audience.label(), who_gets_through(audience)));
+        line.push(' ');
+        line.push_str(&others_line(audience, &list_and(&rows)));
     }
     line
 }
@@ -725,7 +677,7 @@ mod tests {
             "one row, the others on three audiences"
         );
         assert_eq!(chosen_in_use_line(&s(Chosen, Chosen, Chosen, Chosen)), "In use now: Messages, Voice messages, Calls and Trades.", "all four");
-        assert_eq!(CHOSEN_TICKS_NOTE, "These ticks count for a row set to People I choose.", "the line above, word for word");
+        assert_eq!(chosen_ticks_note(), t("reach.chosen_ticks_note"), "the line above, from its key");
     }
 
     /// The help line under a row set to "People I choose" names the list for each kind
@@ -734,17 +686,29 @@ mod tests {
     /// names the new list" failed.
     #[test]
     fn people_i_choose_rows_name_the_list() {
-        assert_eq!(
-            Audience::Chosen.meaning(ReachKind::Message),
-            "Only the friends you tick for Message on your \"People I choose\" list can message you. Anyone else can send a contact request that shows you only their name.",
-            "Messages names the new list"
-        );
-        assert_eq!(Audience::Chosen.meaning(ReachKind::Call), "Only the friends you tick for Call on your \"People I choose\" list can call you.", "Calls names the new list");
-        assert_eq!(
-            Audience::Chosen.meaning(ReachKind::Trade),
-            "Only the friends you tick for Trade on your \"People I choose\" list can send you trade requests.",
-            "Trades names the new list"
-        );
+        for (kind, key) in [
+            (ReachKind::Message, "reach.meaning.message.chosen"),
+            (ReachKind::Call, "reach.meaning.call.chosen"),
+            (ReachKind::Trade, "reach.meaning.trade.chosen"),
+        ] {
+            let said = Audience::Chosen.meaning(kind);
+            assert_eq!(said, t(key), "{kind:?} reads its key");
+            assert!(said.contains(&format!("tick for {} on your \"People I choose\" list", kind.tick_label())), "{kind:?} names the new list: {said}");
+        }
+    }
+
+    /// Every row and audience has its sentence, its name and its tick in en.json (the sentence's
+    /// key is built from the wire words, so no literal key shows it to the held-key check).
+    #[test]
+    fn every_kind_and_audience_has_its_sentence() {
+        for kind in ReachKind::ALL {
+            assert!(humanity_core::i18n::has(&format!("reach.kind.{}", kind.wire())), "{kind:?} has a name");
+            for audience in Audience::ALL {
+                let key = format!("reach.meaning.{}.{}", kind.wire(), audience.wire());
+                assert!(humanity_core::i18n::has(&key), "{key} is in en.json");
+                assert_ne!(audience.meaning(kind), key, "{key} shows words, not the key");
+            }
+        }
     }
 
     /// The "show as a request" rule, under each audience: a friend (any standing pass), a chosen

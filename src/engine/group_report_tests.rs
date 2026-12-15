@@ -306,7 +306,8 @@ fn the_creators_three_actions_remove_block_and_dismiss() {
     let id = waiting.id.clone();
 
     removal_done(&mut gs, &id, Err(RemoveError::NoKey("HTTP 502".into())));
-    assert_eq!(gs.shell.pending_notices.last().map(String::as_str), Some("Could not remove Cy from Hikers: a new group key could not be made."));
+    let said = humanity_core::i18n::tf("group_report.remove_failed_no_key", &[("name", &"Cy"), ("group", &"Hikers")]);
+    assert_eq!(gs.shell.pending_notices.last(), Some(&said));
     assert!(!gs.chat.dm_store.as_ref().unwrap().group_report(&id).unwrap().removed, "no one removed");
 
     gs.chat.p2p_group_active_id = G.into();

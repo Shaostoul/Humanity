@@ -91,6 +91,12 @@ jobs:
       - name: The in-app Library matches its sources
         run: node scripts/check-library-fresh.js
 
+      # 2026-12-15: every i18n key a Rust literal names is in data/i18n/en.json, also the ones held
+      # in label_key() fns and data arrays, which the native words ratchet does not see. A typo
+      # there shows the person the key instead of words.
+      - name: Every i18n key in Rust code has its words
+        run: node scripts/check-held-i18n-keys.js
+
       # Spline routing rung 0 (2026-11-02): every row of the run catalogs (data/piping) cites a
       # finding the 2026-11-01 findings documents define, or Ours with a reason. The typed loaders' own
       # source tests run in native-tests-linux; this node check is the quick one.

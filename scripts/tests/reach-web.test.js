@@ -1024,29 +1024,23 @@ test("10c-ii: Settings > Safety > People I choose, each friend once with three t
 
 // ── The batch review's fixes (2026-10-10) ────────────────────────────────
 
-// Each row's help sentence: the desktop app's words are the source of truth. They are read out of
-// src/net/reach.rs (`Audience::meaning`) here, so a change on either side that the other does not
-// follow fails at once.
-test("each row's help sentence is the desktop app's, read out of src/net/reach.rs", () => {
-  const rust = fs.readFileSync(path.join(ROOT, "src", "net", "reach.rs"), "utf8");
-  const start = rust.indexOf("pub fn meaning(self, kind: ReachKind)");
-  assert.ok(start > 0, "reach.rs has Audience::meaning");
-  const body = rust.slice(start, rust.indexOf("pub struct ReachSettings", start));
-  const arms = [...body.matchAll(/\(ReachKind::(\w+), Audience::(\w+)\)\s*=>\s*\{?\s*"((?:[^"\\]|\\.)*)"/g)];
-  assert.equal(arms.length, 20, "one sentence for each kind and audience (four kinds since voice messages, 2026-12-08)");
-  const unescape = (s) => {
-    assert.ok(!/\\[^"\\]/.test(s), "only \\\" and \\\\ escapes in these strings");
-    return s.replace(/\\(["\\])/g, "$1");
-  };
+// Each row's help sentence: the desktop app's words are the source of truth. Since 2026-12-15
+// they live in data/i18n/en.json (`reach.meaning.<kind>.<audience>`, which src/net/reach.rs
+// `Audience::meaning` reads), so they are read out of it here, and a change on either side that
+// the other does not follow fails at once.
+test("each row's help sentence is the desktop app's, read out of en.json", () => {
+  const words = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
+  const meaning = words.reach && words.reach.meaning;
+  assert.ok(meaning, "en.json has reach.meaning");
   const seen = new Set();
-  for (const [, kind, audience, said] of arms) {
-    const k = kind.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase(); // VoiceMessage -> voice_message
-    const a = audience.toLowerCase();
-    assert.ok(reach.REACH_KINDS.includes(k) && reach.REACH_AUDIENCES.includes(a), `${k}/${a} is a kind and an audience the web knows`);
-    seen.add(k + "/" + a);
-    assert.equal(reach.reachExplain(k, a), unescape(said), `${k} under ${a}: the desktop app's words`);
+  for (const [k, row] of Object.entries(meaning)) {
+    for (const [a, said] of Object.entries(row)) {
+      assert.ok(reach.REACH_KINDS.includes(k) && reach.REACH_AUDIENCES.includes(a), `${k}/${a} is a kind and an audience the web knows`);
+      seen.add(k + "/" + a);
+      assert.equal(reach.reachExplain(k, a), said, `${k} under ${a}: the desktop app's words`);
+    }
   }
-  assert.equal(seen.size, 20, "every pair once");
+  assert.equal(seen.size, 20, "one sentence for each kind and audience (four kinds since voice messages, 2026-12-08)");
   assert.equal(reach.reachExplain("message", "everyone"), "", "nothing for an audience it does not know");
 });
 

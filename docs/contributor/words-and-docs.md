@@ -93,7 +93,9 @@ zero, so a new page starts fully translatable. The full table of tests and budge
   For a website test: `I18N_RATCHET_WRITE=1 node --test scripts/tests/<test>.test.js`. Both only ever
   lower a budget.
 - **a key the code asks for is missing from English**: a typo, or words you forgot to add. A missing key
-  is a failing build, never a key shown to a person.
+  is a failing build, never a key shown to a person. `node scripts/check-held-i18n-keys.js` catches the
+  same for a key held anywhere else in Rust code: returned by a `label_key()` fn, kept in a data array,
+  or handed back by another crate.
 
 To see what is left in a file: `I18N_DUMP=src/gui/pages/notes.rs` with the native lint, `node
 scripts/i18n-web.js --list <file>` for the website, `HINT_REPORT=1` for hint coverage per page.

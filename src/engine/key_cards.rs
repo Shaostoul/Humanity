@@ -358,6 +358,13 @@ pub fn refusal(gs: &GuiState, person: &str) -> Option<Refusal> {
     Some(Refusal::Fetching)
 }
 
+/// The sentence for `why`, naming `name` (`key_card.refusal.*` in en.json; the protocol crate
+/// gives the key, having no words of its own). For a name the relay listed, go through
+/// [`refusal_voice`], which lets it in only through `honest_name`.
+pub fn refusal_words(why: Refusal, name: &str) -> String {
+    humanity_core::i18n::tf(why.key(), &[("name", &name)])
+}
+
 /// The sentence for [`refusal`], naming `person` the way the app does. Asks for their card when
 /// it is still to come, so trying again in a moment works.
 pub fn refusal_text(gs: &mut GuiState, person: &str) -> Option<String> {
@@ -385,7 +392,7 @@ fn listed_name(gs: &GuiState, person: &str) -> crate::gui::Relayed {
 /// goes in only through `honest_name` (the eighth review, H2).
 pub fn change_notice(gs: &GuiState, person: &str) -> Option<String> {
     gs.identity.key_cards.pins.as_ref()?.changed(person)?;
-    Some(key_card::change_notice(&listed_name(gs, person).as_name()))
+    Some(humanity_core::i18n::tf("chat.key_change.notice", &[("name", &listed_name(gs, person).as_name())]))
 }
 
 /// What the recovery section may seal a trusted person's piece to (gui/pages/settings/recovery.rs,
@@ -394,7 +401,7 @@ pub fn change_notice(gs: &GuiState, person: &str) -> Option<String> {
 /// it itself (`settings/recovery_net.rs`).
 pub fn pinned_for_recovery(gs: &GuiState, person: &str) -> Result<Option<String>, String> {
     if gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.changed(person).is_some()) {
-        return Err(Refusal::Changed.text(&listed_name(gs, person).as_name()));
+        return Err(refusal_words(Refusal::Changed, &listed_name(gs, person).as_name()));
     }
     Ok(gs.identity.peer_kyber_keys.get(person).cloned())
 }

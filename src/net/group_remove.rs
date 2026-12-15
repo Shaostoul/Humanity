@@ -59,12 +59,13 @@ pub enum RemoveError {
 }
 
 impl RemoveError {
-    /// What the creator is told (the web's words).
+    /// What the creator is told (the web's words; `group_report.remove_failed_*` in en.json).
     pub fn sentence(&self, name: &str, group: &str) -> String {
-        match self {
-            RemoveError::NoKey(_) => format!("Could not remove {name} from {group}: a new group key could not be made."),
-            RemoveError::Refused(_) => format!("Could not remove {name} from {group}: the server refused it."),
-        }
+        let key = match self {
+            RemoveError::NoKey(_) => "group_report.remove_failed_no_key",
+            RemoveError::Refused(_) => "group_report.remove_failed_refused",
+        };
+        humanity_core::i18n::tf(key, &[("name", &name), ("group", &group)])
     }
 }
 
