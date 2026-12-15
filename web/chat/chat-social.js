@@ -1076,6 +1076,9 @@ async function ingestDmControl(inner) {
   // from my mailbox itself; here one is never stored, listed or shown, whoever
   // sent it (crypto.js CTL_TASK).
   if (typeof inner.text === 'string' && typeof CTL_TASK === 'string' && inner.text.startsWith(CTL_TASK)) return true;
+  // My own events (organisations rung 3b): the Calendar page reads these notes from my mailbox
+  // itself; here one is never stored, listed, notified or shown, whoever sent it (crypto.js CTL_CAL).
+  if (typeof inner.text === 'string' && typeof CTL_CAL === 'string' && inner.text.startsWith(CTL_CAL)) return true;
   // Synced folders (docs/design/synced-folders.md): the desktop app's notes to myself carrying a
   // folder's files; the website keeps no folders, so one is never stored, listed or shown, whoever
   // sent it (crypto.js CTL_FILES).

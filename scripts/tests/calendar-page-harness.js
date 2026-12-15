@@ -85,8 +85,12 @@ function element(id) {
 
 /** The Calendar page run in a fresh context on `idb`; `identity` false runs it locked. Rung 3d:
  *  `me` is the identity's public key hex, `engine` the organisation engine the page finds
- *  (window.HosOrgEngine), `hash` the address's fragment (`replaced` records each replaceState). */
-async function calendarPage(idb, { identity = true, confirm = true, me = 'ab12cd34', engine = null, hash = '' } = {}) {
+ *  (window.HosOrgEngine), `hash` the address's fragment (`replaced` records each replaceState).
+ *  Rung 3b (scripts/tests/calendar-notes-web.test.js): `identityObject` is what getPqIdentity
+ *  gives (a secret key for the notes), `extra` more of the window (getPqDmKeys, createRelaySession,
+ *  __testImport), and `pq` runs the real /chat/pq.js first, its `import(` pointed at
+ *  window.__testImport. Without them the page has no DM keys and its events stay in the browser. */
+async function calendarPage(idb, { identity = true, confirm = true, me = 'ab12cd34', engine = null, hash = '', identityObject = null, extra = {}, pq = false } = {}) {
   const els = new Map();
   const byId = (id) => { if (!els.has(id)) els.set(id, element(id)); return els.get(id); };
   const store = new Map();
@@ -107,17 +111,20 @@ async function calendarPage(idb, { identity = true, confirm = true, me = 'ab12cd
     i18n: { t: (k) => k, tn: (k, n) => `${k}:${n}`, getLanguage: () => 'en', hint: (el, k) => { el.setAttribute('data-i18n-tip', k); return el; } },
     hosOn: { attr: () => '' }, hosArg: (v) => JSON.stringify(v), hosNum: (n) => String(n),
     holdConfirm: async () => confirm,
-    getPqIdentity: async () => (identity ? { dilithiumPublicHex: me } : null),
+    getPqIdentity: async () => (identity ? (identityObject || { dilithiumPublicHex: me }) : null),
     getPqRecoverySeed: async () => (identity ? seed(9) : null),
-    location: { hash, pathname: '/calendar' },
+    location: { hash, pathname: '/calendar', host: 'localhost', protocol: 'https:' },
+    btoa, atob, setImmediate,
     history: { replaceState: (_s, _t, url) => replaced.push(url) },
     HosOrgEngine: engine || undefined,
+    ...extra,
   };
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
   // As calendar.html loads them (calendar-remind.js, rung 3f, before calendar-mine.js; strict-json.js
-  // its strict reader).
-  for (const f of ['shared/strict-json.js', 'shared/calendar-event.js', 'shared/calendar-remind.js', 'shared/calendar-mine.js', 'shared/calendar-orgs.js', 'pages/calendar-app.js']) {
+  // its strict reader; mine-tasks.js, rung 3b, the notes' packing, sealing and opening).
+  if (pq) vm.runInContext(fs.readFileSync(path.join(WEB, 'chat', 'pq.js'), 'utf8').replace(/\bimport\(/g, '__testImport('), ctx, { filename: 'chat/pq.js' });
+  for (const f of ['shared/strict-json.js', 'shared/calendar-event.js', 'shared/calendar-remind.js', 'shared/calendar-mine.js', 'shared/calendar-orgs.js', 'shared/mine-tasks.js', 'pages/calendar-app.js']) {
     vm.runInContext(fs.readFileSync(path.join(WEB, f), 'utf8'), ctx, { filename: f });
   }
   const run = (code) => vm.runInContext(code, ctx);

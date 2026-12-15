@@ -127,10 +127,12 @@ bounds them).
   drops task notes it meets. Every device receives every mailbox page, so a page counts only when
   it carries this page's own fetch ref (the chat's rule, 10o O1).
 
-**Why not the website's direct device-to-device data sync** (`web/chat/chat-p2p.js`, the calendar,
-homes and notes): it exists on the website only, needs both devices open at once and a click, and
-copies localStorage in the clear. The notes to myself work in both apps, with one device off, and
-sealed.
+**Why not the website's direct device-to-device data sync** (`web/chat/chat-p2p.js`: homes and
+notes; the calendar until 2026-12-14): it exists on the website only, needs both devices open at
+once and a click, and copies localStorage in the clear. The notes to myself work in both apps, with
+one device off, and sealed. My own Calendar events travel the same way since organisations rung 3b
+(`[[hum:cal:v1]]`, docs/design/organisations.md section 8c.6), packed, sealed and opened by this
+rung's own code (`gui/mine_tasks.rs` `pack_notes`, `mine-tasks.js` `packNotes` and `openSelfNote`).
 
 **Why not the vault backup** (`/api/vault/sync`, `vault_blobs`): it is one blob per key for the
 Settings vault, replaced whole; using it for tasks would need a second slot on the server. The

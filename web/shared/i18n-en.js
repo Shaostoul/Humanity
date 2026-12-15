@@ -361,6 +361,7 @@ window.HOS_I18N_EN = {
       "one": "{{n}} message waits: your server's daily allowance for organisation updates is used up, so it goes when the server's day turns.",
       "other": "{{n}} messages wait: your server's daily allowance for organisation updates is used up, so they go when the server's day turns."
     },
+    "p2p_sync_confirm": "Merge the homes, notes, inventory and map data from your other device ({{name}}) into this browser?",
     "people": {
       "blocked": "Blocked",
       "close_hint": "Closes the list of people and goes back to the conversation.",
@@ -2270,7 +2271,7 @@ window.HOS_I18N_EN = {
     "page_title": "Calendar, HumanityOS",
     "eli5_simple": "Your calendar, see what's happening today, this week, or this month.",
     "edit_hint": "Opens this event in the form to change it.",
-    "eli5_expert": "Day, week and month views of your own events and those of the organisations you belong to: one-off or repeating (daily, weekly, monthly, yearly) in your own time zone, each with a place, details and a colour, and yours with a reminder choice. A tick above the month shows or hides each calendar. Your own events are kept encrypted per identity on this device (the desktop's calendar folder, this browser's IndexedDB), never sent; an organisation's are signed changes its organisers send to every member. Syncing between your devices comes next.",
+    "eli5_expert": "Day, week and month views of your own events and those of the organisations you belong to: one-off or repeating (daily, weekly, monthly, yearly) in your own time zone, each with a place, details and a colour, and yours with a reminder choice. A tick above the month shows or hides each calendar. Your own events are kept encrypted per identity on each device (the desktop's calendar folder, this browser's IndexedDB) and travel between your own devices as sealed notes to yourself that no server can read; an organisation's are signed changes its organisers send to every member.",
     "org_bad_when": "An organisation's event at a time needs an end time after its start.",
     "org_cancel": "Cancel event",
     "org_cancel_confirm": "Call this event off for every member?",
@@ -2333,6 +2334,7 @@ window.HOS_I18N_EN = {
     "view_month_hint": "Shows the whole month at once.",
     "view_week": "Week",
     "view_week_hint": "Shows one week, hour by hour.",
+    "travel": "Your own events go to your other devices sealed, through your own mailbox, and no server can read them. A device that was away longer than the server keeps mail (30 days by default) gets only the last 30 days of changes.",
     "unreadable": "Your events file could not be read ({{why}}), so nothing is kept until the app starts again.",
     "view_day": "Day",
     "view_day_hint": "Shows one day, hour by hour.",

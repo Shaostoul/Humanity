@@ -50,6 +50,10 @@ pub mod quiet_allow;
 /// Tasks of my own (docs/design/tasks.md, 2026-11-02): made, sent as notes to myself and taken
 /// from them; the board's list never replaces them (BUG-217).
 pub mod mine_tasks;
+/// My own Calendar events between my own devices (organisations rung 3b, 2026-12-14,
+/// docs/design/organisations.md section 8c.6): sent as notes to myself, the tasks' way, and taken
+/// from them.
+pub mod calendar_notes;
 /// Synced folders (docs/design/synced-folders.md, 2026-12-10): folders kept the same on all my
 /// devices, read on a worker thread, sent as notes to myself and taken from them.
 pub mod synced_folders;

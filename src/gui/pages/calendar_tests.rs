@@ -223,6 +223,27 @@ fn repeats_show_on_their_days() {
     assert!(!drawn(&p.settled(&mut s), "Rent due"), "June has no 31st, and the 30th is not it");
 }
 
+/// MY EVENTS TRAVEL (rung 3b, 2026-12-14): open, the page says in one line that my own events go to
+/// my other devices and what a device away longer than its server keeps mail misses; locked, it
+/// does not; and a change made on the page waits to go (its id marked unsent, for
+/// engine/calendar_notes.rs to send). Red: at the end of gui/calendar_mine_tests.rs.
+#[test]
+fn the_page_says_my_events_travel_and_a_change_waits_to_go() {
+    let p = Page::new(egui::vec2(1400.0, 1600.0));
+    let mut swap = event('b', "Seed swap");
+    swap.day = Some("2026-06-21".into());
+    let mut s = unlocked(vec![swap]);
+    let out = p.settled(&mut s);
+    assert!(drawn(&out, t("calendar.travel")), "says so");
+    assert!(t("calendar.travel").contains("30 days"), "with what a device away longer misses");
+    assert!(s.calendar.unsent().is_empty(), "nothing waits yet");
+    p.click(&mut s, t("calendar.delete"));
+    p.click(&mut s, t("calendar.delete_yes"));
+    assert_eq!(s.calendar.unsent(), ["b".repeat(32)], "the deletion waits to go");
+    let mut locked = GuiState::default();
+    assert!(!drawn(&p.settled(&mut locked), t("calendar.travel")), "locked, nothing to say");
+}
+
 /// LOCKED: the month shows, the page says my events open with the identity, and no form is drawn.
 #[test]
 fn locked_the_page_says_my_events_open_with_the_identity() {
