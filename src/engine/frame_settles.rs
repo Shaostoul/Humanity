@@ -22,16 +22,16 @@ pub(crate) fn run(state: &mut EngineState) {
         // the nav separator flashes red so damage is legible
         // even mid-menu; it clears after 3 quiet game-seconds.
         if health.current < state.gui_state.world.player_health - 0.01 {
-            state.gui_state.attack_pulse_active = true;
-            state.gui_state.attack_pulse_last_hit_at = now_s;
+            state.gui_state.acting.attack_pulse_active = true;
+            state.gui_state.acting.attack_pulse_last_hit_at = now_s;
         }
         state.gui_state.world.player_health = health.current;
         state.gui_state.world.player_health_max = health.max;
     }
-    if state.gui_state.attack_pulse_active
-        && now_s - state.gui_state.attack_pulse_last_hit_at > 3.0
+    if state.gui_state.acting.attack_pulse_active
+        && now_s - state.gui_state.acting.attack_pulse_last_hit_at > 3.0
     {
-        state.gui_state.attack_pulse_active = false;
+        state.gui_state.acting.attack_pulse_active = false;
     }
 
     humanity_core::frame_costs::span("cpu.span.settle_livestock");
@@ -101,9 +101,9 @@ pub(crate) fn run(state: &mut EngineState) {
     // hands-slot weapon (its equipment.csv damage + reach) or
     // bare hands at the faced creature; the hit rides the one
     // damage pipeline, so armor/death/loot/kill-XP all apply.
-    if std::mem::take(&mut state.gui_state.pending_swing) {
-        if now_s >= state.gui_state.swing_ready_at {
-            state.gui_state.swing_ready_at = now_s + 0.8;
+    if std::mem::take(&mut state.gui_state.acting.pending_swing) {
+        if now_s >= state.gui_state.acting.swing_ready_at {
+            state.gui_state.acting.swing_ready_at = now_s + 0.8;
             // What is in the hands? A tool row wins; bare
             // hands are the honest fallback.
             let hands_item: Option<String> = state
@@ -151,8 +151,8 @@ pub(crate) fn run(state: &mut EngineState) {
                 ),
                 None => "Nothing in reach".to_string(),
             };
-            state.gui_state.ability_status = status;
-            state.gui_state.ability_status_at = now_s;
+            state.gui_state.acting.ability_status = status;
+            state.gui_state.acting.ability_status_at = now_s;
         }
     }
 
@@ -281,7 +281,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // cannot hold), sorted by category then name. Every load and
     // reload of the registries empties it (engine/registry_reload.rs
     // `mirror`, 2026-12-11), so a saved trade_goods.ron shows here.
-    if state.gui_state.vendor_goods.is_empty() {
+    if state.gui_state.acting.vendor_goods.is_empty() {
         if let (Some(goods), Some(items)) = (
             state
                 .data_store
@@ -307,13 +307,13 @@ pub(crate) fn run(state: &mut EngineState) {
                 (a.category.clone(), a.name.clone())
                     .cmp(&(b.category.clone(), b.name.clone()))
             });
-            state.gui_state.vendor_goods = list;
+            state.gui_state.acting.vendor_goods = list;
         }
     }
     // Settle Buy/Sell intents against the ECS inventory + Wallet.
     let vendor_ops = (
-        state.gui_state.pending_vendor_buy.take(),
-        state.gui_state.pending_vendor_sell.take(),
+        state.gui_state.acting.pending_vendor_buy.take(),
+        state.gui_state.acting.pending_vendor_sell.take(),
     );
     if vendor_ops.0.is_some() || vendor_ops.1.is_some() {
         let mut player: Option<hecs::Entity> = None;
@@ -371,7 +371,7 @@ pub(crate) fn run(state: &mut EngineState) {
             if matches!(&result, Ok(m) if !m.is_empty()) {
                 humanity_systems::skills::practice(&state.data_store, "vendor_trade", None);
             }
-            state.gui_state.vendor_status = match result {
+            state.gui_state.acting.vendor_status = match result {
                 Ok(msg) => msg,
                 Err(e) => e,
             };
@@ -383,7 +383,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // Cast click -> the ability_request channel AbilitySystem
     // drains at its tick; the status line rides back the same
     // frame it lands.
-    if let Some((id, target)) = state.gui_state.pending_cast.take() {
+    if let Some((id, target)) = state.gui_state.acting.pending_cast.take() {
         if let Some(req) = state
             .data_store
             .get::<std::sync::Mutex<Vec<(String, Option<u64>)>>>("ability_request")
@@ -401,17 +401,17 @@ pub(crate) fn run(state: &mut EngineState) {
             if !slot.is_empty() {
                 // TAKE the line (leave the channel empty) so the
                 // fade below cannot re-latch a stale status.
-                state.gui_state.ability_status = std::mem::take(&mut *slot);
-                state.gui_state.ability_status_at = now_s;
+                state.gui_state.acting.ability_status = std::mem::take(&mut *slot);
+                state.gui_state.acting.ability_status_at = now_s;
             }
         }
     }
     // Fade the cast feedback after 4 game-seconds (the Profile
     // panel and the HUD ability bar both draw it while set).
-    if !state.gui_state.ability_status.is_empty()
-        && now_s - state.gui_state.ability_status_at > 4.0
+    if !state.gui_state.acting.ability_status.is_empty()
+        && now_s - state.gui_state.acting.ability_status_at > 4.0
     {
-        state.gui_state.ability_status.clear();
+        state.gui_state.acting.ability_status.clear();
     }
     // Panel rows, rebuilt while in the world (the HUD ability
     // bar needs them for 1-9 casting, not just the Profile
@@ -474,7 +474,7 @@ pub(crate) fn run(state: &mut EngineState) {
             rows.sort_by(|a, b| {
                 (!a.castable_now, &a.name).cmp(&(!b.castable_now, &b.name))
             });
-            state.gui_state.abilities = rows;
+            state.gui_state.acting.abilities = rows;
         }
     }
 
@@ -520,8 +520,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // there swaps back to the pack. Unequip is the reverse.
     // The Outfit mirror below the match keeps the GUI in sync.
     let equip_op = (
-        state.gui_state.pending_equip.take(),
-        state.gui_state.pending_unequip.take(),
+        state.gui_state.acting.pending_equip.take(),
+        state.gui_state.acting.pending_unequip.take(),
     );
     if equip_op.0.is_some() || equip_op.1.is_some() {
         let mut player: Option<hecs::Entity> = None;
@@ -620,7 +620,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     Ok(String::new())
                 }
             })();
-            state.gui_state.equip_status = match result {
+            state.gui_state.acting.equip_status = match result {
                 Ok(msg) => msg,
                 Err(e) => e,
             };
@@ -648,8 +648,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // Where the dead player may wake, for the death screen's list: filled once per death, the
     // usual place first (game-setting-and-intro.md 5.6, rung 2, engine/wake.rs).
     crate::engine::wake::refresh_view(state);
-    if state.gui_state.pending_respawn {
-        state.gui_state.pending_respawn = false;
+    if state.gui_state.acting.pending_respawn {
+        state.gui_state.acting.pending_respawn = false;
         state.gui_state.world.player_death_cause = None;
         // At the respawner they chose (or their usual one, or home's, or General Services');
         // their front door only when no respawner is theirs to use (rung 2, engine/wake.rs).

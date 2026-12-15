@@ -69,7 +69,7 @@ fn in_the_shared_world_the_counter_asks_the_server() {
 
     let meal = take_meal_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(1.0) });
     assert_eq!(meter_of(&data).taken, 0, "a meal not on the ledger: this computer counted {} meal while joined / left: {} / right: 0", meter_of(&data).taken, meter_of(&data).taken);
-    assert_eq!((count(&world, p, "ration_basic_0"), gs.pending_consume_item.clone()), (0, None), "nothing of its own to eat");
+    assert_eq!((count(&world, p, "ration_basic_0"), gs.acting.pending_consume_item.clone()), (0, None), "nothing of its own to eat");
     let frames: Vec<serde_json::Value> = sent.try_iter().map(|f| serde_json::from_str(&f).unwrap()).collect();
     assert_eq!(frames.len(), 1, "one request: {frames:?}");
     assert_eq!(frames[0], serde_json::json!({ "type": "game_interact", "entity_id": 12, "action": "take_meal" }), "to the store in reach");
@@ -82,7 +82,7 @@ fn in_the_shared_world_the_counter_asks_the_server() {
     assert_eq!(meal, Meal::No("Walk within 5 m of The mess hall's stores to take a meal (you are 18 m away).".into()));
     assert_eq!(sent.try_iter().count(), 0, "nothing sent");
     assert_eq!(meter_of(&data).taken, 0, "a meal not on the ledger");
-    assert_eq!(gs.pending_consume_item, None);
+    assert_eq!(gs.acting.pending_consume_item, None);
 }
 
 /// AWAY FROM A SERVER THE COUNTER SERVES THE SHIP'S STORES HERE: at the counter, the meal goes
@@ -105,14 +105,14 @@ fn away_from_a_server_the_counter_serves_the_ships_stores_here() {
 
     let meal = take_meal_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(1.0) });
     assert_eq!(meal, Meal::Served("ration_basic_0".into()));
-    assert_eq!(gs.pending_consume_item.as_deref(), Some("ration_basic_0"), "the meal is eaten through the Eat path / left: {:?} / right: Some(\"ration_basic_0\")", gs.pending_consume_item);
+    assert_eq!(gs.acting.pending_consume_item.as_deref(), Some("ration_basic_0"), "the meal is eaten through the Eat path / left: {:?} / right: Some(\"ration_basic_0\")", gs.acting.pending_consume_item);
     assert_eq!(count(&world, p, "ration_basic_0"), 1, "from the backpack, where the Eat path takes it");
     assert_eq!(meter_of(&data), ShipMeals { taken: 1, next_at_game_s: 10_000.0 + 28_800.0, water_l: 0.0 });
 
-    gs.pending_consume_item = None;
+    gs.acting.pending_consume_item = None;
     let again = take_meal_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(1.0) });
     assert_eq!(again.sentence(), "Your next crew meal is ready in 8 h 0 min.");
-    assert_eq!((meter_of(&data).taken, gs.pending_consume_item.clone()), (1, None), "one a meal time");
+    assert_eq!((meter_of(&data).taken, gs.acting.pending_consume_item.clone()), (1, None), "one a meal time");
 }
 
 /// FILLING BOTTLES AT THE COUNTER fills every empty water bottle the backpack holds from the

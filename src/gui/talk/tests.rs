@@ -102,7 +102,7 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
     gs.talk.open_with(&o, |_| Availability::NoAi);
     gs.talk.view = View::Work;
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.take_task"));
-    assert_eq!(gs.pending_accept_quest.as_deref(), Some("tutorial_farming_basics"), "Take it on asks the game for the quest");
+    assert_eq!(gs.acting.pending_accept_quest.as_deref(), Some("tutorial_farming_basics"), "Take it on asks the game for the quest");
 
     gs.talk.view = View::Main;
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.show_way"));
@@ -119,7 +119,7 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
     let mut gs = GuiState::default();
     open(&mut gs, "CB-7", Availability::NoAi);
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.trade"));
-    assert!(gs.vendor_open && gs.npc_talk_target.is_none(), "CB-7 trades: the trading post opens and the card closes");
+    assert!(gs.acting.vendor_open && gs.npc_talk_target.is_none(), "CB-7 trades: the trading post opens and the card closes");
 }
 
 /// Every topic in talk.ron has its words on the card, and every crew member has a card.

@@ -463,7 +463,7 @@ pub(crate) fn settle_completed(
     let leaving = |id: &str| -> u32 {
         let queued = ts.pending.iter().flat_map(|(_, m)| m.iter());
         queued
-            .chain(gs.pending_inventory_transfers.iter())
+            .chain(gs.acting.pending_inventory_transfers.iter())
             .filter(|o| !o.add && o.item_id == id)
             .map(|o| o.qty)
             .sum()
@@ -1451,7 +1451,7 @@ pub(crate) mod trade_moves_tests {
         gs.profile.profile_public_key = "alice".into();
         carry(&mut world, p, "rope_0", 2);
         // One of the two is on its way to storage this frame.
-        gs.pending_inventory_transfers.push(op("rope_0", 1, false));
+        gs.acting.pending_inventory_transfers.push(op("rope_0", 1, false));
         gs.market.trades.push(GuiTrade {
             id: "t-2".into(),
             initiator_key: "alice".into(),

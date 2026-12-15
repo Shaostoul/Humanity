@@ -507,16 +507,16 @@ fn draw_skills(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
     ui.label(RichText::new("Abilities").size(theme.font_size_title).color(theme.text_primary()));
     ui.add_space(theme.spacing_xs);
-    if !state.ability_status.is_empty() {
+    if !state.acting.ability_status.is_empty() {
         ui.label(
-            RichText::new(&state.ability_status)
+            RichText::new(&state.acting.ability_status)
                 .color(theme.text_secondary())
                 .size(theme.font_size_small),
         );
         ui.add_space(theme.spacing_xs);
     }
     widgets::card(ui, theme, |ui| {
-        if state.abilities.is_empty() {
+        if state.acting.abilities.is_empty() {
             ui.label(
                 RichText::new("Enter the world to see your abilities.")
                     .size(theme.font_size_body)
@@ -528,7 +528,7 @@ fn draw_skills(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .num_columns(4)
                 .spacing([16.0, theme.row_gap])
                 .show(ui, |ui| {
-                    for ab in state.abilities.iter() {
+                    for ab in state.acting.abilities.iter() {
                         ui.vertical(|ui| {
                             ui.label(
                                 RichText::new(&ab.name)
@@ -578,7 +578,7 @@ fn draw_skills(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if let Some(id) = cast_id {
                 // Panel casts carry no world target (pages hide the
                 // crosshair); offensive rows say "face a creature".
-                state.pending_cast = Some((id, None));
+                state.acting.pending_cast = Some((id, None));
             }
         }
     });

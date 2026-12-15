@@ -99,12 +99,12 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
     assert!(state.cheat_stock_materials, "Stock all materials asks for the stock");
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.stocking_materials")), "and says what it asked for");
     click(&ctx, &mut theme, &mut state, t("cheats.max_skills"));
-    assert!(state.pending_cheat_max_skills, "Every skill to Master asks for it");
+    assert!(state.acting.pending_cheat_max_skills, "Every skill to Master asks for it");
     click(&ctx, &mut theme, &mut state, t("cheats.grow_all"));
     assert!(!state.cheat_grow_crops, "with nothing planted, Grow all stays greyed");
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.grow_all_none")), "and opens to say so");
     click(&ctx, &mut theme, &mut state, t("cheats.despawn_all"));
-    assert!(state.pending_cheat_despawn, "Despawn all asks for it");
+    assert!(state.acting.pending_cheat_despawn, "Despawn all asks for it");
     // The list is the creature registry's rows, set on the GUI by the registries' load
     // (engine/registry_reload.rs `mirror`); creatures.csv always reads (the embedded copy at worst,
     // BUG-163), so it has rows.
@@ -117,6 +117,6 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
     state.creature_species = species_of(&creatures);
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.spawn")), "a Spawn button stands beside each species");
     click(&ctx, &mut theme, &mut state, t("cheats.spawn"));
-    assert!(state.pending_cheat_spawn.is_some(), "Spawn asks for the species it stands beside");
+    assert!(state.acting.pending_cheat_spawn.is_some(), "Spawn asks for the species it stands beside");
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.shared_world_rule")), "the shared world's travel rule is said in words");
 }

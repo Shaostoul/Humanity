@@ -176,7 +176,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // or by the vehicle arriving (route removed). The camera hangs
     // behind-above the vehicle and turns to face it; mouse pitch
     // stays yours.
-    if let Some(bits) = state.gui_state.pending_follow_vehicle.take() {
+    if let Some(bits) = state.gui_state.acting.pending_follow_vehicle.take() {
         state.follow_vehicle = hecs::Entity::from_bits(bits);
         // Watching, not walking: close the page so the world shows. In the shared
         // world the body stays here, and so does what we report (engine/move_check.rs

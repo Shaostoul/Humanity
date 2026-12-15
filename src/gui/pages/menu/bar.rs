@@ -118,7 +118,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
         }));
     if !corners {
-        em::rgb_separator(ctx, theme, "nav_menu_bar_sep", state.attack_pulse_active);
+        em::rgb_separator(ctx, theme, "nav_menu_bar_sep", state.acting.attack_pulse_active);
     }
 }
 

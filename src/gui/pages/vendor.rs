@@ -21,7 +21,7 @@ thread_local! {
 }
 
 pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if !state.vendor_open {
+    if !state.acting.vendor_open {
         return;
     }
     let mut open_flag = true;
@@ -29,8 +29,8 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
     // A full-screen popup over the world (gui/layers.rs): a click beside it, Back and Escape close it.
     let shade = crate::gui::layers::shade(ctx, egui::Id::unique("Trading post"), crate::gui::layers::Close::Any, Theme::c32(&theme.bg_modal));
     if shade.wants_close() {
-        state.vendor_open = false;
-        state.vendor_status.clear();
+        state.acting.vendor_open = false;
+        state.acting.vendor_status.clear();
         return;
     }
     let window = crate::gui::layers::window(ctx, egui::Id::unique("Trading post"), "Trading post", crate::gui::layers::Layer::PopupWindow)
@@ -55,9 +55,9 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                         .color(theme.text_muted()),
                 );
             });
-            if !state.vendor_status.is_empty() {
+            if !state.acting.vendor_status.is_empty() {
                 ui.label(
-                    RichText::new(&state.vendor_status)
+                    RichText::new(&state.acting.vendor_status)
                         .size(theme.font_size_small)
                         .color(theme.text_secondary()),
                 );
@@ -83,7 +83,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                     .iter()
                     .flatten()
                     .filter_map(|it| {
-                        state.vendor_goods.iter().find(|g| g.id == it.item_id).map(|g| {
+                        state.acting.vendor_goods.iter().find(|g| g.id == it.item_id).map(|g| {
                             // Food's grade byte is a dish's state, never a craft grade (cooking rung 1).
                             let grade = humanity_systems::cooking::craft_grade(&it.item_id, it.quality);
                             let m = state.quality_levels.price_multiplier(grade);
@@ -124,12 +124,12 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                                 if sellable_grade
                                     && widgets::compact_button(ui, theme, "Sell all", widgets::ButtonVariant::Secondary)
                                 {
-                                    state.pending_vendor_sell = Some((id.clone(), *qty, *grade));
+                                    state.acting.pending_vendor_sell = Some((id.clone(), *qty, *grade));
                                 }
                                 if sellable_grade
                                     && widgets::compact_button(ui, theme, "Sell 1", widgets::ButtonVariant::Secondary)
                                 {
-                                    state.pending_vendor_sell = Some((id.clone(), 1, *grade));
+                                    state.acting.pending_vendor_sell = Some((id.clone(), 1, *grade));
                                 }
                                 ui.label(
                                     RichText::new(if sellable_grade { format!("{price} CR each") } else { "not bought".to_string() })
@@ -142,7 +142,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                 });
             } else {
                 // BUY: the vendor catalog at the pay price.
-                let goods = state.vendor_goods.clone();
+                let goods = state.acting.vendor_goods.clone();
                 ScrollArea::vertical().id_salt("vendor_buy").show(ui, |ui| {
                     if goods.is_empty() {
                         ui.label(
@@ -170,7 +170,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                             );
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if widgets::compact_button(ui, theme, "Buy", widgets::ButtonVariant::Primary) {
-                                    state.pending_vendor_buy = Some((g.id.clone(), 1));
+                                    state.acting.pending_vendor_buy = Some((g.id.clone(), 1));
                                 }
                                 ui.label(
                                     RichText::new(format!("{} CR", g.buy_price))
@@ -188,7 +188,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
     }
     SELL_TAB.with(|t| *t.borrow_mut() = sell_tab);
     if !open_flag {
-        state.vendor_open = false;
-        state.vendor_status.clear();
+        state.acting.vendor_open = false;
+        state.acting.vendor_status.clear();
     }
 }

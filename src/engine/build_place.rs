@@ -217,7 +217,7 @@ pub(crate) fn place_at(state: &mut EngineState, blueprint_id: &str, x: f32, z: f
 /// reason (`cast_spot`, the BUG-153 review).
 fn publish_cast_spot(state: &mut EngineState) {
     use humanity_systems::abilities::{AbilityRegistry, BuildSpot, BUILD_SPOT_SLOT};
-    let Some((id, _)) = state.gui_state.pending_cast.as_ref() else { return };
+    let Some((id, _)) = state.gui_state.acting.pending_cast.as_ref() else { return };
     let builds = state
         .data_store
         .get::<AbilityRegistry>("ability_registry")
@@ -297,7 +297,7 @@ pub(crate) fn place_refusal_hint(
 /// (`publish_cast_spot`).
 pub(crate) fn frame(state: &mut EngineState) {
     publish_cast_spot(state);
-    if let Some(id) = state.gui_state.pending_build.take() {
+    if let Some(id) = state.gui_state.acting.pending_build.take() {
         let name = state
             .data_store
             .get::<BlueprintRegistry>("blueprint_registry")

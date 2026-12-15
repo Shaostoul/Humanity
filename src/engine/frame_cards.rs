@@ -498,7 +498,7 @@ pub(crate) fn run(state: &mut EngineState) {
             if let Some(name) = recipe_name {
                 if let Some(line) = state
                     .gui_state
-                    .factory_status
+                    .acting.factory_status
                     .iter()
                     .find(|l| l.contains(&name))
                     .cloned()

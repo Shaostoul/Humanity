@@ -453,7 +453,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     bottom_bar(ctx, theme, state);
     vignette(ctx, theme, state);
     let lit = lit(&menu, state);
-    let word = lit_word(ctx, theme, state.attack_pulse_active);
+    let word = lit_word(ctx, theme, state.acting.attack_pulse_active);
     let rows = em::rows_height(ctx, theme);
     let mut chosen: Option<String> = None;
     for (i, (r, cell)) in menu.realms.iter().zip(cells(ctx, theme, &menu)).enumerate() {

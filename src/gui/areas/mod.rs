@@ -13,3 +13,4 @@ pub mod tools;
 pub mod chat;
 pub mod world;
 pub mod build;
+pub mod acting;

@@ -967,7 +967,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         if place != "1" {
             state.gui_state.wake.asked = Some(place.clone());
         }
-        state.gui_state.pending_respawn = true;
+        state.gui_state.acting.pending_respawn = true;
         log::info!("Showcase: respawn -> wake at {place}");
     }
     // {"walk_to":"x,y,z,yaw,pitch,speed"} (2026-10-04, ship homes increment 4): walk the camera

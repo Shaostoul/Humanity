@@ -1430,7 +1430,7 @@ fn draw_docked_drone(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         );
     }
     if req.is_some() {
-        state.pending_drone_request = req;
+        state.acting.pending_drone_request = req;
     }
 }
 
@@ -2625,7 +2625,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // card only borrows an inventory snapshot, never GuiState mid-render).
     // Maps page jump (unified map slice 2): open the clicked asteroid's
     // mining modal as this page draws.
-    if let Some(ast_id) = state.pending_open_mining_modal.take() {
+    if let Some(ast_id) = state.acting.pending_open_mining_modal.take() {
         with_mining_edit(|m| m.open = Some(ast_id));
     }
 
@@ -2922,9 +2922,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // page-local placeholder Vec. Click a filled slot to unequip
                 // (the item returns to your pack). Equipping happens from an
                 // item card's Equip button and MOVES the item out of the pack.
-                if !state.equip_status.is_empty() {
+                if !state.acting.equip_status.is_empty() {
                     ui.label(
-                        RichText::new(&state.equip_status)
+                        RichText::new(&state.acting.equip_status)
                             .size(theme.font_size_small)
                             .color(theme.text_secondary()),
                     );
@@ -2936,7 +2936,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         let worn: Option<String> = state.outfit.equipped.get(slot_id).cloned();
                         let display = worn.as_ref().map(|id| state.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
                         if equip_slot(ui, theme, label, display.as_deref()).clicked() && worn.is_some() {
-                            state.pending_unequip = Some(slot_id.clone());
+                            state.acting.pending_unequip = Some(slot_id.clone());
                         }
                     }
                 });
@@ -2981,7 +2981,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // index (crate::gui::place_path), so its contents
                             // stay put as other things are built.
                             &crate::gui::place_path(i, place),
-                            state.selected_slot,
+                            state.acting.selected_slot,
                             placed_sel,
                             &tree_containers,
                             &mut places_out,
@@ -2999,7 +2999,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.horizontal_wrapped(|ui| {
                         for (i, slot) in state.world.inventory_items.iter().enumerate() {
                             if let Some(it) = slot {
-                                if item_tile(ui, theme, &it.name, &it.item_id, it.quantity, state.selected_slot == Some(i)).clicked() {
+                                if item_tile(ui, theme, &it.name, &it.item_id, it.quantity, state.acting.selected_slot == Some(i)).clicked() {
                                     places_out.clicked_slot = Some(i);
                                 }
                             }
@@ -3010,13 +3010,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // Apply tile clicks to selection (toggle); live + placed are exclusive,
                 // and either clears the garden selection.
                 if let Some(i) = places_out.clicked_slot {
-                    state.selected_slot = if state.selected_slot == Some(i) { None } else { Some(i) };
+                    state.acting.selected_slot = if state.acting.selected_slot == Some(i) { None } else { Some(i) };
                     state.garden_selection = None;
                     with_placed_sel(|s| *s = None);
                 }
                 if let Some(idx) = places_out.clicked_placed {
                     with_placed_sel(|s| *s = if *s == Some(idx) { None } else { Some(idx) });
-                    state.selected_slot = None;
+                    state.acting.selected_slot = None;
                     state.garden_selection = None;
                 }
 
@@ -3025,7 +3025,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if let Some((i, target)) = places_out.stash_slot.take() {
                     if let Some(Some(it)) = state.world.inventory_items.get(i) {
                         let it = it.clone();
-                        state.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
+                        state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
                             item_id: it.item_id.clone(),
                             qty: it.quantity,
                             add: false,
@@ -3043,14 +3043,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             quality: it.quality,
                             age_s: it.age_s,
                         });
-                        if state.selected_slot == Some(i) {
-                            state.selected_slot = None;
+                        if state.acting.selected_slot == Some(i) {
+                            state.acting.selected_slot = None;
                         }
                     }
                 }
                 if let Some(idx) = places_out.take_placed.take() {
                     if let Some(pi) = state.build.placed_items.get(idx).cloned() {
-                        state.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
+                        state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
                             item_id: pi.key,
                             qty: pi.qty,
                             add: true,
@@ -3070,7 +3070,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // The selected item's card, shown once below the section. A live
                 // backpack item gets the full action card; a placed item gets an
                 // inspect card + a "Move to" menu (the organize-layer transfer).
-                if let Some(i) = state.selected_slot {
+                if let Some(i) = state.acting.selected_slot {
                     if let Some(Some(it)) = state.world.inventory_items.get(i) {
                         let it = it.clone();
                         let containers = crate::gui::collect_containers(&state.places);
@@ -3101,7 +3101,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             }
                         });
                         if let Some(target) = stash_to {
-                            state.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
+                            state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
                                 item_id: it.item_id.clone(),
                                 qty: it.quantity,
                                 add: false,
@@ -3119,7 +3119,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 quality: it.quality,
                                 age_s: it.age_s,
                             });
-                            state.selected_slot = None;
+                            state.acting.selected_slot = None;
                         }
                     }
                 } else if let Some(idx) = with_placed_sel(|s| *s) {
@@ -3169,7 +3169,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         });
                         if take_to_backpack {
                             // Food arrives in the backpack as old as it was in storage (S6).
-                            state.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
+                            state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
                                 item_id: pi.key.clone(),
                                 qty: pi.qty,
                                 add: true,
@@ -3179,7 +3179,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             });
                             // Remember where it came from: a full backpack sends
                             // the rest back here (lib.rs, after the tick).
-                            state.pending_take_origins.push(pi.clone());
+                            state.acting.pending_take_origins.push(pi.clone());
                             state.build.placed_items.remove(idx);
                             with_placed_sel(|s| *s = None);
                         } else if let Some(target) = move_to {
@@ -3255,7 +3255,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // ── Vehicles (collapsible, Stage 3 v0.680) — every vehicle standing
                 //    in the world: deploy/factory output. Summon one and it DRIVES
                 //    itself to you; watch it come or walk alongside. ──
-                if !state.vehicles.is_empty() || !state.factory_status.is_empty() {
+                if !state.vehicles.is_empty() || !state.acting.factory_status.is_empty() {
                     ui.add_space(theme.spacing_sm);
                     crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Red, |ui| {
                     if widgets::section_disclosure(ui, theme, ("inv_sec", "vehicles"), t("inventory.vehicles"), tree_force) {
@@ -3264,7 +3264,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         // doing RIGHT NOW and, when idle, exactly why ("waiting for
                         // Steel Ingot x6") -- the operator's "no idea on percentages
                         // or stages" feedback (2026-07-03).
-                        for line in &state.factory_status {
+                        for line in &state.acting.factory_status {
                             ui.label(
                                 RichText::new(line)
                                     .size(theme.font_size_small)
@@ -3275,7 +3275,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     }),
                             );
                         }
-                        if !state.factory_status.is_empty() {
+                        if !state.acting.factory_status.is_empty() {
                             ui.add_space(theme.spacing_xs);
                         }
                         ui.label(
@@ -3337,10 +3337,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // card closure — are done. Drop clears the slot; Equip fills the first free
     // equipment slot; Eat/Drink/Plant bridge into the Food/Farming systems.
     if item_acts.drop {
-        if let Some(idx) = state.selected_slot {
+        if let Some(idx) = state.acting.selected_slot {
             if idx < state.world.inventory_items.len() {
                 state.world.inventory_items[idx] = None;
-                state.selected_slot = None;
+                state.acting.selected_slot = None;
             }
         }
     }
@@ -3348,50 +3348,50 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // v0.750 (ladder rung 8): equipping is REAL — the frame bridge
         // validates the item's slot against equipment.csv, MOVES it out of
         // the pack into the ECS Outfit, and swaps back anything worn there.
-        if let Some(idx) = state.selected_slot {
+        if let Some(idx) = state.acting.selected_slot {
             if let Some(Some(item)) = state.world.inventory_items.get(idx) {
-                state.pending_equip = Some(item.item_id.clone());
+                state.acting.pending_equip = Some(item.item_id.clone());
             }
         }
     }
     if let Some(item_id) = item_acts.eat {
-        state.pending_consume_item = Some(item_id);
+        state.acting.pending_consume_item = Some(item_id);
     }
     if let Some(item_id) = item_acts.drink {
-        state.pending_drink_item = Some(item_id);
+        state.acting.pending_drink_item = Some(item_id);
     }
     if let Some(item_id) = item_acts.use_item {
-        state.pending_use_item = Some(item_id);
+        state.acting.pending_use_item = Some(item_id);
     }
     if let Some(seed_id) = item_acts.plant {
-        state.pending_plant_seed = Some(seed_id);
+        state.acting.pending_plant_seed = Some(seed_id);
     }
     if let Some(kit_id) = item_acts.deploy {
-        state.pending_deploy_kit = Some(kit_id);
+        state.acting.pending_deploy_kit = Some(kit_id);
     }
     if let Some(bits) = action_summon_vehicle {
-        state.pending_summon_vehicle = Some(bits);
+        state.acting.pending_summon_vehicle = Some(bits);
     }
     if let Some(bits) = action_follow_vehicle {
-        state.pending_follow_vehicle = Some(bits);
+        state.acting.pending_follow_vehicle = Some(bits);
     }
 
     // Apply the Garden actions (set inside the central panel) to GuiState; the main
     // loop bridges these into FarmingSystem's command channels before the next tick.
     if let Some(ids) = garden_acts.plant_tower {
-        state.pending_plant_tower = Some(ids);
+        state.acting.pending_plant_tower = Some(ids);
     }
     if let Some(req) = garden_acts.plant_bed {
-        state.pending_plant_bed = Some(req);
+        state.acting.pending_plant_bed = Some(req);
     }
     if let Some(bits) = garden_acts.water_crop {
-        state.pending_water_crop = Some(bits);
+        state.acting.pending_water_crop = Some(bits);
     }
     if let Some(bits) = garden_acts.harvest_crop {
-        state.pending_harvest_crop = Some(bits);
+        state.acting.pending_harvest_crop = Some(bits);
     }
     if let Some(bits) = garden_acts.harvest_many {
-        state.pending_harvest_many = bits;
+        state.acting.pending_harvest_many = bits;
     }
     if let Some(c) = garden_acts.pest_control {
         state.garden_pests.pending = Some(c);
@@ -3412,14 +3412,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // sends the trip to the one judge, `GuiState::home_acts`, companion play rung 2.)
     // Bridge the Short rest button to FoodSystem (a ten-minute nap).
     if action_rest {
-        state.pending_rest = true;
+        state.acting.pending_rest = true;
     }
     // Bridge Compost (FoodSystem) + Fertilize (FarmingSystem).
     if action_compost {
-        state.pending_compost = true;
+        state.acting.pending_compost = true;
     }
     if let Some(bits) = garden_acts.fertilize_crop {
-        state.pending_fertilize_crop = Some(bits);
+        state.acting.pending_fertilize_crop = Some(bits);
     }
 
     // Per-medium grow-area edit modal — shown at ctx level (a floating window) when
@@ -3567,7 +3567,7 @@ mod drone_row_tests {
             assert!(find_text_in_shapes(&out.shapes, text).is_some(), "the energy a trip takes is drawn: {text}");
         }
         click(&ctx, &theme, &mut gs, "Repair");
-        assert_eq!(gs.pending_drone_request, Some(DroneRequest::Repair), "Repair is handed on");
+        assert_eq!(gs.acting.pending_drone_request, Some(DroneRequest::Repair), "Repair is handed on");
     }
 
     /// The box follows an order the drone ended by itself (an empty trip, or

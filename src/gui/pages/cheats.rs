@@ -212,14 +212,14 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
         ui.horizontal_wrapped(|ui| {
             let home = ui.add_enabled(state.cheat_travel_away, egui::Button::new(t("cheats.return_home")));
             if home.hint("cheats.return_home_hint").clicked() {
-                state.pending_cheat_teleport = Some("home".to_string());
+                state.acting.pending_cheat_teleport = Some("home".to_string());
             }
             for b in humanity_core::cosmos::sol_bodies() {
                 if !drawn_in_sky(b) {
                     continue;
                 }
                 if ui.button(&b.name).hint("cheats.teleport_hint").clicked() {
-                    state.pending_cheat_teleport = Some(b.id.clone());
+                    state.acting.pending_cheat_teleport = Some(b.id.clone());
                 }
             }
         });
@@ -236,7 +236,7 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
                     continue;
                 }
                 if ui.button(&b.name).hint("cheats.land_hint").clicked() {
-                    state.pending_cheat_surface = Some(b.id.clone());
+                    state.acting.pending_cheat_surface = Some(b.id.clone());
                 }
             }
         });
@@ -298,13 +298,13 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
             });
         }
         if let Some(id) = go {
-            state.pending_bookmark_teleport = Some(id);
+            state.acting.pending_bookmark_teleport = Some(id);
         }
         if let Some(id) = del {
-            state.pending_bookmark_delete = Some(id);
+            state.acting.pending_bookmark_delete = Some(id);
         }
         if let Some(rc) = recat {
-            state.pending_bookmark_recat = Some(rc);
+            state.acting.pending_bookmark_recat = Some(rc);
         }
     });
 }
@@ -345,7 +345,7 @@ fn draw_stock_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
         let seeds = starter_seeds(state);
         let seeds_why = why.or(seeds.is_empty().then(|| t("cheats.stock_seeds_none")));
         if cheat_button(ui, theme, seeds_why, "cheats_stock_seeds", t("cheats.stock_seeds"), "cheats.stock_seeds_hint") {
-            state.pending_stock_seeds = Some(seeds);
+            state.acting.pending_stock_seeds = Some(seeds);
             said = Some("cheats.stocking_seeds");
         }
         let grow_why = why.or(state.crops.is_empty().then(|| t("cheats.grow_all_none")));
@@ -354,7 +354,7 @@ fn draw_stock_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
             said = Some("cheats.growing");
         }
         if cheat_button(ui, theme, why, "cheats_max_skills", t("cheats.max_skills"), "cheats.max_skills_hint") {
-            state.pending_cheat_max_skills = true;
+            state.acting.pending_cheat_max_skills = true;
             said = Some("cheats.mastering");
         }
         if let Some(key) = said {
@@ -412,7 +412,7 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button(t("cheats.despawn_all")).hint("cheats.despawn_all_hint").clicked() {
-                    state.pending_cheat_despawn = true;
+                    state.acting.pending_cheat_despawn = true;
                 }
             });
         });
@@ -462,7 +462,7 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
             }
         });
         if let Some(id) = spawn {
-            state.pending_cheat_spawn = Some(id);
+            state.acting.pending_cheat_spawn = Some(id);
         }
     });
 }
@@ -536,7 +536,7 @@ pub fn draw_creature_editor(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     // Despawn KEEPS cheat_edit_target so the engine can resolve and remove the entity next frame;
     // the consumer clears it. Close just returns to gameplay.
     if despawn {
-        state.pending_cheat_edit_despawn = true;
+        state.acting.pending_cheat_edit_despawn = true;
     }
     if close {
         state.cheat_edit_target = None;

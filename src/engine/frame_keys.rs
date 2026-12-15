@@ -688,7 +688,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             if let Some(i) = slot {
                 let id = state
                     .gui_state
-                    .abilities
+                    .acting.abilities
                     .iter()
                     .filter(|a| a.castable_now)
                     .nth(i)
@@ -700,7 +700,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     let target = state
                         .targeted_livestock
                         .map(|e| u64::from(e.to_bits()));
-                    state.gui_state.pending_cast = Some((id, target));
+                    state.gui_state.acting.pending_cast = Some((id, target));
                 }
             }
         }
@@ -713,7 +713,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
-            state.gui_state.pending_swing = true;
+            state.gui_state.acting.pending_swing = true;
         }
 
         // G opens the walk-up creature EDITOR for the creature

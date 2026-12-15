@@ -322,7 +322,7 @@ mod tests {
     #[test]
     fn the_vendor_privacy_and_pinned_card_windows_free_the_cursor() {
         let mut vendor = in_world();
-        vendor.vendor_open = true;
+        vendor.acting.vendor_open = true;
         let mut privacy = in_world();
         privacy.profile.privacy_tier_prompt_open = true;
         let mut pinned = in_world();
@@ -364,7 +364,7 @@ mod tests {
         cases.push(g);
         cases.push(expanded_in_world());
         let mut g = in_world();
-        g.vendor_open = true;
+        g.acting.vendor_open = true;
         cases.push(g);
         let mut g = in_world();
         g.profile.privacy_tier_prompt_open = true;

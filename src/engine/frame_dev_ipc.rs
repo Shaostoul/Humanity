@@ -100,7 +100,7 @@ pub(crate) fn run(state: &mut EngineState) {
         })
         .unwrap_or_default();
     }
-    if let Some(id) = state.gui_state.pending_bookmark_teleport.take() {
+    if let Some(id) = state.gui_state.acting.pending_bookmark_teleport.take() {
         let req = serde_json::json!({ "bookmark": id });
         if !restore_location_bookmark(state, &req) {
             state.gui_state.pending_toasts.push((
@@ -111,8 +111,8 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     // Bookmark file edits from the Travel list (v0.914):
     // delete a bookmark or move it to another category.
-    let delete = state.gui_state.pending_bookmark_delete.take();
-    let recat = state.gui_state.pending_bookmark_recat.take();
+    let delete = state.gui_state.acting.pending_bookmark_delete.take();
+    let recat = state.gui_state.acting.pending_bookmark_recat.take();
     if delete.is_some() || recat.is_some() {
         const BM_PATH: &str = "debug/bookmarks.json";
         if let Some(mut root) = std::fs::read_to_string(BM_PATH)

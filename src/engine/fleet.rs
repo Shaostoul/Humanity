@@ -171,7 +171,7 @@ pub(crate) fn feed(world: &mut hecs::World, gs: &mut GuiState, item: &str, max_s
     if inv.add_item(item, 1, max_stack.max(1)) > 0 {
         return false;
     }
-    gs.pending_consume_item = Some(item.to_string());
+    gs.acting.pending_consume_item = Some(item.to_string());
     true
 }
 
@@ -377,7 +377,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
     let Some(p) = player_with_settlements(world) else { return };
     for give in outbox {
         let promised = crate::gui::pages::market_trades::promised_to_trades(gs, &give.item_id);
-        let to_storage: u32 = gs.pending_inventory_transfers.iter().filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
+        let to_storage: u32 = gs.acting.pending_inventory_transfers.iter().filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
         let mut q = world.query_one::<(&mut Inventory, &mut TradeSettlements)>(p);
         let Ok((inv, ts)) = q.get() else { return };
         let queued: u32 = ts.pending.iter().flat_map(|(_, m)| m.iter()).filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();

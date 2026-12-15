@@ -98,7 +98,7 @@ impl HomeActs {
 
 /// A recipe's display name from the GUI's recipe list, else its id.
 fn recipe_name(state: &GuiState, id: &str) -> String {
-    state.craft_recipes.iter().find(|r| r.id == id).map_or_else(|| id.to_string(), |r| r.name.clone())
+    state.acting.craft_recipes.iter().find(|r| r.id == id).map_or_else(|| id.to_string(), |r| r.name.clone())
 }
 
 /// An asteroid's name, else its id.
@@ -321,10 +321,10 @@ pub fn station_options(state: &GuiState, kind: &str) -> Vec<(String, String)> {
     let Some(default) = state.home_machines.as_ref().and_then(|h| h.catalog.get(kind)).and_then(|d| d.auto_recipe.clone()) else {
         return Vec::new();
     };
-    let Some(station) = state.craft_recipes.iter().find(|r| r.id == default).map(|r| r.station_required.clone()).filter(|s| !s.is_empty()) else {
+    let Some(station) = state.acting.craft_recipes.iter().find(|r| r.id == default).map(|r| r.station_required.clone()).filter(|s| !s.is_empty()) else {
         return Vec::new();
     };
-    let mut out: Vec<(String, String)> = state.craft_recipes.iter().filter(|r| r.station_required == station).map(|r| (r.id.clone(), r.name.clone())).collect();
+    let mut out: Vec<(String, String)> = state.acting.craft_recipes.iter().filter(|r| r.station_required == station).map(|r| (r.id.clone(), r.name.clone())).collect();
     out.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
     out
 }

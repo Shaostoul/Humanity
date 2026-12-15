@@ -160,7 +160,7 @@ fn draw_game_quests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.quest_chain_open = open;
     }
     if track.is_some() {
-        state.pending_track_quest = track;
+        state.acting.pending_track_quest = track;
     }
 }
 
@@ -375,7 +375,7 @@ fn draw_available(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, open: 
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if with_hint(ui, "quests.accept_hint", |ui| widgets::compact_button(ui, theme, t("quests.accept"), widgets::ButtonVariant::Primary)) {
-                        state.pending_accept_quest = Some(q.id.clone());
+                        state.acting.pending_accept_quest = Some(q.id.clone());
                     }
                 });
             });

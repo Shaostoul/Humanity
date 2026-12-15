@@ -252,7 +252,7 @@ fn a_meal_taken_is_eaten() {
     let (mut world, p) = world_with_bread(0);
     let mut gs = here();
     assert!(feed(&mut world, &mut gs, "ration_basic_0", 20));
-    assert_eq!(gs.pending_consume_item.as_deref(), Some("ration_basic_0"), "the meal is eaten / left: {:?} / right: Some(\"ration_basic_0\")", gs.pending_consume_item);
+    assert_eq!(gs.acting.pending_consume_item.as_deref(), Some("ration_basic_0"), "the meal is eaten / left: {:?} / right: Some(\"ration_basic_0\")", gs.acting.pending_consume_item);
     assert_eq!(world.get::<&Inventory>(p).unwrap().count_item("ration_basic_0"), 1, "from the backpack, where the Eat path takes it");
     let yes = serde_json::json!({ "success": true, "meal_item": "ration_basic_0" });
     assert_eq!(meal_sentence(&yes, true), "You ate a meal from the ship's stores.");

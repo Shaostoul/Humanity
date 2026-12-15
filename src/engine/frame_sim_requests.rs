@@ -22,7 +22,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     // Bridge GUI craft/dev commands into the DataStore so the ECS
     // CraftingSystem (which only gets &DataStore in tick) acts on them
     // this frame. Take/clear the GuiState flags.
-    if let Some(recipe_id) = gui.pending_craft_recipe.take() {
+    if let Some(recipe_id) = gui.acting.pending_craft_recipe.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<String>>>("craft_request")
         {
@@ -33,7 +33,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     }
     // A dish's heat and time (cooking rung 1, 2026-11-21): the crafting system takes it when the
     // craft above starts (humanity_systems::cooking::start).
-    if let Some(choice) = gui.pending_cook_choice.take() {
+    if let Some(choice) = gui.acting.pending_cook_choice.take() {
         if let Some(slot) = data.get::<std::sync::Mutex<Option<humanity_systems::cooking::Choice>>>(humanity_systems::cooking::CHOICE_KEY) {
             if let Ok(mut s) = slot.lock() {
                 *s = Some(choice);
@@ -63,7 +63,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Eat: bridge the clicked food item to FoodSystem's consume channel.
-    if let Some(item_id) = gui.pending_consume_item.take() {
+    if let Some(item_id) = gui.acting.pending_consume_item.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<String>>>("consume_request")
         {
@@ -73,7 +73,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Drink: bridge the clicked beverage to FoodSystem's drink channel.
-    if let Some(item_id) = gui.pending_drink_item.take() {
+    if let Some(item_id) = gui.acting.pending_drink_item.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<String>>>("drink_request")
         {
@@ -83,11 +83,11 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Use: the clicked medical item to FoodSystem's use channel (BUG-162).
-    if let Some(item_id) = gui.pending_use_item.take() {
+    if let Some(item_id) = gui.acting.pending_use_item.take() {
         humanity_systems::treatment::request_use(data, item_id);
     }
     // Gardening: bridge plant/water/harvest/dev-grow to FarmingSystem.
-    if let Some(seed_id) = gui.pending_plant_seed.take() {
+    if let Some(seed_id) = gui.acting.pending_plant_seed.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<String>>>("plant_request")
         {
@@ -97,7 +97,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Vehicles: bridge the item card's Deploy action to VehicleSystem.
-    if let Some(kit_id) = gui.pending_deploy_kit.take() {
+    if let Some(kit_id) = gui.acting.pending_deploy_kit.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<String>>>("deploy_kit_request")
         {
@@ -107,7 +107,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Vehicles: bridge the Vehicles section's Summon action (Stage 3).
-    if let Some(bits) = gui.pending_summon_vehicle.take() {
+    if let Some(bits) = gui.acting.pending_summon_vehicle.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<u64>>>("summon_vehicle")
         {
@@ -117,7 +117,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Plant a whole tower (v0.386): the GUI sends (tower id, plant ids).
-    if let Some(tower_planting) = gui.pending_plant_tower.take() {
+    if let Some(tower_planting) = gui.acting.pending_plant_tower.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<(String, Vec<String>)>>>("plant_tower_request")
         {
@@ -127,7 +127,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Plant a bed/tray/field (v0.738): (machine id, plant id, count).
-    if let Some(bed_planting) = gui.pending_plant_bed.take() {
+    if let Some(bed_planting) = gui.acting.pending_plant_bed.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<(String, String, u32)>>>("plant_bed_request")
         {
@@ -136,7 +136,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
             }
         }
     }
-    if let Some(bits) = gui.pending_water_crop.take() {
+    if let Some(bits) = gui.acting.pending_water_crop.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<u64>>>("water_request")
         {
@@ -145,7 +145,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
             }
         }
     }
-    if let Some(bits) = gui.pending_harvest_crop.take() {
+    if let Some(bits) = gui.acting.pending_harvest_crop.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<u64>>>("harvest_request")
         {
@@ -155,8 +155,8 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Bulk harvest (v0.739): the whole ready set in one frame.
-    if !gui.pending_harvest_many.is_empty() {
-        let bits = std::mem::take(&mut gui.pending_harvest_many);
+    if !gui.acting.pending_harvest_many.is_empty() {
+        let bits = std::mem::take(&mut gui.acting.pending_harvest_many);
         if let Some(slot) = data
             .get::<std::sync::Mutex<Vec<u64>>>("harvest_many_request")
         {
@@ -245,10 +245,10 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     humanity_systems::time::publish_settings(&data, s.hours_per_day, s.days_per_year, s.time_speed);
     // Backpack <-> container transfers: drain the GUI's pending ops into
     // the InventorySystem channel (it applies them to the player backpack).
-    if !gui.pending_inventory_transfers.is_empty() {
-        let ops = std::mem::take(&mut gui.pending_inventory_transfers);
-        let origins = std::mem::take(&mut gui.pending_take_origins);
-        gui.inflight_take_origins.extend(origins);
+    if !gui.acting.pending_inventory_transfers.is_empty() {
+        let ops = std::mem::take(&mut gui.acting.pending_inventory_transfers);
+        let origins = std::mem::take(&mut gui.acting.pending_take_origins);
+        gui.acting.inflight_take_origins.extend(origins);
         if let Some(slot) = data
             .get::<std::sync::Mutex<Vec<humanity_systems::inventory::TransferOp>>>("inventory_transfer_ops")
         {
@@ -258,8 +258,8 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Skills: bridge the "Dev: max skills" button to SkillSystem.
-    if gui.pending_cheat_max_skills {
-        gui.pending_cheat_max_skills = false;
+    if gui.acting.pending_cheat_max_skills {
+        gui.acting.pending_cheat_max_skills = false;
         if let Some(slot) =
             data.get::<std::sync::Mutex<bool>>("cheat_max_skills")
         {
@@ -275,8 +275,8 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     // 2026-11-29; the judge writes them now, after checking them.)
     crate::engine::home_acts::carry(gui, data, world);
     // Survival: bridge the Rest button to FoodSystem's rest channel.
-    if gui.pending_rest {
-        gui.pending_rest = false;
+    if gui.acting.pending_rest {
+        gui.acting.pending_rest = false;
         if let Some(slot) =
             data.get::<std::sync::Mutex<bool>>("rest_request")
         {
@@ -286,8 +286,8 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Sanitation: bridge Compost (FoodSystem) + Fertilize (FarmingSystem).
-    if gui.pending_compost {
-        gui.pending_compost = false;
+    if gui.acting.pending_compost {
+        gui.acting.pending_compost = false;
         if let Some(slot) =
             data.get::<std::sync::Mutex<bool>>("compost_request")
         {
@@ -296,7 +296,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
             }
         }
     }
-    if let Some(bits) = gui.pending_fertilize_crop.take() {
+    if let Some(bits) = gui.acting.pending_fertilize_crop.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<u64>>>("fertilize_crop_request")
         {
@@ -306,7 +306,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Dev: stock the starter seed set (one of each tower variety).
-    if let Some(seeds) = gui.pending_stock_seeds.take() {
+    if let Some(seeds) = gui.acting.pending_stock_seeds.take() {
         if let Some(slot) = data
             .get::<std::sync::Mutex<Option<Vec<String>>>>("stock_seeds_request")
         {
@@ -333,10 +333,10 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     // The quest page's Accept, on the live tracker (moved from frame_mirrors.rs, the view's mirror,
     // in the headless sim runner's increment 4: the mirror applied it after the tick, on the frame
     // after the click; here it lands before the tick of that same frame).
-    let accept = gui.pending_accept_quest.take();
+    let accept = gui.acting.pending_accept_quest.take();
     // "Show on HUD" (P2), on the same tracker, after the accept so a quest accepted and
     // tracked in one frame is shown.
-    let track = gui.pending_track_quest.take();
+    let track = gui.acting.pending_track_quest.take();
     if accept.is_some() || track.is_some() {
         for (tracker, _c) in world.query_mut::<(&mut humanity_systems::quests::QuestTracker, &humanity_core::ecs::components::Controllable)>() {
             if let Some(qid) = &accept {

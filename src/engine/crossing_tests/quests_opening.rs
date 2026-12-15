@@ -976,7 +976,7 @@ fn the_cabin_opening_walks_on_this_data() {
     let hungry = before * 0.5;
     let mut gui = crate::gui::GuiState::default();
     assert!(crate::engine::fleet::feed(&mut game.world, &mut gui, &meal, 99), "{walk}: the meal goes into the backpack");
-    let eat = gui.pending_consume_item.take().expect("the meal is sent to be eaten");
+    let eat = gui.acting.pending_consume_item.take().expect("the meal is sent to be eaten");
     game.request("consume_request", &eat);
     let said = game.until_past(2, 2, &format!("{walk}: eating the meal"));
     expect_step_notice(&game, &said, 3);

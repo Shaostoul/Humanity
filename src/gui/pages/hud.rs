@@ -128,7 +128,7 @@ pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                         ui.add_space(theme.spacing_md);
                         if state.wake.places.is_empty() {
                             if crate::gui::widgets::Button::primary(t("hud.wake_up")).hint("hud.wake_up_hint").show(ui, theme) {
-                                state.pending_respawn = true;
+                                state.acting.pending_respawn = true;
                             }
                         } else {
                             ui.label(RichText::new(t("hud.wake_where")).size(theme.font_size_body).strong().color(theme.text_primary()));
@@ -152,7 +152,7 @@ pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                             ui.label(RichText::new(fill(t("hud.wake_change"), &[("key", &key)])).size(theme.font_size_small).color(theme.text_muted()));
                             if let Some(place) = pressed {
                                 state.wake.asked = Some(place);
-                                state.pending_respawn = true;
+                                state.acting.pending_respawn = true;
                             }
                         }
                         ui.add_space(theme.spacing_xs);
@@ -814,7 +814,7 @@ pub fn draw(
             let start_y = screen.bottom() - slot_size - 16.0;
             {
                 let castable: Vec<_> = state
-                    .abilities
+                    .acting.abilities
                     .iter()
                     .filter(|a| a.castable_now)
                     .take(9)
@@ -880,12 +880,12 @@ pub fn draw(
                         }
                     }
                     // Cast feedback above the bar (lib.rs fades it after 4 s).
-                    if !state.ability_status.is_empty() {
+                    if !state.acting.ability_status.is_empty() {
                         text_shadowed(
                             painter,
                             Pos2::new(center.x, ay - 14.0),
                             Align2::CENTER_BOTTOM,
-                            &state.ability_status,
+                            &state.acting.ability_status,
                             12.0,
                             theme.text_primary(),
                         );
@@ -2120,8 +2120,8 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                         .tooltip("Buy and sell goods for credits.")
                         .show(ui, theme)
                     {
-                        state.vendor_open = true;
-                        state.vendor_status.clear();
+                        state.acting.vendor_open = true;
+                        state.acting.vendor_status.clear();
                     }
                 }
                 // The mess hall's serving counter (ship homes increment 6): a free crew meal

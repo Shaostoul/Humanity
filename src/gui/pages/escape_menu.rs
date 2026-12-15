@@ -360,7 +360,7 @@ enum Look {
 fn draw_rows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The active button's channeling colour animates (the RGB language of the menu, v0.177): it
     // asks for every frame, but only while something in it moves (`menu_moves`).
-    if menu_moves(theme, state.attack_pulse_active, humanity_core::platform::device::phone()) {
+    if menu_moves(theme, state.acting.attack_pulse_active, humanity_core::platform::device::phone()) {
         ctx.request_repaint();
     }
     let menu = crate::gui::navigation::menu();
@@ -397,7 +397,7 @@ fn draw_rows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         ctx.data_mut(|d| d.insert_temp(Id::unique(SECONDARY_RECT_ID), rect));
     }
     // The RGB line under the two rows (v0.177's design language).
-    let attack_pulse = state.attack_pulse_active;
+    let attack_pulse = state.acting.attack_pulse_active;
     rgb_separator(ctx, theme, "nav_one_tier_sep", attack_pulse);
 }
 
@@ -530,9 +530,9 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let resp = named(ui.interact(rect, id, Sense::click() | drag), true, Some(look == Look::Active), words);
     let col = colour(theme, cat);
     let look = if look == Look::Idle && resp.hovered() { Look::Hovered } else { look };
-    let time = menu_time(ui.ctx(), state.attack_pulse_active);
+    let time = menu_time(ui.ctx(), state.acting.attack_pulse_active);
     let (fill, stroke) = match look {
-        Look::Active => (tint(col, 46), Stroke::new(theme.nav_active_border_width, channeling_color(theme, time, state.attack_pulse_active, col))),
+        Look::Active => (tint(col, 46), Stroke::new(theme.nav_active_border_width, channeling_color(theme, time, state.acting.attack_pulse_active, col))),
         Look::Previewed => (tint(col, 30), Stroke::new(theme.nav_hover_border_width, col)),
         Look::Hovered => (tint(col, 22), Stroke::new(theme.nav_hover_border_width, theme.nav_legacy_blue())),
         Look::Idle => (tint(col, 12), Stroke::new(1.0_f32, tint(col, 90))),

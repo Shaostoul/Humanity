@@ -120,7 +120,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             .get::<std::sync::Mutex<Vec<String>>>("auto_craft_status")
             .and_then(|m| m.lock().ok().map(|s| s.clone()))
         {
-            state.gui_state.factory_status = status;
+            state.gui_state.acting.factory_status = status;
         }
     }
     humanity_core::frame_costs::span("cpu.span.mirror_drone");

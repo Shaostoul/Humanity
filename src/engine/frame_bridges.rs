@@ -88,7 +88,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // min-angular-size disc floor is inactive at that range, so
     // visual radius == true radius and the body fills ~29
     // degrees of view on arrival).
-    if let Some(target) = state.gui_state.pending_cheat_teleport.take() {
+    if let Some(target) = state.gui_state.acting.pending_cheat_teleport.take() {
         // Shared-world handling (v0.801, operator: "As an admin this
         // should be overridden. If I can't teleport then I can't
         // moderate."): in DEV play mode the teleport STEPS OUT of the
@@ -253,7 +253,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // park just above the DRAWN ground at a default coordinate so
     // the per-frame frame-lock engages surface mode (radial up,
     // gravity settle, planet held still) next frame.
-    if let Some(target) = state.gui_state.pending_cheat_surface.take() {
+    if let Some(target) = state.gui_state.acting.pending_cheat_surface.take() {
         let dev_mode =
             state.gui_state.settings.play_mode == crate::config::PlayMode::Dev;
         if state.gui_state.copresence_active && !dev_mode {
@@ -361,7 +361,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // pose (published earlier this frame) and the CreatureRegistry
     // the game already loaded, so the spawned entity is identical
     // to a placed one (renders + walk-up + combat all work).
-    if let Some(def_id) = state.gui_state.pending_cheat_spawn.take() {
+    if let Some(def_id) = state.gui_state.acting.pending_cheat_spawn.take() {
         let cam = state
             .data_store
             .get::<Vec3>("camera_position")
@@ -415,7 +415,7 @@ pub(crate) fn run(state: &mut EngineState) {
             log::warn!("Dev spawn: no player in the world yet -- enter the world first");
         }
     }
-    if std::mem::take(&mut state.gui_state.pending_cheat_despawn) {
+    if std::mem::take(&mut state.gui_state.acting.pending_cheat_despawn) {
         let all: Vec<hecs::Entity> = state
             .game_world
             .world

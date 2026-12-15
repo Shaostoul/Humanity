@@ -174,7 +174,7 @@ pub(crate) fn systems_slice(parts: SimParts<'_>, clock: &FrameClock, site: &Fall
         .unwrap_or_default();
     // What the systems said: shown, or held for the person's entry (BUG-253).
     crate::engine::world_hold::take_notices(data, gui);
-    let origins = std::mem::take(&mut gui.inflight_take_origins);
+    let origins = std::mem::take(&mut gui.acting.inflight_take_origins);
     for (key, qty) in returned {
         let origin = origins.iter().find(|o| o.key == key).cloned();
         let name = data

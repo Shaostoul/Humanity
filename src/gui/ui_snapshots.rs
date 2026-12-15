@@ -107,7 +107,7 @@ fn demo_state() -> GuiState {
     .unwrap_or_default();
     s.equipment_slots = crate::gui::load_equipment_slots(data);
     s.crafting_category_groups = crate::gui::load_crafting_category_groups(data);
-    s.craft_recipes = crate::gui::load_crafting_recipes(data);
+    s.acting.craft_recipes = crate::gui::load_crafting_recipes(data);
     s.market_categories = crate::gui::load_market_categories(data);
     let lib = crate::gui::load_library(data);
     s.tools.library = lib.sections;
@@ -6437,10 +6437,10 @@ fn snapshot_crafting_home_storage() {
     // Tall enough to show the Produces card (where the pod will go) below
     // the pod's 27 parts.
     render_page_png("crafting_home_storage", 1280, 1500, |ctx, theme, state| {
-        if state.craft_selected.is_none() {
-            let idx = state.craft_recipes.iter().position(|r| r.id == "build_spacecraft_pod").expect("the pod recipe ships");
-            state.craft_selected = Some(idx);
-            let parts = state.craft_recipes[idx].inputs.clone();
+        if state.acting.craft_selected.is_none() {
+            let idx = state.acting.craft_recipes.iter().position(|r| r.id == "build_spacecraft_pod").expect("the pod recipe ships");
+            state.acting.craft_selected = Some(idx);
+            let parts = state.acting.craft_recipes[idx].inputs.clone();
             let last = parts.len() - 1;
             for (i, (id, need)) in parts.into_iter().enumerate() {
                 let slot = GuiItemSlot { item_id: id.clone(), name: id.clone(), quantity: need / 3, ..Default::default() };
@@ -6456,11 +6456,11 @@ fn snapshot_crafting_home_storage() {
 /// Realistic level with a food thermometer in the backpack, the card set to low heat for 20
 /// minutes, so the thermometer reads under the safe line (the inside lags a low oven).
 fn cooking_card_state(state: &mut GuiState, level: &str, thermometer: bool) {
-    if state.craft_selected.is_some() {
+    if state.acting.craft_selected.is_some() {
         return;
     }
-    let idx = state.craft_recipes.iter().position(|r| r.id == "cook_roast_chicken").expect("the roast recipe ships");
-    state.craft_selected = Some(idx);
+    let idx = state.acting.craft_recipes.iter().position(|r| r.id == "cook_roast_chicken").expect("the roast recipe ships");
+    state.acting.craft_selected = Some(idx);
     state.settings.set_level("cooking", level);
     if thermometer {
         state.world.inventory_items.push(Some(GuiItemSlot { item_id: "food_thermometer_0".into(), name: "Food Thermometer".into(), quantity: 1, ..Default::default() }));
@@ -6567,11 +6567,11 @@ fn preserving_card_state(state: &mut GuiState, level: &str) {
 }
 
 fn preserving_card_state_with(state: &mut GuiState, level: &str, canner_at_home: bool) {
-    if state.craft_selected.is_some() {
+    if state.acting.craft_selected.is_some() {
         return;
     }
-    let idx = state.craft_recipes.iter().position(|r| r.id == "can_carrots").expect("the carrot canning recipe ships");
-    state.craft_selected = Some(idx);
+    let idx = state.acting.craft_recipes.iter().position(|r| r.id == "can_carrots").expect("the carrot canning recipe ships");
+    state.acting.craft_selected = Some(idx);
     state.settings.set_level("preserving", level);
     for (id, name, n) in [("vegetable_carrot_0", "Carrot", 4), ("canning_jar_0", "Canning Jar (pint)", 2), ("knife_utility_0", "Utility Knife", 1), ("pressure_canner_0", "Pressure Canner", 1)] {
         if id == "pressure_canner_0" && canner_at_home {
@@ -6682,10 +6682,10 @@ fn the_preserving_card_says_what_the_level_allows() {
 #[test]
 fn crafting_names_tools_like_parts() {
     let mut state = demo_state();
-    let idx = state.craft_recipes.iter().position(|r| r.id == "build_spacecraft_pod").expect("the pod recipe ships");
-    let recipe = state.craft_recipes[idx].clone();
+    let idx = state.acting.craft_recipes.iter().position(|r| r.id == "build_spacecraft_pod").expect("the pod recipe ships");
+    let recipe = state.acting.craft_recipes[idx].clone();
     assert!(!recipe.tools.is_empty(), "the pod needs hand tools");
-    state.craft_selected = Some(idx);
+    state.acting.craft_selected = Some(idx);
     state.home_storage_here = true;
     state.world.stations_where = humanity_systems::construction::StationsWhere::Home;
     for (id, need) in &recipe.inputs {

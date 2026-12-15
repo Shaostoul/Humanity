@@ -723,7 +723,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 // Used for every glyph + the Þ separator so the popup feels
                 // alive and matches the active-page nav border.
                 let chan_time = ui.ctx().input(|i| i.time) as f32;
-                let chan_attack = state.attack_pulse_active;
+                let chan_attack = state.acting.attack_pulse_active;
                 let chan = crate::gui::pages::escape_menu::channeling_color(
                     theme, chan_time, chan_attack, theme.accent(),
                 );

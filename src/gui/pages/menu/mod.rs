@@ -209,7 +209,7 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
             p.text(egui::pos2(r.right() + 14.0, full.center().y), egui::Align2::LEFT_CENTER, t("menu.title"), FontId::proportional(theme.font_size_heading), theme.text_strong());
         }));
-    em::rgb_separator(ctx, theme, "menu_page_header_sep", state.attack_pulse_active);
+    em::rgb_separator(ctx, theme, "menu_page_header_sep", state.acting.attack_pulse_active);
 }
 
 /// The list: where you are, the categories' chapters, then the chapters after them.

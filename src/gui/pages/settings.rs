@@ -308,7 +308,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
             // the shared `channeling_color` (RGB cycle / solid / pulse / off,
             // set in Animations).
             let time = ui.ctx().input(|i| i.time) as f32;
-            let attack_pulse = state.attack_pulse_active;
+            let attack_pulse = state.acting.attack_pulse_active;
             for (_, cat) in categories {
                 let is_active = state.settings.category == *cat;
                 let accent = section_accent(*cat, theme);
@@ -2189,8 +2189,8 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
         }
         widgets::setting_hint(ui, theme, hint, t("settings.animations.attack_speed_note"));
         if widgets::Button::secondary(t("settings.animations.test_attack")).hint("settings.animations.test_attack_hint").show(ui, theme) {
-            state.attack_pulse_active = true;
-            state.attack_pulse_last_hit_at = ui.ctx().input(|i| i.time);
+            state.acting.attack_pulse_active = true;
+            state.acting.attack_pulse_last_hit_at = ui.ctx().input(|i| i.time);
         }
     });
 
@@ -2217,10 +2217,10 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     theme.nav_dev_visible = dev_visible;
 
     // Auto-clear the test attack pulse after 3 seconds.
-    if state.attack_pulse_active {
+    if state.acting.attack_pulse_active {
         let now = ui.ctx().input(|i| i.time);
-        if now - state.attack_pulse_last_hit_at > 3.0 {
-            state.attack_pulse_active = false;
+        if now - state.acting.attack_pulse_last_hit_at > 3.0 {
+            state.acting.attack_pulse_active = false;
         }
         ui.ctx().request_repaint();
     }

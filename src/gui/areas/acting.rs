@@ -1,0 +1,235 @@
+//! Acting in the world: the requests the frame takes: one area of `GuiState`, the game's (docs/design/base-service.md, prep B).
+//!
+//! Carved VERBATIM out of `GuiState` (src/gui/mod.rs) on 2026-12-15: the fields, their doc comments
+//! and their default values are exactly as they were there; code reaches them as
+//! `state.acting.<field>`. The area's fields, as the design's sort names them: Acting in the world (the pending_* requests the frame takes).
+
+#[allow(unused_imports)]
+use crate::gui::*;
+
+pub struct ActingArea {
+    /// Dev spawn tool (v0.777, the Dev tab's Dev section): when Some(def_id), lib.rs spawns
+    /// that creature/NPC in front of the player next frame and clears it. The
+    /// generic "spawn any creature/NPC" the operator asked for; species come
+    /// from CreatureRegistry (data/creatures.csv, 92 rows).
+    pub pending_cheat_spawn: Option<String>,
+    /// Cheats spawn tool: despawn every Creature in the world next frame (cleanup).
+    pub pending_cheat_despawn: bool,
+    /// Despawn the edited creature next frame (from the editor's Despawn button).
+    pub pending_cheat_edit_despawn: bool,
+    /// Dev travel (v0.791.x, the Dev tab's Dev section > Travel): when Some(body_id),
+    /// lib.rs teleports the viewpoint next frame -- it moves ship_world_pos
+    /// (f64 Earth-centred metres; planets are up to 4.5e12 m away, far past
+    /// f32 camera coordinates) to a sunlit vantage ~4 body radii out, aims the
+    /// camera, and turns fly mode on. The special id "home" restores the
+    /// stashed pre-teleport position. Offline/local world only (lib.rs +
+    /// the Dev page both gate on copresence_active).
+    pub pending_cheat_teleport: Option<String>,
+    /// Dev travel SURFACE landing (2026-07-12): when Some(body_id), lib.rs drops
+    /// the viewpoint to LOW altitude over a surface point of that body and
+    /// engages surface mode (radial up, gravity settles to standing height, the
+    /// planet held STILL), instead of the 4-radii orbit `pending_cheat_teleport`
+    /// gives. Reuses the same lat/lon surface path as debug/camera_request.json,
+    /// so the GUI "Land" matches the AI dev-tool. Only offered for bodies with a
+    /// real heightmap.
+    pub pending_cheat_surface: Option<String>,
+    pub selected_slot: Option<usize>,
+    /// Vendor modal open (v0.747). Opened from the trading post's card.
+    pub vendor_open: bool,
+    /// The vendor's catalog: goods that exist in BOTH trade_goods.ron and
+    /// items.csv, with the player-facing prices (pay / receive).
+    pub vendor_goods: Vec<GuiTradeGood>,
+    /// Last vendor transaction receipt or refusal.
+    pub vendor_status: String,
+    /// Buy/Sell clicked this frame: (item id, quantity). lib.rs settles them
+    /// against the ECS inventory + Wallet via economy::vendor_buy/vendor_sell.
+    pub pending_vendor_buy: Option<(String, u32)>,
+    pub pending_vendor_sell: Option<(String, u32, u8)>, // (id, qty, grade)
+    /// Equip/unequip intents (v0.750, ladder rung 8): item id to wear / slot
+    /// id to clear. The frame bridge moves items between the pack and the
+    /// ECS Outfit (slot validated against equipment.csv).
+    pub pending_equip: Option<String>,
+    pub pending_unequip: Option<String>,
+    /// Last equip action's receipt or refusal, shown in the Equipment section.
+    pub equip_status: String,
+    /// Pending backpack <-> container transfers (item_id, qty, is_add). The inventory
+    /// page pushes these when an item moves into/out of the live backpack; lib.rs drains
+    /// them into the InventorySystem channel each frame. is_add => add to the backpack.
+    pub pending_inventory_transfers: Vec<humanity_systems::inventory::TransferOp>,
+    /// Where each "Take to backpack" came from (2026-09-25), so whatever the
+    /// backpack cannot hold goes back to that container instead of
+    /// vanishing. Moved to `inflight_take_origins` when the ops are handed to
+    /// the InventorySystem, and resolved after its tick.
+    pub pending_take_origins: Vec<humanity_systems::inventory::placed::PlacedItem>,
+    pub inflight_take_origins: Vec<humanity_systems::inventory::placed::PlacedItem>,
+    /// Abilities panel rows (v0.753), rebuilt while the Profile page is open.
+    pub abilities: Vec<GuiAbility>,
+    /// Cast click -> lib.rs bridges it into the ability_request channel.
+    /// (ability id, optional target entity bits - the faced creature, v0.760).
+    pub pending_cast: Option<(String, Option<u64>)>,
+    /// One-line cast feedback from AbilitySystem ("First Aid restores 35 health").
+    pub ability_status: String,
+    /// game_time when ability_status was set; lib.rs fades it after a few
+    /// seconds so the HUD line does not linger forever. (v0.754)
+    pub ability_status_at: f64,
+    /// F pressed: swing the held tool (or bare hands) at the faced creature.
+    pub pending_swing: bool,
+    /// game_time when the next swing is allowed (0.8s between swings). (v0.765)
+    pub swing_ready_at: f64,
+    /// Set by the Travel bookmark list; lib.rs teleports to this F6
+    /// bookmark id and clears it.
+    pub pending_bookmark_teleport: Option<String>,
+    /// Bookmark id the Travel list wants DELETED (lib.rs rewrites the file).
+    pub pending_bookmark_delete: Option<String>,
+    /// Bookmark id + new category from the Travel list's recategorize
+    /// control (lib.rs rewrites the file).
+    pub pending_bookmark_recat: Option<(String, String)>,
+    pub craft_recipes: Vec<GuiRecipe>,
+    pub craft_selected: Option<usize>,
+    pub craft_selected_category: Option<String>,
+    pub craft_status: String,
+    /// Blueprint id the player clicked Build on this frame; engine/build_place.rs
+    /// puts it in hand (`build_placing`) for placing in the world.
+    pub pending_build: Option<String>,
+    /// Recipe id the player clicked "Craft" on this frame; the main loop bridges it
+    /// to the ECS CraftingSystem. None = nothing pending.
+    pub pending_craft_recipe: Option<String>,
+    pub pending_cook_choice: Option<humanity_systems::cooking::Choice>, // a dish's heat and time (pages/cooking_panel.rs)
+    /// Item id the player clicked "Eat" on this frame; the main loop bridges it to
+    /// FoodSystem's consume channel. None = nothing pending.
+    pub pending_consume_item: Option<String>,
+    /// Item id the player clicked "Drink" on this frame → FoodSystem (restores hydration).
+    pub pending_drink_item: Option<String>,
+    /// Medical item id the player clicked "Use" on this frame → FoodSystem
+    /// (BUG-162: what it does is its row in data/medical/treatments.ron).
+    pub pending_use_item: Option<String>,
+    /// True for the frame the player clicked "Short rest" → a ten-minute nap via FoodSystem (systems::sleep::short_rest).
+    pub pending_rest: bool,
+    /// True for the frame the player clicked "Compost" → waste→fertilizer via FoodSystem.
+    pub pending_compost: bool,
+    /// Crop entity bits the player clicked "Fertilize" on this frame → FarmingSystem.
+    pub pending_fertilize_crop: Option<u64>,
+    /// Vehicle KIT item id the player clicked "Deploy" on this frame → bridged
+    /// into the "deploy_kit_request" channel for VehicleSystem (economy Phase 2
+    /// Stage 1: the kit unpacks into a real Vehicle entity in front of the player).
+    pub pending_deploy_kit: Option<String>,
+    /// Seed item id the player clicked "Plant" on this frame → FarmingSystem.
+    pub pending_plant_seed: Option<String>,
+    /// GUI -> ECS: plant a whole aeroponic tower. The Vec is the plant ids (one per
+    /// slot) to spawn as CropInstances; drained into the "plant_tower_request"
+    /// channel for FarmingSystem (v0.386). Dev-friendly: no seed consumption yet.
+    pub pending_plant_tower: Option<(String, Vec<String>)>,
+    /// GUI -> ECS: plant a bed/tray/field grow area (v0.738 grain loop).
+    /// (machine_id, plant_id, unit count) — one CropInstance per unit, tagged
+    /// with the machine id as its grow-area; drained into "plant_bed_request".
+    pub pending_plant_bed: Option<(String, String, u32)>,
+    /// Seed item ids to grant the player (the Cheats page's Stock seeds starter set);
+    /// drained into "stock_seeds_request" for FarmingSystem.
+    pub pending_stock_seeds: Option<Vec<String>>,
+    /// Crop entity bits the player clicked "Water" on this frame.
+    pub pending_water_crop: Option<u64>,
+    /// Crop entity bits the player clicked "Harvest" on this frame.
+    pub pending_harvest_crop: Option<u64>,
+    /// Bulk harvest (v0.739): every mature crop's bits from a Garden group's
+    /// "Harvest N ready" button; drained into "harvest_many_request".
+    pub pending_harvest_many: Vec<u64>,
+    /// The Mining panel's Repair or Cancel this frame, handed to the drone system by
+    /// engine::drone::bridge.
+    pub pending_drone_request: Option<humanity_systems::mining::DroneRequest>,
+    /// GUI -> ECS: summon this vehicle (entity bits) to drive itself to the
+    /// player; bridged into the "summon_vehicle" channel.
+    pub pending_summon_vehicle: Option<u64>,
+    /// Maps -> Inventory jump (unified map slice 2): an asteroid id whose
+    /// mining modal should open when the Inventory page next draws.
+    pub pending_open_mining_modal: Option<String>,
+    /// GUI -> engine: chase-cam this vehicle (entity bits) while it self-drives;
+    /// any WASD input or arrival breaks the follow (Stage 3, v0.690).
+    pub pending_follow_vehicle: Option<u64>,
+    /// Live production status lines (v0.681), one per auto machine, synced from
+    /// CraftingSystem's "auto_craft_status" channel each frame -- e.g.
+    /// "Assemble Rover — 42%" or "Smelt Iron — waiting for Iron Ore x2".
+    pub factory_status: Vec<String>,
+    /// Dev: max all skills next frame (testing affordance under #8b skill-gating).
+    pub pending_cheat_max_skills: bool,
+    /// Quest id the player clicked Accept on; the frame bridge applies it to
+    /// the ECS QuestTracker.
+    pub pending_accept_quest: Option<String>,
+    /// Quest id the player chose to show on the HUD (P2); applied like Accept.
+    pub pending_track_quest: Option<String>,
+    /// True when the player is taking damage / under attack — flips the
+    /// nav RGB separator from cyclic spectrum to a pulsing red so the
+    /// player can tell mid-menu without sound. Set by combat / damage
+    /// systems; cleared after a short cooldown.
+    pub attack_pulse_active: bool,
+    /// game_time when attack_pulse_active was last set; used to auto-clear
+    /// after a few seconds of no new damage events.
+    pub attack_pulse_last_hit_at: f64,
+    /// The death screen's Respawn button; lib.rs performs the respawn
+    /// (teleport to spawn, reset vitals, remove Dead) and clears it.
+    pub pending_respawn: bool,
+}
+
+impl Default for ActingArea {
+    fn default() -> Self {
+        Self {
+            pending_cheat_spawn: None,
+            pending_cheat_despawn: false,
+            pending_cheat_edit_despawn: false,
+            pending_cheat_teleport: None,
+            pending_cheat_surface: None,
+            selected_slot: None,
+            vendor_open: false,
+            vendor_goods: Vec::new(),
+            vendor_status: String::new(),
+            pending_vendor_buy: None,
+            pending_vendor_sell: None,
+            pending_equip: None,
+            pending_unequip: None,
+            equip_status: String::new(),
+            pending_inventory_transfers: Vec::new(),
+            pending_take_origins: Vec::new(),
+            inflight_take_origins: Vec::new(),
+            abilities: Vec::new(),
+            pending_cast: None,
+            ability_status: String::new(),
+            ability_status_at: 0.0,
+            pending_swing: false,
+            swing_ready_at: 0.0,
+            pending_bookmark_teleport: None,
+            pending_bookmark_delete: None,
+            pending_bookmark_recat: None,
+            craft_recipes: Vec::new(),
+            craft_selected: None,
+            craft_selected_category: None,
+            pending_craft_recipe: None,
+            pending_cook_choice: None,
+            craft_status: String::new(),
+            pending_build: None,
+            pending_consume_item: None,
+            pending_drink_item: None,
+            pending_use_item: None,
+            pending_rest: false,
+            pending_compost: false,
+            pending_fertilize_crop: None,
+            pending_deploy_kit: None,
+            pending_plant_seed: None,
+            pending_plant_tower: None,
+            pending_plant_bed: None,
+            pending_stock_seeds: None,
+            pending_water_crop: None,
+            pending_harvest_crop: None,
+            pending_harvest_many: Vec::new(),
+            pending_drone_request: None,
+            pending_summon_vehicle: None,
+            pending_open_mining_modal: None,
+            pending_follow_vehicle: None,
+            factory_status: Vec::new(),
+            pending_cheat_max_skills: false,
+            pending_accept_quest: None,
+            pending_track_quest: None,
+            attack_pulse_active: false,
+            attack_pulse_last_hit_at: 0.0,
+            pending_respawn: false,
+        }
+    }
+}

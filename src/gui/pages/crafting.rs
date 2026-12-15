@@ -109,7 +109,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // the whole width, with the craft queue still along the bottom (widgets/one_pane.rs).
     if let Some(pane) = widgets::one_pane::chosen(ctx, theme, PANES_PAGE, &PANES, &COLUMNS, 1) {
         draw_queue_panel(ctx, theme, state);
-        let (category_before, recipe_before) = (state.craft_selected_category.clone(), state.craft_selected);
+        let (category_before, recipe_before) = (state.acting.craft_selected_category.clone(), state.acting.craft_selected);
         let frame = if pane == 0 {
             Frame::NONE.fill(theme.bg_sidebar()).inner_margin(theme.panel_margin)
         } else {
@@ -121,9 +121,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             _ => draw_detail(ui, theme, state),
         }));
         // A kind chosen opens its recipes, and a recipe chosen opens its details.
-        if pane == 0 && state.craft_selected_category != category_before {
+        if pane == 0 && state.acting.craft_selected_category != category_before {
             widgets::one_pane::show_pane(ctx, PANES_PAGE, 1);
-        } else if pane == 1 && state.craft_selected.is_some() && state.craft_selected != recipe_before {
+        } else if pane == 1 && state.acting.craft_selected.is_some() && state.acting.craft_selected != recipe_before {
             widgets::one_pane::show_pane(ctx, PANES_PAGE, 2);
         }
         repaint_while_crafting(ctx);
@@ -215,7 +215,7 @@ fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // data/crafting/categories.json). Snapshot the current selection into
         // a local + defer the new selection, so no `state` borrow straddles
         // the nested collapsing-header closures.
-        let current = state.craft_selected_category.clone();
+        let current = state.acting.craft_selected_category.clone();
         let groups = state.crafting_category_groups.clone();
         let mut newly_selected: Option<Option<String>> = None;
 
@@ -282,8 +282,8 @@ fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
 
         if let Some(sel) = newly_selected {
-            state.craft_selected_category = sel;
-            state.craft_selected = None;
+            state.acting.craft_selected_category = sel;
+            state.acting.craft_selected = None;
         }
     });
 }
@@ -294,11 +294,11 @@ fn draw_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .id_salt("craft_detail")
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            if let Some(idx) = state.craft_selected {
-                if let Some(recipe) = state.craft_recipes.get(idx).cloned() {
+            if let Some(idx) = state.acting.craft_selected {
+                if let Some(recipe) = state.acting.craft_recipes.get(idx).cloned() {
                     draw_recipe_detail(ui, theme, state, &recipe);
                 } else {
-                    state.craft_selected = None;
+                    state.acting.craft_selected = None;
                 }
             } else {
                 ui.add_space(theme.spacing_xl);
@@ -354,9 +354,9 @@ fn draw_queue_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
                 }
             });
-            if !state.craft_status.is_empty() {
+            if !state.acting.craft_status.is_empty() {
                 ui.label(
-                    RichText::new(&state.craft_status)
+                    RichText::new(&state.acting.craft_status)
                         .size(theme.font_size_small)
                         .color(theme.success()),
                 );
@@ -369,7 +369,7 @@ fn draw_queue_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Owned filter/search read first, so no borrow of `state` straddles the mutable closures
     // below. `craft_selected_category` = None means "All" (no category filter).
-    let filter_cat: Option<String> = state.craft_selected_category.clone();
+    let filter_cat: Option<String> = state.acting.craft_selected_category.clone();
     let search_term = with_local(|local| local.search.to_lowercase());
 
     ui.label(
@@ -475,7 +475,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                         t("crafting.build"),
                                         widgets::ButtonVariant::Primary,
                                     )) {
-                                        state.pending_build = Some(bp.id.clone());
+                                        state.acting.pending_build = Some(bp.id.clone());
                                         state.build.build_status = tf("crafting.placing", &[("name", &bp.name)]);
                                     }
                                     ui.label(
@@ -544,7 +544,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .auto_shrink([false, false])
         .show(ui, |ui| {
             let filtered: Vec<(usize, GuiRecipe)> = state
-                .craft_recipes
+                .acting.craft_recipes
                 .iter()
                 .enumerate()
                 .filter(|(_, r)| {
@@ -567,7 +567,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
 
             for (idx, recipe) in &filtered {
-                let is_selected = state.craft_selected == Some(*idx);
+                let is_selected = state.acting.craft_selected == Some(*idx);
                 let fill = if is_selected { theme.bg_card() } else { Color32::TRANSPARENT };
                 let stroke = if is_selected {
                     Stroke::new(1.0_f32, theme.accent())
@@ -641,7 +641,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     });
                 });
                 if inner.response.interact(egui::Sense::click()).hint("crafting.recipe_row_hint").clicked() {
-                    state.craft_selected = Some(*idx);
+                    state.acting.craft_selected = Some(*idx);
                 }
                 ui.add_space(1.0);
             }
@@ -875,12 +875,12 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             // main-loop bridge -> DataStore "craft_request"), which consumes inputs
             // and produces outputs on the player's actual inventory. The local queue
             // below is just a visual progress indicator.
-            state.pending_craft_recipe = Some(recipe.id.clone());
+            state.acting.pending_craft_recipe = Some(recipe.id.clone());
             // A dish goes with the heat and time its cooking card set (None: the station picks).
-            state.pending_cook_choice = crate::gui::pages::cooking_panel::choice_for(state, &recipe.id);
+            state.acting.pending_cook_choice = crate::gui::pages::cooking_panel::choice_for(state, &recipe.id);
             // A preserving procedure goes with the method and time its card set (none: the station picks).
             crate::gui::pages::preserving_panel::send_choice(state, &recipe.id);
-            state.craft_status = tf("crafting.crafting_status", &[("name", &recipe.name)]);
+            state.acting.craft_status = tf("crafting.crafting_status", &[("name", &recipe.name)]);
             with_local(|local| {
                 local.queue.push(CraftQueueItem {
                     recipe_name: recipe.name.clone(),
@@ -1036,12 +1036,12 @@ fn count_in_inventory(state: &GuiState, item_id: &str) -> u32 {
 /// how many of them the backpack, home storage and tanks hold every input now (the station and
 /// the skill are the recipe's own page's to say). Creative mode needs no materials.
 pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
-    let total = state.craft_recipes.len();
+    let total = state.acting.craft_recipes.len();
     let mut lines = vec![tf("play.hub.crafting_recipes", &[("count", &total.to_string())])];
     if state.creative_mode {
         lines.push(t("play.hub.crafting_creative").to_string());
     } else if total > 0 {
-        let ready = state.craft_recipes.iter().filter(|r| r.inputs.iter().all(|(id, n)| count_in_inventory(state, id) >= *n)).count();
+        let ready = state.acting.craft_recipes.iter().filter(|r| r.inputs.iter().all(|(id, n)| count_in_inventory(state, id) >= *n)).count();
         lines.push(tf("play.hub.crafting_ready", &[("count", &ready.to_string())]));
     }
     lines

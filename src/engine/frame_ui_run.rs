@@ -239,7 +239,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
 
         // Vendor modal (v0.747, ladder rung 3): opened from
         // the trading post's card; draws over any page.
-        if state.gui_state.vendor_open {
+        if state.gui_state.acting.vendor_open {
             crate::gui::pages::vendor::draw_vendor_modal(ctx, &state.theme, &mut state.gui_state);
         }
 

@@ -368,7 +368,7 @@ impl RoutineRun {
                 let ripe = ripe_crops(world, data);
                 let harvested = !ripe.is_empty();
                 if harvested {
-                    gui.pending_harvest_many = ripe;
+                    gui.acting.pending_harvest_many = ripe;
                 } else if !self.routine.foods.iter().any(|f| pack.get(f).copied().unwrap_or(0) > 0) {
                     // Nothing ripe and no food carried: "Take to backpack" on one from home storage.
                     if !take_from_storage(gui, &self.routine.foods) {
@@ -385,12 +385,12 @@ impl RoutineRun {
                 self.log.sleeps += 1;
             }
             ActKind::Rest => {
-                gui.pending_rest = true;
+                gui.acting.pending_rest = true;
                 self.log.rests += 1;
             }
             // The acts that only ask (2026-11-20): each sets the field its page sets, and the
             // frame's bridges carry it (engine/frame_sim_requests.rs, quest_hooks::report).
-            ActKind::Accept => gui.pending_accept_quest = Some(what.to_string()),
+            ActKind::Accept => gui.acting.pending_accept_quest = Some(what.to_string()),
             ActKind::View => match what {
                 "vitals" => gui.world.views_on_screen.push("vitals"),
                 other => {
@@ -402,8 +402,8 @@ impl RoutineRun {
                 Some(id) => gui.tools.how_to.open(id),
                 None => gui.quest_learned.push(what.to_string()),
             },
-            ActKind::Craft => gui.pending_craft_recipe = Some(what.to_string()),
-            ActKind::Plant => gui.pending_plant_seed = Some(what.to_string()),
+            ActKind::Craft => gui.acting.pending_craft_recipe = Some(what.to_string()),
+            ActKind::Plant => gui.acting.pending_plant_seed = Some(what.to_string()),
             ActKind::PlantTower => {
                 let towers = crate::gui::load_tower_configs(&humanity_core::storage::data_dir());
                 let Some(tower) = towers.iter().find(|t| t.id == what) else {
@@ -411,9 +411,9 @@ impl RoutineRun {
                     return;
                 };
                 let cups: Vec<String> = tower.plantings.iter().flat_map(|p| std::iter::repeat(p.plant.clone()).take(p.slots.max(1) as usize)).collect();
-                gui.pending_plant_tower = Some((tower.id.clone(), cups));
+                gui.acting.pending_plant_tower = Some((tower.id.clone(), cups));
             }
-            ActKind::Compost => gui.pending_compost = true,
+            ActKind::Compost => gui.acting.pending_compost = true,
             ActKind::Store => {
                 if !store_in(world, data, gui, what, into) {
                     self.miss(format!("nothing to store ({what}) or no home storage called {into}"));
@@ -450,9 +450,9 @@ impl RoutineRun {
         };
         let from_garden = self.garden.get(&item).copied().unwrap_or(0) > 0;
         if kind == ActKind::Drink {
-            gui.pending_drink_item = Some(item.clone());
+            gui.acting.pending_drink_item = Some(item.clone());
         } else {
-            gui.pending_consume_item = Some(item.clone());
+            gui.acting.pending_consume_item = Some(item.clone());
         }
         let before = pack.get(&item).copied().unwrap_or(0);
         self.pending.push(Pending::Check { kind, item, before, from_garden });
@@ -596,7 +596,7 @@ fn store_in(world: &hecs::World, data: &DataStore, gui: &mut GuiState, item: &st
         .and_then(|r| r.items.get(item))
         .map_or_else(|| item.to_string(), |d| d.name.clone());
     for (qty, wear, quality, age_s) in stacks {
-        gui.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp { item_id: item.to_string(), qty, add: false, wear, quality, age_s });
+        gui.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp { item_id: item.to_string(), qty, add: false, wear, quality, age_s });
         gui.build.placed_items.push(humanity_systems::inventory::placed::PlacedItem { key: item.to_string(), name: name.clone(), qty, container: target.clone(), wear, quality, age_s });
     }
     true
@@ -609,7 +609,7 @@ fn take_from_storage(gui: &mut GuiState, foods: &[String]) -> bool {
     let Some(idx) = foods.iter().find_map(|f| gui.build.placed_items.iter().position(|p| &p.key == f && p.qty > 0)) else { return false };
     let mut one = gui.build.placed_items[idx].clone();
     one.qty = 1;
-    gui.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
+    gui.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
         item_id: one.key.clone(),
         qty: 1,
         add: true,
@@ -617,7 +617,7 @@ fn take_from_storage(gui: &mut GuiState, foods: &[String]) -> bool {
         quality: one.quality,
         age_s: one.age_s,
     });
-    gui.pending_take_origins.push(one);
+    gui.acting.pending_take_origins.push(one);
     if gui.build.placed_items[idx].qty <= 1 {
         gui.build.placed_items.remove(idx);
     } else {

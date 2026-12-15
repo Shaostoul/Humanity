@@ -155,7 +155,7 @@ impl EngineState {
         let (game_data, data_report) = crate::engine::registry_reload::load(&data_dir);
         humanity_core::embedded_data::settle_builtin_copies(&data_report);
         data_store.absorb(game_data.store);
-        gui_state.craft_recipes = game_data.craft_recipes;
+        gui_state.acting.craft_recipes = game_data.craft_recipes;
         crate::engine::registries::seed_registry_state(&mut data_store);
         crate::engine::registry_reload::mirror(&data_store, &mut gui_state);
         let registry_reload = crate::engine::registry_reload::RegistryReload::new(&data_dir, &data_report);

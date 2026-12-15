@@ -134,7 +134,7 @@ pub(crate) fn run(state: &mut EngineState) {
             }
         }
     }
-    if std::mem::take(&mut state.gui_state.pending_cheat_edit_despawn) {
+    if std::mem::take(&mut state.gui_state.acting.pending_cheat_edit_despawn) {
         if let Some(bits) = state.gui_state.cheat_edit_target.take() {
             if let Some(ent) = hecs::Entity::from_bits(bits) {
                 let _ = state.game_world.world.despawn(ent);

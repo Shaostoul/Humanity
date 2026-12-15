@@ -10,7 +10,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 /// (`frame_sim::bridges_slice`, the step the soak runs too) and tested without an engine.
 pub(crate) fn bridge_gui(gui: &mut GuiState, data: &DataStore) {
     humanity_systems::mining::publish_mode(data, humanity_systems::mining::Mode::from_level(gui.settings.level("mining_drone")).unwrap_or_default());
-    if let Some(req) = gui.pending_drone_request.take() {
+    if let Some(req) = gui.acting.pending_drone_request.take() {
         humanity_systems::mining::request(data, req);
     }
     gui.drone_readout = humanity_systems::mining::readout(data);
@@ -34,11 +34,11 @@ mod tests {
         data.insert(READOUT_KEY, Mutex::new(Some(shown.clone())));
         let mut gui = GuiState::default();
         gui.settings.set_level("mining_drone", "realistic");
-        gui.pending_drone_request = Some(DroneRequest::Repair);
+        gui.acting.pending_drone_request = Some(DroneRequest::Repair);
         bridge_gui(&mut gui, &data);
         let handed = *data.get::<Mutex<Option<DroneRequest>>>(REQUEST_KEY).unwrap().lock().unwrap();
         assert_eq!(handed, Some(DroneRequest::Repair), "the panel's Repair is handed over");
-        assert_eq!(gui.pending_drone_request, None, "and taken off the panel");
+        assert_eq!(gui.acting.pending_drone_request, None, "and taken off the panel");
         assert_eq!(Mode::from_store(&data), Mode::Realistic, "the Settings mode is published");
         assert_eq!(gui.drone_readout, Some(shown), "the panel shows what the drone system showed");
     }

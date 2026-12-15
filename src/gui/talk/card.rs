@@ -160,11 +160,11 @@ fn act(state: &mut GuiState, action: &Action) {
     match action {
         Action::OfferTask(id) => {
             if let Some(q) = state.talk.take_task(id) {
-                state.pending_accept_quest = Some(q);
+                state.acting.pending_accept_quest = Some(q);
             }
         }
         Action::OpenTrade => {
-            state.vendor_open = true;
+            state.acting.vendor_open = true;
             close_card(state);
         }
         Action::PointWay(id) => state.talk.show_way(id),
