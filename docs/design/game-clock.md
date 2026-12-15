@@ -305,8 +305,10 @@ Settings > ADMIN > Shared world clock or the web Game Admin window
 - **Offline time uses the device clock**, so it only fits single-player homes. Multiplayer needs
   the server clock ([offline-progression.md](offline-progression.md)).
 - **Nobody can sleep the night away in a shared world**, by design: the host's time is everyone's.
-- **The Time section's words are written in `settings_time.rs`**, not yet keyed in
-  `data/i18n/en.json` (the one-word-source mandate).
+- **The Time section's words are keyed** in `data/i18n/en.json` under `settings.time.*`
+  (2026-12-14); the preset names are keyed from the systems crate's names
+  (`settings.time.preset.<slug>`, held by `every_preset_has_its_name`), whose own English the
+  crate still carries. Checked against the code 2026-12-14.
 - `TimeSystem::sun_direction` and `sun_color` are a simple hour model kept only for the build
   editor's manual sun override; the drawn sky does not use them.
 
