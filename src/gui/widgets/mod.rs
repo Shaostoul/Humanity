@@ -168,7 +168,7 @@ pub use tree::{tree_node, tree_leaf, tree_leaf_colored, TreeState, TreeNodeRespo
 /// LOOKS like being in water. Painted on egui's background layer - over the
 /// 3D scene, under every panel and HUD element.
 pub fn draw_underwater_tint(ctx: &egui::Context, state: &super::GuiState) {
-    if !state.underwater {
+    if !state.world.underwater {
         return;
     }
     let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_tint"), crate::gui::layers::Layer::Page);
@@ -177,7 +177,7 @@ pub fn draw_underwater_tint(ctx: &egui::Context, state: &super::GuiState) {
     // the v0.903 surface tint to near-opaque by ~1 km and the hue slides
     // toward abyssal navy by ~4 km, so the Marianas run actually goes
     // DARK instead of staying snorkel-blue at 10,900 m.
-    let d = state.underwater_depth_m.max(0.0);
+    let d = state.world.underwater_depth_m.max(0.0);
     let k = (d / 1000.0).clamp(0.0, 1.0);
     let k2 = (d / 4000.0).clamp(0.0, 1.0);
     let a = (110.0 + 108.0 * k) as u8;

@@ -214,7 +214,7 @@ fn withdrawals(gs: &GuiState) -> Vec<(String, String, String)> {
             if !confirmed {
                 return None;
             }
-            let why = carried_shortfall(&gs.inventory_items, mine)?;
+            let why = carried_shortfall(&gs.world.inventory_items, mine)?;
             let items: Vec<serde_json::Value> = mine.iter().map(item_json).collect();
             let msg = serde_json::json!({"type": "trade_update_items", "trade_id": t.id, "items": items});
             let line = format!("{why} Your confirmation was withdrawn; confirm again once you carry it.");
@@ -1055,7 +1055,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 });
             }
             "active" => {
-                let shortfall = offer_shortfall(&state.inventory_items, my_items);
+                let shortfall = offer_shortfall(&state.world.inventory_items, my_items);
                 ui.horizontal(|ui| {
                     if !my_confirmed
                         && shortfall.is_none()
@@ -1111,7 +1111,7 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
                 .hint("market.trades.add_item_hint");
             ui.add(egui::TextEdit::singleline(&mut ts.new_item_qty).desired_width(40.0)).hint("market.trades.qty_hint");
             if widgets::Button::secondary(t("market.trades.add")).hint("market.trades.add_hint").show(ui, theme) && !ts.new_item_name.trim().is_empty() {
-                match resolve_carried(&state.inventory_items, &ts.new_item_name) {
+                match resolve_carried(&state.world.inventory_items, &ts.new_item_name) {
                     Some(slot) => {
                         ts.draft_items.push(OfferLine {
                             item_id: slot.item_id,
@@ -1396,10 +1396,10 @@ pub(crate) mod trade_moves_tests {
             recipient_confirmed: true,
             ..Default::default()
         });
-        gs.inventory_items = vec![slot("rope_0", "Rope", 2)];
+        gs.world.inventory_items = vec![slot("rope_0", "Rope", 2)];
         assert!(withdrawals(&gs).is_empty(), "both ropes still carried");
 
-        gs.inventory_items = vec![slot("rope_0", "Rope", 1)];
+        gs.world.inventory_items = vec![slot("rope_0", "Rope", 1)];
         let w = withdrawals(&gs);
         assert_eq!(w.len(), 1);
         let (id, msg, line) = &w[0];

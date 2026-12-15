@@ -48,7 +48,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // state's shading reads (2026-09-28).
         let wind_target = humanity_systems::weather::ocean_fft_wind_target(
             state.sea_state_override,
-            state.gui_state.weather.as_ref().map(|w| w.wind_at_player),
+            state.gui_state.world.weather.as_ref().map(|w| w.wind_at_player),
         );
         // 30 s of smoothing is right for weather that rolls
         // in on its own, and far too slow for a hand on a
@@ -57,7 +57,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // manual panel and the rig's sea pin get a 2 s
         // constant: still smoothed, but visibly responsive.
         let tau = if state.sea_state_override.is_some()
-            || state.gui_state.weather_manual
+            || state.gui_state.world.weather_manual
         {
             2.0
         } else {

@@ -51,9 +51,9 @@ fn state_colour(theme: &Theme, s: State) -> egui::Color32 {
 /// The power card's state and its words.
 fn power_state(gs: &GuiState) -> (State, &'static str) {
     let soc = battery_pct(gs);
-    if gs.power_balance >= 0.0 {
+    if gs.world.power_balance >= 0.0 {
         (State::Good, t("ship_status.power_ok"))
-    } else if gs.power_ship.fed {
+    } else if gs.world.power_ship.fed {
         (State::Good, t("ship_status.power_ship"))
     } else if soc.is_none_or(|p| p > BATTERY_LOW_PCT) {
         (State::Watch, t("ship_status.power_battery"))
@@ -64,9 +64,9 @@ fn power_state(gs: &GuiState) -> (State, &'static str) {
 
 /// The water card's state and its words.
 fn water_state(gs: &GuiState) -> (State, &'static str) {
-    if gs.water_production_lpm >= gs.water_demand_lpm {
+    if gs.world.water_production_lpm >= gs.world.water_demand_lpm {
         (State::Good, t("ship_status.water_ok"))
-    } else if gs.water_days_autonomy >= WATER_SHORT_DAYS {
+    } else if gs.world.water_days_autonomy >= WATER_SHORT_DAYS {
         (State::Watch, t("ship_status.water_store"))
     } else {
         (State::Act, t("ship_status.water_short"))
@@ -75,19 +75,19 @@ fn water_state(gs: &GuiState) -> (State, &'static str) {
 
 /// The battery's charge in percent, None with no battery.
 fn battery_pct(gs: &GuiState) -> Option<f32> {
-    (gs.power_battery_capacity_wh > 0.0).then(|| (gs.power_battery_wh / gs.power_battery_capacity_wh * 100.0).clamp(0.0, 100.0))
+    (gs.world.power_battery_capacity_wh > 0.0).then(|| (gs.world.power_battery_wh / gs.world.power_battery_capacity_wh * 100.0).clamp(0.0, 100.0))
 }
 
 /// Whether the world's machines report anything: all zero means no world is running (the page
 /// opened from the app before entering the world), which the page says rather than showing zeros as
 /// though they were readings.
 fn running(gs: &GuiState) -> bool {
-    gs.power_generation != 0.0
-        || gs.power_consumption != 0.0
-        || gs.power_battery_capacity_wh != 0.0
-        || gs.water_capacity_l != 0.0
-        || gs.water_demand_lpm != 0.0
-        || gs.air_pressure_atm != 0.0
+    gs.world.power_generation != 0.0
+        || gs.world.power_consumption != 0.0
+        || gs.world.power_battery_capacity_wh != 0.0
+        || gs.world.water_capacity_l != 0.0
+        || gs.world.water_demand_lpm != 0.0
+        || gs.world.air_pressure_atm != 0.0
 }
 
 /// One reading: its label and its value in words, either carrying glossary marks (`t_marked`; the
@@ -95,19 +95,19 @@ fn running(gs: &GuiState) -> bool {
 type Row = (&'static str, String);
 
 fn power_rows(gs: &GuiState) -> Vec<Row> {
-    let ship = gs.power_ship;
+    let ship = gs.world.power_ship;
     let kwh = |wh: f32| format!("{:.1}", wh / 1000.0);
     let mut rows = vec![
-        (t("ship_status.making"), tf("ship_status.watts", &[("n", &format!("{:.0}", gs.power_generation))])),
-        (t("ship_status.using"), tf("ship_status.watts", &[("n", &format!("{:.0}", gs.power_consumption))])),
+        (t("ship_status.making"), tf("ship_status.watts", &[("n", &format!("{:.0}", gs.world.power_generation))])),
+        (t("ship_status.using"), tf("ship_status.watts", &[("n", &format!("{:.0}", gs.world.power_consumption))])),
     ];
     if let Some(pct) = battery_pct(gs) {
         rows.push((
             t("ship_status.battery"),
-            fill(t_marked("ship_status.kwh_of"), &[("n", &kwh(gs.power_battery_wh)), ("cap", &kwh(gs.power_battery_capacity_wh)), ("pct", &format!("{pct:.0}"))]),
+            fill(t_marked("ship_status.kwh_of"), &[("n", &kwh(gs.world.power_battery_wh)), ("cap", &kwh(gs.world.power_battery_capacity_wh)), ("pct", &format!("{pct:.0}"))]),
         ));
     }
-    rows.push((t("ship_status.hours_left"), tf("ship_status.hours", &[("n", &format!("{:.1}", gs.power_autonomy_hours))])));
+    rows.push((t("ship_status.hours_left"), tf("ship_status.hours", &[("n", &format!("{:.1}", gs.world.power_autonomy_hours))])));
     rows.push((t_marked("ship_status.reactor"), t(if ship.fed { "ship_status.reactor_on" } else { "ship_status.reactor_off" }).to_string()));
     rows.push((t("ship_status.drawing"), tf("ship_status.watts", &[("n", &format!("{:.0}", ship.drawn_w))])));
     rows.push((t("ship_status.returning"), tf("ship_status.watts", &[("n", &format!("{:.0}", ship.returned_w))])));
@@ -119,18 +119,18 @@ fn power_rows(gs: &GuiState) -> Vec<Row> {
 
 fn water_rows(gs: &GuiState) -> Vec<Row> {
     vec![
-        (t("ship_status.making"), tf("ship_status.lpm", &[("n", &format!("{:.1}", gs.water_production_lpm))])),
-        (t("ship_status.using"), tf("ship_status.lpm", &[("n", &format!("{:.1}", gs.water_demand_lpm))])),
-        (t("ship_status.stored"), tf("ship_status.litres_of", &[("n", &format!("{:.0}", gs.water_stored_l)), ("cap", &format!("{:.0}", gs.water_capacity_l))])),
+        (t("ship_status.making"), tf("ship_status.lpm", &[("n", &format!("{:.1}", gs.world.water_production_lpm))])),
+        (t("ship_status.using"), tf("ship_status.lpm", &[("n", &format!("{:.1}", gs.world.water_demand_lpm))])),
+        (t("ship_status.stored"), tf("ship_status.litres_of", &[("n", &format!("{:.0}", gs.world.water_stored_l)), ("cap", &format!("{:.0}", gs.world.water_capacity_l))])),
     ]
 }
 
 fn air_rows(gs: &GuiState) -> Vec<Row> {
     vec![
-        (t("ship_status.oxygen"), tf("ship_status.percent", &[("n", &format!("{:.1}", gs.air_o2_pct))])),
-        (t("ship_status.co2"), tf("ship_status.percent", &[("n", &format!("{:.2}", gs.air_co2_pct))])),
-        (t("ship_status.pressure"), fill(t_marked("ship_status.atm"), &[("n", &format!("{:.2}", gs.air_pressure_atm))])),
-        (t("ship_status.temperature"), tf("ship_status.celsius", &[("n", &format!("{:.1}", gs.air_temp_c))])),
+        (t("ship_status.oxygen"), tf("ship_status.percent", &[("n", &format!("{:.1}", gs.world.air_o2_pct))])),
+        (t("ship_status.co2"), tf("ship_status.percent", &[("n", &format!("{:.2}", gs.world.air_co2_pct))])),
+        (t("ship_status.pressure"), fill(t_marked("ship_status.atm"), &[("n", &format!("{:.2}", gs.world.air_pressure_atm))])),
+        (t("ship_status.temperature"), tf("ship_status.celsius", &[("n", &format!("{:.1}", gs.world.air_temp_c))])),
     ]
 }
 
@@ -170,7 +170,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     cards::Grid::new("ship_status_cards").min_width(340.0).max_columns(3).show(ui, theme, 3, |ui, i| match i {
         0 => {
             let (s, words) = power_state(gs);
-            let net = format!("{:+.0}", gs.power_balance);
+            let net = format!("{:+.0}", gs.world.power_balance);
             card(ui, theme, t("ship_status.power"), s, words, &tf("ship_status.watts", &[("n", &net)]), t("ship_status.balance"), &power_rows(gs));
             if let Some(pct) = battery_pct(gs) {
                 cards::gauge(ui, theme, pct, 100.0, state_colour(theme, if pct > BATTERY_LOW_PCT { State::Good } else { State::Act }));
@@ -178,14 +178,14 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
         1 => {
             let (s, words) = water_state(gs);
-            let days = tf("ship_status.days", &[("n", &format!("{:.1}", gs.water_days_autonomy))]);
+            let days = tf("ship_status.days", &[("n", &format!("{:.1}", gs.world.water_days_autonomy))]);
             card(ui, theme, t("ship_status.water"), s, words, &days, t("ship_status.days_left"), &water_rows(gs));
-            cards::gauge(ui, theme, gs.water_stored_l, gs.water_capacity_l, state_colour(theme, s));
+            cards::gauge(ui, theme, gs.world.water_stored_l, gs.world.water_capacity_l, state_colour(theme, s));
         }
         _ => {
-            let s = if gs.air_breathable { State::Good } else { State::Act };
-            let words = t(if gs.air_breathable { "ship_status.air_ok" } else { "ship_status.air_bad" });
-            let o2 = tf("ship_status.percent", &[("n", &format!("{:.1}", gs.air_o2_pct))]);
+            let s = if gs.world.air_breathable { State::Good } else { State::Act };
+            let words = t(if gs.world.air_breathable { "ship_status.air_ok" } else { "ship_status.air_bad" });
+            let o2 = tf("ship_status.percent", &[("n", &format!("{:.1}", gs.world.air_o2_pct))]);
             card(ui, theme, t("ship_status.air"), s, words, &o2, t("ship_status.oxygen"), &air_rows(gs));
         }
     });

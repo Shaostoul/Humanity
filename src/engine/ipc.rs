@@ -1433,7 +1433,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         }
     }
     if let Some(id) = grab("screen_settings") {
-        state.gui_state.screen_settings_open = if id.is_empty() { None } else { Some(id.clone()) };
+        state.gui_state.world.screen_settings_open = if id.is_empty() { None } else { Some(id.clone()) };
         log::info!("Showcase: screen_settings {id:?} -> the panel is {}", if id.is_empty() { "closed" } else { "open" });
     }
     // {"stock":"1"} (ship homes increment 5, 2026-10-05): the Cheats page's "Stock all
@@ -1600,7 +1600,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // point drawn on its face (2026-10-21).
     if let Some(h) = grab("hud") {
         match showcase_hud(&h) {
-            Some(on) => state.gui_state.show_hud = on,
+            Some(on) => state.gui_state.world.show_hud = on,
             None => log::warn!("Showcase: hud \"{h}\" is not 0 or 1 - HUD unchanged"),
         }
     }
@@ -1772,7 +1772,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("hull") {
         match hull_pin(&t) {
             Some(shown) => {
-                state.gui_state.show_hull = shown;
+                state.gui_state.world.show_hull = shown;
                 log::info!("Showcase: hull -> {}", if shown { "shown" } else { "HIDDEN (as the H key)" });
             }
             None => log::warn!("Showcase: hull \"{t}\" is not 0 or 1 - the hull is left as it is"),
@@ -5470,8 +5470,8 @@ pub(crate) fn home_session_core(
         "look": { "name": me.character_name, "appearance": me.appearance, "outfit": me.outfit },
         // Food and water as the HUD shows them, and the body's health and wounds from the ECS
         // (2026-10-20, engine/body_probe.rs: what verify-falls judges).
-        "vitals": crate::engine::body_probe::vitals_json(gs.vitals.satiation, gs.vitals.hydration, world, data),
-        "own_home": gs.own_home.is_some(),
+        "vitals": crate::engine::body_probe::vitals_json(gs.world.vitals.satiation, gs.world.vitals.hydration, world, data),
+        "own_home": gs.world.own_home.is_some(),
         "meals_offline": crate::save_load::ship_meals(data),
         "counter": gs.fleet.counter_status,
         "fleet_meals": fleet_meals,
@@ -6799,7 +6799,7 @@ mod home_session_ipc_tests {
         gs.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
         gs.save_slot = slot.clone();
         gs.ship_structure = Some(ship);
-        gs.vitals.satiation = 70.0;
+        gs.world.vitals.satiation = 70.0;
         gs.fleet.counter_status = "You ate a crew meal from the ship's stores.".into();
         gs.fleet.ledger = Some(crate::gui::pages::fleet_ledger::FleetLedger {
             kinds: vec![crate::gui::pages::fleet_ledger::FleetKindLine {

@@ -911,7 +911,7 @@ fn interactive(state: &EngineState) -> bool {
         && !state.gui_state.construction_active
         && !state.gui_state.showroom_active
         && !state.gui_state.in_world_modal_open()
-        && state.gui_state.player_death_cause.is_none()
+        && state.gui_state.world.player_death_cause.is_none()
 }
 
 /// The ray the player points with: the camera's own look ray while the

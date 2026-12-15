@@ -240,12 +240,12 @@ impl EngineState {
         // 2026-07-11 ultra) One metadata stat per tier at boot;
         // downloads/removals update the fields themselves.
         for tier in crate::renderer::stars::StarCatalogTier::ALL {
-            gui_state.star_catalog_installed[tier.index()] =
+            gui_state.world.star_catalog_installed[tier.index()] =
                 std::fs::metadata(data_dir.join(tier.filename())).ok().map(|m| m.len());
         }
         // Ultra Milky Way glow texture installed? (2026-07-11) Same
         // one-stat-at-boot pattern as the catalog tiers above.
-        gui_state.galaxy_glow_installed =
+        gui_state.world.galaxy_glow_installed =
             std::fs::metadata(data_dir.join(crate::renderer::stars::GALAXY_GLOW_ULTRA_FILE))
                 .ok()
                 .map(|m| m.len());

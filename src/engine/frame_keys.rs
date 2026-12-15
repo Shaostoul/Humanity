@@ -237,8 +237,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // what the ocean spectrum is built from, so this is
         // also the sea-state control.
         if pressed && does(GA::WeatherPanel) {
-            state.gui_state.show_weather_panel =
-                !state.gui_state.show_weather_panel;
+            state.gui_state.world.show_weather_panel =
+                !state.gui_state.world.show_weather_panel;
             return;
         }
         // F10 (v0.1254.4, operator request): the cloud dev
@@ -419,7 +419,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             // panel UNDER the Foreground death dim and stole focus).
             // (v0.779)
             && !state.gui_state.construction_active
-            && state.gui_state.player_death_cause.is_none()
+            && state.gui_state.world.player_death_cause.is_none()
             && !egui_consumed
         {
             state.gui_state.chat.chat_input_active = true;
@@ -661,7 +661,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // so the station works wherever the card says "Here: Change
                 // Outfit", against a wall included (review of ship homes
                 // increment 7: a room box stops short of its walls).
-                let pages = crate::gui::pages::hud::room_at(&state.gui_state.room_bounds, state.camera.position)
+                let pages = crate::gui::pages::hud::room_at(&state.gui_state.world.room_bounds, state.camera.position)
                     .map(|r| r.action_pages.clone())
                     .unwrap_or_default();
                 let opens = |page: &str| pages.iter().any(|x| x == page);
@@ -729,7 +729,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             // Same gates as the chat panel (v0.779): build mode owns
             // its own clicks, and the death screen keeps the keyboard.
             && !state.gui_state.construction_active
-            && state.gui_state.player_death_cause.is_none()
+            && state.gui_state.world.player_death_cause.is_none()
             && state.gui_state.cheats_active(&state.theme)
         {
             if let Some(ent) = state.targeted_livestock {
@@ -748,7 +748,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.showroom_active
         {
-            state.gui_state.show_roof = !state.gui_state.show_roof;
+            state.gui_state.world.show_roof = !state.gui_state.world.show_roof;
             return;
         }
 
@@ -761,7 +761,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.showroom_active
         {
-            state.gui_state.show_hull = !state.gui_state.show_hull;
+            state.gui_state.world.show_hull = !state.gui_state.world.show_hull;
             return;
         }
 
@@ -814,7 +814,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         }
         // Dead players do not walk: freeze movement input while
         // the death screen is up (v0.745). Held keys clear too.
-        if state.gui_state.player_death_cause.is_some() {
+        if state.gui_state.world.player_death_cause.is_some() {
             input = InputState::default();
         }
         state.data_store.insert("input_state", input);

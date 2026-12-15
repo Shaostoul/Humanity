@@ -47,7 +47,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // Dive bubbles (v0.984): a rising trickle around the
         // submerged camera - the same manage-an-ambient-
         // emitter pattern as the leaves.
-        let want_bubbles = state.gui_state.underwater;
+        let want_bubbles = state.gui_state.world.underwater;
         let bubble_pos =
             state.camera.position + state.camera.forward() * 1.5;
         match state.particle_system.emitter_by_type_mut("dive_bubbles") {
@@ -173,7 +173,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         // again."). No reading = no precipitation.
                         && state
                             .gui_state
-                            .surface_altitude_m
+                            .world.surface_altitude_m
                             .map_or(false, |a| a < 4000.0) =>
                 {
                     use humanity_systems::weather::WeatherCondition as WC;

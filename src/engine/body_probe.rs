@@ -126,7 +126,7 @@ pub(crate) fn planet_climb_m_s(c: &crate::renderer::camera::CameraController) ->
 /// `surface_gravity_now` every frame and only the planet walk sets it, so Some means the planet
 /// walk ran this frame.
 pub(crate) fn planet_walk(state: &crate::engine::state::EngineState) -> Option<(String, f64, f32)> {
-    let g = state.gui_state.surface_gravity_now?;
+    let g = state.gui_state.world.surface_gravity_now?;
     if state.aboard_station || !state.surface_walk_band {
         return None;
     }

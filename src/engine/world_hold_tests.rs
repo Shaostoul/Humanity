@@ -103,7 +103,7 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
     gui.active_page = GuiPage::Humanity;
     f.run(&mut gui, false, 30);
     assert_eq!(toasts_saying(&gui, POLLEN), 0, "on the dashboard before Play, no garden toast: {} shown", toasts_saying(&gui, POLLEN));
-    assert!(!gui.world_running, "the world is held before the person enters it");
+    assert!(!gui.world.world_running, "the world is held before the person enters it");
 
     // Play: the 3D world loads behind the picker (Who / Where), which is open over it.
     gui.active_page = GuiPage::None;
@@ -126,7 +126,7 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
     gui.showroom_active = false;
     f.run(&mut gui, true, 30);
     assert_eq!(toasts_saying(&gui, POLLEN), 1, "Enter shows the garden's notice once: {:?}", gui.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
-    assert!(gui.world_entered && gui.world_running, "the world runs once entered");
+    assert!(gui.world.world_entered && gui.world.world_running, "the world runs once entered");
     assert!(gui.chat.held_world_notices.is_empty(), "nothing is left waiting");
     assert!(f.flowering_days() > 0.0, "the garden's time runs once the world is entered");
 

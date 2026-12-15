@@ -114,9 +114,9 @@ pub fn set_size(home: &mut MachineHome, id: &str, size: Option<(f32, f32)>) -> b
 
 /// The panel, while `state.screen_settings_open` names a placed screen.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(id) = state.screen_settings_open.clone() else { return };
+    let Some(id) = state.world.screen_settings_open.clone() else { return };
     let Some((name, source, size, custom)) = state.home_machines.as_ref().and_then(|h| current(h, &id)) else {
-        state.screen_settings_open = None;
+        state.world.screen_settings_open = None;
         return;
     };
     let posts = state.home_machines.as_ref().map(camera_posts).unwrap_or_default();
@@ -213,11 +213,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
             ui.add_space(theme.spacing_sm);
             if ui.button(t("common.close")).hint("screens.close_hint").clicked() {
-                state.screen_settings_open = None;
+                state.world.screen_settings_open = None;
             }
         });
     if !open {
-        state.screen_settings_open = None;
+        state.world.screen_settings_open = None;
     }
     let Some(home) = state.home_machines.as_mut() else { return };
     let mut changed = false;

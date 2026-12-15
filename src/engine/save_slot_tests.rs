@@ -118,7 +118,7 @@ fn a_fresh_server_save_carries_only_the_look() {
         MachineInstanceId("battery_bank_0".into()),
         Battery { charge_wh: 9_000.0, capacity_wh: 10_000.0, max_charge_w: 1.0, max_discharge_w: 1.0 },
     ));
-    gui.own_home = Some(SavedHome {
+    gui.world.own_home = Some(SavedHome {
         design: humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in"),
         machines: Default::default(),
     });
@@ -148,7 +148,7 @@ fn a_fresh_server_save_carries_only_the_look() {
     assert_eq!(carried, kit, "the Cabin's kit and nothing else");
     assert!(world.get::<&PlayerSkills>(player).unwrap().skills.is_empty(), "no skills");
     assert_eq!(world.get::<&Wallet>(player).unwrap().credits, Wallet::default().credits, "the default credits");
-    assert!(gui.own_home.is_none(), "no home of your own there");
+    assert!(gui.world.own_home.is_none(), "no home of your own there");
     let quests = world.get::<&QuestTracker>(player).unwrap().clone();
     let opening: Vec<String> = cabin.opening.iter().cloned().collect();
     assert_eq!(quests.active_quests.iter().map(|q| q.quest_id.clone()).collect::<Vec<_>>(), opening, "the Cabin's opening");

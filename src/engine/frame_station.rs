@@ -37,13 +37,13 @@ pub(crate) fn run(state: &mut EngineState) {
         // propagation so a change takes effect on the same frame it is
         // made - dragging a trim slider should move the light now, not
         // next frame.
-        if state.gui_state.station_attitude_dirty {
+        if state.gui_state.world.station_attitude_dirty {
             let (y, pi, r) = (
-                state.gui_state.station_yaw_deg as f64,
-                state.gui_state.station_pitch_deg as f64,
-                state.gui_state.station_roll_deg as f64,
+                state.gui_state.world.station_yaw_deg as f64,
+                state.gui_state.world.station_pitch_deg as f64,
+                state.gui_state.world.station_roll_deg as f64,
             );
-            state.station_def.attitude = if state.gui_state.station_nadir {
+            state.station_def.attitude = if state.gui_state.world.station_nadir {
                 orbit::AttitudeMode::Lvlh {
                     yaw_deg: y,
                     pitch_deg: pi,
@@ -56,7 +56,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     roll_deg: r,
                 }
             };
-            state.gui_state.station_attitude_dirty = false;
+            state.gui_state.world.station_attitude_dirty = false;
         }
         let (game_elapsed, game_day_s) = state
             .data_store
@@ -168,7 +168,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // One-line orbit summary for the F11 card. Recomputed each
         // frame but only formatted when the panel is open, since it
         // allocates a String.
-        if state.gui_state.show_weather_panel {
+        if state.gui_state.world.show_weather_panel {
             let alt_km = (new_pos.length() - 6.371e6) / 1000.0;
             let period_s = orbit::period_from_axis(
                 new_pos.length().max(1.0),
@@ -180,7 +180,7 @@ pub(crate) fn run(state: &mut EngineState) {
             let period_game_h = period_s
                 / (orbit::REAL_SECONDS_PER_DAY / game_day_s)
                 / humanity_systems::time::SECONDS_PER_HOUR;
-            state.gui_state.station_readout = format!(
+            state.gui_state.world.station_readout = format!(
                 "{}: {:.0} km up, one orbit every {:.1} game hours.",
                 state.station_def.name, alt_km, period_game_h
             );
@@ -219,10 +219,10 @@ pub(crate) fn run(state: &mut EngineState) {
         // Target marker (v0.885): the station's render-space
         // position IS station_off (render origin = the ship
         // frame). Shown when tracked and not aboard.
-        state.gui_state.target_markers.clear();
+        state.gui_state.world.target_markers.clear();
         let station_dist = off.length();
         if state.gui_state.settings.track_station && station_dist > 1_000.0 {
-            state.gui_state.target_markers.push((
+            state.gui_state.world.target_markers.push((
                 state.station_def.name.clone(),
                 state.station_off,
                 station_dist,

@@ -239,7 +239,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         };
         // On a 24-hour dial, so the sun is up 6 to 18 of any day length.
         let wall = local_hour.unwrap_or(gt.hour) * 24.0 / gt.hours_per_day.max(1) as f32;
-        state.gui_state.game_time = Some(GuiGameTime {
+        state.gui_state.world.game_time = Some(GuiGameTime {
             hour: gt.hour,
             day_count: gt.day_count,
             season: format!("{:?}", gt.season),
@@ -257,7 +257,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         .get::<std::sync::Mutex<Weather>>("weather")
         .and_then(|m| m.lock().ok())
     {
-        state.gui_state.weather = Some(GuiWeather {
+        state.gui_state.world.weather = Some(GuiWeather {
             intensity: w.intensity,
             condition: format!("{:?}", w.condition_at_player()), // rain or snow as it falls HERE
             // The HUD thermometer shows the temperature AT THE
@@ -424,7 +424,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                         dist
                     );
                 }
-                if let Some(gw) = state.gui_state.weather.as_mut() {
+                if let Some(gw) = state.gui_state.world.weather.as_mut() {
                     gw.warning = if inside {
                         format!("{} - TAKE COVER!", w.event_name)
                     } else if near {
@@ -438,7 +438,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 if state.event_core.take().is_some() {
                     state.event_hazard_near = false;
                 }
-                if let Some(gw) = state.gui_state.weather.as_mut() {
+                if let Some(gw) = state.gui_state.world.weather.as_mut() {
                     gw.warning.clear();
                 }
             }

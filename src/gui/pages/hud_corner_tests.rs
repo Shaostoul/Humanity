@@ -25,7 +25,7 @@ fn great_room() -> humanity_ship::room_types::RoomBounds {
 /// A player standing in the great room, the chat feed showing `messages` of #general.
 fn in_the_great_room(messages: usize) -> GuiState {
     let mut gs = GuiState::default();
-    gs.room_bounds = vec![great_room()];
+    gs.world.room_bounds = vec![great_room()];
     let channel = gs.chat.chat_active_channel.clone();
     for i in 0..messages {
         gs.chat.chat_messages.push(crate::gui::ChatMessage {

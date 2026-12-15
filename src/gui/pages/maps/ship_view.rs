@@ -267,7 +267,7 @@ pub(super) fn draw_inside(paint: &egui::Painter, theme: &Theme, proj: &MapProjec
             draw_walls(paint, theme, proj, &me, ship, &level, floor);
         }
     }
-    let rooms = rooms_on_level(&state.room_bounds, &levels, index);
+    let rooms = rooms_on_level(&state.world.room_bounds, &levels, index);
     let mut offers: Vec<(&RoomBounds, Pos2, f32)> = Vec::new();
     for r in &rooms {
         let (min, max) = ((r.min.x as f64, r.min.z as f64), (r.max.x as f64, r.max.z as f64));

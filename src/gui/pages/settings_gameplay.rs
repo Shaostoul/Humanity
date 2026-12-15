@@ -158,7 +158,7 @@ fn note(state: &GuiState, s: &Setting) -> Vec<String> {
         "animal_care" => lines.push(humanity_systems::animal_care::mode_hint()),
         "death" => {
             let interact = humanity_core::input::bindings::pretty_key_name(state.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
-            lines.push(super::settings::death_hint(&state.death_pack.rules, &interact));
+            lines.push(super::settings::death_hint(&state.world.death_pack.rules, &interact));
         }
         "mining_drone" => lines.push(humanity_systems::mining::mode_hint()),
         _ => {}

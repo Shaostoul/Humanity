@@ -74,7 +74,7 @@ pub(crate) fn rebuild(world: &mut hecs::World, data: &mut DataStore, gui: &mut G
     // On this computer the home runs by the full rules once its person has entered the world this
     // session, and is held still until then (BUG-253, gui/world_entry.rs); the away rules are the
     // host's of rung 3b.
-    view.rules = if gui.world_running { Rules::Full } else { Rules::Held };
+    view.rules = if gui.world.world_running { Rules::Full } else { Rules::Held };
     let active = humanity_systems::persistence::live_save::active_home();
     let plot = gui.ship_structure.as_ref().and_then(|s| s.home_plot()).map(|p| p.id.clone()).unwrap_or_default();
     view.home = HomeIdent { start: active.start, household: active.household, plot };

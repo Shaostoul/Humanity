@@ -1448,7 +1448,7 @@ pub(crate) fn floor_for_placement(state: &EngineState, at: Vec3) -> Option<f32> 
         None,
     );
     let footing = crate::engine::footing::Footing {
-        rooms: &state.gui_state.room_bounds,
+        rooms: &state.gui_state.world.room_bounds,
         ship: state.gui_state.ship_structure.as_ref(),
         cars: &state.elevator_state,
         built: &built,
@@ -1664,7 +1664,7 @@ pub(crate) fn editor_close_pick(state: &EngineState) -> (Option<Vec3>, Option<St
         None,
     );
     let footing = crate::engine::footing::Footing {
-        rooms: &g.room_bounds,
+        rooms: &g.world.room_bounds,
         ship: g.ship_structure.as_ref(),
         cars: &state.elevator_state,
         built: &built,

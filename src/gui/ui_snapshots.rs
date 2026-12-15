@@ -77,24 +77,24 @@ fn demo_state() -> GuiState {
     s.homestead_design = crate::gui::load_homestead_design(data);
     // Sample LIVE power so the Home page's "Live power" card renders in the snapshot
     // (in the app these come from ElectricalSystem via PowerStatus, v0.518).
-    s.power_generation = 3200.0;
-    s.power_consumption = 1850.0;
-    s.power_balance = 1350.0;
-    s.power_battery_wh = 9600.0;
-    s.power_battery_capacity_wh = 16000.0;
-    s.power_autonomy_hours = 5.2;
+    s.world.power_generation = 3200.0;
+    s.world.power_consumption = 1850.0;
+    s.world.power_balance = 1350.0;
+    s.world.power_battery_wh = 9600.0;
+    s.world.power_battery_capacity_wh = 16000.0;
+    s.world.power_autonomy_hours = 5.2;
     // Sample LIVE water so the Home page's "Live water" card renders (PlumbingSystem, v0.608).
-    s.water_production_lpm = 12.3;
-    s.water_demand_lpm = 1.2;
-    s.water_stored_l = 7400.0;
-    s.water_capacity_l = 8000.0;
-    s.water_days_autonomy = 4.3;
+    s.world.water_production_lpm = 12.3;
+    s.world.water_demand_lpm = 1.2;
+    s.world.water_stored_l = 7400.0;
+    s.world.water_capacity_l = 8000.0;
+    s.world.water_days_autonomy = 4.3;
     // Sample LIVE air so the Home page's "Live air" card renders (AtmosphereSystem, v0.617).
-    s.air_o2_pct = 20.9;
-    s.air_co2_pct = 0.04;
-    s.air_pressure_atm = 1.0;
-    s.air_temp_c = 20.0;
-    s.air_breathable = true;
+    s.world.air_o2_pct = 20.9;
+    s.world.air_co2_pct = 0.04;
+    s.world.air_pressure_atm = 1.0;
+    s.world.air_temp_c = 20.0;
+    s.world.air_breathable = true;
     s.tower_configs = crate::gui::load_tower_configs(data);
     // Loop-closure summary (Home page "Closed-loop self-sufficiency" card) comes from
     // the home machine layout; load the seed home.ron directly (same as
@@ -133,7 +133,7 @@ fn demo_state() -> GuiState {
     s.trees_start_collapsed = false;
 
     // ── Inventory: Status vitals ──
-    s.vitals = GuiVitals {
+    s.world.vitals = GuiVitals {
         satiation: 62.0,
         hydration: 48.0,
         energy: 80.0,
@@ -181,7 +181,7 @@ fn demo_state() -> GuiState {
             ..Default::default()
         }));
     }
-    s.inventory_items = items;
+    s.world.inventory_items = items;
     // The Weight and Volume tiles read the inventory system's numbers
     // (`GuiState::carry`, BUG-136), which the game publishes each frame; the
     // fixture publishes what the items above add up to in data/items.csv's
@@ -189,7 +189,7 @@ fn demo_state() -> GuiState {
     // seeds have no row there, so they count as nothing) against the 50 kg,
     // 65 L pack at 1 g. Without it the snapshot read "0.0 / 50.0 kg" beside
     // a full list.
-    s.carry = humanity_systems::encumbrance::evaluate(
+    s.world.carry = humanity_systems::encumbrance::evaluate(
         humanity_systems::encumbrance::CarryInput {
             carried_kg: 30.7,
             capacity_kg: 50.0,
@@ -1040,10 +1040,10 @@ fn settings_panel(
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_hud_vitals() {
     render_page_png("hud_vitals", 900, 360, |ctx, theme, state| {
-        state.player_health = 72.0;
-        state.player_health_max = 100.0;
+        state.world.player_health = 72.0;
+        state.world.player_health_max = 100.0;
         state.market.wallet_credits = 140;
-        state.vitals = crate::gui::GuiVitals {
+        state.world.vitals = crate::gui::GuiVitals {
             satiation: 68.0,
             hydration: 22.0,
             energy: 41.0,
@@ -1094,8 +1094,8 @@ fn settings_panel(
     fn snapshot_death_screen_realistic() {
     render_page_png("death_screen_realistic", 1280, 720, |ctx, theme, state| {
         use humanity_systems::death_pack::{DeathNote, Landing};
-        state.player_death_cause = Some("hypothermia".into());
-        state.death_pack.note = Some(DeathNote::Left {
+        state.world.player_death_cause = Some("hypothermia".into());
+        state.world.death_pack.note = Some(DeathNote::Left {
             items: 14,
             place_words: "on Earth".into(),
             landing: Landing::FromDeepWater { dist_m: 230.0 },
@@ -2742,7 +2742,7 @@ fn snapshot_fleet_ledger() {
         state.fleet.stores = vec![fleet::FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
         state.fleet.my_position = Some([68.0, 1.7, 22.0]);
         state.fleet.prices.insert("bread_0".into(), 3.0);
-        state.inventory_items = vec![Some(GuiItemSlot { item_id: "bread_0".into(), name: "Bread".into(), quantity: 3, ..Default::default() })];
+        state.world.inventory_items = vec![Some(GuiItemSlot { item_id: "bread_0".into(), name: "Bread".into(), quantity: 3, ..Default::default() })];
         ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
             .show(root, |ui| fleet::draw_section(ui, theme, state)));
@@ -6444,7 +6444,7 @@ fn snapshot_crafting_home_storage() {
             let last = parts.len() - 1;
             for (i, (id, need)) in parts.into_iter().enumerate() {
                 let slot = GuiItemSlot { item_id: id.clone(), name: id.clone(), quantity: need / 3, ..Default::default() };
-                state.inventory_items.push(Some(slot));
+                state.world.inventory_items.push(Some(slot));
                 state.home_stock.insert(id, if i == last { need - need / 3 - 2 } else { need });
             }
         }
@@ -6463,9 +6463,9 @@ fn cooking_card_state(state: &mut GuiState, level: &str, thermometer: bool) {
     state.craft_selected = Some(idx);
     state.settings.set_level("cooking", level);
     if thermometer {
-        state.inventory_items.push(Some(GuiItemSlot { item_id: "food_thermometer_0".into(), name: "Food Thermometer".into(), quantity: 1, ..Default::default() }));
+        state.world.inventory_items.push(Some(GuiItemSlot { item_id: "food_thermometer_0".into(), name: "Food Thermometer".into(), quantity: 1, ..Default::default() }));
     }
-    state.inventory_items.push(Some(GuiItemSlot { item_id: "raw_poultry_0".into(), name: "Raw Poultry".into(), quantity: 3, ..Default::default() }));
+    state.world.inventory_items.push(Some(GuiItemSlot { item_id: "raw_poultry_0".into(), name: "Raw Poultry".into(), quantity: 3, ..Default::default() }));
 }
 
 #[test]
@@ -6579,7 +6579,7 @@ fn preserving_card_state_with(state: &mut GuiState, level: &str, canner_at_home:
             state.home_stock.insert(id.to_string(), n);
             continue;
         }
-        state.inventory_items.push(Some(GuiItemSlot { item_id: id.into(), name: name.into(), quantity: n, ..Default::default() }));
+        state.world.inventory_items.push(Some(GuiItemSlot { item_id: id.into(), name: name.into(), quantity: n, ..Default::default() }));
     }
 }
 
@@ -6687,7 +6687,7 @@ fn crafting_names_tools_like_parts() {
     assert!(!recipe.tools.is_empty(), "the pod needs hand tools");
     state.craft_selected = Some(idx);
     state.home_storage_here = true;
-    state.stations_where = humanity_systems::construction::StationsWhere::Home;
+    state.world.stations_where = humanity_systems::construction::StationsWhere::Home;
     for (id, need) in &recipe.inputs {
         state.home_stock.insert(id.clone(), *need);
     }
@@ -7417,8 +7417,8 @@ fn weather_panel_time_stop_publishes_converted_global_hour() {
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = demo_state();
-    state.show_weather_panel = true;
-    state.game_time = Some(crate::gui::GuiGameTime {
+    state.world.show_weather_panel = true;
+    state.world.game_time = Some(crate::gui::GuiGameTime {
         hour: 0.0,
         day_count: 0,
         season: "Spring".to_string(),
@@ -7446,7 +7446,7 @@ fn weather_panel_time_stop_publishes_converted_global_hour() {
         .expect("the Noon time stop should be laid out and hit-testable");
     let at = rect.center();
 
-    state.time_hour_request = None;
+    state.world.time_hour_request = None;
     let m = egui::Modifiers::default();
     run(vec![egui::Event::PointerMoved(at)], &mut state);
     run(
@@ -7469,16 +7469,16 @@ fn weather_panel_time_stop_publishes_converted_global_hour() {
     );
 
     let got = state
-        .time_hour_request
+        .world.time_hour_request
         .expect("clicking a time stop must publish a clock request");
     assert!(
         (got - 4.0).abs() < 1.0e-3,
         "local noon at a site 8 h east of lon 0 is global 04:00, got {got}"
     );
     assert!(
-        (state.time_pick_hour - 12.0).abs() < 1.0e-3,
+        (state.world.time_pick_hour - 12.0).abs() < 1.0e-3,
         "the slider should read the LOCAL hour the operator asked for, got {}",
-        state.time_pick_hour
+        state.world.time_pick_hour
     );
 }
 
@@ -7614,7 +7614,7 @@ fn hud_room_and_chat_at(name: &str, percent: f32) {
     render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
         state.active_page = crate::gui::GuiPage::None;
         let types = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data"));
-        state.room_bounds = vec![humanity_ship::room_types::RoomBounds {
+        state.world.room_bounds = vec![humanity_ship::room_types::RoomBounds {
             id: "room-common".into(),
             min: glam::Vec3::splat(-3.0),
             max: glam::Vec3::splat(3.0),

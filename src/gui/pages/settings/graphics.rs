@@ -865,7 +865,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         graphics_hint(ui, theme, hint, "sky_milkyway_glow");
         if state.settings.sky_milkyway_glow {
             // Its texture's memory, worked out: RGBA8 with no mip levels (renderer/stars.rs).
-            let ultra = state.settings.sky_glow_tier == "ultra" && state.galaxy_glow_installed.is_some();
+            let ultra = state.settings.sky_glow_tier == "ultra" && state.world.galaxy_glow_installed.is_some();
             let (w, h): (u64, u64) = if ultra { (16384, 8192) } else { (8192, 4096) };
             muted(ui, theme, tf("graphics.glow_memory", &[("memory", &crate::renderer::bounced_light_detail::mb_words(w * h * 4)), ("width", &w.to_string()), ("height", &h.to_string())]));
         }
@@ -883,7 +883,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                     state.settings.sky_glow_tier = "standard".to_string();
                     state.settings_dirty = true;
                 }
-                match state.galaxy_glow_installed {
+                match state.world.galaxy_glow_installed {
                     Some(bytes) => {
                         let ultra_sel = state.settings.sky_glow_tier == "ultra";
                         let words = tf("graphics.sky_glow_ultra_installed", &[("mb", &(bytes / 1_048_576).to_string())]);
@@ -897,15 +897,15 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                         // buttons: disabled while ACTIVELY transferring, a
                         // FAILED attempt re-enables (retry replaces the dead
                         // handle in lib.rs).
-                        let downloading = state.galaxy_glow_dl.as_ref().and_then(|p| p.lock().ok().map(|g| !g.2.starts_with("FAILED"))).unwrap_or(false);
+                        let downloading = state.world.galaxy_glow_dl.as_ref().and_then(|p| p.lock().ok().map(|g| !g.2.starts_with("FAILED"))).unwrap_or(false);
                         let words = tf("graphics.sky_glow_download", &[("size", &crate::renderer::bounced_light_detail::mb_words(crate::renderer::stars::GALAXY_GLOW_ULTRA_BYTES))]);
                         if ui.add_enabled(!downloading, egui::Button::new(words)).hint("settings.graphics.glow_download_hint").clicked() {
-                            state.galaxy_glow_download = true;
+                            state.world.galaxy_glow_download = true;
                         }
                     }
                 }
             });
-            if let Some(dl) = &state.galaxy_glow_dl {
+            if let Some(dl) = &state.world.galaxy_glow_dl {
                 if let Ok(g) = dl.lock() {
                     let (done, total, ref status) = *g;
                     if status.starts_with("FAILED") {
@@ -919,8 +919,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                     }
                 }
             }
-            if state.galaxy_glow_installed.is_some() && state.galaxy_glow_dl.is_none() && ui.button(t("graphics.sky_glow_remove")).hint("settings.graphics.glow_remove_hint").clicked() {
-                state.galaxy_glow_remove = true;
+            if state.world.galaxy_glow_installed.is_some() && state.world.galaxy_glow_dl.is_none() && ui.button(t("graphics.sky_glow_remove")).hint("settings.graphics.glow_remove_hint").clicked() {
+                state.world.galaxy_glow_remove = true;
             }
             graphics_hint(ui, theme, hint, "sky_glow_tier");
         }
@@ -946,7 +946,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             let active = StarCatalogTier::ALL
                 .iter()
                 .rev()
-                .find(|t| state.star_catalog_installed[t.index()].is_some())
+                .find(|t| state.world.star_catalog_installed[t.index()].is_some())
                 .map_or("standard", |t| star_tier_key(*t));
             let active = t_dyn(&format!("graphics.star_tier_name.{active}"));
             ui.label(RichText::new(tf("graphics.star_catalog_active", &[("tier", &active)])).color(theme.text_secondary()).size(theme.font_size_small));
@@ -974,29 +974,29 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             // One download slot: every Download button disables while a
             // transfer is ACTIVELY running; a FAILED attempt re-enables them
             // (the retry click replaces the dead handle in lib.rs).
-            let downloading = state.star_catalog_dl.as_ref().and_then(|(_, p)| p.lock().ok().map(|g| !g.2.starts_with("FAILED"))).unwrap_or(false);
+            let downloading = state.world.star_catalog_dl.as_ref().and_then(|(_, p)| p.lock().ok().map(|g| !g.2.starts_with("FAILED"))).unwrap_or(false);
             for tier in StarCatalogTier::ALL {
                 let key = star_tier_key(tier);
                 let name = t_dyn(&format!("graphics.star_tier_name.{key}"));
                 let blurb = t_dyn(&format!("graphics.star_tier_blurb.{key}"));
-                match state.star_catalog_installed[tier.index()] {
+                match state.world.star_catalog_installed[tier.index()] {
                     Some(bytes) => {
                         muted(ui, theme, tf("graphics.star_catalog_installed", &[("tier", &name), ("blurb", &blurb), ("mb", &(bytes / 1_048_576).to_string())]));
                         if ui.button(tf("graphics.star_catalog_remove", &[("tier", &name)])).hint("settings.graphics.star_catalog_remove_hint").clicked() {
-                            state.star_catalog_remove = Some(tier);
+                            state.world.star_catalog_remove = Some(tier);
                         }
                     }
                     None => {
                         muted(ui, theme, tf("graphics.star_catalog_offered", &[("tier", &name), ("blurb", &blurb)]));
                         let words = tf("graphics.star_catalog_download", &[("tier", &name), ("size", &crate::renderer::bounced_light_detail::mb_words(tier.download_bytes()))]);
                         if ui.add_enabled(!downloading, egui::Button::new(words)).hint("settings.graphics.star_catalog_download_button_hint").clicked() {
-                            state.star_catalog_download = Some(tier);
+                            state.world.star_catalog_download = Some(tier);
                         }
                     }
                 }
                 ui.add_space(theme.spacing_xs);
             }
-            if let Some((tier, dl)) = &state.star_catalog_dl {
+            if let Some((tier, dl)) = &state.world.star_catalog_dl {
                 if let Ok(g) = dl.lock() {
                     let (done, total, ref status) = *g;
                     let frac = if total > 0 { done as f32 / total as f32 } else { 0.0 };
@@ -1057,11 +1057,11 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         group_label(ui, theme, "graphics.home");
         // Construction mode (v0.453): the home roof. Off by default so the sky shows through
         // the open top; on seals it. Also toggled with the R key in-world.
-        widgets::toggle(ui, theme, t("graphics.show_roof"), &mut state.show_roof);
+        widgets::toggle(ui, theme, t("graphics.show_roof"), &mut state.world.show_roof);
         graphics_hint(ui, theme, hint, "show_roof");
         // Hull wrap (ship-superstructure increment D): the generated exterior shell around the
         // zone cluster (data/blueprints/hull_profile.ron). Default ON; also toggled with H.
-        widgets::toggle(ui, theme, t("graphics.show_hull"), &mut state.show_hull);
+        widgets::toggle(ui, theme, t("graphics.show_hull"), &mut state.world.show_hull);
         graphics_hint(ui, theme, hint, "show_hull");
     });
 }

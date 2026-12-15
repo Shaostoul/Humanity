@@ -354,7 +354,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         // Koschmieder 2% contrast threshold), so 100 m of fog
         // is 0.039 /m against the clear-air 2.2e-5 - about
         // 1800x - and the exponential does the rest.
-        if let Some(w) = state.gui_state.weather.as_ref() {
+        if let Some(w) = state.gui_state.world.weather.as_ref() {
             let cond = w.condition.as_str();
             // Visibility floor per condition, in metres, at
             // full intensity. Rain and snow cut visibility
@@ -410,7 +410,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
                 // is what the HUD reads and is recomputed
                 // every frame in both modes.
                 let fog_alt_m =
-                    state.gui_state.surface_altitude_m.unwrap_or(0.0);
+                    state.gui_state.world.surface_altitude_m.unwrap_or(0.0);
                 let fog_alt_fade =
                     (-(fog_alt_m.max(0.0)) / FOG_LAYER_H_M).exp();
                 let t = (w.intensity

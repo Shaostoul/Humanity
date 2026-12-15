@@ -1495,7 +1495,7 @@ fn held_machine_cost(state: &GuiState, machine_type: &str, name: &str) -> Option
         return None;
     }
     let item = humanity_ship::machines::placement_item_id(machine_type);
-    let carried: u32 = state.inventory_items.iter().flatten().filter(|s| s.item_id == item).map(|s| s.quantity).sum();
+    let carried: u32 = state.world.inventory_items.iter().flatten().filter(|s| s.item_id == item).map(|s| s.quantity).sum();
     let stored = if state.home_storage_here { state.home_stock.get(&item).copied().unwrap_or(0) } else { 0 };
     Some(match carried + stored {
         0 => format!("Normal mode: placing one uses one {name} from your backpack or home storage, and you have none."),

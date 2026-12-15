@@ -1,0 +1,311 @@
+//! The world's state mirrored each frame: one area of `GuiState`, the game's (docs/design/base-service.md, prep B).
+//!
+//! Carved VERBATIM out of `GuiState` (src/gui/mod.rs) on 2026-12-15: the fields, their doc comments
+//! and their default values are exactly as they were there; code reaches them as
+//! `state.world.<field>`. The area's fields, as the design's sort names them: The world's state mirrored each frame (vitals, inventory, time, weather, power).
+
+#[allow(unused_imports)]
+use crate::gui::*;
+
+pub struct WorldArea {
+    pub show_hud: bool,
+    /// What blocks sight for the HUD's labels and the walk-up target (v0.975; in three
+    /// dimensions since the review of ship homes increment 7, `ship::sight`), in the same world
+    /// frame the labels project in (station_off applied): the static sight spans (windows open)
+    /// + live CLOSED doors, each standing between its own heights, + the SOLID floor slabs, + the
+    /// solid pieces (placed boxes and stairs, 2026-10-22). Rebuilt per frame by lib.rs. Empty = no occlusion (legacy layout, build editor, or not
+    /// near the home).
+    pub sight_blockers: humanity_ship::sight::SightBlockers,
+    /// Room volumes (v0.429), for room-based label occlusion: which room is the camera in.
+    pub room_bounds: Vec<humanity_ship::room_types::RoomBounds>,
+    /// Crew NPC nameplates (v0.667): name + live chore label floating over each
+    /// relay-driven crew member. Rebuilt every frame from the RemoteNpc components
+    /// (lib.rs, just before hud::draw), so it is always in sync with the amber figures.
+    pub crew_labels: Vec<CrewLabel>,
+    /// Tracked target markers (v0.885, operator design: select things on the
+    /// map, see a ring + label in-world). v1 carries the orbital home
+    /// station; planets/ships/enemies join as they become selectable.
+    /// (name, render-space position, distance in meters).
+    pub target_markers: Vec<(String, glam::Vec3, f64)>,
+    /// The character's OWN home, as their save holds it (2026-10-04,
+    /// engine/own_home.rs): the home design and the household's machines as
+    /// they built them with the build editor outside the Dev mode, kept in
+    /// their save instead of the shared data files. None = the character
+    /// lives in the default home (the data files). Loaded with the save's
+    /// progress, replaced whenever the editor keeps an edit outside Dev, and
+    /// written into every save that keeps progress; the Dev mode leaves it as
+    /// it is (it authors the data files instead).
+    pub own_home: Option<humanity_systems::persistence::SavedHome>,
+    /// The live home layout IS the character's own: it came from their save at world load, or
+    /// they changed it with the editor outside the Dev mode this session (engine/own_home.rs).
+    /// While it is, every save that keeps progress records the home as it stands
+    /// (`own_home::refresh_own_home`), so a backpack that paid for a machine is never saved
+    /// beside a home without it.
+    pub own_home_live: bool,
+    /// Active confirmation toasts (v0.861), drawn + expired by `draw_toasts`.
+    /// Altitude above the drawn planet ground, metres, while a surface is
+    /// engaged (v0.867 surface HUD). None away from any surface.
+    pub surface_altitude_m: Option<f32>,
+    /// Gravity actually applied to the player this frame (m/s^2), captured
+    /// at the walk-band integrator; None away from any surface band. Shown
+    /// on the F2 overlay so gravity_curve tuning is visible live.
+    pub surface_gravity_now: Option<f32>,
+    /// The player's carried load, its limit where they stand and what it does
+    /// to them (BUG-136): the Inventory page's Weight tile and the HUD's
+    /// overload line. Published each frame by `engine::carry_load`.
+    pub carry: humanity_systems::encumbrance::CarryState,
+    /// Current mouse-wheel speed gear shown next to the altitude.
+    pub surface_speed_mult: f32,
+    /// Camera is below the sea surface (v0.903 diving): the GUI paints the
+    /// underwater tint and the HUD can show depth.
+    pub underwater: bool,
+    /// World-space offset the scene pass applies to home content (the
+    /// orbital station ride, v0.881). Labels/nameplates must project with
+    /// the SAME offset or they float where the home used to be (v0.911,
+    /// the ghost-markers half of the vanishing-home bug).
+    pub station_off: glam::Vec3,
+    /// The camera yaw at which true north lies, set each frame before the HUD
+    /// draws (`station::compass_north_yaw`, 2026-10-21): 0 on a planet's
+    /// ground, the hull's turn aboard, None in free space (no letters).
+    pub compass_north_yaw: Option<f32>,
+    /// Metres below the sea surface while underwater (drives the tint's
+    /// depth grading + the HUD depth readout; 0 when surfaced).
+    pub underwater_depth_m: f32,
+    /// Whether the person has stood in a world this session (gui/world_entry.rs): until then the
+    /// world loaded at startup is held still and says nothing.
+    pub world_entered: bool,
+    /// Whether the world ran this frame (gui/world_entry.rs `note_world_frame`): it runs once the
+    /// person has entered it, except while the character picker is open.
+    pub world_running: bool,
+    /// Station types WHERE THE PLAYER IS (engine/built_uses.rs
+    /// publish_stations): aboard the home's machines and its built stations,
+    /// at a planet site that site's; the same set CraftingSystem gates on.
+    pub stations_here: std::collections::HashSet<String>,
+    pub stations_where: humanity_systems::construction::StationsWhere,
+    /// Player vitals (satiation/hydration + active status effects), synced from the
+    /// ECS each frame for the HUD / inventory page to display.
+    pub vitals: GuiVitals,
+    /// The views a quest can ask the player to open (2026-10-04, the
+    /// opening's "check your vitals"), as drawn this frame: a page adds one
+    /// through `on_screen` while it shows it ("vitals": the Inventory page's
+    /// Status section with the vitals synced). The frame glue
+    /// (engine::quest_hooks) reports each view that came on screen since the
+    /// frame before as a quest event, once, and keeps the frame before in
+    /// `prev_views_on_screen`.
+    pub views_on_screen: Vec<&'static str>,
+    pub prev_views_on_screen: Vec<&'static str>,
+    /// Player health fraction (0.0 to 1.0). Updated from ECS Health component.
+    pub player_health: f32,
+    /// Player max health. Updated from ECS Health component.
+    pub player_health_max: f32,
+    /// Inventory items from the player entity's Inventory component.
+    pub inventory_items: Vec<Option<GuiItemSlot>>,
+    /// Current game time snapshot.
+    pub game_time: Option<GuiGameTime>,
+    /// Current weather snapshot.
+    pub weather: Option<GuiWeather>,
+    /// Live home electrical readout (watts), mirrored from ElectricalSystem each frame.
+    pub power_generation: f32,
+    pub power_consumption: f32,
+    pub power_balance: f32,
+    /// Live battery state (v0.473): total charge, capacity (watt-hours), and hours of autonomy.
+    pub power_battery_wh: f32,
+    pub power_battery_capacity_wh: f32,
+    pub power_autonomy_hours: f32,
+    pub power_ship: humanity_systems::electrical::ShipFeedReading, // the ship's reactor feed (ship_power)
+    /// Live home WATER readout (v0.608), mirrored from PlumbingSystem each frame: production + demand
+    /// (L/min), stored + capacity (litres), and days of autonomy at the current demand.
+    pub water_production_lpm: f32,
+    pub water_demand_lpm: f32,
+    pub water_stored_l: f32,
+    /// Tap-water items and litres per unit (data/containers/fluids.ron), so
+    /// the Crafting page counts what the tanks can supply (2026-09-26). Set by
+    /// every load and reload of the registries (engine/registry_reload.rs `mirror`).
+    pub tap_litres: std::collections::HashMap<String, f32>,
+    /// Electric station types with no powered machine right now (2026-09-26).
+    pub unpowered_station_types: std::collections::HashSet<String>,
+    pub water_capacity_l: f32,
+    pub water_days_autonomy: f32,
+    /// Live home AIR readout (v0.617), mirrored from AtmosphereSystem each frame: O2/CO2 percent, total
+    /// pressure (atm), temperature (C), and whether the mix is breathable.
+    pub air_o2_pct: f32,
+    pub air_co2_pct: f32,
+    pub air_pressure_atm: f32,
+    pub air_temp_c: f32,
+    pub air_breathable: bool,
+    /// Construction mode (v0.453): show the home's roof/ceiling. Default OFF so the sky
+    /// (stars + the real solar system) stays visible from inside; toggle on for atmosphere
+    /// tests or a sealed look.
+    pub show_roof: bool,
+    /// Hull wrap (ship-superstructure increment D): show the generated exterior hull around
+    /// the whole zone cluster. Default ON so the ship reads as a vessel from outside; toggle
+    /// off (H in-world, or the Settings checkbox) for unobstructed interior screenshots or a
+    /// clear top-down build view. Glass roofs keep their starlight either way (the hull top is
+    /// cut open above them).
+    pub show_hull: bool,
+    /// F11 live weather panel (v0.1050). Permanent operator tooling: the
+    /// ocean's character is wind-driven, so this is how the sea gets reviewed.
+    pub show_weather_panel: bool,
+    /// True while the panel is driving the weather (random rolls suspended).
+    pub weather_manual: bool,
+    pub weather_pick_condition: humanity_systems::weather::WeatherCondition,
+    pub weather_pick_intensity: f32,
+    pub weather_pick_wind: f32,
+    /// The selected preset's "what to look for" line, shown under the grid.
+    pub weather_pick_note: String,
+    /// Set on a condition pick so the sim re-runs its 30 s transition.
+    pub weather_retrigger: bool,
+    /// Time-of-day scrubber (v0.1224). The clock lives inside TimeSystem's own
+    /// accumulator (the DataStore copy is overwritten every tick), so the panel
+    /// cannot just poke `game_time`: it drains these into the
+    /// `time_set_hour_request` / `time::HOLD_SLOT` channels, the same
+    /// pattern the screenshot hook has used since v0.871. Until now that hook
+    /// was the ONLY way to move the clock - there was no in-app control at all,
+    /// which the GUI-first rule does not allow for something this central to
+    /// reviewing sky, sea and lighting.
+    pub time_hour_request: Option<f32>,
+    /// A hold on the clock's speed to send (`time::request_speed_hold`):
+    /// Some(Some(0)) holds it still, Some(None) lets it go to the setting.
+    pub time_scale_request: Option<Option<f32>>,
+    /// Last hour the scrubber published, so the slider does not fight the
+    /// running clock while the operator is dragging it.
+    pub time_pick_hour: f32,
+    /// Whether the clock is held still (speed 0), which is what makes a
+    /// lighting or sky comparison repeatable. Its speed is settings.time_speed.
+    pub time_frozen: bool,
+    /// Home-station attitude, mirrored for the F11 panel (v0.1225).
+    ///
+    /// This is the operator's own proposal - "add a control to the mothership
+    /// to actually change its orientation to also change that of the lighting"
+    /// - and it is a LIGHTING control, which is why it lives beside the clock
+    /// rather than in Settings. Nadir-pointing is how real stations fly and is
+    /// what gives the homestead a day; Inertial is the old frozen behaviour,
+    /// kept as a deliberate choice instead of an accident.
+    pub station_nadir: bool,
+    pub station_yaw_deg: f32,
+    pub station_pitch_deg: f32,
+    pub station_roll_deg: f32,
+    /// reuse: a request: set when the panel changes attitude; the frame loop applies it.
+    pub station_attitude_dirty: bool,
+    /// One-line orbit summary published by the frame loop for the panel.
+    pub station_readout: String,
+    /// The placed in-world screen whose settings panel is open (its instance id), opened by the
+    /// cog on its picture in the build editor (2026-11-06, `gui::pages::screen_settings`).
+    pub screen_settings_open: Option<String>,
+    /// Star catalog tier chooser (v0.800 rung 2; 2026-07-11 rung 4 adds the ultra tier). The
+    /// Settings > Graphics card sets the request fields with the tier the user clicked; lib.rs
+    /// consumes them (it owns data_dir + the download thread). One download at a time: the dl
+    /// slot carries (tier, progress) where progress is (downloaded_bytes, total_bytes,
+    /// status_line); None = no download running.
+    pub star_catalog_download: Option<crate::renderer::stars::StarCatalogTier>,
+    pub star_catalog_remove: Option<crate::renderer::stars::StarCatalogTier>,
+    pub star_catalog_dl: Option<(
+        crate::renderer::stars::StarCatalogTier,
+        std::sync::Arc<std::sync::Mutex<(u64, u64, String)>>,
+    )>,
+    /// Installed size in bytes per DOWNLOADABLE tier, indexed by StarCatalogTier::index()
+    /// (the standard catalog always ships with the app and is not tracked here). Refreshed by
+    /// lib.rs at init and after download/remove, not polled per frame.
+    pub star_catalog_installed: [Option<u64>; 2],
+    /// Ultra Milky Way glow download (2026-07-11): same plumbing as the star catalog
+    /// fields above but for the single downloadable galaxy_glow_ultra.png (16384x8192,
+    /// ~99 MB). The Settings > Graphics glow chooser sets the request bools; lib.rs
+    /// consumes them (it owns data_dir + the download thread). Progress =
+    /// (downloaded_bytes, total_bytes, status_line); None = no download running.
+    pub galaxy_glow_download: bool,
+    pub galaxy_glow_remove: bool,
+    pub galaxy_glow_dl: Option<std::sync::Arc<std::sync::Mutex<(u64, u64, String)>>>,
+    /// Installed size in bytes of data/galaxy_glow_ultra.png; None = not downloaded.
+    /// Refreshed by lib.rs at init and after download/remove, not polled per frame.
+    pub galaxy_glow_installed: Option<u64>,
+    /// Death & recovery (v0.745, loop-map rung 1): Some(cause) while the
+    /// player is dead — the death screen overlay shows it ("starvation",
+    /// "suffocation", an effect name...). Cleared by respawn.
+    pub player_death_cause: Option<String>,
+    /// What the death cost in the Death mode chosen, the pack prompt and the rules
+    /// (2026-10-04, systems::death_pack; set by engine/death_pack.rs).
+    pub death_pack: humanity_systems::death_pack::DeathPackHud,
+}
+
+impl Default for WorldArea {
+    fn default() -> Self {
+        Self {
+            show_hud: true,
+            sight_blockers: Default::default(),
+            room_bounds: Vec::new(),
+            crew_labels: Vec::new(),
+            target_markers: Vec::new(),
+            own_home: None,
+            own_home_live: false,
+            underwater: false,
+            underwater_depth_m: 0.0,
+            station_off: glam::Vec3::ZERO,
+            compass_north_yaw: Some(0.0),
+            world_entered: false,
+            world_running: false,
+            stations_here: std::collections::HashSet::new(),
+            stations_where: Default::default(),
+            surface_altitude_m: None,
+            surface_gravity_now: None,
+            carry: Default::default(),
+            surface_speed_mult: 1.0,
+            vitals: GuiVitals::default(),
+            views_on_screen: Vec::new(),
+            prev_views_on_screen: Vec::new(),
+            player_health: 100.0,
+            player_health_max: 100.0,
+            inventory_items: Vec::new(),
+            game_time: None,
+            weather: None,
+            power_generation: 0.0,
+            power_battery_wh: 0.0,
+            power_battery_capacity_wh: 0.0,
+            power_autonomy_hours: 0.0,
+            power_ship: Default::default(),
+            power_consumption: 0.0,
+            power_balance: 0.0,
+            water_production_lpm: 0.0,
+            water_demand_lpm: 0.0,
+            water_stored_l: 0.0,
+            tap_litres: Default::default(),
+            unpowered_station_types: Default::default(),
+            water_capacity_l: 0.0,
+            water_days_autonomy: 0.0,
+            air_o2_pct: 0.0,
+            air_co2_pct: 0.0,
+            air_pressure_atm: 0.0,
+            air_temp_c: 0.0,
+            air_breathable: false,
+            show_roof: false,
+            show_hull: true,
+            show_weather_panel: false,
+            weather_manual: false,
+            weather_pick_condition: humanity_systems::weather::WeatherCondition::Clear,
+            weather_pick_intensity: 0.0,
+            weather_pick_wind: 8.0,
+            weather_pick_note: String::new(),
+            weather_retrigger: false,
+            time_hour_request: None,
+            time_scale_request: None,
+            time_pick_hour: 8.0,
+            time_frozen: false,
+            station_nadir: true,
+            station_yaw_deg: 0.0,
+            station_pitch_deg: 0.0,
+            station_roll_deg: 0.0,
+            station_attitude_dirty: false,
+            station_readout: String::new(),
+            screen_settings_open: None,
+            star_catalog_download: None,
+            star_catalog_remove: None,
+            star_catalog_dl: None,
+            star_catalog_installed: [None; 2],
+            galaxy_glow_download: false,
+            galaxy_glow_remove: false,
+            galaxy_glow_dl: None,
+            galaxy_glow_installed: None,
+            player_death_cause: None,
+            death_pack: Default::default(),
+        }
+    }
+}

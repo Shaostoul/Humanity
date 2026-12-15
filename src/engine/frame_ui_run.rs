@@ -147,16 +147,16 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Labels project with the SAME station offset the
         // scene pass applies to home content (v0.911: the
         // ghost-markers half of the vanishing-home bug).
-        state.gui_state.station_off = state.station_off;
+        state.gui_state.world.station_off = state.station_off;
         // Where the compass's N goes: true north, aboard too.
-        state.gui_state.compass_north_yaw = humanity_ship::station::compass_north_yaw(
+        state.gui_state.world.compass_north_yaw = humanity_ship::station::compass_north_yaw(
             state.camera.surface_mode,
             state.station_ride,
             state.station_world_rot,
         );
         // The crew's and other players' names
         // (engine::net_route::nameplate_labels).
-        state.gui_state.crew_labels = crate::engine::net_route::nameplate_labels(
+        state.gui_state.world.crew_labels = crate::engine::net_route::nameplate_labels(
             &state.game_world.world,
             state.station_off,
             &|p| crate::engine::block::hides_player(&state.gui_state, p),
@@ -169,7 +169,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (v0.461; the showroom already skipped it, which is why it
         // worked and the editor did not.)
         if state.gui_state.active_page == GuiPage::None
-            && state.gui_state.show_hud
+            && state.gui_state.world.show_hud
             && !state.gui_state.showroom_active
             && !state.gui_state.construction_active
         {
@@ -246,7 +246,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Death screen (v0.745, loop-map rung 1): overlays
         // EVERYTHING while the player is dead; its Respawn
         // button is handled in the frame bridge above.
-        if state.gui_state.player_death_cause.is_some() {
+        if state.gui_state.world.player_death_cause.is_some() {
             crate::gui::pages::hud::draw_death_screen(ctx, &state.theme, &mut state.gui_state);
         }
 
@@ -283,7 +283,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // screen owns the keyboard + clicks; a panel left open
         // (or opened by reflex-Enter) would sit hidden UNDER the
         // Foreground dim stealing keystrokes.
-        if state.gui_state.player_death_cause.is_some()
+        if state.gui_state.world.player_death_cause.is_some()
             && state.gui_state.in_world_modal_open()
         {
             state.gui_state.close_in_world_modals();
@@ -486,7 +486,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // live in one panel but are independent channels,
         // and a dropped hour request would read as the
         // slider silently not working.
-        if let Some(h) = state.gui_state.time_hour_request.take() {
+        if let Some(h) = state.gui_state.world.time_hour_request.take() {
             if let Some(m) = state
                 .data_store
                 .get::<std::sync::Mutex<Option<f32>>>(
@@ -498,7 +498,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 }
             }
         }
-        if let Some(hold) = state.gui_state.time_scale_request.take() {
+        if let Some(hold) = state.gui_state.world.time_scale_request.take() {
             humanity_systems::time::request_speed_hold(&state.data_store, hold);
         }
         if weather_changed {
@@ -509,16 +509,16 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 )
             {
                 if let Ok(mut c) = m.lock() {
-                    c.manual = state.gui_state.weather_manual.then(|| {
+                    c.manual = state.gui_state.world.weather_manual.then(|| {
                         humanity_systems::weather::ManualWeather {
-                            condition: state.gui_state.weather_pick_condition,
-                            intensity: state.gui_state.weather_pick_intensity,
-                            wind_speed: state.gui_state.weather_pick_wind,
+                            condition: state.gui_state.world.weather_pick_condition,
+                            intensity: state.gui_state.world.weather_pick_intensity,
+                            wind_speed: state.gui_state.world.weather_pick_wind,
                         }
                     });
-                    if state.gui_state.weather_retrigger {
+                    if state.gui_state.world.weather_retrigger {
                         c.retrigger = true;
-                        state.gui_state.weather_retrigger = false;
+                        state.gui_state.world.weather_retrigger = false;
                     }
                 }
             }

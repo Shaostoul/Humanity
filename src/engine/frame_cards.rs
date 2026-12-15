@@ -14,13 +14,13 @@ pub(crate) fn run(state: &mut EngineState) {
         .get::<std::sync::Mutex<humanity_systems::electrical::PowerStatus>>("power_status")
         .and_then(|m| m.lock().ok())
     {
-        state.gui_state.power_generation = ps.generation;
-        state.gui_state.power_consumption = ps.consumption;
-        state.gui_state.power_balance = ps.balance;
-        state.gui_state.power_battery_wh = ps.battery_wh;
-        state.gui_state.power_battery_capacity_wh = ps.battery_capacity_wh;
-        state.gui_state.power_autonomy_hours = ps.autonomy_hours;
-        state.gui_state.power_ship = ps.ship;
+        state.gui_state.world.power_generation = ps.generation;
+        state.gui_state.world.power_consumption = ps.consumption;
+        state.gui_state.world.power_balance = ps.balance;
+        state.gui_state.world.power_battery_wh = ps.battery_wh;
+        state.gui_state.world.power_battery_capacity_wh = ps.battery_capacity_wh;
+        state.gui_state.world.power_autonomy_hours = ps.autonomy_hours;
+        state.gui_state.world.power_ship = ps.ship;
     }
     // The machines' day record (2026-10-22), copied when an hour completes.
     if humanity_ship::machines::day_energy::revision(&state.data_store) != state.gui_state.machine_day_energy.revision {
@@ -33,11 +33,11 @@ pub(crate) fn run(state: &mut EngineState) {
         .get::<std::sync::Mutex<humanity_systems::plumbing::WaterStatus>>("water_status")
         .and_then(|m| m.lock().ok())
     {
-        state.gui_state.water_production_lpm = ws.production_lpm;
-        state.gui_state.water_demand_lpm = ws.demand_lpm;
-        state.gui_state.water_stored_l = ws.stored_l;
-        state.gui_state.water_capacity_l = ws.capacity_l;
-        state.gui_state.water_days_autonomy = ws.days_autonomy;
+        state.gui_state.world.water_production_lpm = ws.production_lpm;
+        state.gui_state.world.water_demand_lpm = ws.demand_lpm;
+        state.gui_state.world.water_stored_l = ws.stored_l;
+        state.gui_state.world.water_capacity_l = ws.capacity_l;
+        state.gui_state.world.water_days_autonomy = ws.days_autonomy;
     }
     // The quality grades and the tap-water litres are the GUI's copies of two registries: every load
     // and reload sets them (engine/registry_reload.rs `mirror`, 2026-12-11; copied here once, while
@@ -49,11 +49,11 @@ pub(crate) fn run(state: &mut EngineState) {
         .get::<std::sync::Mutex<humanity_systems::atmosphere::AirStatus>>("air_status")
         .and_then(|m| m.lock().ok())
     {
-        state.gui_state.air_o2_pct = asr.o2_pct;
-        state.gui_state.air_co2_pct = asr.co2_pct;
-        state.gui_state.air_pressure_atm = asr.pressure_atm;
-        state.gui_state.air_temp_c = asr.temp_c;
-        state.gui_state.air_breathable = asr.breathable;
+        state.gui_state.world.air_o2_pct = asr.o2_pct;
+        state.gui_state.world.air_co2_pct = asr.co2_pct;
+        state.gui_state.world.air_pressure_atm = asr.pressure_atm;
+        state.gui_state.world.air_temp_c = asr.temp_c;
+        state.gui_state.world.air_breathable = asr.breathable;
     }
 
     // ── Live machine walk-up card stats (v0.724, machine

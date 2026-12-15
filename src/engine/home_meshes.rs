@@ -455,7 +455,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     let room_types = humanity_ship::room_types::RoomTypeRegistry::load(&state.data_dir);
     // The function join (rooms.ron) and the boxes the grow rooms' air is published from
     // (RoomTypeRegistry::room_bounds, shared with world entry and the life-support tests).
-    state.gui_state.room_bounds = room_types.room_bounds(&room_info);
+    state.gui_state.world.room_bounds = room_types.room_bounds(&room_info);
     parts.part("cpu.home_rebuild.rooms");
     // Room geometry changed, so the machines in those rooms must follow (a moved/resized room
     // carries its machines). Refresh the machine meshes from the new room bounds. (v0.525)
@@ -547,7 +547,7 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     };
     state.wall_colliders = humanity_ship::wall_collision::ship_wall_segments(ship);
     let placements = humanity_ship::door_panels::ship_panel_placements(ship);
-    let auto = auto_room_lights(Some(ship), state.gui_state.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
+    let auto = auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
     state.room_lights = home_lights(Some(ship), auto, state.gui_state.gi_enabled);
     if !swap_door_placements(&mut state.door_panels, placements) {
         // A different door count means the structure changed under us: the full rebuild.
@@ -628,7 +628,7 @@ pub(crate) fn hangar_placement(state: &EngineState) -> Option<(Vec3, f32)> {
     let home = state.gui_state.home_machines.as_ref()?;
     let rooms: HashMap<String, humanity_ship::machines::RoomGeom> = state
         .gui_state
-        .room_bounds
+        .world.room_bounds
         .iter()
         .map(|rb| {
             (
@@ -661,7 +661,7 @@ pub(crate) fn hangar_placement(state: &EngineState) -> Option<(Vec3, f32)> {
 /// world load to build the in-world screens once the machines are placed,
 /// without duplicating the resolve at that call site.
 pub(crate) fn current_placements(state: &EngineState) -> Option<Vec<humanity_ship::machines::PlacedMachine>> {
-    if state.gui_state.room_bounds.is_empty() {
+    if state.gui_state.world.room_bounds.is_empty() {
         return None;
     }
     placements_now(state)
@@ -681,7 +681,7 @@ pub(crate) fn placements_of(gui: &crate::gui::GuiState) -> Option<Vec<humanity_s
     use std::collections::HashMap;
     let home = gui.home_machines.as_ref()?;
     let rooms: HashMap<String, humanity_ship::machines::RoomGeom> = gui
-        .room_bounds
+        .world.room_bounds
         .iter()
         .map(|rb| {
             (
@@ -860,7 +860,7 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
     state.home_draw.edits += 1; // the plan tiles look for what moved (engine/map_tiles.rs)
     let rooms: HashMap<String, humanity_ship::machines::RoomGeom> = state
         .gui_state
-        .room_bounds
+        .world.room_bounds
         .iter()
         .map(|rb| {
             (
@@ -2946,7 +2946,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     state.pipe_markers.built_mode = Some(marking_mode);
     let rooms: HashMap<String, humanity_ship::machines::RoomGeom> = state
         .gui_state
-        .room_bounds
+        .world.room_bounds
         .iter()
         .map(|rb| {
             (

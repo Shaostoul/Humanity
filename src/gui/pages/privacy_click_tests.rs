@@ -66,10 +66,10 @@ impl World {
         ctx.all_styles_mut(|s| s.animation_time = 0.0);
         let mut state = GuiState::default();
         state.active_page = GuiPage::None;
-        state.show_hud = true;
+        state.world.show_hud = true;
         state.chat.ws_identified = true;
         state.cursor_free = true;
-        state.world_entered = true;
+        state.world.world_entered = true;
         assert!(state.settings.privacy_tier.is_empty(), "a new identity has chosen no level");
         World { ctx, theme, state, t: 1.0 }
     }
@@ -90,7 +90,7 @@ impl World {
         self.ctx.run_pass(input, |ctx| {
             crate::gui::history::frame(ctx, state);
             crate::gui::bottom_strip::draw(ctx, theme, state);
-            if state.active_page == GuiPage::None && state.show_hud {
+            if state.active_page == GuiPage::None && state.world.show_hud {
                 crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
                 crate::gui::pages::hud::draw_machine_recipe_selector(ctx, theme, state);
             }

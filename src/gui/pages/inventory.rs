@@ -96,13 +96,13 @@ fn manifest_bar(ui: &mut egui::Ui, theme: &Theme, draft: &[(String, u32)], cap: 
 /// carry, how many things are in your pack, and your health once the vitals have synced.
 pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
     use humanity_core::i18n::tf;
-    let things: u32 = state.inventory_items.iter().flatten().map(|s| s.quantity).sum();
+    let things: u32 = state.world.inventory_items.iter().flatten().map(|s| s.quantity).sum();
     let mut lines = vec![
-        tf("play.hub.inventory_weight", &[("value", &state.carry.tile_value())]),
+        tf("play.hub.inventory_weight", &[("value", &state.world.carry.tile_value())]),
         tf("play.hub.inventory_things", &[("count", &things.to_string())]),
     ];
-    if state.vitals.satiation_max > 0.0 {
-        let (hp, max) = (format!("{:.0}", state.player_health), format!("{:.0}", state.player_health_max));
+    if state.world.vitals.satiation_max > 0.0 {
+        let (hp, max) = (format!("{:.0}", state.world.player_health), format!("{:.0}", state.world.player_health_max));
         lines.push(tf("play.hub.inventory_health", &[("hp", &hp), ("max", &max)]));
     }
     lines
@@ -2714,7 +2714,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // the ECS has synced them (satiation_max > 0).
             // The inventory system's own numbers (BUG-136): the limit is the
             // pack's plus what is worn, scaled by the gravity where you stand.
-            let carry = state.carry;
+            let carry = state.world.carry;
             let weight_frac = carry.fraction();
             let weight_color = if carry.overloaded || weight_frac > 0.9 {
                 theme.danger()
@@ -2759,10 +2759,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 vol_frac,
                 vol_color,
             ));
-            let effects = state.vitals.effects.clone();
-            let has_vitals = state.vitals.satiation_max > 0.0;
+            let effects = state.world.vitals.effects.clone();
+            let has_vitals = state.world.vitals.satiation_max > 0.0;
             if has_vitals {
-                let v = &state.vitals;
+                let v = &state.world.vitals;
                 let sat_frac = (v.satiation / v.satiation_max).clamp(0.0, 1.0);
                 let hyd_frac = (v.hydration / v.hydration_max.max(1.0)).clamp(0.0, 1.0);
                 let energy_frac = (v.energy / v.energy_max.max(1.0)).clamp(0.0, 1.0);
@@ -2778,8 +2778,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 };
                 // Health leads the grid (v0.687, operator field report: the HUD
                 // shows a health bar but the inventory Status section did not).
-                let hp_frac = (state.player_health / state.player_health_max.max(1.0)).clamp(0.0, 1.0);
-                tiles.push((t("inventory.health"), format!("{:.0} / {:.0}", state.player_health, state.player_health_max), hp_frac, color_for(hp_frac)));
+                let hp_frac = (state.world.player_health / state.world.player_health_max.max(1.0)).clamp(0.0, 1.0);
+                tiles.push((t("inventory.health"), format!("{:.0} / {:.0}", state.world.player_health, state.world.player_health_max), hp_frac, color_for(hp_frac)));
                 tiles.push((t("inventory.satiation"), format!("{:.0} / {:.0}", v.satiation, v.satiation_max), sat_frac, color_for(sat_frac)));
                 tiles.push((t("inventory.hydration"), format!("{:.0} / {:.0}", v.hydration, v.hydration_max), hyd_frac, color_for(hyd_frac)));
                 tiles.push((t("inventory.energy"), format!("{:.0} / {:.0}", v.energy, v.energy_max), energy_frac, color_for(energy_frac)));
@@ -2813,7 +2813,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // step, "check your vitals", is done by looking here.
                 state.on_screen("vitals");
                 // Body temperature + seal status as a readout line under the grid.
-                let temp = state.vitals.body_temp_c;
+                let temp = state.world.vitals.body_temp_c;
                 use humanity_systems::body_heat::{HEAT_EXHAUSTION_C, HYPOTHERMIA_C};
                 let temp_col = if temp < HYPOTHERMIA_C || temp > HEAT_EXHAUSTION_C {
                     theme.danger()
@@ -2833,9 +2833,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_md);
                     // Outside is not airless on Earth: the Air bar says
                     // whether there is air, this only says where you are.
-                    if state.vitals.sealed {
+                    if state.world.vitals.sealed {
                         ui.label(RichText::new(t("inventory.sealed")).size(theme.font_size_small).color(theme.accent()));
-                    } else if state.vitals.sheltered {
+                    } else if state.world.vitals.sheltered {
                         // Under a built roof on enough walls (2026-09-27): out
                         // of the wind and rain, at the outside temperature.
                         ui.label(RichText::new(t("inventory.sheltered")).size(theme.font_size_small).color(theme.accent()));
@@ -2888,7 +2888,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
             // Each wound and illness in plain words: how it passes and what
             // helps (2026-10-12, first-hour audit S8, systems::wounds).
-            for c in &state.vitals.care {
+            for c in &state.world.vitals.care {
                 let color = match c.severity {
                     0 => theme.text_secondary(),
                     1 => theme.warning(),
@@ -2975,7 +2975,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             ui,
                             theme,
                             place,
-                            &state.inventory_items,
+                            &state.world.inventory_items,
                             &state.placed_items,
                             // A built chest is addressed by its id, not its
                             // index (crate::gui::place_path), so its contents
@@ -2988,7 +2988,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         );
                         ui.add_space(theme.spacing_xs);
                     }
-                } else if state.inventory_items.iter().all(|s| s.is_none()) {
+                } else if state.world.inventory_items.iter().all(|s| s.is_none()) {
                     ui.label(
                         RichText::new("Empty, mine, craft, or dev-stock to fill it.")
                             .color(theme.text_muted()),
@@ -2997,7 +2997,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // No place spine: a single flat backpack grid of tiles. (No
                     // containers exist without a spine, so no context menu here.)
                     ui.horizontal_wrapped(|ui| {
-                        for (i, slot) in state.inventory_items.iter().enumerate() {
+                        for (i, slot) in state.world.inventory_items.iter().enumerate() {
                             if let Some(it) = slot {
                                 if item_tile(ui, theme, &it.name, &it.item_id, it.quantity, state.selected_slot == Some(i)).clicked() {
                                     places_out.clicked_slot = Some(i);
@@ -3023,7 +3023,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // Right-click transfer actions from the tiles (v0.736). Same three
                 // mechanisms as the detail cards below, just triggered at the tile.
                 if let Some((i, target)) = places_out.stash_slot.take() {
-                    if let Some(Some(it)) = state.inventory_items.get(i) {
+                    if let Some(Some(it)) = state.world.inventory_items.get(i) {
                         let it = it.clone();
                         state.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
                             item_id: it.item_id.clone(),
@@ -3071,7 +3071,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // backpack item gets the full action card; a placed item gets an
                 // inspect card + a "Move to" menu (the organize-layer transfer).
                 if let Some(i) = state.selected_slot {
-                    if let Some(Some(it)) = state.inventory_items.get(i) {
+                    if let Some(Some(it)) = state.world.inventory_items.get(i) {
                         let it = it.clone();
                         let containers = crate::gui::collect_containers(&state.places);
                         let mut stash_to: Option<String> = None;
@@ -3338,8 +3338,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // equipment slot; Eat/Drink/Plant bridge into the Food/Farming systems.
     if item_acts.drop {
         if let Some(idx) = state.selected_slot {
-            if idx < state.inventory_items.len() {
-                state.inventory_items[idx] = None;
+            if idx < state.world.inventory_items.len() {
+                state.world.inventory_items[idx] = None;
                 state.selected_slot = None;
             }
         }
@@ -3349,7 +3349,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // validates the item's slot against equipment.csv, MOVES it out of
         // the pack into the ECS Outfit, and swaps back anything worn there.
         if let Some(idx) = state.selected_slot {
-            if let Some(Some(item)) = state.inventory_items.get(idx) {
+            if let Some(Some(item)) = state.world.inventory_items.get(idx) {
                 state.pending_equip = Some(item.item_id.clone());
             }
         }

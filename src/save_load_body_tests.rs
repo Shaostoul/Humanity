@@ -181,7 +181,7 @@ fn a_player_saved_dead_comes_back_dead() {
     let q = new_player(&mut fresh);
     apply_save_to_world(&mut fresh, &dead_save);
     after_resume(&mut gui, &dead_save, &Resumed::default());
-    assert_eq!(gui.player_death_cause.as_deref(), Some("dehydration"), "the death screen comes back with its cause");
+    assert_eq!(gui.world.player_death_cause.as_deref(), Some("dehydration"), "the death screen comes back with its cause");
     assert!(fresh.get::<&Dead>(q).is_ok(), "dead, as they were left");
     assert!(fresh.get::<&Health>(q).unwrap().current <= 0.0);
 
@@ -194,7 +194,7 @@ fn a_player_saved_dead_comes_back_dead() {
     after_resume(&mut gui, &alive_save, &Resumed::default());
     assert!(fresh.get::<&Dead>(q).is_err(), "the living save is alive");
     assert_eq!(fresh.get::<&Health>(q).unwrap().current, 37.5);
-    assert_eq!(gui.player_death_cause, None, "and the death screen is gone");
+    assert_eq!(gui.world.player_death_cause, None, "and the death screen is gone");
 }
 
 /// "START EVERY SESSION FROM THE DEFAULT HOME" STARTS EACH SESSION WITH A NEW BODY (first-hour

@@ -119,7 +119,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             }
             if let Some((hm, hmat)) = state.construction_hilite {
                 if let Some(id) = state.gui_state.construction_rooms.get(ri).map(|r| r.id.clone()) {
-                    if let Some(rb) = state.gui_state.room_bounds.iter().find(|b| b.id == id) {
+                    if let Some(rb) = state.gui_state.world.room_bounds.iter().find(|b| b.id == id) {
                         let center = (rb.min + rb.max) * 0.5;
                         let size = rb.max - rb.min;
                         f.transparent_objects.push(RenderObject { fade: 0.0,
@@ -232,12 +232,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // Opaque roof: gated on show_roof (off by default so the sky shows). A GLASS
         // roof (v0.539) is a sealed CLEAR ceiling -- always visible, drawn transparent
         // below, so you see the stars through it without hiding the seal.
-        if state.gui_state.show_roof && !state.homestead_ceiling_glass {
+        if state.gui_state.world.show_roof && !state.homestead_ceiling_glass {
             shell.push(state.homestead_ceiling);
         }
         // OPAQUE-roof zones' ceilings (v0.754, per-zone roofs): same show_roof gate
         // as the old single opaque roof, regardless of the glass slot's state.
-        if state.gui_state.show_roof {
+        if state.gui_state.world.show_roof {
             shell.push(state.homestead_ceiling_opaque);
         }
         // The glass roof's GLAZING BARS (2026-11-14): opaque, shown and hidden exactly with the
@@ -250,7 +250,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // Gated by Show hull (H / Settings) so interior shots + the top-down
         // editor view can shed it instantly; visible in play AND build mode
         // by default so the operator sees the silhouette while editing zones.
-        if state.gui_state.show_hull {
+        if state.gui_state.world.show_hull {
             shell.push(state.homestead_hull);
         }
         for (mesh_idx, mat_idx) in shell.into_iter().flatten() {

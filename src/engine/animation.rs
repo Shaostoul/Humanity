@@ -2096,7 +2096,7 @@ pub(crate) fn draw_people(
     } else if showroom {
         WorldGround::Flat(state.avatar_base.y + SHOWROOM_PODIUM_M)
     } else if state.aboard_station {
-        WorldGround::Ship { rooms: &state.gui_state.room_bounds, ship: state.gui_state.ship_structure.as_ref(), cars: &state.elevator_state, built: &built }
+        WorldGround::Ship { rooms: &state.gui_state.world.room_bounds, ship: state.gui_state.ship_structure.as_ref(), cars: &state.elevator_state, built: &built }
     } else if let (Some((def, cs, hm)), Some(rot)) = (planet_parts, planet_rot) {
         let depth = cs.last_drawn.iter().map(|p| p.depth).max().unwrap_or(0);
         // The walk's own rule (surface_walk::walk_ground_radius): a water world's drawn ground needs

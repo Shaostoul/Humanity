@@ -220,9 +220,9 @@ impl Verb {
                         c.retrigger = true;
                     }
                 }
-                state.gui_state.weather_manual = true;
-                state.gui_state.weather_pick_condition = cond;
-                state.gui_state.weather_pick_intensity = intensity;
+                state.gui_state.world.weather_manual = true;
+                state.gui_state.world.weather_pick_condition = cond;
+                state.gui_state.world.weather_pick_intensity = intensity;
                 // Pinning a condition places it HERE. Without this the pin would adopt whatever
                 // anchor the previous condition left behind.
                 state.weather_anchor = None;

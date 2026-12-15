@@ -165,7 +165,7 @@ fn span_on_this_thread(data_dir: &Path, seed: u64, step_s: f64, span_s: f64, mar
                 first = Some(home.read());
             }
             if death.is_none() {
-                death = home.gui.player_death_cause.clone().map(|cause| (t, cause));
+                death = home.gui.world.player_death_cause.clone().map(|cause| (t, cause));
             }
         }
         wall += t0.elapsed().as_secs_f64();

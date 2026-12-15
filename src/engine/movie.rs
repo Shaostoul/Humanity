@@ -441,9 +441,9 @@ pub(crate) fn poll_request(state: &mut EngineState) {
     if !ignored.is_empty() {
         log::warn!("[Movie] a path owns the camera, so these are ignored: {}", ignored.join(", "));
     }
-    let hud_was = state.gui_state.show_hud;
+    let hud_was = state.gui_state.world.show_hud;
     if spec.hide_hud {
-        state.gui_state.show_hud = false;
+        state.gui_state.world.show_hud = false;
     }
     state.movie = Some(Recorder {
         virtual_s: state.start_time.elapsed().as_secs_f64(),
@@ -585,7 +585,7 @@ fn spawn_encoder(spec: &RecordSpec, w: u32, h: u32, configured: &str) -> Result<
 /// Close the encoder (ffmpeg writes the file's index on end of input), put
 /// the HUD and the descent back, and report.
 fn finish(state: &mut EngineState, mut rec: Recorder, result: Result<(), String>) {
-    state.gui_state.show_hud = rec.hud_was;
+    state.gui_state.world.show_hud = rec.hud_was;
     if rec.spec.descends() {
         state.probe_descend_mps = 0.0;
     }

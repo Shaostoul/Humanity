@@ -751,8 +751,8 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     // Where the result goes (BUG-147): into the backpack when it fits; what
     // does not goes to home storage, which is there only at the home; a
     // vehicle the game drives rolls out in front of you.
-    let free_l = (state.carry.input.volume_capacity_l - state.carry.input.volume_l).max(0.0);
-    let too_big = !recipe.rolls_out && recipe.output_volume_l > free_l && state.carry.input.volume_capacity_l > 0.0;
+    let free_l = (state.world.carry.input.volume_capacity_l - state.world.carry.input.volume_l).max(0.0);
+    let too_big = !recipe.rolls_out && recipe.output_volume_l > free_l && state.world.carry.input.volume_capacity_l > 0.0;
     let size = format!("{:.0}", recipe.output_volume_l);
     let free = format!("{:.0}", free_l);
     let destination = if recipe.rolls_out {
@@ -811,7 +811,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             .station_required
             .strip_suffix("_0")
             .unwrap_or(&recipe.station_required);
-        state.home_machines.is_none() || state.stations_here.contains(machine_type)
+        state.home_machines.is_none() || state.world.stations_here.contains(machine_type)
     };
     let missing_tool = recipe.tools.iter().find(|tool| !tool_place(state, recipe, tool).0).cloned();
     // Power (2026-09-26): lib.rs publishes the electric station types that
@@ -819,7 +819,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     let unpowered = recipe
         .station_required
         .strip_suffix("_0")
-        .map_or(false, |t| state.unpowered_station_types.contains(t));
+        .map_or(false, |t| state.world.unpowered_station_types.contains(t));
     let can_craft = has_ingredients && missing_tool.is_none() && skill_ok && station_ok && !unpowered && !no_room;
 
     // Skill requirement line (shown in danger colour when the player is under-level).
@@ -903,7 +903,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             tf(key, &[("tool", &pretty_id(tool))])
         } else if unpowered {
             let station = recipe.station_required.trim_end_matches("_0").replace('_', " ");
-            match &state.stations_where {
+            match &state.world.stations_where {
                 // A station built on a planet is not on the home's grid
                 // (construction::wire_built_stations), so say so.
                 humanity_systems::construction::StationsWhere::Site(_) => {
@@ -924,7 +924,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
                 .map(|b| b.name.clone());
             let station = machine_type.replace('_', " ");
             use humanity_systems::construction::StationsWhere;
-            match (&state.stations_where, buildable) {
+            match (&state.world.stations_where, buildable) {
                 (StationsWhere::Site(_), Some(name)) => {
                     tf("crafting.needs_station_site_build", &[("station", &station), ("name", &name)])
                 }
@@ -971,7 +971,7 @@ fn skill_display_name(state: &GuiState, skill_id: &str) -> String {
 /// How many of an item the backpack holds.
 fn in_backpack(state: &GuiState, item_id: &str) -> u32 {
     state
-        .inventory_items
+        .world.inventory_items
         .iter()
         .filter_map(|slot| slot.as_ref())
         .filter(|item| item.item_id == item_id)
@@ -1014,10 +1014,10 @@ fn from_tanks(state: &GuiState, item_id: &str) -> u32 {
         return 0;
     }
     state
-        .tap_litres
+        .world.tap_litres
         .get(item_id)
         .filter(|l| **l > 0.0)
-        .map_or(0, |l| (state.water_stored_l.max(0.0) / l + 1e-4).floor() as u32)
+        .map_or(0, |l| (state.world.water_stored_l.max(0.0) / l + 1e-4).floor() as u32)
 }
 
 /// Where `need` of an input would come from: the same split the craft makes
@@ -1050,5 +1050,5 @@ pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
 /// Why home storage does not count where the player is, or None.
 fn storage_not_here(state: &GuiState) -> Option<&'static str> {
     use humanity_systems::crafting::home_store::{not_here_reason, words};
-    not_here_reason(&state.stations_where, state.home_storage_here).map(words)
+    not_here_reason(&state.world.stations_where, state.home_storage_here).map(words)
 }

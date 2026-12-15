@@ -169,7 +169,7 @@ pub fn fmt_day_length(hours: u32, scale: f32) -> String {
 /// Draw the panel. Returns true when the operator changed something, so the
 /// caller can publish the new control state.
 pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
-    if !state.show_weather_panel {
+    if !state.world.show_weather_panel {
         return false;
     }
     let mut changed = false;
@@ -209,23 +209,23 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // lon/15 = 8.2 h apart.
             ui.label(RichText::new("Time of day").strong().color(theme.accent()));
             ui.add_space(2.0);
-            let g_hour = state.game_time.as_ref().map(|t| t.hour).unwrap_or(0.0);
+            let g_hour = state.world.game_time.as_ref().map(|t| t.hour).unwrap_or(0.0);
             // Hours on this clock (the Settings day length, 24 by default).
-            let day_h = state.game_time.as_ref().map_or(24, |t| t.hours_per_day).max(1) as f32;
+            let day_h = state.world.game_time.as_ref().map_or(24, |t| t.hours_per_day).max(1) as f32;
             let has_local = state
-                .game_time
+                .world.game_time
                 .as_ref()
                 .and_then(|t| t.local_hour)
                 .is_some();
             let l_hour = state
-                .game_time
+                .world.game_time
                 .as_ref()
                 .and_then(|t| t.local_hour)
                 .unwrap_or(g_hour);
             // Local minus global: this site's longitude offset, in hours.
             let lon_off = l_hour - g_hour;
-            let hh = state.time_pick_hour.floor().clamp(0.0, day_h - 1.0) as u32;
-            let mm = ((state.time_pick_hour - state.time_pick_hour.floor()) * 60.0) as u32;
+            let hh = state.world.time_pick_hour.floor().clamp(0.0, day_h - 1.0) as u32;
+            let mm = ((state.world.time_pick_hour - state.world.time_pick_hour.floor()) * 60.0) as u32;
             ui.label(
                 RichText::new(if has_local {
                     format!("{:02}:{:02} local solar time where you are", hh, mm)
@@ -236,19 +236,19 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                 .color(theme.text_primary()),
             );
             let scrub = crate::gui::widgets::slider(ui, theme,
-                egui::Slider::new(&mut state.time_pick_hour, 0.0..=day_h)
+                egui::Slider::new(&mut state.world.time_pick_hour, 0.0..=day_h)
                     .text("Hour")
                     .fixed_decimals(2),
             );
             if scrub.changed() {
-                state.time_hour_request =
-                    Some((state.time_pick_hour - lon_off).rem_euclid(day_h));
+                state.world.time_hour_request =
+                    Some((state.world.time_pick_hour - lon_off).rem_euclid(day_h));
             }
             // Follow the running clock whenever the operator is not holding the
             // handle, so the slider reads as a clock instead of drifting away
             // from the sky it is meant to describe.
             if !scrub.dragged() && !scrub.has_focus() {
-                state.time_pick_hour = l_hour;
+                state.world.time_pick_hour = l_hour;
             }
             // Named stops: the lighting situations worth returning to. They are
             // only meaningful in LOCAL solar time, which is why the slider is.
@@ -276,8 +276,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                         });
                         if b.clicked() {
                             let at = *hour * day_h / 24.0;
-                            state.time_pick_hour = at;
-                            state.time_hour_request = Some((at - lon_off).rem_euclid(day_h));
+                            state.world.time_pick_hour = at;
+                            state.world.time_hour_request = Some((at - lon_off).rem_euclid(day_h));
                         }
                         b.on_hover_text(*note);
                     }
@@ -288,12 +288,12 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // any faster time speed an unfrozen clock walks the sun while you
             // study one frame, and no two captures of the same scene are
             // comparable. It is a hold over the time speed, not a new speed.
-            let mut frozen = state.time_frozen;
+            let mut frozen = state.world.time_frozen;
             if ui.checkbox(&mut frozen, "Hold the clock still").changed() {
-                state.time_frozen = frozen;
-                state.time_scale_request = Some(if frozen { Some(0.0) } else { None });
+                state.world.time_frozen = frozen;
+                state.world.time_scale_request = Some(if frozen { Some(0.0) } else { None });
             }
-            if !state.time_frozen {
+            if !state.world.time_frozen {
                 // The same setting as Settings > Gameplay > Time (the one
                 // time speed, 2026-09-27): this slider changes it for good.
                 if crate::gui::widgets::slider(ui, theme,
@@ -337,23 +337,23 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             let ship = state.tools.maps.me.as_ref().map_or("Your ship", |m| m.ship_name.as_str()).to_string();
             ui.label(RichText::new(ship).strong().color(theme.accent()));
             ui.add_space(2.0);
-            if !state.station_readout.is_empty() {
+            if !state.world.station_readout.is_empty() {
                 ui.label(
-                    RichText::new(&state.station_readout)
+                    RichText::new(&state.world.station_readout)
                         .size(theme.font_size_small)
                         .color(theme.text_secondary()),
                 );
             }
-            let mut nadir = state.station_nadir;
+            let mut nadir = state.world.station_nadir;
             if ui
                 .checkbox(&mut nadir, "Point the floor at the planet")
                 .changed()
             {
-                state.station_nadir = nadir;
-                state.station_attitude_dirty = true;
+                state.world.station_nadir = nadir;
+                state.world.station_attitude_dirty = true;
             }
             ui.label(
-                RichText::new(if state.station_nadir {
+                RichText::new(if state.world.station_nadir {
                     "Nadir pointing, the way real crewed stations fly: the floor \
                      faces Earth and the hull turns once per orbit, so the sun \
                      crosses the deck and the homestead gets a sunrise."
@@ -371,31 +371,31 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // breaking the floor-down rule.
             let mut trimmed = false;
             trimmed |= crate::gui::widgets::slider(ui, theme,
-                    egui::Slider::new(&mut state.station_yaw_deg, -180.0..=180.0)
+                    egui::Slider::new(&mut state.world.station_yaw_deg, -180.0..=180.0)
                         .text("Yaw")
                         .fixed_decimals(0),
                 )
                 .changed();
             trimmed |= crate::gui::widgets::slider(ui, theme,
-                    egui::Slider::new(&mut state.station_pitch_deg, -180.0..=180.0)
+                    egui::Slider::new(&mut state.world.station_pitch_deg, -180.0..=180.0)
                         .text("Pitch")
                         .fixed_decimals(0),
                 )
                 .changed();
             trimmed |= crate::gui::widgets::slider(ui, theme,
-                    egui::Slider::new(&mut state.station_roll_deg, -180.0..=180.0)
+                    egui::Slider::new(&mut state.world.station_roll_deg, -180.0..=180.0)
                         .text("Roll")
                         .fixed_decimals(0),
                 )
                 .changed();
             if trimmed {
-                state.station_attitude_dirty = true;
+                state.world.station_attitude_dirty = true;
             }
             if ui.button("Level the hull").clicked() {
-                state.station_yaw_deg = 0.0;
-                state.station_pitch_deg = 0.0;
-                state.station_roll_deg = 0.0;
-                state.station_attitude_dirty = true;
+                state.world.station_yaw_deg = 0.0;
+                state.world.station_pitch_deg = 0.0;
+                state.world.station_roll_deg = 0.0;
+                state.world.station_attitude_dirty = true;
             }
             ui.add_space(theme.spacing_sm);
             ui.separator();
@@ -403,15 +403,15 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
 
             // Manual takeover. Off = the sim rolls its own weather every
             // 5-15 minutes, which is why a chosen sky never used to stick.
-            let mut manual = state.weather_manual;
+            let mut manual = state.world.weather_manual;
             if ui
                 .checkbox(&mut manual, "Take control (pause random weather)")
                 .changed()
             {
-                state.weather_manual = manual;
+                state.world.weather_manual = manual;
                 changed = true;
             }
-            if !state.weather_manual {
+            if !state.world.weather_manual {
                 ui.label(
                     RichText::new("Sim is driving. Pick a preset to take over.")
                         .size(theme.font_size_small)
@@ -428,9 +428,9 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             for pair in PRESETS.chunks(2) {
                 ui.horizontal(|ui| {
                     for p in pair {
-                        let active = state.weather_manual
-                            && state.weather_pick_condition == p.condition
-                            && (state.weather_pick_wind - p.wind_speed).abs() < 0.01;
+                        let active = state.world.weather_manual
+                            && state.world.weather_pick_condition == p.condition
+                            && (state.world.weather_pick_wind - p.wind_speed).abs() < 0.01;
                         let btn = ui.add_sized(
                             [148.0, 26.0],
                             egui::Button::new(
@@ -443,22 +443,22 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                             }),
                         );
                         if btn.clicked() {
-                            state.weather_manual = true;
-                            state.weather_pick_condition = p.condition;
-                            state.weather_pick_intensity = p.intensity;
-                            state.weather_pick_wind = p.wind_speed;
-                            state.weather_pick_note = p.note.to_string();
-                            state.weather_retrigger = true;
+                            state.world.weather_manual = true;
+                            state.world.weather_pick_condition = p.condition;
+                            state.world.weather_pick_intensity = p.intensity;
+                            state.world.weather_pick_wind = p.wind_speed;
+                            state.world.weather_pick_note = p.note.to_string();
+                            state.world.weather_retrigger = true;
                             changed = true;
                         }
                         btn.on_hover_text(p.note);
                     }
                 });
             }
-            if !state.weather_pick_note.is_empty() {
+            if !state.world.weather_pick_note.is_empty() {
                 ui.add_space(theme.spacing_sm);
                 ui.label(
-                    RichText::new(&state.weather_pick_note)
+                    RichText::new(&state.world.weather_pick_note)
                         .size(theme.font_size_small)
                         .color(theme.text_secondary()),
                 );
@@ -473,7 +473,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             for row in CONDITIONS.chunks(4) {
                 ui.horizontal(|ui| {
                     for (cond, label) in row {
-                        let active = state.weather_pick_condition == *cond;
+                        let active = state.world.weather_pick_condition == *cond;
                         if ui
                             .add(
                                 egui::Button::new(
@@ -487,10 +487,10 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                             )
                             .clicked()
                         {
-                            state.weather_manual = true;
-                            state.weather_pick_condition = *cond;
-                            state.weather_retrigger = true;
-                            state.weather_pick_note.clear();
+                            state.world.weather_manual = true;
+                            state.world.weather_pick_condition = *cond;
+                            state.world.weather_retrigger = true;
+                            state.world.weather_pick_note.clear();
                             changed = true;
                         }
                     }
@@ -499,32 +499,32 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
 
             ui.add_space(theme.spacing_sm);
             if crate::gui::widgets::slider(ui, theme,
-                    egui::Slider::new(&mut state.weather_pick_wind, 0.0..=30.0)
+                    egui::Slider::new(&mut state.world.weather_pick_wind, 0.0..=30.0)
                         .text("Wind m/s")
                         .fixed_decimals(1),
                 )
                 .changed()
             {
-                state.weather_manual = true;
+                state.world.weather_manual = true;
                 changed = true;
             }
             ui.label(
                 RichText::new(format!(
                     "Sea: {} ({:.0} m/s)",
-                    sea_description(state.weather_pick_wind),
-                    state.weather_pick_wind
+                    sea_description(state.world.weather_pick_wind),
+                    state.world.weather_pick_wind
                 ))
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
             );
             if crate::gui::widgets::slider(ui, theme,
-                    egui::Slider::new(&mut state.weather_pick_intensity, 0.0..=1.0)
+                    egui::Slider::new(&mut state.world.weather_pick_intensity, 0.0..=1.0)
                         .text("Intensity")
                         .fixed_decimals(2),
                 )
                 .changed()
             {
-                state.weather_manual = true;
+                state.world.weather_manual = true;
                 changed = true;
             }
 
@@ -583,7 +583,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // sliders through the 30 s condition transition. Seeing both is
             // the point - it makes the smoothing legible instead of feeling
             // like the panel is ignoring you.
-            if let Some(w) = state.weather.as_ref() {
+            if let Some(w) = state.world.weather.as_ref() {
                 ui.label(RichText::new("Live").strong().color(theme.accent()));
                 ui.label(
                     RichText::new(format!(
@@ -620,7 +620,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             );
         });
     if !open {
-        state.show_weather_panel = false;
+        state.world.show_weather_panel = false;
     }
     changed
 }

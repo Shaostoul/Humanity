@@ -53,9 +53,9 @@ pub(crate) fn learned(gui: &mut crate::gui::GuiState) -> Vec<String> {
 /// pages to fill again. Pure on the GuiState, so it is tested without a
 /// window.
 pub(crate) fn views_that_came_on_screen(gui: &mut crate::gui::GuiState) -> Vec<&'static str> {
-    let now = std::mem::take(&mut gui.views_on_screen);
-    let fresh: Vec<&'static str> = now.iter().copied().filter(|v| !gui.prev_views_on_screen.contains(v)).collect();
-    gui.prev_views_on_screen = now;
+    let now = std::mem::take(&mut gui.world.views_on_screen);
+    let fresh: Vec<&'static str> = now.iter().copied().filter(|v| !gui.world.prev_views_on_screen.contains(v)).collect();
+    gui.world.prev_views_on_screen = now;
     fresh
 }
 
@@ -66,11 +66,11 @@ pub(crate) fn views_that_came_on_screen(gui: &mut crate::gui::GuiState) -> Vec<&
 /// "check your vitals: press I" would be done by waking up facing it. What
 /// was marked before `draw` stays; what `draw` marks is dropped.
 pub(crate) fn off_the_record<R>(gui: &mut crate::gui::GuiState, draw: impl FnOnce(&mut crate::gui::GuiState) -> R) -> R {
-    let opened = std::mem::take(&mut gui.views_on_screen);
+    let opened = std::mem::take(&mut gui.world.views_on_screen);
     // A wall's Library opening its own document is not the player opening a guide (E3).
     let learned = std::mem::take(&mut gui.quest_learned);
     let out = draw(gui);
-    gui.views_on_screen = opened;
+    gui.world.views_on_screen = opened;
     gui.quest_learned = learned;
     out
 }

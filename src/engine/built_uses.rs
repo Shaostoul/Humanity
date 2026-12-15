@@ -95,9 +95,9 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         std::sync::Mutex::new(storage_here),
     );
     state.gui_state.home_storage_here = storage_here;
-    state.gui_state.stations_here = types;
-    state.gui_state.stations_where = here;
-    state.gui_state.unpowered_station_types = unpowered;
+    state.gui_state.world.stations_here = types;
+    state.gui_state.world.stations_where = here;
+    state.gui_state.world.unpowered_station_types = unpowered;
 }
 
 /// The crafting station types where the player is (`publish_stations`):

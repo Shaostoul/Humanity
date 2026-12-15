@@ -421,7 +421,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     })
                     .unwrap_or(false);
                 let water_over_sky =
-                    state.gui_state.underwater || near_planet_air;
+                    state.gui_state.world.underwater || near_planet_air;
                 // Same gate drives the depth-writing water
                 // pipeline (v0.1060): only correct when water
                 // is last in the list.

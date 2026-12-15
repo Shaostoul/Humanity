@@ -20,15 +20,15 @@ pub(crate) fn run(state: &mut EngineState) {
     // tests in dev_travel::frame_lock_*.
     // Surface HUD readout resets each frame; the engage branch
     // below repopulates it while a surface is actually locked.
-    state.gui_state.surface_altitude_m = None;
-    state.gui_state.surface_gravity_now = None;
+    state.gui_state.world.surface_altitude_m = None;
+    state.gui_state.world.surface_gravity_now = None;
     // Underwater resets UNCONDITIONALLY here (the surface
     // branch re-sets it when truly submerged): a teleport
     // that leaves the lock envelope skips that branch the
     // frame it releases, and the tint + depth HUD used to
     // LATCH into deep space (first Agartha capture, 2026-08-13).
-    state.gui_state.underwater = false;
-    state.gui_state.underwater_depth_m = 0.0;
+    state.gui_state.world.underwater = false;
+    state.gui_state.world.underwater_depth_m = 0.0;
     // ── Frame-lock AUTO-SWITCH by proximity (v0.927, operator:
     // "I teleported to the moon then flew to the Earth and it
     // wouldn't act like I was reentering... I just flew as if
@@ -307,8 +307,8 @@ pub(crate) fn run(state: &mut EngineState) {
             // Surface HUD readout (v0.867): altitude above the
             // drawn ground + wheel gear, so height and speed are
             // never a guess while landing/walking.
-            state.gui_state.surface_altitude_m = Some(alt.max(0.0) as f32);
-            state.gui_state.surface_speed_mult =
+            state.gui_state.world.surface_altitude_m = Some(alt.max(0.0) as f32);
+            state.gui_state.world.surface_speed_mult =
                 state.controller.fly_speed_mult as f32;
             // Look co-rotation (v0.994, operator: "my cursor
             // seems to follow the sun even though I'm not
@@ -751,7 +751,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 .map(|d| d.gravity_at(r0 - d.radius) as f64)
                 .unwrap_or(9.81)
                 .max(0.01);
-            state.gui_state.surface_gravity_now = Some(g_now as f32);
+            state.gui_state.world.surface_gravity_now = Some(g_now as f32);
             let vs = humanity_systems::surface_move::radial_step(
                 move_mode,
                 in_walk_band,
@@ -789,12 +789,12 @@ pub(crate) fn run(state: &mut EngineState) {
             // Any has_water world tints when submerged (the
             // old earth-only gate predates per-body oceans;
             // Agartha's seas are as wet as the Pacific).
-            state.gui_state.underwater =
+            state.gui_state.world.underwater =
                 submerged && def.map(|d| d.has_water).unwrap_or(false);
             // v0.907: metres below sea level for the tint's
             // depth grading + HUD readout (planet def radius
             // IS sea level on has_water worlds).
-            state.gui_state.underwater_depth_m = if state.gui_state.underwater {
+            state.gui_state.world.underwater_depth_m = if state.gui_state.world.underwater {
                 def.map(|d| (d.radius - r).max(0.0) as f32).unwrap_or(0.0)
             } else {
                 0.0
@@ -876,8 +876,8 @@ pub(crate) fn run(state: &mut EngineState) {
                 }
             }
             state.camera.set_surface_up(up);
-            state.gui_state.surface_altitude_m = Some(alt.max(0.0) as f32);
-            state.gui_state.surface_speed_mult =
+            state.gui_state.world.surface_altitude_m = Some(alt.max(0.0) as f32);
+            state.gui_state.world.surface_speed_mult =
                 state.controller.fly_speed_mult as f32;
             // Translation is NOT owned here: the normal local
             // fly + FTL wheel integration handles movement (the

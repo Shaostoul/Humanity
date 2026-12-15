@@ -205,10 +205,10 @@ pub(crate) fn zone_purpose_at(ship: Option<&humanity_ship::ship_structure::ShipS
 
 fn here(state: &EngineState) -> Here {
     let p = state.camera.position;
-    let room = crate::gui::pages::hud::room_at(&state.gui_state.room_bounds, p);
+    let room = crate::gui::pages::hud::room_at(&state.gui_state.world.room_bounds, p);
     let hour = state
         .gui_state
-        .game_time
+        .world.game_time
         .as_ref()
         .map(|g| g.local_hour.unwrap_or(g.hour) * 24.0 / g.hours_per_day.max(1) as f32)
         .unwrap_or(12.0);

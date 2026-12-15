@@ -214,7 +214,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, recipe: &
             CHOSEN.with(|m| m.borrow_mut().insert(p.recipe.clone(), c.clone()));
         }
         if mode == Mode::Guided {
-            let Some(out) = pr.outcome(p, &c, state.air_temp_c) else { return };
+            let Some(out) = pr.outcome(p, &c, state.world.air_temp_c) else { return };
             let col = match out.state {
                 PreserveState::Safe => theme.success(),
                 PreserveState::Spoils => theme.warning(),

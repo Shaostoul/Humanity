@@ -171,23 +171,23 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // sets the request fields with the clicked tier; this owns
     // data_dir + the thread. Progress rides an Arc<Mutex> the card
     // renders, tagged with the tier so the bar can name it.
-    if let Some(tier) = state.gui_state.star_catalog_download.take() {
+    if let Some(tier) = state.gui_state.world.star_catalog_download.take() {
         // A FAILED handle only lingers for display; a retry click
         // replaces it (otherwise the button would stay dead).
         let failed = state
             .gui_state
-            .star_catalog_dl
+            .world.star_catalog_dl
             .as_ref()
             .and_then(|(_, p)| p.lock().ok().map(|g| g.2.starts_with("FAILED")))
             .unwrap_or(false);
         if failed {
-            state.gui_state.star_catalog_dl = None;
+            state.gui_state.world.star_catalog_dl = None;
         }
-        if state.gui_state.star_catalog_dl.is_none() {
+        if state.gui_state.world.star_catalog_dl.is_none() {
             let prog = std::sync::Arc::new(std::sync::Mutex::new(
                 (0u64, 0u64, "Connecting...".to_string()),
             ));
-            state.gui_state.star_catalog_dl = Some((tier, prog.clone()));
+            state.gui_state.world.star_catalog_dl = Some((tier, prog.clone()));
             let dest = state.data_dir.join(tier.filename());
             // Release-asset URLs under a non-v* tag: uploading data
             // assets there triggers no CI workflow and gets GitHub's
@@ -254,11 +254,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
             });
         }
     }
-    if let Some(tier) = state.gui_state.star_catalog_remove.take() {
+    if let Some(tier) = state.gui_state.world.star_catalog_remove.take() {
         let dest = state.data_dir.join(tier.filename());
         match std::fs::remove_file(&dest) {
             Ok(()) => {
-                state.gui_state.star_catalog_installed[tier.index()] = None;
+                state.gui_state.world.star_catalog_installed[tier.index()] = None;
                 log::info!(
                     "{} star catalog removed; next-biggest installed catalog on next world entry",
                     tier.label()
@@ -272,14 +272,14 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // visible (FAILED, cleared when the user retries).
     let dl_done_tier = state
         .gui_state
-        .star_catalog_dl
+        .world.star_catalog_dl
         .as_ref()
         .and_then(|(t, p)| {
             p.lock().ok().and_then(|g| if g.2 == "Done" { Some(*t) } else { None })
         });
     if let Some(tier) = dl_done_tier {
-        state.gui_state.star_catalog_dl = None;
-        state.gui_state.star_catalog_installed[tier.index()] =
+        state.gui_state.world.star_catalog_dl = None;
+        state.gui_state.world.star_catalog_installed[tier.index()] =
             std::fs::metadata(state.data_dir.join(tier.filename()))
                 .ok()
                 .map(|m| m.len());
@@ -307,22 +307,22 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // is the PNG header dimensions (must be exactly the published
     // 16384x8192 bake) PLUS a full decode - a truncated or wrong
     // asset never lands where the loader will find it.
-    if state.gui_state.galaxy_glow_download {
-        state.gui_state.galaxy_glow_download = false;
+    if state.gui_state.world.galaxy_glow_download {
+        state.gui_state.world.galaxy_glow_download = false;
         let failed = state
             .gui_state
-            .galaxy_glow_dl
+            .world.galaxy_glow_dl
             .as_ref()
             .and_then(|p| p.lock().ok().map(|g| g.2.starts_with("FAILED")))
             .unwrap_or(false);
         if failed {
-            state.gui_state.galaxy_glow_dl = None;
+            state.gui_state.world.galaxy_glow_dl = None;
         }
-        if state.gui_state.galaxy_glow_dl.is_none() {
+        if state.gui_state.world.galaxy_glow_dl.is_none() {
             let prog = std::sync::Arc::new(std::sync::Mutex::new(
                 (0u64, 0u64, "Connecting...".to_string()),
             ));
-            state.gui_state.galaxy_glow_dl = Some(prog.clone());
+            state.gui_state.world.galaxy_glow_dl = Some(prog.clone());
             let dest = state
                 .data_dir
                 .join(crate::renderer::stars::GALAXY_GLOW_ULTRA_FILE);
@@ -415,14 +415,14 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
             });
         }
     }
-    if state.gui_state.galaxy_glow_remove {
-        state.gui_state.galaxy_glow_remove = false;
+    if state.gui_state.world.galaxy_glow_remove {
+        state.gui_state.world.galaxy_glow_remove = false;
         let dest = state
             .data_dir
             .join(crate::renderer::stars::GALAXY_GLOW_ULTRA_FILE);
         match std::fs::remove_file(&dest) {
             Ok(()) => {
-                state.gui_state.galaxy_glow_installed = None;
+                state.gui_state.world.galaxy_glow_installed = None;
                 // Point the setting back at the texture that exists;
                 // leaving it on ultra would just warn-and-fall-back
                 // every world entry.
@@ -445,20 +445,20 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // next world entry without a second trip to the chooser.
     let glow_dl_done = state
         .gui_state
-        .galaxy_glow_dl
+        .world.galaxy_glow_dl
         .as_ref()
         .and_then(|p| p.lock().ok().map(|g| g.2 == "Done"))
         .unwrap_or(false);
     if glow_dl_done {
-        state.gui_state.galaxy_glow_dl = None;
-        state.gui_state.galaxy_glow_installed = std::fs::metadata(
+        state.gui_state.world.galaxy_glow_dl = None;
+        state.gui_state.world.galaxy_glow_installed = std::fs::metadata(
             state
                 .data_dir
                 .join(crate::renderer::stars::GALAXY_GLOW_ULTRA_FILE),
         )
         .ok()
         .map(|m| m.len());
-        if state.gui_state.galaxy_glow_installed.is_some()
+        if state.gui_state.world.galaxy_glow_installed.is_some()
             && state.gui_state.settings.sky_glow_tier != "ultra"
         {
             state.gui_state.settings.sky_glow_tier = "ultra".to_string();

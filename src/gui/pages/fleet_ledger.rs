@@ -343,7 +343,7 @@ pub fn out_of_reach_sentence(view: &FleetView, store: &FleetStore, dist: f32, to
 /// takes, what is moving to storage, and what is promised to a trade the player confirmed
 /// (finding 1). Items held for a give are already out of the backpack.
 pub fn free_to_give(state: &GuiState, item_id: &str) -> u32 {
-    let carried: u32 = state.inventory_items.iter().flatten().filter(|s| s.item_id == item_id).map(|s| s.quantity).sum();
+    let carried: u32 = state.world.inventory_items.iter().flatten().filter(|s| s.item_id == item_id).map(|s| s.quantity).sum();
     let asked: u32 = state.fleet.outbox.iter().filter(|g| g.item_id == item_id).map(|g| g.qty).sum();
     let leaving: u32 = state.pending_inventory_transfers.iter().filter(|o| !o.add && o.item_id == item_id).map(|o| o.qty).sum();
     let promised = super::market_trades::promised_to_trades(state, item_id);
@@ -426,7 +426,7 @@ pub fn start_give(state: &mut GuiState, item_id: &str, qty: u32) -> String {
     if qty > free {
         return format!("You carry only {free} of that free to give.");
     }
-    let Some(slot) = state.inventory_items.iter().flatten().find(|s| s.item_id == item_id).cloned() else {
+    let Some(slot) = state.world.inventory_items.iter().flatten().find(|s| s.item_id == item_id).cloned() else {
         return "That is no longer in your backpack.".into();
     };
     if !state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
@@ -605,7 +605,7 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // The give form: only what the backpack holds and the fleet has a price for.
     ui.add_space(theme.spacing_sm);
     let mut givable: Vec<(String, String, f64)> = Vec::new();
-    for s in state.inventory_items.iter().flatten() {
+    for s in state.world.inventory_items.iter().flatten() {
         if let Some(p) = state.fleet.prices.get(&s.item_id) {
             if !givable.iter().any(|(id, _, _)| *id == s.item_id) {
                 givable.push((s.item_id.clone(), s.name.clone(), *p));

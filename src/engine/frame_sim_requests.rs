@@ -229,7 +229,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     crate::engine::garden_levels::GardenLevels::of(gui.settings.rules_map()).publish(&data, &mut gui.garden_pests);
     // Garden updates (Settings > Gameplay, 2026-10-31, farming::clock): how often the farm advances.
     humanity_systems::farming::clock::publish(&data, f64::from(gui.settings.garden_update_s));
-    humanity_systems::farming::humidity::publish_room_bounds(&data, &gui.room_bounds); // grow rooms' air
+    humanity_systems::farming::humidity::publish_room_bounds(&data, &gui.world.room_bounds); // grow rooms' air
     let gp = &mut gui.garden_pests;
     humanity_systems::farming::weeds::publish(&data, gp.weed_pending.take()); // Hoe / Mulch -> sim
     if let Some(req) = gui.garden_pests.pending.take() {

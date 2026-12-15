@@ -258,7 +258,7 @@ pub(crate) fn try_pick(state: &mut EngineState) -> bool {
     state.gui_state.construction_structure_selected = None;
     state.gui_state.construction_storeys.slab_selected = None;
     if handle == Handle::Cog {
-        state.gui_state.screen_settings_open = Some(q.id.clone());
+        state.gui_state.world.screen_settings_open = Some(q.id.clone());
         return true;
     }
     let Some(hit) = frame.hit(eye, dir) else { return false };

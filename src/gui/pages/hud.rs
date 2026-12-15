@@ -89,9 +89,9 @@ pub(crate) fn death_screen_lines(
 /// its hint.
 pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{fill, t, t_marked};
-    let Some(cause) = state.player_death_cause.clone() else { return };
+    let Some(cause) = state.world.player_death_cause.clone() else { return };
     let key = humanity_core::input::bindings::pretty_key_name(state.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
-    let lines = death_screen_lines(state.death_pack.note.as_ref(), &state.death_pack.rules, &key);
+    let lines = death_screen_lines(state.world.death_pack.note.as_ref(), &state.world.death_pack.rules, &key);
     // A popup asking for a decision (gui/layers.rs): its shade dims the world so the moment reads
     // instantly, and Back and Escape leave it alone; only Respawn ends it.
     let shade = layers::shade(ctx, egui::Id::unique("death_card"), layers::Close::Decide, Color32::from_black_alpha(190));
@@ -197,8 +197,8 @@ pub fn draw(
             let painter = ui.painter();
 
             // ── Health bar (top-left) ──
-            let hp = if state.player_health_max > 0.0 {
-                (state.player_health / state.player_health_max).clamp(0.0, 1.0)
+            let hp = if state.world.player_health_max > 0.0 {
+                (state.world.player_health / state.world.player_health_max).clamp(0.0, 1.0)
             } else {
                 0.0
             };
@@ -210,7 +210,7 @@ pub fn draw(
             painter.text(
                 hp_rect.center(),
                 Align2::CENTER_CENTER,
-                format!("{:.0}/{:.0}", state.player_health, state.player_health_max),
+                format!("{:.0}/{:.0}", state.world.player_health, state.world.player_health_max),
                 FontId::proportional(11.0),
                 Color32::WHITE,
             );
@@ -230,12 +230,12 @@ pub fn draw(
             // decided by `vital_rows` (pure, tested); drawing stacks them
             // under the credits, then the quest, then the co-presence block.
             let mut y = 56.0;
-            for row in vital_rows(&state.vitals, state.settings.hud_vitals) {
+            for row in vital_rows(&state.world.vitals, state.settings.hud_vitals) {
                 y = draw_vital_row(painter, theme, y, &row);
             }
             // Overloaded (BUG-136): what is wrong and what it does, so a slow
             // walk or a jump that never leaves the floor is never a mystery.
-            if let Some(line) = state.carry.hud_line() {
+            if let Some(line) = state.world.carry.hud_line() {
                 text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, &line, 11.0, theme.warning());
                 y += 15.0;
             }
@@ -326,7 +326,7 @@ pub fn draw(
             }
 
             // ── Day/Night + Time indicator (below FPS) ──
-            if let Some(ref gt) = state.game_time {
+            if let Some(ref gt) = state.world.game_time {
                 // The clock a player READS is local solar time at their
                 // site (sun-clock fix, 2026-08-18): the raw game hour is
                 // lon-0 time and at Silverdale printed "20:04" beside a
@@ -355,13 +355,13 @@ pub fn draw(
             }
 
             // ── Weather indicator (below time) ──
-            if let Some(ref w) = state.weather {
+            if let Some(ref w) = state.world.weather {
                 // The air the player stands in (2026-09-27): `weather_line`.
                 text_shadowed(
                     painter,
                     Pos2::new(screen.right() - 16.0, 46.0),
                     Align2::RIGHT_TOP,
-                    &hud_weather_text(&state.vitals, w),
+                    &hud_weather_text(&state.world.vitals, w),
                     11.0,
                     theme.text_secondary(),
                 );
@@ -382,10 +382,10 @@ pub fn draw(
 
             // ── Power balance (live home electrical sim, below weather) ──
             // Generation climbs at noon, falls to zero at night; net flips green->red.
-            if state.power_generation > 0.0 || state.power_consumption > 0.0 {
+            if state.world.power_generation > 0.0 || state.world.power_consumption > 0.0 {
                 // On the ship's reactor (Station-supplied) a deficit is covered, not a fault.
-                let ship = state.power_ship;
-                let col = if state.power_balance >= 0.0 || ship.fed { theme.success() } else { theme.danger() };
+                let ship = state.world.power_ship;
+                let col = if state.world.power_balance >= 0.0 || ship.fed { theme.success() } else { theme.danger() };
                 let reactor = if ship.fed { format!("  reactor {:.0}W", ship.drawn_w) } else { String::new() };
                 text_shadowed(
                     painter,
@@ -393,15 +393,15 @@ pub fn draw(
                     Align2::RIGHT_TOP,
                     &format!(
                         "Power: gen {:.0}W  use {:.0}W  net {:+.0}W{reactor}",
-                        state.power_generation, state.power_consumption, state.power_balance
+                        state.world.power_generation, state.world.power_consumption, state.world.power_balance
                     ),
                     11.0,
                     col,
                 );
                 // Battery line (v0.473): live state of charge + hours of autonomy, drawn under
                 // the power line so the day/night swing reads as a draining/refilling number.
-                if state.power_battery_capacity_wh > 0.0 {
-                    let soc = (state.power_battery_wh / state.power_battery_capacity_wh * 100.0)
+                if state.world.power_battery_capacity_wh > 0.0 {
+                    let soc = (state.world.power_battery_wh / state.world.power_battery_capacity_wh * 100.0)
                         .clamp(0.0, 100.0);
                     let bcol = if soc > 20.0 { theme.text_secondary() } else { theme.danger() };
                     text_shadowed(
@@ -411,8 +411,8 @@ pub fn draw(
                         &format!(
                             "Battery: {:.0}%  {:.1} kWh  ~{:.1} h autonomy",
                             soc,
-                            state.power_battery_wh / 1000.0,
-                            state.power_autonomy_hours
+                            state.world.power_battery_wh / 1000.0,
+                            state.world.power_autonomy_hours
                         ),
                         11.0,
                         bcol,
@@ -425,7 +425,7 @@ pub fn draw(
             // engaged. Direct answer to the documented "no altitude / ground-
             // distance reference" gap (PRIORITIES surface-lock follow-ups) - the
             // operator could not judge height or scale while landing.
-            if let Some(alt) = state.surface_altitude_m {
+            if let Some(alt) = state.world.surface_altitude_m {
                 let alt_text = if alt >= 1000.0 {
                     format!("Alt: {:.1} km", alt / 1000.0)
                 } else {
@@ -435,7 +435,7 @@ pub fn draw(
                     painter,
                     Pos2::new(screen.right() - 16.0, 90.0),
                     Align2::RIGHT_TOP,
-                    &format!("{alt_text}  Gear: x{:.0}", state.surface_speed_mult),
+                    &format!("{alt_text}  Gear: x{:.0}", state.world.surface_speed_mult),
                     11.0,
                     theme.accent(),
                 );
@@ -458,7 +458,7 @@ pub fn draw(
             // Measured from TRUE north, not from the camera's own axes: aboard
             // they are the hull's, and yaw 0 there is west along the orbit
             // (station::compass_north_yaw, 2026-10-21). No north, no letters.
-            let north = state.compass_north_yaw;
+            let north = state.world.compass_north_yaw;
             for (angle, label) in directions.iter().filter(|_| north.is_some()) {
                 let diff = normalize_angle(*angle + north.unwrap_or(0.0) - camera_yaw);
                 if diff.abs() < std::f32::consts::FRAC_PI_2 {
@@ -477,7 +477,7 @@ pub fn draw(
             // above 1x. The text is decided by `movement_line` (pure, tested;
             // BUG-149: it read only the F9 hover bit, so the fly mode Land and
             // Travel leave behind read WALK).
-            let on_surface = state.surface_altitude_m.is_some();
+            let on_surface = state.world.surface_altitude_m.is_some();
             if let Some((label, warn)) = movement_line(
                 state.cheat_fly_mode,
                 state.cheat_hover,
@@ -540,7 +540,7 @@ pub fn draw(
                 // the orbital station, so the scene pass shifts it by
                 // station_off - a label projected at the raw local position
                 // floats where the home USED to be (v0.911).
-                let wpos = label.pos + state.station_off;
+                let wpos = label.pos + state.world.station_off;
                 let cam_dist = (wpos - cam_pos).length();
                 if cam_dist > dot_dist {
                     continue; // beyond the coarsest level of detail
@@ -549,7 +549,7 @@ pub fn draw(
                 // camera and the machine hides the label, at the height the line
                 // crosses it, and so does a solid floor (in 3-D since the review of
                 // ship homes increment 7, `ship::sight`). Tab still reveals all.
-                if !state.chat.reveal_held && state.sight_blockers.blocked(cam_pos, wpos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, wpos) {
                     continue;
                 }
                 let Some(sp) = world_to_screen(wpos, view_proj, screen) else { continue };
@@ -596,7 +596,7 @@ pub fn draw(
             // The talk card's "Show me the way" (rung 3, 2026-11-12) is one more tracked marker while
             // it resolves (src/engine/talk.rs works out where and how far each tick).
             let guide = state.talk.guide.as_ref().and_then(|g| g.mark.map(|(p, d)| (g.label.clone(), p, d)));
-            for (name, pos, dist_m) in state.target_markers.iter().chain(guide.iter()) {
+            for (name, pos, dist_m) in state.world.target_markers.iter().chain(guide.iter()) {
                 let Some(mark) = marker_placement(*pos, view_proj, screen, TARGET_MARKER_MARGIN) else { continue };
                 let sp = mark.pos;
                 let to_target = (*pos - cam_pos).normalize_or_zero();
@@ -640,12 +640,12 @@ pub fn draw(
                     if focus > 0.5 { theme.accent() } else { Color32::WHITE },
                 );
             }
-            for label in &state.crew_labels {
+            for label in &state.world.crew_labels {
                 let cam_dist = (label.pos - cam_pos).length();
                 let Some((name, activity)) = crew_label_lines(&label.name, &label.activity, cam_dist) else {
                     continue;
                 };
-                if !state.chat.reveal_held && state.sight_blockers.blocked(cam_pos, label.pos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, label.pos) {
                     continue;
                 }
                 let Some(sp) = world_to_screen(label.pos, view_proj, screen) else { continue };
@@ -718,12 +718,12 @@ pub fn draw(
             // A pack left where the player fell (2026-10-04, the Death setting's Realistic mode,
             // engine/death_pack.rs): "[E] Take back your pack (14 items)". Set only when nothing
             // the E chain tries first is targeted, so it never shares the slot.
-            if !state.death_pack.prompt.is_empty() && !e_builds {
+            if !state.world.death_pack.prompt.is_empty() && !e_builds {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
                     Align2::CENTER_TOP,
-                    &state.death_pack.prompt,
+                    &state.world.death_pack.prompt,
                     13.0,
                     theme.accent(),
                 );
@@ -1033,7 +1033,7 @@ pub fn draw(
             // (`chat::draw_ingame_chat`) covers this corner and the player is typing, not walking;
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
-                let current_room_info = room_card_at(&state.room_bounds, state.ship_structure.as_ref(), &state.keybinds, cam_pos);
+                let current_room_info = room_card_at(&state.world.room_bounds, state.ship_structure.as_ref(), &state.keybinds, cam_pos);
                 if let Some(room) = current_room_info.as_deref() {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
                     paint_room_card(painter, theme, room, base);
@@ -1207,7 +1207,7 @@ pub(crate) const ROOM_EDGE_SLACK_M: f32 = 0.75;
 /// clip is HUD. (2026-10-04: it sat over the sky of the landing page's
 /// night-to-sunrise clip.)
 pub fn crosshair_visible(state: &GuiState) -> bool {
-    state.active_page == crate::gui::GuiPage::None && state.show_hud
+    state.active_page == crate::gui::GuiPage::None && state.world.show_hud
 }
 
 fn normalize_angle(a: f32) -> f32 {
@@ -2219,11 +2219,11 @@ mod crosshair_tests {
     fn the_crosshair_hides_with_the_hud() {
         let mut s = GuiState::default();
         s.active_page = GuiPage::None;
-        s.show_hud = true;
+        s.world.show_hud = true;
         assert!(crosshair_visible(&s), "the world view shows its crosshair");
-        s.show_hud = false;
+        s.world.show_hud = false;
         assert!(!crosshair_visible(&s), "no crosshair while the HUD is hidden");
-        s.show_hud = true;
+        s.world.show_hud = true;
         s.active_page = GuiPage::Settings;
         assert!(!crosshair_visible(&s), "no crosshair over a page");
     }
@@ -2796,7 +2796,7 @@ mod carry_line_tests {
     #[test]
     fn the_hud_draws_the_overload_line_only_when_overloaded() {
         let mut state = GuiState::default();
-        state.carry = evaluate(
+        state.world.carry = evaluate(
             CarryInput { carried_kg: 60.0, capacity_kg: 50.0, ..CarryInput::default() },
             ONE_G_M_S2,
             CarryMode::Realistic,
@@ -2804,7 +2804,7 @@ mod carry_line_tests {
         let line = "Overloaded 60 / 50 kg: walking at 80%, no jumping";
         let found = find_text_in_shapes(&hud_shapes(&state), line);
         assert_eq!(found.map(|f| f.text).as_deref(), Some(line), "the HUD draws the overload line");
-        state.carry = evaluate(
+        state.world.carry = evaluate(
             CarryInput { carried_kg: 40.0, capacity_kg: 50.0, ..CarryInput::default() },
             ONE_G_M_S2,
             CarryMode::Realistic,
@@ -2860,7 +2860,7 @@ mod marker_and_mode_tests {
     /// Track the UHS Mothership at `pos` (render space, metres), as lib.rs
     /// does from the station's orbit each frame.
     fn track(state: &mut GuiState, pos: Vec3) {
-        state.target_markers = vec![("UHS Mothership".to_string(), pos, pos.length() as f64)];
+        state.world.target_markers = vec![("UHS Mothership".to_string(), pos, pos.length() as f64)];
     }
 
     /// BUG-148: the tracked UHS Mothership, 36,000 km straight ahead of a
@@ -2942,7 +2942,7 @@ mod marker_and_mode_tests {
     fn the_movement_line_reads_fly_whenever_fly_mode_is_on() {
         let cam = ground_camera();
         let mut state = GuiState::default();
-        state.surface_altitude_m = Some(0.0);
+        state.world.surface_altitude_m = Some(0.0);
         // What Land and Travel set (lib.rs): fly mode on, hover untouched.
         state.cheat_fly_mode = true;
         state.cheat_hover = false;

@@ -229,7 +229,7 @@ impl RoutineRun {
     pub(crate) fn before_step(&mut self, world: &hecs::World, data: &DataStore, gui: &mut GuiState) {
         // A dead person clicks nothing (the windowed game shows its death screen): the routine
         // stops with them, so nothing is eaten or drunk by a body (the food system would let it).
-        if gui.player_death_cause.is_some() {
+        if gui.world.player_death_cause.is_some() {
             self.queue.clear();
             self.pending.clear();
             return;
@@ -392,7 +392,7 @@ impl RoutineRun {
             // frame's bridges carry it (engine/frame_sim_requests.rs, quest_hooks::report).
             ActKind::Accept => gui.pending_accept_quest = Some(what.to_string()),
             ActKind::View => match what {
-                "vitals" => gui.views_on_screen.push("vitals"),
+                "vitals" => gui.world.views_on_screen.push("vitals"),
                 other => {
                     self.miss(format!("no page shows a view called {other}"));
                     return;

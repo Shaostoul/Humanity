@@ -44,27 +44,27 @@ fn painted(gs: &mut GuiState) -> Vec<String> {
 #[test]
 fn the_ship_status_page_shows_the_numbers_game_home_state_reports() {
     let mut gs = GuiState::default();
-    gs.power_generation = 1234.0;
-    gs.power_consumption = 567.0;
-    gs.power_balance = 667.0;
-    gs.power_battery_wh = 12345.0;
-    gs.power_battery_capacity_wh = 20000.0;
-    gs.power_autonomy_hours = 6.5;
-    gs.power_ship.fed = true;
-    gs.power_ship.drawn_w = 89.0;
-    gs.power_ship.returned_w = 12.0;
-    gs.power_ship.drawn_wh = 4560.0;
-    gs.power_ship.returned_wh = 780.0;
-    gs.water_production_lpm = 9.5;
-    gs.water_demand_lpm = 10.3;
-    gs.water_stored_l = 1500.0;
-    gs.water_capacity_l = 2000.0;
-    gs.water_days_autonomy = 13.2;
-    gs.air_o2_pct = 20.9;
-    gs.air_co2_pct = 0.04;
-    gs.air_pressure_atm = 1.0;
-    gs.air_temp_c = 21.5;
-    gs.air_breathable = true;
+    gs.world.power_generation = 1234.0;
+    gs.world.power_consumption = 567.0;
+    gs.world.power_balance = 667.0;
+    gs.world.power_battery_wh = 12345.0;
+    gs.world.power_battery_capacity_wh = 20000.0;
+    gs.world.power_autonomy_hours = 6.5;
+    gs.world.power_ship.fed = true;
+    gs.world.power_ship.drawn_w = 89.0;
+    gs.world.power_ship.returned_w = 12.0;
+    gs.world.power_ship.drawn_wh = 4560.0;
+    gs.world.power_ship.returned_wh = 780.0;
+    gs.world.water_production_lpm = 9.5;
+    gs.world.water_demand_lpm = 10.3;
+    gs.world.water_stored_l = 1500.0;
+    gs.world.water_capacity_l = 2000.0;
+    gs.world.water_days_autonomy = 13.2;
+    gs.world.air_o2_pct = 20.9;
+    gs.world.air_co2_pct = 0.04;
+    gs.world.air_pressure_atm = 1.0;
+    gs.world.air_temp_c = 21.5;
+    gs.world.air_breathable = true;
     // Each game_home_state reading and the words it is shown as.
     let expected: &[(&str, &str)] = &[
         ("/power/generation_w", "1234 W"),

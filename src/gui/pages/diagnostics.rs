@@ -79,7 +79,7 @@ fn perf<'a>(card: PaintedCard<'a>, theme: &'a Theme, state: &'a GuiState) -> Pai
     // makes gravity_curve tuning visible live while walking a world. Only
     // shown in a surface band; the ship interior and free flight have their
     // own rules.
-    if let Some(g) = state.surface_gravity_now {
+    if let Some(g) = state.world.surface_gravity_now {
         card = row(card, theme, t("diagnostics.gravity"), format!("{g:.2} m/s\u{00b2} ({:.2} g)", g / 9.81));
     }
     card

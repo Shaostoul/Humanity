@@ -137,7 +137,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, recipe: &
             CHOSEN.with(|m| m.borrow_mut().insert(recipe.id.clone(), (new_heat, new_min)));
         }
         let Some(out) = c.outcome(dish, new_heat, new_min) else { return };
-        let has_thermometer = state.inventory_items.iter().flatten().any(|i| i.item_id == cooking::THERMOMETER);
+        let has_thermometer = state.world.inventory_items.iter().flatten().any(|i| i.item_id == cooking::THERMOMETER);
         if mode == Mode::Guided || has_thermometer {
             let reading = fill(t("cooking.reading"), &[("c", &format!("{:.0}", out.core_c)), ("f", &format!("{:.0}", out.core_c * 9.0 / 5.0 + 32.0))]);
             ui.label(small(reading, theme.text_primary()));

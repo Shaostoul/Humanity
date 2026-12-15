@@ -83,7 +83,7 @@ pub(crate) fn note_frame(state: &crate::engine::state::EngineState) {
     let room = if w.next_room.map_or(true, |t| at >= t) {
         w.next_room = Some(at + ROOM_EVERY);
         let eye = state.camera.position;
-        Some(crate::gui::pages::hud::room_card_at(&gs.room_bounds, gs.ship_structure.as_ref(), &gs.keybinds, eye).map(|r| if r.display_name.is_empty() { r.id.clone() } else { r.display_name.clone() }))
+        Some(crate::gui::pages::hud::room_card_at(&gs.world.room_bounds, gs.ship_structure.as_ref(), &gs.keybinds, eye).map(|r| if r.display_name.is_empty() { r.id.clone() } else { r.display_name.clone() }))
     } else {
         None
     };
@@ -96,7 +96,7 @@ pub(crate) fn note_frame(state: &crate::engine::state::EngineState) {
         world_loaded: state.world_loaded,
         aboard: state.aboard_station,
         room,
-        dead: gs.death_pack.note.is_some(),
+        dead: gs.world.death_pack.note.is_some(),
         landings: state.controller.landings_taken(),
         connected: gs.servers.server_connected.then(|| gs.servers.server_url.clone()),
         frame_ms,

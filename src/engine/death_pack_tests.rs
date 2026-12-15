@@ -421,7 +421,7 @@ fn the_marker_points_at_the_pack() {
     assert_eq!(markers[0].0, "Your pack");
     assert!((markers[0].1 - mid).length() < 1e-3 && (markers[0].2 - 120.0).abs() < 1e-3, "at its middle, 120 m: {markers:?}");
     let mut state = crate::gui::GuiState::default();
-    state.target_markers = markers;
+    state.world.target_markers = markers;
     let found = find_text_in_shapes(&hud_shapes(&state, &cam), "Your pack").expect("the HUD marks the pack: none was drawn");
     assert_eq!(found.text, "Your pack · 120 m");
     assert!(found.rect.center().x > 640.0 + 40.0, "on the right, where the pack is: {:?}", found.rect);
@@ -429,7 +429,7 @@ fn the_marker_points_at_the_pack() {
     // Behind, on the left: pinned to the left edge.
     let behind_left = (-cam.forward() * 2.0 - cam.right()).normalize();
     let at = cam.position + behind_left * 30.0 - Vec3::Y * half;
-    state.target_markers = pack_markers(&[pack_at(PackPlace::Aboard { at: at.to_array() }, 0.0)], Vec3::ZERO, &[], cam.position, half);
+    state.world.target_markers = pack_markers(&[pack_at(PackPlace::Aboard { at: at.to_array() }, 0.0)], Vec3::ZERO, &[], cam.position, half);
     let found = find_text_in_shapes(&hud_shapes(&state, &cam), "Your pack").expect("behind, still marked");
     assert!(found.rect.center().x < 320.0, "on the left edge, the side to turn: {:?}", found.rect);
 
@@ -510,8 +510,8 @@ fn the_death_screen_says_what_each_mode_costs() {
     use crate::gui::screen_surface::find_text_in_shapes;
     let card = |note: DeathNote| {
         let mut state = crate::gui::GuiState::default();
-        state.player_death_cause = Some("dehydration".into());
-        state.death_pack.note = Some(note);
+        state.world.player_death_cause = Some("dehydration".into());
+        state.world.death_pack.note = Some(note);
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();

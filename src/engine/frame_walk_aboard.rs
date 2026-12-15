@@ -67,7 +67,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     if state.aboard_station {
         let p = state.camera.position;
         let footing = crate::engine::footing::Footing {
-            rooms: &state.gui_state.room_bounds,
+            rooms: &state.gui_state.world.room_bounds,
             ship: state.gui_state.ship_structure.as_ref(),
             cars: &state.elevator_state,
             built: &built_aboard,
@@ -128,7 +128,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             crate::engine::footing::shut_gates(state.gui_state.ship_structure.as_ref(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y))
         };
         let footing = crate::engine::footing::Footing {
-            rooms: &state.gui_state.room_bounds,
+            rooms: &state.gui_state.world.room_bounds,
             ship: state.gui_state.ship_structure.as_ref(),
             cars: &state.elevator_state,
             built: &built_aboard,
@@ -145,7 +145,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     if moved.y > 0.0 && state.controller.in_climb_zone() {
         humanity_systems::skills::practice_distance(&state.data_store, "climb", moved.y, None);
     }
-    let carry = &state.gui_state.carry.input;
+    let carry = &state.gui_state.world.carry.input;
     if carry.capacity_kg > 0.0 && carry.carried_kg >= 0.25 * carry.capacity_kg {
         let walked = glam::Vec2::new(moved.x, moved.z).length();
         humanity_systems::skills::practice_distance(&state.data_store, "carry_load", walked, None);

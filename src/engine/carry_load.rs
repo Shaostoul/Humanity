@@ -63,7 +63,7 @@ pub(crate) fn steer(controller: &mut CameraController, carry: &CarryState) {
 /// Once a frame, right after the status-effect and gear speed multipliers
 /// are set.
 pub(crate) fn apply(state: &mut EngineState) {
-    let g = walk_gravity(state.gui_state.surface_gravity_now, state.controller.interior_gravity());
+    let g = walk_gravity(state.gui_state.world.surface_gravity_now, state.controller.interior_gravity());
     state.data_store.insert(enc::LOCAL_G_KEY, g);
     let mode = CarryMode::from_level(state.gui_state.settings.level("carry")).unwrap_or_default();
     let carry = match player_carry_input(&state.game_world.world) {
@@ -71,7 +71,7 @@ pub(crate) fn apply(state: &mut EngineState) {
         None => CarryState::default(),
     };
     steer(&mut state.controller, &carry);
-    state.gui_state.carry = carry;
+    state.gui_state.world.carry = carry;
 }
 
 #[cfg(test)]

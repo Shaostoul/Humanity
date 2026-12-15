@@ -149,7 +149,7 @@ pub(crate) fn in_storey_band(band: Option<(f32, f32)>, y: f32) -> bool {
 pub(crate) fn cursor_storey_hit(state: &EngineState) -> Option<StoreyFloorHit> {
     let sz = gpu_ref!(state).window.inner_size();
     let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
-    storey_floor_hit(origin, dir, state.gui_state.room_bounds.iter().map(|r| (r.min, r.max)), storey_plan(state))
+    storey_floor_hit(origin, dir, state.gui_state.world.room_bounds.iter().map(|r| (r.min, r.max)), storey_plan(state))
 }
 
 /// THE BUILD-MODE AVATAR STANDS ON THE CHOSEN STOREY (ship homes increment 7, the review of

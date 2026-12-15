@@ -21,12 +21,12 @@ pub(crate) fn run(state: &mut EngineState) {
         // Any health DROP pulses the attack indicator (v0.745):
         // the nav separator flashes red so damage is legible
         // even mid-menu; it clears after 3 quiet game-seconds.
-        if health.current < state.gui_state.player_health - 0.01 {
+        if health.current < state.gui_state.world.player_health - 0.01 {
             state.gui_state.attack_pulse_active = true;
             state.gui_state.attack_pulse_last_hit_at = now_s;
         }
-        state.gui_state.player_health = health.current;
-        state.gui_state.player_health_max = health.max;
+        state.gui_state.world.player_health = health.current;
+        state.gui_state.world.player_health_max = health.max;
     }
     if state.gui_state.attack_pulse_active
         && now_s - state.gui_state.attack_pulse_last_hit_at > 3.0
@@ -650,7 +650,7 @@ pub(crate) fn run(state: &mut EngineState) {
     crate::engine::wake::refresh_view(state);
     if state.gui_state.pending_respawn {
         state.gui_state.pending_respawn = false;
-        state.gui_state.player_death_cause = None;
+        state.gui_state.world.player_death_cause = None;
         // At the respawner they chose (or their usual one, or home's, or General Services');
         // their front door only when no respawner is theirs to use (rung 2, engine/wake.rs).
         let wake_at = crate::engine::wake::respawn_spot(state).unwrap_or(state.fps_spawn);

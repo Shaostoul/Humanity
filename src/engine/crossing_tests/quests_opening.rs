@@ -604,10 +604,10 @@ fn opening_inventory_status_finishes_the_vitals_step() {
     quests.tick(&mut world, 1.0, &data);
     assert_eq!(world.get::<&QuestTracker>(player).unwrap().active_quests[0].current_step, 0, "no vitals on screen before the world");
     // In the world: the vitals synced (lib.rs's bridge), the page drawn.
-    gui.vitals.satiation_max = 100.0;
-    gui.vitals.satiation = 80.0;
-    gui.vitals.hydration_max = 100.0;
-    gui.vitals.hydration = 80.0;
+    gui.world.vitals.satiation_max = 100.0;
+    gui.world.vitals.satiation = 80.0;
+    gui.world.vitals.hydration_max = 100.0;
+    gui.world.vitals.hydration = 80.0;
     draw(&mut gui);
     frame(&mut gui, &mut data);
     quests.tick(&mut world, 1.0, &data);

@@ -313,7 +313,7 @@ pub(crate) fn write_active(state: &mut EngineState) -> Look {
         &state.gui_state.placed_items,
         &state.data_store,
         !state.gui_state.settings.fresh_world_each_launch,
-        state.gui_state.own_home.as_ref(),
+        state.gui_state.world.own_home.as_ref(),
     );
     humanity_core::play_journal::record("world", "Saved the game", serde_json::json!({ "server": state.gui_state.servers.server_url }));
     look
@@ -548,7 +548,7 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
         None => ShipStructure::load_ship_file(&state.data_dir)?,
     };
     let dev = crate::engine::own_home::authors_data_files(state.gui_state.settings.play_mode);
-    let own = state.gui_state.own_home.clone();
+    let own = state.gui_state.world.own_home.clone();
     let ship = home_for(file, &state.data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own.as_ref(), dev, &active.slot)?;
     reload_household(state);
     state.gui_state.construction_zone = ship.home_zone_index();
@@ -730,7 +730,7 @@ pub(crate) fn set_ship_place(state: &mut EngineState, plot: Option<String>) {
         &state.gui_state.placed_items,
         &state.data_store,
         !state.gui_state.settings.fresh_world_each_launch,
-        state.gui_state.own_home.as_ref(),
+        state.gui_state.world.own_home.as_ref(),
     );
 }
 

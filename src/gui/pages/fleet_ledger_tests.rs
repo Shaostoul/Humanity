@@ -88,7 +88,7 @@ fn a_ledger_message_reads() {
 fn a_give_is_checked_before_it_goes() {
     let mut gs = GuiState::default();
     gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
-    gs.inventory_items = vec![bread_slot(3)];
+    gs.world.inventory_items = vec![bread_slot(3)];
     assert_eq!(start_give(&mut gs, "bread_0", 1), "Join a server's shared world to give to its fleet.");
     gs.copresence_active = true;
     gs.fleet.my_position = Some([67.0, 1.7, 40.0]);
@@ -113,7 +113,7 @@ fn a_give_is_checked_before_it_goes() {
 fn loaves_promised_to_a_confirmed_trade_are_not_free_to_give() {
     let mut gs = GuiState::default();
     gs.profile.profile_public_key = "me".into();
-    gs.inventory_items = vec![bread_slot(7)];
+    gs.world.inventory_items = vec![bread_slot(7)];
     let offer = crate::gui::GuiTradeItem { item_type: "item".into(), name: "Bread".into(), quantity: 5, reference_id: Some("bread_0".into()), ..Default::default() };
     gs.market.trades = vec![crate::gui::GuiTrade {
         id: "t-1".into(),
@@ -145,7 +145,7 @@ fn one_give_waits_at_a_time() {
     gs.chat.connected_server_url = "wss://here".into();
     gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
-    gs.inventory_items = vec![bread_slot(3)];
+    gs.world.inventory_items = vec![bread_slot(3)];
     let held = |server: &str| FleetHeld { give_id: "g-1".into(), server: server.into(), store: 12, item_id: "bread_0".into(), name: "Bread".into(), qty: 1, ..Default::default() };
     gs.fleet.held = vec![held("wss://here")];
     let second = start_give(&mut gs, "bread_0", 1);
@@ -172,7 +172,7 @@ fn a_fleet_store_is_in_reach_only_on_your_floor() {
     gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
     let up = take_meal_at_nearest(&gs);
     assert!(matches!(&up, Err(why) if why == "The upstairs stores is on another floor: go up to it to take a meal."), "a store one storey up was in reach: {up:?}");
-    gs.inventory_items = vec![bread_slot(3)];
+    gs.world.inventory_items = vec![bread_slot(3)];
     assert_eq!(start_give(&mut gs, "bread_0", 1), "The upstairs stores is on another floor: go up to it to give.");
     // A store on the player's floor 4 m away is the nearest that counts.
     gs.fleet.stores = vec![upstairs, FleetStore { entity_id: 13, name: "The mess hall's stores".into(), position: [72.0, 1.0, 22.0] }];
@@ -284,7 +284,7 @@ fn the_panel_shows_the_ledger_in_words() {
     gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
     gs.fleet.prices.insert("bread_0".into(), 3.0);
-    gs.inventory_items = vec![bread_slot(3)];
+    gs.world.inventory_items = vec![bread_slot(3)];
     let out = frame(&ctx, &theme, &mut gs);
     for text in [
         "In the red: you have used 8.5 CR more",

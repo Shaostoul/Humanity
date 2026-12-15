@@ -78,7 +78,7 @@ pub fn cursor_free_for(gui: &GuiState, free_cursor_held: bool) -> bool {
         || gui.cloud_dev_sidebar_expanded()
         || gui.in_world_modal_open()
         || gui.in_world_panel_open()
-        || gui.player_death_cause.is_some()
+        || gui.world.player_death_cause.is_some()
 }
 
 /// Whether raw mouse motion turns the camera this frame: lib.rs's
@@ -97,7 +97,7 @@ pub fn mouse_look_allowed(gui: &GuiState, free_cursor_held: bool) -> bool {
         && !gui.cloud_dev_sidebar_expanded()
         && !gui.in_world_modal_open()
         && !gui.in_world_panel_open()
-        && gui.player_death_cause.is_none()
+        && gui.world.player_death_cause.is_none()
 }
 
 /// A movement or camera key going down or coming up, after the keymap resolved it to `act`: what
@@ -360,7 +360,7 @@ mod tests {
         g.chat.chat_input_active = true;
         cases.push(g);
         let mut g = in_world();
-        g.player_death_cause = Some("test".into());
+        g.world.player_death_cause = Some("test".into());
         cases.push(g);
         cases.push(expanded_in_world());
         let mut g = in_world();

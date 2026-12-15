@@ -37,16 +37,16 @@ pub(crate) fn run(state: &mut EngineState) {
     // test (built here, ahead of it, for that). Skipped in the build editor:
     // its orbit camera is above the roofline, where the walls and the solid
     // floors would wrongly hide everything.
-    state.gui_state.sight_blockers.clear();
+    state.gui_state.world.sight_blockers.clear();
     if !state.gui_state.construction_active
         && !state.sight_colliders.is_empty()
         && (!state.gui_state.machine_labels.is_empty()
-            || !state.gui_state.crew_labels.is_empty())
+            || !state.gui_state.world.crew_labels.is_empty())
     {
         // Engine-side station_off: updated earlier THIS frame (the
         // gui_state copy syncs later, with the crew labels).
         let off = state.station_off;
-        let blockers = &mut state.gui_state.sight_blockers;
+        let blockers = &mut state.gui_state.world.sight_blockers;
         blockers.walls.extend(state.sight_colliders.iter().map(|s| s.moved(off)));
         if let Some(ship) = state.gui_state.ship_structure.as_ref() {
             blockers.slabs.extend(humanity_ship::sight::ship_solid_slabs(ship).map(|b| b.moved(off)));
@@ -84,7 +84,7 @@ pub(crate) fn run(state: &mut EngineState) {
             feet,
             state.camera.forward(),
             state.gui_state.machine_labels.iter().map(|l| (l.pos + off, l.foot_y + off.y)),
-            &state.gui_state.sight_blockers,
+            &state.gui_state.world.sight_blockers,
             |p, foot| ship.and_then(|s| humanity_ship::sight::storey_floor(s, p - off, foot)).map(|f| f + off.y),
         );
     }

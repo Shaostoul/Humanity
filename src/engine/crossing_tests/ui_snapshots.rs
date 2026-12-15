@@ -126,7 +126,7 @@ fn ship_view_state(state: &mut crate::gui::GuiState, plan: bool) {
     use crate::gui::pages::maps::camera::{MapAnchor, MapFrame};
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
-    state.room_bounds = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
+    state.world.room_bounds = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
     let mut me = crate::gui::pages::maps::camera::tests::feed_at(3600.0, glam::DVec3::ZERO);
     me.world_loaded = false;
     me.ship_box_m = ship.aboard_bounds().map(|(lo, hi)| (lo.as_dvec3(), hi.as_dvec3()));
@@ -253,7 +253,7 @@ fn snapshot_hud_general_services_hall() {
         if state.ship_structure.is_none() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
             let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
-            state.room_bounds = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
+            state.world.room_bounds = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
             state.ship_structure = Some(ship);
         }
         ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_ui| {}));
@@ -271,7 +271,7 @@ fn snapshot_hud_general_services_hall() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_death_screen_wake() {
     render_page_png("death_screen_wake", 2560, 1440, |ctx, theme, state| {
-        state.player_death_cause = Some("dehydration".into());
+        state.world.player_death_cause = Some("dehydration".into());
         state.wake.places = vec![
             crate::gui::wake_view::WakeEntry { place: "home".into(), name: humanity_core::i18n::t("hud.wake_home").into(), usual: true },
             crate::gui::wake_view::WakeEntry { place: "general-services-1".into(), name: "General Services".into(), usual: false },
@@ -299,7 +299,7 @@ fn snapshot_death_screen_wake_solo() {
             state.wake.places = crate::engine::wake::entries(&listed);
             state.wake.filled = true;
         }
-        state.player_death_cause = Some("dehydration".into());
+        state.world.player_death_cause = Some("dehydration".into());
         crate::gui::pages::hud::draw_death_screen(ctx, theme, state);
     });
 }

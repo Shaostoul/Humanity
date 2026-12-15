@@ -88,9 +88,9 @@ mod tests {
         state.tools.osm_packs_drawn = vec!["f00-320230.hmpack".into()];
         let shows = |s: &GuiState| drawn_texts(s).iter().any(|t| t == humanity_core::credits::OSM_NOTICE);
         assert!(shows(&state), "in play the credit is drawn");
-        state.show_hud = false;
+        state.world.show_hud = false;
         assert!(shows(&state), "turning the HUD off hides the OpenStreetMap credit");
-        state.show_hud = true;
+        state.world.show_hud = true;
         state.construction_active = true;
         assert!(shows(&state), "the construction editor hides the OpenStreetMap credit");
         state.construction_active = false;

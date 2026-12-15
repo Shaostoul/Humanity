@@ -9,15 +9,15 @@ use crate::gui::GuiState;
 
 /// The home's power, water and air right now, as the HUD and the Home card show them.
 pub(crate) fn json(gs: &GuiState) -> serde_json::Value {
-    let ship = &gs.power_ship;
+    let ship = &gs.world.power_ship;
     serde_json::json!({
         "power": {
-            "generation_w": gs.power_generation,
-            "consumption_w": gs.power_consumption,
-            "balance_w": gs.power_balance,
-            "battery_wh": gs.power_battery_wh,
-            "battery_capacity_wh": gs.power_battery_capacity_wh,
-            "autonomy_hours": gs.power_autonomy_hours,
+            "generation_w": gs.world.power_generation,
+            "consumption_w": gs.world.power_consumption,
+            "balance_w": gs.world.power_balance,
+            "battery_wh": gs.world.power_battery_wh,
+            "battery_capacity_wh": gs.world.power_battery_capacity_wh,
+            "autonomy_hours": gs.world.power_autonomy_hours,
             // The ship's reactor feed (systems/ship_power.rs): whether the home is tied to the
             // ship's bus, what it draws and gives back now, and the metered totals.
             "ship_fed": ship.fed,
@@ -27,18 +27,18 @@ pub(crate) fn json(gs: &GuiState) -> serde_json::Value {
             "ship_returned_wh": ship.returned_wh,
         },
         "water": {
-            "production_lpm": gs.water_production_lpm,
-            "demand_lpm": gs.water_demand_lpm,
-            "stored_l": gs.water_stored_l,
-            "capacity_l": gs.water_capacity_l,
-            "days_autonomy": gs.water_days_autonomy,
+            "production_lpm": gs.world.water_production_lpm,
+            "demand_lpm": gs.world.water_demand_lpm,
+            "stored_l": gs.world.water_stored_l,
+            "capacity_l": gs.world.water_capacity_l,
+            "days_autonomy": gs.world.water_days_autonomy,
         },
         "air": {
-            "o2_pct": gs.air_o2_pct,
-            "co2_pct": gs.air_co2_pct,
-            "pressure_atm": gs.air_pressure_atm,
-            "temp_c": gs.air_temp_c,
-            "breathable": gs.air_breathable,
+            "o2_pct": gs.world.air_o2_pct,
+            "co2_pct": gs.world.air_co2_pct,
+            "pressure_atm": gs.world.air_pressure_atm,
+            "temp_c": gs.world.air_temp_c,
+            "breathable": gs.world.air_breathable,
         },
     })
 }
@@ -57,25 +57,25 @@ mod tests {
     #[test]
     fn each_reading_comes_from_its_own_mirror() {
         let mut gs = GuiState::default();
-        gs.power_generation = 1.0;
-        gs.power_consumption = 2.0;
-        gs.power_balance = 3.0;
-        gs.power_battery_wh = 4.0;
-        gs.power_battery_capacity_wh = 5.0;
-        gs.power_autonomy_hours = 6.0;
-        gs.power_ship.fed = true;
-        gs.power_ship.drawn_w = 7.0;
-        gs.power_ship.returned_w = 8.0;
-        gs.water_production_lpm = 9.0;
-        gs.water_demand_lpm = 10.0;
-        gs.water_stored_l = 11.0;
-        gs.water_capacity_l = 12.0;
-        gs.water_days_autonomy = 13.0;
-        gs.air_o2_pct = 14.0;
-        gs.air_co2_pct = 15.0;
-        gs.air_pressure_atm = 16.0;
-        gs.air_temp_c = 17.0;
-        gs.air_breathable = true;
+        gs.world.power_generation = 1.0;
+        gs.world.power_consumption = 2.0;
+        gs.world.power_balance = 3.0;
+        gs.world.power_battery_wh = 4.0;
+        gs.world.power_battery_capacity_wh = 5.0;
+        gs.world.power_autonomy_hours = 6.0;
+        gs.world.power_ship.fed = true;
+        gs.world.power_ship.drawn_w = 7.0;
+        gs.world.power_ship.returned_w = 8.0;
+        gs.world.water_production_lpm = 9.0;
+        gs.world.water_demand_lpm = 10.0;
+        gs.world.water_stored_l = 11.0;
+        gs.world.water_capacity_l = 12.0;
+        gs.world.water_days_autonomy = 13.0;
+        gs.world.air_o2_pct = 14.0;
+        gs.world.air_co2_pct = 15.0;
+        gs.world.air_pressure_atm = 16.0;
+        gs.world.air_temp_c = 17.0;
+        gs.world.air_breathable = true;
         let j = json(&gs);
         let n = |p: &str| j.pointer(p).and_then(|v| v.as_f64()).unwrap_or(-1.0);
         assert_eq!(n("/power/generation_w"), 1.0);

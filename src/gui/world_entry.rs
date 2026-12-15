@@ -49,15 +49,15 @@ impl GuiState {
     /// a frame it runs, what it said while it was held is shown.
     pub fn note_world_frame(&mut self, world_loaded: bool) -> bool {
         if self.in_a_world(world_loaded) {
-            self.world_entered = true;
+            self.world.world_entered = true;
         }
-        self.world_running = self.world_entered && !self.picker_open();
+        self.world.world_running = self.world.world_entered && !self.picker_open();
         // Not while a popup asks for a decision (BUG-316): the question first.
-        if self.world_running && !self.decision_open && !self.chat.held_world_notices.is_empty() {
+        if self.world.world_running && !self.decision_open && !self.chat.held_world_notices.is_empty() {
             let held = std::mem::take(&mut self.chat.held_world_notices);
             self.pending_notices.extend(held);
         }
-        self.world_running
+        self.world.world_running
     }
 
     /// A reply to something the person just did on a page (a craft refused at an unpowered station,
@@ -78,7 +78,7 @@ impl GuiState {
     /// (`decision_open`, set from gui/layers.rs `deciding`) and are shown on the frame after it.
     /// Replies and the app's own notices (`reply_notice`, the guest's arrival) are not held.
     pub fn world_notice(&mut self, msg: String) {
-        if self.world_running && !self.decision_open {
+        if self.world.world_running && !self.decision_open {
             self.pending_notices.push(msg);
         } else if !self.chat.held_world_notices.contains(&msg) {
             self.chat.held_world_notices.push(msg);

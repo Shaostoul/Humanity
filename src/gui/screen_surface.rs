@@ -1689,7 +1689,7 @@ mod tests {
         let mut state = inventory_state();
         // The starter kit's size (the live rig's backpack held 23 stacks): the carried list
         // pushes Home low on the wall, so the rig's scroll loop runs.
-        state.inventory_items = (0..23)
+        state.world.inventory_items = (0..23)
             .map(|i| Some(crate::gui::GuiItemSlot { item_id: format!("probe_{i}"), name: format!("Probe {i}"), quantity: 1, ..Default::default() }))
             .collect();
         let (w, h) = (1280u32, 720u32);
@@ -2304,15 +2304,15 @@ mod tests {
             core.take_found_text().flatten().map(|f| f.text)
         };
         // 1 g with a large backpack: 50 + 25 kg.
-        state.carry = evaluate(pack, ONE_G_M_S2, CarryMode::Forgiving);
+        state.world.carry = evaluate(pack, ONE_G_M_S2, CarryMode::Forgiving);
         assert_eq!(find(&mut state, "62.0 / 75.0 kg").as_deref(), Some("62.0 / 75.0 kg"), "the tile shows the pack's limit");
         let note = find(&mut state, "plus 25 kg from what you wear").expect("the note says where the limit comes from");
         assert!(note.contains("You can carry 75 kg comfortably at 1 g"), "{note}");
         // The Moon: the same pack carries 9.81 / 1.62 times as much.
-        state.carry = evaluate(pack, 1.62, CarryMode::Forgiving);
+        state.world.carry = evaluate(pack, 1.62, CarryMode::Forgiving);
         assert_eq!(find(&mut state, "62.0 / 454.2 kg").as_deref(), Some("62.0 / 454.2 kg"), "the limit follows gravity");
         // Realistic and over the limit at 1 g: the note says why you are slow.
-        state.carry = evaluate(CarryInput { carried_kg: 90.0, ..pack }, ONE_G_M_S2, CarryMode::Realistic);
+        state.world.carry = evaluate(CarryInput { carried_kg: 90.0, ..pack }, ONE_G_M_S2, CarryMode::Realistic);
         let why = find(&mut state, "Overloaded by 15.0 kg").expect("the note says the player is overloaded");
         assert!(why.contains("walk at 80% speed and cannot jump"), "{why}");
         crate::gui::pages::inventory::test_clear_recorded_rects();

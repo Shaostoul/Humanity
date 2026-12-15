@@ -79,7 +79,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                 // standard by what its parts cost here (BUG-146); defective
                 // goods are listed with no price and cannot be sold.
                 let sellable: Vec<(String, String, u32, i64, u8)> = state
-                    .inventory_items
+                    .world.inventory_items
                     .iter()
                     .flatten()
                     .filter_map(|it| {

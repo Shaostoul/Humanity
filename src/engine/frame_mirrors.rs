@@ -11,7 +11,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // Bridge inventory from the player entity
     let item_registry = state.data_store.get::<ItemRegistry>("item_registry");
     for (inv, _ctrl) in state.game_world.world.query::<(&Inventory, &Controllable)>().iter() {
-        state.gui_state.inventory_items = inv.slots.iter().map(|slot| {
+        state.gui_state.world.inventory_items = inv.slots.iter().map(|slot| {
             slot.as_ref().map(|stack| {
                 let name = item_registry
                     .and_then(|reg| reg.items.get(&stack.item_id))
@@ -44,17 +44,17 @@ pub(crate) fn run(state: &mut EngineState) {
             )>()
             .iter()
         {
-            state.gui_state.vitals.satiation = vitals.satiation;
-            state.gui_state.vitals.hydration = vitals.hydration;
-            state.gui_state.vitals.energy = vitals.energy;
-            state.gui_state.vitals.oxygen = vitals.oxygen;
-            state.gui_state.vitals.body_temp_c = vitals.body_temp_c;
-            state.gui_state.vitals.satiation_max = vitals.satiation_max;
-            state.gui_state.vitals.hydration_max = vitals.hydration_max;
-            state.gui_state.vitals.energy_max = vitals.energy_max;
-            state.gui_state.vitals.oxygen_max = vitals.oxygen_max;
-            state.gui_state.vitals.waste = vitals.waste;
-            state.gui_state.vitals.waste_max = vitals.waste_max;
+            state.gui_state.world.vitals.satiation = vitals.satiation;
+            state.gui_state.world.vitals.hydration = vitals.hydration;
+            state.gui_state.world.vitals.energy = vitals.energy;
+            state.gui_state.world.vitals.oxygen = vitals.oxygen;
+            state.gui_state.world.vitals.body_temp_c = vitals.body_temp_c;
+            state.gui_state.world.vitals.satiation_max = vitals.satiation_max;
+            state.gui_state.world.vitals.hydration_max = vitals.hydration_max;
+            state.gui_state.world.vitals.energy_max = vitals.energy_max;
+            state.gui_state.world.vitals.oxygen_max = vitals.oxygen_max;
+            state.gui_state.world.vitals.waste = vitals.waste;
+            state.gui_state.world.vitals.waste_max = vitals.waste_max;
             // What the air feels like beside it: the body
             // heat model's operative temperature (the sun, the
             // clear night sky), 2026-09-28.
@@ -68,11 +68,11 @@ pub(crate) fn run(state: &mut EngineState) {
                     (e.sealed, e.oxygenated, e.ambient_temp_c, humanity_systems::body_heat::operative_c(&ex, e.activity_met))
                 })
                 .unwrap_or((true, true, 20.0, 20.0));
-            state.gui_state.vitals.sealed = sealed;
-            state.gui_state.vitals.breathing = breathing;
-            state.gui_state.vitals.air_c = air_c;
-            state.gui_state.vitals.feels_c = feels_c;
-            state.gui_state.vitals.effects = effects
+            state.gui_state.world.vitals.sealed = sealed;
+            state.gui_state.world.vitals.breathing = breathing;
+            state.gui_state.world.vitals.air_c = air_c;
+            state.gui_state.world.vitals.feels_c = feels_c;
+            state.gui_state.world.vitals.effects = effects
                 .active
                 .iter()
                 .map(|e| {
@@ -88,7 +88,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // In the Settings mode (2026-11-21: botulism kills in Realistic unless a medbay
             // treats it), and whether a medbay's treatment would help (its button, gui::pages::medbay).
             let mode = humanity_systems::illness::Mode::from_store(&state.data_store);
-            state.gui_state.vitals.care = humanity_systems::wounds::care_lines_in(effects, fx_registry, mode);
+            state.gui_state.world.vitals.care = humanity_systems::wounds::care_lines_in(effects, fx_registry, mode);
             crate::gui::pages::medbay::set_treatable(humanity_systems::wounds::medbay_treats_any(effects));
         }
     }

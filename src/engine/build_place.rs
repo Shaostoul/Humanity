@@ -319,7 +319,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         state.gui_state.enter_world();
     }
     let g = &state.gui_state;
-    if g.construction_active || g.showroom_active || g.player_death_cause.is_some() {
+    if g.construction_active || g.showroom_active || g.world.player_death_cause.is_some() {
         state.gui_state.build_placing = None;
         return;
     }

@@ -428,7 +428,7 @@ pub(crate) fn try_begin_room_grab(state: &mut EngineState) {
         return;
     }
     let mut best: Option<(usize, f32, f32, f32)> = None; // (rb_index, t, hit_x, hit_z)
-    for (i, rb) in state.gui_state.room_bounds.iter().enumerate() {
+    for (i, rb) in state.gui_state.world.room_bounds.iter().enumerate() {
         let t = (rb.min.y - origin.y) / dir.y;
         if t <= 0.0 {
             continue;
@@ -446,7 +446,7 @@ pub(crate) fn try_begin_room_grab(state: &mut EngineState) {
         return;
     };
     // room_bounds and construction_rooms cross-walk by id.
-    let id = state.gui_state.room_bounds[rb_index].id.clone();
+    let id = state.gui_state.world.room_bounds[rb_index].id.clone();
     let Some(ri) = state.gui_state.construction_rooms.iter().position(|r| r.id == id) else {
         return;
     };
@@ -454,7 +454,7 @@ pub(crate) fn try_begin_room_grab(state: &mut EngineState) {
     state.gui_state.construction_selected_room = Some(ri);
     state.construction_grab = Some(ConstructionGrab {
         room_index: ri,
-        floor_y: state.gui_state.room_bounds[rb_index].min.y,
+        floor_y: state.gui_state.world.room_bounds[rb_index].min.y,
         offset_x: hit_x - pos[0],
         offset_z: hit_z - pos[2],
     });
@@ -623,7 +623,7 @@ pub(crate) fn try_place_held_machine(state: &mut EngineState) {
     let zone = active_zone_id(state);
     // The room is advisory in a box home (`MachineInstance::room`); a new upper floor has no room
     // until a zone of its storey makes one, so the machine is tagged with its zone there.
-    let room = hit.room.and_then(|i| state.gui_state.room_bounds.get(i));
+    let room = hit.room.and_then(|i| state.gui_state.world.room_bounds.get(i));
     let Some(room_id) = room.map(|rb| rb.id.clone()).or_else(|| box_mode.then(|| zone.clone())) else {
         return;
     };

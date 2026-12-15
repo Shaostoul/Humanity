@@ -69,7 +69,7 @@ pub(crate) fn load(data_dir: &Path) -> (GameData, LoadReport) {
 /// them per frame (until 2026-12-11 each was copied once, while empty, so an edit never reached it).
 pub(crate) fn mirror(store: &DataStore, gui: &mut crate::gui::GuiState) {
     gui.quality_levels = store.get::<humanity_systems::crafting::quality::QualityLevels>("quality_levels").cloned().unwrap_or_default();
-    gui.tap_litres = store.get::<humanity_systems::fluids::FluidTable>("fluid_table").map(|t| t.tap.clone()).unwrap_or_default();
+    gui.world.tap_litres = store.get::<humanity_systems::fluids::FluidTable>("fluid_table").map(|t| t.tap.clone()).unwrap_or_default();
     gui.item_registry = store.get::<humanity_systems::inventory::ItemRegistry>("item_registry").cloned().unwrap_or_default();
     gui.creature_species = store
         .get::<humanity_systems::livestock::CreatureRegistry>("creature_registry")

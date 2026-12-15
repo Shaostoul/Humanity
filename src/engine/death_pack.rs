@@ -99,7 +99,7 @@ pub(crate) fn after_tick(
         .get::<std::sync::Mutex<Option<String>>>("player_death")
         .and_then(|m| m.lock().ok().and_then(|mut s| s.take()));
     if let Some(cause) = cause {
-        gui.player_death_cause = Some(cause);
+        gui.world.player_death_cause = Some(cause);
         let mode = mode_of(gui);
         // Out of the world (the menus tick the systems too) there is nowhere to leave it.
         let spot = if mode == DeathMode::Realistic && world_loaded { spot_for_death(site, gui) } else { None };
@@ -107,20 +107,20 @@ pub(crate) fn after_tick(
         if let DeathNote::Left { items, place_words, .. } = &note {
             log::info!("[Death] Realistic: {items} items left in a pack {place_words}");
         }
-        gui.death_pack.note = Some(note);
+        gui.world.death_pack.note = Some(note);
     }
-    if gui.player_death_cause.is_none() {
+    if gui.world.player_death_cause.is_none() {
         // Alive (respawned, or a living save loaded): no death on screen.
-        gui.death_pack.note = None;
+        gui.world.death_pack.note = None;
         dp::settle(world);
-    } else if gui.death_pack.note.is_none() {
+    } else if gui.world.death_pack.note.is_none() {
         // A death that came back with a save: quit on the death screen, loaded again.
-        gui.death_pack.note = Some(dp::note_for_loaded_death(world, mode_of(gui)));
+        gui.world.death_pack.note = Some(dp::note_for_loaded_death(world, mode_of(gui)));
     }
     // The packs' clocks count play: in the world and alive, never the menus before it.
-    if world_loaded && gui.player_death_cause.is_none() {
-        let events = dp::count_down(world, f64::from(dt), &gui.death_pack.rules);
-        let keep = gui.death_pack.rules.keep_minutes_of_play;
+    if world_loaded && gui.world.player_death_cause.is_none() {
+        let events = dp::count_down(world, f64::from(dt), &gui.world.death_pack.rules);
+        let keep = gui.world.death_pack.rules.keep_minutes_of_play;
         for e in events {
             gui.world_notice(pack_notice(&e, keep));
         }
@@ -174,7 +174,7 @@ pub(crate) fn pack_notice(e: &PackEvent, keep_minutes: f64) -> String {
 /// search, or no known surface) the ship's nearest floor too, said as such
 /// (`aboard_landing`). None only with no rooms at all (nothing to stand on has loaded).
 fn spot_for_death(site: &FallSite<'_>, gui: &GuiState) -> Option<PackSpot> {
-    let rules = &gui.death_pack.rules;
+    let rules = &gui.world.death_pack.rules;
     // Set when the frame lock holds a body but no ground on it could take the pack.
     let mut no_ground = false;
     if let Some(body) = site.lock_body {
@@ -196,7 +196,7 @@ fn spot_for_death(site: &FallSite<'_>, gui: &GuiState) -> Option<PackSpot> {
         no_ground = true;
     }
     // The feet in the ship's own metres (`FallSite::feet`).
-    let rooms: Vec<(Vec3, Vec3)> = gui.room_bounds.iter().map(|r| (r.min, r.max)).collect();
+    let rooms: Vec<(Vec3, Vec3)> = gui.world.room_bounds.iter().map(|r| (r.min, r.max)).collect();
     let s = dp::aboard_spot(
         &rooms,
         site.feet,
@@ -205,7 +205,7 @@ fn spot_for_death(site: &FallSite<'_>, gui: &GuiState) -> Option<PackSpot> {
         rules.room_slack_m,
         rules.open_space_m,
     )?;
-    let name = gui.room_bounds.get(s.room).map_or("", |r| r.display_name.as_str());
+    let name = gui.world.room_bounds.get(s.room).map_or("", |r| r.display_name.as_str());
     Some(PackSpot {
         place: PackPlace::Aboard { at: s.at.to_array() },
         place_words: room_words(name),
@@ -253,7 +253,7 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
         || g.construction_active
         || g.build_placing.is_some()
         || g.showroom_active
-        || g.player_death_cause.is_some()
+        || g.world.player_death_cause.is_some()
         || state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson
         || state.driving_vehicle.is_some()
         || state.targeted_vehicle.is_some()
@@ -265,7 +265,7 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
     if busy {
         return None;
     }
-    let rules = &g.death_pack.rules;
+    let rules = &g.world.death_pack.rules;
     let half = f64::from(rules.look.size_m.1) * 0.5;
     let (eye, look) = (state.camera.position.as_dvec3(), state.camera.forward().as_dvec3());
     // On a planet the camera stays put while the frame moves under it, so the eye there is the
@@ -315,14 +315,14 @@ pub(crate) fn frame(state: &mut EngineState) {
         let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
         format!("[{key}] Take back your pack ({})", items_words(n))
     });
-    state.gui_state.death_pack.prompt = prompt.unwrap_or_default();
+    state.gui_state.world.death_pack.prompt = prompt.unwrap_or_default();
 }
 
 /// The E press at a pack in reach (the E chain in lib.rs, after the built pieces): as much
 /// as the backpack holds goes back in, the rest stays in the pack. False when no pack is in
 /// reach, so the chain carries on.
 pub(crate) fn activate(state: &mut EngineState) -> bool {
-    if state.gui_state.death_pack.prompt.is_empty() {
+    if state.gui_state.world.death_pack.prompt.is_empty() {
         return false;
     }
     let Some((pack, _)) = target(state) else { return false };
@@ -332,7 +332,7 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
     if r.taken > 0 {
         state.pending_sfx.push(("sfx.inventory_pickup", "audio/ui/inventory_pickup.ogg"));
     }
-    state.gui_state.death_pack.prompt.clear();
+    state.gui_state.world.death_pack.prompt.clear();
     true
 }
 
@@ -409,7 +409,7 @@ pub(crate) fn push_render_objects(state: &mut EngineState, home: &mut Vec<Render
     if packs.is_empty() {
         return;
     }
-    let look = state.gui_state.death_pack.rules.look.clone();
+    let look = state.gui_state.world.death_pack.rules.look.clone();
     if state.death_packs.mesh.is_none() {
         let mesh = crate::renderer::mesh::Mesh::box_xyz(&gpu!(state).renderer.device, 1.0, 1.0, 1.0);
         state.death_packs.mesh = Some(gpu!(state).renderer.add_mesh(mesh));
@@ -445,7 +445,7 @@ pub(crate) fn push_render_objects(state: &mut EngineState, home: &mut Vec<Render
     }
     let half = look.size_m.1 * 0.5;
     let markers = pack_markers(&packs, state.station_off, &frames, state.camera.position, half);
-    state.gui_state.target_markers.extend(markers);
+    state.gui_state.world.target_markers.extend(markers);
 }
 
 /// A pack's parts as unit boxes (the box is bottom-origin): (offset of its base from the

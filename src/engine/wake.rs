@@ -115,7 +115,7 @@ pub(crate) fn usual_for_save(data: &DataStore, file: impl FnOnce() -> Option<Str
 /// Fill the death screen's list once per death, the usual place first, and empty it once the
 /// player lives again. Called every frame before the respawn (frame_settles.rs).
 pub(crate) fn refresh_view(state: &mut EngineState) {
-    if state.gui_state.player_death_cause.is_none() {
+    if state.gui_state.world.player_death_cause.is_none() {
         if state.gui_state.wake.filled {
             state.gui_state.wake.places.clear();
             state.gui_state.wake.filled = false;

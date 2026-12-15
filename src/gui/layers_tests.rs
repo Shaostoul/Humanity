@@ -392,9 +392,9 @@ fn cases() -> Vec<Case> {
         },
         Case {
             name: "the death screen",
-            open: |s| s.player_death_cause = Some("a fall".into()),
+            open: |s| s.world.player_death_cause = Some("a fall".into()),
             draw: |c, t, s| crate::gui::pages::hud::draw_death_screen(c, t, s),
-            is_open: |s| s.player_death_cause.is_some(),
+            is_open: |s| s.world.player_death_cause.is_some(),
             decide: true,
         },
     ]

@@ -947,7 +947,7 @@ mod tests {
         state.cloud_dev_collapsed = false;
         // What reconcile_cursor mirrors while the sidebar is expanded.
         state.cursor_free = true;
-        state.show_hud = true;
+        state.world.show_hud = true;
 
         // Settle twice (the scroll area and the HUD's sizing pass), then
         // read the label's on-screen rect from the settled frame's shapes.

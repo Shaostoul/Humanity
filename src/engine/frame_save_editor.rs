@@ -23,7 +23,7 @@ pub(crate) fn run(state: &mut EngineState) {
             &state.gui_state.placed_items,
             &state.data_store,
             !state.gui_state.settings.fresh_world_each_launch,
-            state.gui_state.own_home.as_ref(),
+            state.gui_state.world.own_home.as_ref(),
         );
     }
     // Ship-structure autosave (v0.791): build edits used to persist
@@ -353,7 +353,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // An edit outside the Dev mode makes the home the character's own:
             // from now on every save records it (engine/own_home.rs).
             if !crate::engine::own_home::authors_data_files(state.gui_state.settings.play_mode) {
-                state.gui_state.own_home_live = true;
+                state.gui_state.world.own_home_live = true;
             }
         }
     }
@@ -511,7 +511,7 @@ pub(crate) fn run(state: &mut EngineState) {
             &state.gui_state.placed_items,
             &state.data_store,
             !state.gui_state.settings.fresh_world_each_launch,
-            state.gui_state.own_home.as_ref(),
+            state.gui_state.world.own_home.as_ref(),
         );
         state.controller.showroom_lock = false;
         state

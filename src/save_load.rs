@@ -1209,7 +1209,7 @@ pub fn put_save_on_world(
         return;
     }
     apply_save_to_world(world, save);
-    gui.own_home = save.home.clone();
+    gui.world.own_home = save.home.clone();
     put_ship_meals(data, &save.ship_meals);
     crate::engine::wake::put_usual(data, save.wake_at.clone());
     gui.places = start_places(data_dir, &save.start);
@@ -1512,10 +1512,10 @@ pub fn after_resume(gui: &mut crate::gui::GuiState, save: &WorldSave, r: &Resume
     }
     // The body came back with the save (first-hour audit S1): a save written dead comes
     // back to the death screen with its cause, and a living one clears it.
-    gui.player_death_cause = save.body.as_ref().and_then(persistence::BodySave::death);
+    gui.world.player_death_cause = save.body.as_ref().and_then(persistence::BodySave::death);
     // And what that death cost is worked out again from the world the save just made (the
     // pack it left, if any: engine/death_pack.rs after_tick), never a previous death's words.
-    gui.death_pack.note = None;
+    gui.world.death_pack.note = None;
 }
 
 /// Put the world clock back where `save` left it and apply the offline
