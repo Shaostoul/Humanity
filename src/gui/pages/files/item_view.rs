@@ -575,7 +575,7 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, opened: &Opene
             }
             if may_view_3d && !cover && crate::gui::model_view::load::viewable(&name) {
                 let tip = crate::gui::model_view::view_tip(&api::size_words(f.size_bytes));
-                if widgets::Button::secondary(crate::gui::model_view::VIEW_IN_3D).size(small).tooltip(&tip).show(ui, theme) {
+                if widgets::Button::secondary(crate::gui::model_view::view_in_3d()).size(small).tooltip(&tip).show(ui, theme) {
                     pressed.view_3d = Some(f.clone());
                 }
             }

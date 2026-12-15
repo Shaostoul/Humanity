@@ -1670,7 +1670,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let draft = &state.servers.server_settings_new_channel;
         let held = crate::engine::warnings::holds_own_phrase(state, &[&draft.name, &draft.description]);
         if held {
-            state.servers.server_settings_status = crate::net::warnings::GUARD_LINE.to_string();
+            state.servers.server_settings_status = crate::net::warnings::guard_line().to_string();
         }
         !held
     };

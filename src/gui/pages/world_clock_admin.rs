@@ -66,9 +66,9 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut chosen = shown_speed(state.servers.game_admin_clock_draft, current);
     let mut picked = false;
     ui.horizontal_wrapped(|ui| {
-        for (speed, name) in time::TIME_SPEED_PRESETS {
+        for (speed, key) in time::TIME_SPEED_PRESETS {
             let selected = (chosen - speed).abs() < 1e-3;
-            let label = format!("{name} ({}x)", speed_text(speed));
+            let label = format!("{} ({}x)", humanity_core::i18n::t_dyn(key), speed_text(speed));
             if ui.radio(selected, RichText::new(label).color(theme.text_primary())).clicked() && !selected {
                 chosen = speed;
                 picked = true;
@@ -287,7 +287,9 @@ mod tests {
         let value = line.split('=').nth(1).and_then(|r| r.split(';').next()).expect("a value");
         let web: f64 = value.trim().parse().expect("a number");
         assert_eq!(web, days, "web/chat/chat-game-admin.js says a lettuce takes {web} days, data/plants.csv says {days}");
-        for (speed, name) in time::TIME_SPEED_PRESETS {
+        for (speed, key) in time::TIME_SPEED_PRESETS {
+            // The web window keeps the English names (web/chat/chat-game-admin.js CLOCK_PRESETS).
+            let name = humanity_core::i18n::t_dyn(key);
             let entry = format!("[{}, '{name}']", speed_text(speed));
             assert!(js.contains(&entry), "the web window offers {name} ({}x) too: {entry} in CLOCK_PRESETS", speed_text(speed));
         }

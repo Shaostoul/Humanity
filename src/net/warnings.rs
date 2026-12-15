@@ -27,13 +27,14 @@ pub const WARNINGS_FILE: &str = "safety/warnings.json";
 pub const PHRASE_RUN: usize = 4;
 
 /// What the guard says when it stops a send (10g, word for word). There is no "send anyway".
-pub const GUARD_LINE: &str = "This is your recovery phrase. Anyone who has it owns your identity and everything in it. \
-Nobody legitimate will ever ask for it. Remove it to send the rest.";
+pub fn guard_line() -> &'static str {
+    humanity_core::i18n::t("chat.warnings.guard_line")
+}
 
 /// The line under a stranger's direct message that holds a link (10g), with the sender's name in
 /// front: "<name> is not your friend. Links open only when you choose."
 pub fn link_line(name: &str) -> String {
-    format!("{name} is not your friend. Links open only when you choose.")
+    humanity_core::i18n::tf("chat.warnings.link_line", &[("name", &name)])
 }
 
 /// One entry of the warnings file, as the file has it.

@@ -2610,7 +2610,7 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
             }
             // Step F's recovery-phrase guard on the stream title, which the server shows to everyone.
             if crate::engine::warnings::holds_own_phrase(&state.gui_state, &[&state.gui_state.world_dev.studio.stream_key]) {
-                state.gui_state.world_dev.studio.broadcast_error = crate::net::warnings::GUARD_LINE.to_string();
+                state.gui_state.world_dev.studio.broadcast_error = crate::net::warnings::guard_line().to_string();
                 state.gui_state.world_dev.studio.is_live = false;
                 return;
             }

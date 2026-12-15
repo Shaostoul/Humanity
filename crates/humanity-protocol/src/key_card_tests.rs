@@ -161,7 +161,8 @@ fn fixture_now() -> Value {
             "fetching": Refusal::Fetching.text("Ann"),
             "changed": Refusal::Changed.text("Ann"),
             "notice": change_notice("Ann"),
-            "accept": ACCEPT_LABEL,
+            // The button's words, now the chat page's key (key_card.rs keeps no word source).
+            "accept": humanity_core::i18n::t("chat.key_change.accept"),
         },
     })
 }

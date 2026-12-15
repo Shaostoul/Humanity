@@ -511,6 +511,7 @@
     "level_read_hint": "Who can read this channel. Anyone: everyone, even without signing up; visitors see only what is posted after you choose it. Members: people with a name on this server. Verified: verified members, moderators and admins.",
     "level_post_hint": "Who can post in this channel. Nobody can post where they cannot read.",
     "key_change": {
+      "accept": "Accept the new key",
       "accept_hint": "Lock what you send them with their new key from now on. Do it once you are sure the new key is really theirs.",
       "accepted": "Their new key is accepted."
     },
@@ -618,9 +619,12 @@
         "other": "The last {{n}} files you chose were not sent, because you left the conversation they were for."
       },
       "left_before_upload": "The file was not sent, because you left the conversation before it finished uploading.",
+      "not_checked": "it could not be read all the way through, so where it was taken may still be in it.",
+      "not_checked_public": "it could not be read all the way through, so where it was taken may still be in it, and a public place does not take such a file.",
       "not_kept": "this device could not keep the message",
       "not_sent": "The file was not sent: {{error}}",
       "not_sent_unreadable": "The file was not sent: {{file}} could not be read ({{error}}).",
+      "not_signed_in_yet": "The file was not sent: this server has not finished signing you in yet. Try again in a moment.",
       "over_limit_bytes": "the file is {{bytes}} bytes, over the {{limit}} limit",
       "server_refused": "the server refused it ({{code}}).",
       "this_conversation": "this conversation",
@@ -762,9 +766,13 @@
       "hud_feed": "Show chat feed in world (bottom-left)",
       "hud_feed_hint": "Shows the latest messages at the bottom left of the screen while you play, to read without opening this panel. You cannot reply there.",
       "lock_width_hint": "Lock panel width: keeps this panel as wide as it is now, so a drag on its edge does not change it.",
+      "mode_channels": "Chat",
       "mode_channels_hint": "Shows this server's public rooms, to read and write in them.",
+      "mode_dms": "DMs",
       "mode_dms_hint": "Shows your private conversations with one person each. A red dot means messages you have not read.",
+      "mode_groups": "Groups",
       "mode_groups_hint": "Shows your private groups, whose messages only their members can read.",
+      "mode_options": "...",
       "mode_options_hint": "Settings for this chat panel: its height, and whether messages show on the screen while you play.",
       "offline": "offline",
       "open_full": "Open full Chat page",
@@ -886,6 +894,8 @@
     },
     "quote_reply": "↩ Quote / reply",
     "reach": {
+      "not_taking_requests": "They are not taking contact requests right now, so nothing was sent.",
+      "refused": "This person only accepts messages from people they know. You can send a contact request: they will see only your name.",
       "request_sent": "Contact request sent. They will see only your name, and can accept or ignore it.",
       "requests_body": "They asked to be in contact. You see only a name.",
       "requests_section": "Requests ({{count}})",
@@ -962,6 +972,8 @@
       },
       "got_it": "Got it",
       "got_it_hint": "Hide this warning under this message. Nothing is sent or reported.",
+      "guard_line": "This is your recovery phrase. Anyone who has it owns your identity and everything in it. Nobody legitimate will ever ask for it. Remove it to send the rest.",
+      "link_line": "{{name}} is not your friend. Links open only when you choose.",
       "open": "Open",
       "open_site": "Open {{site}}"
     },
@@ -2174,9 +2186,13 @@
       "threshold": "Activation threshold %",
       "threshold_desc": "How loud you must be before your mic opens. Lower = opens at a whisper but may pick up background noise; higher = needs a clearer, louder voice.",
       "transmit": "Transmit mode",
+      "transmit_open_mic": "Open mic",
       "transmit_open_mic_hint": "Your microphone is on for the whole call: everyone hears everything near you.",
+      "transmit_push_to_mute": "Push to mute",
       "transmit_push_to_mute_hint": "Your microphone is on, and goes quiet while you hold the key.",
+      "transmit_push_to_talk": "Push to talk",
       "transmit_push_to_talk_hint": "Your microphone is on only while you hold the talk key.",
+      "transmit_voice_activated": "Voice activated",
       "transmit_voice_activated_hint": "Your microphone turns on by itself when you speak louder than the threshold below.",
       "transmitting": "Transmitting",
       "ui_sounds": "Interface sounds",
@@ -2255,7 +2271,10 @@
       "fresh_world": "Start every session from the default home",
       "fresh_world_desc": "Your own home only: a home on a server always keeps its progress. On: each launch starts your own home from the home a new player gets, and only your character (name, look, outfit) carries over. Your saved progress is kept on disk untouched and comes back when you turn this off. Off by default: your progress is kept between launches. Applies at the next launch.",
       "hud_vitals": "Survival bars on the HUD",
+      "hud_vitals_always": "Always",
       "hud_vitals_desc": "Food, water, energy, air, body temperature and waste under the health bar. \"When low\" shows each one only once it needs attention; air and body temperature show whenever they are outside the safe range.",
+      "hud_vitals_off": "Off (health only)",
+      "hud_vitals_when_low": "When low",
       "offline": "Keep growing while away",
       "offline_desc": "Your character keeps living while the game is closed, so crops grow by the time you were away, at the speed above. The garden stays watered and hunger does not drain, but a campfire keeps burning its logs. Applies the next time your home loads, and only while progress is kept (the setting above is off).",
       "pipes": "Pipe markings",
@@ -2264,7 +2283,13 @@
       "pipes_simplified": "Simplified",
       "pipes_simplified_hint": "Each marked pipe shows one band, in the main colour of its group.",
       "play_mode": "Play mode",
+      "play_mode_creative": "Creative",
+      "play_mode_creative_desc": "Free building and free materials within your homestead, kept in your character's save. Pair with the Vitals drain slider below (0 pauses survival needs) if you want vitals off. No Dev tools.",
       "play_mode_desc": "Who gets which powers. Applies immediately: building scope, the Dev page, and free materials all follow the mode. When the mode is not Normal, a CREATIVE / DEV tag shows on the HUD so screenshots stay honest.",
+      "play_mode_dev": "Dev",
+      "play_mode_dev_desc": "Everything: whole-ship structural editing while you play offline, the Dev spawn and travel page, and every dev toggle. Build edits are written to the game's data files, the default home every new player starts from, instead of your save.",
+      "play_mode_normal": "Normal",
+      "play_mode_normal_desc": "Survival rules. Resources are consumed, building stays within your homestead, no cheats, and what you build in your home is kept in your character's save. The default.",
       "shared_world_note": "You are in a shared world. Its ship belongs to the server, so here even the Dev mode builds only on your own plot and edits only your home, not the ship's zones, corridors or plots: a ship changed here would no longer match the server's. Offline (Characters > Your Homes) the Dev mode edits the whole ship. The mode tag stays visible on the HUD.",
       "survival": "Survival"
     },
@@ -10189,6 +10214,52 @@
       "crafting_creative": "Creative mode: every recipe needs no materials."
     }
   },
+  "group_report": {
+    "arrived": "{{reporter}} sent you a report about {{target}} in {{group}}. It is in Safety, under Reports about your groups.",
+    "block": "Block them",
+    "blocked": "You have blocked them.",
+    "cannot_seal": "The group's creator has no key card here that this app could check, so the report cannot be sealed for them yet. Try again later, or send it to this server's admins.",
+    "count": {
+      "one": "1 report about this group. See Reports about your groups in Safety.",
+      "other": "{{n}} reports about this group. See Reports about your groups in Safety."
+    },
+    "creator_checks": "The group's creator can check these words against their own copy of the group.",
+    "creator_sees": "The group's creator will see that you sent this.",
+    "creator_unknown": "Who created this group could not be found out here, so this goes to the server's admins.",
+    "dest": {
+      "admins": "This server's admins",
+      "both": "Both",
+      "creator": "The group's creator"
+    },
+    "dismiss": "Dismiss",
+    "error": {
+      "item_not_named": "A group message is not named.",
+      "too_long": "This report is too long to send to the group's creator (16 KB at most). Shorten the note or include fewer messages.",
+      "too_many_items": "At most 20 messages can be included. Untick some.",
+      "unknown_group": "This group is not known here.",
+      "unknown_target": "This person cannot be reported from here: their key is not known."
+    },
+    "finding_creator": "Finding out who created this group...",
+    "found_badge": "Found in your copy of the group, signed by {{name}}",
+    "help": "Members of a group you created can report one of its messages to you. Each report names who sent it. Reports stay on this device until you dismiss them, and are never sent to any server.",
+    "lead_both": "This goes to the group's creator and to this server's admins and moderators. {{name}} is not told who reported them.",
+    "lead_creator": "This goes to the group's creator. {{name}} is not told who reported them.",
+    "no_items": "No messages were included.",
+    "none": "No reports about your groups.",
+    "not_found": "Not found in your copy",
+    "not_in_group": "They are not in the group now.",
+    "refused": "Your report did not reach the group's creator: this server did not let it through. You can send it to this server's admins instead.",
+    "remove": "Remove them from the group",
+    "remove_confirm": "Remove {{name}} from \"{{group}}\"? They can come back only with a new invite ticket.",
+    "removed": "Removed from the group.",
+    "removed_line": "{{name}} was removed from {{group}}.",
+    "send_to": "Send this report to",
+    "sent": "Report sent to the group's creator.",
+    "still_finding": "Still finding out who created this group. Try again in a moment.",
+    "they_created": "The person you are reporting created this group, so this goes to the server's admins.",
+    "title": "Reports about your groups",
+    "you_created": "You created this group: remove them from the group's member list."
+  },
   "held": {
     "action_held_destroy": "Destroy now",
     "action_held_export": "Export",
@@ -10372,6 +10443,10 @@
   },
   "model_view": {
     "help": "{{name}}: drag to turn it, scroll to zoom, right-drag or Shift-drag to move it, double-click to start over. {{triangles}} triangles.",
+    "no_graphics": "The 3D view needs the app's graphics; Download the file to see it.",
+    "view_in_3d": "View in 3D",
+    "view_tip": "Look at it here and turn it with the mouse. It is fetched from the server first ({{size}}).",
+    "close": "Close the 3D view",
     "close_hint": "Stop showing the model here. The file stays where it is."
   },
   "unavailable": {
@@ -10455,6 +10530,18 @@
     "version": "Version",
     "version_hint": "The published version to hold back, such as v0.1575.0. Or pick one from the list beside it.",
     "working": "Signing and uploading..."
+  },
+  "report": {
+    "files_not_included": "Messages with files cannot be included in a report.",
+    "problem": {
+      "evidence_too_large": "The ticked messages are too long to send together (64 KB at most). Untick some.",
+      "locked": "Unlock your identity to send a report: it is signed with your key.",
+      "no_reason": "Choose a reason first.",
+      "no_target": "There is no one to report here.",
+      "note_too_long": "The note is too long: 500 characters at most.",
+      "self_report": "You cannot report yourself.",
+      "too_many_items": "Too many messages ticked: 20 at most."
+    }
   },
   "room_types": {
     "respawner": {
@@ -13699,6 +13786,14 @@
     "withdraw_hint": "Cancels this invitation before it is accepted.",
     "you": "you"
   },
+  "outside_help": {
+    "child_lead": "To report a child being sexually exploited or abused online:",
+    "date_line": "Numbers checked on {{date}}. If one is wrong, tell us.",
+    "emergency": "Emergency: {{number}}",
+    "find_hotline": "Find the hotline for your country",
+    "other": "Another country",
+    "title": "Help outside this server"
+  },
   "owner": {
     "cancel": "Cancel",
     "cancel_hint": "Stop this change. The server keeps everything as it was.",
@@ -13857,6 +13952,25 @@
     "load_failed": "The privacy page could not be loaded just now. The same words are on GitHub:",
     "on_github": "the privacy page on GitHub",
     "on_github_hint": "Opens the privacy page in the project's public code on GitHub, in a new tab."
+  },
+  "files_policy": {
+    "accept_from": {
+      "anyone": "Anyone I talk to",
+      "friends": "Friends",
+      "nobody": "Nobody"
+    },
+    "attach_off": "Sending files is off in private conversations (Settings > Privacy > Files in messages).",
+    "checking": "Checking the file for hidden details...",
+    "kept_as_is": "It goes exactly as it is, with these details in it.",
+    "not_accepted_friends": "{{sender}} sent a file. You accept files only from friends. Accept this one?",
+    "not_accepted_nobody": "{{sender}} sent a file. You do not accept files in messages. Accept this one?",
+    "protected_always": "The protected setup always removes location and camera details.",
+    "protected_unchecked": "This file could not be read all the way through, so where it was taken may still be in it. The protected setup does not send such a file.",
+    "send_anyway": "This file could not be read all the way through, so where it was taken may still be in it. Send it anyway?",
+    "sender_friends_only": "{{name}} accepts files only from friends. Their app will ask them before it downloads this one.",
+    "sender_nobody": "{{name}} does not accept files in messages. Their app will ask them before it downloads this one.",
+    "switch_label": "Remove location and camera details",
+    "unchecked_line": "The sender's app could not check this file for hidden location."
   },
   "finishes": {
     "material": {

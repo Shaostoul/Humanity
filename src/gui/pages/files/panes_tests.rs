@@ -141,7 +141,7 @@ fn pressing_a_row_shows_that_item_in_the_middle_and_on_the_right() {
     assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(7), "the model's row shows the model");
     let out = settled(&ctx, &theme, &mut state);
     assert!(meshes_of(&out, tex).iter().all(|m| m.width() < 120.0), "the picture is gone from the middle (its row keeps its small one)");
-    let view = every_exact(&out, crate::gui::model_view::VIEW_IN_3D).into_iter().find(|r| r.left() > 1280.0 * 0.25 && r.right() < 1280.0 * 0.75).unwrap_or(egui::Rect::NOTHING);
+    let view = every_exact(&out, crate::gui::model_view::view_in_3d()).into_iter().find(|r| r.left() > 1280.0 * 0.25 && r.right() < 1280.0 * 0.75).unwrap_or(egui::Rect::NOTHING);
     assert!(view.left() > 1280.0 * 0.25 && view.right() < 1280.0 * 0.75, "the model's card in the middle, with View in 3D: {view:?}");
     assert!(every_exact(&out, "by Ann in Fire flow arts").iter().any(|r| r.left() > 1280.0 * 0.6), "and its details on the right");
 }
@@ -367,7 +367,7 @@ fn the_files_3d_view_keeps_its_close_button_inside_its_pane_at_every_size() {
             out = Some(ctx.run_pass(input, |ctx| draw(ctx, &theme, &mut state)));
         }
         let out = out.expect("four passes ran");
-        match painted_button(&out, crate::gui::model_view::CLOSE) {
+        match painted_button(&out, crate::gui::model_view::close_label()) {
             Some((button, seen)) if inside(seen, button) => {}
             Some((button, seen)) => bad.push(format!("{}x{} at {percent}%: button {button:?}, seen {seen:?}", px.x, px.y)),
             None => bad.push(format!("{}x{} at {percent}%: no Close the 3D view drawn", px.x, px.y)),

@@ -448,7 +448,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         .show(ui, theme)
                                     {
                                         if crate::engine::warnings::holds_own_phrase(state, &[&state.market.review_comment_draft]) {
-                                            state.market.listing_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+                                            state.market.listing_status = crate::net::warnings::guard_line().to_string(); // step F's guard
                                         } else if connected {
                                             if let Some(ws) = &state.chat.ws_client {
                                                 ws.send(
@@ -691,7 +691,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             {
                                 let fields = [&state.market.listing_new_title, &state.market.listing_new_description, &state.market.listing_new_price];
                                 if crate::engine::warnings::holds_own_phrase(state, &fields.map(|s| s.as_str())) {
-                                    state.market.listing_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+                                    state.market.listing_status = crate::net::warnings::guard_line().to_string(); // step F's guard
                                 } else if connected {
                                     // Same contract as web: client mints the id,
                                     // the relay stores + broadcasts listing_new

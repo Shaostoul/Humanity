@@ -234,7 +234,9 @@ pub(crate) fn upload_token_here(state: &GuiState) -> Option<String> {
 }
 
 /// What is said when a file cannot go because this server has not signed this person in yet.
-pub(crate) const NOT_SIGNED_IN_YET: &str = "The file was not sent: this server has not finished signing you in yet. Try again in a moment.";
+pub(crate) fn not_signed_in_yet() -> &'static str {
+    t("chat.attach_send.not_signed_in_yet")
+}
 
 /// The line shown when a file is over the limit for where it is going.
 pub(crate) fn too_large_line(filename: &str, len: u64, limit: u64, to: Destination) -> String {
@@ -294,7 +296,7 @@ fn job_for(state: &mut GuiState, filename: &str, body: Body) -> Option<AttachJob
     }
     let to = Destination::of(&state.chat.chat_active_channel);
     let Some(token) = upload_token_here(state) else {
-        state.chat.ws_status = NOT_SIGNED_IN_YET.to_string();
+        state.chat.ws_status = not_signed_in_yet().to_string();
         return None;
     };
     let limit = limit_for(Limits::of(state), to);
@@ -417,12 +419,12 @@ where
         if c.unchecked {
             if !job.to.encrypts_file() {
                 if !job.allow_unchecked {
-                    return Err(NOT_CHECKED_PUBLIC.to_string());
+                    return Err(not_checked_public().to_string());
                 }
                 keep_anyway = true;
             }
             if !job.allow_unchecked {
-                return Err(NOT_CHECKED.to_string());
+                return Err(not_checked().to_string());
             }
             unchecked = true;
         }
@@ -501,7 +503,7 @@ where
 /// from the Donate page), with this server's private file limit, and sent exactly as it is (`clean`
 /// off) so the bytes that arrive are the bytes the fingerprint names. Err: why not, in words.
 pub(crate) fn give_job(state: &GuiState, filename: &str, bytes: Vec<u8>) -> Result<AttachJob, String> {
-    let token = upload_token_here(state).ok_or_else(|| NOT_SIGNED_IN_YET.to_string())?;
+    let token = upload_token_here(state).ok_or_else(|| not_signed_in_yet().to_string())?;
     let to = Destination::DirectMessage;
     let limit = limit_for(Limits::of(state), to);
     let len = bytes.len() as u64;
@@ -580,10 +582,13 @@ fn poster_of(body: &Body) -> Option<Vec<u8>> {
 
 /// Why a file that could not be checked was not sent to a private conversation: the person did not
 /// say Send anyway (the attach step asks).
-pub(crate) const NOT_CHECKED: &str = "it could not be read all the way through, so where it was taken may still be in it.";
+pub(crate) fn not_checked() -> &'static str {
+    t("chat.attach_send.not_checked")
+}
 /// Why one was not sent to a public place (the server would refuse it too).
-pub(crate) const NOT_CHECKED_PUBLIC: &str =
-    "it could not be read all the way through, so where it was taken may still be in it, and a public place does not take such a file.";
+pub(crate) fn not_checked_public() -> &'static str {
+    t("chat.attach_send.not_checked_public")
+}
 
 /// Start sending `job` to the conversation on screen: the upload on a worker thread, its result
 /// drained by `drain` on a later frame.
@@ -751,7 +756,7 @@ fn attach_off_words(state: &GuiState) -> String {
     if state.chat.chat_active_channel.starts_with("org:") {
         humanity_core::i18n::t("chat.org_no_files").to_string()
     } else {
-        crate::net::files_policy::ATTACH_OFF.to_string()
+        crate::net::files_policy::attach_off().to_string()
     }
 }
 

@@ -52,7 +52,7 @@ pub(crate) fn prepare(path: &std::path::Path, filename: &str, remove: bool) -> R
     let bytes = if remove {
         let (cleaned, c) = crate::net::file_clean::clean_bytes(bytes, filename);
         if c.unchecked {
-            return Err(tf("files.shared_upload_step.not_uploaded", &[("why", &crate::gui::pages::chat::attach_send::NOT_CHECKED_PUBLIC)]));
+            return Err(tf("files.shared_upload_step.not_uploaded", &[("why", &crate::gui::pages::chat::attach_send::not_checked_public())]));
         }
         cleaned
     } else {
@@ -107,7 +107,7 @@ pub(crate) fn send_anyway(state: &mut GuiState, server: &str, token: &str, path:
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, step: &mut UploadStep, server: &str, token: &str) -> Outcome {
     let protected = crate::engine::protected::is_on(state);
     if step.looking.poll() {
-        ui.label(RichText::new(crate::net::files_policy::CHECKING).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(crate::net::files_policy::checking()).size(theme.font_size_small).color(theme.text_muted()));
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
         return Outcome::Waiting;
     }

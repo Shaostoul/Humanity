@@ -198,12 +198,14 @@ pub const DEFAULT_TIME_SPEED: f32 = REALISTIC_TIME_SPEED;
 /// lettuce (45 days) ripens in 15 hours of play and a 12-hour night passes
 /// in 10 minutes.
 pub const SIMPLIFIED_TIME_SPEED: f32 = 72.0;
-/// The time speeds Settings offers as buttons, with their names.
+/// The time speeds Settings offers as buttons, each with the key of its name in
+/// data/i18n/en.json: this crate keeps no words for a person to read, so the GUI asks for the key
+/// (`t_dyn`, 2026-12-15; until then the English names lived here and the key was built from them).
 pub const TIME_SPEED_PRESETS: [(f32, &str); 4] = [
-    (REALISTIC_TIME_SPEED, "Realistic"),
-    (24.0, "A day an hour"),
-    (SIMPLIFIED_TIME_SPEED, "Simplified"),
-    (720.0, "Garden testing"),
+    (REALISTIC_TIME_SPEED, "settings.time.preset.realistic"),
+    (24.0, "settings.time.preset.a_day_an_hour"),
+    (SIMPLIFIED_TIME_SPEED, "settings.time.preset.simplified"),
+    (720.0, "settings.time.preset.garden_testing"),
 ];
 /// Slowest and fastest the setting goes. Below 1 the world crawls behind
 /// real time; past 1,000 a whole day goes by in under 90 seconds.

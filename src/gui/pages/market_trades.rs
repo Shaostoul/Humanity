@@ -764,7 +764,7 @@ fn send_request(gs: &mut GuiState, target: &str, note: &str) -> bool {
         return false;
     }
     if crate::engine::warnings::holds_own_phrase(gs, &[note]) {
-        gs.market.trade_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+        gs.market.trade_status = crate::net::warnings::guard_line().to_string(); // step F's guard
         return false;
     }
     let connected = gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());

@@ -70,9 +70,9 @@ fn a_photo_leaves_without_where_it_was_taken_on_every_path() {
 fn a_file_that_could_not_be_checked() {
     let broken = fixture("mp4-broken-box.mp4");
     let out = run(job("global", "clip.mp4", broken.clone()), |_, _, _| panic!("nothing goes to a public place"));
-    assert_eq!(out.unwrap_err(), NOT_CHECKED_PUBLIC);
+    assert_eq!(out.unwrap_err(), not_checked_public());
     let out = run(job("dm:ann", "clip.mp4", broken.clone()), |_, _, _| panic!("not without Send anyway"));
-    assert_eq!(out.unwrap_err(), NOT_CHECKED);
+    assert_eq!(out.unwrap_err(), not_checked());
     let mut anyway = job("dm:ann", "clip.mp4", broken.clone());
     anyway.allow_unchecked = true;
     let (out, seen) = recorded(anyway);

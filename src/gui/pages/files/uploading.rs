@@ -125,7 +125,7 @@ pub(crate) fn start_with(state: &mut GuiState, form: &Form, t: Arc<dyn Transport
         return Err(humanity_core::i18n::t("files.uploading.only_picked").to_string()); // in full: `t` here is the transport
     };
     let Some(token) = super::token_here(state) else {
-        return Err(crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string());
+        return Err(crate::gui::pages::chat::not_signed_in_yet().to_string());
     };
     let fields = add::fields_of(form, "", &state.tools.files.list.categories, super::members_only_server(state));
     let record = Unfinished {
@@ -185,7 +185,7 @@ pub(crate) fn start_attach(state: &mut GuiState, path: &std::path::Path, name: &
 /// [`start_attach`] through `t` (the tests' simulated server).
 pub(crate) fn start_attach_with(state: &mut GuiState, path: &std::path::Path, name: &str, len: u64, to: super::api_items::AttachTo, t: Arc<dyn Transport>) -> Result<(), String> {
     let Some(token) = super::token_here(state) else {
-        return Err(crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string());
+        return Err(crate::gui::pages::chat::not_signed_in_yet().to_string());
     };
     let record = Unfinished {
         server: state.tools.files.server.clone(),
@@ -250,7 +250,7 @@ pub(crate) fn send_anyway(state: &mut GuiState, record: Unfinished) -> Result<()
 /// [`send_anyway`] through `t` (the tests' simulated server).
 pub(crate) fn send_anyway_with(state: &mut GuiState, record: Unfinished, t: Arc<dyn Transport>) -> Result<(), String> {
     let Some(token) = super::token_here(state) else {
-        return Err(crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string());
+        return Err(crate::gui::pages::chat::not_signed_in_yet().to_string());
     };
     push_upload(state, record, false, token, t);
     Ok(())
@@ -643,7 +643,7 @@ pub(crate) fn resume(state: &mut GuiState, id: &str) {
 pub(crate) fn resume_with(state: &mut GuiState, id: &str, t: Arc<dyn Transport>) {
     let Some(u) = offered(state).into_iter().find(|u| u.id == id) else { return };
     let Some(token) = super::token_here(state) else {
-        state.tools.files.status = crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string();
+        state.tools.files.status = crate::gui::pages::chat::not_signed_in_yet().to_string();
         return;
     };
     let content_type = crate::gui::pages::chat::mime_for_filename(&u.name).to_string();

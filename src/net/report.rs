@@ -28,6 +28,7 @@
 //! step D (no signature) or carrying a file (`carries_file`) is never offered.
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
+use humanity_core::i18n::t;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -205,15 +206,16 @@ pub enum DraftProblem {
 }
 
 impl DraftProblem {
+    /// The sentence the dialog shows, in the person's language (data/i18n/en.json).
     pub fn sentence(self) -> &'static str {
         match self {
-            DraftProblem::NoTarget => "There is no one to report here.",
-            DraftProblem::SelfReport => "You cannot report yourself.",
-            DraftProblem::NoReason => "Choose a reason first.",
-            DraftProblem::NoteTooLong => "The note is too long: 500 characters at most.",
-            DraftProblem::TooManyItems => "Too many messages ticked: 20 at most.",
-            DraftProblem::EvidenceTooLarge => "The ticked messages are too long to send together (64 KB at most). Untick some.",
-            DraftProblem::Locked => "Unlock your identity to send a report: it is signed with your key.",
+            DraftProblem::NoTarget => t("report.problem.no_target"),
+            DraftProblem::SelfReport => t("report.problem.self_report"),
+            DraftProblem::NoReason => t("report.problem.no_reason"),
+            DraftProblem::NoteTooLong => t("report.problem.note_too_long"),
+            DraftProblem::TooManyItems => t("report.problem.too_many_items"),
+            DraftProblem::EvidenceTooLarge => t("report.problem.evidence_too_large"),
+            DraftProblem::Locked => t("report.problem.locked"),
         }
     }
 }
@@ -281,7 +283,9 @@ pub struct DmCandidate {
 }
 
 /// What the dialog says about messages with files, which are never offered (`carries_file`).
-pub const FILES_NOT_INCLUDED: &str = "Messages with files cannot be included in a report.";
+pub fn files_not_included() -> &'static str {
+    t("report.files_not_included")
+}
 
 /// Does this message carry an encrypted file? Its text then holds the key that opens the file
 /// (`dm_pq::build_file_marker`), and the signature covers the whole text, so the key cannot be

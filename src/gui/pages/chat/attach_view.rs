@@ -403,7 +403,7 @@ pub(super) fn draw(
     draw_file(ui, theme, cache, viewer, sender_name, att, plan, row_bg);
     // Answer 5: the sender sent it although their app could not check it for hidden location.
     if plan.unchecked {
-        draw_line(ui, theme, row_bg, policy::UNCHECKED_LINE, theme.warning());
+        draw_line(ui, theme, row_bg, policy::unchecked_line(), theme.warning());
     }
     if let Some(o) = &plan.given {
         draw_given(ui, theme, row_bg, o);

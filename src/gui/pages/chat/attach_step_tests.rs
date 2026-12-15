@@ -107,7 +107,7 @@ fn a_photo_waits_for_send_and_a_plain_file_goes_at_once() {
 
     let mut gs = app();
     gs.tools.files_flow.accepts.insert((norm_server_url("http://127.0.0.1:9"), "ann".into()), ("Ann".into(), AcceptFrom::Friends.word().into()));
-    assert!(sender_line_for(&gs, "ann").unwrap().starts_with("Ann accepts files only from friends."), "the sender's line");
+    assert_eq!(sender_line_for(&gs, "ann"), Some(humanity_core::i18n::tf("files_policy.sender_friends_only", &[("name", &"Ann")])), "the sender's line");
 }
 
 /// THE WORD IS ASKED BY NAME ON THE SIGNED-IN SOCKET, AS THE WEBSITE ASKS (BUG-241, 2026-11-03).
@@ -139,7 +139,7 @@ fn the_word_is_asked_by_name_on_the_socket() {
     assert!(sender_line_for(&gs, "ann_key").is_none(), "an answer about someone not asked about changes nothing");
     take_profile_answer(&mut gs, &serde_json::json!({ "type": "profile_data", "name": "Ann", "bio": "", "socials": "{}", "accepts_files": "friends" }));
     assert!(
-        sender_line_for(&gs, "ann_key").is_some_and(|l| l.starts_with("Ann accepts files only from friends.")),
+        sender_line_for(&gs, "ann_key") == Some(humanity_core::i18n::tf("files_policy.sender_friends_only", &[("name", &"Ann")])),
         "her answer gives the sender's line: {:?}",
         sender_line_for(&gs, "ann_key")
     );

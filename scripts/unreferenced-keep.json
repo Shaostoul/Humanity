@@ -11,7 +11,6 @@
     "src/net/api_v2.rs::submit_group_msg_v1": "out of scope (DM and group crypto in src/net); kiss-pass: group messages after the relay's group tables were retired",
     "src/net/api_v2.rs::fetch_and_decrypt_group_messages": "out of scope (DM and group crypto in src/net); kiss-pass: a 'legacy convenience wrapper'",
     "src/net/dm_store.rs::forget_permits_from": "out of scope (DM store in src/net); kiss-pass",
-    "src/net/files_policy.rs::NOT_SENT_PUBLIC": "out of scope (src/net); kiss-pass: a sentence written in code, not data/i18n/en.json",
     "src/net/sync.rs::set_player_id": "out of scope (src/net); kiss-pass",
     "src/relay/audience.rs::on_tailnet": "out of scope (the relay's tailnet and Tor setup are another session's area); kiss-pass",
     "src/relay/storage/private_files.rs::is_private_file": "out of scope (private conversations' files); kiss-pass",

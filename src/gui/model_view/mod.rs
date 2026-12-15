@@ -21,16 +21,22 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
 
 /// The button beside a `.glb` or `.stl` file.
-pub const VIEW_IN_3D: &str = "View in 3D";
+pub fn view_in_3d() -> &'static str {
+    t("model_view.view_in_3d")
+}
 /// The button that closes the view.
-pub const CLOSE: &str = "Close the 3D view";
+pub fn close_label() -> &'static str {
+    t("model_view.close")
+}
 /// Shown under the view where the app's graphics cannot draw it (and covered by the picture where
 /// they can).
-pub const NO_GRAPHICS: &str = "The 3D view needs the app's graphics; Download the file to see it.";
+pub fn no_graphics() -> &'static str {
+    t("model_view.no_graphics")
+}
 
 /// View in 3D's tooltip, with the file's size.
 pub fn view_tip(size: &str) -> String {
-    format!("Look at it here and turn it with the mouse. It is fetched from the server first ({size}).")
+    tf("model_view.view_tip", &[("size", &size)])
 }
 
 /// Fetch a model's bytes from `url`, with this session's upload token in `header` for a
@@ -341,7 +347,7 @@ impl Viewer {
         // The words show only where nothing draws over them.
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, egui::CornerRadius::same(theme.border_radius as u8), theme.bg_card());
-        painter.text(rect.center(), egui::Align2::CENTER_CENTER, NO_GRAPHICS, egui::FontId::proportional(theme.font_size_small), theme.text_muted());
+        painter.text(rect.center(), egui::Align2::CENTER_CENTER, no_graphics(), egui::FontId::proportional(theme.font_size_small), theme.text_muted());
         let ppp = ui.ctx().pixels_per_point();
         let px = [(rect.width() * ppp).round().max(1.0) as u32, (rect.height() * ppp).round().max(1.0) as u32];
         let view = orbit.view();
@@ -401,7 +407,7 @@ pub fn draw_window(ctx: &egui::Context, theme: &Theme, model_view: &mut Option<V
     crate::gui::widgets::dialog(ctx, theme, CHAT_WINDOW_ID, &title, &mut open, |ui| {
         let width = ui.available_width().clamp(320.0, 720.0).min(room.x);
         viewer.show_fit(ui, theme, egui::vec2(width, room.y), preferred_canvas(width), &mut |ui| {
-            close |= crate::gui::widgets::Button::secondary(CLOSE).tooltip(t("model_view.close_hint")).show(ui, theme);
+            close |= crate::gui::widgets::Button::secondary(close_label()).tooltip(t("model_view.close_hint")).show(ui, theme);
         });
     });
     if !open || close {

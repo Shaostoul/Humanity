@@ -66,7 +66,7 @@ fn a_public_file_that_could_not_be_cleaned_is_asked_about() {
 async fn send_anyway_sends_it_as_it_is_with_the_signed_choice_and_the_relay_stores_it() {
     let photo = broken_photo();
     let refused = run(public_job(photo.clone()), |_, _, _| Ok("/uploads/x".into()));
-    assert_eq!(refused, Err(NOT_CHECKED_PUBLIC.to_string()), "without the person's yes it is not sent");
+    assert_eq!(refused, Err(not_checked_public().to_string()), "without the person's yes it is not sent");
     let mut seen = None;
     let mut yes = public_job(photo.clone());
     yes.allow_unchecked = true;

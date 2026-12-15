@@ -100,7 +100,7 @@ fn group_part(gs: &GuiState) -> GroupTarget {
 /// the group (from the record, or from my own list when the record cannot be read), when the
 /// person reported did, or when who created it cannot be found out. Seen red 2026-10-10 with the
 /// fallback to my own list taken out of `creator_found`: "my list says I created it" got the
-/// CREATOR_UNKNOWN line.
+/// `creator_unknown` line.
 #[test]
 fn a_group_messages_report_finds_the_creator_and_offers_the_creator_first() {
     let p = people(101);
@@ -121,12 +121,12 @@ fn a_group_messages_report_finds_the_creator_and_offers_the_creator_first() {
     assert_eq!(group_part(&gs).destination(&p.ann.1, &p.cy.1), Some(Dest::Creator));
     assert_eq!(gs.chat.reports.group.creators.get(G), Some(&p.ben.1), "remembered: a group's creator never changes");
     creator_found(&mut gs, G, None);
-    assert_eq!(group_part(&gs).choices(&p.ann.1, &p.cy.1).line, Some(gr::CREATOR_UNKNOWN), "cannot be found out: only the admins");
+    assert_eq!(group_part(&gs).choices(&p.ann.1, &p.cy.1).line, Some(gr::creator_unknown()), "cannot be found out: only the admins");
 
     // The person reported created the group.
     gs.chat.reports.group.creators.insert(G.into(), p.ben.1.clone());
     crate::engine::report::open_for_message(&mut gs, &group_msg(&p.ben.1, "Ben", 2_000, "rules"));
-    assert_eq!(group_part(&gs).choices(&p.ann.1, &p.ben.1).line, Some(gr::THEY_CREATED));
+    assert_eq!(group_part(&gs).choices(&p.ann.1, &p.ben.1).line, Some(gr::they_created()));
     done(&gs);
 
     // I created it: from the record, or from my own list when the record cannot be read.
@@ -134,7 +134,7 @@ fn a_group_messages_report_finds_the_creator_and_offers_the_creator_first() {
     crate::engine::report::open_for_message(&mut ben, &group_msg(&p.cy.1, "Cy", 1_000, "you are all idiots"));
     creator_found(&mut ben, G, None);
     let g = group_part(&ben);
-    assert_eq!((g.choices(&p.ben.1, &p.cy.1).line, g.destination(&p.ben.1, &p.cy.1)), (Some(gr::YOU_CREATED), Some(Dest::Admins)), "my list says I created it");
+    assert_eq!((g.choices(&p.ben.1, &p.cy.1).line, g.destination(&p.ben.1, &p.cy.1)), (Some(gr::you_created()), Some(Dest::Admins)), "my list says I created it");
     // A group message with a file is no item (step D's rule).
     let att = dm_pq::DmAttachment { url: "u".into(), k: "k".into(), n: "n".into(), name: "a.jpg".into(), mime: "image/jpeg".into(), size: 1 };
     crate::engine::report::open_for_message(&mut ben, &group_msg(&p.cy.1, "Cy", 3_000, &dm_pq::build_file_marker(&att)));
@@ -196,10 +196,10 @@ fn send_builds_one_sealed_flagged_dm_to_the_creator_with_exactly_the_marker() {
     // No DM key for Ben yet: nothing is built, not even the admins' half of Both.
     gs.chat.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().send_to = Some(Dest::Both);
     gs.identity.peer_kyber_keys.clear();
-    assert_eq!(prepare(&gs, 5_000).err().as_deref(), Some(gr::CANNOT_SEAL), "never half a report");
+    assert_eq!(prepare(&gs, 5_000).err().as_deref(), Some(gr::cannot_seal()), "never half a report");
     // While the creator is being found, nothing goes.
     gs.chat.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().finding = true;
-    assert_eq!(prepare(&gs, 5_000).err().as_deref(), Some(gr::STILL_FINDING));
+    assert_eq!(prepare(&gs, 5_000).err().as_deref(), Some(gr::still_finding()));
     done(&gs);
 }
 
@@ -213,9 +213,9 @@ fn a_refusal_within_a_minute_says_the_report_did_not_get_through() {
     let mut gs = app(&p.ann, &p, "gr-refused", false);
     let refusal = serde_json::json!({ "type": "reach_refused", "kind": "message", "to": p.ben.1 });
     note_sent(&mut gs, &p.ben.1);
-    assert_eq!(gs.shell.pending_notices.last().map(String::as_str), Some(gr::SENT_LINE), "Report sent to the group's creator.");
+    assert_eq!(gs.shell.pending_notices.last().map(String::as_str), Some(gr::sent_line()), "Report sent to the group's creator.");
     crate::engine::reach::on_frame(&mut gs, &refusal);
-    assert_eq!(gs.shell.pending_notices.last().map(String::as_str), Some(gr::REFUSED_LINE), "the report did not reach the creator");
+    assert_eq!(gs.shell.pending_notices.last().map(String::as_str), Some(gr::refused_line()), "the report did not reach the creator");
     assert!(!gs.chat.reach.refused.contains_key(&p.ben.1), "and no contact request is offered for it");
     crate::engine::reach::on_frame(&mut gs, &refusal);
     assert!(gs.chat.reach.refused.contains_key(&p.ben.1), "a second refusal is an ordinary one");

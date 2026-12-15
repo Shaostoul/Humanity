@@ -28,17 +28,19 @@ fn whose_pictures_show_by_themselves() {
     assert!(shows_picture(ShowPictures::Nobody, true, true, false), "our own always shows");
 }
 
-/// The card's words and the sender's line, word for word as the design and the web give them. Seen
-/// red 2026-10-11 with the card saying "You accept files from friends.": its first assertion.
+/// The card's words and the sender's line, each case its own words from data/i18n/en.json (the
+/// design's and the web's words live there now). Seen red 2026-10-11 with the card saying "You
+/// accept files from friends.": its first assertion.
 #[test]
 fn the_words() {
-    assert_eq!(not_accepted_line("Ann", AcceptFrom::Friends), "Ann sent a file. You accept files only from friends. Accept this one?");
-    assert!(sender_line("Ann", "friends", false).unwrap().starts_with("Ann accepts files only from friends."));
+    let ann = |key| tf(key, &[("sender", &"Ann"), ("name", &"Ann")]);
+    assert_eq!(not_accepted_line("Ann", AcceptFrom::Friends), ann("files_policy.not_accepted_friends"));
     assert_eq!(sender_line("Ann", "friends", true), None, "a friend's file is taken");
     assert_eq!(sender_line("Ann", "anyone", false), None);
-    assert_eq!(not_accepted_line("Ann", AcceptFrom::Nobody), "Ann sent a file. You do not accept files in messages. Accept this one?");
-    assert_eq!(sender_line("Ann", "friends", false).as_deref(), Some("Ann accepts files only from friends. Their app will ask them before it downloads this one."), "the web's words");
-    assert!(sender_line("Ann", "nobody", true).unwrap().starts_with("Ann does not accept files in messages."));
+    assert_eq!(not_accepted_line("Ann", AcceptFrom::Nobody), ann("files_policy.not_accepted_nobody"));
+    assert_eq!(sender_line("Ann", "friends", false), Some(ann("files_policy.sender_friends_only")), "friends only");
+    assert_eq!(sender_line("Ann", "nobody", true), Some(ann("files_policy.sender_nobody")), "nobody, even for a friend");
+    assert!(ann("files_policy.sender_nobody").starts_with("Ann "), "the name goes in");
     assert_eq!(sender_line("Ann", "Friends", false), None, "only the relay's exact words count");
 }
 

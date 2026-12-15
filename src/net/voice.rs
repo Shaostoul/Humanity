@@ -394,20 +394,23 @@ impl VoiceTransmitMode {
         VoiceTransmitMode::VoiceActivated,
         VoiceTransmitMode::PushToMute,
     ];
-    pub fn label(self) -> &'static str {
+    /// The words on the choice's button in Settings > Calls (a key in data/i18n/en.json).
+    pub fn label_key(self) -> &'static str {
         match self {
-            VoiceTransmitMode::OpenMic => "Open mic",
-            VoiceTransmitMode::PushToTalk => "Push to talk",
-            VoiceTransmitMode::VoiceActivated => "Voice activated",
-            VoiceTransmitMode::PushToMute => "Push to mute",
+            VoiceTransmitMode::OpenMic => "settings.audio.transmit_open_mic",
+            VoiceTransmitMode::PushToTalk => "settings.audio.transmit_push_to_talk",
+            VoiceTransmitMode::VoiceActivated => "settings.audio.transmit_voice_activated",
+            VoiceTransmitMode::PushToMute => "settings.audio.transmit_push_to_mute",
         }
     }
-    pub fn hint(self) -> &'static str {
+    /// The plain-language hint for the choice, also the line under the row for the chosen one (a
+    /// key in data/i18n/en.json).
+    pub fn hint_key(self) -> &'static str {
         match self {
-            VoiceTransmitMode::OpenMic => "Your mic is always live.",
-            VoiceTransmitMode::PushToTalk => "Hold the key to talk; silent otherwise.",
-            VoiceTransmitMode::VoiceActivated => "Transmits when you speak above the threshold.",
-            VoiceTransmitMode::PushToMute => "Always live; hold the key to mute.",
+            VoiceTransmitMode::OpenMic => "settings.audio.transmit_open_mic_hint",
+            VoiceTransmitMode::PushToTalk => "settings.audio.transmit_push_to_talk_hint",
+            VoiceTransmitMode::VoiceActivated => "settings.audio.transmit_voice_activated_hint",
+            VoiceTransmitMode::PushToMute => "settings.audio.transmit_push_to_mute_hint",
         }
     }
     /// True if this mode needs the push key bound (PTT / push-to-mute).

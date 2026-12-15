@@ -21,7 +21,7 @@
 use std::hash::{Hash, Hasher};
 
 use crate::gui::{ChatMessage, GuiState};
-use crate::net::warnings::{self, Sender, Warning, GUARD_LINE};
+use crate::net::warnings::{self, guard_line, Sender, Warning};
 
 /// Load the warnings (`data/safety/warnings.json`, or the copy built into the exe) the first
 /// time the chat draws. A file that cannot be read is logged once and warnings stay off.
@@ -129,14 +129,14 @@ pub(crate) fn holds_own_phrase(gs: &GuiState, texts: &[&str]) -> bool {
 }
 
 /// THE GUARD, called on every send path before anything leaves (10g): true when the send must
-/// stop, after saying `GUARD_LINE` once. There is no "send anyway": the caller keeps the person's
+/// stop, after saying [`guard_line`] once. There is no "send anyway": the caller keeps the person's
 /// text where it was so they can remove the phrase and send the rest.
 pub(crate) fn guard_stops(gs: &mut GuiState, texts: &[&str]) -> bool {
     if !holds_own_phrase(gs, texts) {
         return false;
     }
-    if !gs.shell.pending_notices.iter().any(|n| n == GUARD_LINE) {
-        gs.shell.pending_notices.push(GUARD_LINE.to_string());
+    if !gs.shell.pending_notices.iter().any(|n| n == guard_line()) {
+        gs.shell.pending_notices.push(guard_line().to_string());
     }
     true
 }
@@ -251,7 +251,7 @@ mod tests {
         let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&[6u8; 32]).unwrap(), "warn-links");
         let m = msg("dm:dana", "dana", 30, "see https://example.com");
         assert!(links_held(&gs, &m), "a stranger");
-        assert_eq!(warnings::link_line("Dana"), "Dana is not your friend. Links open only when you choose.");
+        assert_eq!(warnings::link_line("Dana"), humanity_core::i18n::tf("chat.warnings.link_line", &[("name", &"Dana")]));
         assert!(!links_held(&gs, &msg("p2pgroup:g1", "dana", 31, "see https://example.com")), "a group message");
         assert!(!links_held(&gs, &msg("dm:dana", "me", 32, "see https://example.com")), "our own");
         let file = crate::net::dm_pq::build_file_marker(&crate::net::dm_pq::DmAttachment {
@@ -298,7 +298,7 @@ mod tests {
         assert!(gs.shell.pending_notices.is_empty(), "and nothing is said");
         assert!(guard_stops(&mut gs, &["hello", &four]), "four in order stop");
         assert!(guard_stops(&mut gs, &[&phrase]), "the full phrase stops");
-        assert_eq!(gs.shell.pending_notices, [GUARD_LINE.to_string()], "the sentence, once");
+        assert_eq!(gs.shell.pending_notices, [guard_line().to_string()], "the sentence, once");
 
         let other = crate::net::identity::mnemonic_from_seed(&[8u8; 32]).unwrap();
         assert!(!holds_own_phrase(&gs, &[&other]), "someone else's phrase is not ours");
@@ -322,10 +322,10 @@ mod tests {
         let phrase = crate::net::identity::mnemonic_from_seed(&seed).unwrap();
         gs.profile.user_name = phrase.split(' ').skip(10).take(4).collect::<Vec<_>>().join("_");
         let refused = crate::engine::reach::contact_request_puts(&gs, "ann").err();
-        assert_eq!(refused.as_deref(), Some(GUARD_LINE));
+        assert_eq!(refused.as_deref(), Some(guard_line()));
         gs.profile.user_name = "Ann".into();
         let other = crate::engine::reach::contact_request_puts(&gs, "ann").err();
-        assert_ne!(other.as_deref(), Some(GUARD_LINE), "an ordinary name goes on to the request itself");
+        assert_ne!(other.as_deref(), Some(guard_line()), "an ordinary name goes on to the request itself");
         tidy(&gs);
     }
 }

@@ -72,7 +72,7 @@ fn a_listed_country_gives_its_number_also_lines_and_child_body() {
         let code = s(&c["code"]);
         let v = view(&help, "child_danger", &code).expect("a block");
         assert_eq!((v.code.as_str(), v.name.clone()), (code.as_str(), s(&c["name"])));
-        assert_eq!(v.emergency_line(), format!("Emergency: {}", s(&c["emergency"])), "{code}");
+        assert_eq!(v.emergency_line(), tf("outside_help.emergency", &[("number", &s(&c["emergency"]))]), "{code}");
         let also: Vec<String> = c["also"]
             .as_array()
             .map(|a| a.iter().map(|x| if x["for"].is_string() { format!("{}: {}", s(&x["number"]), s(&x["for"])) } else { s(&x["number"]) }).collect())
@@ -81,7 +81,7 @@ fn a_listed_country_gives_its_number_also_lines_and_child_body() {
         // A null one (none today) would be the INHOPE stand-in, tested on its own below.
         let own = if c["child_report"].is_null() {
             let d = &raw["default"]["child_report"];
-            ChildLine { name: FIND_HOTLINE.to_string(), url: s(&d["url"]), hover: Some(s(&d["name"])) }
+            ChildLine { name: find_hotline().to_string(), url: s(&d["url"]), hover: Some(s(&d["name"])) }
         } else {
             ChildLine { name: s(&c["child_report"]["name"]), url: s(&c["child_report"]["url"]), hover: None }
         };
@@ -92,7 +92,7 @@ fn a_listed_country_gives_its_number_also_lines_and_child_body() {
         assert_eq!((small.child.as_ref(), small.child_small), (Some(&own), true), "{code}: smaller for someone in danger");
     }
     let v = view(&help, "child_danger", "US").expect("a block");
-    let names: Vec<String> = listed.iter().map(|c| s(&c["name"])).chain([OTHER_LABEL.to_string()]).collect();
+    let names: Vec<String> = listed.iter().map(|c| s(&c["name"])).chain([other_label().to_string()]).collect();
     assert_eq!(v.choices.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>(), names);
     assert_eq!(v.choices.last().map(|(c, _)| c.as_str()), Some(OTHER));
 }
@@ -110,9 +110,9 @@ fn a_null_child_report_falls_back_to_the_inhope_list() {
     let inhope = &raw["default"]["child_report"];
     assert_eq!(
         v.child,
-        Some(ChildLine { name: FIND_HOTLINE.to_string(), url: s(&inhope["url"]), hover: Some(s(&inhope["name"])) })
+        Some(ChildLine { name: find_hotline().to_string(), url: s(&inhope["url"]), hover: Some(s(&inhope["name"])) })
     );
-    assert_eq!(v.emergency_line(), format!("Emergency: {}", s(&entry(&raw, "US")["emergency"])), "its number is untouched");
+    assert_eq!(v.emergency_line(), tf("outside_help.emergency", &[("number", &s(&entry(&raw, "US")["emergency"]))]), "its number is untouched");
 }
 
 /// "Another country" shows the default's sentence in place of a number, no `also` lines, and the
@@ -126,7 +126,7 @@ fn another_country_gives_the_sentence() {
     let raw = raw();
     let d = &raw["default"];
     let v = view(&help, "child_danger", OTHER).expect("a block");
-    assert_eq!((v.code.as_str(), v.name.as_str(), v.emergency.as_deref()), (OTHER, OTHER_LABEL, None));
+    assert_eq!((v.code.as_str(), v.name.as_str(), v.emergency.as_deref()), (OTHER, other_label(), None));
     assert_eq!(v.emergency_line(), s(&d["emergency_text"]));
     assert!(v.also.is_empty());
     assert_eq!(v.child, Some(ChildLine { name: s(&d["child_report"]["name"]), url: s(&d["child_report"]["url"]), hover: None }));
@@ -160,9 +160,9 @@ fn the_date_line_reads_the_files_researched_date() {
     let date = s(&raw["researched"]);
     assert!(!date.is_empty(), "the shipped file carries its date");
     let v = view(&real(), "someone_in_danger", OTHER).expect("a block");
-    assert_eq!(v.date_line, format!("Numbers checked on {date}. If one is wrong, tell us."));
+    assert_eq!(v.date_line, tf("outside_help.date_line", &[("date", &date)]));
     let later = edited(|v| v["researched"] = Value::from("2027-03-01"));
-    assert_eq!(view(&later, "child_danger", "US").expect("a block").date_line, "Numbers checked on 2027-03-01. If one is wrong, tell us.");
+    assert_eq!(view(&later, "child_danger", "US").expect("a block").date_line, tf("outside_help.date_line", &[("date", &"2027-03-01")]));
     let undated = edited(|v| v["researched"] = Value::from("soon"));
     assert_eq!(view(&undated, "child_danger", "US").expect("a block").date_line, "", "not a date: no line");
 }
@@ -179,7 +179,7 @@ fn a_link_that_is_not_https_is_dropped() {
     for url in bad {
         let help = edited(|v| entry_mut(v, "US")["child_report"]["url"] = Value::from(url));
         let child = view(&help, "child_danger", "US").expect("a block").child.expect("the stand-in");
-        assert_eq!((child.name.as_str(), child.url.as_str()), (FIND_HOTLINE, inhope_url.as_str()), "{url} is dropped");
+        assert_eq!((child.name.as_str(), child.url.as_str()), (find_hotline(), inhope_url.as_str()), "{url} is dropped");
     }
     let no_default = edited(|v| {
         v["default"]["child_report"]["url"] = Value::from("http://www.inhope.org/EN/our-members");

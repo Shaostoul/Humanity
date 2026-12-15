@@ -221,8 +221,8 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
     widgets::setting_hint(ui, theme, hint, t("files.in_messages.attach_button_about"));
 
     if protected {
-        ui.label(RichText::new(policy::PROTECTED_ALWAYS).size(theme.font_size_small).color(theme.text_secondary()));
-    } else if widgets::toggle(ui, theme, policy::SWITCH_LABEL, &mut state.prefs.settings.files_in_messages.remove_details) {
+        ui.label(RichText::new(policy::protected_always()).size(theme.font_size_small).color(theme.text_secondary()));
+    } else if widgets::toggle(ui, theme, policy::switch_label(), &mut state.prefs.settings.files_in_messages.remove_details) {
         state.prefs.settings_dirty = true;
     }
     widgets::setting_hint(ui, theme, hint, t("files.in_messages.remove_details_about"));

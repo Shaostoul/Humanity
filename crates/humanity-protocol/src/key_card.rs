@@ -294,8 +294,8 @@ pub fn change_notice(name: &str) -> String {
     )
 }
 
-/// The button under [`change_notice`].
-pub const ACCEPT_LABEL: &str = "Accept the new key";
+// The button under [`change_notice`] reads its words from data/i18n/en.json (`chat.key_change.accept`):
+// this crate has no word source of its own, so the chat page asks for the key (2026-12-15).
 
 // ── A key's fingerprint (2026-11-20, the owner branch's second review, W1) ──
 //

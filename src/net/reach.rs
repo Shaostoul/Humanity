@@ -503,7 +503,9 @@ pub enum Refusal {
 }
 
 /// The notice's words when someone is not taking contact requests (the web chat says the same).
-pub const NOT_TAKING_REQUESTS: &str = "They are not taking contact requests right now, so nothing was sent.";
+pub fn not_taking_requests() -> &'static str {
+    humanity_core::i18n::t("chat.reach.not_taking_requests")
+}
 
 #[derive(Debug, Default)]
 pub struct ReachUi {

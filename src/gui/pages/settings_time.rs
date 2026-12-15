@@ -31,23 +31,6 @@ pub fn day_in_real_time(hours: u32, speed: f32) -> String {
     }
 }
 
-/// The key of a time speed preset's name: `settings.time.preset.<name in lower case, words joined by
-/// _>` ("A day an hour" is `settings.time.preset.a_day_an_hour`). The presets live in the systems
-/// crate (`time::TIME_SPEED_PRESETS`), which keeps no words of its own for a person to read.
-fn preset_key(name: &str) -> String {
-    format!("settings.time.preset.{}", name.to_lowercase().split_whitespace().collect::<Vec<_>>().join("_"))
-}
-
-/// A preset's name in the person's language (its English name from the systems crate when the key
-/// is missing, which `every_preset_has_its_name` below fails on).
-fn preset_name(name: &str) -> &str {
-    let key = preset_key(name);
-    if humanity_core::i18n::has(&key) {
-        t_dyn(&key)
-    } else {
-        name
-    }
-}
 
 /// Draw the Time section. Marks the settings dirty when anything changes.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
@@ -55,9 +38,11 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDi
     ui.add_space(theme.spacing_xs);
     widgets::setting_hint(ui, theme, hint, t("settings.time.speed_desc"));
     ui.horizontal_wrapped(|ui| {
-        for (speed, name) in time::TIME_SPEED_PRESETS {
+        // Each preset carries the key of its name (`settings.time.preset.<slug>`): the systems
+        // crate keeps no words for a person to read.
+        for (speed, key) in time::TIME_SPEED_PRESETS {
             let selected = (state.prefs.settings.time_speed - speed).abs() < f32::EPSILON;
-            let label = tf("settings.time.preset_label", &[("name", &preset_name(name)), ("speed", &speed)]);
+            let label = tf("settings.time.preset_label", &[("name", &t_dyn(key)), ("speed", &speed)]);
             if ui.radio(selected, RichText::new(label).color(theme.text_primary())).hint("settings.time.preset_hint").clicked() && !selected {
                 state.prefs.settings.time_speed = speed;
                 state.prefs.settings_dirty = true;
@@ -116,14 +101,14 @@ mod tests {
         assert_eq!(super::day_in_real_time(24, 1000.0), "86 seconds");
     }
 
-    /// Every time speed preset has its name in data/i18n/en.json (the key is built from the
-    /// systems crate's English name, so a new or renamed preset would otherwise show untranslated).
+    /// Every time speed preset's key (the systems crate holds keys, not words) has its name in
+    /// data/i18n/en.json, so a new preset can never show its key on screen; the i18n lint reads only
+    /// literal `t("..")` keys, so this is the check for these.
     #[test]
     fn every_preset_has_its_name() {
-        for (_, name) in humanity_systems::time::TIME_SPEED_PRESETS {
-            let key = super::preset_key(name);
-            assert!(humanity_core::i18n::has(&key), "the preset {name:?} has no name in plain words: add {key} to data/i18n/en.json (node scripts/i18n-add.js)");
-            assert_eq!(super::preset_name(name), name, "English shows the preset by its own name");
+        for (_, key) in humanity_systems::time::TIME_SPEED_PRESETS {
+            assert!(key.starts_with("settings.time.preset."), "{key:?} is a preset name's key");
+            assert!(humanity_core::i18n::has(key), "the preset {key:?} has no name in plain words: add it to data/i18n/en.json (node scripts/i18n-add.js)");
         }
     }
 }
