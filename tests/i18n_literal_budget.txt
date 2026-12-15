@@ -82,9 +82,6 @@
 39 src/gui/pages/server_settings/federation.rs
 14 src/gui/pages/server_settings/reports.rs
 3 src/gui/pages/server_settings/role_limits.rs
-8 src/gui/pages/settings/data_folder.rs
-62 src/gui/pages/settings/recovery.rs
-8 src/gui/pages/settings_time.rs
 103 src/gui/pages/studio.rs
 24 src/gui/pages/testing.rs
 44 src/gui/pages/title.rs

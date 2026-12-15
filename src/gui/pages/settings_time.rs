@@ -12,7 +12,9 @@
 use egui::RichText;
 
 use crate::gui::theme::Theme;
+use crate::gui::widgets::{with_hint, Hint};
 use crate::gui::{widgets, GuiState, HintDisplay};
+use humanity_core::i18n::{t, t_dyn, tf, tn};
 use humanity_systems::time;
 
 /// How long a day of `hours` takes in real time at `speed`, in words.
@@ -21,91 +23,82 @@ pub fn day_in_real_time(hours: u32, speed: f32) -> String {
     // take it to the even number (576x: 2.5 minutes said "2", the web "3").
     let secs = f64::from(hours) * time::SECONDS_PER_HOUR / f64::from(speed.max(0.001));
     if secs >= 2.0 * 3600.0 {
-        format!("{} hours", (secs / 3600.0).round())
+        tn("settings.time.real_hours", (secs / 3600.0).round() as i64, &[])
     } else if secs >= 90.0 {
-        format!("{} minutes", (secs / 60.0).round())
+        tn("settings.time.real_minutes", (secs / 60.0).round() as i64, &[])
     } else {
-        format!("{} seconds", secs.round())
+        tn("settings.time.real_seconds", secs.round() as i64, &[])
+    }
+}
+
+/// The key of a time speed preset's name: `settings.time.preset.<name in lower case, words joined by
+/// _>` ("A day an hour" is `settings.time.preset.a_day_an_hour`). The presets live in the systems
+/// crate (`time::TIME_SPEED_PRESETS`), which keeps no words of its own for a person to read.
+fn preset_key(name: &str) -> String {
+    format!("settings.time.preset.{}", name.to_lowercase().split_whitespace().collect::<Vec<_>>().join("_"))
+}
+
+/// A preset's name in the person's language (its English name from the systems crate when the key
+/// is missing, which `every_preset_has_its_name` below fails on).
+fn preset_name(name: &str) -> &str {
+    let key = preset_key(name);
+    if humanity_core::i18n::has(&key) {
+        t_dyn(&key)
+    } else {
+        name
     }
 }
 
 /// Draw the Time section. Marks the settings dirty when anything changes.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    ui.label(RichText::new("Time").color(theme.text_secondary()).strong());
+    ui.label(RichText::new(t("settings.time.title")).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
-    widgets::setting_hint(
-        ui,
-        theme,
-        hint,
-        "How fast the world runs. At 1x (Realistic) an hour is a real hour: a day and a \
-         night take a real day, and a lettuce takes its real 45 days. Everything follows \
-         the one clock together: the sun, crops, water tanks, batteries, weather, and your \
-         hunger and thirst. Simplified (72x) puts a day in 20 minutes, a lettuce in 15 \
-         hours of play. Sleeping in a bed passes the night in a few seconds either way. \
-         In a server's shared world its clock applies instead, at the speed the server's \
-         admin set (real time, 1x, unless they changed it).",
-    );
+    widgets::setting_hint(ui, theme, hint, t("settings.time.speed_desc"));
     ui.horizontal_wrapped(|ui| {
         for (speed, name) in time::TIME_SPEED_PRESETS {
             let selected = (state.settings.time_speed - speed).abs() < f32::EPSILON;
-            let label = format!("{name} ({speed}x)");
-            if ui.radio(selected, RichText::new(label).color(theme.text_primary())).clicked() && !selected {
+            let label = tf("settings.time.preset_label", &[("name", &preset_name(name)), ("speed", &speed)]);
+            if ui.radio(selected, RichText::new(label).color(theme.text_primary())).hint("settings.time.preset_hint").clicked() && !selected {
                 state.settings.time_speed = speed;
                 state.settings_dirty = true;
             }
         }
     });
     let mut speed = state.settings.time_speed;
-    if widgets::labeled_slider(ui, theme, "Custom speed", &mut speed, time::MIN_TIME_SPEED..=time::MAX_TIME_SPEED) {
+    let custom = with_hint(ui, "settings.time.custom_speed_hint", |ui| {
+        widgets::labeled_slider(ui, theme, t("settings.time.custom_speed"), &mut speed, time::MIN_TIME_SPEED..=time::MAX_TIME_SPEED)
+    });
+    if custom {
         state.settings.time_speed = time::clamp_time_speed(speed);
         state.settings_dirty = true;
     }
     ui.label(
-        RichText::new(format!(
-            "A day takes {} of real time.",
-            day_in_real_time(state.settings.hours_per_day, state.settings.time_speed)
+        RichText::new(tf(
+            "settings.time.day_takes",
+            &[("time", &day_in_real_time(state.settings.hours_per_day, state.settings.time_speed))],
         ))
         .size(theme.font_size_small)
         .color(theme.text_secondary()),
     );
 
     ui.add_space(theme.spacing_sm);
-    widgets::setting_hint(
-        ui,
-        theme,
-        hint,
-        "Hours in a day, 24 like Earth by default. An hour stays an hour: a 36-hour day \
-         has a longer day and a longer night, noon at 18:00, and a crop still takes the \
-         same number of hours to grow.",
-    );
+    widgets::setting_hint(ui, theme, hint, t("settings.time.hours_desc"));
     let mut hours = state.settings.hours_per_day as f32;
-    if widgets::labeled_slider(
-        ui,
-        theme,
-        "Hours in a day",
-        &mut hours,
-        time::MIN_HOURS_PER_DAY as f32..=time::MAX_HOURS_PER_DAY as f32,
-    ) {
+    let hours_changed = with_hint(ui, "settings.time.hours_hint", |ui| {
+        widgets::labeled_slider(ui, theme, t("settings.time.hours"), &mut hours, time::MIN_HOURS_PER_DAY as f32..=time::MAX_HOURS_PER_DAY as f32)
+    });
+    if hours_changed {
         state.settings.hours_per_day = time::clamp_hours_per_day(hours.round() as u32);
         state.settings_dirty = true;
     }
 
     ui.add_space(theme.spacing_sm);
-    widgets::setting_hint(
-        ui,
-        theme,
-        hint,
-        "Days in a year, 365 like Earth by default. The four seasons each take a quarter \
-         of it, so a shorter year brings the seasons round sooner.",
-    );
+    widgets::setting_hint(ui, theme, hint, t("settings.time.days_desc"));
     let mut days = state.settings.days_per_year as f32;
-    if widgets::labeled_slider(
-        ui,
-        theme,
-        "Days in a year",
-        &mut days,
-        time::MIN_DAYS_PER_YEAR as f32..=time::MAX_DAYS_PER_YEAR as f32,
-    ) {
+    let days_changed = with_hint(ui, "settings.time.days_hint", |ui| {
+        widgets::labeled_slider(ui, theme, t("settings.time.days"), &mut days, time::MIN_DAYS_PER_YEAR as f32..=time::MAX_DAYS_PER_YEAR as f32)
+    });
+    if days_changed {
         state.settings.days_per_year = time::clamp_days_per_year(days.round() as u32);
         state.settings_dirty = true;
     }
@@ -121,5 +114,16 @@ mod tests {
         assert_eq!(super::day_in_real_time(24, 72.0), "20 minutes");
         assert_eq!(super::day_in_real_time(36, 72.0), "30 minutes");
         assert_eq!(super::day_in_real_time(24, 1000.0), "86 seconds");
+    }
+
+    /// Every time speed preset has its name in data/i18n/en.json (the key is built from the
+    /// systems crate's English name, so a new or renamed preset would otherwise show untranslated).
+    #[test]
+    fn every_preset_has_its_name() {
+        for (_, name) in humanity_systems::time::TIME_SPEED_PRESETS {
+            let key = super::preset_key(name);
+            assert!(humanity_core::i18n::has(&key), "the preset {name:?} has no name in plain words: add {key} to data/i18n/en.json (node scripts/i18n-add.js)");
+            assert_eq!(super::preset_name(name), name, "English shows the preset by its own name");
+        }
     }
 }

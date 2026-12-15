@@ -72,7 +72,7 @@ fn settings_account_has_recovery_right_after_security() {
     let t = drawn(&mut state, |ui, theme, state| crate::gui::pages::settings::draw_account_content(ui, theme, state));
     let identity = top_of(&t, "Identity").expect("Identity is drawn");
     let security = top_of(&t, "Security").expect("Security is drawn");
-    let recovery = top_of(&t, TITLE).expect("Recovery through trusted people is drawn in Settings > Account");
+    let recovery = top_of(&t, title()).expect("Recovery through trusted people is drawn in Settings > Account");
     assert!(identity < security && security < recovery, "Recovery comes after Identity and Security: {identity} {security} {recovery}");
     if let Some(donation) = top_of(&t, "Donation addresses") {
         assert!(recovery < donation, "Recovery comes before Donation addresses: {recovery} {donation}");

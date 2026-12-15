@@ -28,8 +28,6 @@
 18 page safety_protected
 98 page server_settings
 3 page server_strip
-44 page settings
-4 page settings_time
 30 page studio
 13 page testing
 18 page title
