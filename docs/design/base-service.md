@@ -323,6 +323,62 @@ Each of these is decided here, so rung 1 starts on solid ground:
    service and the game, ends the game abruptly, and checks that the tray, a chat window and a call
    carry on: the exact question the operator asked.
 
+### Preparing the code (before rung 0)
+
+The operator, 2026-12-14: "I guess we should have a dedicated source file/folder game vs core? Or at
+least just a different .rs? What else should we prep for in the upgrade?" Checked against the code
+that day.
+
+**Code homes, with the compiler and a lint keeping them apart.** Folders alone would not stop game code
+from calling the key; the project already has the tool that does, the crate plan
+(`scripts/crate-layers.json`, read by `scripts/check-crate-layers.js`, which refuses references that
+point the wrong way):
+
+| Home | What lives there | May use |
+|---|---|---|
+| `src/base/` (a new module; the planned crate humanity-base) | The base service: start-up for `--background`, the pipe's server half, the duties, the tray, the tool-window host, the signing policy, and the only code that loads the key | core, protocol, net, gui, dm |
+| `src/engine/`, `src/renderer/` and the game crates (terrain, systems, ship, animation) | The game, as today, less what moves to `src/base/` | core, protocol, net, gui, the game crates; **never humanity-base** |
+| `src/main.rs` | Reads the command line and starts the base service, the game or the server | everything |
+| `crates/humanity-protocol` | The messages on the pipe, beside the server's own | as today |
+
+Today the crate plan puts the program file (`main.rs`) inside humanity-engine, the game's frame, so the
+plan changes: the base service and the game become siblings under a thin top that starts either.
+`crate-layers.json` gains humanity-base and two rules: the game's crates never reference it, and nothing
+outside `src/base/` reaches the code that loads the key (today `src/config/identity_file.rs`, which the
+plan places in humanity-gui, and `auto_unlock.rs` in humanity-core; both move into `src/base/`).
+
+**Prep A: the three seams, built inside today's single program first.** The split is mostly safe moving
+and wiring if the places where the two programs will meet already exist and every caller already uses
+them. Each is a plain refactor that ships on its own and is tested before anything splits:
+
+1. **One way to sign.** Today about 46 places sign directly (the pages for organisations, governance
+   and market listings among them). They all go through one signer that takes what kind of thing is
+   being signed. In the base service the signer holds the key and applies the signing policy; in the
+   game the same signer sends the request over the pipe.
+2. **One way to change a setting.** Every write to `config.json` goes through one settings store
+   (today `AppConfig::save` and `save_soon`). In the base service it writes the file; in the game it
+   asks the base service.
+3. **One way to reach a server.** The network code (`src/net/ws_client.rs`, `client.rs`) talks through
+   one link that can be a WebSocket (to a server) or the pipe (to the base service), carrying the same
+   messages.
+
+**Prep B: carve `GuiState`.** It is one struct of about 2,500 lines of fields (`src/gui/mod.rs`, lines 532
+to 3011), holding every page's state and the world's HUD together. It is split into one part per area
+(chat, calendar, settings, the world's HUD and so on), each marked as the base service's, the game's,
+or shared, so a tool window can hold only what its page needs. A refactor worth doing anyway (CLAUDE.md:
+the planned pass against needless nesting).
+
+**Prep C: sort `src/engine/`'s 244 files** into the base service's, the game's and both, as a list in this
+document, so rung 1's move is one mechanical commit (files moved, no logic changed).
+
+**Prep D: measure today first.** Memory, processor and video memory of today's program at the Title
+screen, in the world, and hidden in the tray, so the split's gain is a before-and-after, not a guess.
+
+**Prep E: share the checkout safely.** Other sessions edit `src/engine/` and `src/gui/` most days. A
+`base` lane in `data/coordination/lanes.json`; the mechanical moves land as one quick commit when
+`just lanes` shows nobody mid-edit there; and the session designing the new GUI is told that its pages
+become tool windows too, so a page that reaches into the world's state says so (its `light` flag).
+
 ### The rungs
 
 One working before many (CLAUDE.md): each rung makes one thing work completely before the next.

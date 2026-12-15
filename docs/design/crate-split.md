@@ -569,3 +569,8 @@ The operator, 2026-11-14: "Are there any other things we should make their own c
 - **The renderer in three** at rung 3: humanity-renderer (the device, pipelines, passes, shadows, TAA), humanity-sky (clouds 10,184 lines, stars 3,550, atmosphere, sky and celestial about 4,200: about 18,000) and humanity-vegetation (tree meshes 7,687, billboards 4,885: about 12,600), each edited by different work.
 - **humanity-storage** out of the relay at rung 3: src/relay/storage, 34,369 lines (about a third of the server), the SQLite layer and its schema.
 - **Not a crate:** the dev control link (src/engine/ipc.rs) reaches into every system; it gets the file split instead.
+- **humanity-base** (proposed 2026-12-14, [base-service.md](base-service.md), "Preparing the code"): the
+  base service that runs HumanityOS light in the tray while the game is a second program. It holds the
+  only code that loads the key, the signing policy, the duties and the tool-window host. A module
+  (`src/base/`) first, then a crate beside humanity-engine under a thin top that starts either; the game's
+  crates may never reference it. This moves the program file (`main.rs`) out of humanity-engine.
