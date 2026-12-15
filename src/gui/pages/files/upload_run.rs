@@ -4,6 +4,7 @@
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 
+use humanity_core::i18n::{t, tf, tn};
 use serde_json::Value;
 
 use super::resumable::{work, Control, Event, Plan, Transport};
@@ -129,18 +130,18 @@ impl Run {
     /// The line beside the progress bar.
     pub fn words(&self) -> String {
         use super::api::size_words;
-        let of = |n: u64| format!("{} of {}", size_words(n as i64), size_words(self.size as i64));
+        let of = |n: u64| tf("files.upload_run.of", &[("done", &size_words(n as i64)), ("size", &size_words(self.size as i64))]);
         match &self.phase {
-            Phase::Hashing => format!("Checking the file before it goes: {}", of(self.hashed)),
-            Phase::Sending => format!("Uploading: {}", of(self.sent)),
-            Phase::Paused => format!("Paused at {}", of(self.sent)),
-            Phase::Waiting { words, resets_at } => format!("{words} It carries on by itself {}, or press Resume.", when_words(*resets_at)),
+            Phase::Hashing => tf("files.upload_run.hashing", &[("progress", &of(self.hashed))]),
+            Phase::Sending => tf("files.upload_run.sending", &[("progress", &of(self.sent))]),
+            Phase::Paused => tf("files.upload_run.paused", &[("progress", &of(self.sent))]),
+            Phase::Waiting { words, resets_at } => tf("files.upload_run.waiting", &[("words", words), ("when", &when_words(*resets_at))]),
             Phase::NoRoom { words } => words.clone(),
             Phase::Reconnecting { words } => words.clone(),
-            Phase::Stuck { words } => format!("The server keeps refusing it: {words} Press Retry to try again."),
-            Phase::Done { .. } => "Uploaded. Putting it on the Files page...".to_string(),
+            Phase::Stuck { words } => tf("files.upload_run.stuck", &[("words", words)]),
+            Phase::Done { .. } => t("files.upload_run.done").to_string(),
             Phase::Failed { words } => words.clone(),
-            Phase::Cancelled => "Cancelled.".to_string(),
+            Phase::Cancelled => t("files.upload_run.cancelled").to_string(),
         }
     }
 }
@@ -149,14 +150,15 @@ impl Run {
 fn when_words(resets_at: i64) -> String {
     let left = resets_at - now_ms();
     if left <= 0 {
-        return "now".to_string();
+        return t("files.upload_run.now").to_string();
     }
     let minutes = (left + 59_999) / 60_000;
-    match (minutes / 60, minutes % 60) {
-        (0, m) => format!("in {m} minute{}", if m == 1 { "" } else { "s" }),
-        (h, 0) => format!("in {h} hour{}", if h == 1 { "" } else { "s" }),
-        (h, m) => format!("in {h} hour{} {m} minute{}", if h == 1 { "" } else { "s" }, if m == 1 { "" } else { "s" }),
-    }
+    let time = match (minutes / 60, minutes % 60) {
+        (0, m) => tn("files.upload_run.minutes", m, &[]),
+        (h, 0) => tn("files.upload_run.hours", h, &[]),
+        (h, m) => tf("files.upload_run.hours_minutes", &[("hours", &tn("files.upload_run.hours", h, &[])), ("minutes", &tn("files.upload_run.minutes", m, &[]))]),
+    };
+    tf("files.upload_run.in_time", &[("time", &time)])
 }
 
 /// The stored file name in a finished upload's answer (`filename`, else its address's last part).

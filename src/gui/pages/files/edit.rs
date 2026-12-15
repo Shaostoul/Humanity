@@ -48,6 +48,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::file_browser::FilePickerState;
 use crate::gui::widgets::tint_section::{self, Tint};
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
 
 /// A licence and the game tick, as a form shows them.
@@ -161,7 +162,7 @@ pub(crate) fn draw_licence_choice(ui: &mut egui::Ui, theme: &Theme, licences: &L
         choice.licence = licences.default.clone();
     }
     let name_of = |id: &str| licences.get(id).map(|l| l.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| id.to_string());
-    widgets::form_row(ui, theme, "Licence", |ui| match owner_only {
+    widgets::form_row(ui, theme, t("files.edit.licence"), |ui| match owner_only {
         Some(_) => {
             ui.label(RichText::new(name_of(&choice.licence)).size(theme.font_size_body).color(theme.text_primary()));
         }
@@ -173,7 +174,7 @@ pub(crate) fn draw_licence_choice(ui: &mut egui::Ui, theme: &Theme, licences: &L
                         choice.licence = l.id.clone();
                     }
                 }
-            });
+            }).response.hint("files.edit.licence_hint");
         }
     });
     let chosen = licences.get(&choice.licence);
@@ -182,7 +183,7 @@ pub(crate) fn draw_licence_choice(ui: &mut egui::Ui, theme: &Theme, licences: &L
             widgets::body_hint(ui, theme, &l.line);
         }
         if l.url.starts_with("https://") {
-            ui.hyperlink_to(RichText::new(format!("Read {} in full", l.name)).size(theme.font_size_small), &l.url);
+            ui.hyperlink_to(RichText::new(tf("files.edit.read_in_full", &[("name", &l.name)])).size(theme.font_size_small), &l.url).hint("files.edit.read_in_full_hint");
         }
     }
     // The game tick: only with a licence the server marks `game`; any other turns it off.
@@ -199,7 +200,7 @@ pub(crate) fn draw_licence_choice(ui: &mut egui::Ui, theme: &Theme, licences: &L
         });
     }
     if let Some(name) = owner_only {
-        widgets::body_hint(ui, theme, &format!("Only {name} can change these."));
+        widgets::body_hint(ui, theme, &tf("files.edit.only_owner", &[("name", &name)]));
         return;
     }
     // The facts, stated plainly before Save (the operator's answer of 2026-10-12).
@@ -244,11 +245,10 @@ struct Pressed {
     cover: Option<ItemFile>,
 }
 
-/// The words over the form, and what Cancel says when hovered.
+/// The words over the form.
 pub fn editing_words(title: &str) -> String {
-    format!("Editing \"{title}\"")
+    tf("files.edit.editing", &[("title", &title)])
 }
-pub const CANCEL_TIP: &str = "Go back to its details without changing anything (asks first when something was changed).";
 
 /// The item's edit form, in place of its details in the right pane (the item's window, from a
 /// card in chat, has the same pane), and its file picker while open.
@@ -274,7 +274,7 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     if own {
         crate::gui::drop_files::register(&ctx, crate::gui::drop_files::Level::Window, drop_words(&item), |state: &mut GuiState, paths| add_dropped(state, &paths));
     } else {
-        crate::gui::drop_files::refuse(&ctx, crate::gui::drop_files::Level::Window, format!("Files cannot be dropped here: only {} can add files to this item.", item.by_name()));
+        crate::gui::drop_files::refuse(&ctx, crate::gui::drop_files::Level::Window, tf("files.edit.drop_only_owner", &[("name", &item.by_name())]));
     }
     let mut pressed = Pressed::default();
     ui.label(RichText::new(editing_words(&item.display_title())).size(theme.font_size_heading).color(theme.text_primary()).strong());
@@ -284,12 +284,12 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
         super::panes::foot_row(ui, egui::Id::unique(("media_edit_foot", item.id)), false, |ui| {
             ui.add_enabled_ui(!saving, |ui| {
-                pressed.save = widgets::Button::primary(SAVE).show(ui, theme);
+                pressed.save = widgets::Button::primary(save_label()).hint("files.edit.save_hint").show(ui, theme);
             });
             if saving {
-                ui.label(RichText::new("Saving...").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("files.edit.saving")).size(theme.font_size_small).color(theme.text_muted()));
             }
-            pressed.cancel = widgets::Button::secondary("Cancel").tooltip(CANCEL_TIP).show(ui, theme);
+            pressed.cancel = widgets::Button::secondary(t("common.cancel")).hint("files.edit.cancel_hint").show(ui, theme);
         });
         if !form.problem.is_empty() {
             ui.add(egui::Label::new(RichText::new(&form.problem).size(theme.font_size_small).color(theme.danger())).wrap());
@@ -299,11 +299,11 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
             egui::ScrollArea::vertical().id_salt(("media_edit", item.id)).auto_shrink([false, false]).show(ui, |ui| {
                 // Three parts in the chat sidebar's colours, darker (widgets/tint_section.rs, 2026-10-17):
                 // what it is, who can see it, its files.
-                tint_section::show(ui, theme, Tint::Red, ABOUT_IT, |ui| {
-                    widgets::form_row(ui, theme, "Title", |ui| {
-                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut form.title).desired_width(320.0).char_limit(120).layouter(&mut widgets::emoji::text_box::one_line), ui);
+                tint_section::show(ui, theme, Tint::Red, t("files.edit.about_it"), |ui| {
+                    widgets::form_row(ui, theme, t("files.edit.title"), |ui| {
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut form.title).desired_width(320.0).char_limit(120).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response.hint("files.add.title_field_hint");
                     });
-                    widgets::form_row(ui, theme, "Category", |ui| {
+                    widgets::form_row(ui, theme, t("files.add.category"), |ui| {
                         let shown = categories.iter().find(|c| c.id == form.category).map(|c| c.name.clone()).unwrap_or_else(|| item.category_name.clone());
                         egui::ComboBox::from_id_salt("media_edit_category").selected_text(shown).show_ui(ui, |ui| {
                             for c in &categories {
@@ -311,15 +311,15 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                                     form.category = c.id;
                                 }
                             }
-                        });
+                        }).response.hint("files.add.category_hint");
                     });
                     if let Some(about) = categories.iter().find(|c| c.id == form.category).map(|c| c.description.clone()).filter(|d| !d.trim().is_empty()) {
                         widgets::body_hint(ui, theme, &about);
                     }
-                    ui.label(RichText::new("Description").size(theme.font_size_small).color(theme.text_secondary()));
-                    widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut form.description).desired_rows(4).desired_width(ui.available_width()).char_limit(2000).layouter(&mut widgets::emoji::text_box::lines), ui);
+                    ui.label(RichText::new(t("files.edit.description")).size(theme.font_size_small).color(theme.text_secondary()));
+                    widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut form.description).desired_rows(4).desired_width(ui.available_width()).char_limit(2000).layouter(&mut widgets::emoji::text_box::lines), ui).response.response.hint("files.add.description_hint");
                     if !labels.is_empty() {
-                        ui.label(RichText::new("Content labels: a labelled item stays hidden until someone clicks it.").size(theme.font_size_small).color(theme.text_secondary()));
+                        ui.label(RichText::new(t("files.add.labels_line")).size(theme.font_size_small).color(theme.text_secondary()));
                         ui.horizontal_wrapped(|ui| {
                             for l in &labels {
                                 let mut on = form.labels.contains(&l.id);
@@ -337,15 +337,15 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
 
                 // Who can see it: the same rules and words as Add to Files.
                 ui.add_space(theme.spacing_sm);
-                tint_section::show(ui, theme, Tint::Green, WHO_CAN_SEE_IT, |ui| {
+                tint_section::show(ui, theme, Tint::Green, t("files.edit.who_can_see_it"), |ui| {
                     if item.keeps_file {
-                        ui.label(RichText::new(super::add::ALREADY_PUBLIC_LINE).size(theme.font_size_small).color(theme.text_secondary()));
+                        ui.label(RichText::new(super::add::already_public_line()).size(theme.font_size_small).color(theme.text_secondary()));
                     } else if members_server {
-                        ui.label(RichText::new(super::add::MEMBERS_SERVER_LINE).size(theme.font_size_small).color(theme.text_secondary()));
+                        ui.label(RichText::new(super::add::members_server_line()).size(theme.font_size_small).color(theme.text_secondary()));
                     } else {
                         ui.horizontal(|ui| {
-                            ui.radio_value(&mut form.members_only, false, "Public");
-                            ui.radio_value(&mut form.members_only, true, "Members only");
+                            ui.radio_value(&mut form.members_only, false, t("files.add.public")).hint("files.add.public_hint");
+                            ui.radio_value(&mut form.members_only, true, t("files.add.members_only")).hint("files.add.members_only_hint");
                         });
                     }
 
@@ -360,7 +360,7 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                 });
 
                 ui.add_space(theme.spacing_sm);
-                tint_section::show(ui, theme, Tint::Blue, FILES, |ui| draw_files(ui, theme, &item, own, &uploads, &mut form.renaming, &mut pressed));
+                tint_section::show(ui, theme, Tint::Blue, t("files.edit.files"), |ui| draw_files(ui, theme, &item, own, &uploads, &mut form.renaming, &mut pressed));
             });
         });
     });
@@ -386,7 +386,7 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     if let Some(role) = pressed.add {
         let exts: &[&str] = if role == FileRole::Cover { COVER_EXTS } else { crate::gui::pages::chat::ATTACH_EXTS };
         let limit = state.tools.files.mine.as_ref().map(|m| m.file_limit_bytes.max(0) as u64).unwrap_or(0);
-        let picker = FilePickerState::new(exts, limit).with_pick_verb("Add");
+        let picker = FilePickerState::new(exts, limit).with_pick_verb(t("files.edit.add_verb"));
         // Several files at once (2026-10-16); a cover is one picture.
         let picker = if role == FileRole::Cover { picker } else { picker.multiple() };
         form.picker = Some((role, picker));
@@ -408,14 +408,13 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     page.edit = Some(form);
 }
 
-/// Save's label.
-pub const SAVE: &str = "Save";
+/// Save's label (the tests press it by these words).
+pub fn save_label() -> &'static str {
+    t("common.save")
+}
 
-/// The three parts of the edit form and of Add to Files (widgets/tint_section.rs), the website's
-/// too (web/pages/files-item.js).
-pub const ABOUT_IT: &str = "About it";
-pub const WHO_CAN_SEE_IT: &str = "Who can see it";
-pub const FILES: &str = "Files";
+// The three parts of the edit form and of Add to Files (widgets/tint_section.rs), the website's
+// too (web/pages/files-item.js), are `files.edit.about_it`, `who_can_see_it` and `files`.
 
 /// The files part of the edit form: every file and the cover with Remove, the item's main file
 /// (file 0) included while it has another (BUG-250, operator 2026-11-04: "We need to be able to
@@ -440,12 +439,12 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, item: &Item, own: bool, uploads:
             let mut cancel = false;
             ui.horizontal_wrapped(|ui| {
                 badge(ui, &name);
-                let resp = ui.add(egui::TextEdit::singleline(typed).desired_width(240.0).char_limit(120));
+                let resp = ui.add(egui::TextEdit::singleline(typed).desired_width(240.0).char_limit(120)).hint("files.edit.rename_box_hint");
                 if !ending.is_empty() {
                     ui.label(RichText::new(format!(".{ending}")).size(theme.font_size_small).color(theme.text_secondary()));
                 }
-                save = widgets::Button::primary(SAVE_NAME).size(small).show(ui, theme) || (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
-                cancel = widgets::Button::secondary("Cancel").size(small).show(ui, theme);
+                save = widgets::Button::primary(t("files.edit.save_name")).size(small).hint("files.edit.save_name_hint").show(ui, theme) || (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
+                cancel = widgets::Button::secondary(t("common.cancel")).size(small).hint("files.edit.rename_cancel_hint").show(ui, theme);
             });
             if save {
                 let full = if ending.is_empty() { typed.trim().to_string() } else { format!("{}.{ending}", typed.trim()) };
@@ -463,23 +462,23 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, item: &Item, own: bool, uploads:
             let line = if main {
                 tf("files.edit.main_file_line", &[("name", &name), ("size", &size)])
             } else if cover {
-                format!("{name}, cover picture, {size}")
+                tf("files.edit.cover_line", &[("name", &name), ("size", &size)])
             } else {
                 format!("{name}, {size}")
             };
             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_primary()));
-            if widgets::Button::secondary(RENAME).size(small).tooltip(RENAME_TIP).show(ui, theme) {
+            if widgets::Button::secondary(t("files.edit.rename")).size(small).hint("files.edit.rename_hint").show(ui, theme) {
                 *renaming = Some((f.file, stem_of(&name, &stored_ending(&f.filename))));
             }
             // A picture already on the item can be its cover (operator: "I uploaded a png with the
             // blend and STL files but, I can't seem to assign it as the preview photo").
-            if own && !cover && !main && f.kind == "picture" && widgets::Button::secondary(USE_AS_COVER).size(small).tooltip(USE_AS_COVER_TIP).show(ui, theme) {
+            if own && !cover && !main && f.kind == "picture" && widgets::Button::secondary(t("files.edit.use_as_cover")).size(small).hint("files.edit.use_as_cover_hint").show(ui, theme) {
                 pressed.cover = Some(f.clone());
             }
             if !(main && only)
-                && widgets::Button::danger("Remove")
+                && widgets::Button::danger(t("files.edit.remove"))
                     .size(small)
-                    .tooltip(if main { t("files.edit.remove_main_hint") } else { "Take it off this item. It is deleted from the server." })
+                    .hint(if main { "files.edit.remove_main_hint" } else { "files.edit.remove_hint" })
                     .show(ui, theme)
             {
                 pressed.remove = Some(f.clone());
@@ -495,24 +494,17 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, item: &Item, own: bool, uploads:
     }
     if own {
         ui.horizontal_wrapped(|ui| {
-            if widgets::Button::secondary(ADD_FILE).tooltip("Upload another file to go with this item.").show(ui, theme) {
+            if widgets::Button::secondary(t("files.edit.add_file")).hint("files.edit.add_file_hint").show(ui, theme) {
                 pressed.add = Some(FileRole::File);
             }
-            let cover = if item.cover.is_some() { "Replace the cover picture" } else { COVER_PICTURE };
-            if widgets::Button::secondary(cover).tooltip("A picture shown on its card and page: PNG, JPEG, GIF or WebP.").show(ui, theme) {
+            let cover = if item.cover.is_some() { t("files.edit.replace_cover") } else { t("files.edit.cover_picture") };
+            if widgets::Button::secondary(cover).hint("files.edit.cover_hint").show(ui, theme) {
                 pressed.add = Some(FileRole::Cover);
             }
         });
-        widgets::body_hint(ui, theme, "Each goes up under Uploads in progress on the Files page and is added here when it is up.");
+        widgets::body_hint(ui, theme, t("files.edit.uploads_note"));
     }
 }
-
-/// A file row's buttons (2026-10-17).
-pub const RENAME: &str = "Rename";
-pub const RENAME_TIP: &str = "Change the name people see and download it as. Its ending stays.";
-pub const SAVE_NAME: &str = "Save name";
-pub const USE_AS_COVER: &str = "Use as cover";
-pub const USE_AS_COVER_TIP: &str = "Show this picture on the item's card and page. The cover there now becomes one of its files.";
 
 /// A stored file's ending, as the relay keeps it on a rename (storage/files_items.rs
 /// `shown_name_for`): `tar.gz` for a tarball, else its last, lower case.
@@ -535,17 +527,13 @@ pub(crate) fn stem_of(name: &str, ending: &str) -> String {
     }
 }
 
-/// The two buttons that add to an item.
-pub const ADD_FILE: &str = "Add a file";
-pub const COVER_PICTURE: &str = "Cover picture";
-
 /// The picker for Add a file or Cover picture: the file chosen starts its upload, added to the
 /// item when it is up. Its size is checked against the person's share and their role's largest
 /// Media file first, as Add to Files's is.
 fn draw_picker(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, form: &mut EditForm) {
     use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult};
     let Some((role, mut picker)) = form.picker.take() else { return };
-    let title = if role == FileRole::Cover { "Cover picture: choose a picture" } else { "Add files: choose one or more" };
+    let title = if role == FileRole::Cover { t("files.edit.picker_title_cover") } else { t("files.edit.picker_title_files") };
     match file_picker_modal(ctx, theme, &mut picker, title) {
         FilePickerResult::Open => form.picker = Some((role, picker)),
         FilePickerResult::Cancelled => {}
@@ -555,7 +543,7 @@ fn draw_picker(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, form: &
 
 /// The words over the window while files are dragged onto an item's edit form.
 pub(crate) fn drop_words(item: &Item) -> String {
-    format!("Drop to add to {}", item.display_title())
+    tf("files.edit.drop_to_add", &[("title", &item.display_title())])
 }
 
 /// Files dropped while the edit form is open: added to the item as files, as Add a file adds them.
@@ -598,7 +586,7 @@ pub(crate) fn picked_all(state: &mut GuiState, form: &mut EditForm, role: FileRo
     let started = paths.len() - problems.len();
     form.problem = problems.join(" ");
     if started > 1 {
-        state.tools.files.status = format!("Uploading {started} files: they are under Uploads in progress, and each is added to the item when it is up.");
+        state.tools.files.status = tf("files.edit.uploading_many", &[("count", &started)]);
     }
 }
 
@@ -609,7 +597,7 @@ pub(crate) fn picked(state: &mut GuiState, form: &mut EditForm, role: FileRole, 
     let len = match std::fs::metadata(path) {
         Ok(m) => m.len(),
         Err(e) => {
-            form.problem = format!("{name} could not be read ({e}).");
+            form.problem = tf("files.add.unreadable", &[("name", &name), ("error", &e)]);
             return;
         }
     };
@@ -618,14 +606,14 @@ pub(crate) fn picked(state: &mut GuiState, form: &mut EditForm, role: FileRole, 
         return;
     }
     let Ok(item) = form.was.reference() else {
-        form.problem = api::NO_FILE_NAME.to_string();
+        form.problem = api::no_file_name().to_string();
         return;
     };
     let to = AttachTo { id: item.id, filename: item.filename, role };
     match super::uploading::start_attach(state, path, &name, len, to) {
         Ok(()) => {
             form.problem.clear();
-            state.tools.files.status = format!("Uploading {name}: it is under Uploads in progress, and is added to the item when it is up.");
+            state.tools.files.status = tf("files.edit.uploading_one", &[("name", &name)]);
         }
         Err(words) => form.problem = words,
     }
@@ -646,7 +634,7 @@ fn save(state: &mut GuiState, form: &mut EditForm, own: bool) {
         }
     };
     let Some(signer) = signer_or_say(state) else {
-        form.problem = super::UNLOCK_LINE.to_string();
+        form.problem = super::unlock_line().to_string();
         return;
     };
     form.problem.clear();

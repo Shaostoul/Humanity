@@ -17,18 +17,20 @@
 use egui::RichText;
 
 use crate::gui::theme::Theme;
+use crate::gui::widgets::Hint as _;
 use crate::gui::{widgets, GuiState};
 use crate::net::report::{self, Decision, ListedEvidence, ListedReport};
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, t_marked, tf};
 
 /// Where a report came from, in words.
 fn context_words(context: &str) -> &str {
     match context {
-        "dm" => "Direct messages",
-        "post" => "Public post",
-        "group" => "Group message",
-        "profile" => "Profile",
-        "media" => "Item on the Files page",
+        "dm" => t("server_settings.reports.context_dm"),
+        "post" => t("server_settings.reports.context_post"),
+        "group" => t("server_settings.reports.context_group"),
+        "profile" => t("server_settings.reports.context_profile"),
+        "media" => t("server_settings.reports.context_media"),
+        // A context this app does not know yet: the relay's own word for it.
         other => other,
     }
 }
@@ -40,7 +42,7 @@ fn name_for(state: &GuiState, key: &str, sent: &str) -> String {
         return sent.to_string();
     }
     if key.is_empty() {
-        return "someone".to_string();
+        return t("server_settings.reports.someone").to_string();
     }
     crate::engine::dm::dm_display_name(state, key)
 }
@@ -48,13 +50,8 @@ fn name_for(state: &GuiState, key: &str, sent: &str) -> String {
 /// The section, inside the Moderator band. `is_admin` decides only which buttons are shown (Ban
 /// is admin-only on the relay); the relay decides what each viewer is sent.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_admin: bool) {
-    widgets::subsection_label(ui, theme, "Reports");
-    widgets::body_hint(
-        ui,
-        theme,
-        "Reports members sent from a message, a conversation, a person's profile or an item on the Files page, with the evidence they chose. \
-         The person reported is never told who reported them, and moderators see the reporter only as a member.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.reports.title"));
+    widgets::glossary_words(ui, theme, t_marked("server_settings.reports.intro"), theme.font_size_small, theme.text_muted());
     ui.add_space(theme.spacing_xs);
     widgets::alert(ui, theme, widgets::AlertKind::Info, report::CHECKED_DOES_NOT_PROVE);
     ui.add_space(theme.spacing_sm);
@@ -67,8 +64,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_ad
     }
 
     ui.horizontal(|ui| {
-        for (label, decided) in [("Open", false), ("Decided", true)] {
-            if widgets::Button::secondary(label).active(state.chat.reports.show_decided == decided).show(ui, theme)
+        let tabs = [
+            (t("server_settings.reports.tab_open"), "server_settings.reports.tab_open_hint", false),
+            (t("server_settings.reports.tab_decided"), "server_settings.reports.tab_decided_hint", true),
+        ];
+        for (label, hint, decided) in tabs {
+            if widgets::Button::secondary(label).active(state.chat.reports.show_decided == decided).hint(hint).show(ui, theme)
                 && state.chat.reports.show_decided != decided
             {
                 state.chat.reports.show_decided = decided;
@@ -76,7 +77,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_ad
             }
         }
         ui.add_space(theme.spacing_sm);
-        if widgets::Button::secondary("Refresh").tooltip("Ask the server for the list again.").show(ui, theme) {
+        if widgets::Button::secondary(t("common.refresh")).hint("server_settings.reports.refresh_hint").show(ui, theme) {
             crate::engine::report::request_list(state);
         }
         if !state.chat.reports.status.is_empty() {
@@ -92,7 +93,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_ad
         Vec::new()
     };
     if list.is_empty() {
-        widgets::body_hint(ui, theme, if state.chat.reports.show_decided { "No decided reports." } else { "No open reports." });
+        let none = if state.chat.reports.show_decided { t("server_settings.reports.no_decided") } else { t("server_settings.reports.no_open") };
+        widgets::body_hint(ui, theme, none);
         return;
     }
     let mut decided: Option<(serde_json::Value, Decision, String)> = None;
@@ -132,13 +134,13 @@ fn draw_report(
     let when = crate::gui::pages::game_admin::format_ban_date(report::as_millis(r.created_at) as i64);
     ui.label(RichText::new(&reason).size(theme.font_size_body).color(theme.text_primary()).strong());
     ui.label(
-        RichText::new(format!("{} · report {} · {when}", context_words(&r.context), r.id_text()))
+        RichText::new(tf("server_settings.reports.report_line", &[("context", &context_words(&r.context)), ("id", &r.id_text()), ("when", &when)]))
             .size(theme.font_size_small)
             .color(theme.text_muted()),
     );
     let target_name = name_for(state, &r.target, &r.target_name);
     let short: String = r.target.chars().take(16).collect();
-    ui.label(RichText::new(format!("Reported: {target_name} ({short})")).color(theme.text_secondary()));
+    ui.label(RichText::new(tf("server_settings.reports.reported", &[("name", &target_name), ("key", &short)])).color(theme.text_secondary()));
     // The relay names the reporter: their name or "an erased account" to an admin, always "a
     // member" to a moderator.
     let reporter = if !r.reporter_name.is_empty() {
@@ -146,16 +148,16 @@ fn draw_report(
     } else if !r.reporter.is_empty() {
         name_for(state, &r.reporter, "")
     } else {
-        "a member".to_string()
+        t("server_settings.reports.a_member").to_string()
     };
-    ui.label(RichText::new(format!("Reported by: {reporter}")).color(theme.text_secondary()));
+    ui.label(RichText::new(tf("server_settings.reports.reported_by", &[("name", &reporter)])).color(theme.text_secondary()));
     if !r.note.trim().is_empty() {
-        ui.label(RichText::new(format!("Their note: {}", r.note)).color(theme.text_secondary()));
+        ui.label(RichText::new(tf("server_settings.reports.their_note", &[("note", &r.note)])).color(theme.text_secondary()));
     }
 
     ui.add_space(theme.spacing_xs);
     if r.evidence.is_empty() {
-        widgets::body_hint(ui, theme, "No messages attached.");
+        widgets::body_hint(ui, theme, t("server_settings.reports.no_messages"));
     }
     let mut open_media = None;
     for e in &r.evidence {
@@ -169,16 +171,19 @@ fn draw_report(
 
     if r.is_decided() {
         ui.add_space(theme.spacing_xs);
-        let mut line = format!("Decided: {}", Decision::label_of(&r.decision));
-        if !r.decided_by.is_empty() || !r.decided_by_name.is_empty() {
-            line.push_str(&format!(" by {}", name_for(state, &r.decided_by, &r.decided_by_name)));
-        }
-        if r.decided_at > 0 {
-            line.push_str(&format!(" on {}", crate::gui::pages::game_admin::format_ban_date(report::as_millis(r.decided_at) as i64)));
-        }
+        // Each shape a whole sentence, so a translation can order its parts freely.
+        let decision = Decision::label_of(&r.decision);
+        let by = (!r.decided_by.is_empty() || !r.decided_by_name.is_empty()).then(|| name_for(state, &r.decided_by, &r.decided_by_name));
+        let on = (r.decided_at > 0).then(|| crate::gui::pages::game_admin::format_ban_date(report::as_millis(r.decided_at) as i64));
+        let line = match (by, on) {
+            (Some(name), Some(date)) => tf("server_settings.reports.decided_by_on", &[("decision", &decision), ("name", &name), ("date", &date)]),
+            (Some(name), None) => tf("server_settings.reports.decided_by", &[("decision", &decision), ("name", &name)]),
+            (None, Some(date)) => tf("server_settings.reports.decided_on", &[("decision", &decision), ("date", &date)]),
+            (None, None) => tf("server_settings.reports.decided", &[("decision", &decision)]),
+        };
         ui.label(RichText::new(line).color(theme.success()));
         if !r.decision_note.trim().is_empty() {
-            ui.label(RichText::new(format!("Note: {}", r.decision_note)).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(tf("server_settings.reports.note", &[("note", &r.decision_note)])).size(theme.font_size_small).color(theme.text_muted()));
         }
         return None;
     }
@@ -196,8 +201,9 @@ fn draw_report(
             .desired_width(f32::INFINITY)
             .char_limit(report::MAX_NOTE_CHARS)
             .id(egui::Id::unique(("report_decide_note", id_key.as_str())))
-            .hint_text("A note on your decision (optional, kept with the report)"),
-    );
+            .hint_text(t("server_settings.reports.decide_note_placeholder")),
+    )
+    .hint("server_settings.reports.decide_note_hint");
     let note = note.clone();
     let mut chosen = None;
     // Hide and keep (rung 5, docs/design/hide-and-keep.md) on a report about a post: offered only
@@ -211,11 +217,12 @@ fn draw_report(
             if (decision == Decision::Ban && !is_admin) || (decision == Decision::DeletePost && !r.has_post()) {
                 continue;
             }
+            // The decisions' words and tips are net/report.rs's, shared with the relay's slash commands.
             let button = match decision {
-                Decision::Dismiss | Decision::Warn | Decision::Mute => widgets::Button::secondary(decision.label()),
-                Decision::Kick | Decision::Ban | Decision::DeletePost => widgets::Button::danger(decision.label()),
+                Decision::Dismiss | Decision::Warn | Decision::Mute => widgets::Button::secondary(decision.label()).tooltip(decision.tip()),
+                Decision::Kick | Decision::Ban | Decision::DeletePost => widgets::Button::danger(decision.label()).tooltip(decision.tip()),
             };
-            if button.tooltip(decision.tip()).show(ui, theme) {
+            if button.show(ui, theme) {
                 chosen = Some((r.id.clone(), decision, note.clone()));
             }
         }
@@ -281,44 +288,46 @@ fn draw_evidence(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &ListedR
             // Label ids by the names the Media page knows them by, when it has them.
             let label_name = |id: &str| state.tools.files.list.labels.iter().find(|l| l.id == id).map(|l| l.label.clone()).unwrap_or_else(|| id.to_string());
             ui.label(RichText::new(media_words(m, label_name)).color(theme.text_primary()));
-            if widgets::Button::secondary(OPEN_ITEM).tooltip("Show this item on the Files page, if it is still there.").show(ui, theme) {
+            if widgets::Button::secondary(t("server_settings.reports.open_item")).hint("server_settings.reports.open_item_hint").show(ui, theme) {
                 open = Some(m.id);
             }
             return;
         }
-        let text = if e.text.is_empty() { "(no text kept)".to_string() } else { crate::engine::dm::dm_preview_text(&e.text) };
+        let text = if e.text.is_empty() { t("server_settings.reports.no_text").to_string() } else { crate::engine::dm::dm_preview_text(&e.text) };
         ui.label(RichText::new(text).color(theme.text_primary()));
         if e.ts > 0 {
             let when = crate::gui::pages::game_admin::format_ban_date(report::as_millis(e.ts) as i64);
-            let clock = if e.kind == "dm" { " (by the sender's own clock)" } else { "" };
-            ui.label(RichText::new(format!("{when}{clock}")).size(theme.font_size_small).color(theme.text_muted()));
+            let shown = if e.kind == "dm" { tf("server_settings.reports.sender_clock", &[("when", &when)]) } else { when };
+            ui.label(RichText::new(shown).size(theme.font_size_small).color(theme.text_muted()));
         }
     });
     open
 }
 
-/// The button on a reported Media item (the list's own Open tab is another thing).
-pub(crate) const OPEN_ITEM: &str = "Open the item";
-
 /// A reported item of the Files page in words: "Item 12 on the Files page: "Dusk", a video, labelled Flashing lights,
 /// members only". Only its number when the server could not check it.
+/// Each step wraps the words so far (`{{words}}`), so a translation can reword every addition.
 pub(crate) fn media_words(m: &report::ListedMedia, label_name: impl Fn(&str) -> String) -> String {
-    let mut words = format!("Item {} on the Files page", m.id);
+    let mut words = tf("server_settings.reports.media_item", &[("id", &m.id)]);
     if !m.title.trim().is_empty() {
-        words.push_str(&format!(": \"{}\"", m.title.trim()));
+        words = tf("server_settings.reports.media_title", &[("words", &words), ("title", &m.title.trim())]);
     }
     if !m.kind.is_empty() {
         let kind = crate::gui::pages::files::kinds::one_name(&m.kind).to_lowercase();
-        let article = if kind.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
-        words.push_str(&format!(", {article} {kind}"));
+        // English picks "a" or "an" by the kind's first letter; a translation may word both alike.
+        words = if kind.starts_with(['a', 'e', 'i', 'o', 'u']) {
+            tf("server_settings.reports.media_kind_an", &[("words", &words), ("kind", &kind)])
+        } else {
+            tf("server_settings.reports.media_kind_a", &[("words", &words), ("kind", &kind)])
+        };
     }
     if !m.labels.is_empty() {
         let names: Vec<String> = m.labels.iter().map(|l| label_name(l)).collect();
-        words.push_str(&format!(", labelled {}", names.join(", ")));
+        words = tf("server_settings.reports.media_labels", &[("words", &words), ("labels", &names.join(", "))]);
     }
     match m.visibility.as_str() {
-        "members" => words.push_str(", members only"),
-        "public" => words.push_str(", public"),
+        "members" => words = tf("server_settings.reports.media_members", &[("words", &words)]),
+        "public" => words = tf("server_settings.reports.media_public", &[("words", &words)]),
         _ => {}
     }
     words
@@ -359,12 +368,18 @@ mod tests {
                 ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state, true)));
             })
         };
+        let item = tf("server_settings.reports.media_item", &[("id", &12)]);
         let out = run(&mut state, Vec::new());
-        let out = if find_text_in_shapes(&out.shapes, "Item 12 on the Files page").is_some() { out } else { run(&mut state, Vec::new()) };
-        assert!(find_text_in_shapes(&out.shapes, "Item 12 on the Files page: \"Dusk\", a video, labelled flashing, members only").is_some(), "the item is described");
+        let out = if find_text_in_shapes(&out.shapes, &item).is_some() { out } else { run(&mut state, Vec::new()) };
+        // Item 12 on the Files page: "Dusk", a video, labelled flashing, members only.
+        let described = tf("server_settings.reports.media_title", &[("words", &item), ("title", &"Dusk")]);
+        let described = tf("server_settings.reports.media_kind_a", &[("words", &described), ("kind", &"video")]);
+        let described = tf("server_settings.reports.media_labels", &[("words", &described), ("labels", &"flashing")]);
+        let described = tf("server_settings.reports.media_members", &[("words", &described)]);
+        assert!(find_text_in_shapes(&out.shapes, &described).is_some(), "the item is described");
         assert!(find_text_in_shapes(&out.shapes, "Found on this server: put on its Files page by Ann").is_some(), "with the checked badge");
-        assert!(find_text_in_shapes(&out.shapes, "Item on the Files page").is_some(), "and the context says Item on the Files page");
-        let open = find_text_in_shapes(&out.shapes, OPEN_ITEM).expect("an Open the item").rect.center();
+        assert!(find_text_in_shapes(&out.shapes, t("server_settings.reports.context_media")).is_some(), "and the context says Item on the Files page");
+        let open = find_text_in_shapes(&out.shapes, t("server_settings.reports.open_item")).expect("an Open the item").rect.center();
         let m = egui::Modifiers::default();
         run(&mut state, vec![egui::Event::PointerMoved(open)]);
         run(&mut state, vec![egui::Event::PointerButton { pos: open, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);

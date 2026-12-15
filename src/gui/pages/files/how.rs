@@ -22,7 +22,9 @@ use crate::gui::GuiState;
 use humanity_core::i18n::t;
 
 /// The page's own line: what is shared on a server's Files page.
-pub const PAGE_LINE: &str = "Pictures, videos, 3D models and files the people on this server chose to show. Nothing is here unless the person who uploaded it put it here, and nothing from a private conversation can be.";
+pub fn page_line() -> &'static str {
+    t("files.how.page_line")
+}
 
 /// The toggle, in the heading row: opens or closes the fold, kept in the settings.
 pub(crate) fn toggle(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -35,12 +37,12 @@ pub(crate) fn toggle(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// What the fold says under a place's name.
 pub(crate) fn line_of(place: Place) -> &'static str {
     match place {
-        Place::AppFolder => app_folder::CAUTION,
-        Place::YourFolders => your_folders::HINT,
+        Place::AppFolder => app_folder::caution(),
+        Place::YourFolders => your_folders::hint_line(),
         Place::Yours => t("files.places.yours_hint"),
         Place::YourSharedFiles => t("files.places.your_shared_files_hint"),
-        Place::Shared => PAGE_LINE,
-        Place::SharedFiles => shared_files::HINT,
+        Place::Shared => page_line(),
+        Place::SharedFiles => shared_files::hint_line(),
         Place::Admin => t("files.places.admin_hint"),
     }
 }
@@ -85,24 +87,24 @@ mod tests {
         assert!(!state.prefs.settings.files_how_open, "closed as the page starts");
         let out = settled(&ctx, &theme, &mut state);
         assert_eq!(count(&out, how::LABEL), 1, "the toggle, by the heading");
-        assert_eq!(count(&out, PAGE_LINE), 0, "closed, the page's line is not drawn");
+        assert_eq!(count(&out, page_line()), 0, "closed, the page's line is not drawn");
 
         state.tools.files.place = Place::YourFolders;
         let out = settled(&ctx, &theme, &mut state);
-        assert_eq!((count(&out, how::LABEL), count(&out, your_folders::HINT)), (1, 0), "on Your folders, the toggle and not the promise");
+        assert_eq!((count(&out, how::LABEL), count(&out, your_folders::hint_line())), (1, 0), "on Your folders, the toggle and not the promise");
         state.tools.files.place = Place::SharedFiles;
         let out = settled(&ctx, &theme, &mut state);
-        assert!(count(&out, shared_files::HINT) >= 1, "Shared files' line stays where its files are: they are public");
+        assert!(count(&out, shared_files::hint_line()) >= 1, "Shared files' line stays where its files are: they are public");
         state.tools.files.place = Place::AppFolder;
         let out = settled(&ctx, &theme, &mut state);
-        assert!(count(&out, app_folder::CAUTION) >= 1, "the HumanityOS folder's caution stays");
+        assert!(count(&out, app_folder::caution()) >= 1, "the HumanityOS folder's caution stays");
 
         state.tools.files.place = Place::Shared;
         state.prefs.settings_dirty = false;
         click(&ctx, &theme, &mut state, how::LABEL);
         assert!(state.prefs.settings.files_how_open && state.prefs.settings_dirty, "opened, and kept");
         let out = settled(&ctx, &theme, &mut state);
-        for line in [PAGE_LINE, shared_files::HINT, app_folder::CAUTION, your_folders::HINT, line_of(Place::Yours), line_of(Place::YourSharedFiles)] {
+        for line in [page_line(), shared_files::hint_line(), app_folder::caution(), your_folders::hint_line(), line_of(Place::Yours), line_of(Place::YourSharedFiles)] {
             assert_eq!(count(&out, line), 1, "open, each once, word for word: {line}");
         }
 
@@ -116,6 +118,6 @@ mod tests {
 
         click(&ctx, &theme, &mut state, how::LABEL);
         assert!(!state.prefs.settings.files_how_open, "pressed again, it closes");
-        assert_eq!(count(&settled(&ctx, &theme, &mut state), PAGE_LINE), 0);
+        assert_eq!(count(&settled(&ctx, &theme, &mut state), page_line()), 0);
     }
 }

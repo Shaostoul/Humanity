@@ -2947,7 +2947,7 @@ fn snapshot_files_shared_files() {
             let shared = &mut state.tools.files.shared;
             shared.shared_server = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
             shared.shared_loaded = true;
-            shared.shared_status = "3 file(s) on the server".into();
+            shared.shared_status = humanity_core::i18n::tn("files.shared_files.count", 3, &[]);
             let row = |url: &str, name: &str, size: i64, key: &str, who: &str| SharedFileRow { url: url.into(), name: name.into(), size_bytes: size, uploader_key: key.into(), uploader_name: who.into() };
             shared.shared_files = vec![
                 row("/uploads/1760_bracket.glb", "bracket.glb", 812_000, "me", "You"),

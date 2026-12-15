@@ -238,7 +238,7 @@ fn the_servers_answers_read() {
     let public = &a.items[1];
     assert_eq!((public.stored.as_str(), public.display_title(), public.keeps_file), ("8_a.png", "Garden.png".to_string(), true), "a public item's from its address");
     let unnamed = Item { stored: String::new(), ..item.clone() };
-    assert_eq!(unnamed.reference(), Err(NO_FILE_NAME.to_string()), "nothing is asked of an item whose file is not known");
+    assert_eq!(unnamed.reference(), Err(no_file_name().to_string()), "nothing is asked of an item whose file is not known");
     assert_eq!((a.next_cursor.as_deref(), a.members_view, a.labels[0].label.as_str()), (Some("7.7"), true, "Flashing lights"));
 
     let u = parse_usage(&serde_json::json!({"used_bytes": 10, "budget_bytes": 20, "per_person_bytes": 5, "items": 1, "kept_bytes": 4,
@@ -301,8 +301,8 @@ fn the_words_say_what_they_mean() {
     assert!(over_space.contains("more than the 5 MB left in this server's whole file space"), "{over_space}");
 
     let public = Item { id: 1, visibility: "public".into(), url: "/uploads/x.png".into(), ..Default::default() };
-    assert_eq!(remove_words(&Item { keeps_file: true, ..public.clone() }), REMOVE_KEEPS, "the server's word decides");
-    assert_eq!(remove_words(&Item { keeps_file: false, ..public }), REMOVE_DELETES);
+    assert_eq!(remove_words(&Item { keeps_file: true, ..public.clone() }), remove_keeps(), "the server's word decides");
+    assert_eq!(remove_words(&Item { keeps_file: false, ..public }), remove_deletes());
 }
 
 /// A MEMBERS-ONLY FILE IS FETCHED WITH THE SESSION'S TOKEN IN A HEADER, NEVER IN THE ADDRESS (the

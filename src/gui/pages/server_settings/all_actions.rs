@@ -15,8 +15,10 @@ use serde_json::{json, Value};
 use super::admin_api::{fetch_registry, run_action, server_base, time_ago};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
 use crate::relay::admin::ActionDef;
+use humanity_core::i18n::{t, t_marked, tf};
 
 /// The inputs as typed, turned into what the action takes: numbers as numbers, yes-or-no as true
 /// or false, empty boxes left out. The reason, when a number is not one.
@@ -31,7 +33,7 @@ pub(crate) fn inputs_from_form(def: &ActionDef, form: &HashMap<String, String>) 
             continue;
         }
         let v = match i.kind.as_str() {
-            "number" => Value::from(text.parse::<i64>().map_err(|_| format!("{} must be a whole number.", i.label))?),
+            "number" => Value::from(text.parse::<i64>().map_err(|_| tf("server_settings.all_actions.not_a_number", &[("label", &i.label)]))?),
             "bool" => Value::Bool(text == "true"),
             _ => Value::String(text),
         };
@@ -43,23 +45,16 @@ pub(crate) fn inputs_from_form(def: &ActionDef, form: &HashMap<String, String>) 
 /// The role an action needs, in words.
 fn role_words(role: &str) -> &'static str {
     match role {
-        "owner" => "the owner",
-        "admin" => "admins",
-        "mod" => "moderators",
-        _ => "anyone",
+        "owner" => t("server_settings.all_actions.role_owner"),
+        "admin" => t("server_settings.all_actions.role_admin"),
+        "mod" => t("server_settings.all_actions.role_mod"),
+        _ => t("server_settings.all_actions.role_anyone"),
     }
 }
 
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Every admin action");
-    widgets::body_hint(
-        ui,
-        theme,
-        "Everything an admin or moderator can do on this server, from the server's own list. The panels \
-         above are built on the same actions, and an AI reads the same list (GET /api/admin/actions) and \
-         runs the same actions, signed with its own key. Run sends it now; Send as chat command types it \
-         in the chat you have open.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.all_actions.title"));
+    widgets::glossary_words(ui, theme, t_marked("server_settings.all_actions.intro"), theme.font_size_small, theme.text_muted());
     ui.add_space(theme.spacing_xs);
 
     if server_base(state).is_some() && state.servers.admin_console.registry.is_none() && state.servers.admin_console.registry_status.is_empty() {
@@ -69,15 +64,16 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(&state.servers.admin_console.registry_status).size(theme.font_size_small).color(theme.text_muted()));
     }
     let Some(registry) = state.servers.admin_console.registry.clone() else {
-        if widgets::Button::secondary("Load the list").show(ui, theme) {
+        if widgets::Button::secondary(t("server_settings.all_actions.load_list")).hint("server_settings.all_actions.load_list_hint").show(ui, theme) {
             fetch_registry(state);
         }
         return;
     };
 
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Find:").size(theme.font_size_small).color(theme.text_secondary()));
-        ui.add(egui::TextEdit::singleline(&mut state.servers.admin_console.filter).desired_width(220.0).hint_text("ban, channel, alert..."));
+        ui.label(RichText::new(t("server_settings.all_actions.find")).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.add(egui::TextEdit::singleline(&mut state.servers.admin_console.filter).desired_width(220.0).hint_text(t("server_settings.all_actions.filter_placeholder")))
+            .hint("server_settings.all_actions.filter_hint");
     });
     let filter = state.servers.admin_console.filter.trim().to_lowercase();
 
@@ -101,18 +97,23 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 for a in actions {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(&a.label).size(theme.font_size_body).color(theme.text_primary()).strong());
-                        ui.label(RichText::new(format!("for {}", role_words(&a.role))).size(theme.font_size_small).color(theme.text_muted()));
+                        ui.label(RichText::new(tf("server_settings.all_actions.for_role", &[("role", &role_words(&a.role))])).size(theme.font_size_small).color(theme.text_muted()));
                         let (danger_words, danger_colour) = match a.danger.as_str() {
-                            "destructive" => ("cannot be undone", theme.danger()),
-                            "caution" => ("asks first", theme.warning()),
-                            "read" => ("changes nothing", theme.text_muted()),
+                            "destructive" => (t("server_settings.all_actions.danger_destructive"), theme.danger()),
+                            "caution" => (t("server_settings.all_actions.danger_caution"), theme.warning()),
+                            "read" => (t("server_settings.all_actions.danger_read"), theme.text_muted()),
                             _ => ("", theme.text_muted()),
                         };
                         if !danger_words.is_empty() {
                             ui.label(RichText::new(danger_words).size(theme.font_size_small).color(danger_colour));
                         }
                         let open = state.servers.admin_console.open_action.as_deref() == Some(a.id.as_str());
-                        if widgets::Button::ghost(if open { "Close" } else { "Open" }).show(ui, theme) {
+                        let (words, hint) = if open {
+                            (t("common.close"), "server_settings.all_actions.close_hint")
+                        } else {
+                            (t("server_settings.all_actions.open"), "server_settings.all_actions.open_hint")
+                        };
+                        if widgets::Button::ghost(words).hint(hint).show(ui, theme) {
                             state.servers.admin_console.open_action = if open { None } else { Some(a.id.clone()) };
                             state.servers.admin_console.confirm_typed.clear();
                         }
@@ -126,7 +127,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     }
                     ui.add_space(theme.spacing_xs);
                 }
-            });
+            })
+            .header_response
+            .hint("server_settings.all_actions.category_hint");
     }
     if let Some((action, inputs, confirm)) = to_run {
         run_action(state, &action, inputs, confirm);
@@ -151,30 +154,33 @@ fn draw_form(
     let form = state.servers.admin_console.forms.entry(a.id.clone()).or_default();
     egui::Grid::new(format!("admin_form_{}", a.id)).num_columns(2).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
         for i in &a.inputs {
-            ui.label(RichText::new(format!("{}{}", i.label, if i.required { "" } else { " (optional)" })).size(theme.font_size_small).color(theme.text_secondary()));
+            let label = if i.required { i.label.clone() } else { tf("server_settings.all_actions.input_optional", &[("label", &i.label)]) };
+            ui.label(RichText::new(label).size(theme.font_size_small).color(theme.text_secondary()));
             let value = form.entry(i.name.clone()).or_default();
             match i.kind.as_str() {
                 "bool" => {
                     let mut on = value == "true";
-                    if ui.checkbox(&mut on, "").changed() {
+                    if ui.checkbox(&mut on, "").hint("server_settings.all_actions.bool_hint").changed() {
                         *value = on.to_string();
                     }
                 }
                 "choice" => {
                     egui::ComboBox::from_id_salt(format!("admin_choice_{}_{}", a.id, i.name))
-                        .selected_text(if value.is_empty() { "choose".to_string() } else { value.clone() })
+                        .selected_text(if value.is_empty() { t("server_settings.all_actions.choose").to_string() } else { value.clone() })
                         .show_ui(ui, |ui| {
                             for c in &i.choices {
-                                ui.selectable_value(value, c.clone(), c);
+                                ui.selectable_value(value, c.clone(), c).hint("server_settings.all_actions.choice_hint");
                             }
-                        });
+                        })
+                        .response
+                        .hint("server_settings.all_actions.choice_hint");
                 }
                 kind => {
-                    let mut edit = egui::TextEdit::singleline(value).desired_width(260.0).password(kind == "secret");
-                    if let Some(h) = &i.hint {
-                        edit = edit.hint_text(h.as_str());
-                    }
-                    let resp = ui.add(edit);
+                    // The input's own placeholder from the server's list, when it has one.
+                    let placeholder = i.hint.as_deref().unwrap_or("");
+                    let resp = ui
+                        .add(egui::TextEdit::singleline(value).desired_width(260.0).password(kind == "secret").hint_text(placeholder))
+                        .hint("server_settings.all_actions.input_hint");
                     if kind == "secret" {
                         // On a phone, a password keyboard with no suggestions and no learning (BUG-461).
                         crate::gui::text_input::mark_private(ui.ctx(), resp.id);
@@ -187,15 +193,15 @@ fn draw_form(
     let word = a.confirm_word.clone().unwrap_or_default();
     if a.is_destructive() {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("This cannot be undone. Type {word} to go ahead:")).size(theme.font_size_small).color(theme.danger()));
-            ui.add(egui::TextEdit::singleline(&mut state.servers.admin_console.confirm_typed).desired_width(120.0));
+            ui.label(RichText::new(tf("server_settings.all_actions.confirm_type", &[("word", &word)])).size(theme.font_size_small).color(theme.danger()));
+            ui.add(egui::TextEdit::singleline(&mut state.servers.admin_console.confirm_typed).desired_width(120.0)).hint("server_settings.all_actions.confirm_hint");
         });
     }
     let confirmed = !a.is_destructive() || state.servers.admin_console.confirm_typed.trim() == word;
     let form = state.servers.admin_console.forms.get(&a.id).cloned().unwrap_or_default();
     ui.horizontal(|ui| {
         if a.runs_here() {
-            if widgets::Button::primary("Run").disabled(!confirmed).tooltip("Send it to the server now, signed with your key.").show(ui, theme) {
+            if widgets::Button::primary(t("server_settings.all_actions.run")).disabled(!confirmed).hint("server_settings.all_actions.run_hint").show(ui, theme) {
                 match inputs_from_form(a, &form) {
                     Ok(inputs) => *to_run = Some((a.id.clone(), inputs, a.is_destructive().then(|| word.clone()))),
                     Err(why) => {
@@ -204,11 +210,12 @@ fn draw_form(
                 }
             }
         } else if a.chat.is_some() {
-            if widgets::Button::primary("Send as chat command").disabled(!confirmed).tooltip("Type it in the chat channel you have open; the answer appears there.").show(ui, theme) {
+            if widgets::Button::primary(t("server_settings.all_actions.send_chat")).disabled(!confirmed).hint("server_settings.all_actions.send_chat_hint").show(ui, theme) {
                 match inputs_from_form(a, &form) {
                     Ok(Value::Object(m)) => {
                         if let Some(text) = a.chat_text(&m) {
-                            state.servers.admin_console.results.insert(a.id.clone(), (true, format!("Sent {text} in #{}: the answer appears in Chat.", state.chat.chat_active_channel)));
+                            let sent = tf("server_settings.all_actions.sent_in_chat", &[("text", &text), ("channel", &state.chat.chat_active_channel)]);
+                            state.servers.admin_console.results.insert(a.id.clone(), (true, sent));
                             *to_chat = Some(text);
                         }
                     }
@@ -221,21 +228,21 @@ fn draw_form(
         } else if a.runs_on_device() {
             ui.label(RichText::new(humanity_core::i18n::t("orgs.registry_device")).size(theme.font_size_small).color(theme.text_muted()));
         } else if let Some(route) = &a.route {
-            ui.label(RichText::new(format!("Runs at {route}: the panels for it are elsewhere on this page.")).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(tf("server_settings.all_actions.runs_at", &[("route", route)])).size(theme.font_size_small).color(theme.text_muted()));
         }
     });
 }
 
 /// The admin log: what admins changed here, when, and who.
 fn draw_log(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Admin log");
-    widgets::body_hint(
-        ui,
-        theme,
-        "Every change made through these actions and the panels above: when, which admin, what, and whether \
-         it worked. It never holds a password, token or address, and never the member an action was about.",
-    );
-    if widgets::Button::secondary(if state.servers.admin_console.log.is_some() { "Refresh" } else { "Show the log" }).show(ui, theme) {
+    widgets::subsection_label(ui, theme, t("server_settings.all_actions.log_title"));
+    widgets::body_hint(ui, theme, t("server_settings.all_actions.log_intro"));
+    let (words, hint) = if state.servers.admin_console.log.is_some() {
+        (t("common.refresh"), "server_settings.all_actions.log_refresh_hint")
+    } else {
+        (t("server_settings.all_actions.show_log"), "server_settings.all_actions.show_log_hint")
+    };
+    if widgets::Button::secondary(words).hint(hint).show(ui, theme) {
         run_action(state, "log.recent", json!({}), None);
     }
     if !state.servers.admin_console.log_status.is_empty() && state.servers.admin_console.log.is_none() {
@@ -243,15 +250,18 @@ fn draw_log(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     if let Some(entries) = &state.servers.admin_console.log {
         if entries.is_empty() {
-            widgets::body_hint(ui, theme, "Nothing has been changed through the admin actions yet.");
+            widgets::body_hint(ui, theme, t("server_settings.all_actions.log_empty"));
         }
         egui::Grid::new("admin_log_grid").num_columns(4).spacing([theme.spacing_md, theme.spacing_xs]).striped(true).show(ui, |ui| {
             for e in entries.iter().take(50) {
                 ui.label(RichText::new(time_ago(e["at"].as_i64().unwrap_or(0))).size(theme.font_size_small).color(theme.text_muted()));
-                ui.label(RichText::new(e["who"].as_str().unwrap_or("")).size(theme.font_size_small).color(theme.text_secondary()));
-                ui.label(RichText::new(e["label"].as_str().unwrap_or("")).size(theme.font_size_small).color(theme.text_primary()));
+                // The entry's fields, each as the server wrote it.
+                let field = |name: &str| e[name].as_str().unwrap_or("").to_string();
+                let (who, label, summary) = (field("who"), field("label"), field("summary"));
+                ui.label(RichText::new(who).size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(label).size(theme.font_size_small).color(theme.text_primary()));
                 let ok = e["ok"] != false;
-                ui.label(RichText::new(e["summary"].as_str().unwrap_or("")).size(theme.font_size_small).color(if ok { theme.text_secondary() } else { theme.danger() }));
+                ui.label(RichText::new(summary).size(theme.font_size_small).color(if ok { theme.text_secondary() } else { theme.danger() }));
                 ui.end_row();
             }
         });

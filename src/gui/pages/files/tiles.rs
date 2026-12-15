@@ -37,28 +37,32 @@ use super::{kinds, signed_in_here, signer_or_say, spawn, Job};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::image_cache::{ImageStatus, MAX_IMAGE_BYTES, PRIVATE_KEY_PREFIX};
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
+use humanity_core::i18n::{t, tf, tn};
 
 /// A tile's size, and its picture's.
 pub(crate) const TILE_W: f32 = 220.0;
 const THUMB_H: f32 = 150.0;
 
 /// The line instead of a labelled item's picture while the protected setup is on.
-pub(crate) const LABEL_HIDDEN_LINE: &str = "Hidden: the protected setup leaves out items with a content label.";
+pub(crate) fn label_hidden_line() -> &'static str {
+    t("files.tiles.label_hidden_line")
+}
 /// The second line of a labelled tile.
-pub(crate) const CLICK_TO_SHOW: &str = "Click to show.";
+pub(crate) fn click_to_show() -> &'static str {
+    t("files.tiles.click_to_show")
+}
 /// What a picture that could not be loaded says.
-pub(crate) const COULD_NOT_LOAD: &str = "This picture could not be loaded. Click to try again.";
+pub(crate) fn could_not_load() -> &'static str {
+    t("files.tiles.could_not_load")
+}
 
 /// What a picture too large to show in place says.
 pub(crate) fn too_big_words(item: &Item) -> String {
     // The card's picture: its cover when it has one (round 5), else the item's own.
     let size = item.cover.as_ref().map(|c| c.size_bytes).unwrap_or(item.size_bytes);
-    format!(
-        "This picture is {}, larger than this app shows in place ({}). Click to open it and download it.",
-        api::size_words(size),
-        api::size_words(MAX_IMAGE_BYTES as i64)
-    )
+    tf("files.tiles.too_big", &[("size", &api::size_words(size)), ("limit", &api::size_words(MAX_IMAGE_BYTES as i64))])
 }
 
 /// What a tile shows in place of its picture, or the picture.
@@ -162,13 +166,12 @@ pub(crate) fn request_cover(state: &mut GuiState, item: &Item) {
 
 /// "3 files" when an item holds several (its own and the added ones, not the cover), else nothing.
 pub(crate) fn files_badge(item: &Item) -> Option<String> {
-    (item.file_count > 1).then(|| format!("{} files", item.file_count))
+    (item.file_count > 1).then(|| tn("files.tiles.files_badge", item.file_count, &[]))
 }
 
 /// "3 picks, 12 downloads", each in the singular when it is one.
 pub(crate) fn card_counts(item: &Item) -> String {
-    let n = |count: i64, one: &str| if count == 1 { format!("1 {one}") } else { format!("{count} {one}s") };
-    format!("{}, {}", n(item.picks, "pick"), n(item.downloads, "download"))
+    format!("{}, {}", tn("files.tiles.picks", item.picks, &[]), tn("files.tiles.downloads", item.downloads, &[]))
 }
 
 /// Decide what `item`'s tile shows (see the file header).
@@ -179,7 +182,7 @@ pub(crate) fn show_of(state: &GuiState, item: &Item) -> Show {
         return Show::Hidden(line);
     }
     if !item.labels.is_empty() && crate::engine::protected::is_on(state) && !own {
-        return Show::Hidden(LABEL_HIDDEN_LINE.to_string());
+        return Show::Hidden(label_hidden_line().to_string());
     }
     let allowed = state.chat.image_cache.is_allowed(&cache_key(state, item));
     if !item.labels.is_empty() && !allowed {
@@ -260,7 +263,7 @@ pub(crate) fn draw_tile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
                 if !line.is_empty() {
                     ui.add(egui::Label::new(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary())).wrap());
                 }
-                ui.add(egui::Label::new(RichText::new(format!("by {}", item.by_name())).size(theme.font_size_small).color(theme.text_secondary())).truncate());
+                ui.add(egui::Label::new(RichText::new(tf("files.tiles.by", &[("name", &item.by_name())])).size(theme.font_size_small).color(theme.text_secondary())).truncate());
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(card_counts(item)).size(theme.font_size_small).color(theme.text_muted()));
                     if let Some(files) = files_badge(item) {
@@ -272,11 +275,11 @@ pub(crate) fn draw_tile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
                         ui.label(RichText::new(super::filters::feature_words(item.featured)).size(theme.font_size_small).color(theme.accent()));
                     }
                     if item.kept {
-                        ui.label(RichText::new(KEPT_BADGE).size(theme.font_size_small).color(theme.success()))
-                            .on_hover_text("This server keeps it: it counts against the file space, not against its uploader's share.");
+                        ui.label(RichText::new(kept_badge()).size(theme.font_size_small).color(theme.success()))
+                            .hint("files.tiles.kept_badge_hint");
                     }
                     if item.members_only() {
-                        ui.label(RichText::new("Members only").size(theme.font_size_small).color(theme.info()));
+                        ui.label(RichText::new(t("files.tiles.members_only")).size(theme.font_size_small).color(theme.info()));
                     }
                     for name in label_names(state, item) {
                         ui.label(RichText::new(name).size(theme.font_size_small).color(theme.warning()));
@@ -288,12 +291,15 @@ pub(crate) fn draw_tile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
 }
 
 /// The badge of an item the server keeps.
-pub(crate) const KEPT_BADGE: &str = "Kept by the server";
+pub(crate) fn kept_badge() -> &'static str {
+    t("files.tiles.kept_badge")
+}
 
 /// The picture area: what [`show_of`] decided.
 fn draw_face(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Item, show: &Show) {
     let width = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, THUMB_H), Sense::click());
+    let resp = resp.hint("files.tiles.face_hint");
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, CornerRadius::same(theme.border_radius as u8), theme.bg_tertiary());
     let font = egui::FontId::proportional(theme.font_size_small);
@@ -314,14 +320,14 @@ fn draw_face(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Item
             return;
         }
         Show::Label(names) => {
-            two_lines(&names.join(", "), CLICK_TO_SHOW, theme.warning());
+            two_lines(&names.join(", "), click_to_show(), theme.warning());
             if resp.clicked() {
                 state.chat.image_cache.allow(&key);
             }
         }
         Show::Ask => {
-            let first = format!("{} is not your friend. Pictures show only when you choose.", item.by_name());
-            two_lines(&first, CLICK_TO_SHOW, theme.text_primary());
+            let first = tf("files.tiles.not_friend", &[("name", &item.by_name())]);
+            two_lines(&first, click_to_show(), theme.text_primary());
             if resp.clicked() {
                 state.chat.image_cache.allow(&key);
             }
@@ -353,14 +359,14 @@ fn draw_face(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Item
                         }
                     }
                     ImageStatus::Failed(_) => {
-                        wrapped(COULD_NOT_LOAD, theme.danger());
+                        wrapped(could_not_load(), theme.danger());
                         if resp.clicked() {
                             state.chat.image_cache.retry(&key);
                             return;
                         }
                     }
                     ImageStatus::Fetching | ImageStatus::Idle => {
-                        painter.text(rect.center(), egui::Align2::CENTER_CENTER, "Loading...", font, theme.text_muted());
+                        painter.text(rect.center(), egui::Align2::CENTER_CENTER, t("common.loading"), font, theme.text_muted());
                         ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
                     }
                 }
@@ -415,20 +421,19 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &I
     let keeper = super::may_keep(state);
     let small = widgets::ButtonSize::Small;
     ui.horizontal_wrapped(|ui| {
-        if super::item_view::may_edit(state, item) && widgets::Button::primary("Edit").size(small).tooltip("Change its words, licence, files and cover.").show(ui, theme) {
+        if super::item_view::may_edit(state, item) && widgets::Button::primary(t("common.edit")).size(small).hint("files.tiles.edit_hint").show(ui, theme) {
             super::edit::open_edit(state, item);
         }
         if !own {
             let picked = item.picked_by_me;
-            let label = if picked { "Unpick" } else { "Pick" };
-            let tip = if picked { "Take it off your Picks." } else { "Add it to your Picks, the list on your profile. It stays theirs, credited to them." };
-            if widgets::Button::secondary(label).size(small).tooltip(tip).show(ui, theme) {
+            let (label, tip) = if picked { (t("files.tiles.unpick"), "files.tiles.unpick_hint") } else { (t("files.tiles.pick"), "files.tiles.pick_hint") };
+            if widgets::Button::secondary(label).size(small).hint(tip).show(ui, theme) {
                 if let (Some(r), Some(signer)) = (reference_or_say(state, item), signer_or_say(state)) {
                     spawn(state, Job::Pick { id: item.id, on: !picked }, api::pick_request(&signer, &r, !picked));
                 }
             }
         }
-        if (own || admin) && widgets::Button::danger("Remove").size(small).show(ui, theme) {
+        if (own || admin) && widgets::Button::danger(t("files.tiles.remove")).size(small).hint("files.tiles.remove_hint").show(ui, theme) {
             state.tools.files.confirm_remove = Some(item.clone());
         }
         // The admins' three Feature choices (lane 1C's control, filters.rs): "Not featured",
@@ -436,27 +441,27 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &I
         // anyone else.
         super::filters::draw_feature_choice(ui, theme, state, item);
         if keeper {
-            let (label, tip) = if item.kept { (STOP_KEEPING, STOP_KEEPING_TIP) } else { (KEEP, KEEP_TIP) };
-            if widgets::Button::secondary(label).size(small).tooltip(tip).show(ui, theme) {
+            let (label, tip) = if item.kept { (stop_keeping(), "files.tiles.stop_keeping_hint") } else { (keep(), "files.tiles.keep_hint") };
+            if widgets::Button::secondary(label).size(small).hint(tip).show(ui, theme) {
                 if let (Some(r), Some(signer)) = (reference_or_say(state, item), signer_or_say(state)) {
                     spawn(state, Job::Keep { id: item.id, on: !item.kept, from_admin: false }, api::keep_request(&signer, &r, !item.kept));
                 }
             }
         }
-        if !own && widgets::Button::ghost("Report").size(small).tooltip(REPORT_TIP).show(ui, theme) {
+        if !own && widgets::Button::ghost(t("files.tiles.report")).size(small).hint("files.tiles.report_hint").show(ui, theme) {
             crate::engine::report::open_for_media(state, item);
         }
     });
 }
 
-/// Keep on the server, and what it does.
-pub(crate) const KEEP: &str = "Keep on the server";
-pub(crate) const KEEP_TIP: &str = "This server carries it from now on: it stops counting against its uploader's share, so they can upload something new. It still counts against the file space.";
-pub(crate) const STOP_KEEPING: &str = "Stop keeping";
-pub(crate) const STOP_KEEPING_TIP: &str = "It counts against its uploader's share again, even past it; nothing is deleted for that.";
-
-/// What Report says when hovered.
-pub(crate) const REPORT_TIP: &str = "Tell this server's admins and moderators about this item. They are not told who reported it.";
+/// Keep on the server (what it does is the hint `files.tiles.keep_hint`).
+pub(crate) fn keep() -> &'static str {
+    t("files.tiles.keep")
+}
+/// Stop keeping (its hint: `files.tiles.stop_keeping_hint`).
+pub(crate) fn stop_keeping() -> &'static str {
+    t("files.tiles.stop_keeping")
+}
 
 /// The Remove confirmation, naming what happens to the file (the item's own `keeps_file`).
 pub(crate) fn draw_confirm_remove(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -465,13 +470,13 @@ pub(crate) fn draw_confirm_remove(ctx: &egui::Context, theme: &Theme, state: &mu
     let mut confirmed = false;
     let mut cancelled = false;
     let words = api::remove_words(&item);
-    widgets::dialog(ctx, theme, "media_confirm_remove", "Remove from Files", &mut open, |ui| {
+    widgets::dialog(ctx, theme, "media_confirm_remove", t("files.tiles.remove_title"), &mut open, |ui| {
         ui.label(RichText::new(item.display_title()).size(theme.font_size_body).color(theme.text_primary()).strong());
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_secondary()));
         ui.add_space(theme.spacing_sm);
         ui.horizontal(|ui| {
-            confirmed = widgets::Button::danger("Remove").show(ui, theme);
-            cancelled = widgets::Button::secondary("Cancel").show(ui, theme);
+            confirmed = widgets::Button::danger(t("files.tiles.remove")).hint("files.tiles.remove_confirm_hint").show(ui, theme);
+            cancelled = widgets::Button::secondary(t("common.cancel")).hint("files.tiles.remove_cancel_hint").show(ui, theme);
         });
     });
     if confirmed {

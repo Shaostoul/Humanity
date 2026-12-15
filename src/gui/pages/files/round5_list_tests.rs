@@ -262,10 +262,10 @@ fn server_settings_points_to_the_admin_tab() {
     let mut state = state_on(SERVER, demo_answer(), true);
     state.shell.active_page = GuiPage::ServerSettings;
     let out = settle(settings_frame, &ctx, &theme, &mut state);
-    assert!(shows(&out, admin::POINTER_LINE), "Server Settings says where the Files page settings are");
+    assert!(shows(&out, admin::pointer_line()), "Server Settings says where the Files page settings are");
     assert!(!shows(&out, "Each person's share (MB)"), "and no longer holds them");
 
-    click(settings_frame, &ctx, &theme, &mut state, "Open them");
+    click(settings_frame, &ctx, &theme, &mut state, humanity_core::i18n::t("server_settings.page.files_open"));
     assert_eq!(state.shell.active_page, GuiPage::Files, "Open them goes to the Files page");
     assert_eq!(state.tools.files.place, Place::Admin, "with Admin selected");
     let out = settle(files_frame, &ctx, &theme, &mut state);

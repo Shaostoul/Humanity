@@ -15,6 +15,7 @@ use egui::RichText;
 use crate::gui::pages::chat::attach_step::{self, Looking};
 use crate::gui::theme::Theme;
 use crate::gui::{widgets, GuiState};
+use humanity_core::i18n::{t, tf};
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 
@@ -47,11 +48,11 @@ pub(crate) fn start(state: &GuiState, path: PathBuf, filename: String) -> Upload
 /// (share=1: it joins the public library; keep_metadata=1 only when kept by choice). Err, with
 /// nothing to upload, for a file that could not be checked while details are to be removed.
 pub(crate) fn prepare(path: &std::path::Path, filename: &str, remove: bool) -> Result<(Vec<u8>, crate::gui::pages::chat::attach_send::UploadFlags), String> {
-    let bytes = std::fs::read(path).map_err(|e| format!("Read failed: {e}"))?;
+    let bytes = std::fs::read(path).map_err(|e| tf("files.resumable.file_unreadable", &[("why", &e)]))?;
     let bytes = if remove {
         let (cleaned, c) = crate::net::file_clean::clean_bytes(bytes, filename);
         if c.unchecked {
-            return Err(format!("Not uploaded: {}", crate::gui::pages::chat::attach_send::NOT_CHECKED_PUBLIC));
+            return Err(tf("files.shared_upload_step.not_uploaded", &[("why", &crate::gui::pages::chat::attach_send::NOT_CHECKED_PUBLIC)]));
         }
         cleaned
     } else {
@@ -71,7 +72,7 @@ pub(crate) fn upload(server: &str, token: &str, path: &std::path::Path, filename
     let mime = crate::gui::pages::chat::mime_for_filename(filename).to_string();
     let keep = if flags.keep_metadata { Some(signer.ok_or_else(attach_send::cannot_sign_words)?.choice(&bytes)) } else { None };
     attach_send::upload_with_poster_keep(server, token, filename, &mime, bytes, flags, None, keep.as_deref())
-        .map(|url| format!("uploaded {url}"))
+        .map(|url| tf("files.shared_upload_step.uploaded", &[("url", &url)]))
         .map_err(|(status, words)| {
             if status == Some(attach_send::CANNOT_CLEAN_STATUS) && !flags.keep_metadata {
                 format!("{}{words}", attach_send::CANNOT_CLEAN_TAG)
@@ -134,12 +135,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, step:
             }
             let mut go = false;
             ui.add_enabled_ui(v.can_send, |ui| {
-                go = widgets::Button::primary("Upload").show(ui, theme);
+                go = widgets::Button::primary(t("files.shared_upload_step.upload")).hint("files.shared_upload_step.upload_hint").show(ui, theme);
             });
             if go {
                 outcome = Outcome::Uploading(spawn_upload(state, server, token, step.path.clone(), step.filename.clone(), step.remove));
             }
-            if widgets::Button::secondary("Cancel").show(ui, theme) {
+            if widgets::Button::secondary(t("common.cancel")).hint("files.shared_upload_step.cancel_hint").show(ui, theme) {
                 outcome = Outcome::Cancelled;
             }
         });

@@ -88,7 +88,7 @@ pub(crate) fn admin_state() -> GuiState {
 }
 
 /// THE SECTION SHOWS THE MEDIA SETTINGS, with the relay's own words under the switch: who sees
-/// the page, the space and each person's share, and previews only.
+/// the page, the space and each person's share.
 ///
 /// Seen red 2026-10-11 with the line taken from this app's constant instead of the settings the
 /// relay sent: "the relay's words are under the switch".
@@ -98,7 +98,7 @@ fn the_section_shows_the_media_settings_in_the_relays_words() {
     let mut state = admin_state();
     frame(&ctx, &theme, &mut state, Vec::new());
     let out = frame(&ctx, &theme, &mut state, Vec::new());
-    for text in ["Who sees the Files page", "Public", "Members only", "File space (MB)", "Each person's share (MB)", "Public visitors get previews only"] {
+    for text in ["Who sees the Files page", "Public", "Members only", "File space (MB)", "Each person's share (MB)"] {
         assert!(shows(&out, text), "the section shows {text:?}");
     }
     assert!(shows(&out, "The relay's own words about members."), "the relay's words are under the switch");
@@ -110,7 +110,7 @@ fn the_section_shows_the_media_settings_in_the_relays_words() {
 }
 
 /// THE SAVE CARRIES THE MEDIA SETTINGS: the one `server_settings_update` frame every Save sends
-/// holds the four, with the working copy's values.
+/// holds the three, with the working copy's values.
 ///
 /// Seen red 2026-10-11 with `media_per_person_mb` left out of `settings_update_frame`: "left:
 /// Null / right: Number(64)".
@@ -120,13 +120,11 @@ fn the_save_carries_the_media_settings() {
     d.media_visibility = "members".into();
     d.media_budget_mb = 4096;
     d.media_per_person_mb = 64;
-    d.media_public_previews_only = false;
     let f = crate::gui::pages::server_settings::settings_update_frame(&d);
     assert_eq!(f["type"], "server_settings_update");
     assert_eq!(f["media_visibility"], "members");
     assert_eq!(f["media_budget_mb"], 4096);
     assert_eq!(f["media_per_person_mb"], serde_json::json!(64));
-    assert_eq!(f["media_public_previews_only"], false);
 }
 
 /// THE RELAY'S WORDS ARRIVE WITH THE SETTINGS: the line under the switch is read from the frame,
@@ -226,11 +224,13 @@ fn the_media_settings_say_when_the_server_changed_underneath() {
     draft.media_per_person_mb = 77;
     state.servers.server_settings_draft = Some(draft);
     state.servers.server_settings_changed_underneath = true;
+    // The note's words are Server Settings' (server_settings.rs `draw_changed_underneath_note`).
+    let note = humanity_core::i18n::t("server_settings.page.changed_underneath");
     let out = frame(&ctx, &theme, &mut state, Vec::new());
-    assert!(shows(&out, "This server's settings changed while you were editing"), "the Files page settings say so");
+    assert!(shows(&out, note), "the Files page settings say so");
     state.servers.server_settings_changed_underneath = false;
     let out = frame(&ctx, &theme, &mut state, Vec::new());
-    assert!(!shows(&out, "This server's settings changed while you were editing"), "and only then");
+    assert!(!shows(&out, note), "and only then");
 }
 
 /// WHAT THE SERVER KEEPS HAS ITS OWN LINE ON THE METER, AND A PRUNE ROW OFFERS KEEP ON THE SERVER
@@ -245,6 +245,6 @@ fn the_meter_says_what_the_server_keeps_and_rows_offer_keep() {
     state.tools.files.admin.cats.clear();
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(shows(&out, "3 MB of it kept by the server"), "the kept line");
-    click(&ctx, &theme, &mut state, crate::gui::pages::files::KEEP_LABEL);
+    click(&ctx, &theme, &mut state, humanity_core::i18n::t("files.admin.keep"));
     assert!(state.tools.files.jobs.iter().any(|(j, _)| *j == Job::Keep { id: 9, on: true, from_admin: true }), "Keep on the server is sent for the row's item");
 }

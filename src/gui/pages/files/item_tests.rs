@@ -239,7 +239,7 @@ fn a_tile_opens_the_item_with_description_files_licence_and_counts() {
     // Download too (2026-10-19).
     let in_details = every_exact(&out, "Download").into_iter().filter(|r| r.left() > 1280.0 * 0.6).count();
     assert_eq!(in_details, 2, "each file has its own Download");
-    assert!(shows(&out, COPY_LINK) && shows(&out, "Report") && !shows(&out, "Remove item"), "a member's buttons on someone else's item");
+    assert!(shows(&out, copy_link()) && shows(&out, "Report") && !shows(&out, "Remove item"), "a member's buttons on someone else's item");
 }
 
 /// THE REPORTS PAGE'S OPEN OPENS THE ITEM'S OWN PAGE (lane 1D's finding, 2026-10-12): Open (media.rs
@@ -357,7 +357,7 @@ fn a_creative_commons_licence_shows_its_warning_before_save() {
     assert_eq!(form.choice.licence, "cc_by_4", "CC BY 4.0 is picked");
     let out = settled(&ctx, &theme, &mut state);
     let warning = find_text(&out, &licences.cc_warning).expect("the warning shows once CC BY 4.0 is picked");
-    let save = *every_exact(&out, edit::SAVE).last().expect("Save");
+    let save = *every_exact(&out, edit::save_label()).last().expect("Save");
     assert!(warning.bottom() <= save.top(), "it shows before Save: {warning:?} above {save:?}");
     assert!(!shows(&out, &licences.cc_members_warning), "a public item: not the members' fact");
     assert!(shows(&out, &licences.game_label), "CC BY may be offered for the game");
@@ -426,7 +426,7 @@ fn add_a_file_uploads_then_attaches() {
     let mine = Item { files: vec![rich_item(("me", "Me")).files[0].clone()], file_count: 1, ..rich_item(("me", "Me")) };
     let mut state = page_on(&base, answer_of(vec![mine.clone()]), TOKEN);
     edit::open_edit(&mut state, &mine);
-    click_top(&ctx, &theme, &mut state, edit::ADD_FILE);
+    click_top(&ctx, &theme, &mut state, humanity_core::i18n::t("files.edit.add_file"));
     let form = state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).expect("the edit form");
     assert!(matches!(form.picker, Some((FileRole::File, _))), "Add a file opens the picker");
 
@@ -466,7 +466,7 @@ fn copy_link_is_the_items_page_address() {
     let item = rich_item(("k2", "Ann"));
     let mut state = page_on(SERVER, answer_of(vec![item.clone()]), "tok");
     open(&mut state, &item);
-    let out = click_top(&ctx, &theme, &mut state, COPY_LINK);
+    let out = click_top(&ctx, &theme, &mut state, copy_link());
     let want = format!("{SERVER}/files/7");
     assert!(out.platform_output.commands.contains(&egui::OutputCommand::CopyText(want.clone())), "copied: {:?}", out.platform_output.commands);
     assert!(shows(&settled(&ctx, &theme, &mut state), &format!("Copied: {want}")), "and shown");
@@ -539,14 +539,14 @@ fn edit_is_in_place_and_opens_every_time() {
     crate::gui::pages::files::item_view::open(&mut state, &item);
     let edit_open = |state: &GuiState| state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).is_some();
     for time in 0..2 {
-        assert!(shows(&settled(&ctx, &theme, &mut state), COPY_LINK), "the details show first (time {time})");
-        click_top(&ctx, &theme, &mut state, EDIT);
+        assert!(shows(&settled(&ctx, &theme, &mut state), copy_link()), "the details show first (time {time})");
+        click_top(&ctx, &theme, &mut state, edit_label());
         assert!(edit_open(&state), "Edit opened the form (time {time})");
         let out = settled(&ctx, &theme, &mut state);
-        let save = *every_exact(&out, edit::SAVE).last().expect("Save");
+        let save = *every_exact(&out, edit::save_label()).last().expect("Save");
         assert_eq!(ctx.layer_id_at(save.center()), Some(egui::LayerId::background()), "no window: the page's own layer at Save (time {time})");
         assert!(save.left() > 1280.0 * 0.6, "in the right pane: {save:?}");
-        assert!(!shows(&out, COPY_LINK), "the details are replaced by the form");
+        assert!(!shows(&out, copy_link()), "the details are replaced by the form");
         assert!(shows(&out, &edit::editing_words("Dusk")), "headed Editing");
         click_top(&ctx, &theme, &mut state, "Cancel");
         assert!(!edit_open(&state), "Cancel with nothing changed is the details again (time {time})");
@@ -567,7 +567,7 @@ fn add_a_file_takes_several_files_at_once() {
     let mine = Item { files: vec![rich_item(("me", "Me")).files[0].clone()], file_count: 1, ..rich_item(("me", "Me")) };
     let mut state = page_on(SERVER, answer_of(vec![mine.clone()]), TOKEN);
     edit::open_edit(&mut state, &mine);
-    click_top(&ctx, &theme, &mut state, edit::ADD_FILE);
+    click_top(&ctx, &theme, &mut state, humanity_core::i18n::t("files.edit.add_file"));
     let form = state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).expect("the edit form");
     assert!(matches!(&form.picker, Some((FileRole::File, p)) if p.multiple), "Add a file's picker ticks several");
 
@@ -656,7 +656,8 @@ fn the_edit_window_is_in_three_coloured_parts_and_every_file_shows_its_type() {
     click_top(&ctx, &theme, &mut state, "Edit");
     let out = settled(&ctx, &theme, &mut state);
     let top = |t: &str| every_exact(&out, t).last().copied().unwrap_or_else(|| panic!("{t:?} is drawn"));
-    let (about, who, files) = (top(edit::ABOUT_IT), top(edit::WHO_CAN_SEE_IT), top(edit::FILES));
+    let t = humanity_core::i18n::t;
+    let (about, who, files) = (top(t("files.edit.about_it")), top(t("files.edit.who_can_see_it")), top(t("files.edit.files")));
     assert!(about.top() < who.top() && who.top() < files.top(), "About it, Who can see it, Files, in that order: {about:?} {who:?} {files:?}");
     assert!(painted(&out, &theme, Tint::Red), "the About it part, in red");
     assert!(painted(&out, &theme, Tint::Green), "the Who can see it part, in green");
@@ -699,8 +700,8 @@ endsolid bracket
         })
     };
     let out = run(&mut state, &[], &[model.clone()]);
-    let out = if shows(&out, crate::gui::pages::files::DROP_TO_UPLOAD) { out } else { run(&mut state, &[], &[model.clone()]) };
-    assert!(shows(&out, crate::gui::pages::files::DROP_TO_UPLOAD), "the overlay says Drop to upload to Files");
+    let out = if shows(&out, crate::gui::pages::files::drop_to_upload()) { out } else { run(&mut state, &[], &[model.clone()]) };
+    assert!(shows(&out, crate::gui::pages::files::drop_to_upload()), "the overlay says Drop to upload to Files");
     let _ = run(&mut state, &[model.clone()], &[]);
     assert!(state.tools.files.form.is_some(), "a dropped model opens Add to Files with it");
     state.tools.files.form = None;
@@ -749,27 +750,27 @@ fn rename_keeps_the_ending_and_a_picture_on_the_item_can_be_its_cover() {
     // The form is in the right pane, its Files part at the foot: scrolled to, as a person does.
     scroll_details_to_end(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
-    assert_eq!(every_exact(&out, edit::RENAME).len(), 3, "every file has Rename, the item's own file too");
-    assert_eq!(every_exact(&out, edit::USE_AS_COVER).len(), 1, "only on the picture");
+    assert_eq!(every_exact(&out, humanity_core::i18n::t("files.edit.rename")).len(), 3, "every file has Rename, the item's own file too");
+    assert_eq!(every_exact(&out, humanity_core::i18n::t("files.edit.use_as_cover")).len(), 1, "only on the picture");
     // The edit form's row of the file (the details it took the place of are not drawn): the last drawn.
     let last_row = |out: &egui::FullOutput, row: &str| every_starting(out, row).last().copied();
     let press_near = |out: &egui::FullOutput, row: &str, button: &str| {
         let row = last_row(out, row).unwrap_or_else(|| panic!("the {row:?} row"));
         every_exact(out, button).into_iter().min_by(|a, b| (a.center().y - row.center().y).abs().total_cmp(&(b.center().y - row.center().y).abs())).unwrap_or_else(|| panic!("its {button}"))
     };
-    let cover_at = press_near(&out, "shot.png, ", edit::USE_AS_COVER);
+    let cover_at = press_near(&out, "shot.png, ", humanity_core::i18n::t("files.edit.use_as_cover"));
     assert!((cover_at.center().y - last_row(&out, "shot.png, ").unwrap().center().y).abs() < 4.0, "on the picture's own row");
 
     // Rename the archive: the box holds its name without the ending, the ending shown after it.
-    let at = press_near(&out, "textures.zip, ", edit::RENAME);
+    let at = press_near(&out, "textures.zip, ", humanity_core::i18n::t("files.edit.rename"));
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(at.center())]);
     click_at(&ctx, &theme, &mut state, at.center());
     let form = |s: &GuiState| s.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.renaming.clone()).expect("the edit form");
     assert_eq!(form(&state), Some((1, "textures".to_string())), "the box holds the name without its ending");
     assert!(shows(&settled(&ctx, &theme, &mut state), ".zip"), "the ending is shown after the box");
     state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).and_then(|f| f.renaming.as_mut()).unwrap().1 = "skin".into();
-    click_top(&ctx, &theme, &mut state, edit::SAVE_NAME);
-    until(&ctx, &theme, &mut state, "the rename is answered", |s| s.tools.files.item.as_ref().is_some_and(|p| p.status == crate::gui::pages::files::item_view::FILE_RENAMED));
+    click_top(&ctx, &theme, &mut state, humanity_core::i18n::t("files.edit.save_name"));
+    until(&ctx, &theme, &mut state, "the rename is answered", |s| s.tools.files.item.as_ref().is_some_and(|p| p.status == crate::gui::pages::files::item_view::renamed()));
     assert_eq!(form(&state), None, "the box closes");
     let requests = seen.lock().unwrap().clone();
     let rename = requests.iter().find(|r| r.starts_with("POST /api/files/item-files/rename ")).expect("asked");
@@ -778,14 +779,14 @@ fn rename_keeps_the_ending_and_a_picture_on_the_item_can_be_its_cover() {
 
     // The picture becomes the cover.
     let out = settled(&ctx, &theme, &mut state);
-    let at = press_near(&out, "shot.png, ", edit::USE_AS_COVER);
+    let at = press_near(&out, "shot.png, ", humanity_core::i18n::t("files.edit.use_as_cover"));
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(at.center())]);
     click_at(&ctx, &theme, &mut state, at.center());
-    until(&ctx, &theme, &mut state, "the cover is answered", |s| s.tools.files.item.as_ref().is_some_and(|p| p.status == crate::gui::pages::files::item_view::COVER_CHOSEN));
+    until(&ctx, &theme, &mut state, "the cover is answered", |s| s.tools.files.item.as_ref().is_some_and(|p| p.status == crate::gui::pages::files::item_view::cover_chosen()));
     let requests = seen.lock().unwrap().clone();
     let cover = requests.iter().find(|r| r.starts_with("POST /api/files/item-files/cover ")).expect("asked");
     assert!(cover.contains(r#""file":2"#) && cover.contains(r#""file_name":"9_shot.png""#), "that picture: {}", humanity_core::text::prefix(&cover, 300));
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "shot.png, cover picture, "), "it is the cover now");
-    assert!(every_exact(&out, edit::USE_AS_COVER).is_empty(), "and the cover has no Use as cover");
+    assert!(every_exact(&out, humanity_core::i18n::t("files.edit.use_as_cover")).is_empty(), "and the cover has no Use as cover");
 }

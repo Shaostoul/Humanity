@@ -232,7 +232,7 @@ fn a_read_only_channel_does_not_offer_to_post_in_itself() {
     let _ = frame(&mut state, input(&[], &[a.clone()]));
     let out = frame(&mut state, input(&[], &[a.clone()]));
     let t = texts(&out);
-    assert!(t.contains(crate::gui::pages::files::DROP_TO_UPLOAD) && !t.contains("post in #announcements"), "{t}");
+    assert!(t.contains(crate::gui::pages::files::drop_to_upload()) && !t.contains("post in #announcements"), "{t}");
     let _ = frame(&mut state, input(&[a], &[]));
     let form = state.tools.files.form.as_ref().expect("the upload window opens");
     assert!(!form.post_on, "nothing ticked");

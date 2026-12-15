@@ -27,6 +27,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use humanity_core::i18n::{t, tf};
 use serde_json::{json, Value};
 
 use super::add::Of;
@@ -182,7 +183,7 @@ pub(crate) fn attach(state: &mut GuiState, local: u64, signer: &Signer, to: &Att
 /// names the file's number). Blocking: on the worker.
 fn take_off_item(base: &str, signer: &Signer, item: &api::ItemRef, added: &Value, name: &str) -> Result<Value, Refusal> {
     let Some(file) = added.get("item").and_then(api::Item::from_json).and_then(|i| file_number_of(&i, name)) else {
-        return Err(Refusal::new(0, "The server's answer did not name the file, so it could not be taken off the item. Remove it with Edit on the item."));
+        return Err(Refusal::new(0, t("files.publishing.no_file_number")));
     };
     let result = api::send(base, &file_remove_request(signer, item, file, name));
     if let Err(e) = &result {
@@ -194,8 +195,8 @@ fn take_off_item(base: &str, signer: &Signer, item: &api::ItemRef, added: &Value
 /// What is said when an upload went onto its item: the item's title from the answer.
 pub(crate) fn attached_words(v: &Value) -> String {
     match v.get("item").and_then(api::Item::from_json) {
-        Some(i) => format!("Added to \"{}\".", i.display_title()),
-        None => "Added to the item.".to_string(),
+        Some(i) => tf("files.publishing.added_to", &[("title", &i.display_title())]),
+        None => t("files.publishing.added_to_item").to_string(),
     }
 }
 
@@ -210,14 +211,16 @@ fn take_off(base: &str, signer: &Signer, filename: &str) -> Result<Value, Refusa
 }
 
 /// What is said when something on Media cannot be taken off for want of a signature.
-pub(crate) const NO_SIGNATURE_TO_TAKE_OFF: &str = "Not taken off the server: there is no signature to send it with. Unlock your identity, then press Remove on it on the Files page.";
+pub(crate) fn no_signature_to_take_off() -> &'static str {
+    t("files.publishing.no_signature")
+}
 
 /// Take `filename` off the server now, from the page (a publish whose answer is already in). False,
 /// with the reason said on the page, when there is no signature to send it with: round 3 sent
 /// nothing then and still said "Cancelled" (the review's D4-2).
 pub(crate) fn take_off_now(state: &mut GuiState, filename: &str) -> bool {
     let Some(signer) = signer_here(state) else {
-        state.tools.files.status = NO_SIGNATURE_TO_TAKE_OFF.to_string();
+        state.tools.files.status = no_signature_to_take_off().to_string();
         return false;
     };
     let req = api::remove_request(&signer, &RemoveTarget::Upload(filename.to_string()));
@@ -260,11 +263,11 @@ fn attach_answered(state: &mut GuiState, item: &api::ItemRef, who: u64, filename
         (Undo::None, Some(now)) => super::item_view::take_item(state, now.clone()),
         (Undo::Page, Some(now)) => match (file_number_of(now, filename), signer_here(state)) {
             (Some(file), Some(signer)) => {
-                state.tools.files.status = "Cancelling...".to_string();
+                state.tools.files.status = t("files.publishing.cancelling").to_string();
                 spawn(state, Job::FileRemove { id: item.id, file }, file_remove_request(&signer, item, file, filename));
             }
-            (None, _) => state.tools.files.status = not_taken_off_words("the server's answer did not name the file."),
-            (_, None) => state.tools.files.status = NO_SIGNATURE_TO_TAKE_OFF.to_string(),
+            (None, _) => state.tools.files.status = not_taken_off_words(t("files.publishing.answer_no_file")),
+            (_, None) => state.tools.files.status = no_signature_to_take_off().to_string(),
         },
         // Refused: the upload waits on the server, and goes by its name.
         (Undo::Page, None) => {
@@ -279,21 +282,21 @@ fn attach_answered(state: &mut GuiState, item: &api::ItemRef, who: u64, filename
 /// server; a shared file was only kept off the Files page.
 pub(crate) fn cancelled_words(of: &Of) -> &'static str {
     match of {
-        Of::Shared => "Cancelled: it is not on the Files page.",
-        Of::Upload | Of::Waiting | Of::Attach { .. } => super::uploading::CANCELLED_LINE,
+        Of::Shared => t("files.publishing.cancelled_shared"),
+        Of::Upload | Of::Waiting | Of::Attach { .. } => super::uploading::cancelled_line(),
     }
 }
 
 /// What is said when undoing a cancelled publish was refused or got no answer.
 pub(crate) fn not_taken_off_words(why: &str) -> String {
-    format!("Not taken off the server: {why} Remove it from the Files page, or from your uploads waiting to be put on it.")
+    tf("files.publishing.not_taken_off", &[("why", &why)])
 }
 
 /// The words for a publish that went: the item's title from the answer, when it has one.
 pub(crate) fn on_media_words(v: &Value) -> String {
     match v.get("item").and_then(api::Item::from_json) {
-        Some(i) => format!("\"{}\" is on the Files page now.", i.display_title()),
-        None => "It is on the Files page now.".to_string(),
+        Some(i) => tf("files.publishing.on_files_titled", &[("title", &i.display_title())]),
+        None => t("files.publishing.on_files").to_string(),
     }
 }
 
@@ -327,7 +330,7 @@ pub(crate) fn published(state: &mut GuiState, of: Of, who: u64, filename: &str, 
         (Undo::None, Err(e)) => match state.tools.files.form.as_mut().filter(|f| f.id == who) {
             Some(f) => {
                 f.sending = false;
-                f.problem = if of == Of::Waiting { format!("Not put on the Files page: {} The file waits a day: press the button again.", e.words) } else { e.words };
+                f.problem = if of == Of::Waiting { tf("files.publishing.not_put_on", &[("why", &e.words)]) } else { e.words };
             }
             None => state.tools.files.status = e.words,
         },

@@ -6,6 +6,24 @@
 //! unchanged. A child of the page in the 2018 directory form, like pages/chat/.
 
 use super::*;
+use crate::gui::widgets::Hint;
+use humanity_core::i18n::{t, t_marked, tf};
+
+/// The zone purposes the purpose combo offers: (the tag saved in the ship file, its name's key).
+/// A purpose the ship file holds that is not here (a passage's) shows its tag as it is.
+const PURPOSES: [(&str, &str); 6] = [
+    ("residence", "construction.ship_tools.purpose_residence"),
+    ("commons", "construction.ship_tools.purpose_commons"),
+    ("street", "construction.ship_tools.purpose_street"),
+    ("bay", "construction.ship_tools.purpose_bay"),
+    ("agriculture", "construction.ship_tools.purpose_agriculture"),
+    ("corridor", "construction.ship_tools.purpose_corridor"),
+];
+
+/// A purpose tag's name for the combo (`PURPOSES`), or the tag itself for one it does not list.
+fn purpose_name(tag: &str) -> String {
+    PURPOSES.iter().find(|(p, _)| *p == tag).map_or_else(|| tag.to_string(), |(_, key)| t(key).to_string())
+}
 
 /// SHIP ZONE selector (v0.754, ship-superstructure increment A), at the top of the Home structure
 /// panel: a combo of the ship's zones (which one the editor is EDITING -- every tool operates on
@@ -49,33 +67,40 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
         }
         state.build.construction_zone_delete_arm = false; // no armed delete outside Dev
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Ship zone").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("construction.ship_tools.ship_zone")).size(theme.font_size_small).color(theme.text_muted()));
             ui.label(
                 RichText::new(zone_names.get(home_idx).cloned().unwrap_or_default())
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
         });
-        ui.label(
-            RichText::new(pinned_zone_hint(state.prefs.settings.play_mode, state.world_people.copresence_active))
-                .size(theme.font_size_small)
-                .color(theme.text_muted()),
+        // Body text with glossary marks (homestead, server, the Dev mode), so drawn by
+        // glossary_words, which keeps the marks as hover cards.
+        crate::gui::widgets::glossary_words(
+            ui,
+            theme,
+            pinned_zone_hint(state.prefs.settings.play_mode, state.world_people.copresence_active),
+            theme.font_size_small,
+            theme.text_muted(),
         );
     } else {
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Ship zone").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("construction.ship_tools.ship_zone")).size(theme.font_size_small).color(theme.text_muted()));
         egui::ComboBox::from_id_salt("ship_zone_selector")
             .selected_text(zone_names.get(state.build.construction_zone).cloned().unwrap_or_default())
             .show_ui(ui, |ui| {
                 for (i, name) in zone_names.iter().enumerate() {
-                    if ui.selectable_label(i == state.build.construction_zone, name).clicked() {
+                    if ui.selectable_label(i == state.build.construction_zone, name).hint("construction.ship_tools.zone_option_hint").clicked() {
                         switch_to = Some(i);
                     }
                 }
-            });
-        if crate::gui::widgets::touch::small_button(ui, "Add zone").clicked() {
+            })
+            .response
+            .hint("construction.ship_tools.zone_combo_hint");
+        if crate::gui::widgets::touch::small_button(ui, t("construction.ship_tools.add_zone")).hint("construction.ship_tools.add_zone_hint").clicked() {
             if let Some(ship) = state.build.ship_structure.as_mut() {
-                let idx = ship.add_zone("New Zone", "commons");
+                // The new zone's first name, which the Label box beside the combo changes.
+                let idx = ship.add_zone(t("construction.ship_tools.new_zone_label"), "commons");
                 switch_to = Some(idx);
             }
             state.build.construction_structure_dirty = true; // render + collide the new box immediately
@@ -95,16 +120,18 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
         .and_then(|s| s.zones.get_mut(state.build.construction_zone))
     {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Label").size(theme.font_size_small).color(theme.text_muted()));
-            ui.add(egui::TextEdit::singleline(&mut z.label).desired_width(120.0));
+            ui.label(RichText::new(t("construction.ship_tools.label")).size(theme.font_size_small).color(theme.text_muted()));
+            ui.add(egui::TextEdit::singleline(&mut z.label).desired_width(120.0)).hint("construction.ship_tools.zone_label_hint");
             egui::ComboBox::from_id_salt("ship_zone_purpose")
-                .selected_text(z.purpose.clone())
+                .selected_text(purpose_name(&z.purpose))
                 .width(96.0)
                 .show_ui(ui, |ui| {
-                    for p in ["residence", "commons", "street", "bay", "agriculture", "corridor"] {
-                        ui.selectable_value(&mut z.purpose, p.to_string(), p);
+                    for (p, key) in PURPOSES {
+                        ui.selectable_value(&mut z.purpose, p.to_string(), t(key)).hint("construction.ship_tools.purpose_option_hint");
                     }
-                });
+                })
+                .response
+                .hint("construction.ship_tools.purpose_hint");
         });
         // The home's origin is its PLOT's (increment 1a of
         // docs/design/ship-homes-and-logistics.md): it is never saved, so it is shown, not
@@ -112,20 +139,26 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
         let plot_of_home = if z.id == humanity_ship::ship_structure::HOME_ZONE_ID { home_plot_id.clone() } else { None };
         if let Some(plot) = plot_of_home {
             ui.label(
-                RichText::new(format!(
-                    "Origin {:.1}, {:.1}, {:.1}: set by your plot {plot} (move the plot under Plots to move the home)",
-                    z.origin.0, z.origin.1, z.origin.2
+                RichText::new(tf(
+                    "construction.ship_tools.origin_from_plot",
+                    &[
+                        ("x", &format!("{:.1}", z.origin.0)),
+                        ("y", &format!("{:.1}", z.origin.1)),
+                        ("z", &format!("{:.1}", z.origin.2)),
+                        ("plot", &plot),
+                    ],
                 ))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
             );
         } else {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Origin").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("construction.ship_tools.origin")).size(theme.font_size_small).color(theme.text_muted()));
                 let mut o = z.origin;
-                let rx = ui.add(egui::DragValue::new(&mut o.0).speed(0.5).suffix(" x"));
-                let ry = ui.add(egui::DragValue::new(&mut o.1).speed(0.5).suffix(" y"));
-                let rz = ui.add(egui::DragValue::new(&mut o.2).speed(0.5).suffix(" z"));
+                // The axis letters are the same in every language.
+                let rx = ui.add(egui::DragValue::new(&mut o.0).speed(0.5).suffix(" x")).hint("construction.ship_tools.origin_x_hint");
+                let ry = ui.add(egui::DragValue::new(&mut o.1).speed(0.5).suffix(" y")).hint("construction.ship_tools.origin_y_hint");
+                let rz = ui.add(egui::DragValue::new(&mut o.2).speed(0.5).suffix(" z")).hint("construction.ship_tools.origin_z_hint");
                 if rx.changed() || ry.changed() || rz.changed() {
                     z.origin = o;
                     zone_edited = true;
@@ -143,8 +176,11 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
     if state.build.construction_zone != home_idx && n_zones > 1 {
         ui.horizontal(|ui| {
             if state.build.construction_zone_delete_arm {
-                ui.label(RichText::new("Delete this zone?").size(theme.font_size_small).color(theme.warning()));
-                if crate::gui::widgets::touch::small_button(ui, RichText::new("Confirm delete").color(theme.danger())).clicked() {
+                ui.label(RichText::new(t("construction.ship_tools.delete_zone_ask")).size(theme.font_size_small).color(theme.warning()));
+                if crate::gui::widgets::touch::small_button(ui, RichText::new(t("construction.ship_tools.confirm_delete")).color(theme.danger()))
+                    .hint("construction.ship_tools.confirm_delete_hint")
+                    .clicked()
+                {
                     let removed = state
                         .build.ship_structure
                         .as_mut()
@@ -158,10 +194,13 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
                         state.build.construction_structure_dirty = true;
                     }
                 }
-                if crate::gui::widgets::touch::small_button(ui, "Cancel").clicked() {
+                if crate::gui::widgets::touch::small_button(ui, t("common.cancel")).hint("construction.ship_tools.cancel_delete_hint").clicked() {
                     state.build.construction_zone_delete_arm = false;
                 }
-            } else if crate::gui::widgets::touch::small_button(ui, RichText::new("Delete zone").color(theme.danger())).clicked() {
+            } else if crate::gui::widgets::touch::small_button(ui, RichText::new(t("construction.ship_tools.delete_zone")).color(theme.danger()))
+                .hint("construction.ship_tools.delete_zone_hint")
+                .clicked()
+            {
                 state.build.construction_zone_delete_arm = true;
             }
         });
@@ -199,16 +238,13 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
 /// Why the zone selector is pinned to the home, in the line under it. In a shared world even the
 /// Dev mode is (ship homes increment 5, 2026-10-05, `config::ship_editing_allowed`), because the
 /// ship is the server's: the line says so and where whole-ship editing still works. Otherwise only
-/// the Dev mode unlocks the whole ship, offline.
+/// the Dev mode unlocks the whole ship, offline. The words keep their glossary marks, for
+/// `widgets::glossary_words`.
 fn pinned_zone_hint(mode: crate::config::PlayMode, in_shared_world: bool) -> &'static str {
     if in_shared_world && crate::config::ship_editing_allowed(mode, false) {
-        "In a shared world the ship belongs to the server, so even the Dev mode edits only your \
-         homestead here: a ship changed here would no longer match the server's, and the server \
-         turns away a game whose ship is not its own. Whole-ship editing works offline \
-         (Characters > Your Homes)."
+        t_marked("construction.ship_tools.pinned_shared_world")
     } else {
-        "Editing is scoped to your homestead. The Dev play mode (Settings > Gameplay) unlocks \
-         whole-ship editing while you play offline."
+        t_marked("construction.ship_tools.pinned_offline")
     }
 }
 
@@ -239,23 +275,24 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
         return; // nothing to connect until a second zone exists
     }
     ui.add_space(theme.spacing_xs);
-    ui.label(RichText::new("Corridors").size(theme.font_size_small).strong().color(theme.text_primary()));
+    ui.label(RichText::new(t("construction.ship_tools.corridors")).size(theme.font_size_small).strong().color(theme.text_primary()));
     // Existing rows: owned display data first, so the ship borrow ends before any mutation below.
     // (label, why it cannot generate, is it the home's own corridor)
     let rows: Vec<(String, Option<String>, bool)> = ship
         .corridors
         .iter()
         .map(|c| {
-            let label = format!(
-                "{} -> {}  (lat {:.1} m, tube {:.1} m, door {:.1} x {:.1} m{})",
-                c.from_zone,
-                c.to_zone,
-                c.lat,
-                c.width,
-                c.door_width,
-                c.door_height,
-                if c.glass_top { ", glass" } else { "" }
-            );
+            let (lat, tube) = (format!("{:.1}", c.lat), format!("{:.1}", c.width));
+            let (door_w, door_h) = (format!("{:.1}", c.door_width), format!("{:.1}", c.door_height));
+            let vars: [(&str, &dyn std::fmt::Display); 6] =
+                [("from", &c.from_zone), ("to", &c.to_zone), ("lat", &lat), ("tube", &tube), ("door_w", &door_w), ("door_h", &door_h)];
+            // A whole line for each, rather than a ", glass" piece added on, so a translation
+            // can put the word where its language wants it.
+            let label = if c.glass_top {
+                tf("construction.ship_tools.corridor_row_glass", &vars)
+            } else {
+                tf("construction.ship_tools.corridor_row", &vars)
+            };
             (label, ship.corridor_geometry(c).err(), ship.is_plot_door(c))
         })
         .collect();
@@ -289,14 +326,14 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
         ui.horizontal(|ui| {
             // The home's own corridor is its plot's door, rebuilt from the plot on every load
             // (increment 1a), so it is changed under Plots below, never deleted here.
-            if !*plot_door && crate::gui::widgets::touch::small_button(ui, "X").on_hover_text("Delete this corridor").clicked() {
+            if !*plot_door && crate::gui::widgets::touch::small_button(ui, "X").hint("construction.ship_tools.corridor_delete_hint").clicked() {
                 delete = Some(i);
             }
             let color = if err.is_some() { theme.warning() } else { theme.text_primary() };
             ui.label(RichText::new(label).size(theme.font_size_small).color(color));
         });
         if *plot_door {
-            ui.label(RichText::new("Your plot's door: move it under Plots.").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("construction.ship_tools.plot_door_note")).size(theme.font_size_small).color(theme.text_muted()));
         }
         if let Some(e) = err {
             // The honest reason this row currently generates nothing (e.g. its door was deleted,
@@ -305,50 +342,55 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
         }
     }
     if rows.is_empty() {
-        ui.label(RichText::new("None yet. A corridor is a straight tube between two zones; it cuts its own door mouths.")
+        ui.label(RichText::new(t("construction.ship_tools.corridors_none"))
             .size(theme.font_size_small).color(theme.text_muted()));
     }
     // Add flow: from zone, to zone, lat centreline (+ Center helper), door mouth, width, glass
     // top, Create.
     let mut clear_error = false;
     ui.horizontal(|ui| {
-        ui.label(RichText::new("From").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("construction.ship_tools.from")).size(theme.font_size_small).color(theme.text_muted()));
         egui::ComboBox::from_id_salt("corridor_from_zone")
             .selected_text(from_id.clone())
             .width(80.0)
             .show_ui(ui, |ui| {
                 for (i, name) in zone_names.iter().enumerate() {
-                    if ui.selectable_label(i == state.build.construction_corridor_from_zone, name).clicked() {
+                    if ui.selectable_label(i == state.build.construction_corridor_from_zone, name).hint("construction.ship_tools.from_option_hint").clicked() {
                         state.build.construction_corridor_from_zone = i;
                         clear_error = true;
                     }
                 }
-            });
-        ui.label(RichText::new("To").size(theme.font_size_small).color(theme.text_muted()));
+            })
+            .response
+            .hint("construction.ship_tools.from_hint");
+        ui.label(RichText::new(t("construction.ship_tools.to")).size(theme.font_size_small).color(theme.text_muted()));
         egui::ComboBox::from_id_salt("corridor_to_zone")
             .selected_text(to_id.clone())
             .width(80.0)
             .show_ui(ui, |ui| {
                 for (i, name) in zone_names.iter().enumerate() {
-                    if ui.selectable_label(i == state.build.construction_corridor_to_zone, name).clicked() {
+                    if ui.selectable_label(i == state.build.construction_corridor_to_zone, name).hint("construction.ship_tools.to_option_hint").clicked() {
                         state.build.construction_corridor_to_zone = i;
                         clear_error = true;
                     }
                 }
-            });
+            })
+            .response
+            .hint("construction.ship_tools.to_hint");
     });
     ui.horizontal(|ui| {
         // The centreline in WORLD metres (z for an X-run corridor, x for a Z-run) -- the corridor
         // owns this position; no authored door is consulted.
-        ui.label(RichText::new("Lat").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("construction.ship_tools.lat")).size(theme.font_size_small).color(theme.text_muted()));
         if ui
             .add(egui::DragValue::new(&mut state.build.construction_corridor_lat).speed(0.1).suffix(" m"))
+            .hint("construction.ship_tools.lat_hint")
             .changed()
         {
             clear_error = true;
         }
-        if crate::gui::widgets::touch::small_button(ui, "Center")
-            .on_hover_text("Snap the centreline to the middle of the two zones' shared span")
+        if crate::gui::widgets::touch::small_button(ui, t("construction.ship_tools.center"))
+            .hint("construction.ship_tools.center_hint")
             .clicked()
         {
             state.build.construction_corridor_lat = center_lat;
@@ -356,32 +398,37 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
         }
     });
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Door").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("construction.ship_tools.door")).size(theme.font_size_small).color(theme.text_muted()));
         ui.add(
             egui::DragValue::new(&mut state.build.construction_corridor_door_w)
                 .speed(0.1)
                 .range(0.8..=6.0)
                 .suffix(" m"),
-        );
+        )
+        .hint("construction.ship_tools.door_w_hint");
+        // "x" as in 1.2 x 2.1 m, width by height: a sign, the same in every language.
         ui.label(RichText::new("x").size(theme.font_size_small).color(theme.text_muted()));
         ui.add(
             egui::DragValue::new(&mut state.build.construction_corridor_door_h)
                 .speed(0.1)
                 .range(1.8..=4.0)
                 .suffix(" m"),
-        );
+        )
+        .hint("construction.ship_tools.door_h_hint");
     });
     let mut create = false;
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Width").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("construction.ship_tools.width")).size(theme.font_size_small).color(theme.text_muted()));
         ui.add(
             egui::DragValue::new(&mut state.build.construction_corridor_width)
                 .speed(0.1)
                 .range(0.5..=20.0)
                 .suffix(" m"),
-        );
-        ui.checkbox(&mut state.build.construction_corridor_glass, RichText::new("Glass top").size(theme.font_size_small));
-        create = crate::gui::widgets::touch::small_button(ui, "Create").clicked();
+        )
+        .hint("construction.ship_tools.width_hint");
+        ui.checkbox(&mut state.build.construction_corridor_glass, RichText::new(t("construction.ship_tools.glass_top")).size(theme.font_size_small))
+            .hint("construction.ship_tools.glass_top_hint");
+        create = crate::gui::widgets::touch::small_button(ui, t("construction.ship_tools.create")).hint("construction.ship_tools.create_hint").clicked();
     });
     if clear_error {
         state.build.construction_corridor_error.clear();
@@ -404,12 +451,12 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
             .as_ref()
             .map(|s| {
                 if s.is_plot_door(&candidate) {
-                    Err("The home's corridor is its plot's door: change it under Plots.".to_string())
+                    Err(t("construction.ship_tools.error_home_corridor").to_string())
                 } else {
                     s.corridor_geometry(&candidate).map(|_| ())
                 }
             })
-            .unwrap_or(Err("no ship loaded".to_string()));
+            .unwrap_or_else(|| Err(t("construction.ship_tools.error_no_ship").to_string()));
         match verdict {
             Ok(()) => {
                 if let Some(s) = state.build.ship_structure.as_mut() {
@@ -487,74 +534,91 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
     // else the last plot.
     let own_kind = ship.home.as_ref().map(|a| a.kind.clone()).unwrap_or_default();
     let add_model: Option<String> = plots.iter().rev().find(|p| p.kind == own_kind).map(|p| p.id.clone()).or_else(|| plot_ids.last().cloned());
-    egui::CollapsingHeader::new(RichText::new(format!("Plots ({})", plots.len())).strong().color(theme.text_primary()))
+    // The size boxes' prefixes: width, height and depth's first letters, which are words (another
+    // language has its own); the axis letters x, y and z beside them are the same everywhere.
+    let (pre_w, pre_h, pre_d) = (
+        format!("{} ", t("construction.ship_tools.width_short")),
+        format!("{} ", t("construction.ship_tools.height_short")),
+        format!("{} ", t("construction.ship_tools.depth_short")),
+    );
+    let pre_door = format!("{} ", t("construction.ship_tools.door_prefix"));
+    egui::CollapsingHeader::new(RichText::new(tf("construction.ship_tools.plots_title", &[("count", &plots.len())])).strong().color(theme.text_primary()))
         .id_salt("ship_plots")
         .default_open(false)
         .show(ui, |ui| {
             ui.label(
-                RichText::new(format!(
-                    "Where homes go. Your home stands on {own}. A plot's door moves with it; moving yours moves your home."
-                ))
+                RichText::new(tf("construction.ship_tools.plots_intro", &[("plot", &own)]))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
             );
             for p in &plots {
                 ui.add_space(theme.spacing_xs);
                 ui.horizontal(|ui| {
+                    // The plot's id and its kind (the home design file it takes) are the ship
+                    // file's names, shown as they are.
                     let mut title = format!("{}  {}", p.id, p.kind);
                     if p.id == own {
-                        title.push_str("  (yours)");
+                        title.push_str("  ");
+                        title.push_str(t("construction.ship_tools.plot_yours"));
                     }
                     if p.id == default_plot {
-                        title.push_str("  (offline)");
+                        title.push_str("  ");
+                        title.push_str(t("construction.ship_tools.plot_offline"));
                     }
                     ui.label(RichText::new(title).size(theme.font_size_small).strong().color(theme.text_primary()));
-                    if p.id != own && crate::gui::widgets::touch::small_button(ui, "x").on_hover_text("Remove this plot").clicked() {
+                    if p.id != own && crate::gui::widgets::touch::small_button(ui, "x").hint("construction.ship_tools.plot_remove_hint").clicked() {
                         act = Some(Act::Remove(p.id.clone()));
                     }
                 });
                 let (mut o, mut s) = (p.origin, p.size);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("at").size(theme.font_size_small).color(theme.text_muted()));
-                    let ch = ui.add(egui::DragValue::new(&mut o.0).speed(0.5).prefix("x ").suffix(" m")).changed()
-                        | ui.add(egui::DragValue::new(&mut o.1).speed(0.5).prefix("y ").suffix(" m")).changed()
-                        | ui.add(egui::DragValue::new(&mut o.2).speed(0.5).prefix("z ").suffix(" m")).changed();
+                    ui.label(RichText::new(t("construction.ship_tools.at")).size(theme.font_size_small).color(theme.text_muted()));
+                    let ch = ui.add(egui::DragValue::new(&mut o.0).speed(0.5).prefix("x ").suffix(" m")).hint("construction.ship_tools.plot_x_hint").changed()
+                        | ui.add(egui::DragValue::new(&mut o.1).speed(0.5).prefix("y ").suffix(" m")).hint("construction.ship_tools.plot_y_hint").changed()
+                        | ui.add(egui::DragValue::new(&mut o.2).speed(0.5).prefix("z ").suffix(" m")).hint("construction.ship_tools.plot_z_hint").changed();
                     if ch {
                         act = Some(Act::Move(p.id.clone(), o));
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("size").size(theme.font_size_small).color(theme.text_muted()));
-                    let ch = ui.add(egui::DragValue::new(&mut s.0).speed(0.5).prefix("w ").range(1.0..=2000.0)).changed()
-                        | ui.add(egui::DragValue::new(&mut s.1).speed(0.5).prefix("h ").range(1.0..=200.0)).changed()
-                        | ui.add(egui::DragValue::new(&mut s.2).speed(0.5).prefix("d ").range(1.0..=2000.0)).changed();
+                    ui.label(RichText::new(t("construction.ship_tools.size")).size(theme.font_size_small).color(theme.text_muted()));
+                    let ch = ui.add(egui::DragValue::new(&mut s.0).speed(0.5).prefix(&pre_w).range(1.0..=2000.0)).hint("construction.ship_tools.plot_w_hint").changed()
+                        | ui.add(egui::DragValue::new(&mut s.1).speed(0.5).prefix(&pre_h).range(1.0..=200.0)).hint("construction.ship_tools.plot_h_hint").changed()
+                        | ui.add(egui::DragValue::new(&mut s.2).speed(0.5).prefix(&pre_d).range(1.0..=2000.0)).hint("construction.ship_tools.plot_d_hint").changed();
                     if ch {
                         act = Some(Act::Resize(p.id.clone(), s));
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("door to").size(theme.font_size_small).color(theme.text_muted()));
+                    ui.label(RichText::new(t("construction.ship_tools.door_to")).size(theme.font_size_small).color(theme.text_muted()));
                     egui::ComboBox::from_id_salt(("plot_door_zone", p.id.as_str()))
                         .selected_text(p.door.zone.clone())
                         .width(96.0)
                         .show_ui(ui, |ui| {
                             for z in &door_zones {
-                                if ui.selectable_label(&p.door.zone == z, z).clicked() && &p.door.zone != z {
+                                if ui.selectable_label(&p.door.zone == z, z).hint("construction.ship_tools.door_zone_option_hint").clicked() && &p.door.zone != z {
                                     act = Some(Act::DoorZone(p.id.clone(), z.clone()));
                                 }
                             }
-                        });
+                        })
+                        .response
+                        .hint("construction.ship_tools.door_zone_hint");
                     // The lat follows the home design's door point, so it is shown, not edited:
                     // a hand-set lat that missed the door would stop the plot from loading.
-                    ui.label(RichText::new(format!("lat {:.1} m", p.door.lat)).size(theme.font_size_small).color(theme.text_muted()));
+                    ui.label(
+                        RichText::new(tf("construction.ship_tools.door_lat", &[("lat", &format!("{:.1}", p.door.lat))]))
+                            .size(theme.font_size_small)
+                            .color(theme.text_muted()),
+                    );
                 });
                 let (mut tw, mut dw, mut dh, mut glass) = (p.door.width, p.door.door_width, p.door.door_height, p.door.glass_top);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("corridor").size(theme.font_size_small).color(theme.text_muted()));
-                    let ch = ui.add(egui::DragValue::new(&mut tw).speed(0.1).range(0.5..=20.0).prefix("w ").suffix(" m")).changed()
-                        | ui.add(egui::DragValue::new(&mut dw).speed(0.1).range(0.8..=6.0).prefix("door ").suffix(" m")).changed()
-                        | ui.add(egui::DragValue::new(&mut dh).speed(0.1).range(1.8..=4.0).prefix("x ").suffix(" m")).changed()
-                        | ui.checkbox(&mut glass, RichText::new("glass").size(theme.font_size_small)).changed();
+                    ui.label(RichText::new(t("construction.ship_tools.corridor_label")).size(theme.font_size_small).color(theme.text_muted()));
+                    // "x" before the door's height is the "by" of width by height, a sign.
+                    let ch = ui.add(egui::DragValue::new(&mut tw).speed(0.1).range(0.5..=20.0).prefix(&pre_w).suffix(" m")).hint("construction.ship_tools.plot_tube_w_hint").changed()
+                        | ui.add(egui::DragValue::new(&mut dw).speed(0.1).range(0.8..=6.0).prefix(&pre_door).suffix(" m")).hint("construction.ship_tools.plot_door_w_hint").changed()
+                        | ui.add(egui::DragValue::new(&mut dh).speed(0.1).range(1.8..=4.0).prefix("x ").suffix(" m")).hint("construction.ship_tools.plot_door_h_hint").changed()
+                        | ui.checkbox(&mut glass, RichText::new(t("construction.ship_tools.glass")).size(theme.font_size_small)).hint("construction.ship_tools.plot_glass_hint").changed();
                     if ch {
                         act = Some(Act::DoorShape(p.id.clone(), tw, dw, dh, glass));
                     }
@@ -567,27 +631,35 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
             }
             ui.add_space(theme.spacing_xs);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Offline play uses").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("construction.ship_tools.offline_plot")).size(theme.font_size_small).color(theme.text_muted()));
                 egui::ComboBox::from_id_salt("ship_default_plot")
                     .selected_text(default_plot.clone())
                     .width(60.0)
                     .show_ui(ui, |ui| {
                         for id in &plot_ids {
-                            if ui.selectable_label(id == &default_plot, id).clicked() && id != &default_plot {
+                            if ui.selectable_label(id == &default_plot, id).hint("construction.ship_tools.offline_plot_option_hint").clicked() && id != &default_plot {
                                 act = Some(Act::Default(id.clone()));
                             }
                         }
-                    });
+                    })
+                    .response
+                    .hint("construction.ship_tools.offline_plot_hint");
                 if let Some(last) = add_model.as_ref() {
-                    if crate::gui::widgets::touch::small_button(ui, "Add plot").on_hover_text(format!("A copy of {last}, past it")).clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, t("construction.ship_tools.add_plot")).hint("construction.ship_tools.add_plot_hint").clicked() {
                         act = Some(Act::AddLike(last.clone()));
                     }
                 }
             });
             if let Some(Err(e)) = state.build.ship_structure.as_ref().map(|s| s.validate()) {
-                ui.label(RichText::new(format!("The ship will not save as it is: {e}")).size(theme.font_size_small).color(theme.warning()));
+                ui.label(
+                    RichText::new(tf("construction.ship_tools.will_not_save", &[("reason", &e)]))
+                        .size(theme.font_size_small)
+                        .color(theme.warning()),
+                );
             }
-        });
+        })
+        .header_response
+        .hint("construction.ship_tools.plots_header_hint");
 
     // DISTRICTS: the mothership's labelled volumes, in ship metres (they were sub-zones of the
     // home body until increment 1a).
@@ -597,12 +669,12 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
         .map(|s| s.districts.iter().map(|d| (d.id.clone(), d.type_id.clone(), d.origin, d.size)).collect())
         .unwrap_or_default();
     let types = humanity_ship::structure::zone_types();
-    egui::CollapsingHeader::new(RichText::new(format!("Districts ({})", districts.len())).strong().color(theme.text_primary()))
+    egui::CollapsingHeader::new(RichText::new(tf("construction.ship_tools.districts_title", &[("count", &districts.len())])).strong().color(theme.text_primary()))
         .id_salt("ship_districts")
         .default_open(false)
         .show(ui, |ui| {
             ui.label(
-                RichText::new("The mothership's districts: hangar, the Concourse, transit... Residential ones draw nothing until each plot draws its own home.")
+                RichText::new(t("construction.ship_tools.districts_intro"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -615,11 +687,13 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                         .width(160.0)
                         .selected_text(zone_label(&pick))
                         .show_ui(ui, |ui| {
-                            for t in types {
-                                ui.selectable_value(&mut pick, t.id.clone(), &t.label);
+                            for ty in types {
+                                ui.selectable_value(&mut pick, ty.id.clone(), &ty.label).hint("construction.ship_tools.district_type_option_hint");
                             }
-                        });
-                    if ui.button("Add district").clicked() {
+                        })
+                        .response
+                        .hint("construction.ship_tools.district_type_hint");
+                    if ui.button(t("construction.ship_tools.add_district")).hint("construction.ship_tools.add_district_hint").clicked() {
                         act = Some(Act::AddDistrict(pick.clone()));
                     }
                 });
@@ -630,28 +704,30 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(zone_label(type_id)).size(theme.font_size_small).strong().color(theme.text_primary()));
                     ui.label(RichText::new(id).size(theme.font_size_small).color(theme.text_muted()));
-                    if crate::gui::widgets::touch::small_button(ui, "x").on_hover_text("Remove this district").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.ship_tools.district_remove_hint").clicked() {
                         act = Some(Act::RemoveDistrict(id.clone()));
                     }
                 });
                 let (mut o, mut s, mut ch) = (*origin, *size, false);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("at").size(theme.font_size_small).color(theme.text_muted()));
-                    ch |= ui.add(egui::DragValue::new(&mut o.0).speed(0.5).prefix("x ").suffix(" m")).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut o.1).speed(0.5).prefix("y ").suffix(" m")).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut o.2).speed(0.5).prefix("z ").suffix(" m")).changed();
+                    ui.label(RichText::new(t("construction.ship_tools.at")).size(theme.font_size_small).color(theme.text_muted()));
+                    ch |= ui.add(egui::DragValue::new(&mut o.0).speed(0.5).prefix("x ").suffix(" m")).hint("construction.ship_tools.district_x_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut o.1).speed(0.5).prefix("y ").suffix(" m")).hint("construction.ship_tools.district_y_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut o.2).speed(0.5).prefix("z ").suffix(" m")).hint("construction.ship_tools.district_z_hint").changed();
                 });
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("size").size(theme.font_size_small).color(theme.text_muted()));
-                    ch |= ui.add(egui::DragValue::new(&mut s.0).speed(0.5).prefix("w ").range(1.0..=2000.0)).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut s.1).speed(0.5).prefix("h ").range(1.0..=200.0)).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut s.2).speed(0.5).prefix("d ").range(1.0..=2000.0)).changed();
+                    ui.label(RichText::new(t("construction.ship_tools.size")).size(theme.font_size_small).color(theme.text_muted()));
+                    ch |= ui.add(egui::DragValue::new(&mut s.0).speed(0.5).prefix(&pre_w).range(1.0..=2000.0)).hint("construction.ship_tools.district_w_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut s.1).speed(0.5).prefix(&pre_h).range(1.0..=200.0)).hint("construction.ship_tools.district_h_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut s.2).speed(0.5).prefix(&pre_d).range(1.0..=2000.0)).hint("construction.ship_tools.district_d_hint").changed();
                 });
                 if ch {
                     act = Some(Act::SetDistrict(id.clone(), o, s));
                 }
             }
-        });
+        })
+        .header_response
+        .hint("construction.ship_tools.districts_header_hint");
 
     let Some(ship) = state.build.ship_structure.as_mut() else { return };
     match act {
@@ -759,24 +835,30 @@ mod tests {
         let mut state = GuiState::default();
         state.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles"));
 
+        // The words as the panel draws them, by key.
+        let plots_28 = tf("construction.ship_tools.plots_title", &[("count", &28)]);
+        let yours = format!("p1  homestead  {}  {}", t("construction.ship_tools.plot_yours"), t("construction.ship_tools.plot_offline"));
+        let lat_40 = tf("construction.ship_tools.door_lat", &[("lat", &"40.0")]);
+        let districts_13 = tf("construction.ship_tools.districts_title", &[("count", &13)]);
+
         state.prefs.settings.play_mode = crate::config::PlayMode::Normal;
         let out = frame(&ctx, &theme, &mut state, Vec::new());
-        assert!(find_text_in_shapes(&out.shapes, "Plots (28)").is_none(), "no plot editing outside the Dev mode");
+        assert!(find_text_in_shapes(&out.shapes, &plots_28).is_none(), "no plot editing outside the Dev mode");
 
         state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
-        click(&ctx, &theme, &mut state, "Plots (28)");
+        click(&ctx, &theme, &mut state, &plots_28);
         let out = frame(&ctx, &theme, &mut state, Vec::new());
-        assert!(find_text_in_shapes(&out.shapes, "p1  homestead  (yours)  (offline)").is_some(), "your plot, marked");
-        assert!(find_text_in_shapes(&out.shapes, "lat 40.0 m").is_some(), "p1's door lat, shown");
+        assert!(find_text_in_shapes(&out.shapes, &yours).is_some(), "your plot, marked");
+        assert!(find_text_in_shapes(&out.shapes, &lat_40).is_some(), "p1's door lat, shown");
         state.build.construction_structure_dirty = false;
-        click(&ctx, &theme, &mut state, "Add plot");
+        click(&ctx, &theme, &mut state, t("construction.ship_tools.add_plot"));
         let ship = state.build.ship_structure.as_ref().unwrap();
         assert_eq!(ship.plots.len(), 29, "Add plot added a plot");
         let added = ship.plots.last().unwrap();
         assert_eq!((added.id.as_str(), added.kind.as_str(), added.origin), ("p13", "homestead", (0.0, 0.0, 1188.0)), "a homestead past p12");
         assert!(state.build.construction_structure_dirty && state.build.construction_machines_dirty, "and asked for a rebuild");
 
-        click(&ctx, &theme, &mut state, "Districts (13)");
+        click(&ctx, &theme, &mut state, &districts_13);
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "res-1").is_some(), "the districts are listed");
     }
@@ -816,20 +898,23 @@ mod tests {
         let commons = ship.zones.iter().position(|z| z.id == "commons").expect("the Commons");
         state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
 
+        // The two lines under the selector, as drawn: their words without the glossary marks.
+        let shared = humanity_core::i18n::plain(t_marked("construction.ship_tools.pinned_shared_world"));
+        let offline = humanity_core::i18n::plain(t_marked("construction.ship_tools.pinned_offline"));
+
         let out = selector_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "Add zone").is_some(), "offline, the Dev mode has the whole-ship zone tools");
+        assert!(find_text_in_shapes(&out.shapes, t("construction.ship_tools.add_zone")).is_some(), "offline, the Dev mode has the whole-ship zone tools");
         state.build.construction_zone = commons; // picked offline, from the combo
 
         state.world_people.copresence_active = true;
         let out = selector_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "Add zone").is_none(), "in a shared world the Dev mode was given the whole-ship zone tools");
+        assert!(find_text_in_shapes(&out.shapes, t("construction.ship_tools.add_zone")).is_none(), "in a shared world the Dev mode was given the whole-ship zone tools");
         assert_eq!(state.build.construction_zone, home, "in a shared world the editor goes back to the home");
-        assert!(find_text_in_shapes(&out.shapes, "the ship belongs to the server").is_some(), "the line under it says why");
-        assert!(find_text_in_shapes(&out.shapes, "Characters > Your Homes").is_some(), "and where whole-ship editing still works");
+        assert!(find_text_in_shapes(&out.shapes, &shared).is_some(), "the line under it says why, and where whole-ship editing still works");
 
         state.prefs.settings.play_mode = crate::config::PlayMode::Normal;
         let out = selector_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "The Dev play mode").is_some(), "a Normal player reads how the Dev mode unlocks it");
+        assert!(find_text_in_shapes(&out.shapes, &offline).is_some(), "a Normal player reads how the Dev mode unlocks it");
     }
 
     /// THE SHIP'S OWN MACHINES ARE READ-ONLY IN A SHARED WORLD, EVEN IN DEV (ship homes increment

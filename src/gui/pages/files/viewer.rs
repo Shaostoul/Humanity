@@ -20,7 +20,7 @@
 //! waits, each with Show it.
 
 use egui::{RichText, Sense, Vec2};
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf};
 
 use super::api::{self, Item};
 use super::item_view::{files_of, ItemPage, Pressed};
@@ -29,11 +29,8 @@ use super::{kinds, list, tiles};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::image_cache::ImageStatus;
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
-
-/// View full size's label.
-pub const VIEW_FULL: &str = "View full size";
-pub const VIEW_FULL_TIP: &str = "Open it in the picture viewer, at its own size.";
 
 /// Whether `item` is a sound or a song: its own file's type, by the file-type list
 /// (data/safety/file_risks.json names the endings), is a sound.
@@ -45,7 +42,7 @@ pub(crate) fn is_sound(item: &Item) -> bool {
 /// The pane for the item shown (`page`), or the line saying to choose one when none is.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page: &ItemPage, opened: Option<&mut Opened>, pressed: &mut Pressed) {
     let (Some(item), Some(opened)) = (page.item.clone(), opened) else {
-        let words = if page.item.is_none() && !page.status.is_empty() { page.status.as_str() } else { "Loading..." };
+        let words = if page.item.is_none() && !page.status.is_empty() { page.status.as_str() } else { t("common.loading") };
         centred(ui, theme, |ui| {
             ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_muted()));
         });
@@ -64,8 +61,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
         }
         tiles::Show::Label(names) => {
             centred(ui, theme, |ui| {
-                ui.label(RichText::new(format!("Labelled: {}.", names.join(", "))).size(theme.font_size_body).color(theme.warning()));
-                if widgets::Button::secondary("Show it").tooltip("Show what the label covers, on this item only.").show(ui, theme) {
+                ui.label(RichText::new(tf("files.viewer.labelled", &[("labels", &names.join(", "))])).size(theme.font_size_body).color(theme.warning()));
+                if widgets::Button::secondary(t("files.viewer.show_it")).hint("files.viewer.show_label_hint").show(ui, theme) {
                     state.chat.image_cache.allow(&key);
                 }
             });
@@ -73,8 +70,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
         }
         tiles::Show::Ask => {
             centred(ui, theme, |ui| {
-                ui.label(RichText::new(format!("{} is not your friend. Pictures show only when you choose.", item.by_name())).size(theme.font_size_body).color(theme.text_primary()));
-                if widgets::Button::secondary("Show it").show(ui, theme) {
+                ui.label(RichText::new(tf("files.tiles.not_friend", &[("name", &item.by_name())])).size(theme.font_size_body).color(theme.text_primary()));
+                if widgets::Button::secondary(t("files.viewer.show_it")).hint("files.viewer.show_ask_hint").show(ui, theme) {
                     state.chat.image_cache.allow(&key);
                 }
             });
@@ -99,8 +96,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
     if item.kind == "picture" {
         if tiles::too_big(&item) {
             centred(ui, theme, |ui| {
-                widgets::body_hint(ui, theme, &format!("This picture is {}, larger than this app shows in place. Download it to see it.", api::size_words(item.size_bytes)));
-                if widgets::Button::secondary("Download").tooltip("Save it in your downloads folder.").show(ui, theme) {
+                widgets::body_hint(ui, theme, &tf("files.viewer.too_big", &[("size", &api::size_words(item.size_bytes))]));
+                if widgets::Button::secondary(t("files.item_view.download")).hint("files.item_view.download_hint").show(ui, theme) {
                     pressed.download = Some(files_of(&item)[0].clone());
                 }
             });
@@ -111,12 +108,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
         let ready = state.chat.image_cache.get_texture(&key).is_some();
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
             if ready {
-                pressed.view_full |= widgets::Button::secondary(VIEW_FULL).tooltip(VIEW_FULL_TIP).show(ui, theme);
+                pressed.view_full |= widgets::Button::secondary(t("files.viewer.view_full")).hint("files.viewer.view_full_hint").show(ui, theme);
                 ui.add_space(theme.spacing_xs);
             }
             ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
                 if let Some(resp) = picture(ui, theme, state, &key, ui.available_size()) {
-                    pressed.view_full |= resp.on_hover_text(VIEW_FULL_TIP).clicked();
+                    pressed.view_full |= resp.clicked();
                 }
             });
         });
@@ -133,7 +130,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
         if cover {
             tiles::request_cover(state, &item);
             let ckey = tiles::cover_key(state, &item);
-            picture(ui, theme, state, &ckey, egui::vec2(area.x, area.y - wave_h - theme.spacing_sm));
+            // A press on the cover opens it full size, as on a picture (act opens the cover then).
+            if let Some(resp) = picture(ui, theme, state, &ckey, egui::vec2(area.x, area.y - wave_h - theme.spacing_sm)) {
+                pressed.view_full |= resp.clicked();
+            }
             ui.add_space(theme.spacing_sm);
         }
         if !opened.sound.started() {
@@ -163,8 +163,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
                     }
                 }
                 if opened.downloading(own.file) {
-                    ui.label(RichText::new("Downloading...").size(theme.font_size_small).color(theme.text_muted()));
-                } else if widgets::Button::secondary("Download").tooltip("Save it in your downloads folder.").show(ui, theme) {
+                    ui.label(RichText::new(t("files.item_view.downloading")).size(theme.font_size_small).color(theme.text_muted()));
+                } else if widgets::Button::secondary(t("files.item_view.download")).hint("files.item_view.download_hint").show(ui, theme) {
                     pressed.download = Some(own.clone());
                 }
             });
@@ -179,7 +179,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
             if cover {
                 tiles::request_cover(state, &item);
                 let ckey = tiles::cover_key(state, &item);
-                picture(ui, theme, state, &ckey, ui.available_size());
+                if let Some(resp) = picture(ui, theme, state, &ckey, ui.available_size()) {
+                    pressed.view_full |= resp.clicked();
+                }
             } else {
                 let room = ui.available_size();
                 let (rect, _) = ui.allocate_exact_size(room, Sense::hover());
@@ -211,7 +213,7 @@ fn centred_row(ui: &mut egui::Ui, id: egui::Id, add: impl FnOnce(&mut egui::Ui))
     super::panes::foot_row(ui, id, true, add);
 }
 
-/// A pane's line while nothing is chosen (item_view.rs `CHOOSE_LINE` in the middle).
+/// A pane's line while nothing is chosen (item_view.rs `choose_line` in the middle).
 pub(crate) fn nothing_chosen(ui: &mut egui::Ui, theme: &Theme, line: &str) {
     centred(ui, theme, |ui| widgets::body_hint(ui, theme, line));
 }
@@ -230,6 +232,8 @@ fn picture(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str, si
     if let Some(tex) = state.chat.image_cache.get_texture(key) {
         let [w, h] = tex.resolution();
         let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+        // Every caller opens it full size on a press (`Pressed::view_full`).
+        let resp = resp.hint("files.viewer.view_full_hint");
         let fitted = list::fit(rect, w as f32 / h.max(1) as f32);
         egui::Image::new((tex.id(), fitted.size())).paint_at(ui, fitted);
         if resp.hovered() {
@@ -242,13 +246,13 @@ fn picture(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str, si
         ImageStatus::Failed(_) => {
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Center)));
             child.add_space((rect.height() * 0.4).max(0.0));
-            child.label(RichText::new(tiles::COULD_NOT_LOAD).size(theme.font_size_small).color(theme.danger()));
-            if widgets::Button::ghost("Try again").show(&mut child, theme) {
+            child.label(RichText::new(tiles::could_not_load()).size(theme.font_size_small).color(theme.danger()));
+            if widgets::Button::ghost(t("files.viewer.try_again")).hint("files.viewer.try_again_hint").show(&mut child, theme) {
                 state.chat.image_cache.retry(key);
             }
         }
         _ => {
-            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "Loading...", egui::FontId::proportional(theme.font_size_small), theme.text_muted());
+            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, t("common.loading"), egui::FontId::proportional(theme.font_size_small), theme.text_muted());
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
         }
     }

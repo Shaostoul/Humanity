@@ -20,12 +20,13 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::item_view::{self, Pressed, DETAILS_LINE};
+use super::item_view::{self, Pressed};
 use super::{list, viewer};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::panes::Arrange;
 use crate::gui::GuiState;
+use humanity_core::i18n::t;
 
 /// The narrowest a pane gets side by side, and the shortest stacked.
 pub const MIN_PANE: f32 = 280.0;
@@ -33,12 +34,6 @@ pub const MIN_PANE_DOWN: f32 = 170.0;
 /// The panes' first split side by side (list, viewer, details) and stacked.
 pub const ACROSS: [f32; 3] = [0.28, 0.42, 0.30];
 pub const DOWN: [f32; 3] = [0.30, 0.36, 0.34];
-
-/// The view's labels, and what each is.
-pub const PANES: &str = "Panes";
-pub const PANES_TIP: &str = "The list, the item and its details side by side (one above another on a tall window).";
-pub const GALLERY: &str = "Gallery";
-pub const GALLERY_TIP: &str = "Every item as a tile across the page. Press one to see it in the panes.";
 
 /// The Files page's view and its split, kept in the settings (config.json `files_layout`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -92,11 +87,12 @@ pub fn defaults(arrange: Arrange) -> [f32; 3] {
 pub(crate) fn draw_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let gallery = state.prefs.settings.files_layout.gallery;
     let small = widgets::ButtonSize::Small;
-    let pick = |on: bool, label: &'static str| if on { widgets::Button::primary(label) } else { widgets::Button::secondary(label) };
-    if pick(!gallery, PANES).size(small).tooltip(PANES_TIP).show(ui, theme) && gallery {
+    // The view's labels by key, and what each is (its hint).
+    let pick = |on: bool, label: &'static str, key: &'static str| if on { widgets::Button::primary(label).hint(key) } else { widgets::Button::secondary(label).hint(key) };
+    if pick(!gallery, t("files.panes.panes"), "files.panes.panes_hint").size(small).show(ui, theme) && gallery {
         set_gallery(state, false);
     }
-    if pick(gallery, GALLERY).size(small).tooltip(GALLERY_TIP).show(ui, theme) && !gallery {
+    if pick(gallery, t("files.panes.gallery"), "files.panes.gallery_hint").size(small).show(ui, theme) && !gallery {
         set_gallery(state, true);
     }
 }
@@ -203,14 +199,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let shown = taken.get_or_insert_with(|| item_view::take(state));
         match (i, shown.as_mut()) {
             (1, Some((page, opened))) => viewer::draw(ui, theme, state, page, opened.as_mut(), &mut pressed),
-            (1, None) => viewer::nothing_chosen(ui, theme, item_view::CHOOSE_LINE),
+            (1, None) => viewer::nothing_chosen(ui, theme, item_view::choose_line()),
             (_, Some((page, opened))) => {
                 if page.edit.is_some() {
                     edit_border(ui, theme, card);
                 }
                 item_view::draw_details(ui, theme, state, page, opened.as_ref(), &mut pressed);
             }
-            (_, None) => viewer::nothing_chosen(ui, theme, DETAILS_LINE),
+            (_, None) => viewer::nothing_chosen(ui, theme, item_view::details_line()),
         }
     });
     if let Some(Some((page, opened))) = taken {

@@ -214,12 +214,12 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
         form.title = "Dusk at the beach".into();
         form.description = "First line\nSecond line".into();
     }
-    click_top(&ctx, &theme, &mut state, edit::SAVE);
+    click_top(&ctx, &theme, &mut state, edit::save_label());
     until(&ctx, &theme, &mut state, "the edit is answered", window_done);
     let held = r.state.db.media_item(id).unwrap().unwrap();
     assert_eq!((held.title.as_str(), held.description.as_str()), ("Dusk at the beach", "First line\nSecond line"), "the relay took the edit ({})", problem(&state));
     assert_eq!(page_item(&state).title, "Dusk at the beach", "and the page shows it");
-    assert_eq!(state.tools.files.item.as_ref().map(|p| p.status.as_str()), Some(SAVED));
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.status.as_str()), Some(saved()));
     // Opening the page counted one view, on the relay's own counter.
     until(&ctx, &theme, &mut state, "the view is counted", |_| r.state.db.media_item(id).unwrap().unwrap().views == 1);
 
@@ -254,7 +254,7 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     let now = page_item(&state);
     edit::open_edit(&mut state, &now);
     state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).expect("the edit form").members_only = true;
-    click_top(&ctx, &theme, &mut state, edit::SAVE);
+    click_top(&ctx, &theme, &mut state, edit::save_label());
     until(&ctx, &theme, &mut state, "the visibility is answered", window_done);
     let held = r.state.db.media_item(id).unwrap().unwrap();
     assert_eq!(held.visibility, "members", "made members only ({})", problem(&state));
@@ -275,7 +275,7 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     until(&ctx, &theme, &mut state, "the remove is answered", |s| !s.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::FileRemove { .. })));
     assert!(r.state.db.media_item(id).unwrap().unwrap().files.is_empty(), "off the item ({:?})", state.tools.files.item.as_ref().map(|p| &p.status));
     assert!(!r.dirs.members.join(&added.filename).exists(), "and deleted");
-    assert_eq!(state.tools.files.item.as_ref().map(|p| p.status.as_str()), Some(FILE_REMOVED));
+    assert_eq!(state.tools.files.item.as_ref().map(|p| p.status.as_str()), Some(file_removed()));
     assert_eq!(page_item(&state).files.len(), 1, "the page lists the item's own file alone");
 }
 
@@ -357,7 +357,7 @@ fn the_main_file_comes_off_from_the_edit_form_on_the_real_relay() {
     let status = state.tools.files.item.as_ref().map(|p| p.status.clone()).unwrap_or_default();
     assert_eq!((held.upload_filename.as_str(), held.kind.as_str()), ("2_phone.stl", "model"), "the relay holds the second file as its own ({status})");
     assert!(!r.dirs.uploads.join("1_phone.glb").exists() && !r.dirs.waiting.join("1_phone.glb").exists(), "the first is deleted");
-    assert_eq!(status, FILE_REMOVED);
+    assert_eq!(status, file_removed());
     assert_eq!(page_item(&state).stored, "2_phone.stl", "the page shows the new main file");
     let form_names = state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.was.stored.clone());
     assert_eq!(form_names.as_deref(), Some("2_phone.stl"), "the form names the item by its new file");
@@ -369,7 +369,7 @@ fn the_main_file_comes_off_from_the_edit_form_on_the_real_relay() {
 
     // 4. Save goes through, the item named by its new file.
     state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).expect("the edit form").title = "Phone".into();
-    click_top(&ctx, &theme, &mut state, edit::SAVE);
+    click_top(&ctx, &theme, &mut state, edit::save_label());
     until(&ctx, &theme, &mut state, "the edit is answered", |s| !saving(s, id));
     assert_eq!(r.state.db.media_item(id).unwrap().unwrap().title, "Phone", "the relay took the edit, named by the new file ({})", problem(&state));
 }

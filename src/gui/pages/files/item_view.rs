@@ -46,6 +46,7 @@ use super::{signed_in_here, signer_or_say, spawn, spawn_with, tiles, Job};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::GuiState;
+use humanity_core::i18n::{t, tf, tn};
 
 /// The item shown, while there is one.
 #[derive(Debug, Clone, Default)]
@@ -85,29 +86,51 @@ pub enum Discard {
 }
 
 /// What the pane says when the item is not on the Files page, or this person may not see it.
-pub const NOT_THERE: &str = "That item is not on the Files page, or you may not see it.";
+pub fn not_there() -> &'static str {
+    t("files.item_view.not_there")
+}
 /// What the pane says once a file was renamed, and once a picture on the item became its cover.
-pub const FILE_RENAMED: &str = "Renamed.";
-pub const COVER_CHOSEN: &str = "That picture is the cover now.";
+pub fn renamed() -> &'static str {
+    t("files.item_view.renamed")
+}
+pub fn cover_chosen() -> &'static str {
+    t("files.item_view.cover_chosen")
+}
 /// What the pane says once a file was taken off the item.
-pub const FILE_REMOVED: &str = "Removed from the item.";
+pub fn file_removed() -> &'static str {
+    t("files.item_view.file_removed")
+}
 /// What the pane says once an edit went.
-pub const SAVED: &str = "Saved.";
+pub fn saved() -> &'static str {
+    t("files.item_view.saved")
+}
 /// The question when an edit form with changes would be left, and its two answers.
-pub const DISCARD_TITLE: &str = "Unsaved changes";
-pub const DISCARD_THEM: &str = "Discard the changes";
-pub const KEEP_EDITING: &str = "Keep editing";
+pub fn discard_title() -> &'static str {
+    t("files.item_view.discard_title")
+}
+pub fn discard_them() -> &'static str {
+    t("files.item_view.discard_them")
+}
+pub fn keep_editing() -> &'static str {
+    t("files.item_view.keep_editing")
+}
 /// The question when the page was left with an edit unsaved, and its first answer.
-pub const GO_BACK: &str = "Go back to them";
+pub fn go_back() -> &'static str {
+    t("files.item_view.go_back")
+}
 /// The middle and right panes while nothing is chosen.
-pub const CHOOSE_LINE: &str = "Choose something in the list to see it here.";
-pub const DETAILS_LINE: &str = "Its details, licence and files show here, with Edit for your own.";
+pub fn choose_line() -> &'static str {
+    t("files.item_view.choose_line")
+}
+pub fn details_line() -> &'static str {
+    t("files.item_view.details_line")
+}
 /// The id of an item's window over the chat.
 pub const WINDOW_ID: &str = "media_item_page";
 
 /// The question's words for item `title`.
 pub fn discard_words(title: &str) -> String {
-    format!("Your changes to \"{title}\" are not saved.")
+    tf("files.item_view.discard_words", &[("title", &title)])
 }
 
 /// Put `item` wherever the page shows it: the pane (when it is that item's), the list and the
@@ -159,7 +182,7 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
             // It had nothing yet: it was opened by its number (`open_by_number`), and this is the
             // opening, so it counts a view the way a row's press does.
             let first = page.item.is_none();
-            page.status = if found.is_some() { String::new() } else { NOT_THERE.to_string() };
+            page.status = if found.is_some() { String::new() } else { not_there().to_string() };
             match found {
                 Some(item) => {
                     if first {
@@ -183,25 +206,25 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
                         page.edit = None;
                         page.confirm_discard = None;
                     }
-                    say(state, id, SAVED.to_string());
+                    say(state, id, saved().to_string());
                 }
             }
-            None => say(state, id, "The server's answer was not understood.".to_string()),
+            None => say(state, id, t("files.item_view.not_understood").to_string()),
         },
         (Job::FileRemove { id, .. }, Ok(v)) => match v.get("item").and_then(Item::from_json) {
             Some(item) => {
                 take_item(state, item);
-                say(state, id, FILE_REMOVED.to_string());
+                say(state, id, file_removed().to_string());
             }
-            None => say(state, id, "The server's answer was not understood.".to_string()),
+            None => say(state, id, t("files.item_view.not_understood").to_string()),
         },
         (ref job @ (Job::FileRename { id, .. } | Job::FileCover { id, .. }), Ok(v)) => match v.get("item").and_then(Item::from_json) {
             Some(item) => {
                 take_item(state, item);
-                let words = if matches!(job, Job::FileRename { .. }) { FILE_RENAMED } else { COVER_CHOSEN };
+                let words = if matches!(job, Job::FileRename { .. }) { renamed() } else { cover_chosen() };
                 say(state, id, words.to_string());
             }
-            None => say(state, id, "The server's answer was not understood.".to_string()),
+            None => say(state, id, t("files.item_view.not_understood").to_string()),
         },
         (Job::FileRename { id, .. } | Job::FileCover { id, .. }, Err(e)) => {
             // The relay's own words, in the edit form when it is open.
@@ -264,7 +287,7 @@ pub(crate) fn open_by_number(state: &mut GuiState, id: i64) {
     // An edit with changes is never dropped for another item: it stays, and says why.
     if unsaved(state) && state.tools.files.item.as_ref().is_some_and(|p| p.id != id) {
         if let Some(form) = state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()) {
-            form.problem = format!("Save or cancel the changes here first, then open item {id} again.");
+            form.problem = tf("files.item_view.save_first", &[("id", &id)]);
         }
         return;
     }
@@ -278,7 +301,7 @@ pub(crate) fn open_by_number(state: &mut GuiState, id: i64) {
     state.tools.files.open = None;
     if super::server_here(state).is_empty() {
         if let Some(page) = state.tools.files.item.as_mut() {
-            page.status = NOT_THERE.to_string();
+            page.status = not_there().to_string();
         }
         return;
     }
@@ -323,16 +346,15 @@ pub(crate) fn may_edit(state: &GuiState, item: &Item) -> bool {
 
 /// "4 picks, 12 views, 3 downloads", each in the singular when it is one.
 pub(crate) fn counts_line(item: &Item) -> String {
-    let n = |count: i64, one: &str| if count == 1 { format!("1 {one}") } else { format!("{count} {one}s") };
-    format!("{}, {}, {}", n(item.picks, "pick"), n(item.views, "view"), n(item.downloads, "download"))
+    format!("{}, {}, {}", tn("files.tiles.picks", item.picks, &[]), tn("files.item_view.views", item.views, &[]), tn("files.tiles.downloads", item.downloads, &[]))
 }
 
 /// "by Ann in Fire flow arts" (the category left out when the server named none).
 pub(crate) fn by_line(item: &Item) -> String {
     if item.category_name.trim().is_empty() {
-        format!("by {}", item.by_name())
+        tf("files.tiles.by", &[("name", &item.by_name())])
     } else {
-        format!("by {} in {}", item.by_name(), item.category_name.trim())
+        tf("files.item_view.by_in", &[("name", &item.by_name()), ("category", &item.category_name.trim())])
     }
 }
 
@@ -343,13 +365,12 @@ pub(crate) fn since_line(item: &Item) -> String {
     if ms <= 0 {
         return String::new();
     }
-    format!("On the Files page since {}", day_words(ms))
+    tf("files.item_view.since", &[("day", &day_words(ms))])
 }
 
 /// A day in words, "12 October 2026", from a time in milliseconds (UTC; the same civil-date
 /// reckoning as game_admin.rs `format_ban_date`).
 pub(crate) fn day_words(ms: i64) -> String {
-    const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     let days = (ms / 1000).div_euclid(86_400);
     let z = days + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
@@ -360,7 +381,22 @@ pub(crate) fn day_words(ms: i64) -> String {
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
-    format!("{d} {} {year}", MONTHS[(m - 1).clamp(0, 11) as usize])
+    // The month's name is the Calendar's own word for it (one translation of each month).
+    let month = match m {
+        1 => t("calendar.month_1"),
+        2 => t("calendar.month_2"),
+        3 => t("calendar.month_3"),
+        4 => t("calendar.month_4"),
+        5 => t("calendar.month_5"),
+        6 => t("calendar.month_6"),
+        7 => t("calendar.month_7"),
+        8 => t("calendar.month_8"),
+        9 => t("calendar.month_9"),
+        10 => t("calendar.month_10"),
+        11 => t("calendar.month_11"),
+        _ => t("calendar.month_12"),
+    };
+    tf("files.item_view.day", &[("day", &d), ("month", &month), ("year", &year)])
 }
 
 /// What the item's parts asked for this frame, done once they are drawn ([`act`]).
@@ -427,7 +463,7 @@ pub(crate) fn finish(state: &mut GuiState, mut page: ItemPage, mut opened: Optio
 /// The right pane: the edit form while editing (edit.rs), else everything about the item.
 pub(crate) fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page: &mut ItemPage, opened: Option<&Opened>, pressed: &mut Pressed) {
     let Some(item) = page.item.clone() else {
-        let words = if page.status.is_empty() { "Loading..." } else { page.status.as_str() };
+        let words = if page.status.is_empty() { t("common.loading") } else { page.status.as_str() };
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_muted()));
         return;
     };
@@ -443,10 +479,10 @@ pub(crate) fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
                 ui.label(RichText::new(name).size(theme.font_size_small).color(theme.warning()));
             }
             if item.kept {
-                ui.label(RichText::new(tiles::KEPT_BADGE).size(theme.font_size_small).color(theme.success()));
+                ui.label(RichText::new(tiles::kept_badge()).size(theme.font_size_small).color(theme.success()));
             }
             if item.members_only() {
-                ui.label(RichText::new("Members only").size(theme.font_size_small).color(theme.info()));
+                ui.label(RichText::new(t("files.tiles.members_only")).size(theme.font_size_small).color(theme.info()));
             }
             if item.featured.is_on() {
                 ui.label(RichText::new(super::filters::feature_words(item.featured)).size(theme.font_size_small).color(theme.accent()));
@@ -460,7 +496,7 @@ pub(crate) fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
         ui.add_space(theme.spacing_sm);
         draw_actions(ui, theme, state, &item, pressed);
         if let Some(link) = &page.copied {
-            ui.label(RichText::new(format!("Copied: {link}")).size(theme.font_size_small).color(theme.success()));
+            ui.label(RichText::new(tf("files.item_view.copied", &[("link", link)])).size(theme.font_size_small).color(theme.success()));
         }
         if !page.status.is_empty() {
             ui.label(RichText::new(&page.status).size(theme.font_size_small).color(theme.text_secondary()));
@@ -486,7 +522,7 @@ fn draw_licence(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, item: &Item)
     let id = if item.licence.trim().is_empty() { licences.default.clone() } else { item.licence.clone() };
     let known = licences.get(&id);
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Licence:").size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("files.item_view.licence")).size(theme.font_size_small).color(theme.text_secondary()));
         let name = known.map(|l| l.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
         match known.map(|l| l.url.as_str()).filter(|u| u.starts_with("https://")) {
             Some(url) => {
@@ -501,15 +537,14 @@ fn draw_licence(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, item: &Item)
         widgets::body_hint(ui, theme, line);
     }
     if item.project_use {
-        let line = if licences.game_line.trim().is_empty() { OFFERED_FOR_GAME.to_string() } else { licences.game_line.clone() };
+        let line = if licences.game_line.trim().is_empty() { t("files.item_view.offered_for_game").to_string() } else { licences.game_line.clone() };
         ui.label(RichText::new(line).size(theme.font_size_small).color(theme.success()));
     }
 }
 
-/// The line on an item offered for the game, when the server words it no other way.
-/// Plain status words only: what the offer allows is the licence's, in the server's own words
-/// (the line above it), never a sentence written here.
-pub const OFFERED_FOR_GAME: &str = "Offered for the game.";
+// `files.item_view.offered_for_game` is the line on an item offered for the game, when the server
+// words it no other way. Plain status words only: what the offer allows is the licence's, in the
+// server's own words (the line above it), never a sentence written here.
 
 /// The item's files, the item's own first, each with its name, kind, size, Download and, on a
 /// `.glb` or `.stl`, View in 3D.
@@ -517,7 +552,7 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, opened: &Opene
     let files = files_of(item);
     // View in 3D: not where the protected setup hides this person's pictures (viewer.rs).
     let may_view_3d = !matches!(tiles::show_of(state, item), tiles::Show::Hidden(_));
-    widgets::subsection_label(ui, theme, if files.len() == 1 { "File" } else { "Files" });
+    widgets::subsection_label(ui, theme, if files.len() == 1 { t("files.item_view.file") } else { t("files.item_view.files") });
     let small = widgets::ButtonSize::Small;
     let rows = files.iter().map(|f| (f, false)).chain(item.cover.iter().map(|c| (c, true)));
     for (f, cover) in rows {
@@ -531,11 +566,11 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, opened: &Opene
         };
         ui.horizontal_wrapped(|ui| {
             widgets::file_badge::show(ui, theme, &file_type);
-            let line = if cover { format!("{name}, cover picture, {}", api::size_words(f.size_bytes)) } else { format!("{name}, {}", api::size_words(f.size_bytes)) };
+            let line = if cover { tf("files.item_view.cover_line", &[("name", &name), ("size", &api::size_words(f.size_bytes))]) } else { format!("{name}, {}", api::size_words(f.size_bytes)) };
             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_primary()));
             if opened.downloading(f.file) {
-                ui.label(RichText::new("Downloading...").size(theme.font_size_small).color(theme.text_muted()));
-            } else if widgets::Button::secondary("Download").size(small).tooltip("Save it in your downloads folder.").show(ui, theme) {
+                ui.label(RichText::new(t("files.item_view.downloading")).size(theme.font_size_small).color(theme.text_muted()));
+            } else if widgets::Button::secondary(t("files.item_view.download")).size(small).hint("files.item_view.download_hint").show(ui, theme) {
                 pressed.download = Some(f.clone());
             }
             if may_view_3d && !cover && crate::gui::model_view::load::viewable(&name) {
@@ -549,12 +584,15 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, opened: &Opene
             widgets::file_caution::show(ui, theme, &caution);
         }
         if let Some(words) = opened.saved_words(f.file) {
-            let color = if words.starts_with("Saved") { theme.success() } else { theme.danger() };
+            // Saved: the words name where it went (open.rs keeps that path only for a save that
+            // went), told apart in any language rather than by their first English word.
+            let went = saved.as_ref().is_some_and(|(_, path)| words.contains(&*path.display().to_string()));
+            let color = if went { theme.success() } else { theme.danger() };
             ui.label(RichText::new(words).size(theme.font_size_small).color(color));
         }
     }
     if may_edit(state, item) && (files.len() > 1 || item.cover.is_some()) {
-        widgets::body_hint(ui, theme, "Add, rename or remove files and the cover in Edit.");
+        widgets::body_hint(ui, theme, t("files.item_view.edit_files_note"));
     }
 }
 
@@ -574,23 +612,23 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &I
     let mut copy_link = false;
     ui.horizontal_wrapped(|ui| {
         if may_edit(state, item) {
-            pressed.edit = widgets::Button::primary(EDIT).tooltip(EDIT_TIP).show(ui, theme);
+            pressed.edit = widgets::Button::primary(edit_label()).hint("files.item_view.edit_hint").show(ui, theme);
         }
-        copy_link = widgets::Button::secondary(COPY_LINK).tooltip("Copy this item's own address, to share it.").show(ui, theme);
+        copy_link = widgets::Button::secondary(self::copy_link()).hint("files.item_view.copy_link_hint").show(ui, theme);
         if signed_in && !mine {
-            let label = if item.picked_by_me { "Unpick" } else { "Pick" };
-            pressed.pick = widgets::Button::secondary(label).show(ui, theme);
+            // The tile's words and hints for the same press (tiles.rs).
+            let (label, tip) = if item.picked_by_me { (t("files.tiles.unpick"), "files.tiles.unpick_hint") } else { (t("files.tiles.pick"), "files.tiles.pick_hint") };
+            pressed.pick = widgets::Button::secondary(label).hint(tip).show(ui, theme);
         }
         if signed_in && super::may_keep(state) {
-            let label = if item.kept { tiles::STOP_KEEPING } else { tiles::KEEP };
-            let tip = if item.kept { tiles::STOP_KEEPING_TIP } else { tiles::KEEP_TIP };
-            pressed.keep = widgets::Button::secondary(label).tooltip(tip).show(ui, theme);
+            let (label, tip) = if item.kept { (tiles::stop_keeping(), "files.tiles.stop_keeping_hint") } else { (tiles::keep(), "files.tiles.keep_hint") };
+            pressed.keep = widgets::Button::secondary(label).hint(tip).show(ui, theme);
         }
         if signed_in && !mine {
-            pressed.report = widgets::Button::ghost("Report").tooltip(tiles::REPORT_TIP).show(ui, theme);
+            pressed.report = widgets::Button::ghost(t("files.tiles.report")).hint("files.tiles.report_hint").show(ui, theme);
         }
         // The confirmation is drawn over the page (draw_confirmations).
-        pressed.remove = signed_in && (mine || admin) && widgets::Button::danger("Remove item").show(ui, theme);
+        pressed.remove = signed_in && (mine || admin) && widgets::Button::danger(t("files.item_view.remove_item")).hint("files.item_view.remove_item_hint").show(ui, theme);
         // "Report a copyright problem" (2026-10-13, takedown.rs): for anyone, signed in or not, a
         // member or not.
         pressed.copyright = super::takedown::item_button(ui, theme);
@@ -604,16 +642,19 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &I
     if signed_in && admin {
         // The admins' three choices, the tile's own control (filters.rs, lane 1C), in the words
         // both apps use; it sends the change itself.
-        widgets::form_row(ui, theme, "Feature", |ui| {
+        widgets::form_row(ui, theme, t("files.item_view.feature"), |ui| {
             super::filters::draw_feature_choice(ui, theme, state, item);
         });
     }
 }
 
 /// Copy link's and Edit's labels.
-pub const COPY_LINK: &str = "Copy link";
-pub const EDIT: &str = "Edit";
-pub const EDIT_TIP: &str = "Change its words, licence, files and cover, here in this pane.";
+pub fn copy_link() -> &'static str {
+    t("files.item_view.copy_link")
+}
+pub fn edit_label() -> &'static str {
+    t("common.edit")
+}
 
 /// View in 3D on file `f`: the viewer opens and fetches the file from the address the page has for
 /// it (`ItemFile::url`: public `/uploads/...`, or the members' route with this session's upload
@@ -703,7 +744,7 @@ pub(crate) fn draw_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiSta
     let min = if arrange == widgets::panes::Arrange::Across { super::panes::MIN_PANE } else { super::panes::MIN_PANE_DOWN };
     let mut pressed = Pressed::default();
     let mut open = true;
-    let title = page.item.as_ref().map(|i| i.display_title()).unwrap_or_else(|| "Item on the Files page".to_string());
+    let title = page.item.as_ref().map(|i| i.display_title()).unwrap_or_else(|| t("files.item_view.window_title").to_string());
     widgets::dialog(ctx, theme, WINDOW_ID, &title, &mut open, |ui| {
         ui.allocate_ui(size, |ui| {
             ui.set_min_size(size);
@@ -759,11 +800,11 @@ pub(crate) fn draw_leave_question(ctx: &egui::Context, theme: &Theme, state: &mu
     let title = state.tools.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.display_title()).unwrap_or_default();
     let mut open = true;
     let (mut back, mut discard) = (false, false);
-    widgets::dialog(ctx, theme, "media_leave_unsaved", DISCARD_TITLE, &mut open, |ui| {
+    widgets::dialog(ctx, theme, "media_leave_unsaved", discard_title(), &mut open, |ui| {
         ui.label(RichText::new(discard_words(&title)).size(theme.font_size_body).color(theme.text_primary()));
         ui.horizontal(|ui| {
-            back = widgets::Button::primary(GO_BACK).tooltip("The Files page, with the changes as they were.").show(ui, theme);
-            discard = widgets::Button::danger(DISCARD_THEM).show(ui, theme);
+            back = widgets::Button::primary(go_back()).hint("files.item_view.go_back_hint").show(ui, theme);
+            discard = widgets::Button::danger(discard_them()).hint("files.item_view.discard_them_hint").show(ui, theme);
         });
     });
     if back || !open {
@@ -786,11 +827,11 @@ fn draw_confirmations(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     if let Some(why) = page.confirm_discard.clone() {
         let mut open = true;
         let (mut discard, mut keep) = (false, false);
-        widgets::dialog(ctx, theme, "media_item_confirm_discard", DISCARD_TITLE, &mut open, |ui| {
+        widgets::dialog(ctx, theme, "media_item_confirm_discard", discard_title(), &mut open, |ui| {
             ui.label(RichText::new(discard_words(&item.display_title())).size(theme.font_size_body).color(theme.text_primary()));
             ui.horizontal(|ui| {
-                discard = widgets::Button::danger(DISCARD_THEM).show(ui, theme);
-                keep = widgets::Button::secondary(KEEP_EDITING).show(ui, theme);
+                discard = widgets::Button::danger(discard_them()).hint("files.item_view.discard_them_hint").show(ui, theme);
+                keep = widgets::Button::secondary(keep_editing()).hint("files.item_view.keep_editing_hint").show(ui, theme);
             });
         });
         if discard {
@@ -812,11 +853,11 @@ fn draw_confirmations(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
         let mut open = true;
         let (mut yes, mut no) = (false, false);
         let question = remove_question(&item, &f);
-        widgets::dialog(ctx, theme, "media_item_confirm_file", "Remove a file", &mut open, |ui| {
+        widgets::dialog(ctx, theme, "media_item_confirm_file", t("files.item_view.remove_file_title"), &mut open, |ui| {
             ui.label(RichText::new(question).size(theme.font_size_body).color(theme.text_primary()));
             ui.horizontal(|ui| {
-                yes = widgets::Button::danger("Remove the file").show(ui, theme);
-                no = widgets::Button::secondary("Keep it").show(ui, theme);
+                yes = widgets::Button::danger(t("files.item_view.remove_the_file")).hint("files.item_view.remove_the_file_hint").show(ui, theme);
+                no = widgets::Button::secondary(t("files.item_view.keep_it")).hint("files.item_view.keep_it_hint").show(ui, theme);
             });
         });
         if yes {
@@ -829,12 +870,13 @@ fn draw_confirmations(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     if page.confirm_remove {
         let mut open = true;
         let (mut yes, mut no) = (false, false);
-        widgets::dialog(ctx, theme, "media_item_confirm_remove", "Remove from Files", &mut open, |ui| {
+        // The tile's Remove question's words (tiles.rs `draw_confirm_remove`).
+        widgets::dialog(ctx, theme, "media_item_confirm_remove", t("files.tiles.remove_title"), &mut open, |ui| {
             ui.label(RichText::new(item.display_title()).size(theme.font_size_body).color(theme.text_primary()).strong());
             ui.label(RichText::new(api::remove_words(&item)).size(theme.font_size_body).color(theme.text_secondary()));
             ui.horizontal(|ui| {
-                yes = widgets::Button::danger("Remove").show(ui, theme);
-                no = widgets::Button::secondary("Cancel").show(ui, theme);
+                yes = widgets::Button::danger(t("files.tiles.remove")).hint("files.tiles.remove_confirm_hint").show(ui, theme);
+                no = widgets::Button::secondary(t("common.cancel")).hint("files.tiles.remove_cancel_hint").show(ui, theme);
             });
         });
         if yes || no || !open {
@@ -848,7 +890,7 @@ fn draw_confirmations(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
                     return true;
                 }
                 (Err(words), _) => page.status = words,
-                (_, None) => page.status = super::UNLOCK_LINE.to_string(),
+                (_, None) => page.status = super::unlock_line().to_string(),
             }
         }
     }
@@ -858,7 +900,7 @@ fn draw_confirmations(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
 /// Name file `f` of `item` `name` (`POST /api/files/item-files/rename`; the relay keeps its ending).
 pub(crate) fn rename_file(state: &mut GuiState, item: &Item, f: &ItemFile, name: &str) -> Result<(), String> {
     let (Ok(r), Some(signer)) = (item.reference(), signer_or_say(state)) else {
-        return Err(super::UNLOCK_LINE.to_string());
+        return Err(super::unlock_line().to_string());
     };
     spawn(state, Job::FileRename { id: item.id, file: f.file }, api_items::file_rename_request(&signer, &r, f.file, &f.filename, name));
     Ok(())
@@ -867,7 +909,7 @@ pub(crate) fn rename_file(state: &mut GuiState, item: &Item, f: &ItemFile, name:
 /// Make picture file `f`, already on `item`, its cover (`POST /api/files/item-files/cover`).
 pub(crate) fn cover_from_file(state: &mut GuiState, item: &Item, f: &ItemFile) -> Result<(), String> {
     let (Ok(r), Some(signer)) = (item.reference(), signer_or_say(state)) else {
-        return Err(super::UNLOCK_LINE.to_string());
+        return Err(super::unlock_line().to_string());
     };
     spawn(state, Job::FileCover { id: item.id, file: f.file }, api_items::file_cover_request(&signer, &r, f.file, &f.filename));
     Ok(())
@@ -901,7 +943,7 @@ pub(crate) fn remove_question(item: &Item, f: &ItemFile) -> String {
 /// only one in its own words (BUG-250).
 pub(crate) fn remove_file(state: &mut GuiState, page: &mut ItemPage, item: &Item, f: &ItemFile) {
     let (Ok(r), Some(signer)) = (item.reference(), signer_or_say(state)) else {
-        page.status = super::UNLOCK_LINE.to_string();
+        page.status = super::unlock_line().to_string();
         return;
     };
     spawn(state, Job::FileRemove { id: item.id, file: f.file }, api_items::file_remove_request(&signer, &r, f.file, &f.filename));
@@ -933,7 +975,7 @@ mod tests {
         assert_eq!(state.tools.files.item.as_ref().map(|p| p.status.as_str()), Some("This is the item's only file, and an item needs one."));
         state.tools.files.item = None;
         on_answer(&mut state, Job::Item { id: 9 }, Ok(serde_json::json!({ "items": [] })));
-        assert_eq!(state.tools.files.item.as_ref().map(|p| (p.id, p.status.as_str(), p.item.is_none())), Some((9, NOT_THERE, true)));
+        assert_eq!(state.tools.files.item.as_ref().map(|p| (p.id, p.status.as_str(), p.item.is_none())), Some((9, not_there(), true)));
     }
 
     /// The day an item was put on the page reads as a person writes it.

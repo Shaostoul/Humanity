@@ -13,33 +13,49 @@
 //! and the category in the request; a change of category asks for that category's shelf too
 //! (media.rs `reload_featured`), since the shelf follows the picked category.
 
+use humanity_core::i18n::{t, tf};
+
 use super::api::{self, Featured, Item, Sort};
 use super::{kinds, signed_in_here, Job};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
 
-/// The orders the list can be in, in the words both apps use.
-pub(crate) const SORTS: [(Sort, &str); 3] = [(Sort::New, "Newest"), (Sort::Picks, "Most picked"), (Sort::Downloads, "Most downloaded")];
+/// The orders the list can be in, in the order the choice lists them.
+pub(crate) const SORTS: [Sort; 3] = [Sort::New, Sort::Picks, Sort::Downloads];
 
-/// The words for an order.
+/// The words for an order, the words both apps use.
 pub(crate) fn sort_words(sort: Sort) -> &'static str {
-    SORTS.iter().find(|(s, _)| *s == sort).map(|(_, w)| *w).unwrap_or("Newest")
+    match sort {
+        Sort::New => t("files.filters.newest"),
+        Sort::Picks => t("files.filters.most_picked"),
+        Sort::Downloads => t("files.filters.most_downloaded"),
+    }
 }
 
-/// Where an item can be featured, in the words both apps use: on no shelf, on the main shelf (and
-/// its category's), or on its category's shelf alone.
-pub(crate) const FEATURE_CHOICES: [(Featured, &str); 3] =
-    [(Featured::None, "Not featured"), (Featured::Main, "Featured"), (Featured::Category, "Featured in its category")];
+/// Where an item can be featured: on no shelf, on the main shelf (and its category's), or on its
+/// category's shelf alone.
+pub(crate) const FEATURE_CHOICES: [Featured; 3] = [Featured::None, Featured::Main, Featured::Category];
 
-/// The words for where an item is featured (the Feature choice, and the card's badge).
+/// The words for where an item is featured (the Feature choice, and the card's badge), the words
+/// both apps use.
 pub(crate) fn feature_words(featured: Featured) -> &'static str {
-    FEATURE_CHOICES.iter().find(|(f, _)| *f == featured).map(|(_, w)| *w).unwrap_or("Not featured")
+    match featured {
+        Featured::None => t("files.filters.not_featured"),
+        Featured::Main => t("files.filters.featured"),
+        Featured::Category => t("files.filters.featured_in_category"),
+    }
 }
 
-/// What the Feature choice says when hovered.
-pub(crate) const FEATURE_TIP: &str =
-    "Featured items lead the Files page. \"Featured in its category\" shows it only on its category's shelf, when someone picks that category.";
+/// The hint's key for one Feature choice.
+fn feature_hint(featured: Featured) -> &'static str {
+    match featured {
+        Featured::None => "files.filters.not_featured_hint",
+        Featured::Main => "files.filters.featured_hint",
+        Featured::Category => "files.filters.featured_in_category_hint",
+    }
+}
 
 /// The filters row: category, kind, person, Sort, My picks, and the search box; under it, the
 /// picked category's description.
@@ -48,48 +64,48 @@ pub(crate) fn draw_filters(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     let signed_in = signed_in_here(state);
     ui.horizontal_wrapped(|ui| {
         let m = &mut state.tools.files;
-        let cat_name = m.filters.category.and_then(|c| m.list.categories.iter().find(|x| x.id == c)).map(|c| c.name.clone()).unwrap_or_else(|| "All categories".into());
+        let cat_name = m.filters.category.and_then(|c| m.list.categories.iter().find(|x| x.id == c)).map(|c| c.name.clone()).unwrap_or_else(|| t("files.filters.all_categories").into());
         wrap_before(ui, &cat_name);
         egui::ComboBox::from_id_salt("media_category").selected_text(cat_name).show_ui(ui, |ui| {
-            ui.selectable_value(&mut m.filters.category, None, "All categories");
+            ui.selectable_value(&mut m.filters.category, None, t("files.filters.all_categories")).hint("files.filters.all_categories_hint");
             for c in &m.list.categories {
-                ui.selectable_value(&mut m.filters.category, Some(c.id), &c.name);
+                ui.selectable_value(&mut m.filters.category, Some(c.id), &c.name).hint("files.filters.category_choice_hint");
             }
-        });
-        let kind_name = m.filters.kind.as_deref().and_then(kinds::kind).map(|k| k.label.clone()).unwrap_or_else(|| "All kinds".into());
+        }).response.hint("files.filters.category_hint");
+        let kind_name = m.filters.kind.as_deref().and_then(kinds::kind).map(|k| k.label.clone()).unwrap_or_else(|| t("files.filters.all_kinds").into());
         wrap_before(ui, &kind_name);
         egui::ComboBox::from_id_salt("media_kind").selected_text(kind_name).show_ui(ui, |ui| {
-            ui.selectable_value(&mut m.filters.kind, None, "All kinds");
+            ui.selectable_value(&mut m.filters.kind, None, t("files.filters.all_kinds")).hint("files.filters.all_kinds_hint");
             for k in kinds::kinds() {
-                ui.selectable_value(&mut m.filters.kind, Some(k.id.clone()), &k.label);
+                ui.selectable_value(&mut m.filters.kind, Some(k.id.clone()), &k.label).hint("files.filters.kind_choice_hint");
             }
-        });
-        let person = m.filters.by.as_ref().and_then(|k| m.people.iter().find(|(key, _)| key == k)).map(|(_, n)| n.clone()).unwrap_or_else(|| "Everyone".into());
+        }).response.hint("files.filters.kind_hint");
+        let person = m.filters.by.as_ref().and_then(|k| m.people.iter().find(|(key, _)| key == k)).map(|(_, n)| n.clone()).unwrap_or_else(|| t("files.filters.everyone").into());
         wrap_before(ui, &person);
         egui::ComboBox::from_id_salt("media_person").selected_text(person).show_ui(ui, |ui| {
-            ui.selectable_value(&mut m.filters.by, None, "Everyone");
+            ui.selectable_value(&mut m.filters.by, None, t("files.filters.everyone")).hint("files.filters.everyone_hint");
             for (key, name) in &m.people {
-                ui.selectable_value(&mut m.filters.by, Some(key.clone()), name);
+                ui.selectable_value(&mut m.filters.by, Some(key.clone()), name).hint("files.filters.person_choice_hint");
             }
-        });
+        }).response.hint("files.filters.person_hint");
         // The order (round 5). Newest is the server's own order and is not sent; the other two
         // are, and a new order starts the list afresh from its first page (no cursor).
         wrap_before(ui, sort_words(m.filters.sort));
         egui::ComboBox::from_id_salt("media_sort")
             .selected_text(sort_words(m.filters.sort))
             .show_ui(ui, |ui| {
-                for (sort, words) in SORTS {
-                    ui.selectable_value(&mut m.filters.sort, sort, words);
+                for sort in SORTS {
+                    ui.selectable_value(&mut m.filters.sort, sort, sort_words(sort)).hint("files.filters.sort_choice_hint");
                 }
             })
             .response
-            .on_hover_text("The order of the list.");
+            .hint("files.filters.sort_hint");
         if signed_in {
-            ui.checkbox(&mut m.filters.my_picks, "My picks").on_hover_text("Only the items you picked.");
+            ui.checkbox(&mut m.filters.my_picks, t("files.filters.my_picks")).hint("files.filters.my_picks_hint");
         }
-        let resp = ui.add(egui::TextEdit::singleline(&mut m.search).hint_text("Search titles").desired_width(180.0));
+        let resp = ui.add(egui::TextEdit::singleline(&mut m.search).hint_text(t("files.filters.search_titles")).desired_width(180.0)).hint("files.filters.search_box_hint");
         let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if enter || widgets::Button::secondary("Search").show(ui, theme) {
+        if enter || widgets::Button::secondary(t("common.search")).hint("files.filters.search_hint").show(ui, theme) {
             m.filters.q = m.search.trim().to_string();
         }
     });
@@ -136,8 +152,8 @@ pub(crate) fn category_description(state: &GuiState) -> String {
 pub(crate) fn shelf_heading(state: &GuiState) -> String {
     let name = state.tools.files.shelf_of.and_then(|id| state.tools.files.list.categories.iter().find(|c| c.id == id)).map(|c| c.name.trim()).filter(|n| !n.is_empty());
     match name {
-        Some(name) => format!("Featured in {name}"),
-        None => "Featured".to_string(),
+        Some(name) => tf("files.filters.shelf_featured_in", &[("name", &name)]),
+        None => t("files.filters.shelf_featured").to_string(),
     }
 }
 
@@ -159,12 +175,12 @@ pub(crate) fn draw_feature_choice(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     egui::ComboBox::from_id_salt(("media_feature", item.id))
         .selected_text(egui::RichText::new(feature_words(to)).size(theme.font_size_small))
         .show_ui(ui, |ui| {
-            for (place, words) in FEATURE_CHOICES {
-                ui.selectable_value(&mut to, place, words);
+            for place in FEATURE_CHOICES {
+                ui.selectable_value(&mut to, place, feature_words(place)).hint(feature_hint(place));
             }
         })
         .response
-        .on_hover_text(FEATURE_TIP);
+        .hint("files.filters.feature_hint");
     if to == item.featured {
         return false;
     }

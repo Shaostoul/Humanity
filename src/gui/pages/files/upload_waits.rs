@@ -27,6 +27,7 @@
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
+use humanity_core::i18n::t;
 use serde_json::Value;
 
 use super::resumable::{Control, Event, Flags, Held, Reply};
@@ -44,9 +45,13 @@ pub const CHUNK_CEILING: u64 = 64 * 1024 * 1024;
 pub const DEFAULT_CHUNK: u64 = 8 * 1024 * 1024;
 
 /// What is said while a server error is waited out.
-pub const SERVER_TROUBLE: &str = "The server had a problem with the upload. It tries again in a moment, carrying on from where the server got.";
+pub fn server_trouble() -> &'static str {
+    t("files.upload_waits.server_trouble")
+}
 /// What is said while a 429 that is not an allowance is waited out and its words say nothing.
-pub const SERVER_BUSY: &str = "The server asked this app to wait a moment. The upload carries on by itself.";
+pub fn server_busy() -> &'static str {
+    t("files.upload_waits.server_busy")
+}
 
 /// The piece size to use for what the server says its `chunk_max` is: its number, held to
 /// [`CHUNK_CEILING`]; the default when it says none (or 0).
@@ -103,7 +108,7 @@ pub fn allowance_of(r: &Reply, min: Duration) -> Option<Allowance> {
 pub fn busy_words(r: &Reply) -> String {
     let body = r.body.trim();
     if body.is_empty() || body.starts_with('<') {
-        SERVER_BUSY.to_string()
+        server_busy().to_string()
     } else {
         r.words()
     }

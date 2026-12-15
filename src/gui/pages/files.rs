@@ -61,6 +61,7 @@
 use std::sync::mpsc::Receiver;
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf};
 use serde_json::Value;
 
 use crate::gui::theme::Theme;
@@ -148,7 +149,6 @@ pub(crate) mod your_folders;
 pub(crate) mod from_here;
 
 pub(crate) use add::put_on_files_page;
-pub(crate) use tiles::{KEEP as KEEP_LABEL, KEEP_TIP as KEEP_LABEL_TIP};
 use api::{Filters, Item, ListAnswer, Refusal, Request};
 
 /// What a request was for, so its answer lands in the right place when it comes back.
@@ -404,9 +404,9 @@ pub(crate) fn host_here(state: &GuiState) -> String {
 pub(crate) fn heading(state: &GuiState) -> String {
     let host = host_here(state);
     if host.is_empty() {
-        "Files".to_string()
+        t("files.page.heading").to_string()
     } else {
-        format!("Files on {host}")
+        tf("files.page.heading_on", &[("host", &host)])
     }
 }
 
@@ -431,15 +431,17 @@ pub(crate) fn signer_here(state: &GuiState) -> Option<api::Signer> {
 }
 
 /// What is said when something needs a signature and there is none to make.
-pub(crate) const UNLOCK_LINE: &str = "Unlock your identity and sign in to this server first.";
+pub(crate) fn unlock_line() -> &'static str {
+    t("files.page.unlock_line")
+}
 
-/// The signer for a write, or None with [`UNLOCK_LINE`] said on the page and on its Admin tab,
+/// The signer for a write, or None with [`unlock_line`] said on the page and on its Admin tab,
 /// so a press is never silently dropped.
 pub(crate) fn signer_or_say(state: &mut GuiState) -> Option<api::Signer> {
     let signer = signer_here(state);
     if signer.is_none() {
-        state.tools.files.status = UNLOCK_LINE.to_string();
-        state.tools.files.admin.status = UNLOCK_LINE.to_string();
+        state.tools.files.status = unlock_line().to_string();
+        state.tools.files.admin.status = unlock_line().to_string();
     }
     signer
 }
@@ -535,7 +537,7 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
         }
         Err(std::sync::mpsc::TryRecvError::Empty) => true,
         Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-            done.push((job.clone(), Err(Refusal::new(0, "The request stopped unexpectedly."))));
+            done.push((job.clone(), Err(Refusal::new(0, t("files.page.request_stopped")))));
             false
         }
     });
@@ -566,7 +568,9 @@ fn note_token(state: &mut GuiState) {
 }
 
 /// What is said when an action on an item was refused because the page was out of date (409).
-pub(crate) const STALE_LINE: &str = "That item changed since this page was loaded, so nothing was done. The page has been loaded again.";
+pub(crate) fn stale_line() -> &'static str {
+    t("files.page.stale_line")
+}
 
 /// Put an answer where it belongs.
 pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refusal>) {
@@ -574,10 +578,10 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
     if let Err(r) = &result {
         if r.stale() && job.acts_on_item() {
             if job.from_admin() {
-                state.tools.files.admin.status = STALE_LINE.to_string();
+                state.tools.files.admin.status = stale_line().to_string();
                 refresh_usage(state);
             } else {
-                state.tools.files.status = STALE_LINE.to_string();
+                state.tools.files.status = stale_line().to_string();
             }
             reload(state);
             return;
@@ -632,10 +636,10 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
                 state.tools.files.featured.retain(|i| i.id != id);
             }
             if from_admin {
-                state.tools.files.admin.status = "Removed.".to_string();
+                state.tools.files.admin.status = t("files.page.removed").to_string();
                 refresh_usage(state);
             } else {
-                state.tools.files.status = "Removed from Files.".to_string();
+                state.tools.files.status = t("files.page.removed_from_files").to_string();
             }
             refresh_mine(state);
         }
@@ -665,7 +669,7 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
             for item in state.tools.files.list.items.iter_mut().chain(state.tools.files.featured.iter_mut()).filter(|i| i.id == id) {
                 item.kept = on;
             }
-            let words = if on { "Kept on the server: it no longer counts against its uploader's share." } else { "No longer kept: it counts against its uploader's share again." };
+            let words = if on { t("files.page.kept_on_server") } else { t("files.page.no_longer_kept") };
             if from_admin {
                 state.tools.files.admin.status = words.to_string();
             } else {
@@ -679,7 +683,7 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
         (Job::Pick { .. } | Job::Feature { .. } | Job::Keep { .. }, Err(e)) => state.tools.files.status = e.words,
         (Job::Suggest, Ok(_)) => {
             state.tools.files.suggest = None;
-            state.tools.files.status = SUGGESTION_SENT.to_string();
+            state.tools.files.status = t("files.page.suggestion_sent").to_string();
         }
         (Job::Suggest, Err(e)) => state.tools.files.status = e.words,
         (Job::Discard { id }, result) => uploading::cancel_answered(state, &id, result),
@@ -703,11 +707,11 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
                 .collect();
             state.tools.files.admin.cats_dirty = false;
             state.tools.files.list.categories = cats;
-            state.tools.files.admin.status = "Categories saved.".to_string();
+            state.tools.files.admin.status = t("files.page.categories_saved").to_string();
         }
         (Job::Suggestions, Ok(v)) => state.tools.files.admin.suggestions = api::parse_suggestions(&v),
         (Job::Decide, Ok(_)) => {
-            state.tools.files.admin.status = "Decided; the person who suggested it is told.".to_string();
+            state.tools.files.admin.status = t("files.page.decided").to_string();
             refresh_admin(state);
         }
         (Job::Usage, Ok(v)) => state.tools.files.admin.usage = Some(api::parse_usage(&v)),
@@ -723,9 +727,6 @@ pub(crate) fn on_done(state: &mut GuiState, job: Job, result: Result<Value, Refu
         }
     }
 }
-
-/// What is said when a suggestion went.
-pub(crate) const SUGGESTION_SENT: &str = "Your suggestion went to this server's admins. You will be told when they decide.";
 
 /// Put a list answer in place: the first page replaces, More appends.
 pub(crate) fn apply_list(m: &mut FilesState, answer: ListAnswer, append: bool) {
@@ -884,7 +885,7 @@ pub(crate) fn open_admin_tab(state: &mut GuiState) {
 /// The admins' section asks again for the categories, the suggestions and the usage.
 pub(crate) fn refresh_admin(state: &mut GuiState) {
     let Some(signer) = signer_here(state) else {
-        state.tools.files.admin.status = "Sign in to this server to manage its Files page.".to_string();
+        state.tools.files.admin.status = t("files.page.sign_in_to_manage").to_string();
         return;
     };
     state.tools.files.admin.requested = true;
@@ -932,10 +933,13 @@ pub(crate) fn members_only_server(state: &GuiState) -> bool {
 }
 
 /// The line for someone who gets only the public view.
-pub(crate) const SIGN_IN_LINE: &str = "Sign in to this server to see its members' media.";
+pub(crate) fn sign_in_line() -> &'static str {
+    t("files.page.sign_in_line")
+}
 /// The line when the list is empty.
-pub(crate) const EMPTY_LINE: &str = "Nothing is on this server's Files page yet.";
-
+pub(crate) fn empty_line() -> &'static str {
+    t("files.page.empty_line")
+}
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     poll_upload(ctx, state);
     if !state.tools.files.requested && !server_here(state).is_empty() {
@@ -991,7 +995,7 @@ pub(crate) fn after_questions(state: &mut GuiState) {
     }
 }
 
-pub(crate) use add::{drop_and_post_words, upload_dropped, DROP_TO_UPLOAD};
+pub(crate) use add::{drop_and_post_words, drop_to_upload, upload_dropped};
 #[cfg(test)]
 pub(crate) use add::post_key;
 
@@ -1002,11 +1006,11 @@ pub(crate) use add::post_key;
 fn offer_drop_at(ctx: &egui::Context, state: &GuiState, level: crate::gui::drop_files::Level) {
     use crate::gui::drop_files;
     if server_here(state).is_empty() {
-        drop_files::refuse(ctx, level, "Files cannot be dropped here: connect to a server first, on the Chat page.");
+        drop_files::refuse(ctx, level, t("files.page.drop_no_server"));
     } else if !signed_in_here(state) {
-        drop_files::refuse(ctx, level, "Files cannot be dropped here: sign in to this server first, on the Chat page.");
+        drop_files::refuse(ctx, level, t("files.page.drop_signed_out"));
     } else {
-        drop_files::register(ctx, level, DROP_TO_UPLOAD, |state: &mut GuiState, paths| upload_dropped(state, &paths, None));
+        drop_files::register(ctx, level, drop_to_upload(), |state: &mut GuiState, paths| upload_dropped(state, &paths, None));
     }
 }
 
@@ -1063,13 +1067,13 @@ pub(crate) fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         if on_list {
             ui.add_space(theme.spacing_md);
             let signed_in = signed_in_here(state);
-            if signed_in && widgets::Button::primary("Add to Files").tooltip("Upload a picture, video, model or file and show it here.").show(ui, theme) {
+            if signed_in && widgets::Button::primary(t("files.page.add")).hint("files.page.add_hint").show(ui, theme) {
                 add::begin_add(state);
             }
-            if everyones && signed_in && widgets::Button::secondary("Suggest a category").tooltip("Ask this server's admins for a new category.").show(ui, theme) {
+            if everyones && signed_in && widgets::Button::secondary(t("files.page.suggest")).hint("files.page.suggest_hint").show(ui, theme) {
                 state.tools.files.suggest = Some((String::new(), String::new()));
             }
-            if widgets::Button::ghost("Refresh").show(ui, theme) {
+            if widgets::Button::ghost(t("common.refresh")).hint("files.page.refresh_hint").show(ui, theme) {
                 reload(state);
             }
             if everyones && !no_server {
@@ -1090,9 +1094,9 @@ pub(crate) fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     let needs_server = matches!(place, Place::Shared | Place::Yours | Place::Admin);
     match place {
         _ if no_server && needs_server => panes::draw_two(ui, theme, state, |ui, theme, _state| {
-            ui.label(RichText::new("Connect to a server first (Chat page) to see its Files page.").size(theme.font_size_small).color(theme.warning()));
+            ui.label(RichText::new(t("files.page.connect_first")).size(theme.font_size_small).color(theme.warning()));
         }, |ui, theme, _state| {
-            viewer::nothing_chosen(ui, theme, "Connect to a server first (Chat page) to see what is shared on it.");
+            viewer::nothing_chosen(ui, theme, t("files.page.connect_first_shared"));
         }),
         Place::Admin => panes::draw_two(ui, theme, state, |_ui, _theme, _state| {}, |ui, theme, state| {
             crate::gui::widgets::fling::vertical(ui, "media_page", state.prefs.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| admin::draw_admin(ui, theme, state));
@@ -1122,7 +1126,7 @@ pub(crate) fn draw_gallery(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
         ui.label(RichText::new(&state.tools.files.status).size(theme.font_size_small).color(theme.text_secondary()));
     }
     if state.tools.files.answered && !state.tools.files.list.members_view {
-        ui.label(RichText::new(SIGN_IN_LINE).size(theme.font_size_small).color(theme.warning()));
+        ui.label(RichText::new(sign_in_line()).size(theme.font_size_small).color(theme.warning()));
     }
     uploading::draw_list(ui, theme, state);
     waiting::draw(ui, theme, state);
@@ -1147,11 +1151,11 @@ pub(crate) fn draw_gallery(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     let items = state.tools.files.list.items.clone();
     if items.is_empty() {
         let line = if !state.tools.files.answered {
-            "Loading..."
+            t("common.loading")
         } else if state.tools.files.filters != Filters::default() {
-            "Nothing matches these filters."
+            t("files.page.no_match")
         } else {
-            EMPTY_LINE
+            empty_line()
         };
         ui.label(RichText::new(line).size(theme.font_size_body).color(theme.text_muted()));
     } else {
@@ -1174,9 +1178,9 @@ pub(crate) fn draw_more(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     // While a fresh first page is on its way (the filters changed), More is not offered: that
     // page brings its own cursor.
     if next_on_its_way {
-        ui.label(RichText::new("Loading more...").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("files.page.loading_more")).size(theme.font_size_small).color(theme.text_muted()));
     } else if !page_on_its_way(state)
-        && widgets::Button::secondary("More").tooltip("The next page. It also comes by itself as the end of the list scrolls into view.").show(ui, theme) {
+        && widgets::Button::secondary(t("files.page.more")).hint("files.page.more_hint").show(ui, theme) {
         // Pressed: asked whatever happened to the last one (a failure waits for this press).
         state.tools.files.more_paused = false;
         more(state);

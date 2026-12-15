@@ -62,9 +62,9 @@ fn a_folder_is_added_and_removed_and_survives_a_restart() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = on_the_tab();
     let root = humanity_core::test_temp::dir("yf_add");
-    assert!(shows(&settled(&ctx, &theme, &mut state), NONE_YET), "with none yet, it says how to add one");
+    assert!(shows(&settled(&ctx, &theme, &mut state), none_yet()), "with none yet, it says how to add one");
 
-    tap(&ctx, &theme, &mut state, ADD_FOLDER);
+    tap(&ctx, &theme, &mut state, add_folder_label());
     let picker = state.tools.files.folders.picker.as_mut().expect("Add a folder opens the folder picker");
     assert!(picker.dir_mode, "a picker that chooses a folder");
     picker.current_dir = root.to_path_buf();
@@ -83,7 +83,7 @@ fn a_folder_is_added_and_removed_and_survives_a_restart() {
     assert_eq!(fresh.prefs.settings.files_folders, vec![root.to_path_buf()], "the folder survives a restart");
 
     state.prefs.settings_dirty = false;
-    tap(&ctx, &theme, &mut state, REMOVE);
+    tap(&ctx, &theme, &mut state, remove_label());
     assert!(state.prefs.settings.files_folders.is_empty(), "Remove forgets it");
     assert!(state.prefs.settings_dirty, "and that is saved too");
     assert!(state.tools.files.folders.root.is_none(), "it is no longer open");
@@ -102,17 +102,17 @@ fn sub_folders_open_and_up_stops_at_the_folder_added() {
     let mut state = on_the_tab();
     let root = folder("yf_up");
     state.prefs.settings.files_folders = vec![root.to_path_buf()];
-    assert!(shows(&settled(&ctx, &theme, &mut state), PICK_ONE), "with none open, it says to click one");
+    assert!(shows(&settled(&ctx, &theme, &mut state), pick_one()), "with none open, it says to click one");
     tap(&ctx, &theme, &mut state, &name_of(&root));
     assert_eq!(state.tools.files.folders.root, Some(root.to_path_buf()), "the row's click opens it");
     tap(&ctx, &theme, &mut state, "trips");
     assert_eq!(state.tools.files.folders.dir, root.join("trips"), "a sub-folder opens in place");
     tap(&ctx, &theme, &mut state, "day one");
     assert_eq!(state.tools.files.folders.dir, root.join("trips").join("day one"), "and one inside it");
-    tap(&ctx, &theme, &mut state, UP);
-    tap(&ctx, &theme, &mut state, UP);
+    tap(&ctx, &theme, &mut state, humanity_core::i18n::t("files.your_folders.up"));
+    tap(&ctx, &theme, &mut state, humanity_core::i18n::t("files.your_folders.up"));
     assert_eq!(state.tools.files.folders.dir, root.to_path_buf(), "Up goes back to the folder added");
-    tap(&ctx, &theme, &mut state, UP);
+    tap(&ctx, &theme, &mut state, humanity_core::i18n::t("files.your_folders.up"));
     assert_eq!(state.tools.files.folders.dir, root.to_path_buf(), "Up stops at the folder added");
 }
 
@@ -166,7 +166,7 @@ fn two_files_ticked_and_put_on_media_open_add_to_media() {
     assert_eq!(ticked, ["first.webm", "second.stl"], "a click ticks, in the order clicked");
     assert!(shows(&settled(&ctx, &theme, &mut state), "2 chosen"), "the line says how many");
 
-    tap(&ctx, &theme, &mut state, ADD_TO_FILES);
+    tap(&ctx, &theme, &mut state, add_to_files());
     assert_eq!(state.tools.files.place, Place::Shared, "the Files tab is shown");
     let form = state.tools.files.form.clone().expect("Add to Files is open");
     assert_eq!(form.source, add::Source::Picked { path: root.join("first.webm"), name: "first.webm".into(), len: 4000 }, "the first ticked is the item");
@@ -174,15 +174,15 @@ fn two_files_ticked_and_put_on_media_open_add_to_media() {
     assert!(state.tools.files.uploads.is_empty(), "nothing is uploaded before Upload is pressed");
     assert!(state.tools.files.folders.chosen.is_empty(), "the ticks are done with");
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, add::MORE_LEAD) && shows(&out, add::submit_words(&form)), "the form is on screen with both files");
+    assert!(shows(&out, add::more_lead()) && shows(&out, add::submit_words(&form)), "the form is on screen with both files");
 
     // Signed out, Put on the Files page cannot go, and says why.
     let mut out_of_it = on_the_tab();
     out_of_it.chat.upload_token = None;
     add_folder(&mut out_of_it, &root);
     tap(&ctx, &theme, &mut out_of_it, "first.webm");
-    assert!(shows(&settled(&ctx, &theme, &mut out_of_it), NEED_SIGN_IN), "signed out, it says to sign in first");
-    tap(&ctx, &theme, &mut out_of_it, ADD_TO_FILES);
+    assert!(shows(&settled(&ctx, &theme, &mut out_of_it), need_sign_in()), "signed out, it says to sign in first");
+    tap(&ctx, &theme, &mut out_of_it, add_to_files());
     assert!(out_of_it.tools.files.form.is_none() && out_of_it.tools.files.place == Place::YourFolders, "and nothing opens");
 }
 
@@ -258,11 +258,11 @@ fn a_folder_that_is_not_there_says_so() {
     let gone = parent.join("unplugged_drive_folder");
     state.prefs.settings.files_folders = vec![gone.clone()];
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, MISSING), "its row says it is not there");
+    assert!(shows(&out, missing()), "its row says it is not there");
     assert!(exact(&out, &gone.display().to_string()), "with its path");
     tap(&ctx, &theme, &mut state, "unplugged_drive_folder");
     assert!(state.tools.files.folders.root.is_none(), "a click on it opens nothing");
-    tap(&ctx, &theme, &mut state, REMOVE);
+    tap(&ctx, &theme, &mut state, remove_label());
     assert!(state.prefs.settings.files_folders.is_empty(), "Remove still takes it off");
 }
 

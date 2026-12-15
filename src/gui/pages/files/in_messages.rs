@@ -34,8 +34,10 @@
 //! kept_files.rs), what they take now, and "Clear kept files".
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf, tn};
 
 use crate::gui::theme::Theme;
+use crate::gui::widgets::Hint as _;
 use crate::gui::{widgets, GuiState};
 use crate::net::files_policy::{self as policy, AcceptFrom, AcceptStep, MobileDataPictures, ShowPictures};
 
@@ -124,24 +126,23 @@ fn note_seen(state: &mut GuiState, seen_key: String, word: String) {
 pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     let protected = crate::engine::protected::is_on(state);
-    ui.label(RichText::new("Files in messages").size(theme.font_size_title).color(theme.text_primary()));
-    widgets::setting_hint(
-        ui,
-        theme,
-        hint,
-        "For direct messages and groups. Your own app keeps to these: the server cannot see which \
-         messages carry files, and is not told.",
-    );
+    ui.label(RichText::new(t("files.in_messages.title")).size(theme.font_size_title).color(theme.text_primary()));
+    widgets::setting_hint(ui, theme, hint, t("files.in_messages.about"));
     ui.add_space(theme.spacing_sm);
 
     let current = state.prefs.settings.files_in_messages.accept_from;
     let mut accept = current;
-    widgets::form_row(ui, theme, "Accept files from", |ui| {
+    widgets::form_row(ui, theme, t("files.in_messages.accept_from"), |ui| {
         for a in AcceptFrom::ALL {
             // The protected setup: closing it is fine, opening it waits until the setup is off.
             let allowed = !protected || a.openness() <= current.openness();
+            let hint_key = match a {
+                AcceptFrom::Nobody => "files.in_messages.accept_nobody_hint",
+                AcceptFrom::Friends => "files.in_messages.accept_friends_hint",
+                AcceptFrom::Anyone => "files.in_messages.accept_anyone_hint",
+            };
             ui.add_enabled_ui(allowed, |ui| {
-                ui.radio_value(&mut accept, a, a.label());
+                ui.radio_value(&mut accept, a, a.label()).hint(hint_key);
             });
         }
     });
@@ -153,25 +154,18 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
         state.prefs.settings_dirty = true;
         state.profile.own_profile.accept_sent.clear(); // a new choice goes, even one made before this run
     }
-    widgets::setting_hint(
-        ui,
-        theme,
-        hint,
-        "A file from anyone else is not downloaded: you are asked first, and Accept takes that one \
-         file. Your choice goes in your profile on each server you use, so people see it before \
-         they send.",
-    );
+    widgets::setting_hint(ui, theme, hint, t("files.in_messages.accept_about"));
     if protected {
-        ui.label(RichText::new("The protected setup: this can be closed here, not opened.").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("files.in_messages.protected_note")).size(theme.font_size_small).color(theme.text_muted()));
     }
 
     let mut show = state.prefs.settings.files_in_messages.show_pictures_from;
-    widgets::form_row(ui, theme, "Show pictures without asking from", |ui| {
+    widgets::form_row(ui, theme, t("files.in_messages.show_pictures_from"), |ui| {
         if protected {
-            ui.label(RichText::new("Nobody (the protected setup)").color(theme.text_secondary()));
+            ui.label(RichText::new(t("files.in_messages.nobody_protected")).color(theme.text_secondary()));
         } else {
-            ui.radio_value(&mut show, ShowPictures::Friends, "Friends");
-            ui.radio_value(&mut show, ShowPictures::Nobody, "Nobody");
+            ui.radio_value(&mut show, ShowPictures::Friends, t("files.in_messages.friends")).hint("files.in_messages.pictures_friends_hint");
+            ui.radio_value(&mut show, ShowPictures::Nobody, t("files.in_messages.nobody")).hint("files.in_messages.pictures_nobody_hint");
         }
     });
     if show != state.prefs.settings.files_in_messages.show_pictures_from {
@@ -221,23 +215,17 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
         widgets::setting_hint(ui, theme, hint, &format!("{} {}", t("voice_note.level_intro"), sizes.join(" ")));
     }
 
-    if widgets::toggle(ui, theme, "Show the attach button in private conversations", &mut state.prefs.settings.files_in_messages.attach_button) {
+    if widgets::toggle(ui, theme, t("files.in_messages.attach_button"), &mut state.prefs.settings.files_in_messages.attach_button) {
         state.prefs.settings_dirty = true;
     }
-    widgets::setting_hint(ui, theme, hint, "Off: you still receive files, but send none from a direct message or a group.");
+    widgets::setting_hint(ui, theme, hint, t("files.in_messages.attach_button_about"));
 
     if protected {
         ui.label(RichText::new(policy::PROTECTED_ALWAYS).size(theme.font_size_small).color(theme.text_secondary()));
     } else if widgets::toggle(ui, theme, policy::SWITCH_LABEL, &mut state.prefs.settings.files_in_messages.remove_details) {
         state.prefs.settings_dirty = true;
     }
-    widgets::setting_hint(
-        ui,
-        theme,
-        hint,
-        "Every file you send starts with this, in chat, Shared Files and the Files page, and the attach step \
-         remembers your last choice. Groups have no file rules of their own yet; these apply there too.",
-    );
+    widgets::setting_hint(ui, theme, hint, t("files.in_messages.remove_details_about"));
 }
 
 /// Settings > Data, "Kept files".
@@ -245,32 +233,25 @@ pub(crate) fn draw_kept_files(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     let hint = state.prefs.settings.hint_display;
     let dir = crate::net::kept_files::kept_dir();
     let size_words = crate::gui::widgets::file_browser::human_size;
-    ui.label(RichText::new("Kept files").color(theme.text_secondary()).strong());
+    ui.label(RichText::new(t("files.in_messages.kept_files")).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
-    widgets::setting_hint(
-        ui,
-        theme,
-        hint,
-        "Private files you opened in a direct message or a group are kept on this device, encrypted \
-         under your identity, so they still open after the server removes its copy (after 30 days on \
-         most servers). When this is full, the ones opened longest ago go first.",
-    );
+    widgets::setting_hint(ui, theme, hint, t("files.in_messages.kept_about"));
     let cap_mb = state.prefs.settings.files_in_messages.kept_cap_mb;
     let used = crate::net::kept_files::used(&dir);
-    ui.label(RichText::new(format!("Using {} of {}.", size_words(used), size_words(cap_mb.saturating_mul(1024 * 1024)))).color(theme.text_primary()));
+    ui.label(RichText::new(tf("files.in_messages.using", &[("used", &size_words(used)), ("cap", &size_words(cap_mb.saturating_mul(1024 * 1024)))])).color(theme.text_primary()));
     let mut mb = cap_mb;
     let (lo, hi) = policy::KEPT_CAP_RANGE_MB;
-    widgets::form_row(ui, theme, "Keep up to (MB)", |ui| {
-        widgets::slider(ui, theme, egui::Slider::new(&mut mb, lo..=hi).logarithmic(true));
+    widgets::form_row(ui, theme, t("files.in_messages.keep_up_to"), |ui| {
+        widgets::slider(ui, theme, egui::Slider::new(&mut mb, lo..=hi).logarithmic(true)).hint("files.in_messages.keep_up_to_hint");
     });
     if mb != cap_mb {
         state.prefs.settings.files_in_messages.kept_cap_mb = mb;
         state.prefs.settings_dirty = true;
         crate::net::kept_files::evict(&dir, mb.saturating_mul(1024 * 1024));
     }
-    if widgets::secondary_button(ui, theme, "Clear kept files") {
+    if widgets::with_hint(ui, "files.in_messages.clear_hint", |ui| widgets::secondary_button(ui, theme, t("files.in_messages.clear"))) {
         let (n, bytes) = crate::net::kept_files::clear(&dir);
-        state.tools.files_flow.kept_note = format!("Removed {n} kept file{} ({}).", if n == 1 { "" } else { "s" }, size_words(bytes));
+        state.tools.files_flow.kept_note = tn("files.in_messages.removed_kept", n as i64, &[("size", &size_words(bytes))]);
     }
     if !state.tools.files_flow.kept_note.is_empty() {
         ui.label(RichText::new(&state.tools.files_flow.kept_note).size(theme.font_size_small).color(theme.success()));

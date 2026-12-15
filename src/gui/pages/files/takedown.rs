@@ -11,9 +11,10 @@
 //!   an item's own page (about that item) and from the foot of the Files page (where it asks for the
 //!   item's number or address). It works for anyone, signed in or not, a member or not: it sends
 //!   `POST /api/files/takedown` with `{item, name, contact, statement, good_faith}`, unsigned and
-//!   with no upload token, and says in one sentence what happens next ([`NEXT`]). Send stays off
-//!   until the good-faith box is ticked; the words beside the box are the relay's own
-//!   [`GOOD_FAITH_LINE`], never a copy. A refusal shows the relay's own words.
+//!   with no upload token, and says in one sentence what happens next (`files.takedown.next`). Send
+//!   stays off until the good-faith box is ticked; the words beside the box are the relay's own
+//!   `GOOD_FAITH_LINE`, read by key (`files.takedown.good_faith_line`, which a test holds to the
+//!   relay's words, so the two never drift). A refusal shows the relay's own words.
 //! - THE ADMINS' SECTION ([`draw_admin_section`], on the Files page's Admin tab, files/admin.rs):
 //!   the reports still open (`POST /api/files/takedowns/open`, signed `media_takedowns`), each with
 //!   what the person wrote, a note for the public log, and Remove item (which asks first) or Keep
@@ -32,66 +33,21 @@
 use std::collections::HashMap;
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf};
 use serde_json::{json, Value};
 
 use super::api::{self, Method, Refusal, Request};
 use super::Job;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
 
-/// The words beside the box the form must have ticked: the relay's own, so the two never drift.
-pub use crate::relay::files_takedown::GOOD_FAITH_LINE;
 /// The relay's limits, in characters (the text boxes stop there).
 use crate::relay::files_takedown::{CONTACT_MAX, NAME_MAX, NOTE_MAX, OPEN_PURPOSE, STATEMENT_MAX};
 
-// ── The words (files-takedown.js WORDS, word for word) ─────────────────────────────────────────
-
-pub const BUTTON: &str = "Report a copyright problem";
-pub const BUTTON_TIP: &str = "Is this your work, put here without your permission? Tell the admins.";
-pub const TITLE: &str = "Report a copyright problem";
-pub const LEAD: &str =
-    "If something on this Files page is your work and it was put here without your permission, tell this server's admins. You do not need to be signed in.";
-/// The one sentence on what happens next (the operator's design, 2026-10-13).
-pub const NEXT: &str =
-    "An admin looks at it and removes the item or keeps it; the outcome appears in the public takedown log, without your name or contact.";
-pub const ITEM_LABEL: &str = "The item's number or address";
-pub const ITEM_HINT: &str = "For example 12, or united-humanity.us/files/12.";
-pub const NAME_LABEL: &str = "Your name (optional)";
-pub const CONTACT_LABEL: &str = "How to reach you (optional; only the admins see it)";
-pub const STATEMENT_LABEL: &str = "Why the work is yours";
-pub const STATEMENT_HINT: &str = "For example: where and when you first published it.";
-pub const SEND: &str = "Send";
-pub const SENDING: &str = "Sending...";
-pub const CANCEL: &str = "Cancel";
-pub const CLOSE: &str = "Close";
-pub const NEED_ITEM: &str = "Give the item's number, or paste its address.";
-pub const NEED_STATEMENT: &str = "Say why the work is yours.";
-pub const NEED_BOX: &str = "Tick the box first.";
-/// The link to the public log (the website's Files page foot and form say the same).
-pub const LOG_LINK: &str = "The public takedown log";
-pub const LOG_TITLE: &str = "The public takedown log";
-/// What the log window says above the list (the website's /rules page says it around its log).
-pub const LOG_LEAD: &str =
-    "Every copyright report this server has decided, the latest first. Who reported it, and how to reach them, is never shown.";
-pub const LOG_EMPTY: &str = "No copyright report has been decided yet.";
-pub const LOG_FAILED: &str = "The takedown log could not be loaded: ";
-pub const REMOVED: &str = "Removed";
-pub const KEPT: &str = "Kept";
-/// The admins' section's heading (the website's Admin tab panel says the same).
-pub const ADMIN_HEADING: &str = "Copyright reports";
-pub const ADMIN_LEAD: &str =
-    "Reports sent with Report a copyright problem. Your decision and your note go into the public takedown log; the person's name, contact and statement never do.";
-pub const ADMIN_NONE: &str = "No copyright reports are waiting.";
-pub const ADMIN_NOTE_HINT: &str = "A note for the public log (optional). Do not put the person's name or contact in it.";
-pub const REMOVE_ITEM: &str = "Remove item";
-pub const KEEP: &str = "Keep";
-pub const GONE: &str = "(no longer on the Files page)";
-pub const REMOVE_CONFIRM: &str = "Remove this item from the Files page? The decision and your note go into the public takedown log.";
-/// The confirmation's own buttons (the prune lists' words, files/admin.rs).
-pub const YES_REMOVE: &str = "Yes, remove";
-/// What the section says to an admin who is not signed in to this server (nothing can be signed).
-pub const SIGN_IN_FIRST: &str = "Sign in to this server to see its copyright reports.";
+// The words are files-takedown.js WORDS, word for word, by key under `files.takedown.*` in
+// data/i18n/en.json (the good-faith line is the relay's GOOD_FAITH_LINE, word for word).
 
 // ── The relay's routes ─────────────────────────────────────────────────────────────────────────
 
@@ -214,13 +170,13 @@ pub fn item_number_from(text: &str) -> Option<i64> {
 /// or None when nothing is.
 pub fn form_problem(f: &Form) -> Option<&'static str> {
     if f.item.is_none() {
-        return Some(NEED_ITEM);
+        return Some(t("files.takedown.need_item"));
     }
     if f.statement.trim().is_empty() {
-        return Some(NEED_STATEMENT);
+        return Some(t("files.takedown.need_statement"));
     }
     if !f.good_faith {
-        return Some(NEED_BOX);
+        return Some(t("files.takedown.need_box"));
     }
     None
 }
@@ -341,9 +297,9 @@ pub fn day_of(ms: i64) -> String {
 pub fn item_words(id: i64, title: &str) -> String {
     let t = title.trim();
     if t.is_empty() {
-        format!("Item {id}")
+        tf("files.takedown.item", &[("id", &id)])
     } else {
-        format!("Item {id}, \"{t}\"")
+        tf("files.takedown.item_titled", &[("id", &id), ("title", &t)])
     }
 }
 
@@ -364,7 +320,7 @@ pub(crate) fn open_log(state: &mut GuiState) {
     state.tools.files.takedown.log = Some(LogView::default());
     if super::server_here(state).is_empty() {
         if let Some(log) = state.tools.files.takedown.log.as_mut() {
-            log.error = format!("{LOG_FAILED}there is no server to ask.");
+            log.error = tf("files.takedown.log_failed", &[("why", &t("files.takedown.no_server_to_ask"))]);
         }
         return;
     }
@@ -383,15 +339,15 @@ pub(crate) fn refresh_open(state: &mut GuiState) {
 
 /// An answer for "Report a copyright problem" (pages/files.rs `on_done` hands these over).
 pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Refusal>) {
-    let t = &mut state.tools.files.takedown;
+    let td = &mut state.tools.files.takedown;
     match (job, result) {
         (Job::TakedownSend { who }, result) => {
             // A form closed (or another opened) meanwhile: nothing to show it in.
-            let Some(f) = t.form.as_mut().filter(|f| f.who == who) else { return };
+            let Some(f) = td.form.as_mut().filter(|f| f.who == who) else { return };
             f.sending = false;
             match result {
                 Ok(v) => {
-                    let words = v.get("words").and_then(Value::as_str).filter(|w| !w.trim().is_empty()).unwrap_or("Received.");
+                    let words = v.get("words").and_then(Value::as_str).filter(|w| !w.trim().is_empty()).unwrap_or(t("files.takedown.received"));
                     f.done = words.to_string();
                     f.error.clear();
                 }
@@ -400,32 +356,31 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
             }
         }
         (Job::TakedownLog, result) => {
-            let Some(log) = t.log.as_mut() else { return };
+            let Some(log) = td.log.as_mut() else { return };
             match result {
                 Ok(v) => {
                     log.rows = Some(parse_log(&v));
                     log.error.clear();
                 }
-                Err(e) => log.error = format!("{LOG_FAILED}{}", e.words),
+                Err(e) => log.error = tf("files.takedown.log_failed", &[("why", &e.words)]),
             }
         }
-        (Job::TakedownOpen, Ok(v)) => t.open = Some(parse_open(&v)),
+        (Job::TakedownOpen, Ok(v)) => td.open = Some(parse_open(&v)),
         (Job::TakedownOpen, Err(e)) => {
-            t.open.get_or_insert_with(Vec::new);
-            t.status = format!("The copyright reports could not be loaded: {}", e.words);
-            t.warn = true;
+            td.open.get_or_insert_with(Vec::new);
+            td.status = tf("files.takedown.open_failed", &[("why", &e.words)]);
+            td.warn = true;
         }
         (Job::TakedownDecide { id, removed }, Ok(v)) => {
-            let what = if !removed {
-                "the item was kept."
+            td.status = if !removed {
+                tf("files.takedown.decided_kept", &[("id", &id)])
             } else if v.get("item_already_gone").and_then(Value::as_bool).unwrap_or(false) {
-                "the item was already gone; recorded as removed."
+                tf("files.takedown.decided_gone", &[("id", &id)])
             } else {
-                "the item was removed."
+                tf("files.takedown.decided_removed", &[("id", &id)])
             };
-            t.status = format!("Report #{id}: {what} It is in the public takedown log.");
-            t.warn = false;
-            t.notes.remove(&id);
+            td.warn = false;
+            td.notes.remove(&id);
             if removed {
                 // The Media list changed: load it again, and the admins' meter with it.
                 super::reload(state);
@@ -436,8 +391,8 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
             refresh_open(state);
         }
         (Job::TakedownDecide { .. }, Err(e)) => {
-            t.status = e.words;
-            t.warn = true;
+            td.status = e.words;
+            td.warn = true;
             refresh_open(state);
         }
         (other, _) => log::warn!("Files: {other:?} is not a copyright report's answer"),
@@ -449,7 +404,7 @@ pub(crate) fn on_answer(state: &mut GuiState, job: Job, result: Result<Value, Re
 /// "Report a copyright problem" in an item's own row of actions (item_view.rs `draw_actions`): for
 /// anyone, signed in or not. True when pressed.
 pub(crate) fn item_button(ui: &mut egui::Ui, theme: &Theme) -> bool {
-    widgets::Button::ghost(BUTTON).size(widgets::ButtonSize::Small).tooltip(BUTTON_TIP).show(ui, theme)
+    widgets::Button::ghost(t("files.takedown.button")).size(widgets::ButtonSize::Small).hint("files.takedown.button_hint").show(ui, theme)
 }
 
 /// The Files page's foot (the list tab): "Report a copyright problem" (the form asks for the item)
@@ -457,11 +412,11 @@ pub(crate) fn item_button(ui: &mut egui::Ui, theme: &Theme) -> bool {
 pub(crate) fn draw_foot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::secondary(BUTTON).size(widgets::ButtonSize::Small).tooltip(BUTTON_TIP).show(ui, theme) {
+        if widgets::Button::secondary(t("files.takedown.button")).size(widgets::ButtonSize::Small).hint("files.takedown.button_hint").show(ui, theme) {
             open_form(state, None);
         }
         // A ghost button is the house inline link (widgets/button.rs), with a hit area of its own.
-        if widgets::Button::ghost(LOG_LINK).size(widgets::ButtonSize::Small).tooltip(LOG_LEAD).show(ui, theme) {
+        if widgets::Button::ghost(t("files.takedown.log_link")).size(widgets::ButtonSize::Small).hint("files.takedown.log_link_hint").show(ui, theme) {
             open_log(state);
         }
     });
@@ -485,48 +440,48 @@ fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut send = false;
     let mut close = false;
     let mut show_log = false;
-    widgets::dialog_scrolling(ctx, theme, "media_takedown_form", TITLE, &mut open, |ui| {
+    widgets::dialog_scrolling(ctx, theme, "media_takedown_form", t("files.takedown.title"), &mut open, |ui| {
         ui.set_max_width(520.0);
         if !f.done.is_empty() {
             // Sent: the relay's own words, the log, and Close.
             ui.label(RichText::new(&f.done).size(theme.font_size_body).color(theme.success()));
             ui.add_space(theme.spacing_xs);
-            show_log = widgets::Button::ghost(LOG_LINK).size(widgets::ButtonSize::Small).show(ui, theme);
+            show_log = widgets::Button::ghost(t("files.takedown.log_link")).size(widgets::ButtonSize::Small).hint("files.takedown.log_link_hint").show(ui, theme);
             ui.add_space(theme.spacing_sm);
-            close = widgets::Button::primary(CLOSE).show(ui, theme);
+            close = widgets::Button::primary(t("common.close")).hint("files.takedown.close_hint").show(ui, theme);
             return;
         }
-        widgets::body_hint(ui, theme, LEAD);
-        ui.label(RichText::new(NEXT).size(theme.font_size_small).color(theme.text_secondary()));
+        widgets::body_hint(ui, theme, t("files.takedown.lead"));
+        ui.label(RichText::new(t("files.takedown.next")).size(theme.font_size_small).color(theme.text_secondary()));
         ui.add_space(theme.spacing_sm);
         if f.fixed {
-            let about = format!("About: {}", item_words(f.item.unwrap_or(0), &f.title));
+            let about = tf("files.takedown.about", &[("item", &item_words(f.item.unwrap_or(0), &f.title))]);
             ui.label(RichText::new(about).size(theme.font_size_body).color(theme.text_primary()).strong());
         } else {
-            field_label(ui, theme, ITEM_LABEL);
-            if ui.add(egui::TextEdit::singleline(&mut f.item_text).desired_width(480.0).char_limit(300)).changed() {
+            field_label(ui, theme, t("files.takedown.item_label"));
+            if ui.add(egui::TextEdit::singleline(&mut f.item_text).desired_width(480.0).char_limit(300)).hint("files.takedown.item_box_hint").changed() {
                 f.item = item_number_from(&f.item_text);
             }
-            widgets::body_hint(ui, theme, ITEM_HINT);
+            widgets::body_hint(ui, theme, t("files.takedown.item_example"));
         }
         ui.add_space(theme.spacing_xs);
-        field_label(ui, theme, NAME_LABEL);
-        ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(480.0).char_limit(NAME_MAX));
-        field_label(ui, theme, CONTACT_LABEL);
-        ui.add(egui::TextEdit::singleline(&mut f.contact).desired_width(480.0).char_limit(CONTACT_MAX));
-        field_label(ui, theme, STATEMENT_LABEL);
-        ui.add(egui::TextEdit::multiline(&mut f.statement).desired_rows(5).desired_width(480.0).hint_text(STATEMENT_HINT).char_limit(STATEMENT_MAX));
+        field_label(ui, theme, t("files.takedown.name_label"));
+        ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(480.0).char_limit(NAME_MAX)).hint("files.takedown.name_hint");
+        field_label(ui, theme, t("files.takedown.contact_label"));
+        ui.add(egui::TextEdit::singleline(&mut f.contact).desired_width(480.0).char_limit(CONTACT_MAX)).hint("files.takedown.contact_hint");
+        field_label(ui, theme, t("files.takedown.statement_label"));
+        ui.add(egui::TextEdit::multiline(&mut f.statement).desired_rows(5).desired_width(480.0).hint_text(t("files.takedown.statement_example")).char_limit(STATEMENT_MAX)).hint("files.takedown.statement_hint");
         ui.add_space(theme.spacing_xs);
-        // The relay's own words beside the box (GOOD_FAITH_LINE).
-        ui.checkbox(&mut f.good_faith, GOOD_FAITH_LINE);
+        // The relay's own words beside the box (its GOOD_FAITH_LINE, word for word).
+        ui.checkbox(&mut f.good_faith, t("files.takedown.good_faith_line")).hint("files.takedown.good_faith_hint");
         if !f.error.is_empty() {
             ui.label(RichText::new(&f.error).size(theme.font_size_small).color(theme.danger()));
         }
         ui.add_space(theme.spacing_sm);
         ui.horizontal(|ui| {
             // Off until the box is ticked, and while it is on its way.
-            send = widgets::Button::danger(if f.sending { SENDING } else { SEND }).disabled(f.sending || !f.good_faith).show(ui, theme);
-            close = widgets::Button::secondary(CANCEL).show(ui, theme);
+            send = widgets::Button::danger(if f.sending { t("files.takedown.sending") } else { t("files.takedown.send") }).disabled(f.sending || !f.good_faith).hint("files.takedown.send_hint").show(ui, theme);
+            close = widgets::Button::secondary(t("common.cancel")).hint("files.takedown.cancel_hint").show(ui, theme);
         });
     });
     if show_log {
@@ -553,20 +508,20 @@ fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn draw_log(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(log) = state.tools.files.takedown.log.clone() else { return };
     let mut open = true;
-    widgets::dialog_scrolling(ctx, theme, "media_takedown_log", LOG_TITLE, &mut open, |ui| {
+    widgets::dialog_scrolling(ctx, theme, "media_takedown_log", t("files.takedown.log_link"), &mut open, |ui| {
         ui.set_max_width(640.0);
-        widgets::body_hint(ui, theme, LOG_LEAD);
+        widgets::body_hint(ui, theme, t("files.takedown.log_lead"));
         ui.add_space(theme.spacing_sm);
         if !log.error.is_empty() {
             ui.label(RichText::new(&log.error).size(theme.font_size_small).color(theme.danger()));
             return;
         }
         let Some(rows) = log.rows.as_ref() else {
-            ui.label(RichText::new("Loading...").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("common.loading")).size(theme.font_size_small).color(theme.text_muted()));
             return;
         };
         if rows.is_empty() {
-            ui.label(RichText::new(LOG_EMPTY).size(theme.font_size_body).color(theme.text_muted()));
+            ui.label(RichText::new(t("files.takedown.log_empty")).size(theme.font_size_body).color(theme.text_muted()));
             return;
         }
         for r in rows {
@@ -586,8 +541,8 @@ fn draw_log_row(ui: &mut egui::Ui, theme: &Theme, r: &LogRow) {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             let (word, color) = match r.outcome.as_str() {
-                "removed" => (REMOVED, theme.danger()),
-                "kept" => (KEPT, theme.accent()),
+                "removed" => (t("files.takedown.removed"), theme.danger()),
+                "kept" => (t("files.takedown.kept"), theme.accent()),
                 _ => ("", theme.text_muted()),
             };
             if !word.is_empty() {
@@ -596,11 +551,10 @@ fn draw_log_row(ui: &mut egui::Ui, theme: &Theme, r: &LogRow) {
             ui.label(RichText::new(item_words(r.item_id, &r.item_title)).size(theme.font_size_body).color(theme.text_primary()));
             let created = day_of(r.created_at);
             let decided = day_of(r.decided_at);
-            let when = format!(
-                "· Reported {}, decided {} · #{}",
-                if created.is_empty() { "on an unknown day" } else { created.as_str() },
-                if decided.is_empty() { "on an unknown day" } else { decided.as_str() },
-                r.id
+            let unknown = t("files.takedown.unknown_day");
+            let when = tf(
+                "files.takedown.reported_line",
+                &[("created", &if created.is_empty() { unknown } else { created.as_str() }), ("decided", &if decided.is_empty() { unknown } else { decided.as_str() }), ("id", &r.id)],
             );
             ui.label(RichText::new(when).size(theme.font_size_small).color(theme.text_muted()));
         });
@@ -618,14 +572,14 @@ pub(crate) fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         return;
     }
     ui.horizontal(|ui| {
-        ui.label(RichText::new(ADMIN_HEADING).size(theme.font_size_body).color(theme.text_primary()).strong());
-        if widgets::Button::ghost("Refresh").size(widgets::ButtonSize::Small).show(ui, theme) {
+        ui.label(RichText::new(t("files.takedown.admin_heading")).size(theme.font_size_body).color(theme.text_primary()).strong());
+        if widgets::Button::ghost(t("common.refresh")).size(widgets::ButtonSize::Small).hint("files.takedown.refresh_hint").show(ui, theme) {
             refresh_open(state);
         }
     });
-    widgets::body_hint(ui, theme, ADMIN_LEAD);
+    widgets::body_hint(ui, theme, t("files.takedown.admin_lead"));
     if super::signer_here(state).is_none() {
-        widgets::body_hint(ui, theme, SIGN_IN_FIRST);
+        widgets::body_hint(ui, theme, t("files.takedown.sign_in_first"));
         return;
     }
     if !state.tools.files.takedown.requested {
@@ -634,9 +588,9 @@ pub(crate) fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     let reports = state.tools.files.takedown.open.clone();
     match reports.as_deref() {
         None => {
-            ui.label(RichText::new("Loading...").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("common.loading")).size(theme.font_size_small).color(theme.text_muted()));
         }
-        Some([]) => widgets::body_hint(ui, theme, ADMIN_NONE),
+        Some([]) => widgets::body_hint(ui, theme, t("files.takedown.admin_none")),
         Some(list) => {
             for r in list {
                 draw_open_report(ui, theme, state, r);
@@ -644,11 +598,11 @@ pub(crate) fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             }
         }
     }
-    let t = &state.tools.files.takedown;
-    if !t.status.is_empty() {
-        ui.label(RichText::new(&t.status).size(theme.font_size_small).color(if t.warn { theme.warning() } else { theme.text_secondary() }));
+    let td = &state.tools.files.takedown;
+    if !td.status.is_empty() {
+        ui.label(RichText::new(&td.status).size(theme.font_size_small).color(if td.warn { theme.warning() } else { theme.text_secondary() }));
     }
-    if widgets::Button::ghost(LOG_LINK).size(widgets::ButtonSize::Small).show(ui, theme) {
+    if widgets::Button::ghost(t("files.takedown.log_link")).size(widgets::ButtonSize::Small).hint("files.takedown.log_link_hint").show(ui, theme) {
         open_log(state);
     }
 }
@@ -663,41 +617,46 @@ fn draw_open_report(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: &
     egui::Frame::NONE.stroke(egui::Stroke::new(1.0_f32, theme.border())).corner_radius(egui::CornerRadius::same(theme.border_radius as u8)).inner_margin(theme.spacing_sm).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
-            let mut head = format!("Report #{} about {}", r.id, item_words(r.item_id, &r.item_title));
+            let mut head = tf("files.takedown.report_head", &[("id", &r.id), ("item", &item_words(r.item_id, &r.item_title))]);
             if !r.item_on_page {
-                head = format!("{head} {GONE}");
+                head = format!("{head} {}", t("files.takedown.gone"));
             }
             ui.label(RichText::new(head).size(theme.font_size_body).color(theme.text_primary()).strong());
-            if r.item_on_page && widgets::Button::ghost("Open the item").size(widgets::ButtonSize::Small).show(ui, theme) {
+            if r.item_on_page && widgets::Button::ghost(t("files.takedown.open_item")).size(widgets::ButtonSize::Small).hint("files.takedown.open_item_hint").show(ui, theme) {
                 open_item = true;
             }
         });
         let received = day_of(r.created_at);
-        let received = if received.is_empty() { "on an unknown day".to_string() } else { received };
-        let given = |s: &str| if s.trim().is_empty() { "not given".to_string() } else { s.trim().to_string() };
-        for line in [format!("Received {received}"), format!("Name: {}", given(&r.name)), format!("Contact: {}", given(&r.contact))] {
+        let received = if received.is_empty() { t("files.takedown.unknown_day").to_string() } else { received };
+        let given = |s: &str| if s.trim().is_empty() { t("files.takedown.not_given").to_string() } else { s.trim().to_string() };
+        let lines = [
+            tf("files.takedown.received_on", &[("day", &received)]),
+            tf("files.takedown.name_line", &[("name", &given(&r.name))]),
+            tf("files.takedown.contact_line", &[("contact", &given(&r.contact))]),
+        ];
+        for line in lines {
             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
         }
         ui.label(RichText::new(r.statement.trim()).size(theme.font_size_body).color(theme.text_primary()));
         let note = state.tools.files.takedown.notes.entry(r.id).or_default();
-        ui.add(egui::TextEdit::multiline(note).desired_rows(2).desired_width(f32::INFINITY).hint_text(ADMIN_NOTE_HINT).char_limit(NOTE_MAX));
+        ui.add(egui::TextEdit::multiline(note).desired_rows(2).desired_width(f32::INFINITY).hint_text(t("files.takedown.admin_note_example")).char_limit(NOTE_MAX)).hint("files.takedown.admin_note_hint");
         let small = widgets::ButtonSize::Small;
         ui.horizontal_wrapped(|ui| {
             if asking {
-                ui.label(RichText::new(REMOVE_CONFIRM).size(theme.font_size_small).color(theme.warning()));
-                if widgets::Button::danger(YES_REMOVE).size(small).disabled(busy).show(ui, theme) {
+                ui.label(RichText::new(t("files.takedown.remove_confirm")).size(theme.font_size_small).color(theme.warning()));
+                if widgets::Button::danger(t("files.takedown.yes_remove")).size(small).disabled(busy).hint("files.takedown.yes_remove_hint").show(ui, theme) {
                     decide = Some(true);
                 }
-                if widgets::Button::secondary(CANCEL).size(small).show(ui, theme) {
+                if widgets::Button::secondary(t("common.cancel")).size(small).hint("files.takedown.confirm_cancel_hint").show(ui, theme) {
                     state.tools.files.takedown.confirm_remove = None;
                 }
                 return;
             }
-            if widgets::Button::danger(REMOVE_ITEM).size(small).disabled(busy).show(ui, theme) {
+            if widgets::Button::danger(t("files.takedown.remove_item")).size(small).disabled(busy).hint("files.takedown.remove_item_hint").show(ui, theme) {
                 // Asks first, as the website's confirm does.
                 state.tools.files.takedown.confirm_remove = Some(r.id);
             }
-            if widgets::Button::secondary(KEEP).size(small).disabled(busy).show(ui, theme) {
+            if widgets::Button::secondary(t("files.takedown.keep")).size(small).disabled(busy).hint("files.takedown.keep_hint").show(ui, theme) {
                 decide = Some(false);
             }
         });

@@ -18,6 +18,7 @@
 
 use std::time::Duration;
 
+use humanity_core::i18n::{t, tf};
 use serde_json::Value;
 
 use super::resumable::{Reply, Transport};
@@ -42,11 +43,17 @@ pub const LOST_ASKS: u32 = 3;
 pub const CANCEL_PACE: Duration = Duration::from_secs(1);
 
 /// Said when the server was still busy writing the file every time it was asked.
-pub const STILL_STORING: &str = "the server was still storing the file each time it was asked.";
+pub fn still_storing() -> &'static str {
+    t("files.upload_cancel.still_storing")
+}
 /// Said when there is no upload token for this server to send the cancel with.
-pub const NOT_SIGNED_IN: &str = "this server has not signed you in on this connection yet.";
+pub fn not_signed_in() -> &'static str {
+    t("files.upload_cancel.not_signed_in")
+}
 /// What is said when the upload's file was already on the Files page.
-pub const ALREADY_ON_FILES: &str = "It was already on the Files page, so it stays there: Remove on its tile takes it off.";
+pub fn already_on_files() -> &'static str {
+    t("files.upload_cancel.already_on_files")
+}
 
 /// What one answer to a cancel means: Some when it settles the cancel, None when it is asked again
 /// (busy, a server error, a 429).
@@ -54,7 +61,7 @@ pub fn settle(r: &Reply) -> Option<Told> {
     match r.status {
         200..=299 => Some(if r.json().get("published").and_then(Value::as_bool) == Some(true) { Told::Published } else { Told::Gone }),
         404 => Some(Told::Gone),
-        _ if r.token_refused() => Some(Told::NotConfirmed(NOT_SIGNED_IN.to_string())),
+        _ if r.token_refused() => Some(Told::NotConfirmed(not_signed_in().to_string())),
         409 | 429 | 500..=599 => None,
         _ => Some(Told::NotConfirmed(r.words())),
     }
@@ -73,7 +80,7 @@ pub fn tell(t: &dyn Transport, token: &str, id: &str, pace: Duration) -> Told {
                 None => {
                     busy += 1;
                     if busy >= BUSY_ASKS {
-                        return Told::NotConfirmed(if r.status == 409 { STILL_STORING.to_string() } else { r.words() });
+                        return Told::NotConfirmed(if r.status == 409 { still_storing().to_string() } else { r.words() });
                     }
                 }
             },
@@ -93,7 +100,7 @@ pub fn tell(t: &dyn Transport, token: &str, id: &str, pace: Duration) -> Told {
 pub fn not_cancelled_words(why: &str) -> String {
     let why = why.trim();
     let why = if why.ends_with('.') { why.to_string() } else { format!("{why}.") };
-    format!("Not cancelled on the server yet: {why} What arrived stays there until a cancel reaches it, or for a day after its last piece. Press Cancel again to try.")
+    tf("files.upload_cancel.not_cancelled", &[("why", &why)])
 }
 
 #[cfg(test)]
@@ -163,7 +170,7 @@ mod tests {
         assert_eq!(tell(&Answers::new(vec![reply(404, json!({ "error": "There is no upload in progress with that id." }))]), "t", "id", pace), Told::Gone);
 
         let always = Answers::new(vec![busy()]);
-        assert_eq!(tell(&always, "t", "id", pace), Told::NotConfirmed(STILL_STORING.to_string()), "busy for ever stops at the ceiling");
+        assert_eq!(tell(&always, "t", "id", pace), Told::NotConfirmed(still_storing().to_string()), "busy for ever stops at the ceiling");
         assert_eq!(always.asks(), BUSY_ASKS as usize);
 
         let lost = Answers::new(vec![Err("The server could not be reached (connection refused).".into())]);

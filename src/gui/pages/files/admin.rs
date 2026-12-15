@@ -1,14 +1,16 @@
 //! The Files page's Admin tab (increment 2 of docs/design/files-showcase.md, 2026-10-11; on the
 //! Files page since Media round 5, 2026-10-12, docs/design/media-round-5-plan.md 3.9): everything
 //! an admin sets about the server's Files page, in one place. It was Server Settings > ADMIN >
-//! Media until round 5; Server Settings now keeps one line, [`POINTER_LINE`], with "Open them",
+//! Media until round 5; Server Settings now keeps one line, [`pointer_line`], with "Open them",
 //! which lands here (media.rs `open_admin_tab`). Only admins see the tab (media.rs `draw_body`).
 //!
 //! - Who sees it: Public or Members only, with the relay's own line under the switch saying what
 //!   a member is (`media_members_note`: everyone signed in to this server).
-//! - The Media space (its budget in MB) and each person's share of it, and "Public visitors get
-//!   previews only". These four are server settings: they edit the page's one working copy and
-//!   go with the same `server_settings_update` frame the other Save buttons send.
+//! - The Media space (its budget in MB) and each person's share of it. These are server settings:
+//!   they edit the page's one working copy and go with the same `server_settings_update` frame
+//!   the other Save buttons send. ("Public visitors get previews only" had a tick here until
+//!   2026-12-15, on by default, while the originals went to anyone: it and its stored setting
+//!   were taken out, in both apps and the relay, BUG-525.)
 //!   Like the Server policy section, it says when the server's settings changed under unsaved
 //!   edits, since Save sends the whole copy.
 //! - The categories: add, rename, reorder, remove (General stays: it holds the items of a
@@ -25,21 +27,34 @@
 //! answer lands whichever tab is open.
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf, tn};
 
 use crate::gui::pages::files::{self as page, api, Job};
 use crate::gui::theme::Theme;
+use crate::gui::widgets::Hint as _;
 use crate::gui::{widgets, GuiState};
 
 /// The general category's id (the relay's `GENERAL_CATEGORY_ID`): it cannot be removed.
 const GENERAL: i64 = 1;
 
-/// The prune lists' names, in the order of `FilesAdmin::prune_tab`.
-const PRUNE_TABS: [&str; 4] = ["Largest", "Oldest", "Least viewed", "Waiting to be published"];
+/// How many prune lists there are (`FilesAdmin::prune_tab` is 0 to 3).
+const PRUNE_TABS: usize = 4;
+
+/// A prune list's name and its hint's key, in the order of `FilesAdmin::prune_tab`.
+fn prune_tab(i: usize) -> (&'static str, &'static str) {
+    match i {
+        0 => (t("files.admin.prune_largest"), "files.admin.prune_largest_hint"),
+        1 => (t("files.admin.prune_oldest"), "files.admin.prune_oldest_hint"),
+        2 => (t("files.admin.prune_least_viewed"), "files.admin.prune_least_viewed_hint"),
+        _ => (t("files.admin.prune_waiting"), "files.admin.prune_waiting_hint"),
+    }
+}
 
 /// What Server Settings > ADMIN says where the section went, beside its "Open them" (the
 /// website's /server-settings says the same words: web/pages/server-settings.html).
-pub(crate) const POINTER_LINE: &str = "This server's Files page settings, categories and space are on the Files page, under Admin.";
-
+pub(crate) fn pointer_line() -> &'static str {
+    t("files.admin.pointer_line")
+}
 /// The section. Asks the server for the categories, suggestions and usage the first time it is
 /// drawn for a server, and reads their answers every frame. The tab it sits under names it, so it
 /// has no heading of its own (the website's Admin tab has none either).
@@ -49,11 +64,7 @@ pub(crate) fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     if !state.tools.files.admin.requested && !page::server_here(state).is_empty() && page::signed_in_here(state) {
         page::refresh_admin(state);
     }
-    widgets::body_hint(
-        ui,
-        theme,
-        "The Files page shows the pictures, videos, models and files people chose to put there. Here you choose who sees it, how much space it has, its categories, and what to prune.",
-    );
+    widgets::body_hint(ui, theme, t("files.admin.intro"));
     ui.add_space(theme.spacing_sm);
     draw_settings(ui, theme, state);
     ui.add_space(theme.spacing_md);
@@ -75,28 +86,28 @@ pub(crate) fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 /// Visibility, the budget, each person's share and previews: the server settings' working copy.
 fn draw_settings(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(cached) = state.servers.server_settings.clone() else {
-        widgets::body_hint(ui, theme, "Waiting for this server's settings. Nothing here can be changed until they arrive.");
+        widgets::body_hint(ui, theme, t("files.admin.waiting_settings"));
         return;
     };
     let mut draft = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), Some(&cached)).unwrap_or_else(|| cached.clone());
+    // The words the setting is stored as (the relay's), never shown.
+    let (public, members) = ("public".to_string(), "members".to_string());
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Who sees the Files page").size(theme.font_size_body).color(theme.text_primary()));
-        ui.radio_value(&mut draft.media_visibility, "public".to_string(), "Public");
-        ui.radio_value(&mut draft.media_visibility, "members".to_string(), "Members only");
+        ui.label(RichText::new(t("files.admin.who_sees")).size(theme.font_size_body).color(theme.text_primary()));
+        ui.radio_value(&mut draft.media_visibility, public, t("files.admin.public")).hint("files.admin.public_hint");
+        ui.radio_value(&mut draft.media_visibility, members, t("files.admin.members_only")).hint("files.admin.members_only_hint");
     });
     // The relay's own words (it sends them with the settings), never this app's.
     let note = if cached.media_members_note.trim().is_empty() { crate::relay::storage::MEDIA_MEMBERS_NOTE } else { cached.media_members_note.as_str() };
     ui.label(RichText::new(note).size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_xs);
     let (min, max) = crate::relay::storage::MEDIA_MB_RANGE;
-    widgets::form_row_wide(ui, theme, "File space (MB)", |ui| {
-        crate::gui::pages::server_settings::int_input(ui, &mut draft.media_budget_mb, min, max);
+    widgets::form_row_wide(ui, theme, t("files.admin.file_space_mb"), |ui| {
+        widgets::with_hint(ui, "files.admin.file_space_mb_hint", |ui| crate::gui::pages::server_settings::int_input(ui, &mut draft.media_budget_mb, min, max));
     });
-    widgets::form_row_wide(ui, theme, "Each person's share (MB)", |ui| {
-        crate::gui::pages::server_settings::int_input(ui, &mut draft.media_per_person_mb, min, max);
+    widgets::form_row_wide(ui, theme, t("files.admin.share_mb"), |ui| {
+        widgets::with_hint(ui, "files.admin.share_mb_hint", |ui| crate::gui::pages::server_settings::int_input(ui, &mut draft.media_per_person_mb, min, max));
     });
-    ui.checkbox(&mut draft.media_public_previews_only, "Public visitors get previews only")
-        .on_hover_text("Members get the originals and downloads. The previews themselves come in a later version.");
     let dirty = draft != cached;
     let mut save = false;
     // As in Server Settings' Server policy: Save sends the whole copy (Server Settings' unsaved
@@ -104,12 +115,10 @@ fn draw_settings(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     crate::gui::pages::server_settings::draw_changed_underneath_note(ui, theme, state, dirty);
     ui.horizontal(|ui| {
         ui.add_enabled_ui(dirty, |ui| {
-            save = widgets::Button::primary("Save Files page settings")
-                .tooltip("Sends this server's settings, with any unsaved edits on the Server Settings page too.")
-                .show(ui, theme);
+            save = widgets::Button::primary(t("files.admin.save_settings")).hint("files.admin.save_settings_hint").show(ui, theme);
         });
         if dirty {
-            ui.label(RichText::new("Unsaved changes.").size(theme.font_size_small).color(theme.warning()));
+            ui.label(RichText::new(t("files.admin.unsaved")).size(theme.font_size_small).color(theme.warning()));
         }
     });
     state.servers.server_settings_draft = Some(draft.clone());
@@ -117,15 +126,15 @@ fn draw_settings(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         crate::gui::pages::server_settings::send_server_settings_update(state, &draft);
         state.discard_server_settings_draft();
         let now = ui.ctx().input(|i| i.time);
-        state.toast("Files page settings sent to the relay", crate::gui::ToastKind::Success, now);
+        state.toast(t("files.admin.settings_sent"), crate::gui::ToastKind::Success, now);
     }
 }
 
 /// The category list: rename and describe in place, Up and Down, Remove (not General), a new one,
 /// and Save, which sends the whole list.
 fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Categories").size(theme.font_size_body).color(theme.text_primary()).strong());
-    widgets::body_hint(ui, theme, "Every item has one. General stays: it holds the items of a category you remove. It can be renamed.");
+    ui.label(RichText::new(t("files.admin.categories")).size(theme.font_size_body).color(theme.text_primary()).strong());
+    widgets::body_hint(ui, theme, t("files.admin.categories_lead"));
     let a = &mut state.tools.files.admin;
     let mut move_up = None;
     let mut move_down = None;
@@ -133,21 +142,21 @@ fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let count = a.cats.len();
     for (i, c) in a.cats.iter_mut().enumerate() {
         ui.horizontal(|ui| {
-            let n = ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(170.0).char_limit(60));
-            let d = ui.add(egui::TextEdit::singleline(&mut c.description).desired_width(260.0).hint_text("Description (optional)").char_limit(300));
+            let n = ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(170.0).char_limit(60)).hint("files.admin.cat_name_hint");
+            let d = ui.add(egui::TextEdit::singleline(&mut c.description).desired_width(260.0).hint_text(t("files.admin.cat_description")).char_limit(300)).hint("files.admin.cat_description_hint");
             if n.changed() || d.changed() {
                 a.cats_dirty = true;
             }
             let small = widgets::ButtonSize::Small;
-            if i > 0 && widgets::Button::ghost("Up").size(small).show(ui, theme) {
+            if i > 0 && widgets::Button::ghost(t("files.admin.up")).size(small).hint("files.admin.up_hint").show(ui, theme) {
                 move_up = Some(i);
             }
-            if i + 1 < count && widgets::Button::ghost("Down").size(small).show(ui, theme) {
+            if i + 1 < count && widgets::Button::ghost(t("files.admin.down")).size(small).hint("files.admin.down_hint").show(ui, theme) {
                 move_down = Some(i);
             }
             if c.id == Some(GENERAL) {
-                ui.label(RichText::new("stays").size(theme.font_size_small).color(theme.text_muted()));
-            } else if widgets::Button::danger("Remove").size(small).show(ui, theme) {
+                ui.label(RichText::new(t("files.admin.stays")).size(theme.font_size_small).color(theme.text_muted()));
+            } else if widgets::Button::danger(t("files.admin.remove")).size(small).hint("files.admin.remove_category_hint").show(ui, theme) {
                 remove = Some(i);
             }
         });
@@ -165,9 +174,9 @@ fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         a.cats_dirty = true;
     }
     ui.horizontal(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut a.new_cat).desired_width(170.0).hint_text("New category").char_limit(60));
+        ui.add(egui::TextEdit::singleline(&mut a.new_cat).desired_width(170.0).hint_text(t("files.admin.new_category")).char_limit(60)).hint("files.admin.new_category_hint");
         let name = a.new_cat.trim().to_string();
-        if widgets::Button::secondary("Add").show(ui, theme) && !name.is_empty() {
+        if widgets::Button::secondary(t("files.admin.add")).hint("files.admin.add_hint").show(ui, theme) && !name.is_empty() {
             a.cats.push(api::CategoryEdit { id: None, name, description: String::new() });
             a.new_cat.clear();
             a.cats_dirty = true;
@@ -178,11 +187,11 @@ fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut discard = false;
     ui.horizontal(|ui| {
         ui.add_enabled_ui(dirty, |ui| {
-            save = widgets::Button::primary("Save categories").tooltip("Removing a category moves its items to General.").show(ui, theme);
-            discard = widgets::Button::secondary("Discard changes").tooltip("Go back to the server's list.").show(ui, theme);
+            save = widgets::Button::primary(t("files.admin.save_categories")).hint("files.admin.save_categories_hint").show(ui, theme);
+            discard = widgets::Button::secondary(t("files.admin.discard")).hint("files.admin.discard_hint").show(ui, theme);
         });
         if dirty {
-            ui.label(RichText::new("Unsaved changes.").size(theme.font_size_small).color(theme.warning()));
+            ui.label(RichText::new(t("files.admin.unsaved")).size(theme.font_size_small).color(theme.warning()));
         }
     });
     if discard {
@@ -202,25 +211,25 @@ fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// The suggestions still waiting, with who suggested each, and Accept and Decline.
 fn draw_suggestions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Category suggestions").size(theme.font_size_body).color(theme.text_primary()).strong());
+    ui.label(RichText::new(t("files.admin.suggestions")).size(theme.font_size_body).color(theme.text_primary()).strong());
     let open: Vec<api::Suggestion> = state.tools.files.admin.suggestions.iter().filter(|s| s.state == "open").cloned().collect();
     if open.is_empty() {
-        widgets::body_hint(ui, theme, "None waiting.");
+        widgets::body_hint(ui, theme, t("files.admin.none_waiting"));
         return;
     }
     let mut decide: Option<(i64, bool)> = None;
     for s in &open {
         ui.horizontal_wrapped(|ui| {
-            let who = if s.suggester_name.trim().is_empty() { "a member" } else { s.suggester_name.trim() };
-            ui.label(RichText::new(format!("\"{}\", suggested by {who}", s.name)).size(theme.font_size_small).color(theme.text_primary()));
+            let who = if s.suggester_name.trim().is_empty() { t("files.admin.a_member") } else { s.suggester_name.trim() };
+            ui.label(RichText::new(tf("files.admin.suggested_by", &[("name", &s.name), ("who", &who)])).size(theme.font_size_small).color(theme.text_primary()));
             if !s.note.trim().is_empty() {
                 ui.label(RichText::new(s.note.trim()).size(theme.font_size_small).color(theme.text_muted()));
             }
             let small = widgets::ButtonSize::Small;
-            if widgets::Button::primary("Accept").size(small).show(ui, theme) {
+            if widgets::Button::primary(t("files.admin.accept")).size(small).hint("files.admin.accept_hint").show(ui, theme) {
                 decide = Some((s.id, true));
             }
-            if widgets::Button::secondary("Decline").size(small).show(ui, theme) {
+            if widgets::Button::secondary(t("files.admin.decline")).size(small).hint("files.admin.decline_hint").show(ui, theme) {
                 decide = Some((s.id, false));
             }
         });
@@ -235,13 +244,13 @@ fn draw_suggestions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// The meter and the prune lists.
 fn draw_meter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new("File space").size(theme.font_size_body).color(theme.text_primary()).strong());
-        if widgets::Button::ghost("Refresh").size(widgets::ButtonSize::Small).show(ui, theme) {
+        ui.label(RichText::new(t("files.admin.file_space")).size(theme.font_size_body).color(theme.text_primary()).strong());
+        if widgets::Button::ghost(t("common.refresh")).size(widgets::ButtonSize::Small).hint("files.admin.refresh_hint").show(ui, theme) {
             page::refresh_admin(state);
         }
     });
     let Some(usage) = state.tools.files.admin.usage.clone() else {
-        widgets::body_hint(ui, theme, if page::signed_in_here(state) { "Asking the server..." } else { "Sign in to this server to see how its file space is used." });
+        widgets::body_hint(ui, theme, if page::signed_in_here(state) { t("files.admin.asking") } else { t("files.admin.sign_in_usage") });
         return;
     };
     let words = api::meter_words(usage.used_bytes, usage.budget_bytes);
@@ -252,17 +261,18 @@ fn draw_meter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(api::kept_words(usage.kept_bytes)).size(theme.font_size_small).color(theme.text_secondary()));
     }
     ui.label(
-        RichText::new(format!("{} items. Each person may use up to {}.", usage.items, api::size_words(usage.per_person_bytes)))
+        RichText::new(tn("files.admin.items_line", usage.items, &[("size", &api::size_words(usage.per_person_bytes))]))
             .size(theme.font_size_small)
             .color(theme.text_muted()),
     );
     ui.add_space(theme.spacing_xs);
     ui.horizontal(|ui| {
-        for (i, name) in PRUNE_TABS.iter().enumerate() {
-            ui.selectable_value(&mut state.tools.files.admin.prune_tab, i, *name);
+        for i in 0..PRUNE_TABS {
+            let (name, hint) = prune_tab(i);
+            ui.selectable_value(&mut state.tools.files.admin.prune_tab, i, name).hint(hint);
         }
     });
-    widgets::body_hint(ui, theme, "Items the server keeps are in none of these lists.");
+    widgets::body_hint(ui, theme, t("files.admin.prune_none_kept"));
     let mut asked: Option<api::RemoveTarget> = None;
     let mut keep: Option<api::Item> = None;
     let confirm = state.tools.files.admin.confirm.clone();
@@ -273,16 +283,16 @@ fn draw_meter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new(text).size(theme.font_size_small).color(theme.text_primary()));
             let small = widgets::ButtonSize::Small;
             if confirm.as_ref() == Some(&target) {
-                ui.label(RichText::new("Remove it?").size(theme.font_size_small).color(theme.warning()));
-                confirmed |= widgets::Button::danger("Yes, remove").size(small).show(ui, theme);
-                cancelled |= widgets::Button::secondary("Cancel").size(small).show(ui, theme);
+                ui.label(RichText::new(t("files.admin.remove_it")).size(theme.font_size_small).color(theme.warning()));
+                confirmed |= widgets::Button::danger(t("files.admin.yes_remove")).size(small).hint("files.admin.yes_remove_hint").show(ui, theme);
+                cancelled |= widgets::Button::secondary(t("common.cancel")).size(small).hint("files.admin.cancel_remove_hint").show(ui, theme);
                 return;
             }
-            if widgets::Button::danger("Remove").size(small).show(ui, theme) {
+            if widgets::Button::danger(t("files.admin.remove")).size(small).hint("files.admin.remove_row_hint").show(ui, theme) {
                 asked = Some(target);
             }
             if let Some(item) = item {
-                if widgets::Button::secondary(page::KEEP_LABEL).size(small).tooltip(page::KEEP_LABEL_TIP).show(ui, theme) {
+                if widgets::Button::secondary(t("files.admin.keep")).size(small).hint("files.admin.keep_hint").show(ui, theme) {
                     keep = Some(item.clone());
                 }
             }
@@ -296,18 +306,19 @@ fn draw_meter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     };
     if state.tools.files.admin.prune_tab == 3 {
         if usage.waiting.is_empty() {
-            widgets::body_hint(ui, theme, "No uploads are waiting to be published.");
+            widgets::body_hint(ui, theme, t("files.admin.no_waiting"));
         }
         for w in &usage.waiting {
-            let who = if w.uploader_name.trim().is_empty() { "a member" } else { w.uploader_name.trim() };
-            row(ui, api::RemoveTarget::Upload(w.filename.clone()), None, format!("{} by {who}, {}, deleted after a day unless published", w.shown_name(), api::size_words(w.size_bytes)));
+            let who = if w.uploader_name.trim().is_empty() { t("files.admin.a_member") } else { w.uploader_name.trim() };
+            let text = tf("files.admin.waiting_row", &[("name", &w.shown_name()), ("who", &who), ("size", &api::size_words(w.size_bytes))]);
+            row(ui, api::RemoveTarget::Upload(w.filename.clone()), None, text);
         }
     } else {
         if items.is_empty() {
-            widgets::body_hint(ui, theme, "Nothing on the Files page yet.");
+            widgets::body_hint(ui, theme, t("files.admin.nothing_yet"));
         }
         for item in items {
-            let text = format!("{} by {}, {}, {} views", item.display_title(), item.by_name(), api::size_words(item.size_bytes), item.views);
+            let text = tn("files.admin.item_row", item.views, &[("title", &item.display_title()), ("by", &item.by_name()), ("size", &api::size_words(item.size_bytes))]);
             match item.reference() {
                 Ok(r) => row(ui, api::RemoveTarget::Item(r), Some(item), text),
                 // The server did not name its file: nothing can be asked of it from here.

@@ -21,14 +21,14 @@ use egui::RichText;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf, tn};
 
-/// The place's heading over its list, and its promise.
-pub const HEADING: &str = "Shared files on the server";
-pub const HINT: &str = "Files here are public for anyone to download. Upload to add one; remove to take it down.";
-/// The middle and right panes before a file is chosen.
-pub const CHOOSE_LINE: &str = "Choose a file on the left to see it here.";
+/// The place's promise, under its heading (`files.shared_files.heading`) and in the page's how fold.
+pub fn hint_line() -> &'static str {
+    t("files.shared_files.hint_line")
+}
 
 /// One file in the server's shared library (v0.710). Mirrors the JSON
 /// GET /api/uploads returns.
@@ -111,10 +111,10 @@ fn fetch_shared_blocking(server_url: &str) -> ListResult {
     let url = format!("{base}/api/uploads?limit=500");
     let resp = crate::net::http::get(&url)
         .call()
-        .map_err(|e| format!("list failed: {e}"))?;
-    let body = resp.into_body().read_to_string().map_err(|e| format!("read: {e}"))?;
+        .map_err(|e| tf("files.shared_files.list_failed", &[("why", &e)]))?;
+    let body = resp.into_body().read_to_string().map_err(|e| tf("files.shared_files.list_unreadable", &[("why", &e)]))?;
     let val: serde_json::Value =
-        serde_json::from_str(&body).map_err(|e| format!("parse: {e}"))?;
+        serde_json::from_str(&body).map_err(|e| tf("files.shared_files.list_not_understood", &[("why", &e)]))?;
     // The handler returns { files: [...] } or a bare array; accept both.
     let arr = val
         .get("files")
@@ -159,12 +159,12 @@ fn delete_shared_blocking(
             .send(&body.to_string()),
     );
     match resp {
-        Ok(_) => Ok(filename.to_string()),
+        Ok(_) => Ok(tf("files.shared_files.removed", &[("name", &filename)])),
         Err(crate::net::http::Failed::Refused(code, r)) => {
             let msg = crate::net::http::text(r).unwrap_or_default();
-            Err(format!("remove failed ({code}): {msg}"))
+            Err(tf("files.shared_files.remove_refused", &[("code", &code), ("why", &msg)]))
         }
-        Err(e) => Err(format!("remove failed: {e}")),
+        Err(e) => Err(tf("files.shared_files.remove_failed", &[("why", &e)])),
     }
 }
 
@@ -200,7 +200,7 @@ fn poll(state: &mut GuiState) {
             trigger_refresh = false;
             match res {
                 Ok(rows) => {
-                    fs.shared_status = format!("{} file(s) on the server", rows.len());
+                    fs.shared_status = tn("files.shared_files.count", rows.len() as i64, &[]);
                     fs.shared_files = rows;
                 }
                 Err(e) => fs.shared_status = e,
@@ -213,7 +213,7 @@ fn poll(state: &mut GuiState) {
             let sent = fs.shared_sent.take();
             match res {
                 Ok(done) => {
-                    fs.shared_status = format!("Done: {done}");
+                    fs.shared_status = tf("files.shared_files.done", &[("what", &done)]);
                     trigger_refresh = true; // reflect the change
                 }
                 // The server could not remove its hidden details after all (its 422, BUG-260) and
@@ -232,7 +232,7 @@ fn poll(state: &mut GuiState) {
     }
     if trigger_refresh && !server.is_empty() {
         fs.shared_list_rx = Some(start_refresh(server));
-        fs.shared_status = "Loading...".to_string();
+        fs.shared_status = t("common.loading").to_string();
     }
 }
 
@@ -280,17 +280,17 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
     // Files dropped on the window go to Shared Files, as files chosen with its button go
     // (gui/drop_files.rs).
     if server.is_empty() {
-        crate::gui::drop_files::refuse(ui.ctx(), crate::gui::drop_files::Level::Page, "Files cannot be dropped here: connect to a server first, on the Chat page.");
+        crate::gui::drop_files::refuse(ui.ctx(), crate::gui::drop_files::Level::Page, t("files.shared_files.drop_refused"));
     } else {
         let signed_in = upload_token.is_some();
-        crate::gui::drop_files::register(ui.ctx(), crate::gui::drop_files::Level::Page, DROP_TO_SHARE, move |state: &mut GuiState, paths| shared_picked(state, paths, signed_in, upload_limit));
+        crate::gui::drop_files::register(ui.ctx(), crate::gui::drop_files::Level::Page, t("files.shared_files.drop_to_share"), move |state: &mut GuiState, paths| shared_picked(state, paths, signed_in, upload_limit));
     }
 
-    widgets::subsection_label(ui, theme, if mine { t("files.places.your_shared_files_heading") } else { HEADING });
-    widgets::body_hint(ui, theme, HINT);
+    widgets::subsection_label(ui, theme, if mine { t("files.places.your_shared_files_heading") } else { t("files.shared_files.heading") });
+    widgets::body_hint(ui, theme, hint_line());
     if server.is_empty() {
         ui.label(
-            RichText::new("Connect to a server first (Chat page) to manage its files.")
+            RichText::new(t("files.shared_files.no_server"))
                 .size(theme.font_size_small)
                 .color(theme.warning()),
         );
@@ -300,10 +300,10 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
     let mut open_picker = false;
     let mut do_refresh = false;
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::primary("Upload a file").show(ui, theme) {
+        if widgets::Button::primary(t("files.shared_files.upload_a_file")).hint("files.shared_files.upload_a_file_hint").show(ui, theme) {
             open_picker = true;
         }
-        if widgets::Button::secondary("Refresh").show(ui, theme) {
+        if widgets::Button::secondary(t("common.refresh")).hint("files.shared_files.refresh_hint").show(ui, theme) {
             do_refresh = true;
         }
     });
@@ -317,7 +317,7 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
     if open_picker {
         state.tools.files.shared.shared_picker = Some(
             widgets::file_browser::FilePickerState::new(crate::gui::pages::chat::ATTACH_EXTS, upload_limit)
-                .with_pick_verb("Upload")
+                .with_pick_verb(t("files.shared_files.upload_verb"))
                 .multiple(),
         );
     }
@@ -331,7 +331,7 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
             Outcome::Waiting => state.tools.files.shared.shared_step = Some(step),
             Outcome::Uploading(rx) => {
                 state.tools.files.shared.shared_action_rx = Some(rx);
-                state.tools.files.shared.shared_status = "Uploading...".to_string();
+                state.tools.files.shared.shared_status = t("files.shared_files.uploading").to_string();
             }
             Outcome::Cancelled => {}
             Outcome::NotSent => state.tools.files.shared.shared_status = t("upload_keep.not_sent").to_string(),
@@ -348,7 +348,7 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
                 let token = upload_token.clone().unwrap_or_default();
                 let rx = super::shared_upload_step::send_anyway(state, &server, &token, path, filename);
                 state.tools.files.shared.shared_action_rx = Some(rx);
-                state.tools.files.shared.shared_status = "Uploading...".to_string();
+                state.tools.files.shared.shared_status = t("files.shared_files.uploading").to_string();
             }
             Some(false) => state.tools.files.shared.shared_status = t("upload_keep.not_sent").to_string(),
         }
@@ -373,14 +373,16 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
                 widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&row.name, None));
                 let chosen = selected.as_deref() == Some(row.url.as_str());
                 let name = RichText::new(&row.name).size(theme.font_size_small).color(theme.text_primary());
-                if ui.selectable_label(chosen, name).on_hover_text("Show it in the middle and what it is on the right.").clicked() {
+                if ui.selectable_label(chosen, name).hint("files.shared_files.row_hint").clicked() {
                     picked = Some(row.url.clone());
                 }
                 ui.label(
-                    RichText::new(format!(
-                        "({}) by {}",
-                        crate::gui::widgets::file_browser::human_size(row.size_bytes.max(0) as u64),
-                        if row.uploader_name.is_empty() { "unknown" } else { &row.uploader_name }
+                    RichText::new(tf(
+                        "files.shared_files.row_line",
+                        &[
+                            ("size", &crate::gui::widgets::file_browser::human_size(row.size_bytes.max(0) as u64)),
+                            ("name", &if row.uploader_name.is_empty() { t("files.shared_files.unknown") } else { row.uploader_name.as_str() }),
+                        ],
                     ))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
@@ -395,7 +397,7 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
     // Upload picker modal.
     if let Some(mut picker) = state.tools.files.shared.shared_picker.take() {
         use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult};
-        match file_picker_modal(ui.ctx(), theme, &mut picker, "Upload files to the server: choose one or more") {
+        match file_picker_modal(ui.ctx(), theme, &mut picker, t("files.shared_files.picker_title")) {
             FilePickerResult::Open => state.tools.files.shared.shared_picker = Some(picker),
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => shared_picked(state, paths, upload_token.is_some(), upload_limit),
@@ -427,7 +429,7 @@ pub(crate) fn draw_file(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 
 fn draw_file_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bool) {
     let Some(row) = chosen(state, mine) else {
-        super::viewer::nothing_chosen(ui, theme, CHOOSE_LINE);
+        super::viewer::nothing_chosen(ui, theme, t("files.shared_files.choose_line"));
         return;
     };
     let server = state.servers.server_url.clone();
@@ -450,7 +452,7 @@ pub(crate) fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
 
 fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bool) {
     let Some(row) = chosen(state, mine) else {
-        super::viewer::nothing_chosen(ui, theme, HINT);
+        super::viewer::nothing_chosen(ui, theme, hint_line());
         return;
     };
     let my_key = state.profile.profile_public_key.clone();
@@ -461,23 +463,23 @@ fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine:
             widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&row.name, None));
             ui.label(RichText::new(&row.name).size(theme.font_size_heading).strong().color(theme.text_primary()));
         });
-        let by = if row.uploader_name.is_empty() { "unknown" } else { row.uploader_name.as_str() };
+        let by = if row.uploader_name.is_empty() { t("files.shared_files.unknown") } else { row.uploader_name.as_str() };
         ui.label(
-            RichText::new(format!("{}, shared by {by}", crate::gui::widgets::file_browser::human_size(row.size_bytes.max(0) as u64)))
+            RichText::new(tf("files.shared_files.details_line", &[("size", &crate::gui::widgets::file_browser::human_size(row.size_bytes.max(0) as u64)), ("name", &by)]))
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
         );
-        widgets::body_hint(ui, theme, HINT);
+        widgets::body_hint(ui, theme, hint_line());
         ui.add_space(theme.spacing_sm);
         ui.horizontal_wrapped(|ui| {
             let can_remove = admin_here(state) || row.uploader_key == my_key;
-            if can_remove && widgets::Button::danger("Remove").tooltip("Take it off the server's shared files.").show(ui, theme) {
+            if can_remove && widgets::Button::danger(t("files.tiles.remove")).hint("files.shared_files.remove_hint").show(ui, theme) {
                 remove = true;
             }
             if !my_key.is_empty()
                 && row.uploader_key == my_key
-                && widgets::Button::secondary("Put on the Files page")
-                    .tooltip("Show this file on the server's Files page too, in the Shared on list.")
+                && widgets::Button::secondary(t("files.shared_files.put"))
+                    .hint("files.shared_files.put_hint")
                     .show(ui, theme)
             {
                 put = true;
@@ -499,16 +501,16 @@ fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine:
                 let _ = tx.send(delete_shared_blocking(&server, &filename, &my_key, &keys));
             });
             fs.shared_action_rx = Some(rx);
-            fs.shared_status = "Removing...".to_string();
+            fs.shared_status = t("files.shared_files.removing").to_string();
             fs.selected = None;
         } else {
-            fs.shared_status = "Unlock your identity first to remove files.".to_string();
+            fs.shared_status = t("files.shared_files.unlock_to_remove").to_string();
         }
     }
 }
 
-/// What the overlay says over Shared files while files are dragged onto it.
-pub const DROP_TO_SHARE: &str = "Drop to upload to Shared Files";
+// What the overlay says over Shared files while files are dragged onto it:
+// `files.shared_files.drop_to_share`.
 
 /// Files chosen for Shared Files, in the picker or dropped on the window: sizes first, for all of
 /// them, one too large said now by name while the rest go; the first starts now and the others wait
@@ -519,7 +521,7 @@ fn shared_picked(state: &mut GuiState, paths: Vec<std::path::PathBuf>, signed_in
         .partition(|p| std::fs::metadata(p).map(|m| m.len() <= upload_limit).unwrap_or(true));
     if !too_big.is_empty() {
         let names: Vec<String> = too_big.iter().filter_map(|p| p.file_name().map(|n| n.to_string_lossy().to_string())).collect();
-        state.tools.files.shared.shared_status = format!("Not uploaded, over the {} MB limit for you on this server: {}.", upload_limit / (1024 * 1024), names.join(", "));
+        state.tools.files.shared.shared_status = tf("files.shared_files.over_limit", &[("mb", &(upload_limit / (1024 * 1024))), ("names", &names.join(", "))]);
     }
     let mut paths = std::collections::VecDeque::from(paths);
     if let Some(first) = paths.pop_front() {
@@ -532,7 +534,7 @@ fn shared_picked(state: &mut GuiState, paths: Vec<std::path::PathBuf>, signed_in
 /// in it), read, cleaned and uploaded by a worker after its look (shared_upload_step.rs,
 /// 2026-10-11), never on the frame.
 fn start_shared_upload(state: &mut GuiState, path: std::path::PathBuf, signed_in: bool, upload_limit: u64) {
-    let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
+    let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or(t("files.resumable.file_fallback")).to_string();
     match std::fs::metadata(&path).map(|m| m.len()) {
         Ok(_) if !signed_in => {
             let fs = &mut state.tools.files.shared;
@@ -544,10 +546,10 @@ fn start_shared_upload(state: &mut GuiState, path: std::path::PathBuf, signed_in
             state.tools.files.shared.shared_step = Some(step);
         }
         Ok(_) => {
-            state.tools.files.shared.shared_status = format!("{filename} is too large ({} MB max for you on this server).", upload_limit / (1024 * 1024));
+            state.tools.files.shared.shared_status = tf("files.shared_files.too_large", &[("name", &filename), ("mb", &(upload_limit / (1024 * 1024)))]);
         }
         Err(e) => {
-            state.tools.files.shared.shared_status = format!("{filename} could not be read: {e}");
+            state.tools.files.shared.shared_status = tf("files.shared_files.unreadable", &[("name", &filename), ("why", &e)]);
         }
     }
 }
@@ -584,7 +586,7 @@ mod tests {
         forget_other_server(&mut fs, "https://a.example");
         fs.shared_files.push(SharedFileRow { url: "/uploads/1_a.glb".into(), name: "a.glb".into(), size_bytes: 1, uploader_key: "me".into(), uploader_name: "Me".into() });
         fs.shared_loaded = true;
-        fs.shared_status = "1 file(s) on the server".into();
+        fs.shared_status = humanity_core::i18n::tn("files.shared_files.count", 1, &[]);
         fs.selected = Some("/uploads/1_a.glb".into());
         forget_other_server(&mut fs, "https://a.example");
         assert_eq!(fs.shared_files.len(), 1, "the same server keeps its list");

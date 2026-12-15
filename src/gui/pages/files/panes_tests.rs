@@ -6,7 +6,7 @@
 
 use super::api::{Item, ItemFile};
 use super::item_view::item_tests::{answer_of, click_at, every_exact, frame, page_on, rich_item, serve_routes, until};
-use super::item_view::{self, Discard, CHOOSE_LINE, COPY_LINK, EDIT, GO_BACK, KEEP_EDITING, DISCARD_THEM};
+use super::item_view::{self, Discard, choose_line, copy_link, discard_them, edit_label, go_back, keep_editing};
 use super::tests::{ctx_and_theme, settled, shows, SERVER};
 use super::*;
 
@@ -124,14 +124,14 @@ fn pressing_a_row_shows_that_item_in_the_middle_and_on_the_right() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = two_items(&ctx);
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, CHOOSE_LINE), "nothing chosen yet: the middle pane says to choose");
+    assert!(shows(&out, choose_line()), "nothing chosen yet: the middle pane says to choose");
     press_row(&ctx, &theme, &mut state, "Garden this morning");
     assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(31), "the press shows the picture's item");
     let out = settled(&ctx, &theme, &mut state);
     let tex = state.chat.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
     let picture = meshes_of(&out, tex).into_iter().max_by(|a, b| a.area().total_cmp(&b.area())).expect("the picture is drawn");
     assert!(picture.left() > 1280.0 * 0.25 && picture.right() < 1280.0 * 0.75 && picture.width() > 300.0, "fitted to the middle pane: {picture:?}");
-    for text in ["by Me in General", "0 picks, 0 views, 0 downloads", COPY_LINK] {
+    for text in ["by Me in General", "0 picks, 0 views, 0 downloads", copy_link()] {
         let r = every_exact(&out, text).last().copied().unwrap_or_else(|| panic!("the details show {text:?}"));
         assert!(r.left() > 1280.0 * 0.6, "{text:?} on the right: {r:?}");
     }
@@ -180,7 +180,7 @@ fn edit_in_place_saves_cancels_and_asks_before_changes_are_lost() {
     let mine = rich_item(("me", "Me"));
     let mut state = page_on(&base, answer_of(vec![mine.clone(), own_picture()]), "tok");
     item_view::open(&mut state, &mine);
-    press(&ctx, &theme, &mut state, EDIT);
+    press(&ctx, &theme, &mut state, edit_label());
     let out = settled(&ctx, &theme, &mut state);
     assert!(painted(&out, &theme, Tint::Red) && painted(&out, &theme, Tint::Green), "the form's coloured parts");
     let editing = at(&out, &edit::editing_words("Dusk"));
@@ -188,32 +188,32 @@ fn edit_in_place_saves_cancels_and_asks_before_changes_are_lost() {
 
     // Save: sent, and once answered the details again, with the new title.
     state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).unwrap().title = "Dusk, edited".into();
-    press(&ctx, &theme, &mut state, edit::SAVE);
+    press(&ctx, &theme, &mut state, edit::save_label());
     until(&ctx, &theme, &mut state, "Save returns to the details", |s| s.tools.files.item.as_ref().is_some_and(|p| p.edit.is_none()));
     assert!(seen.lock().unwrap().iter().any(|r| r.starts_with("POST /api/files/edit ") && r.contains("Dusk, edited")), "the edit went");
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, COPY_LINK) && shows(&out, item_view::SAVED), "the details again, saying Saved.");
+    assert!(shows(&out, copy_link()) && shows(&out, item_view::saved()), "the details again, saying Saved.");
     assert!(every_exact(&out, "Dusk, edited").iter().any(|r| r.left() > 1280.0 * 0.6), "with the new title");
 
     // Cancel after a change asks; Keep editing keeps it; Discard lets it go.
-    press(&ctx, &theme, &mut state, EDIT);
+    press(&ctx, &theme, &mut state, edit_label());
     state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).unwrap().description = "Changed and not saved".into();
     press(&ctx, &theme, &mut state, "Cancel");
     assert_eq!(state.tools.files.item.as_ref().and_then(|p| p.confirm_discard.clone()), Some(Discard::Cancel), "Cancel after a change asks");
-    assert!(shows(&settled(&ctx, &theme, &mut state), item_view::DISCARD_TITLE), "in a small question");
-    press(&ctx, &theme, &mut state, KEEP_EDITING);
+    assert!(shows(&settled(&ctx, &theme, &mut state), item_view::discard_title()), "in a small question");
+    press(&ctx, &theme, &mut state, keep_editing());
     assert_eq!(state.tools.files.item.as_ref().and_then(|p| p.edit.as_ref()).map(|f| f.description.as_str()), Some("Changed and not saved"), "Keep editing keeps the change");
     press(&ctx, &theme, &mut state, "Cancel");
-    press(&ctx, &theme, &mut state, DISCARD_THEM);
+    press(&ctx, &theme, &mut state, discard_them());
     assert!(state.tools.files.item.as_ref().is_some_and(|p| p.edit.is_none() && p.id == 7), "Discard the changes lets them go, the same item shown");
 
     // Another row while a change is unsaved: asked first, nothing else shown until answered.
-    press(&ctx, &theme, &mut state, EDIT);
+    press(&ctx, &theme, &mut state, edit_label());
     state.tools.files.item.as_mut().and_then(|p| p.edit.as_mut()).unwrap().title = "Half typed".into();
     press_row(&ctx, &theme, &mut state, "Garden this morning");
     assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(7), "another row with a change waits");
     assert!(matches!(state.tools.files.item.as_ref().and_then(|p| p.confirm_discard.clone()), Some(Discard::Open(ref i)) if i.id == 31), "and asks");
-    press(&ctx, &theme, &mut state, KEEP_EDITING);
+    press(&ctx, &theme, &mut state, keep_editing());
     assert!(state.tools.files.item.as_ref().is_some_and(|p| p.id == 7 && p.edit.as_ref().is_some_and(|f| f.title == "Half typed")), "Keep editing stays");
 
     // Leaving the page: asked over the next page; Go back returns with the change still there.
@@ -226,8 +226,8 @@ fn edit_in_place_saves_cancels_and_asks_before_changes_are_lost() {
     for _ in 0..3 {
         out = away(&mut state, Vec::new());
     }
-    assert!(shows(&out, item_view::DISCARD_TITLE) && shows(&out, &item_view::discard_words("Dusk, edited")), "leaving the page asks");
-    let go = at(&out, GO_BACK).center();
+    assert!(shows(&out, item_view::discard_title()) && shows(&out, &item_view::discard_words("Dusk, edited")), "leaving the page asks");
+    let go = at(&out, go_back()).center();
     away(&mut state, vec![egui::Event::PointerMoved(go)]);
     away(&mut state, vec![egui::Event::PointerButton { pos: go, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
     away(&mut state, vec![egui::Event::PointerButton { pos: go, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
@@ -328,7 +328,7 @@ fn an_item_from_a_chat_card_opens_in_a_window_with_the_same_two_parts() {
         out = run(&mut state);
     }
     let picture = meshes_of(&out, tex).into_iter().max_by(|a, b| a.area().total_cmp(&b.area())).expect("the picture in the window");
-    let copy = at(&out, COPY_LINK);
+    let copy = at(&out, copy_link());
     assert!(picture.right() < copy.left(), "the picture left of its details: {picture:?} {copy:?}");
     assert!(state.tools.files.item.as_ref().is_some_and(|p| p.window), "in its window");
 }

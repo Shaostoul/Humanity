@@ -11,6 +11,7 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use crate::gui::{AdminReply, GuiState};
+use humanity_core::i18n::{t, tf, tn};
 
 
 /// The connected server's web address, or None while the app is not connected to one.
@@ -30,22 +31,22 @@ fn track_server(state: &mut GuiState, base: &str) {
 /// Fetch the server's registry (`GET /api/admin/actions`).
 pub(crate) fn fetch_registry(state: &mut GuiState) {
     let Some(base) = server_base(state) else {
-        state.servers.admin_console.registry_status = "Connect to the server first.".into();
+        state.servers.admin_console.registry_status = t("server_settings.admin_api.connect_first").into();
         return;
     };
     track_server(state, &base);
     let tx = state.servers.admin_console.tx.clone();
     state.servers.admin_console.in_flight += 1;
-    state.servers.admin_console.registry_status = "Loading...".into();
+    state.servers.admin_console.registry_status = t("common.loading").into();
     std::thread::spawn(move || {
         let result = (|| -> Result<crate::relay::admin::Registry, String> {
             let body = match crate::net::http::get(&format!("{base}/api/admin/actions")).call() {
-                Ok(r) => r.into_body().read_to_string().map_err(|e| format!("The list could not be read: {e}"))?,
-                Err(ureq::Error::StatusCode(404)) => return Err("This server is older than its list of admin actions: update it to see them here.".into()),
-                Err(ureq::Error::StatusCode(code)) => return Err(format!("The server answered {code}.")),
-                Err(e) => return Err(format!("Could not reach the server: {e}")),
+                Ok(r) => r.into_body().read_to_string().map_err(|e| tf("server_settings.admin_api.list_unreadable", &[("error", &e)]))?,
+                Err(ureq::Error::StatusCode(404)) => return Err(t("server_settings.admin_api.older_list").into()),
+                Err(ureq::Error::StatusCode(code)) => return Err(tf("server_settings.admin_api.answered", &[("code", &code)])),
+                Err(e) => return Err(tf("server_settings.admin_api.unreachable", &[("error", &e)])),
             };
-            serde_json::from_str(&body).map_err(|e| format!("The server's list could not be read ({e})."))
+            serde_json::from_str(&body).map_err(|e| tf("server_settings.admin_api.list_parse", &[("error", &e)]))
         })();
         let _ = tx.send(AdminReply::Registry { server: base, result });
     });
@@ -55,7 +56,7 @@ pub(crate) fn fetch_registry(state: &mut GuiState) {
 /// action's confirm word.
 pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, confirm: Option<String>) {
     let Some(base) = server_base(state) else {
-        note(state, action, false, "Connect to the server first.".into());
+        note(state, action, false, t("server_settings.admin_api.connect_first").into());
         return;
     };
     track_server(state, &base);
@@ -66,9 +67,9 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
     let action = action.to_string();
     std::thread::spawn(move || {
         let result = (|| -> Result<Value, String> {
-            let keys = keys.ok_or_else(|| "No identity loaded: sign in first.".to_string())?;
+            let keys = keys.ok_or_else(|| t("server_settings.admin_api.no_identity").to_string())?;
             if key.is_empty() {
-                return Err("No identity loaded: sign in first.".into());
+                return Err(t("server_settings.admin_api.no_identity").into());
             }
             let inputs_text = inputs.to_string();
             let ts = crate::net::identity::next_request_timestamp();
@@ -76,15 +77,15 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
             let sig = keys.sign_request(&base, &crate::relay::admin::run_purpose(&action, &inputs_text), ts);
             let body = json!({ "key": key, "timestamp": ts, "sig": sig, "action": action, "inputs": inputs_text, "confirm": confirm }).to_string();
             match crate::net::http::refusal(crate::net::http::post(&format!("{base}/api/admin/actions/run")).keep_refusals().header("Content-Type", "application/json").send(&body)) {
-                Ok(r) => serde_json::from_str(&crate::net::http::text(r).map_err(|e| format!("The answer could not be read: {e}"))?)
-                    .map_err(|e| format!("The answer could not be read: {e}")),
+                Ok(r) => serde_json::from_str(&crate::net::http::text(r).map_err(|e| tf("server_settings.admin_api.answer_unreadable", &[("error", &e)]))?)
+                    .map_err(|e| tf("server_settings.admin_api.answer_unreadable", &[("error", &e)])),
                 Err(crate::net::http::Failed::Refused(code, r)) => {
                     let v: Value = serde_json::from_str(&crate::net::http::text(r).unwrap_or_default()).unwrap_or(Value::Null);
                     Err(v["error"].as_str().map(str::to_string).unwrap_or_else(|| {
-                        if code == 404 { "This server is older than the admin actions: update it first.".to_string() } else { format!("The server answered {code}.") }
+                        if code == 404 { t("server_settings.admin_api.older_actions").to_string() } else { tf("server_settings.admin_api.answered", &[("code", &code)]) }
                     }))
                 }
-                Err(e) => Err(format!("Could not reach the server: {e}")),
+                Err(e) => Err(tf("server_settings.admin_api.unreachable", &[("error", &e)])),
             }
         })();
         let _ = tx.send(AdminReply::Ran { server: base, action, result });
@@ -136,7 +137,8 @@ pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
                     continue;
                 }
                 let (ok, message) = match &result {
-                    Ok(v) => (true, v["message"].as_str().unwrap_or("Done.").to_string()),
+                    // The server's own sentence when it sends one, else this app's.
+                    Ok(v) => (true, v["message"].as_str().unwrap_or(t("server_settings.admin_api.done")).to_string()),
                     Err(e) => (false, e.clone()),
                 };
                 if let Ok(v) = &result {
@@ -177,19 +179,19 @@ pub(crate) fn time_ago(ms: i64) -> String {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
     let s = ((now - ms) / 1000).max(0);
     match s {
-        0..=59 => "just now".into(),
-        60..=3_599 => format!("{} min ago", s / 60),
-        3_600..=86_399 => format!("{} h ago", s / 3_600),
-        _ => format!("{} days ago", s / 86_400),
+        0..=59 => t("server_settings.admin_api.just_now").into(),
+        60..=3_599 => tf("server_settings.admin_api.minutes_ago", &[("n", &(s / 60))]),
+        3_600..=86_399 => tf("server_settings.admin_api.hours_ago", &[("n", &(s / 3_600))]),
+        _ => tn("server_settings.admin_api.days_ago", s / 86_400, &[]),
     }
 }
 
 /// "3 h" for a span in seconds.
 pub(crate) fn span_words(secs: u64) -> String {
     match secs {
-        0..=59 => format!("{secs} s"),
-        60..=3_599 => format!("{} min", secs / 60),
-        3_600..=86_399 => format!("{} h", secs / 3_600),
-        _ => format!("{} days", secs / 86_400),
+        0..=59 => tf("server_settings.admin_api.seconds", &[("n", &secs)]),
+        60..=3_599 => tf("server_settings.admin_api.minutes", &[("n", &(secs / 60))]),
+        3_600..=86_399 => tf("server_settings.admin_api.hours", &[("n", &(secs / 3_600))]),
+        _ => tn("server_settings.admin_api.days", i64::try_from(secs / 86_400).unwrap_or(i64::MAX), &[]),
     }
 }

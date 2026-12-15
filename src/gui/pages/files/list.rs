@@ -18,6 +18,7 @@ use super::api::{Filters, Item};
 use super::{filters, kinds, tiles};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
 use humanity_core::i18n::t;
 
@@ -37,7 +38,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selec
             ui.label(egui::RichText::new(&state.tools.files.status).size(theme.font_size_small).color(theme.text_secondary()));
         }
         if state.tools.files.answered && !state.tools.files.list.members_view {
-            ui.label(egui::RichText::new(super::SIGN_IN_LINE).size(theme.font_size_small).color(theme.warning()));
+            ui.label(egui::RichText::new(super::sign_in_line()).size(theme.font_size_small).color(theme.warning()));
         }
         super::uploading::draw_list(ui, theme, state);
         super::waiting::draw(ui, theme, state);
@@ -58,7 +59,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selec
         }
         filters::draw_filters(ui, theme, state);
         ui.add_space(theme.spacing_sm);
-        let empty = if state.tools.files.filters != Filters::default() { "Nothing matches these filters." } else { super::EMPTY_LINE };
+        let empty = if state.tools.files.filters != Filters::default() { t("files.list.no_match") } else { super::empty_line() };
         draw_rows(ui, theme, state, selected, &mut picked, empty);
         super::draw_more(ui, theme, state);
         super::takedown::draw_foot(ui, theme, state);
@@ -70,7 +71,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selec
 fn draw_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selected: Option<i64>, picked: &mut Option<Item>, empty: &str) {
     let items = state.tools.files.list.items.clone();
     if items.is_empty() {
-        let line = if !state.tools.files.answered { "Loading..." } else { empty };
+        let line = if !state.tools.files.answered { t("common.loading") } else { empty };
         ui.label(egui::RichText::new(line).size(theme.font_size_body).color(theme.text_muted()));
         return;
     }
@@ -87,7 +88,7 @@ pub(crate) fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: 
     let pad = theme.spacing_xs;
     let height = THUMB.y + 2.0 * pad;
     let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width().max(THUMB.x * 2.0), height), Sense::hover());
-    let resp = ui.interact(rect, egui::Id::unique(("media_row", salt, item.id)), Sense::click());
+    let resp = ui.interact(rect, egui::Id::unique(("media_row", salt, item.id)), Sense::click()).hint("files.list.row_hint");
     ui.add_space(theme.spacing_xs);
     // Nothing is asked for or painted for a row out of sight (a long list stays cheap).
     if !ui.is_rect_visible(rect) {
@@ -158,10 +159,10 @@ pub(crate) fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: 
         facts.push(filters::feature_words(item.featured).to_string());
     }
     if item.kept {
-        facts.push(tiles::KEPT_BADGE.to_string());
+        facts.push(tiles::kept_badge().to_string());
     }
     if item.members_only() {
-        facts.push("Members only".to_string());
+        facts.push(t("files.tiles.members_only").to_string());
     }
     let labels = tiles::label_names(state, item);
     let color = if labels.is_empty() { theme.text_muted() } else { theme.warning() };

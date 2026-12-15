@@ -9,7 +9,9 @@
 use egui::{Context, RichText};
 
 use crate::gui::theme::Theme;
+use crate::gui::widgets::Hint as _;
 use crate::gui::{EditorOpening, EditorOpeningKind, GuiState};
+use humanity_core::i18n::{t, t_marked, tf, tn};
 use humanity_ship::fibonacci::WallKind;
 use humanity_ship::home_structure::{Opening, OpeningKind};
 use humanity_ship::ship_structure::{zone_body, zone_body_mut};
@@ -25,7 +27,47 @@ pub use storeys::StoreyEditor;
 // A room's and a wall's finish (skirting, crown, trim material), in pages/construction/finishes.rs.
 mod finishes;
 
-const WALL_LABELS: [&str; 4] = ["North", "South", "West", "East"];
+/// A room's side by its wall index (0 north, 1 south, 2 west, 3 east), by key.
+fn wall_side_word(i: usize) -> &'static str {
+    match i {
+        0 => t("construction.page.side_north"),
+        1 => t("construction.page.side_south"),
+        2 => t("construction.page.side_west"),
+        _ => t("construction.page.side_east"),
+    }
+}
+
+/// A whole-wall kind's words, by key. (`WallKind::label` in humanity-ship keeps the English that
+/// logs and tools read; what a person reads comes from here.)
+fn wall_kind_word(k: WallKind) -> &'static str {
+    match k {
+        WallKind::Auto => t("construction.page.wall_kind_auto"),
+        WallKind::Solid => t("construction.page.wall_kind_solid"),
+        WallKind::Door => t("construction.page.wall_kind_door"),
+        WallKind::Window => t("construction.page.wall_kind_window"),
+        WallKind::Open => t("construction.page.wall_kind_open"),
+        WallKind::Mirror => t("construction.page.wall_kind_mirror"),
+    }
+}
+
+/// A placed opening's kind (the room editor's openings), by key.
+fn editor_opening_word(k: EditorOpeningKind) -> &'static str {
+    match k {
+        EditorOpeningKind::Door => t("construction.page.kind_door"),
+        EditorOpeningKind::Window => t("construction.page.kind_window"),
+        EditorOpeningKind::Airlock => t("construction.page.kind_airlock"),
+    }
+}
+
+/// A door lock's state, by key (was its Debug name).
+fn lock_state_word(s: humanity_ship::lock_types::LockState) -> &'static str {
+    use humanity_ship::lock_types::LockState;
+    match s {
+        LockState::Locked => t("construction.page.lock_locked"),
+        LockState::Unlocked => t("construction.page.lock_unlocked"),
+        LockState::Broken => t("construction.page.lock_broken"),
+    }
+}
 
 /// Door/window animation styles, loaded from `data/blueprints/opening_styles.ron` (v0.931,
 /// infinite-of-x: was a hardcoded array; rows since character animation rung 2b, 2026-11-10, read
@@ -54,23 +96,23 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_md);
             // The top-level container is a STRUCTURE (a home / mall / ship / base); it contains
             // Rooms. (terminology locked with the operator, v0.468.)
-            ui.label(RichText::new("Structure").size(theme.font_size_body).strong().color(theme.text_primary()));
-            ui.label(RichText::new("Home").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("construction.page.rooms_structure")).size(theme.font_size_body).strong().color(theme.text_primary()));
+            ui.label(RichText::new(t("construction.page.rooms_home")).size(theme.font_size_small).color(theme.text_muted()));
             ui.add_space(theme.spacing_xs);
             // ── Level (storey) selector (v0.471): focus the tree on one floor at a time. New
             //    rooms are created on the active level; multistory homes + the mall stack in Y.
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Level").size(theme.font_size_small).color(theme.text_muted()));
-                if crate::gui::widgets::touch::small_button(ui, "-").clicked() { state.build.construction_level -= 1; }
+                ui.label(RichText::new(t("construction.page.rooms_level")).size(theme.font_size_small).color(theme.text_muted()));
+                if crate::gui::widgets::touch::small_button(ui, "-").hint("construction.page.rooms_level_down_hint").clicked() { state.build.construction_level -= 1; }
                 let lvl = state.build.construction_level;
-                let lbl = if lvl == 0 { "Ground".to_string() } else { format!("{lvl}") };
+                let lbl = if lvl == 0 { t("construction.page.rooms_ground").to_string() } else { format!("{lvl}") };
                 ui.label(RichText::new(lbl).strong().color(theme.accent()));
-                if crate::gui::widgets::touch::small_button(ui, "+").clicked() { state.build.construction_level += 1; }
+                if crate::gui::widgets::touch::small_button(ui, "+").hint("construction.page.rooms_level_up_hint").clicked() { state.build.construction_level += 1; }
             });
             let active_level = state.build.construction_level;
             let here = state.build.construction_rooms.iter().filter(|r| r.level == active_level).count();
             let total = state.build.construction_rooms.len();
-            ui.label(RichText::new(format!("{here} room(s) on this floor, {total} total"))
+            ui.label(RichText::new(tn("construction.page.rooms_count", here as i64, &[("total", &total)]))
                 .size(theme.font_size_small).color(theme.text_muted()));
             ui.add_space(theme.spacing_sm);
             egui::ScrollArea::vertical().id_salt("rooms_tree").show(ui, |ui| {
@@ -87,24 +129,26 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // palette tab, same fix below) as a blank orange bar.
                     let label = RichText::new(format!("  {name}"))
                         .color(if selected { theme.text_on_accent() } else { theme.text_secondary() });
-                    if ui.selectable_label(selected, label).clicked() {
+                    if ui.selectable_label(selected, label).hint("construction.page.rooms_select_hint").clicked() {
                         state.build.construction_selected_room = Some(ri);
                     }
                 }
             });
             ui.add_space(theme.spacing_sm);
             ui.separator();
-            ui.label(RichText::new("Add room").strong().color(theme.text_primary()));
+            ui.label(RichText::new(t("construction.page.rooms_add_room")).strong().color(theme.text_primary()));
             ui.horizontal(|ui| {
                 egui::ComboBox::from_id_salt("construction_add_type")
                     .selected_text(state.build.construction_add_type.clone())
                     .show_ui(ui, |ui| {
                         let opts = state.build.construction_room_types.clone();
-                        for t in opts {
-                            ui.selectable_value(&mut state.build.construction_add_type, t.clone(), t);
+                        for rt in opts {
+                            ui.selectable_value(&mut state.build.construction_add_type, rt.clone(), rt).hint("construction.page.rooms_add_type_option_hint");
                         }
-                    });
-                if ui.button(RichText::new("Add").strong()).clicked()
+                    })
+                    .response
+                    .hint("construction.page.rooms_add_type_hint");
+                if ui.button(RichText::new(t("construction.page.add")).strong()).hint("construction.page.rooms_add_hint").clicked()
                     && !state.build.construction_add_type.is_empty()
                 {
                     let base = state.build.construction_add_type.clone();
@@ -138,17 +182,18 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         .default_size(300.0)
         .show(root, |ui| {
             ui.add_space(theme.spacing_md);
-            ui.label(RichText::new("Construction").size(theme.font_size_body).strong().color(theme.text_primary()));
+            ui.label(RichText::new(t("construction.page.rooms_title")).size(theme.font_size_body).strong().color(theme.text_primary()));
             ui.label(
-                RichText::new("Drag orbit, middle-drag pan, wheel zoom, WASD fly, Space/Shift up+down. B closes. Hold F1 for keys.")
+                RichText::new(t("construction.page.rooms_controls"))
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
             ui.checkbox(&mut state.build.construction_plan_view,
-                RichText::new("Top-down plan overlay").size(theme.font_size_small).color(theme.text_muted()));
+                RichText::new(t("construction.page.rooms_plan_view")).size(theme.font_size_small).color(theme.text_muted()))
+                .hint("construction.page.rooms_plan_view_hint");
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Ceiling height").color(theme.text_secondary()));
-                if crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut state.build.construction_height, 2.5..=12.0).suffix(" m")).changed() {
+                ui.label(RichText::new(t("construction.page.rooms_ceiling")).color(theme.text_secondary()));
+                if crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut state.build.construction_height, 2.5..=12.0).suffix(" m")).hint("construction.page.rooms_ceiling_hint").changed() {
                     state.build.construction_dirty = true;
                 }
             });
@@ -170,15 +215,15 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // ---- Storey (v0.471): move this room between floors. World Y = level * story
                     // height; adjacency is level-aware so a stacked room never cuts a door downward.
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Storey").size(theme.font_size_small).color(theme.text_muted()));
-                        if crate::gui::widgets::touch::small_button(ui, "-").clicked() {
+                        ui.label(RichText::new(t("construction.page.rooms_storey")).size(theme.font_size_small).color(theme.text_muted()));
+                        if crate::gui::widgets::touch::small_button(ui, "-").hint("construction.page.rooms_storey_down_hint").clicked() {
                             state.build.construction_rooms[ri].level -= 1;
                             state.build.construction_dirty = true;
                         }
                         let rl = state.build.construction_rooms[ri].level;
-                        let rlbl = if rl == 0 { "Ground".to_string() } else { format!("Level {rl}") };
+                        let rlbl = if rl == 0 { t("construction.page.rooms_ground").to_string() } else { tf("construction.page.rooms_level_n", &[("n", &rl)]) };
                         ui.label(RichText::new(rlbl).color(theme.text_secondary()));
-                        if crate::gui::widgets::touch::small_button(ui, "+").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "+").hint("construction.page.rooms_storey_up_hint").clicked() {
                             state.build.construction_rooms[ri].level += 1;
                             state.build.construction_dirty = true;
                         }
@@ -186,22 +231,24 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_xs);
                     // ---- Wall character (whole-wall): Solid / Auto / Open / Mirror. Doors and
                     // windows are now PLACED OBJECTS (the Openings list below), not wall kinds.
-                    ui.label(RichText::new("Walls").strong().color(theme.text_primary()));
+                    ui.label(RichText::new(t("construction.page.rooms_walls")).strong().color(theme.text_primary()));
                     const WALL_CHOICES: [WallKind; 4] =
                         [WallKind::Solid, WallKind::Auto, WallKind::Open, WallKind::Mirror];
                     for wi in 0..4 {
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(WALL_LABELS[wi]).size(theme.font_size_small).color(theme.text_muted()));
+                            ui.label(RichText::new(wall_side_word(wi)).size(theme.font_size_small).color(theme.text_muted()));
                             let cur = state.build.construction_rooms[ri].walls[wi];
                             egui::ComboBox::from_id_salt(("wall", ri, wi))
-                                .selected_text(cur.label())
+                                .selected_text(wall_kind_word(cur))
                                 .show_ui(ui, |ui| {
                                     for kd in WALL_CHOICES {
-                                        if ui.selectable_value(&mut state.build.construction_rooms[ri].walls[wi], kd, kd.label()).changed() {
+                                        if ui.selectable_value(&mut state.build.construction_rooms[ri].walls[wi], kd, wall_kind_word(kd)).hint("construction.page.rooms_wall_kind_option_hint").changed() {
                                             state.build.construction_dirty = true;
                                         }
                                     }
-                                });
+                                })
+                                .response
+                                .hint("construction.page.rooms_wall_kind_hint");
                         });
                     }
                     ui.add_space(theme.spacing_xs);
@@ -226,15 +273,15 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             }
                         }
                     }
-                    ui.label(RichText::new("Openings").strong().color(theme.text_primary()));
+                    ui.label(RichText::new(t("construction.page.openings")).strong().color(theme.text_primary()));
                     ui.label(
-                        RichText::new("Add one, then drag its glowing handle in the view (or set the numbers). Doors sit on the floor; windows move up/down and resize.")
+                        RichText::new(t("construction.page.rooms_openings_note"))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
                     ui.horizontal(|ui| {
                         for kind in EditorOpeningKind::ALL {
-                            if ui.button(format!("Add {}", kind.label())).clicked() {
+                            if ui.button(tf("construction.page.add_kind", &[("kind", &editor_opening_word(kind))])).hint("construction.page.rooms_add_opening_hint").clicked() {
                                 let (w, h) = kind.default_size();
                                 let room = &state.build.construction_rooms[ri];
                                 let wall = (0..4).find(|&wi| room.walls[wi] != WallKind::Open).unwrap_or(0);
@@ -259,10 +306,10 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         ui.horizontal(|ui| {
                             let cur = state.build.construction_rooms[ri].openings[oi].kind;
                             egui::ComboBox::from_id_salt(("op_kind", ri, oi))
-                                .selected_text(cur.label())
+                                .selected_text(editor_opening_word(cur))
                                 .show_ui(ui, |ui| {
                                     for k in EditorOpeningKind::ALL {
-                                        if ui.selectable_value(&mut state.build.construction_rooms[ri].openings[oi].kind, k, k.label()).changed() {
+                                        if ui.selectable_value(&mut state.build.construction_rooms[ri].openings[oi].kind, k, editor_opening_word(k)).hint("construction.page.rooms_opening_kind_option_hint").changed() {
                                             if k.floor_pinned() {
                                                 let oh = state.build.construction_rooms[ri].openings[oi].h;
                                                 state.build.construction_rooms[ri].openings[oi].v = oh * 0.5;
@@ -270,18 +317,22 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                             state.build.construction_dirty = true;
                                         }
                                     }
-                                });
+                                })
+                                .response
+                                .hint("construction.page.rooms_opening_kind_hint");
                             let cur_wall = state.build.construction_rooms[ri].openings[oi].wall;
                             egui::ComboBox::from_id_salt(("op_wall", ri, oi))
-                                .selected_text(WALL_LABELS[cur_wall])
+                                .selected_text(wall_side_word(cur_wall))
                                 .show_ui(ui, |ui| {
                                     for wi in 0..4 {
-                                        if ui.selectable_value(&mut state.build.construction_rooms[ri].openings[oi].wall, wi, WALL_LABELS[wi]).changed() {
+                                        if ui.selectable_value(&mut state.build.construction_rooms[ri].openings[oi].wall, wi, wall_side_word(wi)).hint("construction.page.rooms_opening_wall_option_hint").changed() {
                                             state.build.construction_dirty = true;
                                         }
                                     }
-                                });
-                            if crate::gui::widgets::touch::small_button(ui, RichText::new("Remove").color(theme.danger())).clicked() {
+                                })
+                                .response
+                                .hint("construction.page.rooms_opening_wall_hint");
+                            if crate::gui::widgets::touch::small_button(ui, RichText::new(t("construction.page.remove")).color(theme.danger())).hint("construction.page.rooms_opening_remove_hint").clicked() {
                                 remove_op = Some(oi);
                             }
                         });
@@ -291,26 +342,26 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         ui.horizontal(|ui| {
                             let op = &mut state.build.construction_rooms[ri].openings[oi];
                             let hw = (op.w * 0.5).min(len * 0.5);
-                            ui.label(RichText::new("Along").size(theme.font_size_small).color(theme.text_muted()));
-                            if ui.add(egui::DragValue::new(&mut op.u).speed(0.05).suffix(" m").range(hw..=(len - hw).max(hw))).changed() {
+                            ui.label(RichText::new(t("construction.page.rooms_along")).size(theme.font_size_small).color(theme.text_muted()));
+                            if ui.add(egui::DragValue::new(&mut op.u).speed(0.05).suffix(" m").range(hw..=(len - hw).max(hw))).hint("construction.page.rooms_opening_along_hint").changed() {
                                 state.build.construction_dirty = true;
                             }
                             if !floor {
                                 let hh = (op.h * 0.5).min(ceiling * 0.5);
-                                ui.label(RichText::new("Up").size(theme.font_size_small).color(theme.text_muted()));
-                                if ui.add(egui::DragValue::new(&mut op.v).speed(0.05).suffix(" m").range(hh..=(ceiling - hh).max(hh))).changed() {
+                                ui.label(RichText::new(t("construction.page.rooms_up")).size(theme.font_size_small).color(theme.text_muted()));
+                                if ui.add(egui::DragValue::new(&mut op.v).speed(0.05).suffix(" m").range(hh..=(ceiling - hh).max(hh))).hint("construction.page.rooms_opening_up_hint").changed() {
                                     state.build.construction_dirty = true;
                                 }
                             }
                         });
                         ui.horizontal(|ui| {
                             let op = &mut state.build.construction_rooms[ri].openings[oi];
-                            ui.label(RichText::new("W").size(theme.font_size_small).color(theme.text_muted()));
-                            if ui.add(egui::DragValue::new(&mut op.w).speed(0.05).suffix(" m").range(0.4..=len.max(0.4))).changed() {
+                            ui.label(RichText::new(t("construction.page.width_short")).size(theme.font_size_small).color(theme.text_muted()));
+                            if ui.add(egui::DragValue::new(&mut op.w).speed(0.05).suffix(" m").range(0.4..=len.max(0.4))).hint("construction.page.rooms_opening_width_hint").changed() {
                                 state.build.construction_dirty = true;
                             }
-                            ui.label(RichText::new("H").size(theme.font_size_small).color(theme.text_muted()));
-                            if ui.add(egui::DragValue::new(&mut op.h).speed(0.05).suffix(" m").range(0.4..=ceiling.max(0.4))).changed() {
+                            ui.label(RichText::new(t("construction.page.height_short")).size(theme.font_size_small).color(theme.text_muted()));
+                            if ui.add(egui::DragValue::new(&mut op.h).speed(0.05).suffix(" m").range(0.4..=ceiling.max(0.4))).hint("construction.page.rooms_opening_height_hint").changed() {
                                 state.build.construction_dirty = true;
                             }
                         });
@@ -326,7 +377,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // Position: pin (explicit) vs computed.
                     ui.horizontal(|ui| {
                         let mut pinned = state.build.construction_rooms[ri].position.is_some();
-                        if ui.checkbox(&mut pinned, RichText::new("Pin position").size(theme.font_size_small).color(theme.text_muted())).changed() {
+                        if ui.checkbox(&mut pinned, RichText::new(t("construction.page.rooms_pin")).size(theme.font_size_small).color(theme.text_muted())).hint("construction.page.rooms_pin_hint").changed() {
                             state.build.construction_rooms[ri].position = if pinned { Some([0.0, 0.0, 0.0]) } else { None };
                             state.build.construction_dirty = true;
                         }
@@ -335,26 +386,26 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         ui.horizontal(|ui| {
                             ui.label(RichText::new("X").size(theme.font_size_small).color(theme.text_muted()));
                             let pos = state.build.construction_rooms[ri].position.as_mut().unwrap();
-                            let cx = ui.add(egui::DragValue::new(&mut pos[0]).speed(0.1).suffix(" m").range(-200.0..=200.0)).changed();
+                            let cx = ui.add(egui::DragValue::new(&mut pos[0]).speed(0.1).suffix(" m").range(-200.0..=200.0)).hint("construction.page.rooms_pos_x_hint").changed();
                             ui.label(RichText::new("Z").size(theme.font_size_small).color(theme.text_muted()));
-                            let cz = ui.add(egui::DragValue::new(&mut pos[2]).speed(0.1).suffix(" m").range(-200.0..=200.0)).changed();
+                            let cz = ui.add(egui::DragValue::new(&mut pos[2]).speed(0.1).suffix(" m").range(-200.0..=200.0)).hint("construction.page.rooms_pos_z_hint").changed();
                             if cx || cz { state.build.construction_dirty = true; }
                         });
                     }
                     // Size (width x depth; height is the global ceiling slider).
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("W").size(theme.font_size_small).color(theme.text_muted()));
+                        ui.label(RichText::new(t("construction.page.width_short")).size(theme.font_size_small).color(theme.text_muted()));
                         let d = &mut state.build.construction_rooms[ri].dimensions;
-                        let cw = ui.add(egui::DragValue::new(&mut d[0]).speed(0.1).suffix(" m").range(0.5..=80.0)).changed();
-                        ui.label(RichText::new("D").size(theme.font_size_small).color(theme.text_muted()));
-                        let cd = ui.add(egui::DragValue::new(&mut d[2]).speed(0.1).suffix(" m").range(0.5..=80.0)).changed();
+                        let cw = ui.add(egui::DragValue::new(&mut d[0]).speed(0.1).suffix(" m").range(0.5..=80.0)).hint("construction.page.rooms_width_hint").changed();
+                        ui.label(RichText::new(t("construction.page.depth_short")).size(theme.font_size_small).color(theme.text_muted()));
+                        let cd = ui.add(egui::DragValue::new(&mut d[2]).speed(0.1).suffix(" m").range(0.5..=80.0)).hint("construction.page.rooms_depth_hint").changed();
                         if cw || cd { state.build.construction_dirty = true; }
                     });
                     ui.add_space(theme.spacing_xs);
                     ui.separator();
                     // ── Machines in this room (v0.519: home-design parity -- players can
                     //    finally place machines, the same home.ron the AI edits). ──
-                    ui.label(RichText::new("Machines").strong().color(theme.text_primary()));
+                    ui.label(RichText::new(t("construction.page.rooms_machines")).strong().color(theme.text_primary()));
                     {
                         let room_id = state.build.construction_rooms[ri].id.clone();
                         // Offset reach is derived from THIS room's real size (v0.522): a machine
@@ -413,15 +464,15 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         // (so a move/add/remove/connect shows immediately, not on re-entry). (v0.525)
                         let mut machines_changed = false;
                         if state.homes.home_machines.is_none() {
-                            ui.label(RichText::new("No machine layout loaded (home.ron).").size(theme.font_size_small).color(theme.text_muted()));
+                            ui.label(RichText::new(t("construction.page.rooms_no_layout")).size(theme.font_size_small).color(theme.text_muted()));
                         } else {
                             if in_room.is_empty() {
-                                ui.label(RichText::new("None placed here yet.").size(theme.font_size_small).color(theme.text_muted()));
+                                ui.label(RichText::new(t("construction.page.rooms_none_here")).size(theme.font_size_small).color(theme.text_muted()));
                             }
                             for (idx, label) in &in_room {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(label).size(theme.font_size_small).color(theme.text_secondary()));
-                                    if crate::gui::widgets::touch::small_button(ui, RichText::new("Remove").size(theme.font_size_small).color(theme.danger())).clicked() {
+                                    if crate::gui::widgets::touch::small_button(ui, RichText::new(t("construction.page.remove")).size(theme.font_size_small).color(theme.danger())).hint("construction.page.rooms_machine_remove_hint").clicked() {
                                         remove_idx = Some(*idx);
                                     }
                                 });
@@ -433,9 +484,9 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 {
                                     ui.horizontal(|ui| {
                                         ui.add_space(theme.spacing_sm);
-                                        machines_changed |= ui.add(egui::DragValue::new(&mut inst.offset.0).speed(0.05).prefix("x ").suffix(" m").range(-hx..=hx)).changed();
-                                        machines_changed |= ui.add(egui::DragValue::new(&mut inst.offset.2).speed(0.05).prefix("z ").suffix(" m").range(-hz..=hz)).changed();
-                                        machines_changed |= ui.add(egui::DragValue::new(&mut inst.offset.1).speed(0.05).prefix("y ").suffix(" m").range(0.0..=hy)).changed();
+                                        machines_changed |= ui.add(egui::DragValue::new(&mut inst.offset.0).speed(0.05).prefix("x ").suffix(" m").range(-hx..=hx)).hint("construction.page.rooms_machine_x_hint").changed();
+                                        machines_changed |= ui.add(egui::DragValue::new(&mut inst.offset.2).speed(0.05).prefix("z ").suffix(" m").range(-hz..=hz)).hint("construction.page.rooms_machine_z_hint").changed();
+                                        machines_changed |= ui.add(egui::DragValue::new(&mut inst.offset.1).speed(0.05).prefix("y ").suffix(" m").range(0.0..=hy)).hint("construction.page.rooms_machine_y_hint").changed();
                                     });
                                 }
                             }
@@ -455,10 +506,12 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                     .selected_text(cur)
                                     .show_ui(ui, |ui| {
                                         for (id, label) in &catalog_types {
-                                            ui.selectable_value(&mut state.homes.home_machine_add_type, id.clone(), label.as_str());
+                                            ui.selectable_value(&mut state.homes.home_machine_add_type, id.clone(), label.as_str()).hint("construction.page.rooms_machine_type_option_hint");
                                         }
-                                    });
-                                if ui.button("Add").clicked() {
+                                    })
+                                    .response
+                                    .hint("construction.page.rooms_machine_type_hint");
+                                if ui.button(t("construction.page.add")).hint("construction.page.rooms_machine_add_hint").clicked() {
                                     add_machine = Some(state.homes.home_machine_add_type.clone());
                                 }
                             });
@@ -466,14 +519,14 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             //    others (power / water / nutrient / fuel / air / waste) -- the same
                             //    connections the AI authors in home.ron, now player-editable. ──
                             ui.add_space(theme.spacing_xs);
-                            ui.label(RichText::new("Connections").strong().color(theme.text_primary()));
+                            ui.label(RichText::new(t("construction.page.connections")).strong().color(theme.text_primary()));
                             if conns_here.is_empty() {
-                                ui.label(RichText::new("None from this room's machines.").size(theme.font_size_small).color(theme.text_muted()));
+                                ui.label(RichText::new(t("construction.page.rooms_no_conns")).size(theme.font_size_small).color(theme.text_muted()));
                             }
                             for (ci, from_d, to_d, kind) in &conns_here {
                                 ui.horizontal(|ui| {
-                                    ui.label(RichText::new(format!("{from_d}  ->  {to_d}  ({kind})")).size(theme.font_size_small).color(theme.text_secondary()));
-                                    if crate::gui::widgets::touch::small_button(ui, RichText::new("Remove").size(theme.font_size_small).color(theme.danger())).clicked() {
+                                    ui.label(RichText::new(format!("{from_d}  ->  {to_d}  ({})", utility_word(kind))).size(theme.font_size_small).color(theme.text_secondary()));
+                                    if crate::gui::widgets::touch::small_button(ui, RichText::new(t("construction.page.remove")).size(theme.font_size_small).color(theme.danger())).hint("construction.page.rooms_conn_remove_hint").clicked() {
                                         remove_conn_idx = Some(*ci);
                                     }
                                 });
@@ -492,25 +545,25 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                     let from_disp = room_machine_ids.iter().find(|(id, _)| id == &state.homes.home_conn_from).map(|(_, l)| l.clone()).unwrap_or_default();
                                     egui::ComboBox::from_id_salt(("conn_from", ri)).selected_text(from_disp).width(90.0).show_ui(ui, |ui| {
                                         for (id, label) in &room_machine_ids {
-                                            ui.selectable_value(&mut state.homes.home_conn_from, id.clone(), label.as_str());
+                                            ui.selectable_value(&mut state.homes.home_conn_from, id.clone(), label.as_str()).hint("construction.page.rooms_conn_from_option_hint");
                                         }
-                                    });
+                                    }).response.hint("construction.page.rooms_conn_from_hint");
                                     ui.label(RichText::new("->").size(theme.font_size_small).color(theme.text_muted()));
                                     let to_disp = all_machine_ids.iter().find(|(id, _)| id == &state.homes.home_conn_to).map(|(_, l)| l.clone()).unwrap_or_default();
                                     egui::ComboBox::from_id_salt(("conn_to", ri)).selected_text(to_disp).width(120.0).show_ui(ui, |ui| {
                                         for (id, label) in &all_machine_ids {
-                                            ui.selectable_value(&mut state.homes.home_conn_to, id.clone(), label.as_str());
+                                            ui.selectable_value(&mut state.homes.home_conn_to, id.clone(), label.as_str()).hint("construction.page.rooms_conn_to_option_hint");
                                         }
-                                    });
+                                    }).response.hint("construction.page.rooms_conn_to_hint");
                                 });
                                 ui.horizontal(|ui| {
                                     ui.add_space(theme.spacing_sm);
-                                    egui::ComboBox::from_id_salt(("conn_kind", ri)).selected_text(state.homes.home_conn_kind.clone()).width(80.0).show_ui(ui, |ui| {
+                                    egui::ComboBox::from_id_salt(("conn_kind", ri)).selected_text(utility_word(&state.homes.home_conn_kind).to_string()).width(80.0).show_ui(ui, |ui| {
                                         for k in ["power", "water", "nutrient", "fuel", "air", "waste"] {
-                                            ui.selectable_value(&mut state.homes.home_conn_kind, k.to_string(), k);
+                                            ui.selectable_value(&mut state.homes.home_conn_kind, k.to_string(), utility_word(k)).hint("construction.page.rooms_conn_kind_option_hint");
                                         }
-                                    });
-                                    if ui.button("Connect").clicked() {
+                                    }).response.hint("construction.page.rooms_conn_kind_hint");
+                                    if ui.button(t("construction.page.rooms_connect")).hint("construction.page.rooms_connect_hint").clicked() {
                                         add_conn = Some((state.homes.home_conn_from.clone(), state.homes.home_conn_to.clone(), state.homes.home_conn_kind.clone()));
                                     }
                                 });
@@ -560,12 +613,12 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         }
                     }
                     ui.add_space(theme.spacing_xs);
-                    if ui.button(RichText::new("Delete room").color(theme.danger())).clicked() {
+                    if ui.button(RichText::new(t("construction.page.rooms_delete")).color(theme.danger())).hint("construction.page.rooms_delete_hint").clicked() {
                         state.build.construction_remove = Some(ri);
                     }
                 } else {
                     ui.label(
-                        RichText::new("Select a room -- click it in the view, or in the list on the left.")
+                        RichText::new(t("construction.page.rooms_select_prompt"))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
@@ -590,15 +643,15 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_md);
             ui.separator();
             ui.horizontal(|ui| {
-                if ui.button(RichText::new("Save layout").strong()).clicked() {
+                if ui.button(RichText::new(t("construction.page.rooms_save_layout")).strong()).hint("construction.page.rooms_save_layout_hint").clicked() {
                     state.build.construction_save = true;
                 }
                 if state.homes.home_machines.is_some()
-                    && ui.button(RichText::new("Save machines").strong()).clicked()
+                    && ui.button(RichText::new(t("construction.page.rooms_save_machines")).strong()).hint("construction.page.rooms_save_machines_hint").clicked()
                 {
                     state.homes.home_machines_save = true;
                 }
-                if ui.button("Close").clicked() {
+                if ui.button(t("common.close")).hint("construction.page.rooms_close_hint").clicked() {
                     state.build.construction_active = false;
                     // Drop any held placement item so reopening doesn't drop a machine on the first
                     // click (the ghost slot itself is harmless + reused on reopen). (v0.531)
@@ -609,9 +662,9 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             // Where a save goes is the play mode's (engine/own_home.rs): only the Dev mode writes
             // the data files; this fallback layout has no home design of the player's to keep.
             let where_to = if state.prefs.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring) {
-                "Save layout -> homestead_layout.ron;  Save machines -> home.ron."
+                t("construction.page.rooms_where_dev")
             } else {
-                "Outside the Dev mode this fallback layout's changes are not kept."
+                t("construction.page.rooms_where_not_kept")
             };
             ui.label(RichText::new(where_to).size(theme.font_size_small).color(theme.text_muted()));
         }));
@@ -704,7 +757,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_xs);
                     ui.separator();
                     ui.add_space(theme.spacing_xs);
-                    if ui.button(RichText::new("Save home").color(theme.text_primary())).clicked() {
+                    if ui.button(RichText::new(t("construction.page.walls_save_home")).color(theme.text_primary())).hint("construction.page.walls_save_home_hint").clicked() {
                         state.build.construction_save = true;
                         // "Save home" means the WHOLE home (v0.735, operator field
                         // report: a placed vehicle assembler silently vanished).
@@ -722,7 +775,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 .color(theme.success()),
                         );
                     }
-                    if ui.button(RichText::new("Close").color(theme.text_muted())).clicked() {
+                    if ui.button(RichText::new(t("common.close")).color(theme.text_muted())).hint("construction.page.walls_close_hint").clicked() {
                         state.build.construction_wall_mode = false;
                         state.build.construction_wall_start = None;
                         state.build.construction_place_type = None;
@@ -735,7 +788,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 
             egui::ScrollArea::vertical().id_salt("hs_left_scroll").show(ui, |ui| {
                 ui.add_space(theme.spacing_md);
-                ui.label(RichText::new("Home structure").size(theme.font_size_body).strong().color(theme.text_primary()));
+                ui.label(RichText::new(t("construction.page.walls_title")).size(theme.font_size_body).strong().color(theme.text_primary()));
                 // SHIP ZONE selector (v0.754, ship-superstructure increment A): which zone the
                 // editor is editing. Every tool below (walls, openings, lights, machines, spawn)
                 // operates on the selected zone; the whole ship stays visible in the viewport.
@@ -748,7 +801,11 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 // own, so they live here too. Dev mode only, like the corridors.
                 draw_plots_and_districts(ui, theme, state);
                 if let Some(hs) = zone_body(&state.build.ship_structure, state.build.construction_zone) {
-                    ui.label(RichText::new(format!("Fixed box  {:.0} x {:.0} x {:.0} m", hs.width, hs.depth, hs.height))
+                    ui.label(RichText::new(tf("construction.page.walls_fixed_box", &[
+                        ("w", &format!("{:.0}", hs.width)),
+                        ("d", &format!("{:.0}", hs.depth)),
+                        ("h", &format!("{:.0}", hs.height)),
+                    ]))
                         .size(theme.font_size_small).color(theme.text_muted()));
                 }
                 // STOREYS (ship homes increment 7): which storey of the zone the tools work on, and
@@ -764,76 +821,85 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // Its hint is above, under the storey selector.
                 } else if state.build.construction_wall_mode {
                     // A guard (the palette's Guard, increment 7) is drawn the way a wall is.
-                    let what = if state.build.construction_wall_guard { "guard" } else { "wall" };
-                    let hint = if state.build.construction_wall_start.is_some() {
-                        format!("Drawing a {what}: click the next corner. Right-click to finish.")
-                    } else {
-                        format!("Drawing a {what}: click the first corner on the floor.")
+                    // Whole sentences per case (not a word slotted into one), so a translation reads right.
+                    let guard = state.build.construction_wall_guard;
+                    let hint = match (guard, state.build.construction_wall_start.is_some()) {
+                        (false, true) => t("construction.page.walls_drawing_wall_next"),
+                        (false, false) => t("construction.page.walls_drawing_wall_first"),
+                        (true, true) => t("construction.page.walls_drawing_guard_next"),
+                        (true, false) => t("construction.page.walls_drawing_guard_first"),
                     };
                     ui.label(RichText::new(hint).size(theme.font_size_small).color(theme.accent()));
                 } else if state.build.construction_structure_type.is_some() {
-                    ui.label(RichText::new("Placing a structure: click the floor to drop it. [ and ] rotate it. Right-click cancels.")
+                    ui.label(RichText::new(t("construction.page.walls_placing_structure"))
                         .size(theme.font_size_small).color(theme.accent()));
                     // Place-at-height (v0.588): drop the piece this far above the floor -- set it to a
                     // staircase's top so a deck lands as an upper-level landing.
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Place at height").size(theme.font_size_small).color(theme.text_muted()));
-                        ui.add(egui::DragValue::new(&mut state.build.construction_structure_place_y).speed(0.1).range(0.0..=200.0).suffix(" m"));
-                        if crate::gui::widgets::touch::small_button(ui, "floor").clicked() {
+                        ui.label(RichText::new(t("construction.page.walls_place_height")).size(theme.font_size_small).color(theme.text_muted()));
+                        ui.add(egui::DragValue::new(&mut state.build.construction_structure_place_y).speed(0.1).range(0.0..=200.0).suffix(" m")).hint("construction.page.walls_place_height_hint");
+                        if crate::gui::widgets::touch::small_button(ui, t("construction.page.walls_floor")).hint("construction.page.walls_floor_hint").clicked() {
                             state.build.construction_structure_place_y = 0.0;
                         }
                     });
                 } else {
-                    ui.label(RichText::new("Build from the footer palette below -- Structure (walls, stairs, ladders, ...) is the leftmost tab. Drag corner pins to move walls.")
+                    ui.label(RichText::new(t("construction.page.walls_build_prompt"))
                         .size(theme.font_size_small).color(theme.text_muted()));
                 }
                 // Object SEARCH at the very top of the panel (v0.603, operator: "move the search to the
                 // top of the left panel above options"). Filters the Objects browser below.
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Search").size(theme.font_size_small).color(theme.text_muted()));
-                    ui.add(egui::TextEdit::singleline(&mut state.build.construction_object_filter).hint_text("object name...").desired_width(150.0));
-                    if crate::gui::widgets::touch::small_button(ui, "clear").clicked() {
+                    ui.label(RichText::new(t("common.search")).size(theme.font_size_small).color(theme.text_muted()));
+                    ui.add(egui::TextEdit::singleline(&mut state.build.construction_object_filter).hint_text(t("construction.page.walls_search_placeholder")).desired_width(150.0))
+                        .hint("construction.page.walls_search_hint");
+                    if crate::gui::widgets::touch::small_button(ui, t("construction.page.walls_clear")).hint("construction.page.walls_clear_hint").clicked() {
                         state.build.construction_object_filter.clear();
                     }
                 });
                 ui.add_space(theme.spacing_xs);
                 // Options / Dev (v0.595): a dedicated, collapsible home for every build-mode toggle so
                 // they stop cluttering the panel top (operator: "a section dedicated to the toggles").
-                egui::CollapsingHeader::new(RichText::new("Options / Dev").strong().color(theme.text_primary()))
+                egui::CollapsingHeader::new(RichText::new(t("construction.page.options_title")).strong().color(theme.text_primary()))
                     .id_salt("hs_options_sec")
                     .default_open(false)
                     .show(ui, |ui| {
                         // Grid snap: endpoint + edge snapping are always on (airtight seals); this is the 0.25 m grid.
-                        ui.checkbox(&mut state.build.construction_grid_snap, RichText::new("Grid snap (0.25 m)").size(theme.font_size_small).color(theme.text_primary()));
+                        ui.checkbox(&mut state.build.construction_grid_snap, RichText::new(t("construction.page.options_grid_snap")).size(theme.font_size_small).color(theme.text_primary()))
+                            .hint("construction.page.options_grid_snap_hint");
                         // Dimension overlay (v0.595): the floating measurement text -- toggle off to de-clutter.
-                        ui.checkbox(&mut state.build.construction_dimension_overlay, RichText::new("Dimension overlay (measurements)").size(theme.font_size_small).color(theme.text_primary()));
+                        ui.checkbox(&mut state.build.construction_dimension_overlay, RichText::new(t("construction.page.options_dimensions")).size(theme.font_size_small).color(theme.text_primary()))
+                            .hint("construction.page.options_dimensions_hint");
                         // Dev overlay: keep the dimension overlay + door interaction rings visible in normal play too.
-                        ui.checkbox(&mut state.build.construction_dev_overlay, RichText::new("Dev overlay in play").size(theme.font_size_small).color(theme.text_primary()));
+                        ui.checkbox(&mut state.build.construction_dev_overlay, RichText::new(t("construction.page.options_dev_overlay")).size(theme.font_size_small).color(theme.text_primary()))
+                            .hint("construction.page.options_dev_overlay_hint");
                         // Helper gizmos: quiet the bounds/range overlays on machines/structures/roads/conduits + the wall wireframe.
-                        ui.checkbox(&mut state.build.construction_show_helpers, RichText::new("Helper gizmos (bounds / wireframe / nodes)").size(theme.font_size_small).color(theme.text_primary()));
+                        ui.checkbox(&mut state.build.construction_show_helpers, RichText::new(t("construction.page.options_helpers")).size(theme.font_size_small).color(theme.text_primary()))
+                            .hint("construction.page.options_helpers_hint");
                         // GI master switch: off = only LOCAL placed lights illuminate. Rebuilds room_lights.
-                        if ui.checkbox(&mut state.world_dev.gi_enabled, RichText::new("Sun / global light (off = local lights only)").size(theme.font_size_small).color(theme.text_primary())).changed() {
+                        if ui.checkbox(&mut state.world_dev.gi_enabled, RichText::new(t("construction.page.options_sun")).size(theme.font_size_small).color(theme.text_primary())).hint("construction.page.options_sun_hint").changed() {
                             state.build.construction_structure_dirty = true;
                         }
                         // Sun-position override (operator: the real astronomical sun tracks Earth's
                         // slow orbital drift only -- the ship itself has no rotation to speed up, so a
                         // bad real-world sun angle has no way to be fixed while editing). Lets the
                         // editor pick any hour-of-day lighting angle instead, independent of real time.
-                        ui.checkbox(&mut state.build.construction_sun_override, RichText::new("Override sun angle (pick a time of day for lighting)").size(theme.font_size_small).color(theme.text_primary()))
-                            .on_hover_text("The real sun position barely changes minute to minute (it tracks Earth's slow orbit, and the ship doesn't rotate) -- turn this on to light the scene from whatever hour of day sees your build best.");
+                        ui.checkbox(&mut state.build.construction_sun_override, RichText::new(t("construction.page.options_sun_override")).size(theme.font_size_small).color(theme.text_primary()))
+                            .hint("construction.page.options_sun_override_hint");
                         if state.build.construction_sun_override {
                             ui.horizontal(|ui| {
-                                ui.label(RichText::new("Hour of day").size(theme.font_size_small).color(theme.text_muted()));
-                                crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut state.build.construction_sun_override_hour, 0.0..=24.0).suffix("h"));
-                                if crate::gui::widgets::touch::small_button(ui, "noon").clicked() {
+                                ui.label(RichText::new(t("construction.page.options_hour")).size(theme.font_size_small).color(theme.text_muted()));
+                                crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut state.build.construction_sun_override_hour, 0.0..=24.0).suffix("h"))
+                                    .hint("construction.page.options_hour_hint");
+                                if crate::gui::widgets::touch::small_button(ui, t("construction.page.options_noon")).hint("construction.page.options_noon_hint").clicked() {
                                     state.build.construction_sun_override_hour = 12.0;
                                 }
                             });
                         }
                         // Undo depth (Blender-style): how many editor actions Ctrl+Z can step back.
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("Undo steps (Ctrl+Z / Ctrl+Shift+Z)").size(theme.font_size_small).color(theme.text_muted()));
-                            ui.add(egui::DragValue::new(&mut state.build.construction_undo_depth).speed(1.0).range(1..=4096));
+                            ui.label(RichText::new(t("construction.page.options_undo")).size(theme.font_size_small).color(theme.text_muted()));
+                            ui.add(egui::DragValue::new(&mut state.build.construction_undo_depth).speed(1.0).range(1..=4096))
+                                .hint("construction.page.options_undo_hint");
                         });
                     });
                 ui.add_space(theme.spacing_sm);
@@ -869,17 +935,18 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 
                 // Console (v0.578): a text-command ACT surface for an AI + a human -- the same struct
                 // edits the gizmos make, driven by typed verbs. `help` lists them.
-                egui::CollapsingHeader::new(RichText::new("Console (AI / dev)").strong().color(theme.text_primary()))
+                egui::CollapsingHeader::new(RichText::new(t("construction.page.console_panel_title")).strong().color(theme.text_primary()))
                     .id_salt("hs_console")
                     .default_open(false)
                     .show(ui, |ui| {
-                        ui.label(RichText::new("Type a command; 'help' lists them. State -> debug/home_snapshot.json")
+                        ui.label(RichText::new(t("construction.page.console_panel_note"))
                             .size(theme.font_size_small).color(theme.text_muted()));
                         let resp = ui.add(egui::TextEdit::singleline(&mut state.build.construction_console_input)
-                            .hint_text("e.g. add_light ceiling_panel 27 2.7 44")
-                            .desired_width(f32::INFINITY));
+                            .hint_text(t("construction.page.console_panel_placeholder"))
+                            .desired_width(f32::INFINITY))
+                            .hint("construction.page.console_panel_input_hint");
                         let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                        if ui.button("Run").clicked() || enter {
+                        if ui.button(t("construction.page.console_panel_run")).hint("construction.page.console_panel_run_hint").clicked() || enter {
                             let line = state.build.construction_console_input.clone();
                             state.build.construction_console_output = exec_construction_command(state, &line);
                             state.build.construction_console_input.clear();
@@ -960,7 +1027,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             let sel = match state.build.construction_wall_selected {
                 Some(s) => s,
                 None => {
-                    ui.label(RichText::new("Select a wall to edit its corners and openings, or use Add wall to draw one.")
+                    ui.label(RichText::new(t("construction.page.wall_detail_select_prompt"))
                         .size(theme.font_size_small).color(theme.text_muted()));
                     return;
                 }
@@ -970,7 +1037,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 state.build.construction_wall_selected = None;
                 return;
             }
-            ui.label(RichText::new(format!("Wall {}", sel + 1)).strong().size(theme.font_size_body).color(theme.text_primary()));
+            ui.label(RichText::new(tf("construction.page.wall_detail_title", &[("n", &(sel + 1))])).strong().size(theme.font_size_body).color(theme.text_primary()));
             ui.add_space(theme.spacing_xs);
 
             let mut changed = false;
@@ -983,63 +1050,76 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("A").color(theme.text_muted()));
                     ui.label("x");
-                    changed |= ui.add(egui::DragValue::new(&mut wall.a.0).speed(0.1).range(0.0..=w)).changed();
+                    changed |= ui.add(egui::DragValue::new(&mut wall.a.0).speed(0.1).range(0.0..=w)).hint("construction.page.wall_detail_a_x_hint").changed();
                     ui.label("z");
-                    changed |= ui.add(egui::DragValue::new(&mut wall.a.1).speed(0.1).range(0.0..=d)).changed();
+                    changed |= ui.add(egui::DragValue::new(&mut wall.a.1).speed(0.1).range(0.0..=d)).hint("construction.page.wall_detail_a_z_hint").changed();
                 });
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("B").color(theme.text_muted()));
                     ui.label("x");
-                    changed |= ui.add(egui::DragValue::new(&mut wall.b.0).speed(0.1).range(0.0..=w)).changed();
+                    changed |= ui.add(egui::DragValue::new(&mut wall.b.0).speed(0.1).range(0.0..=w)).hint("construction.page.wall_detail_b_x_hint").changed();
                     ui.label("z");
-                    changed |= ui.add(egui::DragValue::new(&mut wall.b.1).speed(0.1).range(0.0..=d)).changed();
+                    changed |= ui.add(egui::DragValue::new(&mut wall.b.1).speed(0.1).range(0.0..=d)).hint("construction.page.wall_detail_b_z_hint").changed();
                 });
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Height").color(theme.text_muted()));
-                    changed |= ui.add(egui::DragValue::new(&mut wall.height).speed(0.1).range(0.1..=hmax)).changed();
+                    ui.label(RichText::new(t("construction.page.wall_detail_height")).color(theme.text_muted()));
+                    changed |= ui.add(egui::DragValue::new(&mut wall.height).speed(0.1).range(0.1..=hmax)).hint("construction.page.wall_detail_height_hint").changed();
                     // Where it stands (ship homes increment 7): the floor of its storey, 0 on the
                     // ground, 3.0 on a floor 3 m up. A new wall takes the storey being edited's.
-                    ui.label(RichText::new("Base").color(theme.text_muted()));
-                    changed |= ui.add(egui::DragValue::new(&mut wall.base).speed(0.1).range(0.0..=(hmax - 0.1).max(0.0)).suffix(" m")).changed();
+                    ui.label(RichText::new(t("construction.page.wall_detail_base")).color(theme.text_muted()));
+                    changed |= ui.add(egui::DragValue::new(&mut wall.base).speed(0.1).range(0.0..=(hmax - 0.1).max(0.0)).suffix(" m")).hint("construction.page.wall_detail_base_hint").changed();
                 });
                 // Material picker (v0.552): pick a real material; the wall re-colors to match and the
                 // panel shows its real properties so the builder learns while building.
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Material").color(theme.text_muted()));
+                    ui.label(RichText::new(t("construction.page.wall_detail_material")).color(theme.text_muted()));
                     let mats = humanity_ship::home_structure::wall_materials();
                     let cur_name = mats
                         .iter()
                         .find(|m| m.id == wall.material)
                         .map(|m| m.name.as_str())
-                        .unwrap_or("(default)");
+                        .unwrap_or(t("construction.page.wall_detail_default_material"));
                     egui::ComboBox::from_id_salt("wall_material")
                         .selected_text(cur_name)
                         .show_ui(ui, |ui| {
                             for m in mats {
                                 changed |= ui
                                     .selectable_value(&mut wall.material, m.id, format!("{} ({})", m.name, m.category))
+                                    .hint("construction.page.wall_detail_material_option_hint")
                                     .changed();
                             }
-                        });
+                        })
+                        .response
+                        .hint("construction.page.wall_detail_material_hint");
                 });
                 if let Some(m) = humanity_ship::home_structure::wall_material(wall.material) {
-                    ui.label(RichText::new(format!("Density {:.0} kg/m3   Tensile {:.0} MPa", m.density_kg_m3, m.tensile_mpa))
-                        .size(theme.font_size_small).color(theme.text_muted()));
-                    ui.label(RichText::new(format!("Cost {:.2}/kg   {}", m.cost_per_kg, if m.renewable { "renewable" } else { "non-renewable" }))
+                    // Its real properties, with density and tensile strength linked to their glossary cards.
+                    let props = humanity_core::i18n::fill(t_marked("construction.page.wall_detail_props"), &[
+                        ("density", &format!("{:.0}", m.density_kg_m3)),
+                        ("tensile", &format!("{:.0}", m.tensile_mpa)),
+                    ]);
+                    crate::gui::widgets::glossary_words(ui, theme, &props, theme.font_size_small, theme.text_muted());
+                    let cost = format!("{:.2}", m.cost_per_kg);
+                    let cost_line = if m.renewable {
+                        tf("construction.page.wall_detail_cost_renewable", &[("cost", &cost)])
+                    } else {
+                        tf("construction.page.wall_detail_cost_non_renewable", &[("cost", &cost)])
+                    };
+                    ui.label(RichText::new(cost_line)
                         .size(theme.font_size_small).color(theme.text_muted()));
                     ui.label(RichText::new(m.note.clone()).size(theme.font_size_small).color(theme.text_muted()));
                 }
                 // Thickness (v0.556): per-wall, down to a 1 mm paper screen. Drives the mesh + the
                 // collider. "auto" reverts to the material's default. Shows cm for readability.
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Thickness").color(theme.text_muted()));
-                    let mut t = wall.resolved_thickness();
-                    if ui.add(egui::DragValue::new(&mut t).speed(0.005).range(0.001..=2.0).suffix(" m").fixed_decimals(3)).changed() {
-                        wall.thickness = Some(t.max(0.001));
+                    ui.label(RichText::new(t("construction.page.wall_detail_thickness")).color(theme.text_muted()));
+                    let mut thick = wall.resolved_thickness();
+                    if ui.add(egui::DragValue::new(&mut thick).speed(0.005).range(0.001..=2.0).suffix(" m").fixed_decimals(3)).hint("construction.page.wall_detail_thickness_hint").changed() {
+                        wall.thickness = Some(thick.max(0.001));
                         changed = true;
                     }
-                    ui.label(RichText::new(format!("({:.0} cm)", t * 100.0)).size(theme.font_size_small).color(theme.text_muted()));
-                    if wall.thickness.is_some() && crate::gui::widgets::touch::small_button(ui, "auto").clicked() {
+                    ui.label(RichText::new(format!("({:.0} cm)", thick * 100.0)).size(theme.font_size_small).color(theme.text_muted())); // i18n-exempt: a number and the SI unit symbol cm
+                    if wall.thickness.is_some() && crate::gui::widgets::touch::small_button(ui, t("construction.page.wall_detail_auto")).hint("construction.page.wall_detail_auto_hint").clicked() {
                         wall.thickness = None;
                         changed = true;
                     }
@@ -1047,15 +1127,16 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 let dx = wall.b.0 - wall.a.0;
                 let dz = wall.b.1 - wall.a.1;
                 wall_len = (dx * dx + dz * dz).sqrt();
-                ui.label(RichText::new(format!("Length {wall_len:.1} m")).size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(tf("construction.page.wall_detail_length", &[("m", &format!("{wall_len:.1}"))])).size(theme.font_size_small).color(theme.text_muted()));
 
                 // Surface layers (v0.585): coat the wall top-to-bottom (rhino-lining, cladding, ...).
                 // Layer 1 is the EXPOSED face -- it drives the rendered colour. Add/remove/reorder.
                 ui.add_space(theme.spacing_sm);
-                ui.label(RichText::new(format!("Surface layers ({})", wall.layers.len())).strong().color(theme.text_secondary()));
-                ui.label(RichText::new(format!("Total {:.0} cm with layers; exposed = {}",
-                        wall.total_thickness() * 100.0,
-                        humanity_ship::home_structure::wall_material(wall.exposed_material()).map(|m| m.name.clone()).unwrap_or_default()))
+                ui.label(RichText::new(tf("construction.page.wall_detail_layers", &[("n", &wall.layers.len())])).strong().color(theme.text_secondary()));
+                ui.label(RichText::new(tf("construction.page.wall_detail_layers_total", &[
+                        ("cm", &format!("{:.0}", wall.total_thickness() * 100.0)),
+                        ("name", &humanity_ship::home_structure::wall_material(wall.exposed_material()).map(|m| m.name.clone()).unwrap_or_default()),
+                    ]))
                     .size(theme.font_size_small).color(theme.text_muted()));
                 let mut rm_layer: Option<usize> = None;
                 let mut mv_layer: Option<(usize, usize)> = None;
@@ -1068,19 +1149,19 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             .unwrap_or_else(|| format!("#{}", wall.layers[li].material));
                         ui.label(RichText::new(mname).size(theme.font_size_small).color(theme.text_primary()));
                         changed |= ui.add(egui::DragValue::new(&mut wall.layers[li].thickness_m)
-                            .speed(0.002).range(0.001..=1.0).suffix(" m").fixed_decimals(3)).changed();
-                        if li > 0 && crate::gui::widgets::touch::small_button(ui, "up").clicked() { mv_layer = Some((li, li - 1)); }
-                        if li + 1 < nlayers && crate::gui::widgets::touch::small_button(ui, "dn").clicked() { mv_layer = Some((li, li + 1)); }
-                        if crate::gui::widgets::touch::small_button(ui, "x").clicked() { rm_layer = Some(li); }
+                            .speed(0.002).range(0.001..=1.0).suffix(" m").fixed_decimals(3)).hint("construction.page.wall_detail_layer_thickness_hint").changed();
+                        if li > 0 && crate::gui::widgets::touch::small_button(ui, t("construction.page.wall_detail_up")).hint("construction.page.wall_detail_layer_up_hint").clicked() { mv_layer = Some((li, li - 1)); }
+                        if li + 1 < nlayers && crate::gui::widgets::touch::small_button(ui, t("construction.page.wall_detail_down")).hint("construction.page.wall_detail_layer_down_hint").clicked() { mv_layer = Some((li, li + 1)); }
+                        if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.wall_detail_layer_remove_hint").clicked() { rm_layer = Some(li); }
                     });
                 }
                 if let Some(i) = rm_layer { wall.layers.remove(i); changed = true; }
                 if let Some((i, j)) = mv_layer { wall.layers.swap(i, j); changed = true; }
                 egui::ComboBox::from_id_salt("wall_add_layer")
-                    .selected_text("Add surface layer...")
+                    .selected_text(t("construction.page.wall_detail_add_layer"))
                     .show_ui(ui, |ui| {
                         for m in humanity_ship::home_structure::wall_materials() {
-                            if ui.selectable_label(false, format!("{} ({})", m.name, m.category)).clicked() {
+                            if ui.selectable_label(false, format!("{} ({})", m.name, m.category)).hint("construction.page.wall_detail_add_layer_option_hint").clicked() {
                                 // New coat goes on TOP (index 0) -> it becomes the exposed face.
                                 wall.layers.insert(0, humanity_ship::home_structure::SurfaceLayer {
                                     material: m.id,
@@ -1089,15 +1170,17 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 changed = true;
                             }
                         }
-                    });
+                    })
+                    .response
+                    .hint("construction.page.wall_detail_add_layer_hint");
             }
             // The wall's own finish, per side (room finishes rung 1).
             changed |= finishes::wall_finish_controls(ui, theme, state, sel);
 
             ui.add_space(theme.spacing_md);
-            ui.label(RichText::new("Openings").strong().color(theme.text_primary()));
+            ui.label(RichText::new(t("construction.page.openings")).strong().color(theme.text_primary()));
             ui.horizontal(|ui| {
-                if ui.button("+ Door").clicked() {
+                if ui.button(t("construction.page.wall_detail_add_door")).hint("construction.page.wall_detail_add_door_hint").clicked() {
                     if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         hs.walls[sel].openings.push(Opening {
                             kind: OpeningKind::Door,
@@ -1110,7 +1193,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     }
                     changed = true;
                 }
-                if ui.button("+ Window").clicked() {
+                if ui.button(t("construction.page.wall_detail_add_window")).hint("construction.page.wall_detail_add_window_hint").clicked() {
                     if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         hs.walls[sel].openings.push(Opening {
                             kind: OpeningKind::Window,
@@ -1133,59 +1216,64 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         let op = &mut hs.walls[sel].openings[oi];
                         let kind_label = match op.kind {
-                            OpeningKind::Door => "Door",
-                            OpeningKind::Window => "Window",
+                            OpeningKind::Door => t("construction.page.kind_door"),
+                            OpeningKind::Window => t("construction.page.kind_window"),
                         };
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(kind_label).strong().color(theme.accent()));
-                            if crate::gui::widgets::touch::small_button(ui, "Remove").clicked() {
+                            if crate::gui::widgets::touch::small_button(ui, t("construction.page.remove")).hint("construction.page.wall_detail_opening_remove_hint").clicked() {
                                 remove_op = Some(oi);
                             }
                         });
                         ui.horizontal(|ui| {
-                            ui.label("at");
-                            changed |= ui.add(egui::DragValue::new(&mut op.at).speed(0.1).range(0.0..=wall_len)).changed();
-                            ui.label("width");
-                            changed |= ui.add(egui::DragValue::new(&mut op.width).speed(0.1).range(0.1..=wall_len)).changed();
+                            ui.label(t("construction.page.wall_detail_at"));
+                            changed |= ui.add(egui::DragValue::new(&mut op.at).speed(0.1).range(0.0..=wall_len)).hint("construction.page.wall_detail_at_hint").changed();
+                            ui.label(t("construction.page.wall_detail_width"));
+                            changed |= ui.add(egui::DragValue::new(&mut op.width).speed(0.1).range(0.1..=wall_len)).hint("construction.page.wall_detail_width_hint").changed();
                         });
                         ui.horizontal(|ui| {
-                            ui.label("sill");
-                            changed |= ui.add(egui::DragValue::new(&mut op.sill).speed(0.1).range(0.0..=3.0)).changed();
-                            ui.label("height");
-                            changed |= ui.add(egui::DragValue::new(&mut op.height).speed(0.1).range(0.1..=3.0)).changed();
+                            ui.label(t("construction.page.wall_detail_sill"));
+                            changed |= ui.add(egui::DragValue::new(&mut op.sill).speed(0.1).range(0.0..=3.0)).hint("construction.page.wall_detail_sill_hint").changed();
+                            ui.label(t("construction.page.wall_detail_opening_height"));
+                            changed |= ui.add(egui::DragValue::new(&mut op.height).speed(0.1).range(0.1..=3.0)).hint("construction.page.wall_detail_opening_height_hint").changed();
                         });
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("style").color(theme.text_muted()));
+                            ui.label(RichText::new(t("construction.page.wall_detail_style")).color(theme.text_muted()));
                             egui::ComboBox::from_id_salt(("op_style", sel, oi))
                                 .selected_text(op.style.clone())
                                 .show_ui(ui, |ui| {
                                     for s in opening_styles() {
-                                        if ui.selectable_label(op.style == *s, s).clicked() {
+                                        if ui.selectable_label(op.style == *s, s).hint("construction.page.wall_detail_style_option_hint").clicked() {
                                             op.style = s.clone();
                                             changed = true;
                                         }
                                     }
-                                });
+                                })
+                                .response
+                                .hint("construction.page.wall_detail_style_hint");
                         });
                         // Door OPEN MODE (v0.564, operator's model): AUTO-open within a radius, or
                         // MANUAL (stays shut; locked/unlocked). Windows are fixed panes -- no mode.
                         if op.kind == OpeningKind::Door {
                             changed |= ui
-                                .checkbox(&mut op.auto_open, RichText::new("Auto-open (vs manual)").size(theme.font_size_small).color(theme.text_muted()))
+                                .checkbox(&mut op.auto_open, RichText::new(t("construction.page.wall_detail_auto_open")).size(theme.font_size_small).color(theme.text_muted()))
+                                .hint("construction.page.wall_detail_auto_open_hint")
                                 .changed();
                             if op.auto_open {
                                 ui.horizontal(|ui| {
-                                    ui.label(RichText::new("open dist").color(theme.text_muted()));
-                                    changed |= ui.add(egui::DragValue::new(&mut op.open_dist).speed(0.1).range(0.5..=12.0).suffix(" m")).changed();
+                                    ui.label(RichText::new(t("construction.page.wall_detail_open_dist")).color(theme.text_muted()));
+                                    changed |= ui.add(egui::DragValue::new(&mut op.open_dist).speed(0.1).range(0.5..=12.0).suffix(" m")).hint("construction.page.wall_detail_open_dist_hint").changed();
                                 });
                             } else {
                                 changed |= ui
-                                    .checkbox(&mut op.locked, RichText::new("Locked (stays shut; energy door glows red)").size(theme.font_size_small).color(theme.text_muted()))
+                                    .checkbox(&mut op.locked, RichText::new(t("construction.page.wall_detail_locked")).size(theme.font_size_small).color(theme.text_muted()))
+                                    .hint("construction.page.wall_detail_locked_hint")
                                     .changed();
                                 // A manual door needs a way to open it (v0.567): a wall-mounted control
                                 // panel beside the door the player walks up to and presses E.
                                 changed |= ui
-                                    .checkbox(&mut op.control_panel, RichText::new("Control panel (walk up + press E)").size(theme.font_size_small).color(theme.text_muted()))
+                                    .checkbox(&mut op.control_panel, RichText::new(t("construction.page.wall_detail_panel")).size(theme.font_size_small).color(theme.text_muted()))
+                                    .hint("construction.page.wall_detail_panel_hint")
                                     .changed();
                             }
                             // LOCKS (v0.570): a list of locks on this door; it is passable only when
@@ -1193,7 +1281,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             // unlocked at the panel (E). Each lock is a type from lock_types.ron, so an
                             // AI or human sees every available kind in the Add picker.
                             ui.add_space(theme.spacing_xs);
-                            ui.label(RichText::new(format!("Locks ({})", op.locks.len())).size(theme.font_size_small).color(theme.text_muted()));
+                            ui.label(RichText::new(tf("construction.page.wall_detail_locks", &[("n", &op.locks.len())])).size(theme.font_size_small).color(theme.text_muted()));
                             let mut remove_lock: Option<usize> = None;
                             for li in 0..op.locks.len() {
                                 ui.horizontal(|ui| {
@@ -1203,19 +1291,21 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                     ui.label(RichText::new(name).size(theme.font_size_small).color(theme.text_primary()));
                                     egui::ComboBox::from_id_salt(("lock_state", sel, oi, li))
                                         .width(80.0)
-                                        .selected_text(format!("{:?}", op.locks[li].state))
+                                        .selected_text(lock_state_word(op.locks[li].state))
                                         .show_ui(ui, |ui| {
                                             for s in [
                                                 humanity_ship::lock_types::LockState::Locked,
                                                 humanity_ship::lock_types::LockState::Unlocked,
                                                 humanity_ship::lock_types::LockState::Broken,
                                             ] {
-                                                if ui.selectable_value(&mut op.locks[li].state, s, format!("{s:?}")).clicked() {
+                                                if ui.selectable_value(&mut op.locks[li].state, s, lock_state_word(s)).hint("construction.page.wall_detail_lock_state_option_hint").clicked() {
                                                     changed = true;
                                                 }
                                             }
-                                        });
-                                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                                        })
+                                        .response
+                                        .hint("construction.page.wall_detail_lock_state_hint");
+                                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.wall_detail_lock_remove_hint").clicked() {
                                         remove_lock = Some(li);
                                     }
                                 });
@@ -1225,10 +1315,10 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 changed = true;
                             }
                             egui::ComboBox::from_id_salt(("add_lock", sel, oi))
-                                .selected_text("Add lock...")
+                                .selected_text(t("construction.page.wall_detail_add_lock"))
                                 .show_ui(ui, |ui| {
                                     for lt in humanity_ship::lock_types::lock_types() {
-                                        if ui.selectable_label(false, RichText::new(lt.name.clone()).size(theme.font_size_small)).clicked() {
+                                        if ui.selectable_label(false, RichText::new(lt.name.clone()).size(theme.font_size_small)).hint("construction.page.wall_detail_add_lock_option_hint").clicked() {
                                             op.locks.push(humanity_ship::home_structure::LockInstance {
                                                 type_id: lt.id.clone(),
                                                 state: humanity_ship::lock_types::LockState::Locked,
@@ -1238,7 +1328,9 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                             changed = true;
                                         }
                                     }
-                                });
+                                })
+                                .response
+                                .hint("construction.page.wall_detail_add_lock_hint");
                         }
                     }
                 });
@@ -1256,6 +1348,17 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 state.build.construction_structure_dirty = true;
             }
         }));
+}
+
+/// A light type's kind, by key (was its Debug name).
+fn light_kind_word(k: crate::renderer::light::LightKind) -> &'static str {
+    use crate::renderer::light::LightKind;
+    match k {
+        LightKind::Point => t("construction.page.light_kind_point"),
+        LightKind::Spot => t("construction.page.light_kind_spot"),
+        LightKind::Bar => t("construction.page.light_kind_bar"),
+        LightKind::Emissive => t("construction.page.light_kind_emissive"),
+    }
 }
 
 /// Machines + connections for the wall editor (v0.536). Lists the machines placed in the box (place
@@ -1286,22 +1389,23 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             Some(h) => h,
             None => return,
         };
-        let t = crate::renderer::light::light_type(&hs.lights[li].type_id);
-        let name = t.map(|t| t.name.clone()).unwrap_or_else(|| hs.lights[li].type_id.clone());
-        let (def_i, def_r) = t.map(|t| (t.intensity, t.range)).unwrap_or((4.0, 4.0));
-        ui.label(RichText::new(format!("Light: {name}")).strong().size(theme.font_size_body).color(theme.text_primary()));
+        // `ty`, not `t`: `t` is the words-by-key function this panel calls.
+        let ty = crate::renderer::light::light_type(&hs.lights[li].type_id);
+        let name = ty.map(|ty| ty.name.clone()).unwrap_or_else(|| hs.lights[li].type_id.clone());
+        let (def_i, def_r) = ty.map(|ty| (ty.intensity, ty.range)).unwrap_or((4.0, 4.0));
+        ui.label(RichText::new(tf("construction.page.light_detail_title", &[("name", &name)])).strong().size(theme.font_size_body).color(theme.text_primary()));
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(format!("Type  {}", hs.lights[li].type_id)).size(theme.font_size_small).color(theme.text_muted()));
-        if let Some(t) = t {
-            ui.label(RichText::new(format!("Kind  {:?}", t.kind)).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(tf("construction.page.type_line", &[("id", &hs.lights[li].type_id)])).size(theme.font_size_small).color(theme.text_muted()));
+        if let Some(ty) = ty {
+            ui.label(RichText::new(tf("construction.page.light_detail_kind", &[("kind", &light_kind_word(ty.kind))])).size(theme.font_size_small).color(theme.text_muted()));
         }
         let light = &mut hs.lights[li];
-        changed |= ui.checkbox(&mut light.on, RichText::new("On").size(theme.font_size_small).color(theme.text_primary())).changed();
+        changed |= ui.checkbox(&mut light.on, RichText::new(t("construction.page.light_detail_on")).size(theme.font_size_small).color(theme.text_primary())).hint("construction.page.light_detail_on_hint").changed();
         ui.horizontal(|ui| {
-            ui.label(RichText::new("pos").size(theme.font_size_small).color(theme.text_muted()));
-            changed |= ui.add(egui::DragValue::new(&mut light.pos.0).speed(0.2).prefix("x ").suffix(" m")).changed();
-            changed |= ui.add(egui::DragValue::new(&mut light.pos.1).speed(0.2).prefix("y ").suffix(" m")).changed();
-            changed |= ui.add(egui::DragValue::new(&mut light.pos.2).speed(0.2).prefix("z ").suffix(" m")).changed();
+            ui.label(RichText::new(t("construction.page.light_detail_pos")).size(theme.font_size_small).color(theme.text_muted()));
+            changed |= ui.add(egui::DragValue::new(&mut light.pos.0).speed(0.2).prefix("x ").suffix(" m")).hint("construction.page.light_detail_x_hint").changed();
+            changed |= ui.add(egui::DragValue::new(&mut light.pos.1).speed(0.2).prefix("y ").suffix(" m")).hint("construction.page.light_detail_y_hint").changed();
+            changed |= ui.add(egui::DragValue::new(&mut light.pos.2).speed(0.2).prefix("z ").suffix(" m")).hint("construction.page.light_detail_z_hint").changed();
         });
         // NO upper caps (v0.782, operator: "we don't want to introduce
         // arbitrary limits"). Only physical floors remain (intensity >= 0,
@@ -1309,17 +1413,17 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // shoulder and GPU fill cost are the real, physical ceilings. The
         // falloff is intensity/(1+d^2) * (1 - d/range).
         ui.horizontal(|ui| {
-            ui.label(RichText::new("intensity").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("construction.page.light_detail_intensity")).size(theme.font_size_small).color(theme.text_muted()));
             let mut v = light.intensity.unwrap_or(def_i);
-            if ui.add(egui::DragValue::new(&mut v).speed(0.5).range(0.0..=f32::INFINITY)).changed() {
+            if ui.add(egui::DragValue::new(&mut v).speed(0.5).range(0.0..=f32::INFINITY)).hint("construction.page.light_detail_intensity_hint").changed() {
                 light.intensity = Some(v);
                 changed = true;
             }
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("range").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("construction.page.light_detail_range")).size(theme.font_size_small).color(theme.text_muted()));
             let mut v = light.range.unwrap_or(def_r);
-            if ui.add(egui::DragValue::new(&mut v).speed(0.2).range(0.1..=f32::INFINITY).suffix(" m")).changed() {
+            if ui.add(egui::DragValue::new(&mut v).speed(0.2).range(0.1..=f32::INFINITY).suffix(" m")).hint("construction.page.light_detail_range_hint").changed() {
                 light.range = Some(v);
                 changed = true;
             }
@@ -1327,16 +1431,17 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Aim (v0.639): only a Spot light has a cone to point, so this is invisible for
         // Point/Bar/Emissive -- the same yaw/pitch convention the free camera uses (see
         // Camera::forward), so "yaw 0, pitch -90" reads intuitively as "straight down."
-        if t.map(|t| t.kind) == Some(crate::renderer::light::LightKind::Spot) {
+        if ty.map(|ty| ty.kind) == Some(crate::renderer::light::LightKind::Spot) {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("aim").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("construction.page.light_detail_aim")).size(theme.font_size_small).color(theme.text_muted()));
                 let d = glam::Vec3::new(light.dir.0, light.dir.1, light.dir.2);
                 let d = if d.length_squared() > 1e-6 { d.normalize() } else { glam::Vec3::new(0.0, -1.0, 0.0) };
                 let mut pitch_deg = d.y.clamp(-1.0, 1.0).asin().to_degrees();
                 let mut yaw_deg = d.x.atan2(-d.z).to_degrees();
                 let mut aim_changed = false;
-                aim_changed |= ui.add(egui::DragValue::new(&mut yaw_deg).speed(1.0).prefix("yaw ").suffix(" deg")).changed();
-                aim_changed |= ui.add(egui::DragValue::new(&mut pitch_deg).speed(1.0).range(-89.0..=89.0).prefix("pitch ").suffix(" deg")).changed();
+                let deg = format!(" {}", t("construction.page.degrees_short"));
+                aim_changed |= ui.add(egui::DragValue::new(&mut yaw_deg).speed(1.0).prefix(format!("{} ", t("construction.page.light_detail_yaw"))).suffix(&deg)).hint("construction.page.light_detail_yaw_hint").changed();
+                aim_changed |= ui.add(egui::DragValue::new(&mut pitch_deg).speed(1.0).range(-89.0..=89.0).prefix(format!("{} ", t("construction.page.light_detail_pitch"))).suffix(&deg)).hint("construction.page.light_detail_pitch_hint").changed();
                 if aim_changed {
                     let yaw = yaw_deg.to_radians();
                     let pitch = pitch_deg.to_radians();
@@ -1351,10 +1456,10 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // the tube runs through, and the corner subdivision picks rounded
         // (Catmull-Rom) vs sharp mitered corners. GUI-first point list; the
         // points are also draggable in the viewport (v0.790 handles).
-        if t.map(|t| t.kind) == Some(crate::renderer::light::LightKind::Bar) {
+        if ty.map(|ty| ty.kind) == Some(crate::renderer::light::LightKind::Bar) {
             ui.add_space(theme.spacing_xs);
             ui.label(
-                RichText::new("Strip path (pos is the start; add points to run the strip)")
+                RichText::new(t("construction.page.light_detail_strip"))
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
@@ -1365,29 +1470,27 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // subdivided curve, so what glows is what lights the room.
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("Corner subdivision (0 = sharp)")
+                    RichText::new(t("construction.page.light_detail_subdivision"))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
                 changed |= ui
                     .add(egui::DragValue::new(&mut light.subdivision).speed(1).range(0..=100))
-                    .on_hover_text(
-                        "0: hard straight corners. 1-100: the strip curves smoothly through its points; higher = rounder corners.",
-                    )
+                    .hint("construction.page.light_detail_subdivision_hint")
                     .changed();
             });
             let mut remove_pt: Option<usize> = None;
             for (pi, p) in light.path.iter_mut().enumerate() {
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new(format!("pt {}", pi + 1))
+                        RichText::new(tf("construction.page.light_detail_point", &[("n", &(pi + 1))]))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
-                    changed |= ui.add(egui::DragValue::new(&mut p.0).speed(0.1).prefix("x ").suffix(" m")).changed();
-                    changed |= ui.add(egui::DragValue::new(&mut p.1).speed(0.1).prefix("y ").suffix(" m")).changed();
-                    changed |= ui.add(egui::DragValue::new(&mut p.2).speed(0.1).prefix("z ").suffix(" m")).changed();
-                    if crate::gui::widgets::touch::small_button(ui, "x").on_hover_text("Remove this point").clicked() {
+                    changed |= ui.add(egui::DragValue::new(&mut p.0).speed(0.1).prefix("x ").suffix(" m")).hint("construction.page.light_detail_point_x_hint").changed();
+                    changed |= ui.add(egui::DragValue::new(&mut p.1).speed(0.1).prefix("y ").suffix(" m")).hint("construction.page.light_detail_point_y_hint").changed();
+                    changed |= ui.add(egui::DragValue::new(&mut p.2).speed(0.1).prefix("z ").suffix(" m")).hint("construction.page.light_detail_point_z_hint").changed();
+                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.light_detail_point_remove_hint").clicked() {
                         remove_pt = Some(pi);
                     }
                 });
@@ -1396,7 +1499,7 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 light.path.remove(pi);
                 changed = true;
             }
-            if ui.button("Add point").on_hover_text("Extend the strip 1 m past its last point").clicked() {
+            if ui.button(t("construction.page.light_detail_add_point")).hint("construction.page.light_detail_add_point_hint").clicked() {
                 let last = light.path.last().copied().unwrap_or(light.pos);
                 light.path.push((last.0 + 1.0, last.1, last.2));
                 changed = true;
@@ -1405,10 +1508,10 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     ui.add_space(theme.spacing_md);
     ui.horizontal(|ui| {
-        if ui.button(RichText::new("Deselect").color(theme.text_muted())).clicked() {
+        if ui.button(RichText::new(t("construction.page.deselect")).color(theme.text_muted())).hint("construction.page.light_detail_deselect_hint").clicked() {
             state.build.construction_light_selected = None;
         }
-        if ui.button(RichText::new("Remove").color(theme.text_primary())).clicked() {
+        if ui.button(RichText::new(t("construction.page.remove")).color(theme.text_primary())).hint("construction.page.light_detail_remove_hint").clicked() {
             remove = true;
         }
     });
@@ -1434,8 +1537,8 @@ fn draw_building_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(tid) = state.build.construction_place_type.clone() else { return };
     let def = state.homes.home_machines.as_ref().and_then(|h| h.catalog.get(&tid).cloned().map(|d| (d, h.stats_for(&tid))));
     let Some((def, stats)) = def else {
-        ui.label(RichText::new(format!("Placing {tid}")).strong().color(theme.text_primary()));
-        ui.label(RichText::new("Click the floor to place. Right-click cancels.").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(tf("construction.page.placing", &[("id", &tid)])).strong().color(theme.text_primary()));
+        ui.label(RichText::new(t("construction.page.held_machine_click")).size(theme.font_size_small).color(theme.text_muted()));
         return;
     };
     let name = if def.label.is_empty() { tid.clone() } else { def.label.clone() };
@@ -1445,20 +1548,26 @@ fn draw_building_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xs);
     if let Some(power) = &def.power {
         use humanity_ship::machines::MachinePower::*;
+        // Read with their glossary marks (a consumer's shed priority links to load shedding's card).
+        let fill = humanity_core::i18n::fill;
         let s = match power {
             // What a source makes over a day, as the meter counts it (2026-09-27).
-            Solar { peak_watts, average_watts: Some(a) } => format!("Solar source -- up to {peak_watts:.0} W in full sun, {a:.0} W averaged over the year here"),
-            Solar { peak_watts, average_watts: None } => format!("Solar source -- up to {peak_watts:.0} W in full sun"),
-            Generator { watts, fuel_lph, .. } if *fuel_lph > 0.0 => format!("Backstop generator -- {watts:.0} W while it runs, on {fuel_lph:.1} L of fuel an hour"),
-            Generator { watts, .. } => format!("Generator -- {watts:.1} W averaged over a day"),
-            Consumer { watts, priority, .. } => format!("Draws {watts:.0} W (shed priority {priority})"),
-            Battery { capacity_wh, max_charge_w, max_discharge_w } => format!("Battery -- {capacity_wh:.0} Wh ({max_charge_w:.0}/{max_discharge_w:.0} W)"),
+            Solar { peak_watts, average_watts: Some(a) } => fill(t_marked("construction.page.power_solar_average"), &[("peak", &format!("{peak_watts:.0}")), ("average", &format!("{a:.0}"))]),
+            Solar { peak_watts, average_watts: None } => fill(t_marked("construction.page.power_solar"), &[("peak", &format!("{peak_watts:.0}"))]),
+            Generator { watts, fuel_lph, .. } if *fuel_lph > 0.0 => fill(t_marked("construction.page.power_backstop"), &[("w", &format!("{watts:.0}")), ("fuel", &format!("{fuel_lph:.1}"))]),
+            Generator { watts, .. } => fill(t_marked("construction.page.power_generator"), &[("w", &format!("{watts:.1}"))]),
+            Consumer { watts, priority, .. } => fill(t_marked("construction.page.power_consumer"), &[("w", &format!("{watts:.0}")), ("priority", priority)]),
+            Battery { capacity_wh, max_charge_w, max_discharge_w } => fill(t_marked("construction.page.power_battery"), &[
+                ("wh", &format!("{capacity_wh:.0}")),
+                ("charge", &format!("{max_charge_w:.0}")),
+                ("discharge", &format!("{max_discharge_w:.0}")),
+            ]),
         };
-        ui.label(RichText::new(s).size(theme.font_size_small).color(theme.text_secondary()));
+        crate::gui::widgets::glossary_words(ui, theme, &s, theme.font_size_small, theme.text_secondary());
     }
     if !stats.is_empty() {
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new("Readouts").size(theme.font_size_small).strong().color(theme.text_muted()));
+        ui.label(RichText::new(t("construction.page.held_machine_readouts")).size(theme.font_size_small).strong().color(theme.text_muted()));
         for st in &stats {
             ui.label(RichText::new(format!("  {} : {}  ({})", st.kind, st.value, st.status)).size(theme.font_size_small).color(theme.text_muted()));
         }
@@ -1467,10 +1576,10 @@ fn draw_building_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // flows (in/out/both), and the load (W) or flow (L/min), beside a swatch of the pipes' marker. Falls back
     // to derive_ports() so a machine that only declares an electrical `power` role still shows a port.
     ui.add_space(theme.spacing_sm);
-    ui.label(RichText::new("Connection points").strong().size(theme.font_size_small).color(theme.text_primary()));
+    ui.label(RichText::new(t("construction.page.held_machine_points")).strong().size(theme.font_size_small).color(theme.text_primary()));
     let ports = def.derive_ports();
     if ports.is_empty() {
-        ui.label(RichText::new("  (standalone -- no utility hookups)").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(format!("  {}", t("construction.page.held_machine_standalone"))).size(theme.font_size_small).color(theme.text_muted()));
     } else {
         let mode = legend_mode(state);
         for p in &ports {
@@ -1483,7 +1592,7 @@ fn draw_building_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
     }
     ui.add_space(theme.spacing_sm);
-    ui.label(RichText::new("Click the floor to place. Right-click cancels.").size(theme.font_size_small).color(theme.text_muted()));
+    ui.label(RichText::new(t("construction.page.held_machine_click")).size(theme.font_size_small).color(theme.text_muted()));
 }
 
 /// The line under a machine held for placing that says what placing it takes: one of the
@@ -1498,9 +1607,27 @@ fn held_machine_cost(state: &GuiState, machine_type: &str, name: &str) -> Option
     let carried: u32 = state.world.inventory_items.iter().flatten().filter(|s| s.item_id == item).map(|s| s.quantity).sum();
     let stored = if state.homes.home_storage_here { state.homes.home_stock.get(&item).copied().unwrap_or(0) } else { 0 };
     Some(match carried + stored {
-        0 => format!("Normal mode: placing one uses one {name} from your backpack or home storage, and you have none."),
-        n => format!("Normal mode: placing one uses one {name} from your backpack or home storage (you have {n})."),
+        0 => tf("construction.page.held_machine_cost_none", &[("name", &name)]),
+        n => tf("construction.page.held_machine_cost_some", &[("name", &name), ("n", &n)]),
     })
+}
+
+/// A utility's words by its id (`Utility::id`, also a connection's `kind`), by key. An id no utility
+/// has (a hand-edited home.ron) shows as written. Matching the enum makes a new utility a compile
+/// error here until it has its words.
+fn utility_word(id: &str) -> &str {
+    use humanity_core::utilities::Utility;
+    match Utility::ALL.into_iter().find(|u| u.id() == id) {
+        Some(Utility::Electricity) => t("construction.page.utility_power"),
+        Some(Utility::Water) => t("construction.page.utility_water"),
+        Some(Utility::HotWater) => t("construction.page.utility_hot_water"),
+        Some(Utility::Air) => t("construction.page.utility_air"),
+        Some(Utility::Data) => t("construction.page.utility_data"),
+        Some(Utility::Fuel) => t("construction.page.utility_fuel"),
+        Some(Utility::Nutrient) => t("construction.page.utility_nutrient"),
+        Some(Utility::Waste) => t("construction.page.utility_waste"),
+        None => id,
+    }
 }
 
 /// One human-readable line for a machine port: direction arrow + utility + label + the load/flow.
@@ -1522,7 +1649,7 @@ fn port_line(p: &humanity_core::utilities::Port) -> String {
         String::new()
     };
     let label = if p.label.is_empty() { String::new() } else { format!("  ({})", p.label) };
-    format!("{arrow} {}{detail}{label}", p.utility.id())
+    format!("{arrow} {}{detail}{label}", utility_word(p.utility.id()))
 }
 
 /// What the build editor's utility legend shows for a connection kind (2026-10-04 review).
@@ -1589,7 +1716,7 @@ fn legend_swatch(ui: &mut egui::Ui, theme: &Theme, look: &LegendLook) {
 fn draw_held_structure_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(tid) = state.build.construction_structure_type.clone() else { return };
     let Some(ty) = humanity_ship::structure::structure_type(&tid) else {
-        ui.label(RichText::new(format!("Placing {tid}")).strong().color(theme.text_primary()));
+        ui.label(RichText::new(tf("construction.page.placing", &[("id", &tid)])).strong().color(theme.text_primary()));
         return;
     };
     ui.label(RichText::new(&ty.label).strong().size(theme.font_size_body).color(theme.text_primary()));
@@ -1598,7 +1725,7 @@ fn draw_held_structure_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     ui.add_space(theme.spacing_xs);
     ui.label(RichText::new(&ty.note).size(theme.font_size_small).color(theme.text_secondary()));
     ui.add_space(theme.spacing_sm);
-    ui.label(RichText::new("Click the floor to place. [ and ] rotate it. Right-click cancels.")
+    ui.label(RichText::new(t("construction.page.held_structure_click"))
         .size(theme.font_size_small).color(theme.text_muted()));
 }
 
@@ -1651,22 +1778,26 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .unwrap_or_else(|| inst.machine.clone());
     ui.label(RichText::new(title).strong().size(theme.font_size_body).color(theme.text_primary()));
     ui.add_space(theme.spacing_xs);
-    ui.label(RichText::new(format!("Type  {}", inst.machine)).size(theme.font_size_small).color(theme.text_muted()));
-    ui.label(RichText::new(format!("Room  {}", inst.room)).size(theme.font_size_small).color(theme.text_muted()));
-    ui.label(RichText::new(format!("Position  {:.1}, {:.1}, {:.1} m", inst.offset.0, inst.offset.1, inst.offset.2))
+    ui.label(RichText::new(tf("construction.page.type_line", &[("id", &inst.machine)])).size(theme.font_size_small).color(theme.text_muted()));
+    ui.label(RichText::new(tf("construction.page.machine_detail_room", &[("room", &inst.room)])).size(theme.font_size_small).color(theme.text_muted()));
+    ui.label(RichText::new(tf("construction.page.machine_detail_position", &[
+        ("x", &format!("{:.1}", inst.offset.0)),
+        ("y", &format!("{:.1}", inst.offset.1)),
+        ("z", &format!("{:.1}", inst.offset.2)),
+    ]))
         .size(theme.font_size_small).color(theme.text_muted()));
 
     // ROTATION (v0.633): yaw the machine about its vertical axis. Direct instances only (an array
     // member has no individual offset/rotation -- it is synthesized from its MachineArray).
     if is_direct {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Rotation").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("construction.page.machine_detail_rotation")).size(theme.font_size_small).color(theme.text_muted()));
             let mut rot = inst.rotation;
             let mut apply: Option<f32> = None;
-            if ui.add(egui::DragValue::new(&mut rot).speed(1.0).suffix(" deg").range(0.0..=360.0)).changed() {
+            if ui.add(egui::DragValue::new(&mut rot).speed(1.0).suffix(format!(" {}", t("construction.page.degrees_short"))).range(0.0..=360.0)).hint("construction.page.machine_detail_rotation_hint").changed() {
                 apply = Some(rot.rem_euclid(360.0));
             }
-            if crate::gui::widgets::touch::small_button(ui, "+90").clicked() {
+            if crate::gui::widgets::touch::small_button(ui, "+90").hint("construction.page.machine_detail_turn_hint").clicked() {
                 apply = Some((inst.rotation + 90.0).rem_euclid(360.0));
             }
             if let Some(r) = apply {
@@ -1684,20 +1815,20 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if let Some(power) = &d.power {
             ui.add_space(theme.spacing_xs);
             let role = match power {
-                humanity_ship::machines::MachinePower::Solar { peak_watts, .. } => format!("Solar  peak {peak_watts:.0} W"),
-                humanity_ship::machines::MachinePower::Generator { watts, fuel_lph, .. } if *fuel_lph > 0.0 => format!("Backstop generator  {watts:.0} W while running"),
-                humanity_ship::machines::MachinePower::Generator { watts, .. } => format!("Generator  {watts:.1} W day average"),
-                humanity_ship::machines::MachinePower::Consumer { watts, priority, .. } => format!("Consumer  {watts:.0} W  (priority {priority})"),
-                humanity_ship::machines::MachinePower::Battery { capacity_wh, .. } => format!("Battery  {capacity_wh:.0} Wh"),
+                humanity_ship::machines::MachinePower::Solar { peak_watts, .. } => tf("construction.page.machine_role_solar", &[("w", &format!("{peak_watts:.0}"))]),
+                humanity_ship::machines::MachinePower::Generator { watts, fuel_lph, .. } if *fuel_lph > 0.0 => tf("construction.page.machine_role_backstop", &[("w", &format!("{watts:.0}"))]),
+                humanity_ship::machines::MachinePower::Generator { watts, .. } => tf("construction.page.machine_role_generator", &[("w", &format!("{watts:.1}"))]),
+                humanity_ship::machines::MachinePower::Consumer { watts, priority, .. } => tf("construction.page.machine_role_consumer", &[("w", &format!("{watts:.0}")), ("priority", priority)]),
+                humanity_ship::machines::MachinePower::Battery { capacity_wh, .. } => tf("construction.page.machine_role_battery", &[("wh", &format!("{capacity_wh:.0}"))]),
             };
             ui.label(RichText::new(role).size(theme.font_size_small).color(theme.text_primary()));
         }
         if let Some(day) = &day {
-            ui.label(RichText::new(format!("Daily energy  {day}")).size(theme.font_size_small).color(theme.text_secondary()));
+            ui.label(RichText::new(tf("construction.page.machine_detail_daily", &[("day", day)])).size(theme.font_size_small).color(theme.text_secondary()));
         }
         if !d.stats.is_empty() {
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new("Stats").strong().color(theme.text_primary()));
+            ui.label(RichText::new(t("construction.page.machine_detail_stats")).strong().color(theme.text_primary()));
             for s in &d.stats {
                 ui.label(RichText::new(format!("{}  {}", s.kind, s.value)).size(theme.font_size_small).color(theme.text_muted()));
             }
@@ -1706,37 +1837,37 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let ports = d.derive_ports();
         if !ports.is_empty() {
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new("Ports").strong().color(theme.text_primary()));
+            ui.label(RichText::new(t("construction.page.machine_detail_ports")).strong().color(theme.text_primary()));
             let mode = legend_mode(state);
             for p in &ports {
                 legend_label(ui, theme, p.utility.id(), mode, RichText::new(port_line(p)).size(theme.font_size_small));
             }
             // v0.625: the ports also show as coloured handles above this machine in the 3D view --
             // DRAG one onto another machine to wire them (no dropdowns needed).
-            ui.label(RichText::new("Tip: drag a port handle in the 3D view onto another machine to wire them.")
+            ui.label(RichText::new(t("construction.page.machine_detail_tip"))
                 .size(theme.font_size_small).italics().color(theme.text_muted()));
         }
     }
 
     ui.add_space(theme.spacing_sm);
-    ui.label(RichText::new("Connections").strong().color(theme.text_primary()));
+    ui.label(RichText::new(t("construction.page.connections")).strong().color(theme.text_primary()));
     if conns.is_empty() {
-        ui.label(RichText::new("None.").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("construction.page.machine_detail_none")).size(theme.font_size_small).color(theme.text_muted()));
     } else {
         for (from, to, kind) in &conns {
             let other = if *from == id { to } else { from };
-            ui.label(RichText::new(format!("{kind}: {other}")).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(format!("{}: {other}", utility_word(kind))).size(theme.font_size_small).color(theme.text_muted()));
         }
     }
 
     ui.add_space(theme.spacing_md);
     ui.horizontal(|ui| {
-        if ui.button("Deselect").clicked() {
+        if ui.button(t("construction.page.deselect")).hint("construction.page.machine_detail_deselect_hint").clicked() {
             state.build.construction_machine_selected = None;
         }
         // Only a direct instance can be removed here; an array machine would silently no-op, so we
         // hide the button and explain instead of pretending it worked.
-        if is_direct && ui.button("Remove").clicked() {
+        if is_direct && ui.button(t("construction.page.remove")).hint("construction.page.machine_detail_remove_hint").clicked() {
             if let Some(h) = state.homes.home_machines.as_mut() {
                 h.remove_instance(&id);
             }
@@ -1745,7 +1876,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     });
     if !is_direct {
-        ui.label(RichText::new("Part of a machine array; edit the array to add or remove it.")
+        ui.label(RichText::new(t("construction.page.machine_detail_array"))
             .size(theme.font_size_small).color(theme.text_muted()));
     }
 }
@@ -1756,33 +1887,42 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// A construction-console verb (v0.578): name + usage + description. `help` and the parser both read
 /// this list, so the ACT surface is enumerable -- an AI fetches the verbs, a human sees a cheat sheet.
 struct ConsoleVerb {
+    /// The verb and its arguments as typed: command syntax, the same in every language.
     usage: &'static str,
-    desc: &'static str,
+    desc: VerbDesc,
+}
+/// A console verb's description, its words by key: a function reading them, so the list can stay a
+/// const and `help` prints it with `{}` as before (each `t` call names a literal key, which the lint checks).
+struct VerbDesc(fn() -> &'static str);
+impl std::fmt::Display for VerbDesc {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str((self.0)())
+    }
 }
 const CONSOLE_VERBS: &[ConsoleVerb] = &[
-    ConsoleVerb { usage: "help", desc: "List all commands." },
-    ConsoleVerb { usage: "list", desc: "Summarise the home (full state in debug/home_snapshot.json)." },
-    ConsoleVerb { usage: "add_wall x1 z1 x2 z2 [mat]", desc: "Add an interior wall; mat id optional (default 1=steel)." },
-    ConsoleVerb { usage: "rm_wall <n>", desc: "Remove interior wall #n (1-based, as listed)." },
-    ConsoleVerb { usage: "set_material <wall> <mat>", desc: "Set a wall's material (1 steel 2 concrete 3 oak 4 glass 5 aluminum 6 pine 7 granite 8 hdpe)." },
-    ConsoleVerb { usage: "add_door <wall> <at> <width>", desc: "Add a door to a wall at distance `at` m, `width` m wide." },
-    ConsoleVerb { usage: "add_window <wall> <at> <width> <sill> <height>", desc: "Add a window to a wall." },
-    ConsoleVerb { usage: "set_style <wall> <opening> <style>", desc: "Set an opening's style (swing/slide/iris/energy/nanowall/fixed)." },
-    ConsoleVerb { usage: "add_lock <wall> <opening> <type>", desc: "Lock an opening (type from lock_types.ron: metal_key/keypad/knob/crank/biometric)." },
-    ConsoleVerb { usage: "add_light <type> x y z", desc: "Place a light (type from light_types.ron, e.g. ceiling_panel)." },
-    ConsoleVerb { usage: "rm_light <n>", desc: "Remove light #n (1-based)." },
-    ConsoleVerb { usage: "add_structure <type> x y z [yaw]", desc: "Place a structural piece (type from structure_types.ron: stairs/ramp/ladder/elevator/teleporter/train/road)." },
-    ConsoleVerb { usage: "rm_structure <n>", desc: "Remove structural piece #n (1-based)." },
-    ConsoleVerb { usage: "add_layer <wall> <material> <thickness>", desc: "Coat a wall: add a surface layer (material 1-8, thickness m). New layer becomes the exposed face." },
-    ConsoleVerb { usage: "rm_layer <wall> <n>", desc: "Remove surface layer #n from a wall (1-based, top-first)." },
-    ConsoleVerb { usage: "add_road_node <x> <z>", desc: "Add a road-graph node at (x,z); returns its N-id." },
-    ConsoleVerb { usage: "rm_road_node <id>", desc: "Remove road node Nid + any edges touching it." },
-    ConsoleVerb { usage: "add_road <fromN> <toN> <class> [width]", desc: "Wire a road edge of a class (footpath/residential/highway/runway)." },
-    ConsoleVerb { usage: "rm_road <n>", desc: "Remove road edge #n (1-based)." },
-    ConsoleVerb { usage: "storey [n]", desc: "List the storeys, or work on storey n (1-based, 1 is the ground): walls, lights and pieces go on it." },
-    ConsoleVerb { usage: "add_slab <x0> <z0> <x1> <z1> [above|here]", desc: "Add a floor slab: the floor of the storey above the chosen one (default), or more of the chosen storey's floor." },
-    ConsoleVerb { usage: "rm_slab <n>", desc: "Remove floor slab #n (1-based); a storey whose last slab it was goes with it." },
-    ConsoleVerb { usage: "slab_glass <n> <on|off>", desc: "Make floor slab #n glass (lets light through) or solid." },
+    ConsoleVerb { usage: "help", desc: VerbDesc(|| t("construction.page.verb_help")) },
+    ConsoleVerb { usage: "list", desc: VerbDesc(|| t("construction.page.verb_list")) },
+    ConsoleVerb { usage: "add_wall x1 z1 x2 z2 [mat]", desc: VerbDesc(|| t("construction.page.verb_add_wall")) },
+    ConsoleVerb { usage: "rm_wall <n>", desc: VerbDesc(|| t("construction.page.verb_rm_wall")) },
+    ConsoleVerb { usage: "set_material <wall> <mat>", desc: VerbDesc(|| t("construction.page.verb_set_material")) },
+    ConsoleVerb { usage: "add_door <wall> <at> <width>", desc: VerbDesc(|| t("construction.page.verb_add_door")) },
+    ConsoleVerb { usage: "add_window <wall> <at> <width> <sill> <height>", desc: VerbDesc(|| t("construction.page.verb_add_window")) },
+    ConsoleVerb { usage: "set_style <wall> <opening> <style>", desc: VerbDesc(|| t("construction.page.verb_set_style")) },
+    ConsoleVerb { usage: "add_lock <wall> <opening> <type>", desc: VerbDesc(|| t("construction.page.verb_add_lock")) },
+    ConsoleVerb { usage: "add_light <type> x y z", desc: VerbDesc(|| t("construction.page.verb_add_light")) },
+    ConsoleVerb { usage: "rm_light <n>", desc: VerbDesc(|| t("construction.page.verb_rm_light")) },
+    ConsoleVerb { usage: "add_structure <type> x y z [yaw]", desc: VerbDesc(|| t("construction.page.verb_add_structure")) },
+    ConsoleVerb { usage: "rm_structure <n>", desc: VerbDesc(|| t("construction.page.verb_rm_structure")) },
+    ConsoleVerb { usage: "add_layer <wall> <material> <thickness>", desc: VerbDesc(|| t("construction.page.verb_add_layer")) },
+    ConsoleVerb { usage: "rm_layer <wall> <n>", desc: VerbDesc(|| t("construction.page.verb_rm_layer")) },
+    ConsoleVerb { usage: "add_road_node <x> <z>", desc: VerbDesc(|| t("construction.page.verb_add_road_node")) },
+    ConsoleVerb { usage: "rm_road_node <id>", desc: VerbDesc(|| t("construction.page.verb_rm_road_node")) },
+    ConsoleVerb { usage: "add_road <fromN> <toN> <class> [width]", desc: VerbDesc(|| t("construction.page.verb_add_road")) },
+    ConsoleVerb { usage: "rm_road <n>", desc: VerbDesc(|| t("construction.page.verb_rm_road")) },
+    ConsoleVerb { usage: "storey [n]", desc: VerbDesc(|| t("construction.page.verb_storey")) },
+    ConsoleVerb { usage: "add_slab <x0> <z0> <x1> <z1> [above|here]", desc: VerbDesc(|| t("construction.page.verb_add_slab")) },
+    ConsoleVerb { usage: "rm_slab <n>", desc: VerbDesc(|| t("construction.page.verb_rm_slab")) },
+    ConsoleVerb { usage: "slab_glass <n> <on|off>", desc: VerbDesc(|| t("construction.page.verb_slab_glass")) },
 ];
 
 /// Execute a construction console command against the LIVE home (v0.578) and return a result string.
@@ -2065,11 +2205,11 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
     }
 }
 
-/// Display string for a conduit endpoint (v0.581).
+/// Display string for a conduit endpoint (v0.581): "M:" a machine, "N:" a junction node.
 fn conduit_end_str(e: &humanity_ship::machines::ConduitEnd) -> String {
     match e {
-        humanity_ship::machines::ConduitEnd::Machine(id) => format!("M:{id}"),
-        humanity_ship::machines::ConduitEnd::Node(id) => format!("N:{id}"),
+        humanity_ship::machines::ConduitEnd::Machine(id) => tf("construction.page.conduit_end_machine", &[("id", id)]),
+        humanity_ship::machines::ConduitEnd::Node(id) => tf("construction.page.conduit_end_node", &[("id", id)]),
     }
 }
 /// Parse a combo key ("m:id" / "n:id") back to a ConduitEnd (v0.581).
@@ -2084,6 +2224,19 @@ fn conduit_parse_end(k: &str) -> Option<humanity_ship::machines::ConduitEnd> {
 /// Human label for a zone type id (v0.631), falling back to the raw id.
 fn zone_label(type_id: &str) -> String {
     humanity_ship::structure::zone_type(type_id).map(|t| t.label.clone()).unwrap_or_else(|| type_id.to_string())
+}
+
+/// The words for a utility line's kind id: the kinds the wire and pipe tools below offer, by key.
+/// Any other kind a data file names shows as its id.
+fn kind_word(kind: &str) -> &str {
+    match kind {
+        "water" => t("construction.page.kind_water"),
+        "power" => t("construction.page.kind_power"),
+        "data" => t("construction.page.kind_data"),
+        "greywater" => t("construction.page.kind_greywater"),
+        "gas" => t("construction.page.kind_gas"),
+        other => other,
+    }
 }
 
 /// ZONES editor (v0.631, superstructure M1): add/list/resize the macro VOLUMES the structure is carved
@@ -2101,12 +2254,11 @@ fn draw_zones_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut add_type: Option<String> = None;
     let mut remove: Option<String> = None;
     let mut set: Option<(String, (f32, f32, f32), (f32, f32, f32))> = None;
-    egui::CollapsingHeader::new(RichText::new(format!("Zones ({})", zones.len())).strong().color(theme.text_primary()))
+    egui::CollapsingHeader::new(RichText::new(tf("construction.page.zones_title", &[("n", &zones.len())])).strong().color(theme.text_primary()))
         .id_salt("hs_zones")
         .default_open(false)
         .show(ui, |ui| {
-            ui.label(RichText::new("Rooms and areas inside this zone. The mothership's districts (hangar, the Concourse...) are edited under Districts, near the top, in the Dev mode.")
-                .size(theme.font_size_small).color(theme.text_muted()));
+            crate::gui::widgets::glossary_words(ui, theme, t_marked("construction.page.zones_intro"), theme.font_size_small, theme.text_muted());
             if state.build.zone_add_type.is_empty() {
                 state.build.zone_add_type = types[0].id.clone();
             }
@@ -2114,11 +2266,13 @@ fn draw_zones_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 egui::ComboBox::from_id_salt("zone_add").width(160.0)
                     .selected_text(zone_label(&state.build.zone_add_type))
                     .show_ui(ui, |ui| {
-                        for t in types {
-                            ui.selectable_value(&mut state.build.zone_add_type, t.id.clone(), &t.label);
+                        for zt in types {
+                            ui.selectable_value(&mut state.build.zone_add_type, zt.id.clone(), &zt.label).hint("construction.page.zones_type_option_hint");
                         }
-                    });
-                if ui.button("Add zone").clicked() {
+                    })
+                    .response
+                    .hint("construction.page.zones_type_hint");
+                if ui.button(t("construction.page.zones_add")).hint("construction.page.zones_add_hint").clicked() {
                     add_type = Some(state.build.zone_add_type.clone());
                 }
             });
@@ -2129,22 +2283,22 @@ fn draw_zones_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(zone_label(type_id)).size(theme.font_size_small).strong().color(col));
                     ui.label(RichText::new(id).size(theme.font_size_small).color(theme.text_muted()));
-                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.zone_remove_hint").clicked() {
                         remove = Some(id.clone());
                     }
                 });
                 let (mut o, mut s, mut ch) = (*origin, *size, false);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("at").size(theme.font_size_small).color(theme.text_muted()));
-                    ch |= ui.add(egui::DragValue::new(&mut o.0).speed(0.5).prefix("x ").suffix(" m")).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut o.1).speed(0.5).prefix("y ").suffix(" m")).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut o.2).speed(0.5).prefix("z ").suffix(" m")).changed();
+                    ui.label(RichText::new(t("construction.page.corner_label")).size(theme.font_size_small).color(theme.text_muted()));
+                    ch |= ui.add(egui::DragValue::new(&mut o.0).speed(0.5).prefix("x ").suffix(" m")).hint("construction.page.axis_x_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut o.1).speed(0.5).prefix("y ").suffix(" m")).hint("construction.page.axis_y_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut o.2).speed(0.5).prefix("z ").suffix(" m")).hint("construction.page.axis_z_hint").changed();
                 });
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("size").size(theme.font_size_small).color(theme.text_muted()));
-                    ch |= ui.add(egui::DragValue::new(&mut s.0).speed(0.5).prefix("w ").range(1.0..=400.0)).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut s.1).speed(0.5).prefix("h ").range(1.0..=100.0)).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut s.2).speed(0.5).prefix("d ").range(1.0..=400.0)).changed();
+                    ui.label(RichText::new(t("construction.page.size_label")).size(theme.font_size_small).color(theme.text_muted()));
+                    ch |= ui.add(egui::DragValue::new(&mut s.0).speed(0.5).prefix(t("construction.page.width_prefix")).range(1.0..=400.0)).hint("construction.page.zone_width_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut s.1).speed(0.5).prefix(t("construction.page.height_prefix")).range(1.0..=100.0)).hint("construction.page.zone_height_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut s.2).speed(0.5).prefix(t("construction.page.depth_prefix")).range(1.0..=400.0)).hint("construction.page.zone_depth_hint").changed();
                 });
                 if ch {
                     set = Some((id.clone(), o, s));
@@ -2184,20 +2338,20 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut set_pos: Option<(String, (f32, f32, f32))> = None;
     let mut add_edge: Option<(String, String, String)> = None;
     let mut remove_edge: Option<usize> = None;
-    egui::CollapsingHeader::new(RichText::new(format!("Conduit nodes ({}) / edges ({})", nodes.len(), edges.len())).strong().color(theme.text_primary()))
+    egui::CollapsingHeader::new(RichText::new(tf("construction.page.conduit_title", &[("nodes", &nodes.len()), ("edges", &edges.len())])).strong().color(theme.text_primary()))
         .id_salt("hs_conduit")
         .default_open(false)
         .show(ui, |ui| {
-            ui.label(RichText::new("Junction nodes; pipes auto-route through them. (Stage 1)").size(theme.font_size_small).color(theme.text_muted()));
+            crate::gui::widgets::glossary_words(ui, theme, t_marked("construction.page.conduit_intro"), theme.font_size_small, theme.text_muted());
             ui.horizontal(|ui| {
-                if ui.button("Add node (box centre)").clicked() {
+                if ui.button(t("construction.page.conduit_add_centre")).hint("construction.page.conduit_add_centre_hint").clicked() {
                     add_node = true;
                 }
                 // v0.629: place nodes by CLICKING the floor in the 3D view (a "main line" you then drag
                 // machine ports onto). Toggles a place mode; right-click in the view cancels it.
                 let placing = state.build.construction_place_conduit_node;
-                let label = if placing { "Placing... (right-click to stop)" } else { "Place in view" };
-                if ui.button(RichText::new(label).color(if placing { theme.accent() } else { theme.text_secondary() })).clicked() {
+                let label = if placing { t("construction.page.conduit_placing") } else { t("construction.page.conduit_place_in_view") };
+                if ui.button(RichText::new(label).color(if placing { theme.accent() } else { theme.text_secondary() })).hint("construction.page.conduit_place_hint").clicked() {
                     state.build.construction_place_conduit_node = !placing;
                 }
             });
@@ -2206,46 +2360,54 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ui.label(RichText::new(id).size(theme.font_size_small).color(theme.text_primary()));
                     let mut p = *pos;
                     let mut ch = false;
-                    ch |= ui.add(egui::DragValue::new(&mut p.0).speed(0.2).prefix("x ").range(0.0..=bw)).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut p.1).speed(0.1).prefix("y ").range(0.0..=bh)).changed();
-                    ch |= ui.add(egui::DragValue::new(&mut p.2).speed(0.2).prefix("z ").range(0.0..=bd)).changed();
+                    ch |= ui.add(egui::DragValue::new(&mut p.0).speed(0.2).prefix("x ").range(0.0..=bw)).hint("construction.page.axis_x_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut p.1).speed(0.1).prefix("y ").range(0.0..=bh)).hint("construction.page.axis_y_hint").changed();
+                    ch |= ui.add(egui::DragValue::new(&mut p.2).speed(0.2).prefix("z ").range(0.0..=bd)).hint("construction.page.axis_z_hint").changed();
                     if ch {
                         set_pos = Some((id.clone(), p));
                     }
-                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.conduit_remove_node_hint").clicked() {
                         remove_node = Some(id.clone());
                     }
                 });
             }
-            let endpoints: Vec<(String, String)> = machine_ids.iter().map(|id| (format!("m:{id}"), format!("M:{id}")))
-                .chain(nodes.iter().map(|(id, _)| (format!("n:{id}"), format!("N:{id}")))).collect();
+            // (combo key, shown words): the key is "m:id" / "n:id" (conduit_parse_end reads it back),
+            // the words are conduit_end_str's "M:id" / "N:id".
+            let endpoints: Vec<(String, String)> = machine_ids
+                .iter()
+                .map(|id| (format!("m:{id}"), conduit_end_str(&humanity_ship::machines::ConduitEnd::Machine(id.clone()))))
+                .chain(nodes.iter().map(|(id, _)| (format!("n:{id}"), conduit_end_str(&humanity_ship::machines::ConduitEnd::Node(id.clone())))))
+                .collect();
             if endpoints.len() >= 2 {
                 if state.build.conduit_from.is_empty() { state.build.conduit_from = endpoints[0].0.clone(); }
                 if state.build.conduit_to.is_empty() { state.build.conduit_to = endpoints[1].0.clone(); }
+                // The picked end's words, not its combo key.
+                let shown = |k: &str| endpoints.iter().find(|(ek, _)| ek == k).map(|(_, l)| l.clone()).unwrap_or_default();
+                let (from_txt, to_txt) = (shown(&state.build.conduit_from), shown(&state.build.conduit_to));
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("cd_from").width(78.0).selected_text(state.build.conduit_from.clone()).show_ui(ui, |ui| {
-                        for (k, l) in &endpoints { ui.selectable_value(&mut state.build.conduit_from, k.clone(), l); }
-                    });
+                    egui::ComboBox::from_id_salt("cd_from").width(78.0).selected_text(from_txt).show_ui(ui, |ui| {
+                        for (k, l) in &endpoints { ui.selectable_value(&mut state.build.conduit_from, k.clone(), l).hint("construction.page.conduit_end_option_hint"); }
+                    }).response.hint("construction.page.conduit_from_hint");
                     ui.label("->");
-                    egui::ComboBox::from_id_salt("cd_to").width(78.0).selected_text(state.build.conduit_to.clone()).show_ui(ui, |ui| {
-                        for (k, l) in &endpoints { ui.selectable_value(&mut state.build.conduit_to, k.clone(), l); }
-                    });
+                    egui::ComboBox::from_id_salt("cd_to").width(78.0).selected_text(to_txt).show_ui(ui, |ui| {
+                        for (k, l) in &endpoints { ui.selectable_value(&mut state.build.conduit_to, k.clone(), l).hint("construction.page.conduit_end_option_hint"); }
+                    }).response.hint("construction.page.conduit_to_hint");
                 });
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("cd_kind").width(82.0).selected_text(state.build.conduit_kind.clone()).show_ui(ui, |ui| {
-                        for k in ["water", "power", "greywater", "gas"] { ui.selectable_value(&mut state.build.conduit_kind, k.to_string(), k); }
-                    });
-                    if ui.button("Branch").clicked() {
+                    egui::ComboBox::from_id_salt("cd_kind").width(82.0).selected_text(kind_word(&state.build.conduit_kind).to_string()).show_ui(ui, |ui| {
+                        for k in ["water", "power", "greywater", "gas"] { ui.selectable_value(&mut state.build.conduit_kind, k.to_string(), kind_word(k)).hint("construction.page.kind_option_hint"); }
+                    }).response.hint("construction.page.conduit_kind_hint");
+                    if ui.button(t("construction.page.conduit_branch")).hint("construction.page.conduit_branch_hint").clicked() {
                         add_edge = Some((state.build.conduit_from.clone(), state.build.conduit_to.clone(), state.build.conduit_kind.clone()));
                     }
                 });
             } else {
-                ui.label(RichText::new("Place 2+ machines/nodes to branch.").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("construction.page.conduit_need_two")).size(theme.font_size_small).color(theme.text_muted()));
             }
             for (i, (fr, to, k)) in edges.iter().enumerate() {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("{fr} -> {to} ({k})")).size(theme.font_size_small).color(theme.text_muted()));
-                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                    ui.label(RichText::new(format!("{fr} -> {to} ({})", kind_word(k))).size(theme.font_size_small).color(theme.text_muted()));
+                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.conduit_remove_edge_hint").clicked() {
                         remove_edge = Some(i);
                     }
                 });
@@ -2290,17 +2452,12 @@ fn draw_lights_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if zone_body(&state.build.ship_structure, state.build.construction_zone).is_none() {
         return;
     }
-    egui::CollapsingHeader::new(RichText::new("Lights").strong().color(theme.text_primary()))
+    egui::CollapsingHeader::new(RichText::new(t("construction.page.lights_title")).strong().color(theme.text_primary()))
         .id_salt("hs_lights_sec")
         .default_open(false)
         .show(ui, |ui| {
             ui.label(
-                RichText::new(
-                    "Place lights from the Lights tab in the palette below (click the \
-                     floor to drop one; right-click cancels). They appear in Objects \
-                     above (checkbox = on/off, click = edit). Turn off Sun / global \
-                     light to see them alone.",
-                )
+                RichText::new(t("construction.page.lights_intro"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
             );
@@ -2345,15 +2502,15 @@ fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         }
         ui.add_space(theme.spacing_xs);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("pos").size(theme.font_size_small).color(theme.text_muted()));
-            changed |= ui.add(egui::DragValue::new(&mut ps.pos.0).speed(0.1).prefix("x ").suffix(" m")).changed();
-            changed |= ui.add(egui::DragValue::new(&mut ps.pos.1).speed(0.1).prefix("y ").suffix(" m")).changed();
-            changed |= ui.add(egui::DragValue::new(&mut ps.pos.2).speed(0.1).prefix("z ").suffix(" m")).changed();
+            ui.label(RichText::new(t("construction.page.position_label")).size(theme.font_size_small).color(theme.text_muted()));
+            changed |= ui.add(egui::DragValue::new(&mut ps.pos.0).speed(0.1).prefix("x ").suffix(" m")).hint("construction.page.axis_x_hint").changed();
+            changed |= ui.add(egui::DragValue::new(&mut ps.pos.1).speed(0.1).prefix("y ").suffix(" m")).hint("construction.page.axis_y_hint").changed();
+            changed |= ui.add(egui::DragValue::new(&mut ps.pos.2).speed(0.1).prefix("z ").suffix(" m")).hint("construction.page.axis_z_hint").changed();
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("yaw").size(theme.font_size_small).color(theme.text_muted()));
-            changed |= ui.add(egui::DragValue::new(&mut ps.rot_deg).speed(5.0).range(0.0..=360.0).suffix(" deg")).changed();
-            if crate::gui::widgets::touch::small_button(ui, "rotate 90").clicked() {
+            ui.label(RichText::new(t("construction.page.structure_turn")).size(theme.font_size_small).color(theme.text_muted()));
+            changed |= ui.add(egui::DragValue::new(&mut ps.rot_deg).speed(5.0).range(0.0..=360.0).suffix(t("construction.page.degrees_suffix"))).hint("construction.page.structure_turn_hint").changed();
+            if crate::gui::widgets::touch::small_button(ui, t("construction.page.structure_rotate")).hint("construction.page.structure_rotate_hint").clicked() {
                 ps.rot_deg = (ps.rot_deg + 90.0) % 360.0;
                 changed = true;
             }
@@ -2370,19 +2527,19 @@ fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
             ui.add_space(theme.spacing_xs);
             let cur = ps.pair.clone();
             let my_type = ps.type_id.clone();
-            let noun = if kind == Some(humanity_ship::structure::StructureKind::Train) { "platform" } else { "teleporter" };
+            let is_train = kind == Some(humanity_ship::structure::StructureKind::Train);
             // The partner by its place in the list and its id (a pair names the id, increment 4).
             let cur_txt = cur
                 .as_deref()
                 .map(|p| match pieces.iter().find(|(_, _, id)| id == p) {
                     Some((i, _, id)) => format!("-> #{} {id}", i + 1),
-                    None => format!("-> {p} (not in this body)"),
+                    None => tf("construction.page.pair_missing", &[("id", &p)]),
                 })
-                .unwrap_or_else(|| "(no pair)".into());
+                .unwrap_or_else(|| t("construction.page.pair_none").to_string());
             egui::ComboBox::from_id_salt("hs_structure_pair")
                 .selected_text(cur_txt)
                 .show_ui(ui, |ui| {
-                    if ui.selectable_label(cur.is_none(), "(no pair)").clicked() {
+                    if ui.selectable_label(cur.is_none(), t("construction.page.pair_none")).hint("construction.page.pair_none_hint").clicked() {
                         ps.pair = None;
                         changed = true;
                     }
@@ -2390,15 +2547,24 @@ fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
                         if *i == sel || *tid != my_type {
                             continue;
                         }
-                        if ui.selectable_label(cur.as_deref() == Some(id.as_str()), format!("#{} {noun} {id}", i + 1)).clicked() {
+                        // A platform's partner is a platform, a teleporter's a teleporter (one key each,
+                        // so a language can put the noun where it belongs).
+                        let words = if is_train {
+                            tf("construction.page.pair_option_platform", &[("n", &(i + 1)), ("id", id)])
+                        } else {
+                            tf("construction.page.pair_option_teleporter", &[("n", &(i + 1)), ("id", id)])
+                        };
+                        if ui.selectable_label(cur.as_deref() == Some(id.as_str()), words).hint("construction.page.pair_option_hint").clicked() {
                             ps.pair = Some(id.clone());
                             changed = true;
                         }
                     }
-                });
+                })
+                .response
+                .hint("construction.page.pair_hint");
         }
         ui.add_space(theme.spacing_sm);
-        if ui.button(RichText::new("Remove").color(theme.danger())).clicked() {
+        if ui.button(RichText::new(t("construction.page.remove")).color(theme.danger())).hint("construction.page.structure_remove_hint").clicked() {
             hs.remove_structure(sel); // and every pair naming it
             deselect = true;
             changed = true;
@@ -2418,13 +2584,12 @@ fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 /// line. Mirrors the road editor (simpler -- no class/width). Renders as a gizmo (lib.rs); cars are M2b.
 fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (nn, ne) = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or((0, 0), |h| (h.rail_nodes.len(), h.rail_edges.len()));
-    egui::CollapsingHeader::new(RichText::new(format!("Rail ({nn} nodes, {ne} edges)")).strong().color(theme.text_primary()))
+    egui::CollapsingHeader::new(RichText::new(tf("construction.page.rail_title", &[("nodes", &nn), ("edges", &ne)])).strong().color(theme.text_primary()))
         .id_salt("hs_rail_sec")
         .default_open(false)
         .show(ui, |ui| {
-            ui.label(RichText::new("Lay a rail line as a graph: drop stops, wire edges. Cars run it (M2b).")
-                .size(theme.font_size_small).color(theme.text_muted()));
-            if ui.button("+ Rail node").clicked() {
+            crate::gui::widgets::glossary_words(ui, theme, t_marked("construction.page.rail_intro"), theme.font_size_small, theme.text_muted());
+            if ui.button(t("construction.page.rail_add_node")).hint("construction.page.rail_add_node_hint").clicked() {
                 if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                     let pos = (h.width * 0.5, h.depth * 0.5);
                     h.add_rail_node(pos);
@@ -2434,13 +2599,13 @@ fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             for i in 0..nn {
                 let id = zone_body(&state.build.ship_structure, state.build.construction_zone).unwrap().rail_nodes[i].id;
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("N{id}")).size(theme.font_size_small).color(theme.text_secondary()));
+                    ui.label(RichText::new(tf("construction.page.node_name", &[("id", &id)])).size(theme.font_size_small).color(theme.text_secondary()));
                     if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         let p = &mut h.rail_nodes[i].pos;
-                        ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m"));
-                        ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m"));
+                        ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m")).hint("construction.page.axis_x_hint");
+                        ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m")).hint("construction.page.axis_z_hint");
                     }
-                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.rail_remove_node_hint").clicked() {
                         rm_node = Some(id);
                     }
                 });
@@ -2460,14 +2625,14 @@ fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     state.build.rail_edge_to = ids[1];
                 }
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("rail_from").width(54.0).selected_text(format!("N{}", state.build.rail_edge_from)).show_ui(ui, |ui| {
-                        for id in &ids { ui.selectable_value(&mut state.build.rail_edge_from, *id, format!("N{id}")); }
-                    });
+                    egui::ComboBox::from_id_salt("rail_from").width(54.0).selected_text(tf("construction.page.node_name", &[("id", &state.build.rail_edge_from)])).show_ui(ui, |ui| {
+                        for id in &ids { ui.selectable_value(&mut state.build.rail_edge_from, *id, tf("construction.page.node_name", &[("id", id)])).hint("construction.page.node_option_hint"); }
+                    }).response.hint("construction.page.rail_from_hint");
                     ui.label("->");
-                    egui::ComboBox::from_id_salt("rail_to").width(54.0).selected_text(format!("N{}", state.build.rail_edge_to)).show_ui(ui, |ui| {
-                        for id in &ids { ui.selectable_value(&mut state.build.rail_edge_to, *id, format!("N{id}")); }
-                    });
-                    if ui.button("Add rail").clicked() {
+                    egui::ComboBox::from_id_salt("rail_to").width(54.0).selected_text(tf("construction.page.node_name", &[("id", &state.build.rail_edge_to)])).show_ui(ui, |ui| {
+                        for id in &ids { ui.selectable_value(&mut state.build.rail_edge_to, *id, tf("construction.page.node_name", &[("id", id)])).hint("construction.page.node_option_hint"); }
+                    }).response.hint("construction.page.rail_to_hint");
+                    if ui.button(t("construction.page.rail_add")).hint("construction.page.rail_add_hint").clicked() {
                         if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                             h.add_rail_edge(state.build.rail_edge_from, state.build.rail_edge_to);
                         }
@@ -2481,8 +2646,8 @@ fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     break;
                 };
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("N{f} -> N{t}")).size(theme.font_size_small).color(theme.text_secondary()));
-                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                    ui.label(RichText::new(tf("construction.page.edge_name", &[("from", &f), ("to", &t)])).size(theme.font_size_small).color(theme.text_secondary()));
+                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.rail_remove_edge_hint").clicked() {
                         rm_edge = Some(i);
                     }
                 });
@@ -2504,14 +2669,13 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             state.build.construction_road_class = rt.id.clone();
         }
     }
-    egui::CollapsingHeader::new(RichText::new(format!("Roads ({nn} nodes, {ne} edges)")).strong().color(theme.text_primary()))
+    egui::CollapsingHeader::new(RichText::new(tf("construction.page.roads_title", &[("nodes", &nn), ("edges", &ne)])).strong().color(theme.text_primary()))
         .id_salt("hs_roads_sec")
         .default_open(false)
         .show(ui, |ui| {
-            ui.label(RichText::new("Lay roads as a graph: drop nodes, then wire edges of a road class.")
-                .size(theme.font_size_small).color(theme.text_muted()));
+            crate::gui::widgets::glossary_words(ui, theme, t_marked("construction.page.roads_intro"), theme.font_size_small, theme.text_muted());
             // Add a node at the home centre (drag it from there, or set x/z below).
-            if ui.button("+ Road node").clicked() {
+            if ui.button(t("construction.page.roads_add_node")).hint("construction.page.roads_add_node_hint").clicked() {
                 if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                     let id = h.unique_road_node_id();
                     let pos = (h.width * 0.5, h.depth * 0.5);
@@ -2524,13 +2688,13 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             for i in 0..nn {
                 let id = zone_body(&state.build.ship_structure, state.build.construction_zone).unwrap().road_nodes[i].id;
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("N{id}")).size(theme.font_size_small).color(theme.text_secondary()));
+                    ui.label(RichText::new(tf("construction.page.node_name", &[("id", &id)])).size(theme.font_size_small).color(theme.text_secondary()));
                     if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
                         let p = &mut h.road_nodes[i].pos;
-                        changed |= ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m")).changed();
-                        changed |= ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m")).changed();
+                        changed |= ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m")).hint("construction.page.axis_x_hint").changed();
+                        changed |= ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m")).hint("construction.page.axis_z_hint").changed();
                     }
-                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.road_node_remove_hint").clicked() {
                         rm_node = Some(id);
                     }
                 });
@@ -2546,20 +2710,27 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.separator();
                 ui.horizontal(|ui| {
                     let ids: Vec<u32> = zone_body(&state.build.ship_structure, state.build.construction_zone).map(|h| h.road_nodes.iter().map(|n| n.id).collect()).unwrap_or_default();
-                    egui::ComboBox::from_id_salt("road_from").selected_text(format!("from N{}", state.build.construction_road_from))
-                        .show_ui(ui, |ui| { for id in &ids { ui.selectable_value(&mut state.build.construction_road_from, *id, format!("N{id}")); } });
-                    egui::ComboBox::from_id_salt("road_to").selected_text(format!("to N{}", state.build.construction_road_to))
-                        .show_ui(ui, |ui| { for id in &ids { ui.selectable_value(&mut state.build.construction_road_to, *id, format!("N{id}")); } });
+                    egui::ComboBox::from_id_salt("road_from").selected_text(tf("construction.page.node_from", &[("id", &state.build.construction_road_from)]))
+                        .show_ui(ui, |ui| { for id in &ids { ui.selectable_value(&mut state.build.construction_road_from, *id, tf("construction.page.node_name", &[("id", id)])).hint("construction.page.node_option_hint"); } })
+                        .response.hint("construction.page.roads_from_hint");
+                    egui::ComboBox::from_id_salt("road_to").selected_text(tf("construction.page.node_to", &[("id", &state.build.construction_road_to)]))
+                        .show_ui(ui, |ui| { for id in &ids { ui.selectable_value(&mut state.build.construction_road_to, *id, tf("construction.page.node_name", &[("id", id)])).hint("construction.page.node_option_hint"); } })
+                        .response.hint("construction.page.roads_to_hint");
                 });
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("road_class").selected_text(state.build.construction_road_class.clone())
+                    // The picked class by its label (the data's words), its id when the data lacks it.
+                    let class_txt = humanity_ship::structure::road_type(&state.build.construction_road_class)
+                        .map_or_else(|| state.build.construction_road_class.clone(), |rt| rt.label.clone());
+                    egui::ComboBox::from_id_salt("road_class").selected_text(class_txt)
                         .show_ui(ui, |ui| {
                             for rt in humanity_ship::structure::road_types() {
-                                ui.selectable_value(&mut state.build.construction_road_class, rt.id.clone(), rt.label.clone());
+                                ui.selectable_value(&mut state.build.construction_road_class, rt.id.clone(), rt.label.clone()).hint("construction.page.roads_class_option_hint");
                             }
-                        });
-                    ui.add(egui::DragValue::new(&mut state.build.construction_road_width).speed(0.25).range(0.5..=30.0).prefix("w ").suffix(" m"));
-                    if ui.button("Add edge").clicked() {
+                        })
+                        .response
+                        .hint("construction.page.roads_class_hint");
+                    ui.add(egui::DragValue::new(&mut state.build.construction_road_width).speed(0.25).range(0.5..=30.0).prefix(t("construction.page.width_prefix")).suffix(" m")).hint("construction.page.roads_width_hint");
+                    if ui.button(t("construction.page.roads_add_edge")).hint("construction.page.roads_add_edge_hint").clicked() {
                         let (f, t, cls, w) = (state.build.construction_road_from, state.build.construction_road_to, state.build.construction_road_class.clone(), state.build.construction_road_width);
                         if f != t {
                             if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
@@ -2584,8 +2755,10 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     break;
                 };
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("N{f}->N{t}  {cls}")).size(theme.font_size_small).color(theme.text_secondary()));
-                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                    // The class by its label (the data's words), its id when the data lacks it.
+                    let cls_txt = humanity_ship::structure::road_type(&cls).map_or_else(|| cls.clone(), |rt| rt.label.clone());
+                    ui.label(RichText::new(format!("{}  {cls_txt}", tf("construction.page.edge_name", &[("from", &f), ("to", &t)]))).size(theme.font_size_small).color(theme.text_secondary()));
+                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.roads_remove_edge_hint").clicked() {
                         rm_edge = Some(i);
                     }
                 });
@@ -2616,17 +2789,17 @@ fn draw_road_node_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     let edges = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or(0, |h| h.road_edges.iter().filter(|e| e.from == id || e.to == id).count());
     if let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
         if let Some(idx) = hs.road_nodes.iter().position(|n| n.id == id) {
-            ui.label(RichText::new(format!("Road node N{id}")).strong().size(theme.font_size_body).color(theme.text_primary()));
-            ui.label(RichText::new(format!("{edges} road segment(s) connect here")).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(tf("construction.page.road_node_title", &[("id", &id)])).strong().size(theme.font_size_body).color(theme.text_primary()));
+            ui.label(RichText::new(tn("construction.page.road_node_edges", edges as i64, &[])).size(theme.font_size_small).color(theme.text_muted()));
             ui.add_space(theme.spacing_xs);
             let p = &mut hs.road_nodes[idx].pos;
             ui.horizontal(|ui| {
-                ui.label(RichText::new("pos").size(theme.font_size_small).color(theme.text_muted()));
-                changed |= ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m")).changed();
-                changed |= ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m")).changed();
+                ui.label(RichText::new(t("construction.page.position_label")).size(theme.font_size_small).color(theme.text_muted()));
+                changed |= ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m")).hint("construction.page.axis_x_hint").changed();
+                changed |= ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m")).hint("construction.page.axis_z_hint").changed();
             });
             ui.add_space(theme.spacing_sm);
-            if ui.button(RichText::new("Remove").color(theme.danger())).clicked() {
+            if ui.button(RichText::new(t("construction.page.remove")).color(theme.danger())).hint("construction.page.road_node_remove_hint").clicked() {
                 hs.remove_road_node(id);
                 deselect = true;
                 changed = true;
@@ -2661,7 +2834,7 @@ fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let c = humanity_ship::structure::zone_type(&z.type_id).map(|t| t.color).unwrap_or((0.6, 0.6, 0.6));
     let col = egui::Color32::from_rgb((c.0 * 255.0) as u8, (c.1 * 255.0) as u8, (c.2 * 255.0) as u8);
     ui.label(RichText::new(zone_label(&z.type_id)).strong().size(theme.font_size_body).color(col));
-    ui.label(RichText::new(format!("zone {id}")).size(theme.font_size_small).color(theme.text_muted()));
+    ui.label(RichText::new(tf("construction.page.zone_id", &[("id", &id)])).size(theme.font_size_small).color(theme.text_muted()));
     if let Some(zt) = humanity_ship::structure::zone_type(&z.type_id) {
         ui.label(RichText::new(&zt.purpose).size(theme.font_size_small).color(theme.text_muted()));
     }
@@ -2673,18 +2846,18 @@ fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut new_room_type: Option<Option<String>> = None;
     let current_rt = z.room_type.clone().unwrap_or_default();
     ui.horizontal(|ui| {
-        ui.label(RichText::new("room type").size(theme.font_size_small).color(theme.text_muted()));
-        let shown = if current_rt.is_empty() { "(none)".to_string() } else { state.build.room_type_registry.name(&current_rt) };
+        ui.label(RichText::new(t("construction.page.zone_room_type")).size(theme.font_size_small).color(theme.text_muted()));
+        let shown = if current_rt.is_empty() { t("construction.page.zone_room_type_none").to_string() } else { state.build.room_type_registry.name(&current_rt) };
         egui::ComboBox::from_id_salt("zone_room_type").width(160.0).selected_text(shown).show_ui(ui, |ui| {
-            if ui.selectable_label(current_rt.is_empty(), "(none)").clicked() {
+            if ui.selectable_label(current_rt.is_empty(), t("construction.page.zone_room_type_none")).hint("construction.page.zone_room_type_none_hint").clicked() {
                 new_room_type = Some(None);
             }
             for k in &state.build.construction_room_types {
-                if ui.selectable_label(&current_rt == k, state.build.room_type_registry.name(k)).clicked() {
+                if ui.selectable_label(&current_rt == k, state.build.room_type_registry.name(k)).hint("construction.page.zone_room_type_option_hint").clicked() {
                     new_room_type = Some(Some(k.clone()));
                 }
             }
-        });
+        }).response.hint("construction.page.zone_room_type_hint");
     });
     if !current_rt.is_empty() {
         match state.build.room_type_registry.types.get(&current_rt) {
@@ -2698,12 +2871,12 @@ fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .map(|a| state.build.room_type_registry.action_label(a))
                     .collect();
                 if !actions.is_empty() {
-                    ui.label(RichText::new(format!("Here: {}", actions.join("  /  "))).size(theme.font_size_small).color(theme.text_muted()));
+                    ui.label(RichText::new(tf("construction.page.zone_here", &[("actions", &actions.join("  /  "))])).size(theme.font_size_small).color(theme.text_muted()));
                 }
             }
             None => {
                 ui.label(
-                    RichText::new(format!("'{current_rt}' is not a data/rooms.ron key: no purpose or actions"))
+                    RichText::new(tf("construction.page.zone_room_type_unknown", &[("key", &current_rt)]))
                         .size(theme.font_size_small)
                         .color(theme.warning()),
                 );
@@ -2714,27 +2887,27 @@ fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     finishes::zone_finish_controls(ui, theme, state, &id);
     let (mut o, mut s, mut ch) = (z.origin, z.size, false);
     ui.horizontal(|ui| {
-        ui.label(RichText::new("at").size(theme.font_size_small).color(theme.text_muted()));
-        ch |= ui.add(egui::DragValue::new(&mut o.0).speed(0.5).prefix("x ").suffix(" m")).changed();
-        ch |= ui.add(egui::DragValue::new(&mut o.1).speed(0.5).prefix("y ").suffix(" m")).changed();
-        ch |= ui.add(egui::DragValue::new(&mut o.2).speed(0.5).prefix("z ").suffix(" m")).changed();
+        ui.label(RichText::new(t("construction.page.corner_label")).size(theme.font_size_small).color(theme.text_muted()));
+        ch |= ui.add(egui::DragValue::new(&mut o.0).speed(0.5).prefix("x ").suffix(" m")).hint("construction.page.axis_x_hint").changed();
+        ch |= ui.add(egui::DragValue::new(&mut o.1).speed(0.5).prefix("y ").suffix(" m")).hint("construction.page.axis_y_hint").changed();
+        ch |= ui.add(egui::DragValue::new(&mut o.2).speed(0.5).prefix("z ").suffix(" m")).hint("construction.page.axis_z_hint").changed();
     });
     ui.horizontal(|ui| {
-        ui.label(RichText::new("size").size(theme.font_size_small).color(theme.text_muted()));
-        ch |= ui.add(egui::DragValue::new(&mut s.0).speed(0.5).prefix("w ").range(1.0..=400.0)).changed();
-        ch |= ui.add(egui::DragValue::new(&mut s.1).speed(0.5).prefix("h ").range(1.0..=100.0)).changed();
-        ch |= ui.add(egui::DragValue::new(&mut s.2).speed(0.5).prefix("d ").range(1.0..=400.0)).changed();
+        ui.label(RichText::new(t("construction.page.size_label")).size(theme.font_size_small).color(theme.text_muted()));
+        ch |= ui.add(egui::DragValue::new(&mut s.0).speed(0.5).prefix(t("construction.page.width_prefix")).range(1.0..=400.0)).hint("construction.page.zone_width_hint").changed();
+        ch |= ui.add(egui::DragValue::new(&mut s.1).speed(0.5).prefix(t("construction.page.height_prefix")).range(1.0..=100.0)).hint("construction.page.zone_height_hint").changed();
+        ch |= ui.add(egui::DragValue::new(&mut s.2).speed(0.5).prefix(t("construction.page.depth_prefix")).range(1.0..=400.0)).hint("construction.page.zone_depth_hint").changed();
     });
     ui.add_space(theme.spacing_xs);
     let (mut dup, mut rem, mut deselect) = (false, false, false);
     ui.horizontal(|ui| {
-        if crate::gui::widgets::touch::small_button(ui, "Duplicate").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, t("construction.page.zone_duplicate")).hint("construction.page.zone_duplicate_hint").clicked() {
             dup = true;
         }
-        if ui.button(RichText::new("Remove").color(theme.danger())).clicked() {
+        if ui.button(RichText::new(t("construction.page.remove")).color(theme.danger())).hint("construction.page.zone_remove_hint").clicked() {
             rem = true;
         }
-        if crate::gui::widgets::touch::small_button(ui, "Deselect").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, t("construction.page.deselect")).hint("construction.page.zone_deselect_hint").clicked() {
             deselect = true;
         }
     });
@@ -2787,23 +2960,29 @@ fn draw_conduit_node_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     let edges = state.homes.home_machines.as_ref().map_or(0, |h| h.conduit_edges.iter().filter(|e| touches(e)).count());
     if let Some(h) = state.homes.home_machines.as_mut() {
         if let Some(cn) = h.conduit_nodes.iter_mut().find(|n| n.id == id) {
-            ui.label(RichText::new(format!("Pipe node {id}")).strong().size(theme.font_size_body).color(theme.text_primary()));
-            ui.label(RichText::new(format!("kind: {}   {edges} pipe(s) connect here", if cn.kind.is_empty() { "any" } else { &cn.kind }))
+            ui.label(RichText::new(tf("construction.page.pipe_node_title", &[("id", &id)])).strong().size(theme.font_size_body).color(theme.text_primary()));
+            let kind_txt = if cn.kind.is_empty() { t("construction.page.pipe_node_kind_any") } else { kind_word(&cn.kind) };
+            ui.label(RichText::new(tn("construction.page.pipe_node_kind", edges as i64, &[("kind", &kind_txt)]))
                 .size(theme.font_size_small).color(theme.text_muted()));
             ui.add_space(theme.spacing_xs);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("pos").size(theme.font_size_small).color(theme.text_muted()));
-                changed |= ui.add(egui::DragValue::new(&mut cn.pos.0).speed(0.2).prefix("x ").suffix(" m")).changed();
-                changed |= ui.add(egui::DragValue::new(&mut cn.pos.1).speed(0.2).prefix("y ").suffix(" m")).changed();
-                changed |= ui.add(egui::DragValue::new(&mut cn.pos.2).speed(0.2).prefix("z ").suffix(" m")).changed();
+                ui.label(RichText::new(t("construction.page.position_label")).size(theme.font_size_small).color(theme.text_muted()));
+                changed |= ui.add(egui::DragValue::new(&mut cn.pos.0).speed(0.2).prefix("x ").suffix(" m")).hint("construction.page.axis_x_hint").changed();
+                changed |= ui.add(egui::DragValue::new(&mut cn.pos.1).speed(0.2).prefix("y ").suffix(" m")).hint("construction.page.axis_y_hint").changed();
+                changed |= ui.add(egui::DragValue::new(&mut cn.pos.2).speed(0.2).prefix("z ").suffix(" m")).hint("construction.page.axis_z_hint").changed();
             });
             // TIER (v0.632): main / sub / subsub -- the trunk hierarchy. A main line is the spine a
             // residential block ties into; subs branch off it; subsubs reach fixtures.
             ui.horizontal(|ui| {
-                ui.label(RichText::new("tier").size(theme.font_size_small).color(theme.text_muted()));
-                for (t, lbl) in [(0u8, "Main"), (1, "Sub"), (2, "Subsub")] {
-                    if ui.selectable_label(cn.tier == t, lbl).clicked() {
-                        cn.tier = t;
+                ui.label(RichText::new(t("construction.page.pipe_node_tier")).size(theme.font_size_small).color(theme.text_muted()));
+                // (tier, words, hint key): the tiers are the code's three, not data.
+                for (tier, lbl, hint_key) in [
+                    (0u8, t("construction.page.tier_main"), "construction.page.tier_main_hint"),
+                    (1, t("construction.page.tier_sub"), "construction.page.tier_sub_hint"),
+                    (2, t("construction.page.tier_subsub"), "construction.page.tier_subsub_hint"),
+                ] {
+                    if ui.selectable_label(cn.tier == tier, lbl).hint(hint_key).clicked() {
+                        cn.tier = tier;
                         changed = true;
                     }
                 }
@@ -2811,12 +2990,12 @@ fn draw_conduit_node_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
             // SERVICE ENTRANCE / GRID TIE (v0.632): mark this node as the home's connection to the
             // external mothership/fleet grid (rendered distinctly; foundation for the grid hierarchy).
             let mut gt = cn.grid_tie;
-            if ui.checkbox(&mut gt, "Grid tie (connects to the external grid)").changed() {
+            if ui.checkbox(&mut gt, t("construction.page.pipe_node_grid_tie")).hint("construction.page.pipe_node_grid_tie_hint").changed() {
                 cn.grid_tie = gt;
                 changed = true;
             }
             ui.add_space(theme.spacing_sm);
-            if ui.button(RichText::new("Remove").color(theme.danger())).clicked() {
+            if ui.button(RichText::new(t("construction.page.remove")).color(theme.danger())).hint("construction.page.conduit_remove_node_hint").clicked() {
                 h.remove_conduit_node(&id);
                 deselect = true;
                 changed = true;
@@ -2854,23 +3033,42 @@ fn draw_connection_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
         state.build.construction_connection_selected = None;
         return;
     }
-    ui.label(RichText::new("Wire / pipe").strong().size(theme.font_size_body).color(theme.text_primary()));
+    ui.label(RichText::new(t("construction.page.connection_title")).strong().size(theme.font_size_body).color(theme.text_primary()));
     ui.add_space(theme.spacing_xs);
-    legend_label(ui, theme, &kind, legend_mode(state), RichText::new(kind.to_uppercase()).strong());
+    legend_label(ui, theme, &kind, legend_mode(state), RichText::new(kind_word(&kind).to_uppercase()).strong());
     ui.label(RichText::new(format!("{from}  ->  {to}")).size(theme.font_size_small).color(theme.text_secondary()));
     ui.add_space(theme.spacing_sm);
     ui.horizontal(|ui| {
-        if ui.button(RichText::new("Remove").color(theme.danger())).clicked() {
+        if ui.button(RichText::new(t("construction.page.remove")).color(theme.danger())).hint("construction.page.connection_remove_hint").clicked() {
             if let Some(h) = state.homes.home_machines.as_mut() {
                 h.remove_connection_between(&from, &to);
             }
             state.build.construction_connection_selected = None;
             state.build.construction_machines_dirty = true;
         }
-        if ui.button("Deselect").clicked() {
+        if ui.button(t("construction.page.deselect")).hint("construction.page.connection_deselect_hint").clicked() {
             state.build.construction_connection_selected = None;
         }
     });
+}
+
+/// The object browser's groups, by their row tag, in the order it lists them. The tags are code
+/// (the multi-select keys and the locked and hidden sets hold them); `object_group_word` gives
+/// each one's words.
+const OBJECT_GROUPS: [&str; 7] = ["Wall", "Floor", "Struct", "Machine", "Light", "Road", "Pipe"];
+
+/// The words for an object-browser group by its row tag; an unknown tag shows as itself.
+fn object_group_word(tag: &str) -> &str {
+    match tag {
+        "Wall" => t("construction.page.group_walls"),
+        "Floor" => t("construction.page.group_floors"),
+        "Struct" => t("construction.page.group_structures"),
+        "Machine" => t("construction.page.group_machines"),
+        "Light" => t("construction.page.group_lights"),
+        "Road" => t("construction.page.group_road_nodes"),
+        "Pipe" => t("construction.page.group_pipe_nodes"),
+        other => other,
+    }
 }
 
 /// Unified single-line OBJECT BROWSER (v0.596): every placed object -- walls, structures, machines,
@@ -2923,7 +3121,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             rows.push(Row {
                 tag: "Wall",
                 key: Key::Wall(i),
-                name: format!("Wall {}", i + 1),
+                name: tf("construction.page.wall_name", &[("n", &(i + 1))]),
                 pos: ((w.a.0 + w.b.0) * 0.5, hs.height * 0.5, (w.a.1 + w.b.1) * 0.5),
                 selected: state.build.construction_wall_selected == Some(i),
                 removable: true,
@@ -2944,7 +3142,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             rows.push(Row { tag: "Light", key: Key::Light(i), name, pos: l.pos, selected: state.build.construction_light_selected == Some(i), removable: true, on: Some(l.on), at: world(l.pos, zo) });
         }
         for n in &hs.road_nodes {
-            rows.push(Row { tag: "Road", key: Key::RoadNode(n.id), name: format!("Node N{}", n.id), pos: (n.pos.0, 0.0, n.pos.1), selected: state.build.construction_road_node_selected == Some(n.id), removable: true, on: None, at: world((n.pos.0, 0.0, n.pos.1), zo) });
+            rows.push(Row { tag: "Road", key: Key::RoadNode(n.id), name: tf("construction.page.road_node_name", &[("id", &n.id)]), pos: (n.pos.0, 0.0, n.pos.1), selected: state.build.construction_road_node_selected == Some(n.id), removable: true, on: None, at: world((n.pos.0, 0.0, n.pos.1), zo) });
         }
         // Floor slabs (increment 7), each named with the storey it is the floor of.
         for (i, s) in hs.floors.iter().enumerate() {
@@ -2975,7 +3173,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 continue; // the ship's node, read-only outside the Dev mode
             }
             let selected = state.build.construction_conduit_node_selected.as_deref() == Some(cn.id.as_str());
-            rows.push(Row { tag: "Pipe", key: Key::ConduitNode(cn.id.clone()), name: format!("Node {}", cn.id), pos: cn.pos, selected, removable: true, on: None, at: cn.pos });
+            rows.push(Row { tag: "Pipe", key: Key::ConduitNode(cn.id.clone()), name: tf("construction.page.pipe_node_name", &[("id", &cn.id)]), pos: cn.pos, selected, removable: true, on: None, at: cn.pos });
         }
     }
     let total = rows.len();
@@ -3010,22 +3208,23 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ToggleHidden(String),
     }
     let mut act: Option<Act> = None;
-    egui::CollapsingHeader::new(RichText::new(format!("Objects ({total})")).strong().color(theme.text_primary()))
+    egui::CollapsingHeader::new(RichText::new(tf("construction.page.objects_title", &[("n", &total)])).strong().color(theme.text_primary()))
         .id_salt("hs_object_browser")
         .default_open(true)
         .show(ui, |ui| {
-            ui.label(RichText::new("Click a row to edit it; Ctrl+click to multi-select; double-click to fly there; Ctrl+D duplicates.")
+            ui.label(RichText::new(t("construction.page.objects_intro"))
                 .size(theme.font_size_small).color(theme.text_muted()));
             // LOCKED-TYPES banner (v0.623): a locked type can't be picked in the viewport, which reads
             // as "I can't click my machines any more" if you forgot a lock was on. Make it loud + one
             // click to clear, so a stray lock is never an invisible footgun.
             if !locked_types.is_empty() {
-                let mut names: Vec<&str> = locked_types.iter().map(|s| s.as_str()).collect();
+                // Each locked type by its group's words (the set holds the row tags, which are code).
+                let mut names: Vec<&str> = locked_types.iter().map(|s| object_group_word(s)).collect();
                 names.sort_unstable();
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(format!("LOCKED (can't click in 3D): {}", names.join(", ")))
+                    ui.label(RichText::new(tf("construction.page.objects_locked", &[("types", &names.join(", "))]))
                         .size(theme.font_size_small).strong().color(theme.warning()));
-                    if crate::gui::widgets::touch::small_button(ui, "Unlock all").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, t("construction.page.objects_unlock_all")).hint("construction.page.objects_unlock_all_hint").clicked() {
                         act = Some(Act::UnlockAll);
                     }
                 });
@@ -3033,21 +3232,22 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // Group-action bar (v0.612): appears whenever the multi-select set is non-empty.
             if !multi.is_empty() {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("{} selected", multi.len())).strong().color(theme.accent()));
-                    if crate::gui::widgets::touch::small_button(ui, "Delete").clicked() {
+                    ui.label(RichText::new(tn("construction.page.objects_selected", multi.len() as i64, &[])).strong().color(theme.accent()));
+                    if crate::gui::widgets::touch::small_button(ui, t("common.delete")).hint("construction.page.objects_delete_hint").clicked() {
                         act = Some(Act::DeleteMulti);
                     }
-                    if crate::gui::widgets::touch::small_button(ui, "Clear").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, t("construction.page.objects_clear")).hint("construction.page.objects_clear_hint").clicked() {
                         act = Some(Act::ClearMulti);
                     }
                 });
-                // Nudge the whole set on the floor by 0.5 m (keeps each object's height/Y).
+                // Nudge the whole set on the floor by 0.5 m (keeps each object's height/Y). The
+                // buttons name the axis and its direction, the same in every language.
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Nudge").size(theme.font_size_small).color(theme.text_muted()));
-                    if crate::gui::widgets::touch::small_button(ui, "-X").clicked() { act = Some(Act::NudgeMulti(-0.5, 0.0)); }
-                    if crate::gui::widgets::touch::small_button(ui, "+X").clicked() { act = Some(Act::NudgeMulti(0.5, 0.0)); }
-                    if crate::gui::widgets::touch::small_button(ui, "-Z").clicked() { act = Some(Act::NudgeMulti(0.0, -0.5)); }
-                    if crate::gui::widgets::touch::small_button(ui, "+Z").clicked() { act = Some(Act::NudgeMulti(0.0, 0.5)); }
+                    ui.label(RichText::new(t("construction.page.objects_nudge")).size(theme.font_size_small).color(theme.text_muted()));
+                    if crate::gui::widgets::touch::small_button(ui, "-X").hint("construction.page.nudge_minus_x_hint").clicked() { act = Some(Act::NudgeMulti(-0.5, 0.0)); }
+                    if crate::gui::widgets::touch::small_button(ui, "+X").hint("construction.page.nudge_plus_x_hint").clicked() { act = Some(Act::NudgeMulti(0.5, 0.0)); }
+                    if crate::gui::widgets::touch::small_button(ui, "-Z").hint("construction.page.nudge_minus_z_hint").clicked() { act = Some(Act::NudgeMulti(0.0, -0.5)); }
+                    if crate::gui::widgets::touch::small_button(ui, "+Z").hint("construction.page.nudge_plus_z_hint").clicked() { act = Some(Act::NudgeMulti(0.0, 0.5)); }
                 });
             }
             // Filter comes from the box at the TOP of the left panel (v0.603). NO inner scroll area --
@@ -3055,7 +3255,8 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let filter = state.build.construction_object_filter.to_lowercase();
             {
                 // Group rows by type into collapsible sub-headers, in a stable order. (v0.598)
-                for (tag, plural) in [("Wall", "Walls"), ("Floor", "Floor slabs"), ("Struct", "Structures"), ("Machine", "Machines"), ("Light", "Lights"), ("Road", "Road nodes"), ("Pipe", "Pipe nodes")] {
+                for tag in OBJECT_GROUPS {
+                    let plural = object_group_word(tag);
                     let group: Vec<&Row> = rows.iter()
                         .filter(|r| r.tag == tag && (filter.is_empty() || r.name.to_lowercase().contains(filter.as_str())))
                         .collect();
@@ -3072,10 +3273,10 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     let is_locked = locked_types.contains(tag);
                     let is_hidden = hidden_types.contains(tag);
                     let badge = match (is_locked, is_hidden) {
-                        (true, true) => "  [locked, hidden]",
-                        (true, false) => "  [locked]",
-                        (false, true) => "  [hidden]",
-                        (false, false) => "",
+                        (true, true) => format!("  {}", t("construction.page.badge_locked_hidden")),
+                        (true, false) => format!("  {}", t("construction.page.badge_locked")),
+                        (false, true) => format!("  {}", t("construction.page.badge_hidden")),
+                        (false, false) => String::new(),
                     };
                     let title = format!("{plural} ({}){badge}", group.len());
                     egui::CollapsingHeader::new(RichText::new(title)
@@ -3087,10 +3288,20 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             // Per-type LOCK + HIDE toggles (v0.614/v0.636): a locked type can't be picked
                             // in the viewport; a hidden type's meshes + gizmos are skipped (declutter).
                             ui.horizontal(|ui| {
-                                if crate::gui::widgets::touch::small_button(ui, if is_locked { "Unlock type" } else { "Lock type" }).clicked() {
+                                let (lock_words, lock_hint) = if is_locked {
+                                    (t("construction.page.objects_unlock_type"), "construction.page.objects_unlock_type_hint")
+                                } else {
+                                    (t("construction.page.objects_lock_type"), "construction.page.objects_lock_type_hint")
+                                };
+                                if crate::gui::widgets::touch::small_button(ui, lock_words).hint(lock_hint).clicked() {
                                     act = Some(Act::ToggleLock(tag.to_string()));
                                 }
-                                if crate::gui::widgets::touch::small_button(ui, if is_hidden { "Show" } else { "Hide" }).clicked() {
+                                let (hide_words, hide_hint) = if is_hidden {
+                                    (t("construction.page.objects_show"), "construction.page.objects_show_hint")
+                                } else {
+                                    (t("construction.page.objects_hide"), "construction.page.objects_hide_hint")
+                                };
+                                if crate::gui::widgets::touch::small_button(ui, hide_words).hint(hide_hint).clicked() {
                                     act = Some(Act::ToggleHidden(tag.to_string()));
                                 }
                             });
@@ -3100,14 +3311,15 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                     // power and ONLY that (the name no longer toggles -- operator's fix).
                                     if let (Some(on), Key::Light(i)) = (row.on, &row.key) {
                                         let mut v = on;
-                                        if ui.add(egui::Checkbox::without_text(&mut v)).clicked() {
+                                        if ui.add(egui::Checkbox::without_text(&mut v)).hint("construction.page.objects_light_on_hint").clicked() {
                                             act = Some(Act::ToggleLight(*i));
                                         }
                                     }
                                     let in_multi = multi.contains(&key_str(&row.key));
                                     let txt = format!("{}{}  ({:.0},{:.0})", if in_multi { "* " } else { "" }, row.name, row.pos.0, row.pos.2);
                                     let resp = ui.selectable_label(row.selected || in_multi, RichText::new(txt).size(theme.font_size_small)
-                                        .color(if row.selected || in_multi { theme.text_on_accent() } else { theme.text_secondary() }));
+                                        .color(if row.selected || in_multi { theme.text_on_accent() } else { theme.text_secondary() }))
+                                        .hint("construction.page.objects_row_hint");
                                     if resp.clicked() {
                                         // Ctrl+click toggles multi-select membership; a plain click is the
                                         // usual single-select (which the handler also clears the set on).
@@ -3122,7 +3334,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                     }
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                         if row.removable && !is_locked {
-                                            if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                                            if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.objects_remove_hint").clicked() {
                                                 act = Some(Act::Remove(row.key.clone()));
                                             }
                                         }
@@ -3406,7 +3618,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     let data_choices: Vec<(String, String)> = humanity_core::utilities::data_media()
         .map(|c| (c.id.clone(), c.label.clone()))
         .collect();
-    egui::CollapsingHeader::new(RichText::new(format!("Utility lines ({})", conns.len())).strong().color(theme.text_primary()))
+    egui::CollapsingHeader::new(RichText::new(tf("construction.page.lines_title", &[("n", &conns.len())])).strong().color(theme.text_primary()))
         .id_salt("hs_conns_sec")
         .default_open(true)
         .show(ui, |ui| {
@@ -3421,23 +3633,23 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt("hs_conn_from").width(68.0).selected_text(label(&state.homes.home_conn_from)).show_ui(ui, |ui| {
                         for (id, _, _) in &machines {
-                            ui.selectable_value(&mut state.homes.home_conn_from, id.clone(), label(id));
+                            ui.selectable_value(&mut state.homes.home_conn_from, id.clone(), label(id)).hint("construction.page.lines_machine_option_hint");
                         }
-                    });
+                    }).response.hint("construction.page.lines_from_hint");
                     ui.label("->");
                     egui::ComboBox::from_id_salt("hs_conn_to").width(68.0).selected_text(label(&state.homes.home_conn_to)).show_ui(ui, |ui| {
                         for (id, _, _) in &machines {
-                            ui.selectable_value(&mut state.homes.home_conn_to, id.clone(), label(id));
+                            ui.selectable_value(&mut state.homes.home_conn_to, id.clone(), label(id)).hint("construction.page.lines_machine_option_hint");
                         }
-                    });
+                    }).response.hint("construction.page.lines_to_hint");
                 });
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("hs_conn_kind").width(82.0).selected_text(state.homes.home_conn_kind.clone()).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("hs_conn_kind").width(82.0).selected_text(kind_word(&state.homes.home_conn_kind).to_string()).show_ui(ui, |ui| {
                         for k in ["water", "power", "data", "greywater", "gas"] {
-                            ui.selectable_value(&mut state.homes.home_conn_kind, k.to_string(), k);
+                            ui.selectable_value(&mut state.homes.home_conn_kind, k.to_string(), kind_word(k)).hint("construction.page.kind_option_hint");
                         }
-                    });
-                    if ui.button("Connect").clicked() {
+                    }).response.hint("construction.page.lines_kind_hint");
+                    if ui.button(t("construction.page.lines_connect")).hint("construction.page.lines_connect_hint").clicked() {
                         let (from, to, kind) = (state.homes.home_conn_from.clone(), state.homes.home_conn_to.clone(), state.homes.home_conn_kind.clone());
                         if from != to && !from.is_empty() && !to.is_empty() {
                             if let Some(h) = state.homes.home_machines.as_mut() {
@@ -3448,7 +3660,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                     }
                 });
             } else {
-                ui.label(RichText::new("Place at least two machines to wire them.").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("construction.page.lines_need_two")).size(theme.font_size_small).color(theme.text_muted()));
             }
 
             // Superconductor upgrade (v0.616): the late-game payoff -- swap every power run to the
@@ -3459,10 +3671,10 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             let mut bulk_spec: Option<Option<String>> = None;
             if power_runs > 0 {
                 ui.horizontal(|ui| {
-                    if ui.button(format!("Upgrade {power_runs} power run(s) to superconductor")).clicked() {
+                    if ui.button(tn("construction.page.lines_upgrade", power_runs as i64, &[])).hint("construction.page.lines_upgrade_hint").clicked() {
                         bulk_spec = Some(Some("sc_room_temp".to_string()));
                     }
-                    if crate::gui::widgets::touch::small_button(ui, "Reset to auto").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, t("construction.page.lines_reset_auto")).hint("construction.page.lines_reset_auto_hint").clicked() {
                         bulk_spec = Some(None);
                     }
                 });
@@ -3478,7 +3690,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
 
             // The existing lines, grouped under a sub-section per utility kind, each removable.
             if conns.is_empty() {
-                ui.label(RichText::new("No lines yet.").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("construction.page.lines_none")).size(theme.font_size_small).color(theme.text_muted()));
             } else {
                 let mut kinds: Vec<String> = conns.iter().map(|(_, _, k, _)| k.clone()).collect();
                 kinds.sort();
@@ -3488,7 +3700,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 let mut set_spec: Option<(usize, Option<String>)> = None;
                 for k in &kinds {
                     let count = conns.iter().filter(|(_, _, ck, _)| ck == k).count();
-                    egui::CollapsingHeader::new(RichText::new(format!("{k} ({count})")).color(theme.text_secondary()))
+                    egui::CollapsingHeader::new(RichText::new(format!("{} ({count})", kind_word(k))).color(theme.text_secondary()))
                         .id_salt(format!("hs_conn_kind_{k}"))
                         .default_open(true)
                         .show(ui, |ui| {
@@ -3498,7 +3710,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                                 }
                                 if locked.contains(from) || locked.contains(to) {
                                     // The ship's wire: shown, not edited (only a Dev save writes it).
-                                    ui.label(RichText::new(format!("{} -> {}  (the ship's; edit in the Dev mode)", label(from), label(to)))
+                                    ui.label(RichText::new(tf("construction.page.lines_ship", &[("from", &label(from)), ("to", &label(to))]))
                                         .size(theme.font_size_small).color(theme.text_muted()));
                                     continue;
                                 }
@@ -3512,42 +3724,46 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                                         let cur = spec
                                             .as_ref()
                                             .and_then(|id| cable_choices.iter().find(|(cid, _)| cid == id).map(|(_, l)| l.clone()))
-                                            .unwrap_or_else(|| "auto".to_string());
+                                            .unwrap_or_else(|| t("construction.page.lines_auto").to_string());
                                         egui::ComboBox::from_id_salt(format!("cable_{i}"))
                                             .width(120.0)
                                             .selected_text(cur)
                                             .show_ui(ui, |ui| {
-                                                if ui.selectable_label(spec.is_none(), "auto (cheapest copper)").clicked() {
+                                                if ui.selectable_label(spec.is_none(), t("construction.page.lines_auto_copper")).hint("construction.page.lines_cable_auto_hint").clicked() {
                                                     set_spec = Some((i, None));
                                                 }
                                                 for (cid, clabel) in &cable_choices {
-                                                    if ui.selectable_label(spec.as_deref() == Some(cid.as_str()), clabel).clicked() {
+                                                    if ui.selectable_label(spec.as_deref() == Some(cid.as_str()), clabel).hint("construction.page.lines_cable_option_hint").clicked() {
                                                         set_spec = Some((i, Some(cid.clone())));
                                                     }
                                                 }
-                                            });
+                                            })
+                                            .response
+                                            .hint("construction.page.lines_cable_hint");
                                     } else if kind == "data" {
                                         // Per-data-run MEDIUM picker (v0.621): ethernet / fibre / WiFi.
                                         // The Data-links buildability check sizes each by bandwidth + range.
                                         let cur = spec
                                             .as_ref()
                                             .and_then(|id| data_choices.iter().find(|(cid, _)| cid == id).map(|(_, l)| l.clone()))
-                                            .unwrap_or_else(|| "auto".to_string());
+                                            .unwrap_or_else(|| t("construction.page.lines_auto").to_string());
                                         egui::ComboBox::from_id_salt(format!("data_{i}"))
                                             .width(120.0)
                                             .selected_text(cur)
                                             .show_ui(ui, |ui| {
-                                                if ui.selectable_label(spec.is_none(), "auto (cheapest medium)").clicked() {
+                                                if ui.selectable_label(spec.is_none(), t("construction.page.lines_auto_medium")).hint("construction.page.lines_data_auto_hint").clicked() {
                                                     set_spec = Some((i, None));
                                                 }
                                                 for (cid, clabel) in &data_choices {
-                                                    if ui.selectable_label(spec.as_deref() == Some(cid.as_str()), clabel).clicked() {
+                                                    if ui.selectable_label(spec.as_deref() == Some(cid.as_str()), clabel).hint("construction.page.lines_data_option_hint").clicked() {
                                                         set_spec = Some((i, Some(cid.clone())));
                                                     }
                                                 }
-                                            });
+                                            })
+                                            .response
+                                            .hint("construction.page.lines_data_hint");
                                     }
-                                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
+                                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.lines_remove_hint").clicked() {
                                         remove_conn = Some(i);
                                     }
                                 });
@@ -3635,25 +3851,33 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             let mut tabs_h = 0.0_f32;
             ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let expand = ui.button(if expanded { "Collapse" } else { "Expand" });
+                    let (expand_words, expand_hint) = if expanded {
+                        (t("construction.page.palette_collapse"), "construction.page.palette_collapse_hint")
+                    } else {
+                        (t("construction.page.palette_expand"), "construction.page.palette_expand_hint")
+                    };
+                    let expand = ui.button(expand_words).hint(expand_hint);
                     one_row_h = expand.rect.height();
                     if expand.clicked() {
                         state.build.construction_palette_expanded = !expanded;
                     }
                     if state.build.construction_selected_room.is_none() {
-                        ui.label(RichText::new("select a room to place into")
+                        ui.label(RichText::new(t("construction.page.palette_pick_room"))
                             .size(theme.font_size_small).color(theme.text_muted()));
                     }
                     tabs_h = ui.with_layout(
                         egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true),
                         |ui| {
-                            ui.label(RichText::new("Place").strong().color(theme.text_primary()));
+                            ui.label(RichText::new(t("construction.page.palette_place")).strong().color(theme.text_primary()));
                             ui.separator();
                             for (cat, items) in &categories {
                                 let selected = cat == &state.build.construction_palette_category;
-                                let txt = RichText::new(format!("{cat} ({})", items.len()))
+                                // The Lights category is this page's own (its name is also its id);
+                                // every other category's name comes from the data.
+                                let cat_words = if cat == "Lights" { t("construction.page.palette_lights") } else { cat.as_str() };
+                                let txt = RichText::new(format!("{cat_words} ({})", items.len()))
                                     .color(if selected { theme.text_on_accent() } else { theme.text_secondary() });
-                                if ui.selectable_label(selected, txt).clicked() {
+                                if ui.selectable_label(selected, txt).hint("construction.page.palette_tab_hint").clicked() {
                                     state.build.construction_palette_category = cat.clone();
                                 }
                             }
@@ -3709,15 +3933,23 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             } else {
                                 state.build.construction_place_type.as_deref() == Some(id.as_str())
                             };
-                            let mut btn = egui::Button::new(
-                                RichText::new(label)
-                                    .size(theme.font_size_small)
-                                    .color(if held { theme.bg_primary() } else { theme.text_secondary() }),
-                            );
-                            if held {
-                                btn = btn.fill(theme.accent()).stroke(egui::Stroke::new(2.0_f32, theme.warning()));
-                            }
-                            if ui.add_sized([92.0, 30.0], btn).clicked() {
+                            // The held look, applied to the button built in the `if` below (so the
+                            // button and its hint are one statement).
+                            let held_look = |b: egui::Button<'static>| -> egui::Button<'static> {
+                                if held { b.fill(theme.accent()).stroke(egui::Stroke::new(2.0_f32, theme.warning())) } else { b }
+                            };
+                            if ui
+                                .add_sized(
+                                    [92.0, 30.0],
+                                    held_look(egui::Button::new(
+                                        RichText::new(label)
+                                            .size(theme.font_size_small)
+                                            .color(if held { theme.bg_primary() } else { theme.text_secondary() }),
+                                    )),
+                                )
+                                .hint("construction.page.palette_item_hint")
+                                .clicked()
+                            {
                                 // Toggle: click the held item to cancel; click another to switch.
                                 // Selecting any one tool clears the others (can't hold two at once).
                                 if is_wall_tool || is_guard_tool {
@@ -3770,11 +4002,11 @@ fn draw_buildability(
     use humanity_ship::machines::CheckStatus;
     ui.add_space(theme.spacing_md);
     ui.separator();
-    ui.label(RichText::new("Buildability").strong().color(theme.text_primary()));
+    ui.label(RichText::new(t("construction.page.build_title")).strong().color(theme.text_primary()));
     let report = home.buildability_report(humanity_ship::machines::METER_SUN_HOURS, basis);
     if report.checks.is_empty() {
         ui.label(
-            RichText::new("No systems to check yet -- place a panel, battery, and a load.")
+            RichText::new(t("construction.page.build_none"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -3798,19 +4030,16 @@ fn draw_buildability(
     let meters = home.utility_meters(humanity_ship::machines::METER_SUN_HOURS, basis);
     if !meters.is_empty() {
         ui.add_space(theme.spacing_sm);
-        ui.label(RichText::new("Usage + self-sufficiency").strong().color(theme.text_primary()));
+        ui.label(RichText::new(t("construction.page.build_usage_title")).strong().color(theme.text_primary()));
         // What the power figure charges (2026-09-27): each machine's average
         // draw over a day, not its full draw around the clock; since 2026-10-22
         // what it really drew over its last game day once it has run one.
-        ui.label(
-            RichText::new(if basis.life_support_on_grid {
-                "Each machine at what it drew over its last game day, or its data's estimate until it has run one. The air handlers and the CO2 scrubber are on your home's grid (Settings, Ship life support: Realistic)."
-            } else {
-                "Each machine at what it drew over its last game day, or its data's estimate until it has run one. The ship's reactor supplies what your home does not make, the air handlers and the CO2 scrubber included, metered (Settings, Ship life support: Station-supplied)."
-            })
-            .size(theme.font_size_small)
-            .color(theme.text_muted()),
-        );
+        let usage_words = if basis.life_support_on_grid {
+            t_marked("construction.page.build_usage_grid")
+        } else {
+            t_marked("construction.page.build_usage_station")
+        };
+        crate::gui::widgets::glossary_words(ui, theme, usage_words, theme.font_size_small, theme.text_muted());
         // Whose machines these meters count (2026-11-21, home_whose.rs): the household's own.
         let whose = super::home_whose::whose(home, basis);
         ui.label(RichText::new(&whose.household).size(theme.font_size_small).color(theme.text_muted()));
@@ -3821,14 +4050,19 @@ fn draw_buildability(
             let look = legend_look(theme, &m.utility, mode);
             ui.horizontal_wrapped(|ui| {
                 legend_swatch(ui, theme, &look);
-                ui.label(RichText::new(format!("{}:", m.utility)).size(theme.font_size_small).strong().color(look.text));
+                ui.label(RichText::new(format!("{}:", kind_word(&m.utility))).size(theme.font_size_small).strong().color(look.text));
                 ui.label(RichText::new(&m.summary).size(theme.font_size_small).color(theme.text_muted()));
             });
             // Which figures are measured and which are estimated (2026-10-22).
             let [measured, estimated] = m.source_groups(&home.catalog);
-            for (title, groups) in [("Measured over the last game day", measured), ("Estimated from the data until each has run a whole game day", estimated)] {
+            for (measured_line, groups) in [(true, measured), (false, estimated)] {
                 if !groups.is_empty() {
-                    let line = format!("{title}: {}.", humanity_ship::machines::source_group_line(&groups));
+                    let list = humanity_ship::machines::source_group_line(&groups);
+                    let line = if measured_line {
+                        tf("construction.page.build_measured", &[("list", &list)])
+                    } else {
+                        tf("construction.page.build_estimated", &[("list", &list)])
+                    };
                     ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_muted()));
                 }
             }
@@ -3842,7 +4076,7 @@ fn draw_buildability(
     if let Some(gl) = home.grow_light_report(humanity_ship::machines::METER_SUN_HOURS, basis) {
         use humanity_ship::machines::GrowLightVerdict;
         ui.add_space(theme.spacing_sm);
-        ui.label(RichText::new("Grow-light power meter").strong().color(theme.text_primary()));
+        ui.label(RichText::new(t("construction.page.build_grow_title")).strong().color(theme.text_primary()));
         // Same verdict glyphs as the checks above: ✓ / ⚠ render reliably, "!" (ASCII) for red.
         let (mark, color) = match gl.verdict {
             GrowLightVerdict::WithinHeadroom => ("✓", theme.success()),
@@ -3854,13 +4088,7 @@ fn draw_buildability(
             ui.label(RichText::new(&gl.summary).size(theme.font_size_small).color(theme.text_muted()));
         });
         if gl.verdict == GrowLightVerdict::ExceedsGeneration {
-            ui.label(
-                RichText::new(
-                    "Grow lights now draw more than the whole home generates -- this is why the garden uses the sun.",
-                )
-                .size(theme.font_size_small)
-                .color(theme.danger()),
-            );
+            crate::gui::widgets::glossary_words(ui, theme, t_marked("construction.page.build_grow_over"), theme.font_size_small, theme.danger());
         }
     }
 }
@@ -3879,7 +4107,7 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         painter.text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
-            "No rooms yet -- use Add room.",
+            t("construction.page.plan_empty"),
             egui::FontId::proportional(16.0),
             theme.text_muted(),
         );
@@ -3905,7 +4133,7 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     painter.text(
         rect.left_top() + egui::vec2(10.0, 8.0),
         egui::Align2::LEFT_TOP,
-        "Top-down plan -- drag a room to move it (North is up).",
+        t("construction.page.plan_help"),
         egui::FontId::proportional(13.0),
         theme.text_secondary(),
     );
@@ -3927,7 +4155,7 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
             205,
         );
         painter.rect_filled(room_rect, egui::CornerRadius::same(2), fill);
-        let resp = ui.interact(room_rect, egui::Id::unique(("plan_room", ri)), egui::Sense::click_and_drag());
+        let resp = ui.interact(room_rect, egui::Id::unique(("plan_room", ri)), egui::Sense::click_and_drag()).hint("construction.page.plan_room_hint");
         let selected = state.build.construction_selected_room == Some(ri);
         let stroke = if selected {
             egui::Stroke::new(2.5_f32, theme.accent())

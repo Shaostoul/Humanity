@@ -13,6 +13,8 @@
 //! the home itself is ship/storey_edits.rs.
 
 use super::*;
+use crate::gui::widgets::Hint;
+use humanity_core::i18n::{t, tf, tn};
 use humanity_ship::home_structure::{storey_index, SlabMaterial};
 use humanity_ship::storey_edits::{
     add_floor_slab, cut_away_of, left_standing_without, new_slab_top, remove_floor_slab, slab_name, storey_name, CutAway,
@@ -91,25 +93,29 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 
     ui.add_space(theme.spacing_xs);
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Storey").size(theme.font_size_small).color(theme.text_muted()));
-        if ui.add_enabled(es.index > 0, egui::Button::new("-").small()).on_hover_text("The storey below").clicked() {
+        ui.label(RichText::new(t("construction.storeys.storey")).size(theme.font_size_small).color(theme.text_muted()));
+        // "-" and "+" are signs, the same in every language.
+        if ui.add_enabled(es.index > 0, egui::Button::new("-").small()).hint("construction.storeys.below_hint").clicked() {
             go_to = Some(es.index - 1);
         }
         ui.label(RichText::new(storey_name(es.index)).strong().color(theme.accent()));
-        if ui.add_enabled(es.has_above(), egui::Button::new("+").small()).on_hover_text("The storey above").clicked() {
+        if ui.add_enabled(es.has_above(), egui::Button::new("+").small()).hint("construction.storeys.above_hint").clicked() {
             go_to = Some(es.index + 1);
         }
-        ui.label(RichText::new(format!("of {}", es.count)).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(tf("construction.storeys.of_count", &[("count", &es.count)])).size(theme.font_size_small).color(theme.text_muted()));
     });
-    let reach = if es.has_above() { "to the next floor" } else { "to the roof" };
-    ui.label(
-        RichText::new(format!("Its floor is {:.2} m up, {:.2} m {reach}.", es.storey.floor, es.storey.height()))
-            .size(theme.font_size_small)
-            .color(theme.text_muted()),
-    );
+    // A whole sentence for each end, rather than "to the roof" put into one, so a translation can
+    // order its words its own way.
+    let (floor, height) = (format!("{:.2}", es.storey.floor), format!("{:.2}", es.storey.height()));
+    let reach = if es.has_above() {
+        tf("construction.storeys.floor_height_next", &[("floor", &floor), ("height", &height)])
+    } else {
+        tf("construction.storeys.floor_height_roof", &[("floor", &floor), ("height", &height)])
+    };
+    ui.label(RichText::new(reach).size(theme.font_size_small).color(theme.text_muted()));
     if es.has_above() {
         ui.label(
-            RichText::new("The storeys above are hidden while you work on this one. Walls, lights, machines and pieces you place go on it.")
+            RichText::new(t("construction.storeys.above_hidden"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -117,16 +123,16 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     ui.horizontal_wrapped(|ui| {
         let on = draw == Some(SlabDraw::Above);
         let b = ui
-            .add_enabled(above.is_ok(), egui::Button::new(RichText::new("Draw a floor above").size(theme.font_size_small)).selected(on))
-            .on_hover_text("Click two opposite corners on this storey's plan: the slab becomes the floor of the storey above it.");
+            .add_enabled(above.is_ok(), egui::Button::new(RichText::new(t("construction.storeys.draw_above")).size(theme.font_size_small)).selected(on))
+            .hint("construction.storeys.draw_above_hint");
         if b.clicked() {
             tool = Some(if on { None } else { Some(SlabDraw::Above) });
         }
         if es.index > 0 {
             let on = draw == Some(SlabDraw::Here);
             let b = ui
-                .add(egui::Button::new(RichText::new("Draw more of this floor").size(theme.font_size_small)).selected(on))
-                .on_hover_text("Click two opposite corners: the slab adds to this storey's floor, at its height.");
+                .add(egui::Button::new(RichText::new(t("construction.storeys.draw_here")).size(theme.font_size_small)).selected(on))
+                .hint("construction.storeys.draw_here_hint");
             if b.clicked() {
                 tool = Some(if on { None } else { Some(SlabDraw::Here) });
             }
@@ -137,9 +143,9 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     }
     if draw.is_some() {
         let hint = if state.build.construction_storeys.draw_start.is_some() {
-            "Drawing a floor: click the opposite corner. Right-click to stop."
+            t("construction.storeys.drawing_second")
         } else {
-            "Drawing a floor: click one corner on this storey's plan, then the opposite corner. Right-click to stop."
+            t("construction.storeys.drawing_first")
         };
         ui.label(RichText::new(hint).size(theme.font_size_small).color(theme.accent()));
     }
@@ -147,13 +153,17 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui.label(RichText::new(&state.build.construction_storeys.note).size(theme.font_size_small).color(theme.warning()));
     }
     if !floor_slabs.is_empty() {
-        ui.label(RichText::new(format!("This storey's floor: {} slab(s)", floor_slabs.len())).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(
+            RichText::new(tn("construction.storeys.floor_slabs", floor_slabs.len() as i64, &[]))
+                .size(theme.font_size_small)
+                .color(theme.text_muted()),
+        );
         for (i, name) in &floor_slabs {
             let selected = state.build.construction_storeys.slab_selected == Some(*i);
             let label = RichText::new(format!("  {name}"))
                 .size(theme.font_size_small)
                 .color(if selected { theme.text_on_accent() } else { theme.text_secondary() });
-            if ui.selectable_label(selected, label).clicked() {
+            if ui.selectable_label(selected, label).hint("construction.storeys.slab_pick_hint").clicked() {
                 pick = Some(*i);
             }
         }
@@ -193,10 +203,11 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     let standing = left_standing_without(hs, i);
 
     ui.label(RichText::new(name).strong().size(theme.font_size_body).color(theme.text_primary()));
+    let top = format!("{:.2}", s.top);
     let place = if starts {
-        format!("The floor of {}, {:.2} m up.", storey_name(storey).to_lowercase(), s.top)
+        tf("construction.storeys.slab_floor_of", &[("storey", &storey_name(storey).to_lowercase()), ("height", &top)])
     } else {
-        format!("At {:.2} m it starts no storey: a floor has to be above the ground and under the roof.", s.top)
+        tf("construction.storeys.slab_starts_none", &[("height", &top)])
     };
     ui.label(RichText::new(place).size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_xs);
@@ -205,22 +216,27 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     let mut moved_storey = false;
     if let Some(s) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone).and_then(|hs| hs.floors.get_mut(i)) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Label").color(theme.text_muted()));
+            ui.label(RichText::new(t("construction.storeys.label")).color(theme.text_muted()));
             let mut text = s.label.clone().unwrap_or_default();
-            if ui.add(egui::TextEdit::singleline(&mut text).hint_text("upper floor, landing...").desired_width(140.0)).changed() {
+            if ui
+                .add(egui::TextEdit::singleline(&mut text).hint_text(t("construction.storeys.label_placeholder")).desired_width(140.0))
+                .hint("construction.storeys.label_hint")
+                .changed()
+            {
                 s.label = if text.trim().is_empty() { None } else { Some(text) };
                 changed = true;
             }
         });
         // The footprint by its two corners (the view's corner handles drag the same fields).
-        for (tag, which) in [("Corner A", 0usize), ("Corner B", 1)] {
+        for (tag, which) in [(t("construction.storeys.corner_a"), 0usize), (t("construction.storeys.corner_b"), 1)] {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tag).color(theme.text_muted()));
                 let c = if which == 0 { &mut s.a } else { &mut s.b };
+                // The axis letters are the same in every language.
                 ui.label("x");
-                changed |= ui.add(egui::DragValue::new(&mut c.0).speed(0.1).range(0.0..=w).suffix(" m")).changed();
+                changed |= ui.add(egui::DragValue::new(&mut c.0).speed(0.1).range(0.0..=w).suffix(" m")).hint("construction.storeys.corner_x_hint").changed();
                 ui.label("z");
-                changed |= ui.add(egui::DragValue::new(&mut c.1).speed(0.1).range(0.0..=d).suffix(" m")).changed();
+                changed |= ui.add(egui::DragValue::new(&mut c.1).speed(0.1).range(0.0..=d).suffix(" m")).hint("construction.storeys.corner_z_hint").changed();
             });
         }
         let (x0, z0, x1, z1) = s.rect();
@@ -230,26 +246,31 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
                 .color(theme.text_muted()),
         );
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Height").color(theme.text_muted()));
-            let r = ui.add(egui::DragValue::new(&mut s.top).speed(0.05).range(0.5..=(h - 0.5).max(0.5)).suffix(" m"));
+            ui.label(RichText::new(t("construction.storeys.height")).color(theme.text_muted()));
+            let r = ui
+                .add(egui::DragValue::new(&mut s.top).speed(0.05).range(0.5..=(h - 0.5).max(0.5)).suffix(" m"))
+                .hint("construction.storeys.height_hint");
             moved_storey |= r.changed();
             changed |= r.changed();
-            ui.label(RichText::new("Thickness").color(theme.text_muted()));
-            changed |= ui.add(egui::DragValue::new(&mut s.thickness).speed(0.01).range(0.02..=1.0).suffix(" m")).changed();
+            ui.label(RichText::new(t("construction.storeys.thickness")).color(theme.text_muted()));
+            changed |= ui
+                .add(egui::DragValue::new(&mut s.thickness).speed(0.01).range(0.02..=1.0).suffix(" m"))
+                .hint("construction.storeys.thickness_hint")
+                .changed();
         });
         ui.label(
-            RichText::new(format!("Its top is the floor you stand on; the room under it has {:.2} m to its underside.", s.underside()))
+            RichText::new(tf("construction.storeys.slab_underside", &[("underside", &format!("{:.2}", s.underside()))]))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Material").color(theme.text_muted()));
-            changed |= ui.selectable_value(&mut s.material, SlabMaterial::Solid, "Solid").changed();
-            changed |= ui.selectable_value(&mut s.material, SlabMaterial::Glass, "Glass").changed();
+            ui.label(RichText::new(t("construction.storeys.material")).color(theme.text_muted()));
+            changed |= ui.selectable_value(&mut s.material, SlabMaterial::Solid, t("construction.storeys.solid")).hint("construction.storeys.solid_hint").changed();
+            changed |= ui.selectable_value(&mut s.material, SlabMaterial::Glass, t("construction.storeys.glass")).hint("construction.storeys.glass_hint").changed();
         });
         let what = match s.material {
-            SlabMaterial::Solid => "Solid: blocks sunlight and lamp light, like any floor.",
-            SlabMaterial::Glass => "Glass: lets sunlight and lamp light through, and is still a floor to stand on and a lid on the room under it.",
+            SlabMaterial::Solid => t("construction.storeys.material_solid_note"),
+            SlabMaterial::Glass => t("construction.storeys.material_glass_note"),
         };
         ui.label(RichText::new(what).size(theme.font_size_small).color(theme.text_muted()));
     }
@@ -259,28 +280,42 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     let armed = state.build.construction_storeys.confirm_remove == Some(i);
     let mut remove = false;
     if armed {
+        // Each count says its own word ("1 wall", "3 walls"), so the warning reads right at any
+        // number.
         ui.label(
-            RichText::new(format!(
-                "This is the last slab of {}'s floor: {walls} wall(s), {zones} zone(s) and {pieces} piece(s) stand on it, and stay where they are, in the air, until you move or remove them.",
-                storey_name(storey).to_lowercase()
+            RichText::new(tf(
+                "construction.storeys.last_slab_warning",
+                &[
+                    ("storey", &storey_name(storey).to_lowercase()),
+                    ("walls", &tn("construction.storeys.walls_count", walls as i64, &[])),
+                    ("zones", &tn("construction.storeys.zones_count", zones as i64, &[])),
+                    ("pieces", &tn("construction.storeys.pieces_count", pieces as i64, &[])),
+                ],
             ))
             .size(theme.font_size_small)
             .color(theme.warning()),
         );
         ui.horizontal(|ui| {
-            remove = ui.button(RichText::new("Remove anyway").color(theme.danger())).clicked();
-            if ui.button("Keep it").clicked() {
+            remove = ui
+                .button(RichText::new(t("construction.storeys.remove_anyway")).color(theme.danger()))
+                .hint("construction.storeys.remove_anyway_hint")
+                .clicked();
+            if ui.button(t("construction.storeys.keep_it")).hint("construction.storeys.keep_it_hint").clicked() {
                 state.build.construction_storeys.confirm_remove = None;
             }
         });
-    } else if ui.button(RichText::new("Remove floor slab").color(theme.danger())).clicked() {
+    } else if ui
+        .button(RichText::new(t("construction.storeys.remove_slab")).color(theme.danger()))
+        .hint("construction.storeys.remove_slab_hint")
+        .clicked()
+    {
         if walls + zones + pieces > 0 {
             state.build.construction_storeys.confirm_remove = Some(i);
         } else {
             remove = true;
         }
     }
-    if crate::gui::widgets::touch::small_button(ui, "Deselect").clicked() {
+    if crate::gui::widgets::touch::small_button(ui, t("construction.storeys.deselect")).hint("construction.storeys.deselect_hint").clicked() {
         state.build.construction_storeys.slab_selected = None;
     }
     if remove {
@@ -303,64 +338,84 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 pub(super) fn exec_storey_command(state: &mut GuiState, parts: &[&str]) -> String {
     let f = |i: usize| -> Option<f32> { parts.get(i).and_then(|s| s.parse::<f32>().ok()) };
     let n = |i: usize| -> Option<usize> { parts.get(i).and_then(|s| s.parse::<usize>().ok()).filter(|n| *n >= 1) };
+    // The replies are read in the page's console (and by an agent through the IPC console), so
+    // they are words by key too; the verbs and their arguments are the console's own syntax.
     let Some(hs) = zone_body(&state.build.ship_structure, state.build.construction_zone) else {
-        return "No home loaded.".into();
+        return t("construction.storeys.console_no_home").into();
     };
     let es = EditStorey::of(hs, state.build.construction_storeys.chosen);
     match parts.first().copied().unwrap_or_default() {
         "storey" => {
             if let Some(k) = n(1) {
                 if k > es.count {
-                    return format!("no storey {k} (have {})", es.count);
+                    return tf("construction.storeys.console_no_storey", &[("n", &k), ("count", &es.count)]);
                 }
                 choose_storey(state, k - 1);
                 state.build.construction_storeys.slab_selected = None;
-                return format!("working on {}", storey_name(k - 1).to_lowercase());
+                return tf("construction.storeys.console_working_on", &[("storey", &storey_name(k - 1).to_lowercase())]);
             }
             let list: Vec<String> = hs
                 .storeys()
                 .iter()
                 .enumerate()
-                .map(|(k, s)| format!("{}{}: {:.2} to {:.2} m", if k == es.index { "* " } else { "" }, storey_name(k), s.floor, s.top))
+                .map(|(k, s)| {
+                    // "* " marks the storey being worked on.
+                    let line = tf(
+                        "construction.storeys.console_storey_line",
+                        &[("name", &storey_name(k)), ("floor", &format!("{:.2}", s.floor)), ("top", &format!("{:.2}", s.top))],
+                    );
+                    if k == es.index { format!("* {line}") } else { line }
+                })
                 .collect();
             list.join("\n")
         }
         "add_slab" => {
             let (Some(x0), Some(z0), Some(x1), Some(z1)) = (f(1), f(2), f(3), f(4)) else {
-                return "usage: add_slab x0 z0 x1 z1 [above|here]".into();
+                return t("construction.storeys.console_usage_add_slab").into();
             };
             let draw = if parts.get(5) == Some(&"here") { SlabDraw::Here } else { SlabDraw::Above };
             let Some(hs) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else {
-                return "No home loaded.".into();
+                return t("construction.storeys.console_no_home").into();
             };
             match add_floor_slab(hs, es, draw, (x0, z0), (x1, z1)) {
                 Ok(i) => {
                     let top = hs.floors[i].top;
                     state.build.construction_structure_dirty = true;
                     select_slab(state, i);
-                    format!("added floor slab #{} at {top:.2} m; working on {}", i + 1, storey_name(state.build.construction_storeys.chosen).to_lowercase())
+                    tf(
+                        "construction.storeys.console_added_slab",
+                        &[
+                            ("n", &(i + 1)),
+                            ("top", &format!("{top:.2}")),
+                            ("storey", &storey_name(state.build.construction_storeys.chosen).to_lowercase()),
+                        ],
+                    )
                 }
                 Err(why) => why,
             }
         }
         "rm_slab" => {
-            let Some(i) = n(1) else { return "usage: rm_slab <n>".into() };
+            let Some(i) = n(1) else { return t("construction.storeys.console_usage_rm_slab").into() };
             if i > hs.floors.len() {
-                return format!("no floor slab #{i} (have {})", hs.floors.len());
+                return tf("construction.storeys.console_no_slab_have", &[("n", &i), ("count", &hs.floors.len())]);
             }
             remove_slab_in_editor(state, i - 1);
-            format!("removed floor slab #{i}")
+            tf("construction.storeys.console_removed_slab", &[("n", &i)])
         }
         "slab_glass" => {
-            let (Some(i), Some(on)) = (n(1), parts.get(2)) else { return "usage: slab_glass <n> on|off".into() };
+            let (Some(i), Some(on)) = (n(1), parts.get(2)) else { return t("construction.storeys.console_usage_slab_glass").into() };
             let Some(s) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone).and_then(|hs| hs.floors.get_mut(i - 1)) else {
-                return format!("no floor slab #{i}");
+                return tf("construction.storeys.console_no_slab", &[("n", &i)]);
             };
             s.material = if *on == "on" { SlabMaterial::Glass } else { SlabMaterial::Solid };
             state.build.construction_structure_dirty = true;
-            format!("floor slab #{i} is {}", if *on == "on" { "glass" } else { "solid" })
+            if *on == "on" {
+                tf("construction.storeys.console_slab_is_glass", &[("n", &i)])
+            } else {
+                tf("construction.storeys.console_slab_is_solid", &[("n", &i)])
+            }
         }
-        other => format!("unknown storey verb '{other}'"),
+        other => tf("construction.storeys.console_unknown_verb", &[("verb", &other)]),
     }
 }
 

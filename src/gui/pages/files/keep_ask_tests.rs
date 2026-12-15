@@ -392,7 +392,7 @@ fn shared_files_asks_at_the_servers_422() {
             continue;
         }
         press(&mut state, &out, t("upload_keep.send_anyway"));
-        until(&mut state, "it is sent again and stored", &|s, _| s.tools.files.shared.shared_status.starts_with("Done") || s.tools.files.shared.shared_status.contains("file(s) on the server"));
+        until(&mut state, "it is sent again and stored", &|s, _| s.tools.files.shared.shared_status.starts_with("Done") || s.tools.files.shared.shared_status == humanity_core::i18n::tn("files.shared_files.count", 0, &[]));
         let second = seen.lock().unwrap()[1].clone();
         let line: String = second.chars().take(120).collect();
         assert!(second.starts_with("POST /api/upload?") && second.contains("share=1") && second.contains("keep_metadata=1"), "Send anyway: keep_metadata=1: {line}");

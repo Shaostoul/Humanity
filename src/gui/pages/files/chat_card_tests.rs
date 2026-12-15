@@ -147,7 +147,7 @@ fn the_card_starts_as_one_line_and_opens_out_to_everything() {
     let ctx = crate::gui::headless::context();
     let mut state = with_item();
     let t = texts(&card_frame(&ctx, &mut state));
-    assert!(t.contains("Dusk") && t.contains("2 files, 2 MB") && t.contains(OPEN) && t.contains("3D model"), "one line: {t}");
+    assert!(t.contains("Dusk") && t.contains("2 files, 2 MB") && t.contains(open_label()) && t.contains("3D model"), "one line: {t}");
     assert!(!t.contains("textures.zip") && !t.contains("First line of it"), "collapsed: no files, no description: {t}");
     assert!(state.tools.files.card_acts.is_empty(), "nothing to ask: the item is in");
 

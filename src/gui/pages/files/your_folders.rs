@@ -42,40 +42,45 @@ use crate::gui::widgets::file_browser::{file_picker_modal, human_size, list_dir,
 use crate::gui::widgets::file_picker_memory::{self as memory, same_folder, PickerView};
 use crate::gui::widgets::file_views::{self, Act, Look, Notes, SortBy};
 use crate::gui::widgets::tint_section::{self, Tint};
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
+use humanity_core::i18n::{t, tf};
 
-/// The button that adds a folder, and the folder picker's title.
-pub const ADD_FOLDER: &str = "Add a folder";
-pub const PICKER_TITLE: &str = "Your folders: choose a folder to add";
+// The tab's words are keys under `files.your_folders` in data/i18n/en.json; the ones the tests
+// press or look for have a function here.
+
+/// The button that adds a folder.
+pub fn add_folder_label() -> &'static str {
+    t("files.your_folders.add_folder")
+}
 /// A folder row's button that forgets it here.
-pub const REMOVE: &str = "Remove";
-/// Back to the folder above, never above the folder added.
-pub const UP: &str = "Up";
-/// Untick every file.
-pub const CLEAR: &str = "Clear";
+pub fn remove_label() -> &'static str {
+    t("files.tiles.remove")
+}
 /// Hand the ticked files to Add to Files (the same form the page's own Add to Files opens).
-pub const ADD_TO_FILES: &str = "Add to Files";
-/// The tab's promise, under the page's heading.
-pub const HINT: &str = "Folders on this computer, to look through and pick from. Nothing in them leaves this computer unless you tick it, press Add to Files, and then press Upload.";
+pub fn add_to_files() -> &'static str {
+    t("files.your_folders.add_to_files")
+}
+/// The tab's promise, in the page's how fold.
+pub fn hint_line() -> &'static str {
+    t("files.your_folders.hint_line")
+}
 /// With no folder added yet.
-pub const NONE_YET: &str = "No folders yet. Press Add a folder to choose one, such as a drive of pictures and videos.";
+pub fn none_yet() -> &'static str {
+    t("files.your_folders.none_yet")
+}
 /// A folder that is not there right now (the file picker's own words).
-pub const MISSING: &str = "This folder is not there right now: its drive may be unplugged, or the folder moved or deleted.";
+pub fn missing() -> &'static str {
+    t("files.your_folders.missing")
+}
 /// With folders added and none open.
-pub const PICK_ONE: &str = "Click one of your folders to see what is in it.";
-/// How choosing works, above the folder's files.
-pub const HOW_TO_PICK: &str = "Click files to tick them, then press Add to Files. The first one ticked is the item; the others are added to it.";
-/// Nothing ticked yet.
-pub const NOTHING_CHOSEN: &str = "Nothing chosen yet.";
-/// Why Add to Files cannot go: no server, or not signed in to it.
-pub const NEED_SERVER: &str = "To put files on a server's Files page, connect to the server first, on the Chat page.";
-pub const NEED_SIGN_IN: &str = "To put files on this server's Files page, sign in to it first, on the Chat page.";
-/// An open folder with nothing in it.
-pub const EMPTY_FOLDER: &str = "Nothing is in this folder.";
-/// The Details view's column of marks.
-pub const MARKS_HEADING: &str = "On a Files page";
-/// A mark whose item's title is not known.
-pub const ON_A_FILES_PAGE: &str = "On a Files page";
+pub fn pick_one() -> &'static str {
+    t("files.your_folders.pick_one")
+}
+/// Why Add to Files cannot go: not signed in to the server.
+pub fn need_sign_in() -> &'static str {
+    t("files.your_folders.need_sign_in")
+}
 /// At most this many folders are kept here.
 pub const MAX_FOLDERS: usize = 100;
 /// How long the open folder's listing is reused before it is read again: a file changed meanwhile
@@ -118,21 +123,21 @@ struct Listing {
 /// A mark's words: "On united-humanity.us as Dusk", or "On a Files page" when the title is not known.
 pub fn mark_words(s: &Sent) -> String {
     if s.title.trim().is_empty() {
-        ON_A_FILES_PAGE.to_string()
+        t("files.your_folders.on_a_files_page").to_string()
     } else {
-        format!("On {} as {}", crate::gui::pages::server_strip::host_of(&s.server), s.title.trim())
+        tf("files.your_folders.mark", &[("host", &crate::gui::pages::server_strip::host_of(&s.server)), ("title", &s.title.trim())])
     }
 }
 
 /// A mark's hover words.
 fn mark_tip(s: &Sent) -> String {
-    format!("This file was put on {}'s Files page from this computer. Click to open it.", crate::gui::pages::server_strip::host_of(&s.server))
+    tf("files.your_folders.mark_hint", &[("host", &crate::gui::pages::server_strip::host_of(&s.server))])
 }
 
 /// "2 chosen (3.1 MB)".
 pub fn chosen_words(chosen: &[FsEntry]) -> String {
     let total: u64 = chosen.iter().map(|c| c.size).sum();
-    format!("{} chosen ({})", chosen.len(), human_size(total))
+    tf("files.your_folders.chosen", &[("count", &chosen.len()), ("size", &human_size(total))])
 }
 
 /// Read the open folder again when it changed, a publish added a mark, or [`RELIST`] passed.
@@ -159,7 +164,7 @@ fn open_folder(b: &mut Browse, dir: &Path) {
 pub(crate) fn add_folder(state: &mut GuiState, dir: &Path) {
     if !state.prefs.settings.files_folders.iter().any(|f| same_folder(f, dir)) {
         if state.prefs.settings.files_folders.len() >= MAX_FOLDERS {
-            state.tools.files.folders.status = format!("At most {MAX_FOLDERS} folders can be added here. Remove one first.");
+            state.tools.files.folders.status = tf("files.your_folders.too_many", &[("max", &MAX_FOLDERS)]);
             return;
         }
         let mut folders = state.prefs.settings.files_folders.clone();
@@ -201,9 +206,9 @@ fn up(b: &mut Browse) {
 /// Why Put on the Files page cannot go now, if it cannot.
 pub(crate) fn why_not_put(state: &GuiState) -> Option<&'static str> {
     if super::server_here(state).is_empty() {
-        Some(NEED_SERVER)
+        Some(t("files.your_folders.need_server"))
     } else if !super::signed_in_here(state) {
-        Some(NEED_SIGN_IN)
+        Some(need_sign_in())
     } else {
         None
     }
@@ -234,7 +239,7 @@ pub(crate) fn put_on_files_page(state: &mut GuiState) {
 fn open_mark(state: &mut GuiState, s: &Sent) {
     if s.server != super::server_here(state) {
         let host = crate::gui::pages::server_strip::host_of(&s.server);
-        state.tools.files.folders.status = format!("That is on {host}. Connect to it on the Chat page to open it there.");
+        state.tools.files.folders.status = tf("files.your_folders.elsewhere", &[("host", &host)]);
         return;
     }
     if s.item > 0 {
@@ -247,7 +252,7 @@ fn open_mark(state: &mut GuiState, s: &Sent) {
 /// The folder picker of "Add a folder", while open (drawn over the page).
 pub(crate) fn draw_dialogs(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(mut picker) = state.tools.files.folders.picker.take() else { return };
-    match file_picker_modal(ctx, theme, &mut picker, PICKER_TITLE) {
+    match file_picker_modal(ctx, theme, &mut picker, t("files.your_folders.picker_title")) {
         FilePickerResult::Open => state.tools.files.folders.picker = Some(picker),
         FilePickerResult::Cancelled => {}
         FilePickerResult::Picked(paths) => {
@@ -259,7 +264,7 @@ pub(crate) fn draw_dialogs(ctx: &egui::Context, theme: &Theme, state: &mut GuiSt
 }
 
 /// The left pane's part, under the places (2026-10-19; the tab's top until then): what was last
-/// refused, and the folders added with Add a folder. The promise ([`HINT`]) is in the page's "How
+/// refused, and the folders added with Add a folder. The promise ([`hint_line`]) is in the page's "How
 /// this page works" (files/how.rs, 2026-10-20).
 pub(crate) fn draw_side(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     egui::ScrollArea::vertical().id_salt("your_folders_side").auto_shrink([false, false]).show(ui, |ui| {
@@ -282,9 +287,9 @@ fn draw_folder_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let open_root = state.tools.files.folders.root.clone();
     let (mut add, mut open, mut remove) = (false, None, None);
     tint_section::show(ui, theme, Tint::Red, humanity_core::i18n::t("files.places.your_folders"), |ui| {
-        add = widgets::Button::primary(ADD_FOLDER).tooltip("Choose a folder on this computer to look through here. Nothing in it is sent anywhere.").show(ui, theme);
+        add = widgets::Button::primary(add_folder_label()).hint("files.your_folders.add_folder_hint").show(ui, theme);
         if folders.is_empty() {
-            ui.label(RichText::new(NONE_YET).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(none_yet()).size(theme.font_size_small).color(theme.text_muted()));
         }
         for (label, path) in memory::favorite_labels(&folders) {
             let here = path.is_dir();
@@ -293,19 +298,19 @@ fn draw_folder_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 widgets::file_badge::show(ui, theme, &widgets::file_badge::folder());
                 if here {
                     let name = RichText::new(&label).size(theme.font_size_body).strong().color(theme.text_primary());
-                    if ui.selectable_label(is_open, name).on_hover_text("Show what is in it.").clicked() {
+                    if ui.selectable_label(is_open, name).hint("files.your_folders.open_hint").clicked() {
                         open = Some(path.clone());
                     }
                 } else {
                     ui.label(RichText::new(&label).size(theme.font_size_body).color(theme.text_muted()));
                 }
                 ui.label(RichText::new(path.display().to_string()).size(theme.font_size_small).color(theme.text_muted()));
-                if widgets::Button::secondary(REMOVE).size(widgets::ButtonSize::Small).tooltip("Take it off this list. Nothing on your computer is changed.").show(ui, theme) {
+                if widgets::Button::secondary(remove_label()).size(widgets::ButtonSize::Small).hint("files.your_folders.remove_hint").show(ui, theme) {
                     remove = Some(path.clone());
                 }
             });
             if !here {
-                ui.label(RichText::new(MISSING).size(theme.font_size_small).color(theme.warning()));
+                ui.label(RichText::new(missing()).size(theme.font_size_small).color(theme.warning()));
             }
         }
     });
@@ -325,7 +330,7 @@ fn draw_folder_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(root) = state.tools.files.folders.root.clone() else {
         if !state.prefs.settings.files_folders.is_empty() {
-            ui.label(RichText::new(PICK_ONE).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(pick_one()).size(theme.font_size_small).color(theme.text_muted()));
         }
         return;
     };
@@ -333,7 +338,7 @@ fn draw_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let title = memory::favorite_labels(&folders).into_iter().find(|(_, p)| same_folder(p, &root)).map(|(l, _)| l).unwrap_or_else(|| root.display().to_string());
     if !root.is_dir() {
         tint_section::show(ui, theme, Tint::Blue, &title, |ui| {
-            ui.label(RichText::new(MISSING).size(theme.font_size_small).color(theme.warning()));
+            ui.label(RichText::new(missing()).size(theme.font_size_small).color(theme.warning()));
         });
         return;
     }
@@ -350,27 +355,27 @@ fn draw_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (mut view, mut across) = memory::with(|m| (m.view, m.across.unwrap_or(4)));
     tint_section::show(ui, theme, Tint::Blue, &title, |ui| {
         ui.horizontal_wrapped(|ui| {
-            go_up = ui.add_enabled_ui(!at_top, |ui| widgets::Button::secondary(UP).tooltip("Back to the folder above, within this one.").show(ui, theme)).inner;
+            go_up = ui.add_enabled_ui(!at_top, |ui| widgets::Button::secondary(t("files.your_folders.up")).hint("files.your_folders.up_hint").show(ui, theme)).inner;
             ui.label(RichText::new(b.dir.display().to_string()).size(theme.font_size_small).color(theme.text_muted()));
         });
         ui.add_space(theme.spacing_xs);
         ui.horizontal_wrapped(|ui| {
             if b.chosen.is_empty() {
-                ui.label(RichText::new(NOTHING_CHOSEN).size(theme.font_size_body).color(theme.text_secondary()));
+                ui.label(RichText::new(t("files.your_folders.nothing_chosen")).size(theme.font_size_body).color(theme.text_secondary()));
             } else {
                 let names: Vec<&str> = b.chosen.iter().map(|c| c.name.as_str()).collect();
                 ui.label(RichText::new(chosen_words(&b.chosen)).size(theme.font_size_body).strong().color(theme.text_primary())).on_hover_text(names.join("\n"));
-                clear = widgets::Button::secondary(CLEAR).tooltip("Untick every file.").show(ui, theme);
+                clear = widgets::Button::secondary(t("files.your_folders.clear")).hint("files.your_folders.clear_hint").show(ui, theme);
             }
             let can = !b.chosen.is_empty() && why_not.is_none();
             put = ui
-                .add_enabled_ui(can, |ui| widgets::Button::primary(ADD_TO_FILES).size(widgets::ButtonSize::Large).tooltip("Open Add to Files with these files. Nothing is sent until you press Upload there.").show(ui, theme))
+                .add_enabled_ui(can, |ui| widgets::Button::primary(add_to_files()).size(widgets::ButtonSize::Large).hint("files.your_folders.add_to_files_hint").show(ui, theme))
                 .inner;
         });
         if let (false, Some(why)) = (b.chosen.is_empty(), why_not) {
             ui.label(RichText::new(why).size(theme.font_size_small).color(theme.warning()));
         }
-        ui.label(RichText::new(HOW_TO_PICK).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("files.your_folders.how_to_pick")).size(theme.font_size_small).color(theme.text_secondary()));
         ui.add_space(theme.spacing_xs);
         if file_views::toolbar(ui, theme, &mut view, &mut across) {
             memory::with(|m| {
@@ -380,9 +385,9 @@ fn draw_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
         ui.add_space(theme.spacing_xs);
         if listing.entries.is_empty() {
-            ui.label(RichText::new(EMPTY_FOLDER).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("files.app_folder.empty_folder")).size(theme.font_size_small).color(theme.text_muted()));
         }
-        let look = Look { selected: None, chosen: &b.chosen, multiple: true, dir_mode: false, max_size: 0, notes: Some((MARKS_HEADING, &listing.notes)) };
+        let look = Look { selected: None, chosen: &b.chosen, multiple: true, dir_mode: false, max_size: 0, notes: Some((t("files.your_folders.on_a_files_page"), &listing.notes)) };
         act = match view {
             PickerView::List => file_views::list(ui, theme, &listing.entries, &look),
             PickerView::Details => file_views::details(ui, theme, &listing.entries, &look, &mut b.sort, &mut b.sort_desc),

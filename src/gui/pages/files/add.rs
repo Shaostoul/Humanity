@@ -31,12 +31,14 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf};
 
 use super::api::{self, Category, PublishFields};
 use super::{publishing, signer_here, spawn, uploading, Job};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::tint_section::{self, Tint};
+use crate::gui::widgets::Hint as _;
 use crate::gui::{GuiPage, GuiState};
 
 /// Where the form's file is.
@@ -154,17 +156,19 @@ impl Form {
 }
 
 /// The line for a file already public where it was shared.
-pub(crate) const ALREADY_PUBLIC_LINE: &str = "This file is already public where it was shared.";
+pub(crate) fn already_public_line() -> &'static str {
+    t("files.add.already_public_line")
+}
 /// The line where a members-only server leaves no choice.
-pub(crate) const MEMBERS_SERVER_LINE: &str = "This server's Files page is for members only, so this item is too.";
-/// While the share's use is being asked for.
-pub(crate) const WORKING_OUT_LINE: &str = "Working out how much of your share is left...";
+pub(crate) fn members_server_line() -> &'static str {
+    t("files.add.members_server_line")
+}
 
 /// The category the form shows and sends: the one chosen, if the server still lists it, else
 /// the general category, named as the server names it.
 pub(crate) fn shown_category(form: &Form, categories: &[Category]) -> (i64, String) {
     let id = form.category.filter(|c| categories.iter().any(|x| x.id == *c)).unwrap_or(api::GENERAL_CATEGORY);
-    let name = categories.iter().find(|x| x.id == id).map(|x| x.name.clone()).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "General".to_string());
+    let name = categories.iter().find(|x| x.id == id).map(|x| x.name.clone()).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| t("files.add.general").to_string());
     (id, name)
 }
 
@@ -183,13 +187,13 @@ pub(crate) fn form_problem(state: &GuiState, form: &Form) -> Option<String> {
 /// Add to Files was pressed: the file picker opens, and the person's own use is asked for.
 pub(crate) fn begin_add(state: &mut GuiState) {
     if signer_here(state).is_none() {
-        state.tools.files.status = "Unlock your identity and sign in to this server to add to its Files page.".to_string();
+        state.tools.files.status = t("files.add.unlock_to_add").to_string();
         return;
     }
     // The role's largest Media file, when the server has said and there is one (0: no limit).
     let limit = state.tools.files.mine.as_ref().map(|m| m.file_limit_bytes.max(0) as u64).unwrap_or(0);
     state.tools.files.picker = Some(
-        widgets::file_browser::FilePickerState::new(crate::gui::pages::chat::ATTACH_EXTS, limit).with_pick_verb("Choose").multiple(),
+        widgets::file_browser::FilePickerState::new(crate::gui::pages::chat::ATTACH_EXTS, limit).with_pick_verb(t("files.add.choose")).multiple(),
     );
     super::refresh_mine(state);
 }
@@ -202,7 +206,7 @@ pub(crate) fn picked(state: &mut GuiState, path: &std::path::Path) {
     let len = match std::fs::metadata(path) {
         Ok(m) => m.len(),
         Err(e) => {
-            state.tools.files.status = format!("{name} could not be read ({e}).");
+            state.tools.files.status = tf("files.add.unreadable", &[("name", &name), ("error", &e)]);
             return;
         }
     };
@@ -264,7 +268,7 @@ pub(crate) fn put_on_files_page(state: &mut GuiState, filename: &str, name: &str
 pub(crate) fn draw_dialogs(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if let Some(mut picker) = state.tools.files.picker.take() {
         use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult};
-        match file_picker_modal(ctx, theme, &mut picker, "Add to Files: choose one or more files") {
+        match file_picker_modal(ctx, theme, &mut picker, t("files.add.picker_title")) {
             FilePickerResult::Open => state.tools.files.picker = Some(picker),
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => picked_many(state, &paths),
@@ -277,7 +281,9 @@ pub(crate) fn draw_dialogs(ctx: &egui::Context, theme: &Theme, state: &mut GuiSt
 
 /// The line above the further files Add to Files holds, each then on its own row with its type
 /// (the website's `MORE_LEAD`).
-pub(crate) const MORE_LEAD: &str = "Also on this item, each added once the item is up:";
+pub(crate) fn more_lead() -> &'static str {
+    t("files.add.more_lead")
+}
 
 /// The Add to Files or Put on the Files page form, while open.
 pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -289,7 +295,7 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
     let categories = state.tools.files.list.categories.clone();
     let labels = state.tools.files.list.labels.clone();
     let licences = state.tools.files.list.licences.clone();
-    let title = if form.is_picked() { "Add to Files" } else { "Put on the Files page" };
+    let title = if form.is_picked() { t("files.page.add") } else { t("files.add.title_put") };
     // A picked file's look (what is hidden in it), its switch, and whether it may go (2026-10-11).
     let mut look = state.tools.files.look.take().filter(|(id, _)| *id == form.id);
     if let (None, Source::Picked { path, name, .. }) = (&look, &form.source) {
@@ -309,7 +315,7 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
         ui.set_max_width(520.0);
         // Three parts in the chat sidebar's colours, darker (widgets/tint_section.rs, 2026-10-17):
         // the file first, what it is, then who can see it. The edit form's parts, in this order.
-        tint_section::show(ui, theme, Tint::Blue, super::edit::FILES, |ui| {
+        tint_section::show(ui, theme, Tint::Blue, t("files.edit.files"), |ui| {
             let (name, len) = form.file();
             ui.horizontal_wrapped(|ui| {
                 // Its type first, always (widgets/file_badge.rs, 2026-10-17).
@@ -317,7 +323,7 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                 ui.label(RichText::new(format!("{name} ({})", api::size_words(len as i64))).size(theme.font_size_body).color(theme.text_primary()).strong());
             });
             if !form.more.is_empty() {
-                ui.label(RichText::new(MORE_LEAD).size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(more_lead()).size(theme.font_size_small).color(theme.text_secondary()));
                 for m in &form.more {
                     ui.horizontal_wrapped(|ui| {
                         widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&m.name, None));
@@ -333,8 +339,8 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
             // The person's share, above the form, as the server counts it.
             let share_text = match (&mine, mine_failed) {
                 (Some(m), _) => api::share_line(m),
-                (None, true) => "Your share could not be checked here; the server checks it.".to_string(),
-                (None, false) => WORKING_OUT_LINE.to_string(),
+                (None, true) => t("files.add.share_unchecked").to_string(),
+                (None, false) => t("files.add.working_out_line").to_string(),
             };
             ui.label(RichText::new(share_text).size(theme.font_size_small).color(theme.text_secondary()));
             if let Some(p) = problem.as_deref() {
@@ -342,11 +348,11 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
             }
         });
         ui.add_space(theme.spacing_sm);
-        tint_section::show(ui, theme, Tint::Red, super::edit::ABOUT_IT, |ui| {
-            widgets::form_row(ui, theme, "Title (optional)", |ui| {
-                widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut form.title).desired_width(300.0).char_limit(120).layouter(&mut widgets::emoji::text_box::one_line), ui);
+        tint_section::show(ui, theme, Tint::Red, t("files.edit.about_it"), |ui| {
+            widgets::form_row(ui, theme, t("files.add.title_field"), |ui| {
+                widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut form.title).desired_width(300.0).char_limit(120).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response.hint("files.add.title_field_hint");
             });
-            widgets::form_row(ui, theme, "Category", |ui| {
+            widgets::form_row(ui, theme, t("files.add.category"), |ui| {
                 let (shown_id, shown) = shown_category(&form, &categories);
                 egui::ComboBox::from_id_salt("media_form_category").selected_text(shown).show_ui(ui, |ui| {
                     for c in &categories {
@@ -354,13 +360,13 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                             form.category = Some(c.id);
                         }
                     }
-                });
+                }).response.hint("files.add.category_hint");
             });
-            ui.label(RichText::new("Description (optional)").size(theme.font_size_small).color(theme.text_secondary()));
-            widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut form.description).desired_rows(3).desired_width(480.0).char_limit(2000).layouter(&mut widgets::emoji::text_box::lines), ui);
+            ui.label(RichText::new(t("files.add.description_field")).size(theme.font_size_small).color(theme.text_secondary()));
+            widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut form.description).desired_rows(3).desired_width(480.0).char_limit(2000).layouter(&mut widgets::emoji::text_box::lines), ui).response.response.hint("files.add.description_hint");
             if !labels.is_empty() {
                 ui.add_space(theme.spacing_xs);
-                ui.label(RichText::new("Content labels: a labelled item stays hidden until someone clicks it.").size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(t("files.add.labels_line")).size(theme.font_size_small).color(theme.text_secondary()));
                 ui.horizontal_wrapped(|ui| {
                     for l in &labels {
                         let mut on = form.labels.contains(&l.id);
@@ -376,15 +382,15 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
             }
         });
         ui.add_space(theme.spacing_sm);
-        tint_section::show(ui, theme, Tint::Green, super::edit::WHO_CAN_SEE_IT, |ui| {
+        tint_section::show(ui, theme, Tint::Green, t("files.edit.who_can_see_it"), |ui| {
             if !form.for_media() {
-                ui.label(RichText::new(ALREADY_PUBLIC_LINE).size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(already_public_line()).size(theme.font_size_small).color(theme.text_secondary()));
             } else if members_server {
-                ui.label(RichText::new(MEMBERS_SERVER_LINE).size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(members_server_line()).size(theme.font_size_small).color(theme.text_secondary()));
             } else {
                 ui.horizontal(|ui| {
-                    ui.radio_value(&mut form.members_only, false, "Public");
-                    ui.radio_value(&mut form.members_only, true, "Members only");
+                    ui.radio_value(&mut form.members_only, false, t("files.add.public")).hint("files.add.public_hint");
+                    ui.radio_value(&mut form.members_only, true, t("files.add.members_only")).hint("files.add.members_only_hint");
                 });
             }
             // The licence and the game tick (Media round 5), with the server's words beside them, and
@@ -424,7 +430,8 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                 dont_send = no;
                 return;
             }
-            let pressed = ui.add_enabled_ui(ready, |ui| widgets::Button::primary(submit_words(&form)).show(ui, theme));
+            let submit_hint = if form.is_picked() { "files.add.submit_upload_hint" } else { "files.add.submit_put_hint" };
+            let pressed = ui.add_enabled_ui(ready, |ui| widgets::Button::primary(submit_words(&form)).hint(submit_hint).show(ui, theme));
             submit = pressed.inner;
             // The Upload button wears the nav bar's active border (operator, 2026-10-17: "Upload
             // button with the RGB border effect"), following the same animation setting.
@@ -432,10 +439,10 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                 crate::gui::widgets::tint_section::rgb_border(ui, theme, pressed.response.rect);
             }
             if form.sending {
-                ui.label(RichText::new("Publishing...").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("files.add.publishing")).size(theme.font_size_small).color(theme.text_muted()));
             }
-            let tip = if form.sending { "Stop the publish: it is taken off again as soon as it lands." } else { "Close this without putting anything on the Files page." };
-            cancel = widgets::Button::secondary("Cancel").tooltip(tip).show(ui, theme);
+            let cancel_hint = if form.sending { "files.add.cancel_sending_hint" } else { "files.add.cancel_hint" };
+            cancel = widgets::Button::secondary(t("common.cancel")).hint(cancel_hint).show(ui, theme);
         });
     });
     if submit && problem.is_none() && !form.sending && may_go && send_form(state, &mut form, members_server) {
@@ -453,7 +460,7 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
         // A Cancel while its publish is on its way undoes the publish when it lands.
         if form.sending {
             // Said first: when the answer is already in, the cancel itself says how it went.
-            state.tools.files.status = "Cancelling...".to_string();
+            state.tools.files.status = t("files.add.cancelling").to_string();
             publishing::cancel(state, form.id, form.stored().unwrap_or(""));
         }
         return;
@@ -466,11 +473,13 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
 
 /// The words over the window while files are dragged onto it with nothing more specific on screen,
 /// and over the Files page (gui/drop_files.rs).
-pub const DROP_TO_UPLOAD: &str = "Drop to upload to Files";
+pub fn drop_to_upload() -> &'static str {
+    t("files.add.drop_to_upload")
+}
 
 /// The words over a channel of the chat: the upload window opens with "Also post in chat" ticked.
 pub(crate) fn drop_and_post_words(channel_name: &str) -> String {
-    format!("Drop to upload to Files and post in {channel_name}")
+    tf("files.add.drop_and_post", &[("channel", &channel_name)])
 }
 
 /// Files dropped on the window (gui/drop_files.rs) open this form with them, exactly as choosing
@@ -508,7 +517,7 @@ pub(crate) fn post_choices(state: &GuiState) -> Vec<(String, String)> {
     let current = &state.chat.chat_active_channel;
     let mut out = Vec::new();
     if let Some(c) = usable.iter().find(|c| &c.id == current) {
-        out.push((c.id.clone(), format!("#{} (open in the chat)", c.name)));
+        out.push((c.id.clone(), tf("files.add.open_in_chat", &[("name", &c.name)])));
     }
     for c in usable.iter().filter(|c| &c.id != current && fav(&c.id)) {
         out.push((c.id.clone(), format!("\u{2b50} #{}", c.name)));
@@ -519,17 +528,13 @@ pub(crate) fn post_choices(state: &GuiState) -> Vec<(String, String)> {
     out
 }
 
-/// The words of "Also post in chat" and its tooltip.
-pub const POST_IN_CHAT: &str = "Also post in chat";
-pub const POST_IN_CHAT_TIP: &str = "When it is up, a card for it is posted in this channel: its title, then its picture, description and every file when opened.";
-
 /// "Also post in chat": a tick on the left, then the channel and Add to favorites, greyed out while
 /// the tick is off (operator, 2026-10-17).
 fn draw_post_row(ui: &mut egui::Ui, theme: &Theme, form: &mut Form, choices: &[(String, String)], server: &str) {
     ui.add_space(theme.spacing_xs);
     if choices.is_empty() {
         form.post_on = false;
-        ui.label(RichText::new(format!("{POST_IN_CHAT}: this server has no channel to post in.")).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(tf("files.add.no_channel_line", &[("label", &t("files.add.post_in_chat"))])).size(theme.font_size_small).color(theme.text_muted()));
         return;
     }
     // A channel no longer offered (gone, or read-only for this person) is never swapped for another
@@ -541,20 +546,20 @@ fn draw_post_row(ui: &mut egui::Ui, theme: &Theme, form: &mut Form, choices: &[(
         form.post_to = choices[0].0.clone();
     }
     ui.horizontal_wrapped(|ui| {
-        ui.checkbox(&mut form.post_on, POST_IN_CHAT).on_hover_text(POST_IN_CHAT_TIP);
+        ui.checkbox(&mut form.post_on, t("files.add.post_in_chat")).hint("files.add.post_in_chat_hint");
         ui.add_enabled_ui(form.post_on, |ui| {
             let shown = choices.iter().find(|(id, _)| *id == form.post_to).map(|(_, w)| w.clone()).unwrap_or_default();
             egui::ComboBox::from_id_salt("media_form_post_to").selected_text(shown).show_ui(ui, |ui| {
                 for (id, words) in choices {
-                    if ui.selectable_label(*id == form.post_to, words).clicked() {
+                    if ui.selectable_label(*id == form.post_to, words).hint("files.add.post_channel_hint").clicked() {
                         form.post_to = id.clone();
                     }
                 }
-            });
+            }).response.hint("files.add.post_to_hint");
             let key = post_key(server, &form.post_to);
             let fav = crate::gui::widgets::file_picker_memory::with(|m| m.is_post_favorite(&key));
-            let words = if fav { "Remove from favorites" } else { "Add to favorites" };
-            if widgets::Button::secondary(words).size(widgets::ButtonSize::Small).tooltip("Favorite channels are listed first, after the one open in the chat.").show(ui, theme) {
+            let words = if fav { t("files.add.remove_favorite") } else { t("files.add.add_favorite") };
+            if widgets::Button::secondary(words).size(widgets::ButtonSize::Small).hint("files.add.favorite_hint").show(ui, theme) {
                 crate::gui::widgets::file_picker_memory::with(|m| m.toggle_post_favorite(&key));
             }
         });
@@ -581,13 +586,13 @@ pub(crate) fn post_published(state: &mut GuiState, answer: &serde_json::Value, c
     // checked first: "Posted" must mean the server has it.
     let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
     let words = if here != server {
-        format!("Not posted in {name}: the chat is on another server now.")
+        tf("files.add.not_posted_other_server", &[("name", &name)])
     } else if !connected {
-        format!("Not posted in {name}: the chat is not connected to its server.")
+        tf("files.add.not_posted_not_connected", &[("name", &name)])
     } else if crate::gui::pages::chat::post_in(state, channel, &post_text(&item, &super::base_of(state))) {
-        format!("Posted in {name}.")
+        tf("files.add.posted_in", &[("name", &name)])
     } else {
-        format!("Not posted in {name}: the chat could not send it.")
+        tf("files.add.not_posted_not_sent", &[("name", &name)])
     };
     state.tools.files.status = format!("{} {words}", state.tools.files.status).trim().to_string();
 }
@@ -595,9 +600,9 @@ pub(crate) fn post_published(state: &mut GuiState, answer: &serde_json::Value, c
 /// The form's send button.
 pub(crate) fn submit_words(form: &Form) -> &'static str {
     if form.is_picked() {
-        "Upload and add to Files"
+        t("files.add.submit_upload")
     } else {
-        "Put it on the Files page"
+        t("files.add.submit_put")
     }
 }
 
@@ -639,7 +644,7 @@ fn send_form(state: &mut GuiState, form: &mut Form, members_server: bool) -> boo
         return false;
     }
     let Some(signer) = signer_here(state) else {
-        form.problem = "Sign in to this server first.".to_string();
+        form.problem = t("files.add.sign_in_first").to_string();
         return false;
     };
     form.problem.clear();
@@ -653,7 +658,7 @@ fn send_form(state: &mut GuiState, form: &mut Form, members_server: bool) -> boo
         }
         None => match uploading::start(state, form) {
             Ok(()) => {
-                state.tools.files.status = format!("Uploading {name}: it is in the list on this page, and goes on the Files page when it is up.");
+                state.tools.files.status = tf("files.add.uploading", &[("name", &name)]);
                 true
             }
             Err(words) => {
@@ -670,18 +675,18 @@ fn draw_suggest(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut open = true;
     let mut send = false;
     let mut cancel = false;
-    widgets::dialog(ctx, theme, "media_suggest", "Suggest a category", &mut open, |ui| {
-        widgets::body_hint(ui, theme, "This server's admins choose its categories. Suggest one, and you will be told when they decide.");
-        widgets::form_row(ui, theme, "Name", |ui| {
-            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut name).desired_width(260.0).char_limit(60).layouter(&mut widgets::emoji::text_box::one_line), ui);
+    widgets::dialog(ctx, theme, "media_suggest", t("files.page.suggest"), &mut open, |ui| {
+        widgets::body_hint(ui, theme, t("files.add.suggest_lead"));
+        widgets::form_row(ui, theme, t("files.add.suggest_name"), |ui| {
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut name).desired_width(260.0).char_limit(60).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response.hint("files.add.suggest_name_hint");
         });
-        ui.label(RichText::new("Note (optional)").size(theme.font_size_small).color(theme.text_secondary()));
-        widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut note).desired_rows(2).desired_width(360.0).char_limit(500).layouter(&mut widgets::emoji::text_box::lines), ui);
+        ui.label(RichText::new(t("files.add.suggest_note")).size(theme.font_size_small).color(theme.text_secondary()));
+        widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut note).desired_rows(2).desired_width(360.0).char_limit(500).layouter(&mut widgets::emoji::text_box::lines), ui).response.response.hint("files.add.suggest_note_hint");
         ui.horizontal(|ui| {
             ui.add_enabled_ui(!name.trim().is_empty(), |ui| {
-                send = widgets::Button::primary("Send to the admins").show(ui, theme);
+                send = widgets::Button::primary(t("files.add.send_to_admins")).hint("files.add.send_to_admins_hint").show(ui, theme);
             });
-            cancel = widgets::Button::secondary("Cancel").show(ui, theme);
+            cancel = widgets::Button::secondary(t("common.cancel")).hint("files.add.suggest_cancel_hint").show(ui, theme);
         });
     });
     if send {

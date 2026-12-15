@@ -30,8 +30,10 @@ use super::api::{self, Item};
 use super::{item_view, tiles};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
 use egui::{Color32, RichText, Sense, Stroke};
+use humanity_core::i18n::{t, tf, tn};
 use serde_json::Value;
 
 /// One item as the chat's cards know it.
@@ -60,19 +62,16 @@ pub enum Act {
     Allow(String),
 }
 
-/// The words of the card.
-pub const OPEN: &str = "Open";
-pub const OPEN_TIP: &str = "See everything about it, with a Download for each file.";
-pub const MORE_TIP: &str = "Show more";
-pub const LESS_TIP: &str = "Show less";
-pub const LOADING: &str = "Loading the item from the Files page...";
-pub const SHOW_PICTURE: &str = "Show the picture";
+/// The card's Open button (its other words are keys under `files.chat_card`).
+pub fn open_label() -> &'static str {
+    t("files.chat_card.open")
+}
 
 /// "3 files, 4.1 MB" (one file: "1 file, 2.0 MB").
 pub fn count_line(item: &Item) -> String {
     let n = item.file_count.max(1);
     let total = if item.total_bytes > 0 { item.total_bytes } else { item.size_bytes };
-    format!("{n} {}, {}", if n == 1 { "file" } else { "files" }, api::size_words(total))
+    tn("files.chat_card.count", n, &[("size", &api::size_words(total))])
 }
 
 /// The Media items a message links to on the server it came through (`server_url`): each
@@ -218,8 +217,8 @@ fn picture_of(state: &GuiState, sender: &str, item: &Item, acts: &mut Vec<Act>) 
     let key = if item.cover.is_some() { tiles::cover_key(state, item) } else { tiles::cache_key(state, item) };
     match tiles::show_of(state, item) {
         tiles::Show::Hidden(line) => Picture::Hidden(line),
-        tiles::Show::Label(names) => Picture::Ask { line: format!("Labelled: {}.", names.join(", ")), key: tiles::cache_key(state, item) },
-        tiles::Show::Ask => Picture::Ask { line: format!("Pictures from {} show only when you choose.", item.by_name()), key: tiles::cache_key(state, item) },
+        tiles::Show::Label(names) => Picture::Ask { line: tf("files.viewer.labelled", &[("labels", &names.join(", "))]), key: tiles::cache_key(state, item) },
+        tiles::Show::Ask => Picture::Ask { line: tf("files.chat_card.pictures_from", &[("name", &item.by_name())]), key: tiles::cache_key(state, item) },
         tiles::Show::TooBig => Picture::None,
         tiles::Show::Load => match state.chat.image_cache.get_texture(&key) {
             Some(tex) => {
@@ -257,16 +256,16 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, view: &View, acts: &mut Vec<Act>)
     let item = match &view.state {
         CardState::Ready(item) => item,
         CardState::Loading => {
-            ui.label(small(LOADING).color(theme.text_muted()));
+            ui.label(small(t("files.chat_card.loading")).color(theme.text_muted()));
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
             return;
         }
         CardState::Missing => {
-            ui.label(small(item_view::NOT_THERE).color(theme.text_muted()));
+            ui.label(small(item_view::not_there()).color(theme.text_muted()));
             return;
         }
         CardState::Failed(words) => {
-            ui.label(small(&format!("This item from the Files page could not be loaded: {words}")).color(theme.danger()));
+            ui.label(small(&tf("files.chat_card.not_loaded", &[("why", &words)])).color(theme.danger()));
             return;
         }
     };
@@ -280,17 +279,17 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, view: &View, acts: &mut Vec<Act>)
         } else {
             widgets::icons::paint_triangle_right(ui.painter(), tri, theme.text_secondary());
         }
-        if resp.on_hover_text(if view.open { LESS_TIP } else { MORE_TIP }).clicked() {
+        if resp.hint(if view.open { "files.chat_card.less_hint" } else { "files.chat_card.more_hint" }).clicked() {
             acts.push(Act::Toggle(view.key.clone()));
         }
         let own_type = crate::net::file_risk::file_type(&super::open::shown_file_name(item, &item_view::files_of(item)[0]), None);
         widgets::file_badge::show(ui, theme, &own_type);
         let title = ui.add(egui::Label::new(RichText::new(item.display_title()).size(theme.font_size_body).color(theme.accent()).strong()).sense(Sense::click()));
-        if title.on_hover_text(OPEN_TIP).clicked() {
+        if title.hint("files.chat_card.open_hint").clicked() {
             acts.push(Act::Open(item.id));
         }
         ui.label(small(&count_line(item)).color(theme.text_muted()));
-        if widgets::Button::secondary(OPEN).size(widgets::ButtonSize::Small).tooltip(OPEN_TIP).show(ui, theme) {
+        if widgets::Button::secondary(open_label()).size(widgets::ButtonSize::Small).hint("files.chat_card.open_hint").show(ui, theme) {
             acts.push(Act::Open(item.id));
         }
     });
@@ -306,20 +305,20 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, view: &View, acts: &mut Vec<Act>)
         Picture::Ask { line, key } => {
             ui.horizontal_wrapped(|ui| {
                 ui.label(small(line).color(theme.text_muted()));
-                if widgets::Button::secondary(SHOW_PICTURE).size(widgets::ButtonSize::Small).show(ui, theme) {
+                if widgets::Button::secondary(t("files.chat_card.show_picture")).size(widgets::ButtonSize::Small).hint("files.chat_card.show_picture_hint").show(ui, theme) {
                     acts.push(Act::Allow(key.clone()));
                 }
             });
         }
         Picture::Loading => {
-            ui.label(small("Loading the picture...").color(theme.text_muted()));
+            ui.label(small(t("files.chat_card.loading_picture")).color(theme.text_muted()));
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
         }
         Picture::Ready(tex, size) => {
             let width = ui.available_width().min(360.0);
             let shown = egui::vec2(width, (width * size.y / size.x.max(1.0)).min(360.0));
             let resp = ui.add(egui::Image::new((*tex, shown)).sense(Sense::click()));
-            if resp.on_hover_text(OPEN_TIP).clicked() {
+            if resp.hint("files.chat_card.picture_hint").clicked() {
                 acts.push(Act::Open(item.id));
             }
         }
@@ -334,7 +333,7 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, view: &View, acts: &mut Vec<Act>)
         let cover = item.cover.as_ref() == Some(f);
         ui.horizontal_wrapped(|ui| {
             widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&name, None));
-            let line = if cover { format!("{name}, cover picture, {}", api::size_words(f.size_bytes)) } else { format!("{name}, {}", api::size_words(f.size_bytes)) };
+            let line = if cover { tf("files.item_view.cover_line", &[("name", &name), ("size", &api::size_words(f.size_bytes))]) } else { format!("{name}, {}", api::size_words(f.size_bytes)) };
             ui.label(small(&line).color(theme.text_primary()));
         });
     }

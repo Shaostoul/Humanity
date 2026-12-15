@@ -28,6 +28,7 @@
 //! read), and [`send`] runs it on a worker thread.
 
 use crate::net::http::RequestExt;
+use humanity_core::i18n::{t, tf, tn};
 use serde_json::{json, Value};
 
 // ── What the server sends back ──────────────────────────────────────────────────────────────
@@ -215,10 +216,10 @@ impl Item {
     }
 
     /// What every action on this item names: its number and its stored file name (W5). Refused
-    /// with [`NO_FILE_NAME`] when the server did not say the name, rather than sent without it.
+    /// with [`no_file_name`] when the server did not say the name, rather than sent without it.
     pub fn reference(&self) -> Result<ItemRef, String> {
         if self.stored.trim().is_empty() {
-            return Err(NO_FILE_NAME.to_string());
+            return Err(no_file_name().to_string());
         }
         Ok(ItemRef { id: self.id, filename: self.stored.clone() })
     }
@@ -240,7 +241,7 @@ impl Item {
     /// Who put it there, by name ("someone" when the server knows no name).
     pub fn by_name(&self) -> &str {
         if self.uploader_name.trim().is_empty() {
-            "someone"
+            t("files.api.someone")
         } else {
             self.uploader_name.trim()
         }
@@ -253,8 +254,9 @@ fn upload_name_of(url: &str) -> Option<&str> {
 }
 
 /// What is said when an item's file name is not known, so nothing can be asked of it.
-pub const NO_FILE_NAME: &str =
-    "The server did not say this item's file name, so this app cannot act on it safely. Load the page again; if it stays like this, the server needs updating.";
+pub fn no_file_name() -> &'static str {
+    t("files.api.no_file_name")
+}
 
 /// What an action on an item names: its number and its stored file name (the relay's W5).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -487,31 +489,32 @@ pub fn size_words(bytes: i64) -> String {
         let tenths = (20 * bytes.max(0) as i128 + unit as i128) / (2 * unit as i128);
         if tenths % 10 == 0 { format!("{}", tenths / 10) } else { format!("{}.{}", tenths / 10, tenths % 10) }
     };
+    // The unit symbols are words by key too: a language may write its own ("Mo" in French).
     if b >= 1024.0 * MB {
-        format!("{} GB", one_decimal(1 << 30))
+        tf("files.api.size_gb", &[("n", &one_decimal(1 << 30))])
     } else if b >= MB {
         let n = b / MB;
-        format!("{} MB", if n >= 100.0 { format!("{}", n.round()) } else { one_decimal(1 << 20) })
+        tf("files.api.size_mb", &[("n", &if n >= 100.0 { format!("{}", n.round()) } else { one_decimal(1 << 20) })])
     } else if b >= 1024.0 {
-        format!("{} KB", (b / 1024.0).round())
+        tf("files.api.size_kb", &[("n", &(b / 1024.0).round())])
     } else {
-        format!("{} {}", b as i64, if b as i64 == 1 { "byte" } else { "bytes" })
+        tn("files.api.size_bytes", b as i64, &[])
     }
 }
 
 /// The meter: "12.4 GB of 50 GB used".
 pub fn meter_words(used: i64, budget: i64) -> String {
-    format!("{} of {} used", size_words(used), size_words(budget))
+    tf("files.api.meter", &[("used", &size_words(used)), ("budget", &size_words(budget))])
 }
 
 /// The meter's line for the items the server keeps.
 pub fn kept_words(kept: i64) -> String {
-    format!("{} of it kept by the server: counted in the file space, in nobody's share.", size_words(kept))
+    tf("files.api.kept", &[("size", &size_words(kept))])
 }
 
 /// The line above the Add to Files form: "You have 412 MB of your 512 MB left".
 pub fn share_line(mine: &Mine) -> String {
-    format!("You have {} of your {} left", size_words(mine.share_left()), size_words(mine.share_bytes))
+    tf("files.api.share_line", &[("left", &size_words(mine.share_left())), ("share", &size_words(mine.share_bytes))])
 }
 
 /// Why a Media file of `len` bytes cannot go, from the server's own numbers (`mine`, when known):
@@ -533,20 +536,17 @@ pub fn room_problem_together(files: &[(&str, u64)], mine: Option<&Mine>) -> Opti
         return None;
     }
     let total: i64 = files.iter().map(|(_, len)| *len as i64).sum();
+    // Always two or more files here, so no one/other forms are needed.
     if total > mine.share_left() {
-        return Some(format!(
-            "These {} files come to {}, more than the {} left of your share of this server's file space, so none was uploaded. Choose fewer, remove one of your items, or ask an admin to raise each person's share.",
-            files.len(),
-            size_words(total),
-            size_words(mine.share_left())
+        return Some(tf(
+            "files.api.together_over_share",
+            &[("count", &files.len()), ("total", &size_words(total)), ("left", &size_words(mine.share_left()))],
         ));
     }
     if total > mine.budget_left_bytes.max(0) {
-        return Some(format!(
-            "These {} files come to {}, more than the {} left in this server's whole file space, so none was uploaded. Choose fewer, or its admins can make more room.",
-            files.len(),
-            size_words(total),
-            size_words(mine.budget_left_bytes)
+        return Some(tf(
+            "files.api.together_over_space",
+            &[("count", &files.len()), ("total", &size_words(total)), ("left", &size_words(mine.budget_left_bytes))],
         ));
     }
     None
@@ -556,41 +556,34 @@ pub fn room_problem(len: u64, mine: Option<&Mine>) -> Option<String> {
     let mine = mine?;
     let len = len as i64;
     if mine.file_limit_bytes > 0 && len > mine.file_limit_bytes {
-        return Some(format!(
-            "This file is {}, over the largest file your role may put on this server's Files page ({}). An admin can raise it in Server Settings > Roles.",
-            size_words(len),
-            size_words(mine.file_limit_bytes)
-        ));
+        return Some(tf("files.api.over_role_limit", &[("size", &size_words(len)), ("limit", &size_words(mine.file_limit_bytes))]));
     }
     if len > mine.share_left() {
-        return Some(format!(
-            "This file is {}, more than the {} left of your share of this server's file space, so it was not uploaded. Remove one of your items, or ask an admin to raise each person's share.",
-            size_words(len),
-            size_words(mine.share_left())
-        ));
+        return Some(tf("files.api.over_share", &[("size", &size_words(len)), ("left", &size_words(mine.share_left()))]));
     }
     if len > mine.budget_left_bytes.max(0) {
-        return Some(format!(
-            "This file is {}, more than the {} left in this server's whole file space, so it was not uploaded. Its admins can make more room.",
-            size_words(len),
-            size_words(mine.budget_left_bytes)
-        ));
+        return Some(tf("files.api.over_space", &[("size", &size_words(len)), ("left", &size_words(mine.budget_left_bytes))]));
     }
     None
 }
 
 /// The confirmation when a Remove takes the file away with the item.
-pub const REMOVE_DELETES: &str = "Remove from Files and delete the file.";
+pub fn remove_deletes() -> &'static str {
+    t("files.api.remove_deletes")
+}
+
 /// The confirmation when the file stays where it came from (a chat or Shared Files).
-pub const REMOVE_KEEPS: &str = "Remove from Files. The file stays where it came from.";
+pub fn remove_keeps() -> &'static str {
+    t("files.api.remove_keeps")
+}
 
 /// What Remove does to `item`'s file, in the words the confirmation shows: the item's own
 /// `keeps_file`, which the server sends with every item (A1).
 pub fn remove_words(item: &Item) -> &'static str {
     if item.keeps_file {
-        REMOVE_KEEPS
+        remove_keeps()
     } else {
-        REMOVE_DELETES
+        remove_deletes()
     }
 }
 
@@ -1006,15 +999,15 @@ pub fn send(base: &str, req: &Request) -> Result<Value, Refusal> {
             let text = crate::net::http::text(r).unwrap_or_default();
             let text = text.trim();
             if text.is_empty() || text.starts_with('<') {
-                Refusal::new(code, format!("The server refused it ({code})."))
+                Refusal::new(code, tf("files.api.refused", &[("code", &code)]))
             } else {
                 Refusal::new(code, text)
             }
         }
-        other => Refusal::new(0, format!("The server could not be reached ({other}).")),
+        other => Refusal::new(0, tf("files.api.unreachable", &[("why", &other)])),
     })?;
-    let text = resp.into_body().read_to_string().map_err(|e| Refusal::new(0, format!("The answer could not be read ({e}).")))?;
-    serde_json::from_str(&text).map_err(|e| Refusal::new(0, format!("The answer was not understood ({e}).")))
+    let text = resp.into_body().read_to_string().map_err(|e| Refusal::new(0, tf("files.api.unreadable", &[("why", &e)])))?;
+    serde_json::from_str(&text).map_err(|e| Refusal::new(0, tf("files.api.not_understood", &[("why", &e)])))
 }
 
 #[cfg(test)]

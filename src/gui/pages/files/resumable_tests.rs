@@ -612,8 +612,8 @@ fn a_server_error_that_never_clears_waits_for_retry() {
     let (ctl, rx, handle) = spawn_work(&fake, plan, Control::with_pace(Some(TOKEN.into()), Duration::from_millis(1)));
     let said = until(&rx, |e| matches!(e, Event::Stuck { .. }));
     assert_eq!(said.last(), Some(&Event::Stuck { words: "storage: disk full".into() }), "the server's own words");
-    assert!(!said.iter().any(|e| matches!(e, Event::Reconnecting { words } if words == RECONNECTING)), "never called a dropped connection: {said:?}");
-    assert!(said.contains(&Event::Reconnecting { words: waits::SERVER_TROUBLE.into() }), "a server problem, said as one");
+    assert!(!said.iter().any(|e| matches!(e, Event::Reconnecting { words } if words == reconnecting())), "never called a dropped connection: {said:?}");
+    assert!(said.contains(&Event::Reconnecting { words: waits::server_trouble().into() }), "a server problem, said as one");
     assert_eq!(fake.count("start"), waits::STUCK_AFTER as usize, "ten of the same, then it stops");
     std::thread::sleep(WINDOW);
     assert_eq!(fake.count("start"), waits::STUCK_AFTER as usize, "nothing is sent while it waits for Retry");
@@ -642,7 +642,7 @@ fn a_429_without_an_allowance_is_waited_out() {
     let (_f, plan, bytes) = file(10_000);
     let events = run_with(fake.clone(), plan, TOKEN, |_, _| {});
     assert!(done_answer(&events).is_some(), "it carried on after the 429s: {events:?}");
-    assert!(events.contains(&Event::Reconnecting { words: waits::SERVER_BUSY.into() }), "nginx's page is not shown: {events:?}");
+    assert!(events.contains(&Event::Reconnecting { words: waits::server_busy().into() }), "nginx's page is not shown: {events:?}");
     assert!(events.iter().any(|e| matches!(e, Event::Reconnecting { words } if words.starts_with("You have 3 uploads"))), "the relay's own words are");
     assert_eq!(fake.s().data, bytes);
 }
@@ -657,7 +657,7 @@ fn a_replaced_token_waits_for_the_new_one() {
     let fake = Fake::new(8192);
     let (_f, plan, bytes) = file(10_000);
     let events = run_with(fake.clone(), plan, "tok-before-reconnect", |ctl, e| {
-        if matches!(e, Event::Reconnecting { words } if words == WAITING_FOR_SIGN_IN) {
+        if matches!(e, Event::Reconnecting { words } if words == waiting_for_sign_in()) {
             ctl.set_token(Some(TOKEN.to_string()));
         }
     });

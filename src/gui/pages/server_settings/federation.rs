@@ -15,15 +15,17 @@ use super::admin_api::{run_action, server_base, span_words, time_ago};
 use super::send_server_settings_update;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
+use humanity_core::i18n::{t, t_marked, tf, tn};
 
 /// A trust tier in words.
-fn tier_words(t: i64) -> &'static str {
-    match t {
-        3 => "3, verified and Accord",
-        2 => "2, verified",
-        1 => "1, Accord but unverified",
-        _ => "0, untrusted",
+fn tier_words(tier: i64) -> &'static str {
+    match tier {
+        3 => t("server_settings.federation.tier_3"),
+        2 => t("server_settings.federation.tier_2"),
+        1 => t("server_settings.federation.tier_1"),
+        _ => t("server_settings.federation.tier_0"),
     }
 }
 
@@ -32,20 +34,30 @@ fn tier_words(t: i64) -> &'static str {
 pub(crate) fn peer_state_words(p: &Value) -> String {
     // An admin's pause (the peer left out of federation), never the link's automatic hold-back.
     if p["paused"] == true {
-        return "paused by an admin".into();
+        return t("server_settings.federation.paused_by_admin").into();
     }
     // `last_seen` moves on every status change and, while a link is up, on every message from the
     // peer: "last heard" while linked, "since" for the status it has otherwise.
+    // Each shape is a whole sentence of its own, so a translation can order its parts freely.
     let ago = p["last_seen"].as_i64().map(time_ago);
     if p["linked"] == true {
-        let since = p["linked_secs"].as_u64().map(|s| format!(" for {}", span_words(s))).unwrap_or_default();
-        let heard = ago.map(|a| format!(", last heard {a}")).unwrap_or_default();
-        return format!("linked{since}{heard}");
+        let span = p["linked_secs"].as_u64().map(span_words);
+        return match (span, ago) {
+            (Some(span), Some(ago)) => tf("server_settings.federation.linked_for_heard", &[("span", &span), ("ago", &ago)]),
+            (Some(span), None) => tf("server_settings.federation.linked_for", &[("span", &span)]),
+            (None, Some(ago)) => tf("server_settings.federation.linked_heard", &[("ago", &ago)]),
+            (None, None) => t("server_settings.federation.linked").to_string(),
+        };
     }
-    let status = p["status"].as_str().unwrap_or("unknown");
-    let since = ago.map(|a| format!(" since {a}")).unwrap_or_default();
-    let why = if p["trust_tier"].as_i64().unwrap_or(0) < 2 { " (trust below 2: not federating)" } else { "" };
-    format!("not linked, {status}{since}{why}")
+    // The status is the relay's own word for the link ("unreachable", "online").
+    let status = p["status"].as_str().unwrap_or(t("server_settings.federation.status_unknown"));
+    let low_trust = p["trust_tier"].as_i64().unwrap_or(0) < 2;
+    match (ago, low_trust) {
+        (Some(ago), true) => tf("server_settings.federation.not_linked_since_low_trust", &[("status", &status), ("ago", &ago)]),
+        (Some(ago), false) => tf("server_settings.federation.not_linked_since", &[("status", &status), ("ago", &ago)]),
+        (None, true) => tf("server_settings.federation.not_linked_low_trust", &[("status", &status)]),
+        (None, false) => tf("server_settings.federation.not_linked", &[("status", &status)]),
+    }
 }
 
 /// The link's own state in words (the `link` object, `federation_log::peer_view`): how its
@@ -55,40 +67,34 @@ pub(crate) fn peer_state_words(p: &Value) -> String {
 pub(crate) fn link_words(p: &Value) -> Option<String> {
     let flow = p.get("link")?.get("flow").filter(|f| f.is_object())?;
     let mut parts = vec![match flow["state"].as_str() {
-        Some("paused") => "held back automatically for sending too fast".to_string(),
-        Some("slowed") => "slowed automatically for sending fast".to_string(),
-        _ => "flowing normally".to_string(),
+        Some("paused") => t("server_settings.federation.flow_paused").to_string(),
+        Some("slowed") => t("server_settings.federation.flow_slowed").to_string(),
+        _ => t("server_settings.federation.flow_normal").to_string(),
     }];
-    let n = |k: &str| flow[k].as_u64().unwrap_or(0);
+    let n = |k: &str| i64::try_from(flow[k].as_u64().unwrap_or(0)).unwrap_or(i64::MAX);
     if n("pauses") > 0 {
-        parts.push(format!("held back {} times", n("pauses")));
+        parts.push(tn("server_settings.federation.held_back", n("pauses"), &[]));
     }
     if n("missed") > 0 {
-        parts.push(format!("{} messages missed", n("missed")));
+        parts.push(tn("server_settings.federation.messages_missed", n("missed"), &[]));
     }
     if n("set_aside") > 0 {
-        parts.push(format!("{} set aside", n("set_aside")));
+        parts.push(tf("server_settings.federation.set_aside", &[("n", &n("set_aside"))]));
     }
     if let Some(seq) = p["link"]["cursor"]["seq"].as_u64() {
-        parts.push(format!("read their log to message {seq}"));
+        parts.push(tf("server_settings.federation.read_log", &[("seq", &seq)]));
     }
-    Some(format!("Link: {}.", parts.join("; ")))
+    Some(tf("server_settings.federation.link_line", &[("parts", &parts.join("; "))]))
 }
 
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Federation");
-    widgets::body_hint(
-        ui,
-        theme,
-        "The other servers this one links with. A peer does nothing until its trust is 2 or more: below \
-         that, no link is made in either direction. Pause stops federating with a peer for now and keeps \
-         it and its trust; Remove forgets it. Only the channels ticked below travel to peers.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.federation.title"));
+    widgets::glossary_words(ui, theme, t_marked("server_settings.federation.intro"), theme.font_size_small, theme.text_muted());
     ui.add_space(theme.spacing_xs);
 
     let connected = server_base(state).is_some();
     if connected && state.servers.admin_console.federation.is_none() && state.servers.admin_console.federation_status.1.is_empty() {
-        state.servers.admin_console.federation_status = (true, "Loading...".into());
+        state.servers.admin_console.federation_status = (true, t("common.loading").into());
         run_action(state, "federation.list", json!({}), None);
     }
 
@@ -97,11 +103,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if let Some(draft) = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), state.servers.server_settings.as_ref()).as_mut() {
         let mut on = draft.local_channel_enabled;
         if ui
-            .checkbox(&mut on, "Keep a guaranteed local-only room (#local) that can never be bridged")
-            .on_hover_text(
-                "While on, this server always has a #local channel and REFUSES to federate it, so members \
-                 have a room that provably stays here. Turning it off makes #local an ordinary channel.",
-            )
+            .checkbox(&mut on, t("server_settings.federation.local_room"))
+            .hint("server_settings.federation.local_room_hint")
             .changed()
         {
             draft.local_channel_enabled = on;
@@ -119,9 +122,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // This server's key, for another server's admin to add it by.
         if let Some(key) = v["own_key"].as_str().filter(|k| !k.is_empty()) {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("This server's federation key:").size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(t("server_settings.federation.own_key")).size(theme.font_size_small).color(theme.text_secondary()));
                 ui.label(RichText::new(format!("{}...{}", humanity_core::text::prefix(&key, 12), humanity_core::text::suffix(&key, 6))).size(theme.font_size_small).color(theme.text_muted()).monospace());
-                if widgets::Button::ghost("Copy").tooltip("Copy the whole key, for another server's admin to add this one by key.").show(ui, theme) {
+                if widgets::Button::ghost(t("common.copy")).hint("server_settings.federation.copy_hint").show(ui, theme) {
                     ui.ctx().copy_text(key.to_string());
                 }
             });
@@ -129,7 +132,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         let peers = v["peers"].as_array().cloned().unwrap_or_default();
         if peers.is_empty() {
-            widgets::body_hint(ui, theme, "No peers yet. This server works fully on its own until you add one.");
+            widgets::body_hint(ui, theme, t("server_settings.federation.no_peers"));
         }
         for p in &peers {
             let id = p["server_id"].as_str().unwrap_or("").to_string();
@@ -138,56 +141,62 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let (dot, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
                 let colour = if p["linked"] == true { theme.success() } else if paused { theme.warning() } else { theme.text_muted() };
                 ui.painter().circle_filled(dot.center(), 4.0, colour);
-                ui.label(RichText::new(p["name"].as_str().unwrap_or(&id)).size(theme.font_size_body).color(theme.text_primary()).strong());
-                let where_words = if p["by_key"] == true { "added by key, dials in".to_string() } else { p["url"].as_str().unwrap_or("").to_string() };
+                let name = p["name"].as_str().unwrap_or(&id);
+                ui.label(RichText::new(name).size(theme.font_size_body).color(theme.text_primary()).strong());
+                let where_words = if p["by_key"] == true { t("server_settings.federation.added_by_key").to_string() } else { p["url"].as_str().unwrap_or("").to_string() };
                 ui.label(RichText::new(where_words).size(theme.font_size_small).color(theme.text_secondary()));
                 ui.label(RichText::new(peer_state_words(p)).size(theme.font_size_small).color(if paused { theme.warning() } else { theme.text_muted() }));
                 if p["accord_compliant"] == true {
-                    ui.label(RichText::new("accord").size(theme.font_size_small).color(theme.success()));
+                    ui.label(RichText::new(t("server_settings.federation.accord")).size(theme.font_size_small).color(theme.success()));
                 }
                 let tier = p["trust_tier"].as_i64().unwrap_or(0);
                 let mut picked = tier;
-                egui::ComboBox::from_id_salt(format!("fed_trust_{id}")).selected_text(format!("trust {tier}")).width(80.0).show_ui(ui, |ui| {
-                    for t in 0..=3 {
-                        ui.selectable_value(&mut picked, t, tier_words(t));
-                    }
-                });
+                egui::ComboBox::from_id_salt(format!("fed_trust_{id}"))
+                    .selected_text(tf("server_settings.federation.trust_selected", &[("tier", &tier)]))
+                    .width(80.0)
+                    .show_ui(ui, |ui| {
+                        for n in 0..=3 {
+                            ui.selectable_value(&mut picked, n, tier_words(n)).hint("server_settings.federation.trust_hint");
+                        }
+                    })
+                    .response
+                    .hint("server_settings.federation.trust_hint");
                 if picked != tier {
                     to_run.push(("federation.trust", json!({ "server_id": id, "tier": picked.to_string() })));
                 }
                 if paused {
-                    if widgets::Button::ghost("Resume").tooltip("Federate with it again, at the trust it had.").show(ui, theme) {
+                    if widgets::Button::ghost(t("server_settings.federation.resume")).hint("server_settings.federation.resume_hint").show(ui, theme) {
                         to_run.push(("federation.resume", json!({ "server_id": id })));
                     }
                 } else {
                     let key = format!("federation.pause:{id}");
                     if state.servers.admin_console.confirm.as_deref() == Some(key.as_str()) {
-                        if widgets::Button::danger("Really pause?").show(ui, theme) {
+                        if widgets::Button::danger(t("server_settings.federation.really_pause")).hint("server_settings.federation.really_pause_hint").show(ui, theme) {
                             to_run.push(("federation.pause", json!({ "server_id": id })));
                             state.servers.admin_console.confirm = None;
                         }
-                        if widgets::Button::secondary("Cancel").show(ui, theme) {
+                        if widgets::Button::secondary(t("common.cancel")).hint("server_settings.federation.cancel_hint").show(ui, theme) {
                             state.servers.admin_console.confirm = None;
                         }
-                    } else if widgets::Button::ghost("Pause").tooltip("Stop federating with it for now. An open link closes within 15 seconds. Asks once.").show(ui, theme) {
+                    } else if widgets::Button::ghost(t("server_settings.federation.pause")).hint("server_settings.federation.pause_hint").show(ui, theme) {
                         state.servers.admin_console.confirm = Some(key);
                     }
                     if p["by_key"] != true
-                        && widgets::Button::ghost("Re-check key").tooltip("Fetch its key again from its own address and pin it, for when its key changed and the link keeps dropping.").show(ui, theme)
+                        && widgets::Button::ghost(t("server_settings.federation.recheck")).hint("server_settings.federation.recheck_hint").show(ui, theme)
                     {
                         to_run.push(("federation.recheck", json!({ "server_id": id })));
                     }
                 }
                 let key = format!("federation.remove:{id}");
                 if state.servers.admin_console.confirm.as_deref() == Some(key.as_str()) {
-                    if widgets::Button::danger("Really remove?").show(ui, theme) {
+                    if widgets::Button::danger(t("server_settings.federation.really_remove")).hint("server_settings.federation.really_remove_hint").show(ui, theme) {
                         to_run.push(("federation.remove", json!({ "server_id": id })));
                         state.servers.admin_console.confirm = None;
                     }
-                    if widgets::Button::secondary("Cancel").show(ui, theme) {
+                    if widgets::Button::secondary(t("common.cancel")).hint("server_settings.federation.cancel_hint").show(ui, theme) {
                         state.servers.admin_console.confirm = None;
                     }
-                } else if widgets::Button::ghost("Remove").tooltip("Stop federating and forget it. Asks once.").show(ui, theme) {
+                } else if widgets::Button::ghost(t("server_settings.federation.remove")).hint("server_settings.federation.remove_hint").show(ui, theme) {
                     state.servers.admin_console.confirm = Some(key);
                 }
             });
@@ -200,14 +209,15 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let channels = v["channels"].as_array().cloned().unwrap_or_default();
         if !channels.is_empty() {
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new("Channels that travel to peers:").size(theme.font_size_small).color(theme.text_secondary()));
+            ui.label(RichText::new(t("server_settings.federation.channels_title")).size(theme.font_size_small).color(theme.text_secondary()));
             ui.horizontal_wrapped(|ui| {
                 for c in &channels {
                     let id = c["id"].as_str().unwrap_or("").to_string();
                     let mut on = c["federated"] == true;
                     let can = c["can_federate"] != false;
-                    let hover = if can { "Ticked: its new messages travel to every linked peer that federates it too." } else { "The guaranteed local-only room never federates while that guarantee is on." };
-                    let changed = ui.add_enabled(can || on, egui::Checkbox::new(&mut on, format!("#{}", c["name"].as_str().unwrap_or(&id)))).on_hover_text(hover).changed();
+                    let hint = if can { "server_settings.federation.channel_hint" } else { "server_settings.federation.channel_local_hint" };
+                    let name = c["name"].as_str().unwrap_or(&id);
+                    let changed = ui.add_enabled(can || on, egui::Checkbox::new(&mut on, format!("#{name}"))).hint(hint).changed();
                     if changed {
                         to_run.push(("federation.channel", json!({ "channel": id, "federated": on })));
                     }
@@ -221,29 +231,29 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut add_url = false;
     let mut add_key = false;
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Add by address:").size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("server_settings.federation.add_by_address")).size(theme.font_size_small).color(theme.text_secondary()));
         let c = &mut state.servers.admin_console;
-        ui.add(egui::TextEdit::singleline(&mut c.fed_add_url).desired_width(220.0).hint_text("https://server.example.com"));
-        ui.add(egui::TextEdit::singleline(&mut c.fed_add_name).desired_width(110.0).hint_text("name (optional)"));
+        ui.add(egui::TextEdit::singleline(&mut c.fed_add_url).desired_width(220.0).hint_text("https://server.example.com")).hint("server_settings.federation.url_hint");
+        ui.add(egui::TextEdit::singleline(&mut c.fed_add_name).desired_width(110.0).hint_text(t("server_settings.federation.name_optional"))).hint("server_settings.federation.name_hint");
         let url = c.fed_add_url.trim();
         let ok = url.starts_with("http://") || url.starts_with("https://");
-        add_url = widgets::Button::primary("Add").disabled(!ok || !connected).tooltip("Register a server reachable on the internet. It starts at trust 0.").show(ui, theme);
+        add_url = widgets::Button::primary(t("server_settings.federation.add")).disabled(!ok || !connected).hint("server_settings.federation.add_hint").show(ui, theme);
     });
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Add by key:").size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("server_settings.federation.add_by_key")).size(theme.font_size_small).color(theme.text_secondary()));
         let c = &mut state.servers.admin_console;
-        ui.add(egui::TextEdit::singleline(&mut c.fed_add_key).desired_width(220.0).hint_text("the key from its Host Node page"));
-        ui.add(egui::TextEdit::singleline(&mut c.fed_add_key_name).desired_width(110.0).hint_text("name (optional)"));
+        ui.add(egui::TextEdit::singleline(&mut c.fed_add_key).desired_width(220.0).hint_text(t("server_settings.federation.key_placeholder"))).hint("server_settings.federation.key_hint");
+        ui.add(egui::TextEdit::singleline(&mut c.fed_add_key_name).desired_width(110.0).hint_text(t("server_settings.federation.name_optional"))).hint("server_settings.federation.name_hint");
         let key = c.fed_add_key.trim().to_lowercase();
         let ok = crate::relay::handlers::federation::is_server_key(&key);
         if !key.is_empty() && !ok {
             ui.label(
-                RichText::new(format!("a server key is {} hex characters", crate::relay::handlers::federation::SERVER_KEY_HEX_LEN))
+                RichText::new(tf("server_settings.federation.key_length", &[("n", &crate::relay::handlers::federation::SERVER_KEY_HEX_LEN)]))
                     .size(theme.font_size_small)
                     .color(theme.warning()),
             );
         }
-        add_key = widgets::Button::primary("Pair").disabled(!ok || !connected).tooltip("Register a server behind a home router by its key. It dials this one; no port forwarding needed on its side.").show(ui, theme);
+        add_key = widgets::Button::primary(t("server_settings.federation.pair")).disabled(!ok || !connected).hint("server_settings.federation.pair_hint").show(ui, theme);
     });
     if add_url {
         let c = &mut state.servers.admin_console;
@@ -275,10 +285,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(words).size(theme.font_size_small).color(if ok { theme.text_muted() } else { theme.danger() }));
     }
     ui.horizontal(|ui| {
-        if widgets::Button::secondary("Refresh").tooltip("Read the peers and channels from the server again.").show(ui, theme) {
+        if widgets::Button::secondary(t("common.refresh")).hint("server_settings.federation.refresh_hint").show(ui, theme) {
             run_action(state, "federation.list", json!({}), None);
         }
-        if widgets::Button::secondary("Connect to trusted peers").tooltip("Open links now to every peer at trust 2 or more that is not paused and has an address.").show(ui, theme) {
+        if widgets::Button::secondary(t("server_settings.federation.connect")).hint("server_settings.federation.connect_hint").show(ui, theme) {
             run_action(state, "federation.connect", json!({}), None);
         }
     });
@@ -329,38 +339,50 @@ mod tests {
         state.servers.admin_console.federation_status = (true, "1 peer, 1 linked now.".into());
         frame(&ctx, &theme, &mut state, Vec::new());
         let out = frame(&ctx, &theme, &mut state, Vec::new());
-        assert!(find_text_in_shapes(&out.shapes, "linked for 2 h").is_some(), "the peer's state is drawn");
+        let linked = tf("server_settings.federation.linked_for", &[("span", &span_words(7200))]);
+        assert!(find_text_in_shapes(&out.shapes, &linked).is_some(), "the peer's state is drawn");
         assert!(find_text_in_shapes(&out.shapes, "#global").is_some(), "the channel is a box");
-        click(&ctx, &theme, &mut state, "Pause");
+        click(&ctx, &theme, &mut state, t("server_settings.federation.pause"));
         assert_eq!(state.servers.admin_console.confirm.as_deref(), Some("federation.pause:https://a.example"), "Pause asks first");
-        click(&ctx, &theme, &mut state, "Really pause?");
+        click(&ctx, &theme, &mut state, t("server_settings.federation.really_pause"));
         assert_eq!(state.servers.admin_console.confirm, None);
-        assert_eq!(state.servers.admin_console.federation_status, (false, "Connect to the server first.".to_string()), "Really pause? reaches run_action");
+        assert_eq!(
+            state.servers.admin_console.federation_status,
+            (false, t("server_settings.admin_api.connect_first").to_string()),
+            "Really pause? reaches run_action"
+        );
     }
 
     /// A peer's state reads as words: paused first, then linked and for how long, then why not.
     /// Seen red 2026-10-22 with the paused check after the linked one: "a paused peer says so".
     #[test]
     fn a_peers_state_reads_as_words() {
-        assert_eq!(peer_state_words(&json!({ "paused": true, "linked": true })), "paused by an admin", "a paused peer says so");
+        assert_eq!(peer_state_words(&json!({ "paused": true, "linked": true })), t("server_settings.federation.paused_by_admin"), "a paused peer says so");
         // The link's automatic hold-back reads as that, never as the admin's pause.
         let link = json!({ "link": { "flow": { "state": "paused", "pauses": 2, "missed": 3, "set_aside": 0 }, "cursor": { "log": "x", "seq": 154 } } });
-        assert_eq!(
-            link_words(&link).as_deref(),
-            Some("Link: held back automatically for sending too fast; held back 2 times; 3 messages missed; read their log to message 154.")
-        );
+        let parts = [
+            t("server_settings.federation.flow_paused").to_string(),
+            tn("server_settings.federation.held_back", 2, &[]),
+            tn("server_settings.federation.messages_missed", 3, &[]),
+            tf("server_settings.federation.read_log", &[("seq", &154)]),
+        ];
+        assert_eq!(link_words(&link), Some(tf("server_settings.federation.link_line", &[("parts", &parts.join("; "))])));
         assert_eq!(link_words(&json!({ "link": null })), None, "no link state, no line");
-        assert_eq!(peer_state_words(&json!({ "paused": false, "linked": true, "linked_secs": 7200 })), "linked for 2 h");
+        assert_eq!(
+            peer_state_words(&json!({ "paused": false, "linked": true, "linked_secs": 7200 })),
+            tf("server_settings.federation.linked_for", &[("span", &tf("server_settings.admin_api.hours", &[("n", &2)]))])
+        );
         assert_eq!(
             peer_state_words(&json!({ "paused": false, "linked": false, "status": "unreachable", "trust_tier": 0 })),
-            "not linked, unreachable (trust below 2: not federating)"
+            tf("server_settings.federation.not_linked_low_trust", &[("status", &"unreachable")])
         );
         // last_seen is the time of the last status change unless a link is up (seen on the real
         // relay 2026-10-23: "unreachable, last heard just now"): "since", not "last heard".
         let two_min_ago = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64 - 125_000;
+        let two_min = tf("server_settings.admin_api.minutes_ago", &[("n", &2)]);
         assert_eq!(
             peer_state_words(&json!({ "paused": false, "linked": false, "status": "unreachable", "trust_tier": 2, "last_seen": two_min_ago })),
-            "not linked, unreachable since 2 min ago"
+            tf("server_settings.federation.not_linked_since", &[("status", &"unreachable"), ("ago", &two_min)])
         );
     }
 }

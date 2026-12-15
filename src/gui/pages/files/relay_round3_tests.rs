@@ -297,7 +297,7 @@ fn a_finished_upload_cancelled_on_the_real_relay_leaves_nothing() {
     let (id, stored) = upload_whole(&r, "desk_r4_cancel_a", 300_000);
     assert!(r.dirs.waiting.join(&stored).exists(), "stored, waiting to be published");
     let state = cancel_from_the_page(&r, &id);
-    assert_eq!(state.tools.files.status, uploading::CANCELLED_LINE, "confirmed by the relay");
+    assert_eq!(state.tools.files.status, uploading::cancelled_line(), "confirmed by the relay");
     assert!(!r.dirs.waiting.join(&stored).exists(), "the stored file is gone");
     assert!(r.state.db.upload_session(&id).unwrap().is_none(), "and the session");
 
@@ -306,7 +306,7 @@ fn a_finished_upload_cancelled_on_the_real_relay_leaves_nothing() {
     let body = crate::relay::files::PublishBody { key: "ann".into(), filename: stored.clone(), ..Default::default() };
     assert_eq!(crate::relay::files::publish_core(&r.state.db, &settings, &[], r.dirs.folders(), &body).expect("published").0["item"]["filename"], stored.as_str());
     let state = cancel_from_the_page(&r, &id);
-    assert_eq!(state.tools.files.status, upload_cancel::ALREADY_ON_FILES, "the page says the item stays");
+    assert_eq!(state.tools.files.status, upload_cancel::already_on_files(), "the page says the item stays");
     assert!(r.state.db.media_item_for_upload(&stored).unwrap().is_some(), "and it does");
 }
 

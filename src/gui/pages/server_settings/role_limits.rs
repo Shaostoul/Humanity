@@ -25,8 +25,10 @@
 use egui::RichText;
 
 use crate::gui::theme::Theme;
+use crate::gui::widgets::Hint as _;
 use crate::gui::{widgets, GuiState};
 use crate::relay::storage::RoleDef;
+use humanity_core::i18n::{t, t_marked};
 
 /// The relay's own range for each of the six, as (lowest, highest): read through its
 /// `with_limits_in_range`, the function a save goes through, so this editor never offers a number
@@ -47,24 +49,19 @@ pub(crate) fn ranges() -> (RoleDef, RoleDef) {
     (at(i64::MIN), at(i64::MAX))
 }
 
-/// The line under the private-file limits: why there is no switch for their type.
-pub(crate) const PRIVATE_LINE: &str =
-    "Files in private conversations are encrypted on the sender's device, so the server cannot see what kind of file they are; only their size can be limited.";
-
-/// The line under the table about the forwarded day: what passes through and what does not.
-pub(crate) const FORWARDED_LINE: &str =
-    "Forwarded a day: files too big for the server go straight from one person's device to the other's. Unless the two are friends who turned on direct connections, they pass through this server's call relay so neither sees the other's address. Nothing is stored; this is how much one person may send that way in a UTC day.";
-
-/// The table's columns, after the role's name.
-pub(crate) const COLUMNS: [&str; 7] = [
-    "Per file (MB)",
-    "File on the Files page (MB, 0 = up to the share)",
-    "Private file (MB)",
-    "Private held (MB, 0 = no limit)",
-    "A day (MB, 0 = no limit)",
-    "An hour (uploads, 0 = no limit)",
-    "Forwarded a day (MB, 0 = no limit)",
-];
+/// The table's columns after the role's name, each as (its words, its hint key). The words are
+/// read by key each frame, so a change of language shows at once.
+pub(crate) fn columns() -> [(&'static str, &'static str); 7] {
+    [
+        (t("server_settings.role_limits.col_per_file"), "server_settings.role_limits.col_per_file_hint"),
+        (t("server_settings.role_limits.col_media"), "server_settings.role_limits.col_media_hint"),
+        (t("server_settings.role_limits.col_private_file"), "server_settings.role_limits.col_private_file_hint"),
+        (t("server_settings.role_limits.col_private_held"), "server_settings.role_limits.col_private_held_hint"),
+        (t("server_settings.role_limits.col_day"), "server_settings.role_limits.col_day_hint"),
+        (t("server_settings.role_limits.col_hour"), "server_settings.role_limits.col_hour_hint"),
+        (t("server_settings.role_limits.col_forwarded"), "server_settings.role_limits.col_forwarded_hint"),
+    ]
+}
 
 /// The table. Returns a role whose Save was pressed, to send (`role_upsert`).
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Option<RoleDef> {
@@ -73,43 +70,52 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Op
         return None;
     }
     ui.add_space(theme.spacing_md);
-    widgets::subsection_label(ui, theme, "Upload limits per role");
-    widgets::body_hint(
-        ui,
-        theme,
-        "How large and how much each role may upload, counted by the server over every upload: chat, Shared Files, the Files page and files in private conversations. \
-         A day is the UTC day, an hour the clock hour. Save sends the whole role.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.role_limits.title"));
+    widgets::glossary_words(ui, theme, t_marked("server_settings.role_limits.intro"), theme.font_size_small, theme.text_muted());
     let mut save = None;
     let (lo, hi) = ranges();
-    egui::Grid::new("server_role_upload_limits").num_columns(COLUMNS.len() + 2).spacing([theme.spacing_lg, theme.spacing_sm]).striped(true).show(ui, |ui| {
-        let hdr = |ui: &mut egui::Ui, t: &str| {
-            ui.label(RichText::new(t).size(theme.font_size_small).color(theme.text_secondary()).strong());
-        };
-        hdr(ui, "Role");
-        for c in COLUMNS {
-            hdr(ui, c);
+    let columns = columns();
+    egui::Grid::new("server_role_upload_limits").num_columns(columns.len() + 2).spacing([theme.spacing_lg, theme.spacing_sm]).striped(true).show(ui, |ui| {
+        let hdr = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()).strong());
+        hdr(ui, t("server_settings.role_limits.role"));
+        // Each column's header, and each box under it, says on hover what its number limits.
+        for (words, hint) in columns {
+            hdr(ui, words).hint(hint);
         }
         hdr(ui, "");
         ui.end_row();
         for role in &roles {
             let draft = state.chat.roles_drafts.entry(role.id.clone()).or_insert_with(|| role.clone());
             ui.label(RichText::new(&draft.label).size(theme.font_size_body).color(theme.text_primary()));
-            super::int_input(ui, &mut draft.max_upload_mb, 1, 10_000);
-            super::int_input(ui, &mut draft.max_media_file_mb, lo.max_media_file_mb, hi.max_media_file_mb);
-            super::int_input(ui, &mut draft.max_private_file_mb, lo.max_private_file_mb, hi.max_private_file_mb);
-            super::int_input(ui, &mut draft.max_private_held_mb, lo.max_private_held_mb, hi.max_private_held_mb);
-            super::int_input(ui, &mut draft.max_upload_mb_per_day, lo.max_upload_mb_per_day, hi.max_upload_mb_per_day);
-            super::int_input(ui, &mut draft.max_uploads_per_hour, lo.max_uploads_per_hour, hi.max_uploads_per_hour);
-            super::int_input(ui, &mut draft.max_forwarded_mb_per_day, lo.max_forwarded_mb_per_day, hi.max_forwarded_mb_per_day);
-            if widgets::Button::primary("Save").show(ui, theme) {
+            // int_input (server_settings.rs) takes the hint waiting from with_hint.
+            widgets::with_hint(ui, "server_settings.role_limits.col_per_file_hint", |ui| super::int_input(ui, &mut draft.max_upload_mb, 1, 10_000));
+            widgets::with_hint(ui, "server_settings.role_limits.col_media_hint", |ui| {
+                super::int_input(ui, &mut draft.max_media_file_mb, lo.max_media_file_mb, hi.max_media_file_mb)
+            });
+            widgets::with_hint(ui, "server_settings.role_limits.col_private_file_hint", |ui| {
+                super::int_input(ui, &mut draft.max_private_file_mb, lo.max_private_file_mb, hi.max_private_file_mb)
+            });
+            widgets::with_hint(ui, "server_settings.role_limits.col_private_held_hint", |ui| {
+                super::int_input(ui, &mut draft.max_private_held_mb, lo.max_private_held_mb, hi.max_private_held_mb)
+            });
+            widgets::with_hint(ui, "server_settings.role_limits.col_day_hint", |ui| {
+                super::int_input(ui, &mut draft.max_upload_mb_per_day, lo.max_upload_mb_per_day, hi.max_upload_mb_per_day)
+            });
+            widgets::with_hint(ui, "server_settings.role_limits.col_hour_hint", |ui| {
+                super::int_input(ui, &mut draft.max_uploads_per_hour, lo.max_uploads_per_hour, hi.max_uploads_per_hour)
+            });
+            widgets::with_hint(ui, "server_settings.role_limits.col_forwarded_hint", |ui| {
+                super::int_input(ui, &mut draft.max_forwarded_mb_per_day, lo.max_forwarded_mb_per_day, hi.max_forwarded_mb_per_day)
+            });
+            if widgets::Button::primary(t("common.save")).hint("server_settings.role_limits.save_hint").show(ui, theme) {
                 save = Some(draft.clone());
             }
             ui.end_row();
         }
     });
-    ui.label(RichText::new(PRIVATE_LINE).size(theme.font_size_small).color(theme.text_muted()));
-    ui.label(RichText::new(FORWARDED_LINE).size(theme.font_size_small).color(theme.text_muted()));
+    // Why there is no switch for a private file's type, and what the forwarded day lets through.
+    widgets::glossary_words(ui, theme, t_marked("server_settings.role_limits.private_line"), theme.font_size_small, theme.text_muted());
+    widgets::glossary_words(ui, theme, t_marked("server_settings.role_limits.forwarded_line"), theme.font_size_small, theme.text_muted());
     save
 }
 
@@ -178,8 +184,10 @@ mod tests {
         state.chat.chat_roles = vec![verified];
 
         let (out, _) = frame(&ctx, &theme, &mut state, Vec::new());
-        for text in COLUMNS.iter().copied().chain(["Verified", PRIVATE_LINE, FORWARDED_LINE]) {
-            assert!(find_text_in_shapes(&out.shapes, text).is_some(), "the table shows {text:?}");
+        // The two lines are drawn with their glossary marks, as their words alone.
+        let lines = [t_marked("server_settings.role_limits.private_line"), t_marked("server_settings.role_limits.forwarded_line")].map(humanity_core::i18n::plain);
+        for text in columns().iter().map(|(words, _)| words.to_string()).chain(["Verified".to_string()]).chain(lines) {
+            assert!(find_text_in_shapes(&out.shapes, &text).is_some(), "the table shows {text:?}");
         }
 
         // Type `text` into the one field showing exactly `shows`.

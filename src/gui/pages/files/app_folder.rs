@@ -33,21 +33,21 @@ use egui::RichText;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf};
 
-/// What editing here means, said on the right and above the tree.
-pub const CAUTION: &str = "These are the files HumanityOS runs on. Changing one changes how the app works. Save keeps the file's previous version beside it, ending in .bak, and Put back the previous version brings it back.";
-/// The middle and right panes before a file is chosen.
-pub const CHOOSE_LINE: &str = "Choose a file on the left to read it here.";
-/// Put back's label.
-pub const PUT_BACK: &str = "Put back the previous version";
+/// What editing here means, said on the right and in the page's how fold.
+pub fn caution() -> &'static str {
+    t("files.app_folder.caution")
+}
 /// The largest file shown as text.
 pub const MAX_TEXT: u64 = 2 * 1024 * 1024;
-/// The button and the link that open a Library guide in the Library.
-pub const OPEN_IN_LIBRARY: &str = "Open in the Library";
-/// Its hover words.
-pub const OPEN_IN_LIBRARY_TIP: &str = "Read it in the Library, with its contents, its links and a dictionary for every word.";
+/// The button and the link that open a Library guide in the Library (its hint:
+/// `files.app_folder.open_in_library_hint`).
+pub fn open_in_library_words() -> &'static str {
+    t("files.app_folder.open_in_library")
+}
 
 /// A file in the HumanityOS folder that the Library catalogs: its slug and its title there.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -173,7 +173,7 @@ pub(crate) fn open_in_library(state: &mut GuiState, slug: &str) -> bool {
         state.go(crate::gui::GuiPage::Library, crate::gui::How::From);
         true
     } else {
-        state.tools.files.app_folder.status = "The Library on this computer does not have this guide.".to_string();
+        state.tools.files.app_folder.status = t("files.app_folder.no_guide").to_string();
         false
     }
 }
@@ -215,36 +215,32 @@ pub fn backup_of(path: &Path) -> PathBuf {
 
 /// Read `path` for the middle pane: its text, or why it is not shown as text.
 pub fn read_text(path: &Path) -> Result<String, String> {
-    let len = std::fs::metadata(path).map_err(|e| format!("This file could not be read: {e}"))?.len();
+    let len = std::fs::metadata(path).map_err(|e| tf("files.app_folder.unreadable", &[("why", &e)]))?.len();
     if len > MAX_TEXT {
-        return Err(format!(
-            "This file is {}, larger than this page opens as text ({} at most).",
-            widgets::file_browser::human_size(len),
-            widgets::file_browser::human_size(MAX_TEXT)
-        ));
+        return Err(tf("files.app_folder.too_large", &[("size", &widgets::file_browser::human_size(len)), ("max", &widgets::file_browser::human_size(MAX_TEXT))]));
     }
-    let bytes = std::fs::read(path).map_err(|e| format!("This file could not be read: {e}"))?;
-    String::from_utf8(bytes).map_err(|_| "This file is not text, so it is not opened here.".to_string())
+    let bytes = std::fs::read(path).map_err(|e| tf("files.app_folder.unreadable", &[("why", &e)]))?;
+    String::from_utf8(bytes).map_err(|_| t("files.app_folder.not_text").to_string())
 }
 
 /// Save `text` to `path`, its previous version kept beside it first ([`backup_of`]). The words
 /// to show.
 pub fn save(path: &Path, text: &str) -> Result<String, String> {
     if path.is_file() {
-        std::fs::copy(path, backup_of(path)).map_err(|e| format!("Not saved: the previous version could not be kept ({e})."))?;
+        std::fs::copy(path, backup_of(path)).map_err(|e| tf("files.app_folder.not_kept", &[("why", &e)]))?;
     }
-    std::fs::write(path, text).map_err(|e| format!("Not saved: {e}"))?;
-    Ok("Saved. The previous version is kept beside it, ending in .bak.".to_string())
+    std::fs::write(path, text).map_err(|e| tf("files.app_folder.not_saved", &[("why", &e)]))?;
+    Ok(t("files.app_folder.saved").to_string())
 }
 
 /// Put the previous version (`<name>.bak`) back over `path`. The words to show.
 pub fn put_back(path: &Path) -> Result<String, String> {
     let bak = backup_of(path);
     if !bak.is_file() {
-        return Err("There is no previous version of this file to put back.".to_string());
+        return Err(t("files.app_folder.no_previous").to_string());
     }
-    std::fs::copy(&bak, path).map_err(|e| format!("Not put back: {e}"))?;
-    Ok("The previous version is back.".to_string())
+    std::fs::copy(&bak, path).map_err(|e| tf("files.app_folder.not_put_back", &[("why", &e)]))?;
+    Ok(t("files.app_folder.put_back_done").to_string())
 }
 
 /// Choose `path`: read it for the middle pane.
@@ -277,7 +273,7 @@ pub(crate) fn draw_tree(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     // The place's name, as the places list has it (files.places.app_folder).
     widgets::subsection_label(ui, theme, t("files.places.app_folder"));
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::ghost("Refresh").tooltip("Read the folders again.").show(ui, theme) {
+        if widgets::Button::ghost(t("common.refresh")).hint("files.app_folder.refresh_hint").show(ui, theme) {
             af.children.clear();
         }
         ui.label(RichText::new(root.display().to_string()).size(theme.font_size_small).color(theme.text_muted()));
@@ -311,7 +307,7 @@ fn draw_dir(ui: &mut egui::Ui, theme: &Theme, tree: &mut widgets::TreeState, chi
     widgets::tree_node(ui, theme, tree, &id, name, None, |ui, tree| {
         let entries = children.entry(dir.to_path_buf()).or_insert_with(|| read_folder(dir)).clone();
         if entries.is_empty() {
-            ui.label(RichText::new("Nothing is in this folder.").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("files.app_folder.empty_folder")).size(theme.font_size_small).color(theme.text_muted()));
         }
         for e in &entries {
             if e.is_dir {
@@ -334,7 +330,7 @@ fn draw_dir(ui: &mut egui::Ui, theme: &Theme, tree: &mut widgets::TreeState, chi
 pub(crate) fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let af = &mut state.tools.files.app_folder;
     let Some(path) = af.selected.clone() else {
-        super::viewer::nothing_chosen(ui, theme, CHOOSE_LINE);
+        super::viewer::nothing_chosen(ui, theme, t("files.app_folder.choose_line"));
         return;
     };
     // A 3D model: the 3D view fills the pane, Inspect and Close's place in its foot (a `.gltf`,
@@ -363,7 +359,7 @@ pub(crate) fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     if let Some(guide) = af.guide.clone() {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(guide_line(&guide)).size(theme.font_size_small).color(theme.text_secondary()));
-            if ui.add(egui::Link::new(RichText::new(OPEN_IN_LIBRARY).size(theme.font_size_small).color(theme.accent()))).on_hover_text(OPEN_IN_LIBRARY_TIP).clicked() {
+            if ui.add(egui::Link::new(RichText::new(open_in_library_words()).size(theme.font_size_small).color(theme.accent()))).hint("files.app_folder.open_in_library_hint").clicked() {
                 open_guide = Some(guide.slug.clone());
             }
         });
@@ -375,7 +371,7 @@ pub(crate) fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
         // The row at the foot, sized as panes.rs `foot_row` sizes the middle pane's rows.
         super::panes::foot_row(ui, egui::Id::unique("app_folder_save_row"), false, |ui| {
-            save_it = ui.add_enabled_ui(af.dirty, |ui| widgets::Button::primary("Save").tooltip("Write the change to the file. Its previous version is kept beside it.").show(ui, theme)).inner;
+            save_it = ui.add_enabled_ui(af.dirty, |ui| widgets::Button::primary(t("common.save")).hint("files.app_folder.save_hint").show(ui, theme)).inner;
             if is_model {
                 to_model = widgets::Button::secondary(t("model_inspect.view_3d")).tooltip(t("model_inspect.view_3d_hint")).show(ui, theme);
             }
@@ -387,7 +383,7 @@ pub(crate) fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             // As many rows as the pane holds, so the whole pane is the place to click and type.
             let rows = (ui.available_height() / (theme.font_size_body * 1.35)).max(4.0) as usize;
             egui::ScrollArea::both().id_salt("app_folder_text").auto_shrink([false, false]).show(ui, |ui| {
-                let resp = ui.add(egui::TextEdit::multiline(&mut af.content).desired_width(f32::INFINITY).desired_rows(rows).font(egui::TextStyle::Monospace));
+                let resp = ui.add(egui::TextEdit::multiline(&mut af.content).desired_width(f32::INFINITY).desired_rows(rows).font(egui::TextStyle::Monospace)).hint("files.app_folder.text_hint");
                 if resp.changed() {
                     af.dirty = true;
                 }
@@ -418,14 +414,14 @@ pub(crate) fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
 
 /// The line over a Library guide's text in the middle pane.
 pub fn guide_line(guide: &Guide) -> String {
-    format!("A guide in the Library: {}.", guide.title.trim_end_matches('.'))
+    tf("files.app_folder.guide_line", &[("title", &guide.title.trim_end_matches('.'))])
 }
 
 /// The right pane: where the file chosen is, its size, what editing it means, and Put back.
 pub(crate) fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let af = &mut state.tools.files.app_folder;
     let Some(path) = af.selected.clone() else {
-        super::viewer::nothing_chosen(ui, theme, CAUTION);
+        super::viewer::nothing_chosen(ui, theme, caution());
         return;
     };
     let mut put = false;
@@ -443,18 +439,18 @@ pub(crate) fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
         // A Library guide: read it in the Library, its reading room.
         if let Some(guide) = &af.guide {
             ui.label(RichText::new(&guide.title).size(theme.font_size_body).color(theme.text_primary()));
-            if widgets::Button::primary(OPEN_IN_LIBRARY).tooltip(OPEN_IN_LIBRARY_TIP).show(ui, theme) {
+            if widgets::Button::primary(open_in_library_words()).hint("files.app_folder.open_in_library_hint").show(ui, theme) {
                 open_guide = Some(guide.slug.clone());
             }
             ui.add_space(theme.spacing_sm);
         }
-        widgets::body_hint(ui, theme, CAUTION);
+        widgets::body_hint(ui, theme, caution());
         if af.dirty {
-            ui.label(RichText::new("Changed, not saved yet.").size(theme.font_size_small).color(theme.warning()));
+            ui.label(RichText::new(t("files.app_folder.changed")).size(theme.font_size_small).color(theme.warning()));
         }
         if backup_of(&path).is_file() {
             ui.add_space(theme.spacing_sm);
-            put = widgets::Button::secondary(PUT_BACK).tooltip("Bring back the version this file had before its latest save.").show(ui, theme);
+            put = widgets::Button::secondary(t("files.app_folder.put_back")).hint("files.app_folder.put_back_hint").show(ui, theme);
         }
     });
     if put {
@@ -619,7 +615,7 @@ mod tests {
             page_frame(&ctx, &theme, &mut state, 0.0, Vec::new());
         }
         let out = page_frame(&ctx, &theme, &mut state, 0.0, Vec::new());
-        let opens = drawn_at(&out, OPEN_IN_LIBRARY);
+        let opens = drawn_at(&out, open_in_library_words());
         assert_eq!(opens.len(), 2, "the middle's link and the details' button");
         assert!(crate::gui::pages::apps::tests::exact(&out, &guide_line(state.tools.files.app_folder.guide.as_ref().unwrap())), "the line over its text");
         press(&ctx, &theme, &mut state, opens[1].center(), 1);
@@ -654,7 +650,7 @@ mod tests {
         assert_eq!(state.tools.files.app_folder.selected.as_deref(), Some(scratch.join("notes.txt").as_path()), "chosen");
         let out = page_frame(&ctx, &theme, &mut state, 0.0, Vec::new());
         assert_eq!(state.shell.active_page, crate::gui::GuiPage::Files, "a file that is not a guide stays on the Files page");
-        assert!(state.tools.files.app_folder.guide.is_none() && drawn_at(&out, OPEN_IN_LIBRARY).is_empty(), "and has no Open in the Library");
+        assert!(state.tools.files.app_folder.guide.is_none() && drawn_at(&out, open_in_library_words()).is_empty(), "and has no Open in the Library");
     }
 
     /// THE HUMANITYOS FOLDER IS THE APP'S OWN, NEVER THE PERSON'S FILES (2026-10-20). In a

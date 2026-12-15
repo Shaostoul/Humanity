@@ -43,6 +43,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
+use humanity_core::i18n::{t, tf};
 
 use super::api::{self, Item, ItemFile, ItemRef};
 use crate::gui::widgets;
@@ -163,7 +164,7 @@ pub(crate) fn origin_of(base: &str, item: &Item, token: Option<&str>) -> Result<
     if !item.members_only() {
         return Ok(Origin::Address(api::file_url(base, item)));
     }
-    let token = token.ok_or_else(|| super::SIGN_IN_LINE.to_string())?;
+    let token = token.ok_or_else(|| super::sign_in_line().to_string())?;
     Ok(Origin::Ticket { base: base.to_string(), token: token.to_string(), item: item.reference()?, file: 0, download: false })
 }
 
@@ -174,7 +175,7 @@ pub(crate) fn download_origin(base: &str, item: &Item, file: i64, token: Option<
     if !item.members_only() {
         return Ok(Origin::Address(super::api_items::download_url(base, item, file)));
     }
-    let token = token.ok_or_else(|| super::SIGN_IN_LINE.to_string())?;
+    let token = token.ok_or_else(|| super::sign_in_line().to_string())?;
     Ok(Origin::Ticket { base: base.to_string(), token: token.to_string(), item: item.reference()?, file, download: true })
 }
 
@@ -208,18 +209,18 @@ pub(crate) fn fetch_to(agent: &ureq::Agent, url: &str, header: Option<(&str, &st
         let words = match e {
             crate::net::http::Failed::Refused(code, r) => {
                 let text = crate::net::http::text(r).unwrap_or_default();
-                if text.trim().is_empty() || text.trim_start().starts_with('<') { format!("The server refused it ({code}).") } else { text.trim().to_string() }
+                if text.trim().is_empty() || text.trim_start().starts_with('<') { tf("files.open.server_refused", &[("code", &code)]) } else { text.trim().to_string() }
             }
-            other => format!("The server could not be reached ({other})."),
+            other => tf("files.open.unreachable", &[("why", &other)]),
         };
         crate::gui::widgets::image_cache::hide_token(&words)
     })?;
     let mut part = Part::create(dir)?;
     let mut reader = resp.into_body().into_reader().take(max + 1);
-    let n = std::io::copy(&mut reader, part.file()).map_err(|e| crate::gui::widgets::image_cache::hide_token(&format!("The download stopped ({e}).")))?;
-    part.file().flush().map_err(|e| format!("The file could not be written ({e})."))?;
+    let n = std::io::copy(&mut reader, part.file()).map_err(|e| crate::gui::widgets::image_cache::hide_token(&tf("files.open.download_stopped", &[("why", &e)])))?;
+    part.file().flush().map_err(|e| tf("files.open.not_written", &[("why", &e)]))?;
     if n > max {
-        return Err("The file is larger than this app fetches.".to_string());
+        return Err(t("files.open.too_large").to_string());
     }
     part.finish(dir, name)
 }
@@ -322,7 +323,7 @@ pub(crate) fn poll(ctx: &egui::Context, opened: &mut Opened) {
         }
         Err(std::sync::mpsc::TryRecvError::Empty) => true,
         Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-            finished.push((*file, Err("The download stopped unexpectedly.".to_string())));
+            finished.push((*file, Err(t("files.open.stopped_unexpectedly").to_string())));
             false
         }
     });
@@ -332,11 +333,11 @@ pub(crate) fn poll(ctx: &egui::Context, opened: &mut Opened) {
             Ok(path) => {
                 // What is inside, now that it is here: a file whose name says a video while its
                 // bytes say a program is called out (net/file_risk.rs, item_view.rs draw_files).
-                let words = format!("Saved to {}", path.display());
+                let words = tf("files.open.saved_to", &[("path", &path.display())]);
                 opened.saved_paths.push((file, path));
                 words
             }
-            Err(e) => format!("Not saved: {e}"),
+            Err(e) => tf("files.open.not_saved", &[("why", &e)]),
         };
         opened.saved.retain(|(f, _)| *f != file);
         opened.saved.push((file, words));
@@ -399,7 +400,7 @@ pub(crate) fn start_download(state: &GuiState, opened: &mut Opened, f: &ItemFile
             });
             opened.saves.push((f.file, rx));
         }
-        Err(words) => opened.saved.push((f.file, format!("Not saved: {words}"))),
+        Err(words) => opened.saved.push((f.file, tf("files.open.not_saved", &[("why", &words)]))),
     }
 }
 

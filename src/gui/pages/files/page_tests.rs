@@ -131,7 +131,7 @@ fn an_empty_page_says_so() {
     assert!(shows(&settled(&ctx, &theme, &mut state), "Loading..."), "before the answer it says it is loading");
     state.tools.files.answered = true;
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, EMPTY_LINE), "the empty page says so");
+    assert!(shows(&out, empty_line()), "the empty page says so");
     assert!(shows(&out, "Add to Files"), "a signed-in member is offered Add to Files");
 }
 
@@ -163,12 +163,12 @@ fn the_tiles_show_what_they_are() {
     // badge of a featured item is "Featured" too, but nothing says "Not featured" to a member.
     assert!(!exact(&out, "Not featured"), "no Feature choice for a member");
     assert!(!shows(&out, "Remove"), "no Remove on other people's items for a member");
-    assert!(!shows(&out, tiles::KEEP), "no Keep for a member");
+    assert!(!shows(&out, tiles::keep()), "no Keep for a member");
 
     // An admin sees Remove, the Feature choice and Keep on every tile.
     state.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, "Remove") && exact(&out, "Not featured") && shows(&out, tiles::KEEP), "an admin may remove, feature and keep");
+    assert!(shows(&out, "Remove") && exact(&out, "Not featured") && shows(&out, tiles::keep()), "an admin may remove, feature and keep");
 }
 
 /// THE FEATURED STRIP IS EVERY FEATURED ITEM, not just those on the pages loaded (`featured=1`,
@@ -205,7 +205,7 @@ fn a_labelled_tile_is_hidden_until_clicked() {
     let labelled = state.tools.files.list.items.iter().find(|i| i.id == 2).cloned().unwrap();
     assert_eq!(tiles::show_of(&state, &labelled), tiles::Show::Label(vec!["Spoiler".into()]), "the labelled picture shows its label first");
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, "Spoiler") && shows(&out, tiles::CLICK_TO_SHOW));
+    assert!(shows(&out, "Spoiler") && shows(&out, tiles::click_to_show()));
     let key = tiles::cache_key(&state, &labelled);
     assert!(matches!(state.chat.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Idle), "nothing is fetched before the click");
 
@@ -217,7 +217,7 @@ fn a_labelled_tile_is_hidden_until_clicked() {
     let mut protected = page_state(demo_answer(), true);
     protected.chat.protected.setup.on = true;
     protected.chat.protected.setup.pictures_hidden = false;
-    assert_eq!(tiles::show_of(&protected, &labelled), tiles::Show::Hidden(tiles::LABEL_HIDDEN_LINE.into()), "the protected setup hides labelled items");
+    assert_eq!(tiles::show_of(&protected, &labelled), tiles::Show::Hidden(tiles::label_hidden_line().into()), "the protected setup hides labelled items");
     protected.chat.protected.setup.pictures_hidden = true;
     assert!(matches!(tiles::show_of(&protected, &labelled), tiles::Show::Hidden(_)), "and a non-friend's pictures under its pictures rule");
 }
@@ -271,11 +271,11 @@ fn someone_not_signed_in_is_told_to_sign_in() {
     let (ctx, theme) = ctx_and_theme();
     let mut public = page_state(ListAnswer { members_view: false, media_visibility: "public".into(), ..demo_answer() }, false);
     let out = settled(&ctx, &theme, &mut public);
-    assert!(shows(&out, SIGN_IN_LINE), "the public view says to sign in");
+    assert!(shows(&out, sign_in_line()), "the public view says to sign in");
     assert!(!shows(&out, "Add to Files"), "and offers no Add to Files");
     assert!(!shows(&out, "Pick"), "nor Pick");
     let mut member = page_state(demo_answer(), true);
-    assert!(!shows(&settled(&ctx, &theme, &mut member), SIGN_IN_LINE), "a member's view has no such line");
+    assert!(!shows(&settled(&ctx, &theme, &mut member), sign_in_line()), "a member's view has no such line");
 }
 
 /// A FILE OVER THE SHARE IS STOPPED BEFORE IT STARTS, by the server's own count (`/api/files/mine`,
@@ -338,7 +338,7 @@ fn put_on_media_offers_public_only() {
     assert_eq!(state.shell.active_page, crate::gui::GuiPage::Files, "it opens the Files page");
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "Put it on the Files page"), "the form is open");
-    assert!(shows(&out, add::ALREADY_PUBLIC_LINE), "it says why");
+    assert!(shows(&out, add::already_public_line()), "it says why");
     assert!(!shows(&out, "Members only"), "no Members only for a file already public");
     let mut form = state.tools.files.form.clone().expect("the form");
     assert_eq!(form.source, add::Source::Existing { filename: "1700_homestead.glb".into(), name: "homestead.glb".into(), len: 1000 });
@@ -413,7 +413,7 @@ fn a_stale_tile_reloads_and_says_so() {
     let mut state = page_state(demo_answer(), true);
     let refused = Refusal::new(409, "That is not the item you were looking at: the page is out of date. Load it again.");
     on_done(&mut state, Job::Pick { id: 3, on: true }, Err(refused));
-    assert_eq!(state.tools.files.status, STALE_LINE, "the page says the item changed");
+    assert_eq!(state.tools.files.status, stale_line(), "the page says the item changed");
     assert!(state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::List { append: false, .. })), "and loads the list again");
     // Any other refusal is said as the server said it.
     on_done(&mut state, Job::Pick { id: 3, on: true }, Err(Refusal::new(403, "Only members of this server can pick items on the Files page.")));
@@ -478,7 +478,7 @@ fn a_refused_members_only_picture_is_tried_again_with_a_new_token() {
     let key = tiles::cache_key(&state, &members);
     state.chat.image_cache.fail_for_test(&key, "GET .../api/files/file/8: HTTP 403");
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, tiles::COULD_NOT_LOAD), "a failed picture says so");
+    assert!(shows(&out, tiles::could_not_load()), "a failed picture says so");
     state.chat.upload_token = Some((SERVER.to_string(), "tok-after-reconnect".to_string()));
     poll_upload(&ctx, &mut state);
     assert!(!matches!(state.chat.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Failed(_)), "the refusal is forgotten with the old token");
@@ -555,12 +555,12 @@ fn kept_items_say_so_and_moderators_may_keep() {
     // panes (2026-10-19): the panes' rows have neither.
     gallery(&mut state);
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, tiles::KEPT_BADGE), "a kept tile says so");
-    assert!(!shows(&out, tiles::KEEP) && !shows(&out, tiles::STOP_KEEPING), "a member may not keep");
+    assert!(shows(&out, tiles::kept_badge()), "a kept tile says so");
+    assert!(!shows(&out, tiles::keep()) && !shows(&out, tiles::stop_keeping()), "a member may not keep");
     state.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "mod".into(), status: String::new() });
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, tiles::KEEP), "a moderator may keep");
-    assert!(shows(&out, tiles::STOP_KEEPING), "and stop keeping a kept one");
+    assert!(shows(&out, tiles::keep()), "a moderator may keep");
+    assert!(shows(&out, tiles::stop_keeping()), "and stop keeping a kept one");
     on_done(&mut state, Job::Keep { id: 4, on: true, from_admin: false }, Ok(serde_json::json!({ "ok": true, "id": 4, "kept": true })));
     assert!(state.tools.files.list.items.iter().find(|i| i.id == 4).unwrap().kept, "the answer lands on the tile");
 }
@@ -602,7 +602,7 @@ fn cancel_stops_the_upload() {
     assert!(fake.s().cancelled, "the server was told");
     assert!(state.tools.files.jobs.iter().all(|(j, _)| !matches!(j, Job::Publish { .. })), "nothing is published");
     assert!(state.tools.files.unfinished.is_empty(), "and its record is forgotten");
-    assert_eq!(state.tools.files.status, uploading::CANCELLED_LINE);
+    assert_eq!(state.tools.files.status, uploading::cancelled_line());
 }
 
 /// AN UPLOAD A RESTART CUT OFF IS OFFERED AGAIN, AND CARRIES ON WITH ONLY THE REST: the page
@@ -680,7 +680,7 @@ fn an_upload_a_restart_cut_off_is_offered_again() {
     }
     assert!(state.tools.files.unfinished.is_empty(), "a changed file is not carried on");
     assert!(fresh.s().cancelled, "and the server is told to drop what arrived");
-    assert_eq!(state.tools.files.status, format!("clip.webm: {} {}", resumable::FILE_CHANGED, resumable::NOTHING_STAYS));
+    assert_eq!(state.tools.files.status, format!("clip.webm: {} {}", resumable::file_changed(), resumable::nothing_stays()));
 }
 
 /// ADD TO MEDIA IS IN THE EDIT WINDOW'S THREE PARTS, THE FILE FIRST, WITH ITS TYPE (2026-10-17):
@@ -704,7 +704,7 @@ fn add_to_media_is_in_three_parts_the_file_first_with_its_type() {
     state.tools.files.form = Some(form);
     let out = settled(&ctx, &theme, &mut state);
     let at = |t: &str| find_text_in_shapes(&out.shapes, t).map(|f| f.rect).unwrap_or_else(|| panic!("{t:?} is drawn"));
-    let (files, about, who) = (at(edit::FILES), at(edit::ABOUT_IT), at(edit::WHO_CAN_SEE_IT));
+    let (files, about, who) = (at(humanity_core::i18n::t("files.edit.files")), at(humanity_core::i18n::t("files.edit.about_it")), at(humanity_core::i18n::t("files.edit.who_can_see_it")));
     assert!(files.top() < about.top() && about.top() < who.top(), "Files, About it, Who can see it: {files:?} {about:?} {who:?}");
     // The badge in the form, not the Files page's own "3D model" labels behind it.
     let badge = texts_at(&out, "3D model").into_iter().find(|r| r.top() > files.top() && r.top() < about.top()).expect("the chosen file's badge, under Files");
@@ -713,7 +713,7 @@ fn add_to_media_is_in_three_parts_the_file_first_with_its_type() {
     assert!(painted(&out, &theme, Tint::Blue) && painted(&out, &theme, Tint::Red) && painted(&out, &theme, Tint::Green), "each part in its colour");
     let more = text_starts_at(&out, "wedge textures.zip (").expect("the further file, on its own row");
     let archive = texts_at(&out, "Archive").into_iter().find(|r| r.top() > files.top() && r.top() < about.top()).expect("the further file's badge");
-    assert!(archive.right() < more && shows(&out, add::MORE_LEAD), "the further file: its type, then its name, under the lead line");
+    assert!(archive.right() < more && shows(&out, add::more_lead()), "the further file: its type, then its name, under the lead line");
 }
 
 /// "ALSO POST IN CHAT": A TICK ON THE LEFT, THE CHANNEL GREYED OUT WHILE IT IS OFF, THE OPEN CHANNEL
@@ -756,13 +756,13 @@ fn post_in_chat_is_a_tick_then_the_channel_greyed_while_off() {
         out.shapes.iter().find_map(|c| walk(&c.shape, text))
     };
     let off = settled(&ctx, &theme, &mut state);
-    assert!(shows(&off, add::POST_IN_CHAT), "the tick is drawn");
+    assert!(shows(&off, humanity_core::i18n::t("files.add.post_in_chat")), "the tick is drawn");
     let off_color = color_of(&off, "#random (open in the chat)").expect("the channel is drawn");
     state.tools.files.form.as_mut().unwrap().post_on = true;
     let on = settled(&ctx, &theme, &mut state);
     let on_color = color_of(&on, "#random (open in the chat)").expect("the channel is drawn");
     assert!(off_color.a() < on_color.a() || off_color != on_color, "greyed out while the tick is off: {off_color:?} then {on_color:?}");
-    assert!(texts_left_to_right(&on, add::POST_IN_CHAT, "#random (open in the chat)"), "the tick is to the left of the channel");
+    assert!(texts_left_to_right(&on, humanity_core::i18n::t("files.add.post_in_chat"), "#random (open in the chat)"), "the tick is to the left of the channel");
 }
 
 /// Whether text `a` is drawn to the left of text `b` on the same line.

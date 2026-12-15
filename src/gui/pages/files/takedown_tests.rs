@@ -6,6 +6,7 @@
 //! once against the break its comment names, with the words it failed with.
 
 use super::*;
+use humanity_core::i18n::t;
 use crate::gui::pages::files::item_view::item_tests::{answer_of, click_top, every_exact, frame, rich_item, serve_routes, until};
 use crate::gui::pages::files::tests::{ctx_and_theme, settled, shows, SERVER};
 use crate::gui::pages::files::{apply_list, item_view, sync_server, Place};
@@ -90,14 +91,14 @@ fn the_form_sends_the_exact_body_and_send_waits_for_the_box() {
     let item = state.tools.files.list.items[0].clone();
     item_view::open(&mut state, &item);
 
-    click_top(&ctx, &theme, &mut state, BUTTON);
+    click_top(&ctx, &theme, &mut state, t("files.takedown.button"));
     let f = state.tools.files.takedown.form.clone().expect("the form opens");
     assert_eq!((f.item, f.fixed), (Some(7), true), "about the item whose page it was opened on");
     let out = settled(&ctx, &theme, &mut state);
-    for text in [NEXT, GOOD_FAITH_LINE, "About: Item 7, \"Dusk\"", NAME_LABEL, CONTACT_LABEL, STATEMENT_LABEL] {
+    for text in [t("files.takedown.next"), t("files.takedown.good_faith_line"), "About: Item 7, \"Dusk\"", t("files.takedown.name_label"), t("files.takedown.contact_label"), t("files.takedown.statement_label")] {
         assert!(shows(&out, text), "the form shows {text:?}");
     }
-    assert_eq!(GOOD_FAITH_LINE, crate::relay::files_takedown::GOOD_FAITH_LINE, "the relay's own words beside the box");
+    assert_eq!(t("files.takedown.good_faith_line"), crate::relay::files_takedown::GOOD_FAITH_LINE, "the relay's own words beside the box, word for word");
 
     // What a person typed (the ends trimmed when sent).
     if let Some(f) = state.tools.files.takedown.form.as_mut() {
@@ -105,13 +106,13 @@ fn the_form_sends_the_exact_body_and_send_waits_for_the_box() {
         f.contact = " ann@example.org".into();
         f.statement = "I filmed it at the shore in June and first posted it on my own site.\n".into();
     }
-    click_top(&ctx, &theme, &mut state, SEND);
+    click_top(&ctx, &theme, &mut state, t("files.takedown.send"));
     assert!(!state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::TakedownSend { .. })), "nothing is sent before the box is ticked");
     assert_eq!(state.tools.files.takedown.form.as_ref().map(|f| f.error.as_str()), Some(""), "Send is off until the box is ticked: a press does nothing at all");
 
-    click_top(&ctx, &theme, &mut state, GOOD_FAITH_LINE);
+    click_top(&ctx, &theme, &mut state, t("files.takedown.good_faith_line"));
     assert!(state.tools.files.takedown.form.as_ref().is_some_and(|f| f.good_faith), "the box is ticked");
-    click_top(&ctx, &theme, &mut state, SEND);
+    click_top(&ctx, &theme, &mut state, t("files.takedown.send"));
     until(&ctx, &theme, &mut state, "the report went", |s| s.tools.files.takedown.form.as_ref().is_some_and(|f| !f.done.is_empty()));
 
     let sent = wait_for(&ctx, &theme, &mut state, &seen, "POST /api/files/takedown ");
@@ -152,7 +153,7 @@ fn an_admins_remove_sends_the_signed_decide_with_the_right_purpose() {
 
     until(&ctx, &theme, &mut state, "the open reports arrive", |s| s.tools.files.takedown.open.as_ref().is_some_and(|o| o.len() == 1));
     let out = settled(&ctx, &theme, &mut state);
-    for text in [ADMIN_HEADING, "Report #5 about Item 12, \"Dusk\"", "Received 2025-10-13", "Name: Ann Example", "Contact: ann@example.org", "I filmed it at the shore."] {
+    for text in [t("files.takedown.admin_heading"), "Report #5 about Item 12, \"Dusk\"", "Received 2025-10-13", "Name: Ann Example", "Contact: ann@example.org", "I filmed it at the shore."] {
         assert!(shows(&out, text), "the Admin tab shows {text:?}");
     }
     // The read was signed over the relay's purpose for it.
@@ -170,10 +171,10 @@ fn an_admins_remove_sends_the_signed_decide_with_the_right_purpose() {
     );
 
     state.tools.files.takedown.notes.insert(5, "  The uploader agreed it was not theirs. ".into());
-    click_top(&ctx, &theme, &mut state, REMOVE_ITEM);
+    click_top(&ctx, &theme, &mut state, t("files.takedown.remove_item"));
     assert!(!state.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::TakedownDecide { .. })), "Remove item asks first");
-    assert!(shows(&settled(&ctx, &theme, &mut state), REMOVE_CONFIRM), "it asks");
-    click_top(&ctx, &theme, &mut state, YES_REMOVE);
+    assert!(shows(&settled(&ctx, &theme, &mut state), t("files.takedown.remove_confirm")), "it asks");
+    click_top(&ctx, &theme, &mut state, t("files.takedown.yes_remove"));
 
     let sent = wait_for(&ctx, &theme, &mut state, &seen, "POST /api/files/takedown/decide ");
     let text = sent[0].strip_prefix("POST /api/files/takedown/decide ").unwrap();
@@ -212,7 +213,7 @@ fn the_log_window_never_shows_a_name_contact_or_statement() {
     let (base, _) = serve_routes(vec![("/api/files/takedowns", log)]);
     let mut state = signed_out_on(&base);
 
-    click_top(&ctx, &theme, &mut state, LOG_LINK);
+    click_top(&ctx, &theme, &mut state, t("files.takedown.log_link"));
     assert!(state.tools.files.takedown.log.is_some(), "the foot's link opens the log window");
     let deadline = Instant::now() + Duration::from_secs(10);
     while !state.tools.files.takedown.log.as_ref().is_some_and(|l| l.rows.is_some()) {
@@ -221,10 +222,10 @@ fn the_log_window_never_shows_a_name_contact_or_statement() {
         std::thread::sleep(Duration::from_millis(5));
     }
     let out = settled(&ctx, &theme, &mut state);
-    for text in [LOG_LEAD, "Item 12, \"Dusk\"", "Reported 2025-10-13, decided 2025-10-14", "The uploader agreed it was not theirs.", "Item 9"] {
+    for text in [t("files.takedown.log_lead"), "Item 12, \"Dusk\"", "Reported 2025-10-13, decided 2025-10-14", "The uploader agreed it was not theirs.", "Item 9"] {
         assert!(shows(&out, text), "the log shows {text:?}");
     }
-    assert!(!every_exact(&out, REMOVED).is_empty() && !every_exact(&out, KEPT).is_empty(), "each decision's outcome");
+    assert!(!every_exact(&out, t("files.takedown.removed")).is_empty() && !every_exact(&out, t("files.takedown.kept")).is_empty(), "each decision's outcome");
     for text in ["Secret Name", "secret@example.org", "Secret statement", "adminkey", "Name:", "Contact:"] {
         assert!(!shows(&out, text), "the log never shows {text:?}");
     }
@@ -250,15 +251,15 @@ fn the_admin_tabs_copyright_section_is_for_admins_only() {
     let mut member = signed_in_on(SERVER, "member");
     member.tools.files.place = Place::Admin;
     let out = settled(&ctx, &theme, &mut member);
-    assert!(!shows(&out, ADMIN_HEADING), "the page gives a member no copyright reports");
+    assert!(!shows(&out, t("files.takedown.admin_heading")), "the page gives a member no copyright reports");
     let out = draw_section(&ctx, &mut member);
-    assert!(!shows(&out, ADMIN_HEADING), "the section draws nothing for a member");
+    assert!(!shows(&out, t("files.takedown.admin_heading")), "the section draws nothing for a member");
     assert!(!member.tools.files.takedown.requested && !member.tools.files.jobs.iter().any(|(j, _)| *j == Job::TakedownOpen), "a member's section asks for nothing");
 
     // An admin: the section, and the open reports asked for.
     let mut admin = signed_in_on(SERVER, "admin");
     let out = draw_section(&ctx, &mut admin);
-    assert!(shows(&out, ADMIN_HEADING) && shows(&out, ADMIN_LEAD), "an admin sees the section");
+    assert!(shows(&out, t("files.takedown.admin_heading")) && shows(&out, t("files.takedown.admin_lead")), "an admin sees the section");
     assert!(admin.tools.files.takedown.requested, "and it asks for the open reports");
 }
 

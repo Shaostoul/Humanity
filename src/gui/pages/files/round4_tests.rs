@@ -174,7 +174,7 @@ fn cancelling_an_upload_that_is_up_needs_no_signature() {
     poll_until(&ctx, &mut state, "it is up, not on the Files page", |s| s.tools.files.uploads.iter().all(|e| matches!(e.after, After::NotPublished { .. })));
     let local = state.tools.files.uploads[0].local;
     uploading::cancel(&mut state, local);
-    assert_ne!(state.tools.files.status, uploading::CANCELLED_LINE, "nothing is said done before the server answers");
+    assert_ne!(state.tools.files.status, uploading::cancelled_line(), "nothing is said done before the server answers");
     assert!(state.tools.files.uploads[0].cancelling, "the row says it is being cancelled");
     let deadline = Instant::now() + Duration::from_secs(10);
     while !state.tools.files.uploads.is_empty() {
@@ -183,7 +183,7 @@ fn cancelling_an_upload_that_is_up_needs_no_signature() {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(fake.s().stored_removed, "the server removed the stored file");
-    assert_eq!(state.tools.files.status, uploading::CANCELLED_LINE);
+    assert_eq!(state.tools.files.status, uploading::cancelled_line());
     assert!(state.tools.files.unfinished.is_empty(), "and the record goes");
 }
 
@@ -233,7 +233,7 @@ fn an_unfinished_upload_stays_listed_until_the_server_confirms_its_cancel() {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(seen.lock().unwrap().iter().filter(|r| r.starts_with("DELETE /api/upload/resumable/s1")).count(), 2, "asked again after the busy answer");
-    assert_eq!(state.tools.files.status, uploading::CANCELLED_LINE);
+    assert_eq!(state.tools.files.status, uploading::cancelled_line());
     assert!(!shows(&settled(&ctx, &theme, &mut state), "Holiday.mp4"), "and the row goes once the server confirmed");
 }
 
@@ -304,9 +304,9 @@ fn a_publish_with_no_signature_to_take_it_off_says_so() {
     std::thread::sleep(Duration::from_millis(300)); // its answer is in, not yet read by the page
     state.identity.identity_keys = None; // locked since
     uploading::cancel(&mut state, local);
-    assert_eq!(state.tools.files.status, publishing::NO_SIGNATURE_TO_TAKE_OFF, "said plainly");
+    assert_eq!(state.tools.files.status, publishing::no_signature_to_take_off(), "said plainly");
     until_no_uploads(&ctx, &mut state);
-    assert_eq!(state.tools.files.status, publishing::NO_SIGNATURE_TO_TAKE_OFF, "and not overwritten by the publish's answer");
+    assert_eq!(state.tools.files.status, publishing::no_signature_to_take_off(), "and not overwritten by the publish's answer");
 }
 
 /// TYPING A SERVER ADDRESS NEVER ABANDONS UPLOADS (D4-3): the Chat page's connect form and the main

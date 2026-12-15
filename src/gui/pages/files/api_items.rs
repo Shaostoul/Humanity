@@ -12,6 +12,7 @@
 //! request's pattern, so the relay hashes exactly the same characters.
 
 use crate::net::http::RequestExt;
+use humanity_core::i18n::{t, tf};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -96,7 +97,7 @@ impl Default for Licences {
     fn default() -> Self {
         Licences {
             default: DEFAULT_LICENCE.to_string(),
-            offered: vec![Licence { id: DEFAULT_LICENCE.to_string(), name: "All rights reserved".to_string(), ..Default::default() }],
+            offered: vec![Licence { id: DEFAULT_LICENCE.to_string(), name: t("files.api_items.all_rights_reserved").to_string(), ..Default::default() }],
             game_label: String::new(),
             game_line: String::new(),
             cc_warning: String::new(),
@@ -327,12 +328,13 @@ pub fn send_with_header(base: &str, req: &Request, header: Option<(&str, &str)>)
         crate::net::http::Failed::Refused(code, r) => {
             let text = crate::net::http::text(r).unwrap_or_default();
             let text = text.trim();
-            Refusal::new(code, if text.is_empty() || text.starts_with('<') { format!("The server refused it ({code}).") } else { text.to_string() })
+            Refusal::new(code, if text.is_empty() || text.starts_with('<') { tf("files.api.refused", &[("code", &code)]) } else { text.to_string() })
         }
-        other => Refusal::new(0, format!("The server could not be reached ({other}).")),
+        // The same words as api.rs `send`, so the same keys.
+        other => Refusal::new(0, tf("files.api.unreachable", &[("why", &other)])),
     })?;
-    let text = resp.into_body().read_to_string().map_err(|e| Refusal::new(0, format!("The answer could not be read ({e}).")))?;
-    serde_json::from_str(&text).map_err(|e| Refusal::new(0, format!("The answer was not understood ({e}).")))
+    let text = resp.into_body().read_to_string().map_err(|e| Refusal::new(0, tf("files.api.unreadable", &[("why", &e)])))?;
+    serde_json::from_str(&text).map_err(|e| Refusal::new(0, tf("files.api.not_understood", &[("why", &e)])))
 }
 
 /// The purpose adding `add` to item `id` as `role` is signed over.

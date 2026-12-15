@@ -48,6 +48,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
+use humanity_core::i18n::{t, tf};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -115,10 +116,10 @@ pub struct MoreFile {
 impl MoreFile {
     /// `path` as a further file: its name and size, or why it cannot be read.
     pub fn of(path: &Path) -> Result<MoreFile, String> {
-        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or(t("files.resumable.file_fallback")).to_string();
         match std::fs::metadata(path) {
             Ok(m) => Ok(MoreFile { path: path.to_path_buf(), name, size: m.len() }),
-            Err(e) => Err(format!("{name} could not be read ({e}).")),
+            Err(e) => Err(tf("files.resumable.named_unreadable", &[("name", &name), ("why", &e)])),
         }
     }
 }
@@ -143,20 +144,29 @@ impl Unfinished {
 
 /// What is said when an unfinished upload's file changed since it started and the server does not
 /// have every piece yet (with every piece there, the server's copy is finished instead: D4-1).
-pub const FILE_CHANGED: &str = "The file changed since its upload started, so the rest cannot follow what was sent. Add the file again.";
+pub fn file_changed() -> &'static str {
+    t("files.resumable.file_changed")
+}
 /// Said after an upload that could not go on, once the server confirmed it dropped what arrived.
-pub const NOTHING_STAYS: &str = "Nothing of it stays on the server.";
-/// Why a cancel was not confirmed when the server's answer to the start never came: it may hold
-/// the start, and then lists it with the person's unfinished uploads.
-pub const START_UNANSWERED: &str = "the connection dropped while the server was starting it, so the server may hold the start; it is then listed below with your unfinished uploads on this server.";
-/// Why a cancel was not asked: the upload was left on the server to be carried on.
-const KEPT_FOR_LATER: &str = "it was left on the server to be carried on.";
-/// What is said when the server no longer has the upload (one left alone for a day is removed).
-pub const UPLOAD_GONE: &str = "This upload is no longer on the server: an upload left alone for a day is removed. Add the file again.";
+pub fn nothing_stays() -> &'static str {
+    t("files.resumable.nothing_stays")
+}
 /// What is said while the connection is down.
-pub const RECONNECTING: &str = "The connection to the server dropped. The upload carries on from where the server got as soon as it answers again.";
+pub fn reconnecting() -> &'static str {
+    t("files.resumable.reconnecting")
+}
 /// What is said while the server has not signed this person in again yet (a reconnect).
-pub const WAITING_FOR_SIGN_IN: &str = "Waiting for this server to sign you in again; the upload carries on then.";
+pub fn waiting_for_sign_in() -> &'static str {
+    t("files.resumable.waiting_for_sign_in")
+}
+/// What is said when the server no longer has the upload (one left alone for a day is removed).
+fn upload_gone() -> String {
+    t("files.resumable.upload_gone").to_string()
+}
+// Also by key, at their one use each: why a cancel was not confirmed when the server's answer to
+// the start never came (`start_unanswered`: it may hold the start, and then lists it with the
+// person's unfinished uploads), and why a cancel was not asked (`kept_for_later`: the upload was
+// left on the server to be carried on).
 
 // ── What the worker reports ─────────────────────────────────────────────────────────────────
 
@@ -374,7 +384,7 @@ impl Reply {
         let v = self.json();
         let text = match v.get("error").and_then(Value::as_str) {
             Some(e) => e.to_string(),
-            None if self.body.trim().is_empty() || self.body.trim_start().starts_with('<') => format!("The server refused it ({}).", self.status),
+            None if self.body.trim().is_empty() || self.body.trim_start().starts_with('<') => tf("files.api.refused", &[("code", &self.status)]),
             None => self.body.trim().to_string(),
         };
         hide_token(&text)
@@ -435,7 +445,7 @@ impl Http {
                 let status = r.status().as_u16();
                 Ok(Reply { status, body: crate::net::http::text(r).unwrap_or_default() })
             }
-            Err(other) => Err(hide_token(&format!("The server could not be reached ({other})."))),
+            Err(other) => Err(hide_token(&tf("files.api.unreachable", &[("why", &other)]))),
         }
     }
 }
@@ -516,20 +526,20 @@ pub enum CleanStop {
 pub fn clean_first(plan: &Plan, dir: &Path) -> Result<Option<(PathBuf, u64, u64)>, CleanStop> {
     match crate::net::file_clean::clean_copy(&plan.path, &plan.name, dir) {
         Ok((Some(copy), _)) => {
-            let size = std::fs::metadata(&copy).map(|m| m.len()).map_err(|e| CleanStop::Unreadable(format!("The cleaned copy could not be read ({e}).")))?;
+            let size = std::fs::metadata(&copy).map(|m| m.len()).map_err(|e| CleanStop::Unreadable(tf("files.resumable.cleaned_copy_unreadable", &[("why", &e)])))?;
             let modified = modified_ms(&copy);
             Ok(Some((copy, size, modified)))
         }
         Ok((None, c)) if c.unchecked => Err(CleanStop::Unchecked),
         Ok((None, _)) => Ok(None),
-        Err(e) => Err(CleanStop::Unreadable(format!("The file could not be read ({e})."))),
+        Err(e) => Err(CleanStop::Unreadable(tf("files.resumable.file_unreadable", &[("why", &e)]))),
     }
 }
 
 /// The file's BLAKE3 hash in lowercase hex, read a megabyte at a time, reporting progress and
 /// waiting while paused; None when cancelled on the way.
 pub fn hash_file(path: &Path, ctl: &Control, tx: &Sender<Event>) -> Result<Option<String>, String> {
-    let mut f = std::fs::File::open(path).map_err(|e| format!("The file could not be read ({e})."))?;
+    let mut f = std::fs::File::open(path).map_err(|e| tf("files.resumable.file_unreadable", &[("why", &e)]))?;
     let mut hasher = blake3::Hasher::new();
     let mut buf = vec![0u8; 1 << 20];
     let mut done = 0u64;
@@ -537,7 +547,7 @@ pub fn hash_file(path: &Path, ctl: &Control, tx: &Sender<Event>) -> Result<Optio
         if !waits::hold(ctl, tx) {
             return Ok(None);
         }
-        let n = f.read(&mut buf).map_err(|e| format!("The file could not be read ({e})."))?;
+        let n = f.read(&mut buf).map_err(|e| tf("files.resumable.file_unreadable", &[("why", &e)]))?;
         if n == 0 {
             break;
         }
@@ -549,10 +559,10 @@ pub fn hash_file(path: &Path, ctl: &Control, tx: &Sender<Event>) -> Result<Optio
 }
 
 fn read_piece(path: &Path, at: u64, len: u64) -> Result<Vec<u8>, String> {
-    let mut f = std::fs::File::open(path).map_err(|e| format!("The file could not be read any more, so the upload stopped ({e})."))?;
-    f.seek(SeekFrom::Start(at)).map_err(|e| format!("The file could not be read any more, so the upload stopped ({e})."))?;
+    let mut f = std::fs::File::open(path).map_err(|e| tf("files.resumable.piece_unreadable", &[("why", &e)]))?;
+    f.seek(SeekFrom::Start(at)).map_err(|e| tf("files.resumable.piece_unreadable", &[("why", &e)]))?;
     let mut bytes = vec![0u8; len as usize];
-    f.read_exact(&mut bytes).map_err(|e| format!("The file could not be read any more: it may have changed or been moved, so the upload stopped ({e})."))?;
+    f.read_exact(&mut bytes).map_err(|e| tf("files.resumable.piece_changed", &[("why", &e)]))?;
     Ok(bytes)
 }
 
@@ -562,7 +572,7 @@ fn token_for(ctl: &Control, refused: &Option<String>, tx: &Sender<Event>) -> Opt
     let flags = ctl.flags();
     let usable = |f: &Flags| f.token.is_some() && &f.token != refused;
     if !usable(&flags) {
-        let _ = tx.send(Event::Reconnecting { words: WAITING_FOR_SIGN_IN.to_string() });
+        let _ = tx.send(Event::Reconnecting { words: waiting_for_sign_in().to_string() });
         let flags = ctl.wait(None, |f| !f.cancelled && !usable(f));
         if flags.cancelled {
             return None;
@@ -578,9 +588,9 @@ fn token_for(ctl: &Control, refused: &Option<String>, tx: &Sender<Event>) -> Opt
 fn cancel_on_server(t: &dyn Transport, ctl: &Control, id: &str) -> Told {
     let flags = ctl.flags();
     if flags.abandoned {
-        return Told::NotConfirmed(KEPT_FOR_LATER.to_string());
+        return Told::NotConfirmed(humanity_core::i18n::t("files.resumable.kept_for_later").to_string());
     }
-    let Some(token) = flags.token else { return Told::NotConfirmed(upload_cancel::NOT_SIGNED_IN.to_string()) };
+    let Some(token) = flags.token else { return Told::NotConfirmed(upload_cancel::not_signed_in().to_string()) };
     let told = upload_cancel::tell(t, &token, id, ctl.pace);
     if let Told::NotConfirmed(why) = &told {
         log::warn!("Files upload: the server did not confirm the cancel ({why}); it drops the upload a day after its last piece.");
@@ -593,7 +603,7 @@ fn cancel_on_server(t: &dyn Transport, ctl: &Control, id: &str) -> Told {
 fn stop_with(t: &dyn Transport, ctl: &Control, id: &str, words: String) -> Event {
     match cancel_on_server(t, ctl, id) {
         Told::NotConfirmed(why) => Event::Failed { words: format!("{words} {}", upload_cancel::not_cancelled_words(&why)), gone: false },
-        Told::Gone | Told::Published => Event::Failed { words: format!("{words} {NOTHING_STAYS}"), gone: true },
+        Told::Gone | Told::Published => Event::Failed { words: format!("{words} {}", nothing_stays()), gone: true },
     }
 }
 
@@ -666,7 +676,7 @@ impl Waits<'_> {
             self.send(Event::Sending);
             return true;
         }
-        self.send(Event::Reconnecting { words: waits::SERVER_TROUBLE.to_string() });
+        self.send(Event::Reconnecting { words: waits::server_trouble().to_string() });
         self.backoff.wait(self.ctl);
         true
     }
@@ -724,8 +734,9 @@ pub fn work(t: &dyn Transport, ctl: &Control, plan: &Plan, tx: &Sender<Event>) {
     // 1 and 2: the hash and the start, unless carrying on with an upload already started. A
     // cancel before the server named the upload has nothing to tell it, unless a start's answer
     // was lost: then the server may hold it, and the person is told so, not "Cancelled".
+    // `t` here is the transport, so the word lookups below name `humanity_core::i18n::t` in full.
     let mut start_unanswered = false;
-    let cancelled = |unanswered: bool| Event::Cancelled { told: if unanswered { Told::NotConfirmed(START_UNANSWERED.to_string()) } else { Told::Gone } };
+    let cancelled = |unanswered: bool| Event::Cancelled { told: if unanswered { Told::NotConfirmed(humanity_core::i18n::t("files.resumable.start_unanswered").to_string()) } else { Told::Gone } };
     let id = match plan.resume.clone() {
         Some(id) => id,
         None => {
@@ -746,7 +757,7 @@ pub fn work(t: &dyn Transport, ctl: &Control, plan: &Plan, tx: &Sender<Event>) {
                 match answer_of(t.start(&token, &body), ctl) {
                     Answer::Ok(v) => {
                         let Some(id) = v.get("id").and_then(Value::as_str).map(str::to_string) else {
-                            return w.send(Event::Failed { words: "The server's answer to the start was not understood.".into(), gone: true });
+                            return w.send(Event::Failed { words: humanity_core::i18n::t("files.resumable.start_not_understood").into(), gone: true });
                         };
                         chunk = waits::piece_size(v.get("chunk_max").and_then(Value::as_u64));
                         w.fine();
@@ -768,7 +779,7 @@ pub fn work(t: &dyn Transport, ctl: &Control, plan: &Plan, tx: &Sender<Event>) {
                     }
                     Answer::Lost => {
                         start_unanswered = true;
-                        w.after_trouble(RECONNECTING);
+                        w.after_trouble(reconnecting());
                     }
                     Answer::Other(r) => return w.send(Event::Failed { words: r.words(), gone: true }),
                 }
@@ -803,7 +814,7 @@ pub fn work(t: &dyn Transport, ctl: &Control, plan: &Plan, tx: &Sender<Event>) {
                     offset = Some(at);
                     at
                 }
-                Answer::Other(r) if r.status == 404 => return w.send(Event::Failed { words: UPLOAD_GONE.to_string(), gone: true }),
+                Answer::Other(r) if r.status == 404 => return w.send(Event::Failed { words: upload_gone(), gone: true }),
                 Answer::TokenRefused => {
                     refused = Some(token);
                     continue;
@@ -825,7 +836,7 @@ pub fn work(t: &dyn Transport, ctl: &Control, plan: &Plan, tx: &Sender<Event>) {
                     continue; // cancelled meanwhile or not, the top of the loop decides
                 }
                 Answer::Lost => {
-                    w.after_trouble(RECONNECTING);
+                    w.after_trouble(reconnecting());
                     continue;
                 }
                 Answer::Other(r) => return w.send(Event::Failed { words: r.words(), gone: false }),
@@ -844,7 +855,7 @@ pub fn work(t: &dyn Transport, ctl: &Control, plan: &Plan, tx: &Sender<Event>) {
             Vec::new()
         } else if plan.file_changed {
             // Pieces are still to come, and the file they would come from is not the one sent.
-            return w.send(stop_with(t, ctl, &id, FILE_CHANGED.to_string()));
+            return w.send(stop_with(t, ctl, &id, file_changed().to_string()));
         } else {
             match read_piece(&plan.path, at, len) {
                 Ok(b) => b,
@@ -905,7 +916,7 @@ pub fn work(t: &dyn Transport, ctl: &Control, plan: &Plan, tx: &Sender<Event>) {
                     continue;
                 }
             }
-            Answer::Other(r) if r.status == 404 => return w.send(Event::Failed { words: UPLOAD_GONE.to_string(), gone: true }),
+            Answer::Other(r) if r.status == 404 => return w.send(Event::Failed { words: upload_gone(), gone: true }),
             // The server could not clean it (BUG-260) and dropped the upload: the page asks the
             // person (BUG-275). A 422 for an upload kept by choice, which the server never cleans,
             // is only words.
@@ -920,7 +931,7 @@ pub fn work(t: &dyn Transport, ctl: &Control, plan: &Plan, tx: &Sender<Event>) {
             }
             Answer::Lost => {
                 // The answer was lost: the server may or may not have the piece. Ask it.
-                w.after_trouble(RECONNECTING);
+                w.after_trouble(reconnecting());
                 offset = None;
             }
             Answer::Other(r) => {

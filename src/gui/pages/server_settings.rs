@@ -27,8 +27,10 @@ use egui::{Align, Color32, Layout, RichText, ScrollArea, Vec2};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::{with_hint, Hint as _};
 use crate::gui::{GuiPage, GuiState};
-use humanity_core::i18n::t;
+// Every word on this page comes from data/i18n/en.json by key (server_settings.page.*).
+use humanity_core::i18n::{fill, t, t_marked, tf, tn};
 
 /// Reports the admins can check (step D, 2026-10-09): the Moderator section's Reports lists.
 pub(crate) mod reports;
@@ -141,7 +143,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                     if !state.servers.server_settings_status.is_empty() {
                         ui.vertical_centered(|ui| {
-                            ui.set_max_width(720.0);
+                            // Never wider than the room there is: a wider max centres the column past
+                            // both edges of a phone (the phone sweep's FIT, 2026-12-15).
+                            ui.set_max_width(ui.available_width().min(720.0));
                             let kind = if state.servers.server_settings_status.starts_with("Error")
                                 || state.servers.server_settings_status.starts_with("Failed")
                             {
@@ -171,16 +175,19 @@ fn draw_tab_bar(
     is_mod: bool,
 ) {
     ui.vertical_centered(|ui| {
-        ui.set_max_width(960.0);
+        // At most the room there is: a 960-point row centred on a 412-point phone ran past both
+        // edges and dragged the whole page's column left with it (the phone sweep's FIT, 2026-12-15).
+        ui.set_max_width(ui.available_width().min(SECTION_MAX_WIDTH));
         ui.horizontal(|ui| {
-            let tabs: &[(&str, u8, bool)] = &[
-                ("Overview", 0, true),
-                ("Members",  1, is_mod),
+            // (words, hint key, tab index, shown)
+            let tabs: &[(&str, &'static str, u8, bool)] = &[
+                (t("server_settings.page.tab_overview"), "server_settings.page.tab_overview_hint", 0, true),
+                (t("server_settings.page.tab_members"),  "server_settings.page.tab_members_hint",  1, is_mod),
             ];
-            for (label, idx, enabled) in tabs {
+            for (label, hint, idx, enabled) in tabs {
                 if !*enabled { continue; }
                 let active = state.servers.server_settings_tab == *idx;
-                if widgets::Button::secondary(*label).active(active).show(ui, theme) {
+                if widgets::Button::secondary(*label).active(active).hint(*hint).show(ui, theme) {
                     state.servers.server_settings_tab = *idx;
                 }
             }
@@ -197,10 +204,8 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // button at the top middle so the go back button is always in a
     // predictable place." Same UX pattern as Esc, just clickable.
     ui.vertical_centered(|ui| {
-        if widgets::Button::secondary("< Back")
-            .tooltip("Return to the previous page (or Chat if you opened settings directly). \
-                      Same as pressing Esc. Any unsaved row drafts in the channels editor \
-                      are preserved if you come back.")
+        if widgets::Button::secondary(t("server_settings.page.back"))
+            .hint("server_settings.page.back_hint")
             .show(ui, theme)
         {
             // Back out to the page this one was opened from (Escape's rule,
@@ -217,7 +222,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.with_layout(Layout::top_down(Align::Center), |ui| {
         ui.label(
-            RichText::new("SERVER SETTINGS")
+            RichText::new(t("server_settings.page.title"))
                 .size(theme.font_size_small)
                 .color(theme.accent())
                 .strong(),
@@ -244,34 +249,28 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 // ── User Section ────────────────────────────────────────────────────────────
 
 fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, role: &str) {
-    widgets::tinted_section(ui, theme, "USER", theme.nav_legacy_red(), SECTION_MAX_WIDTH, |ui, theme| {
-        widgets::body_hint(
-            ui, theme,
-            "What you see no matter your role. Your connection details, profile shortcuts, \
-             a copyable invite link, and the disconnect button.",
-        );
-        widgets::body_hint(
-            ui, theme,
-            "Tip: hold Alt and hover any underlined word for its definition (Ed25519, \
-             federation, peer-to-peer, etc.).",
-        );
+    widgets::tinted_section(ui, theme, t("server_settings.page.section_user"), theme.nav_legacy_red(), SECTION_MAX_WIDTH, |ui, theme| {
+        widgets::body_hint(ui, theme, t("server_settings.page.user_intro"));
+        // The underlined words are the glossary's (widgets::glossary_words): resting the pointer on
+        // one shows its card. The old Alt+hover tip described a mechanism this page no longer uses.
+        widgets::body_hint(ui, theme, t("server_settings.page.glossary_tip"));
         ui.add_space(theme.spacing_sm);
 
-        kv_row(ui, theme, "Connected server", resolve_server_url(state));
+        kv_row(ui, theme, t("server_settings.page.connected_server"), resolve_server_url(state));
         // Identity is your Dilithium3 (ML-DSA-65) public key -- the post-quantum
         // chat identity since the full-PQ cutover (v0.262+). The old "ed25519"
         // label here was crypto doc-drift: the VALUE shown has been the Dilithium
-        // hex since Inc3 (fixed 2026-07-04, snapshot sweep tail).
-        kv_row_with_definition(ui, theme, "Your identity", "dilithium3", short_key(&state.profile.profile_public_key));
-        kv_row(ui, theme, "Network status", state.chat.ws_status.clone());
-        kv_row(ui, theme, "Your role", role_label(role));
+        // hex since Inc3 (fixed 2026-07-04, snapshot sweep tail). Its label marks
+        // [[identity]] for the glossary card (the old Alt+hover looked up "dilithium3",
+        // a term the glossary does not have, so it never showed).
+        kv_row_marked(ui, theme, t_marked("server_settings.page.your_identity"), short_key(&state.profile.profile_public_key));
+        kv_row(ui, theme, t("server_settings.page.network_status"), state.chat.ws_status.clone());
+        kv_row(ui, theme, t("server_settings.page.your_role"), role_label(role));
 
         ui.add_space(theme.spacing_md);
         ui.horizontal(|ui| {
-            if widgets::Button::secondary("Open Profile")
-                .tooltip("Edit your display name, bio, and pronouns. The Network Profile \
-                          section there is the one that gets signed and replicated across \
-                          federated servers.")
+            if widgets::Button::secondary(t("server_settings.page.open_profile"))
+                .hint("server_settings.page.open_profile_hint")
                 .show(ui, theme)
             {
                 // The Profile page IS the profile editor, so land there directly on the
@@ -280,9 +279,8 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                 state.go(GuiPage::Profile, crate::gui::How::From);
             }
             ui.add_space(theme.spacing_sm);
-            if widgets::Button::secondary("Notification preferences")
-                .tooltip("Choose which events ping you (DMs, mentions, task assignments) \
-                          and set quiet hours. Stored locally per device.")
+            if widgets::Button::secondary(t("server_settings.page.notification_prefs"))
+                .hint("server_settings.page.notification_prefs_hint")
                 .show(ui, theme)
             {
                 state.go(GuiPage::Settings, crate::gui::How::From);
@@ -317,53 +315,45 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
         // ── Device & friend codes (v0.722 commands-to-buttons pass) ──
         // /link, /revoke, /friend-code and /redeem only existed as typed
         // commands. The relay replies privately in the active chat channel.
-        widgets::subsection_label(ui, theme, "Device & friend codes");
-        widgets::body_hint(
-            ui, theme,
-            "Link code: one-time code (5 min) to sign this identity in on another \
-             device. Friend code: shareable code that makes you and the redeemer \
-             follow each other. Results appear as private messages in Chat.",
-        );
+        widgets::subsection_label(ui, theme, t("server_settings.page.codes_title"));
+        widgets::body_hint(ui, theme, t("server_settings.page.codes_intro"));
         ui.add_space(theme.spacing_xs);
         ui.horizontal(|ui| {
-            if widgets::Button::secondary("Generate device link code")
-                .tooltip("Create a one-time code (expires in 5 minutes) to add another \
-                          device to this identity. The code appears privately in Chat.")
+            if widgets::Button::secondary(t("server_settings.page.link_code"))
+                .hint("server_settings.page.link_code_hint")
                 .show(ui, theme)
             {
                 send_slash(state, "/link");
-                state.servers.server_settings_status = "Sent: /link - the code appears privately in Chat.".into();
+                state.servers.server_settings_status = t("server_settings.page.status_link_sent").into();
             }
             ui.add_space(theme.spacing_sm);
-            if widgets::Button::secondary("Generate friend code")
-                .tooltip("Create a shareable code. Whoever redeems it follows you; you are \
-                          friends once you follow them back. Appears privately in Chat.")
+            if widgets::Button::secondary(t("server_settings.page.friend_code"))
+                .hint("server_settings.page.friend_code_hint")
                 .show(ui, theme)
             {
                 // The protected setup locks making a code as it locks redeeming one: the code lets
                 // someone else start a friendship without asking (engine/friend_code.rs).
                 if crate::engine::friend_code::request_code(state) {
-                    state.servers.server_settings_status = "Sent: /friend-code - the code appears privately in Chat.".into();
+                    state.servers.server_settings_status = t("server_settings.page.status_friend_code_sent").into();
                 }
             }
         });
         ui.add_space(theme.spacing_xs);
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new("Redeem friend code:")
+                RichText::new(t("server_settings.page.redeem_label"))
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
             ui.add(
                 egui::TextEdit::singleline(&mut state.servers.redeem_code_draft)
                     .desired_width(120.0)
-                    .hint_text("8-char code"),
-            );
+                    .hint_text(t("server_settings.page.redeem_placeholder")),
+            ).hint("server_settings.page.redeem_box_hint");
             let code_ok = !state.servers.redeem_code_draft.trim().is_empty();
             ui.add_enabled_ui(code_ok, |ui| {
-                if widgets::Button::secondary("Redeem")
-                    .tooltip("Redeem a friend code someone shared with you - you'll \
-                              follow each other automatically.")
+                if widgets::Button::secondary(t("server_settings.page.redeem"))
+                    .hint("server_settings.page.redeem_hint")
                     .show(ui, theme)
                 {
                     let code = state.servers.redeem_code_draft.trim().to_string();
@@ -372,7 +362,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                     // first; a right PIN sends it (engine/protected.rs `perform`).
                     if crate::engine::protected::allows(state, crate::net::protected::ProtectedAction::RedeemFriendCode(code)) {
                         send_slash(state, &cmd);
-                        state.servers.server_settings_status = format!("Sent: {} - result appears in Chat.", cmd);
+                        state.servers.server_settings_status = tf("server_settings.page.status_sent_result", &[("command", &cmd)]);
                     }
                     state.servers.redeem_code_draft.clear();
                 }
@@ -381,26 +371,24 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
         ui.add_space(theme.spacing_xs);
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new("Revoke a device:")
+                RichText::new(t("server_settings.page.revoke_label"))
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
             ui.add(
                 egui::TextEdit::singleline(&mut state.servers.revoke_key_draft)
                     .desired_width(160.0)
-                    .hint_text("key prefix (8+ chars)"),
-            );
+                    .hint_text(t("server_settings.page.revoke_placeholder")),
+            ).hint("server_settings.page.revoke_box_hint");
             let key_ok = state.servers.revoke_key_draft.trim().len() >= 4;
             ui.add_enabled_ui(key_ok, |ui| {
-                if widgets::Button::danger("Revoke")
-                    .tooltip("Remove a stolen or lost device from your name. Paste the \
-                              first characters of that device's public key (from /users \
-                              or your other device's Settings).")
+                if widgets::Button::danger(t("server_settings.page.revoke"))
+                    .hint("server_settings.page.revoke_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/revoke {}", state.servers.revoke_key_draft.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {} - result appears in Chat.", cmd);
+                    state.servers.server_settings_status = tf("server_settings.page.status_sent_result", &[("command", &cmd)]);
                     state.servers.revoke_key_draft.clear();
                 }
             });
@@ -424,20 +412,16 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
 // ── Mod Section ─────────────────────────────────────────────────────────────
 
 fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::tinted_section(ui, theme, "MODERATOR", theme.success(), SECTION_MAX_WIDTH, |ui, theme| {
-        widgets::body_hint(
-            ui, theme,
-            "Mods can take action on members and review reported messages. Type a username \
-             below, then click an action. Leave the field blank to use a slash command in chat instead.",
-        );
+    widgets::tinted_section(ui, theme, t("server_settings.page.section_mod"), theme.success(), SECTION_MAX_WIDTH, |ui, theme| {
+        widgets::glossary_note(ui, theme, "server_settings.page.mod_intro");
         ui.add_space(theme.spacing_sm);
 
-        widgets::form_row(ui, theme, "Target user", |ui| {
+        widgets::form_row(ui, theme, t("server_settings.page.target_user"), |ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut state.servers.server_settings_target_user)
                     .desired_width(220.0)
-                    .hint_text("username"),
-            );
+                    .hint_text(t("server_settings.page.target_placeholder")),
+            ).hint("server_settings.page.target_box_hint");
         });
 
         ui.add_space(theme.spacing_sm);
@@ -445,33 +429,31 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let target_valid = !state.servers.server_settings_target_user.trim().is_empty();
         ui.add_enabled_ui(target_valid, |ui| {
             ui.horizontal(|ui| {
-                if widgets::Button::secondary("Mute")
-                    .tooltip("Prevent this user from sending messages. They can still read. \
-                              Reversible, click Unmute to restore.")
+                if widgets::Button::secondary(t("server_settings.page.mute"))
+                    .hint("server_settings.page.mute_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/mute {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = sent_line(&cmd);
                 }
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary("Unmute")
-                    .tooltip("Restore the user's ability to send messages.")
+                if widgets::Button::secondary(t("server_settings.page.unmute"))
+                    .hint("server_settings.page.unmute_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/unmute {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = sent_line(&cmd);
                 }
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::danger("Kick")
-                    .tooltip("Disconnect the user immediately. They can rejoin (use Ban for a \
-                              persistent block, admin-only).")
+                if widgets::Button::danger(t("server_settings.page.kick"))
+                    .hint("server_settings.page.kick_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/kick {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = sent_line(&cmd);
                 }
             });
         });
@@ -487,20 +469,16 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.separator();
         ui.add_space(theme.spacing_sm);
 
-        widgets::subsection_label(ui, theme, "Channel moderation");
-        widgets::body_hint(
-            ui, theme,
-            "Acts on the currently-active channel.",
-        );
+        widgets::subsection_label(ui, theme, t("server_settings.page.channel_mod_title"));
+        widgets::body_hint(ui, theme, t("server_settings.page.channel_mod_intro"));
         ui.add_space(theme.spacing_xs);
         ui.horizontal(|ui| {
-            if widgets::Button::secondary("Pin last message")
-                .tooltip("Pin the most recent message in the channel you have open. Pinned \
-                          messages stay accessible from the channel header.")
+            if widgets::Button::secondary(t("server_settings.page.pin_last"))
+                .hint("server_settings.page.pin_last_hint")
                 .show(ui, theme)
             {
                 send_slash(state, "/pin");
-                state.servers.server_settings_status = "Sent: /pin".into();
+                state.servers.server_settings_status = sent_line("/pin");
             }
         });
 
@@ -518,19 +496,19 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // /reports-clear had no button anywhere (v0.722 commands-to-buttons
             // pass). Admin-only server-side; the relay rejects others politely.
             if state.servers.server_settings_confirm_action.as_deref() == Some("/reports-clear") {
-                if widgets::Button::danger("Really clear ALL reports?")
-                    .tooltip("Click to confirm. This empties the whole report queue.")
+                if widgets::Button::danger(t("server_settings.page.reports_clear_confirm"))
+                    .hint("server_settings.page.reports_clear_confirm_hint")
                     .show(ui, theme)
                 {
                     send_slash(state, "/reports-clear");
-                    state.servers.server_settings_status = "Sent: /reports-clear".into();
+                    state.servers.server_settings_status = sent_line("/reports-clear");
                     state.servers.server_settings_confirm_action = None;
                 }
-                if widgets::Button::secondary("Cancel").show(ui, theme) {
+                if widgets::Button::secondary(t("common.cancel")).hint("server_settings.page.reports_clear_cancel_hint").show(ui, theme) {
                     state.servers.server_settings_confirm_action = None;
                 }
-            } else if widgets::Button::secondary("Clear all reports")
-                .tooltip("Empty the report queue (admin only). Asks to confirm.")
+            } else if widgets::Button::secondary(t("server_settings.page.reports_clear"))
+                .hint("server_settings.page.reports_clear_hint")
                 .show(ui, theme)
             {
                 state.servers.server_settings_confirm_action = Some("/reports-clear".to_string());
@@ -560,26 +538,31 @@ fn spawn_system_health_fetch(state: &mut GuiState) {
     let base = state.servers.server_url.trim_end_matches('/').to_string();
     let (tx, rx) = std::sync::mpsc::channel();
     state.servers.system_health_rx = Some(rx);
-    state.servers.system_health_status = "Loading...".to_string();
+    state.servers.system_health_status = t("common.loading").to_string();
     std::thread::spawn(move || {
+        // The three ways a fetch fails, each shown under System health with the path and the error.
+        let unreachable = |path: &str, e: &dyn std::fmt::Display| tf("server_settings.page.health_unreachable", &[("path", &path), ("error", &e.to_string())]);
+        let unreadable = |path: &str, e: &dyn std::fmt::Display| tf("server_settings.page.health_unreadable", &[("path", &path), ("error", &e.to_string())]);
+        let garbled = |path: &str, e: &dyn std::fmt::Display| tf("server_settings.page.health_garbled", &[("path", &path), ("error", &e.to_string())]);
         let fetch = || -> Result<crate::gui::SystemHealth, String> {
             let h_body = crate::net::http::get(&format!("{base}/health"))
                 .call()
-                .map_err(|e| format!("/health failed: {e}"))?
+                .map_err(|e| unreachable("/health", &e))?
                 .into_body().read_to_string()
-                .map_err(|e| format!("/health read: {e}"))?;
+                .map_err(|e| unreadable("/health", &e))?;
             let h: serde_json::Value = serde_json::from_str(&h_body)
-                .map_err(|e| format!("/health parse: {e}"))?;
+                .map_err(|e| garbled("/health", &e))?;
             let s_body = crate::net::http::get(&format!("{base}/api/stats"))
                 .call()
-                .map_err(|e| format!("/api/stats failed: {e}"))?
+                .map_err(|e| unreachable("/api/stats", &e))?
                 .into_body().read_to_string()
-                .map_err(|e| format!("/api/stats read: {e}"))?;
+                .map_err(|e| unreadable("/api/stats", &e))?;
             let s: serde_json::Value = serde_json::from_str(&s_body)
-                .map_err(|e| format!("/api/stats parse: {e}"))?;
+                .map_err(|e| garbled("/api/stats", &e))?;
+            let unknown = t("server_settings.page.health_unknown");
             Ok(crate::gui::SystemHealth {
-                status: h.get("status").and_then(|v| v.as_str()).unwrap_or("unknown").to_string(),
-                version: s.get("version").and_then(|v| v.as_str()).unwrap_or("unknown").to_string(),
+                status: h.get("status").and_then(|v| v.as_str()).unwrap_or(unknown).to_string(),
+                version: s.get("version").and_then(|v| v.as_str()).unwrap_or(unknown).to_string(),
                 uptime_seconds: h.get("uptime_seconds").and_then(|v| v.as_u64()).unwrap_or(0),
                 total_messages: s.get("total_messages").and_then(|v| v.as_u64()).unwrap_or(0),
                 connected_peers: s.get("connected_peers").and_then(|v| v.as_u64()).unwrap_or(0),
@@ -589,17 +572,17 @@ fn spawn_system_health_fetch(state: &mut GuiState) {
     });
 }
 
-/// "3d 4h 12m" style humanized uptime.
+/// "3d 4h 12m" style humanized uptime (the letters by key: a language writes its own).
 fn humanize_uptime(secs: u64) -> String {
     let d = secs / 86_400;
     let h = (secs % 86_400) / 3_600;
     let m = (secs % 3_600) / 60;
     if d > 0 {
-        format!("{d}d {h}h {m}m")
+        tf("server_settings.page.uptime_days", &[("d", &d), ("h", &h), ("m", &m)])
     } else if h > 0 {
-        format!("{h}h {m}m")
+        tf("server_settings.page.uptime_hours", &[("h", &h), ("m", &m)])
     } else {
-        format!("{m}m {}s", secs % 60)
+        tf("server_settings.page.uptime_minutes", &[("m", &m), ("s", &(secs % 60))])
     }
 }
 
@@ -625,7 +608,7 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(300));
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.servers.system_health_status = "Fetch thread died.".to_string();
+                state.servers.system_health_status = t("server_settings.page.health_thread_died").to_string();
                 state.servers.system_health_rx = None;
             }
         }
@@ -642,15 +625,10 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         spawn_system_health_fetch(state);
     }
 
-    widgets::subsection_label(ui, theme, "System health");
+    widgets::subsection_label(ui, theme, t("server_settings.page.health_title"));
     widgets::body_hint(
         ui, theme,
-        &format!(
-            "Live read-only snapshot of {} (its public /health + /api/stats). \
-             The version is the deployed build's git commit - compare it against \
-             the newest release to spot a stale deploy.",
-            state.servers.server_url.trim_end_matches('/')
-        ),
+        &tf("server_settings.page.health_intro", &[("server", &state.servers.server_url.trim_end_matches('/'))]),
     );
     ui.add_space(theme.spacing_xs);
 
@@ -665,24 +643,25 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                 let value = |ui: &mut egui::Ui, t: &str, c: egui::Color32| {
                     ui.label(RichText::new(t).size(theme.font_size_body).color(c));
                 };
-                label(ui, "Status");
+                label(ui, t("server_settings.page.health_status"));
+                // "ok" is the server's own word in its /health answer; this app says it in the reader's.
                 let (status_txt, status_color) = if h.status == "ok" {
-                    ("ok".to_string(), theme.success())
+                    (t("server_settings.page.health_ok").to_string(), theme.success())
                 } else {
                     (h.status.clone(), theme.danger())
                 };
                 value(ui, &status_txt, status_color);
                 ui.end_row();
-                label(ui, "Deployed build");
+                label(ui, t("server_settings.page.health_build"));
                 value(ui, &h.version, theme.text_primary());
                 ui.end_row();
-                label(ui, "Relay uptime");
+                label(ui, t("server_settings.page.health_uptime"));
                 value(ui, &humanize_uptime(h.uptime_seconds), theme.text_primary());
                 ui.end_row();
-                label(ui, "Messages stored");
+                label(ui, t("server_settings.page.health_messages"));
                 value(ui, &h.total_messages.to_string(), theme.text_primary());
                 ui.end_row();
-                label(ui, "Connected now");
+                label(ui, t("server_settings.page.health_connected"));
                 value(ui, &h.connected_peers.to_string(), theme.text_primary());
                 ui.end_row();
             });
@@ -696,8 +675,8 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         );
         ui.add_space(theme.spacing_xs);
     }
-    if widgets::Button::secondary("Refresh")
-        .tooltip("Re-poll the server's /health and /api/stats right now.")
+    if widgets::Button::secondary(t("common.refresh"))
+        .hint("server_settings.page.health_refresh_hint")
         .show(ui, theme)
     {
         spawn_system_health_fetch(state);
@@ -707,12 +686,8 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
 // ── Admin Section ───────────────────────────────────────────────────────────
 
 fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::tinted_section(ui, theme, "ADMIN", theme.nav_legacy_blue(), SECTION_MAX_WIDTH, |ui, theme| {
-        widgets::body_hint(
-            ui, theme,
-            "Admin-only controls: who can join, what channels exist, and which users get \
-             elevated roles or banned.",
-        );
+    widgets::tinted_section(ui, theme, t("server_settings.page.section_admin"), theme.nav_legacy_blue(), SECTION_MAX_WIDTH, |ui, theme| {
+        widgets::body_hint(ui, theme, t("server_settings.page.admin_intro"));
         ui.add_space(theme.spacing_sm);
         // The admin console's answers (alerts, federation, every action, the log) come in here.
         admin_api::drain(state, ui.ctx());
@@ -749,31 +724,24 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_sm);
 
         // ── Registration ──
-        widgets::subsection_label(ui, theme, "Registration");
-        widgets::body_hint(
-            ui, theme,
-            "Lockdown blocks NEW registrations server-wide. Existing members keep full \
-             access, useful during a spam wave or when switching to invite-only mode. \
-             Generate Invite produces a one-time code that bypasses lockdown for one new user.",
-        );
+        widgets::subsection_label(ui, theme, t("server_settings.page.registration_title"));
+        widgets::glossary_note(ui, theme, "server_settings.page.registration_intro");
         ui.add_space(theme.spacing_xs);
         ui.horizontal(|ui| {
-            if widgets::Button::secondary("Toggle lockdown")
-                .tooltip("Flip the registration gate on/off. Existing members are unaffected. \
-                          Status appears in chat after the toggle.")
+            if widgets::Button::secondary(t("server_settings.page.toggle_lockdown"))
+                .hint("server_settings.page.toggle_lockdown_hint")
                 .show(ui, theme)
             {
                 send_slash(state, "/lockdown");
-                state.servers.server_settings_status = "Sent: /lockdown, registration toggle requested.".into();
+                state.servers.server_settings_status = t("server_settings.page.status_lockdown").into();
             }
             ui.add_space(theme.spacing_sm);
-            if widgets::Button::primary("Generate invite code")
-                .tooltip("Create a single-use invite code. Code appears in the chat channel. \
-                          Share it with one person, they can register even during lockdown.")
+            if widgets::Button::primary(t("server_settings.page.invite_code"))
+                .hint("server_settings.page.invite_code_hint")
                 .show(ui, theme)
             {
                 send_slash(state, "/invite");
-                state.servers.server_settings_status = "Sent: /invite, code will appear in the active channel.".into();
+                state.servers.server_settings_status = t("server_settings.page.status_invite").into();
             }
         });
 
@@ -798,10 +766,10 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // ── The Files page (Media until 2026-10-19): one line pointing to its Admin tab (Media round 5, 2026-10-12) ──
         // Who sees it, its space, categories, suggestions and the meter moved there whole
         // (pages/files/admin.rs); "Open them" lands on the Media page with Admin selected.
-        widgets::subsection_label(ui, theme, "Files page");
+        widgets::subsection_label(ui, theme, t("server_settings.page.files_title"));
         ui.horizontal_wrapped(|ui| {
-            widgets::body_hint(ui, theme, crate::gui::pages::files::admin::POINTER_LINE);
-            if widgets::Button::secondary("Open them").tooltip("The Files page, on its Admin tab.").show(ui, theme) {
+            widgets::body_hint(ui, theme, crate::gui::pages::files::admin::pointer_line());
+            if widgets::Button::secondary(t("server_settings.page.files_open")).hint("server_settings.page.files_open_hint").show(ui, theme) {
                 crate::gui::pages::files::open_admin_tab(state);
             }
         });
@@ -825,108 +793,97 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_sm);
 
         // ── User management ──
-        widgets::subsection_label(ui, theme, "User management");
+        widgets::subsection_label(ui, theme, t("server_settings.page.user_mgmt_title"));
         widgets::body_hint(
             ui, theme,
-            &format!(
-                "Acts on the username typed in the Moderator section above (currently: {}). \
-                 Verify gives a green check next to their name. Promote to mod grants \
-                 moderator-tier permissions. Ban is permanent, they can't rejoin without \
-                 admin reversal.",
-                if state.servers.server_settings_target_user.trim().is_empty() {
-                    "(empty)".to_string()
+            &tf(
+                "server_settings.page.user_mgmt_intro",
+                &[("name", &if state.servers.server_settings_target_user.trim().is_empty() {
+                    t("server_settings.page.user_mgmt_empty").to_string()
                 } else {
                     state.servers.server_settings_target_user.trim().to_string()
-                }
+                })],
             ),
         );
         ui.add_space(theme.spacing_xs);
         let user_valid = !state.servers.server_settings_target_user.trim().is_empty();
         ui.add_enabled_ui(user_valid, |ui| {
             ui.horizontal(|ui| {
-                if widgets::Button::secondary("Verify")
-                    .tooltip("Add a verified badge next to the user's name. Use for known-good \
-                              identities to help others trust them at a glance.")
+                if widgets::Button::secondary(t("server_settings.page.verify"))
+                    .hint("server_settings.page.verify_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/verify {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = sent_line(&cmd);
                 }
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary("Promote to mod")
-                    .tooltip("Grant moderator role: the user can now mute, kick, pin messages, \
-                              and view the report queue. Reversible, promote to admin to allow \
-                              them to demote others.")
+                if widgets::Button::secondary(t("server_settings.page.promote_mod"))
+                    .hint("server_settings.page.promote_mod_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/mod {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = sent_line(&cmd);
                 }
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::danger("Ban")
-                    .tooltip("Permanently block this user from the server. Their public key is \
-                              added to the ban list. Reversible only by another admin.")
+                if widgets::Button::danger(t("server_settings.page.ban"))
+                    .hint("server_settings.page.ban_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/ban {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = sent_line(&cmd);
                 }
             });
             // Second row (v0.722 commands-to-buttons pass): the reversals +
             // donor mark had slash commands but no buttons.
             ui.add_space(theme.spacing_xs);
             ui.horizontal(|ui| {
-                if widgets::Button::secondary("Remove verified")
-                    .tooltip("Take the verified badge away (resets the user to the plain \
-                              member role).")
+                if widgets::Button::secondary(t("server_settings.page.remove_verified"))
+                    .hint("server_settings.page.remove_verified_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/unverify {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = sent_line(&cmd);
                 }
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary("Remove mod")
-                    .tooltip("Demote the user from moderator back to a regular member.")
+                if widgets::Button::secondary(t("server_settings.page.remove_mod"))
+                    .hint("server_settings.page.remove_mod_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/unmod {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = sent_line(&cmd);
                 }
                 ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary("Mark as donor")
-                    .tooltip("Give the user the donor badge as a thank-you for supporting \
-                              the server.")
+                if widgets::Button::secondary(t("server_settings.page.mark_donor"))
+                    .hint("server_settings.page.mark_donor_hint")
                     .show(ui, theme)
                 {
                     let cmd = format!("/donor {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = sent_line(&cmd);
                 }
                 ui.add_space(theme.spacing_sm);
                 // /name-release deletes EVERY key association for the name —
                 // account recovery / squatter cleanup. Destructive, so confirm.
                 if state.servers.server_settings_confirm_action.as_deref() == Some("/name-release") {
-                    if widgets::Button::danger("Really release the name?")
-                        .tooltip("Click to confirm. Every device key registered to this name \
-                                  is unlinked; the name becomes claimable again.")
+                    if widgets::Button::danger(t("server_settings.page.release_confirm"))
+                        .hint("server_settings.page.release_confirm_hint")
                         .show(ui, theme)
                     {
                         let cmd = format!("/name-release {}", state.servers.server_settings_target_user.trim());
                         send_slash(state, &cmd);
-                        state.servers.server_settings_status = format!("Sent: {}", cmd);
+                        state.servers.server_settings_status = sent_line(&cmd);
                         state.servers.server_settings_confirm_action = None;
                     }
-                    if widgets::Button::secondary("Cancel").show(ui, theme) {
+                    if widgets::Button::secondary(t("common.cancel")).hint("server_settings.page.release_cancel_hint").show(ui, theme) {
                         state.servers.server_settings_confirm_action = None;
                     }
-                } else if widgets::Button::danger("Release name")
-                    .tooltip("Unlink every device key from this name so it can be registered \
-                              fresh (account recovery / squatted-name cleanup). Asks to confirm.")
+                } else if widgets::Button::danger(t("server_settings.page.release_name"))
+                    .hint("server_settings.page.release_name_hint")
                     .show(ui, theme)
                 {
                     state.servers.server_settings_confirm_action = Some("/name-release".to_string());
@@ -948,66 +905,60 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // ── Server maintenance (v0.722 commands-to-buttons pass): /wipe,
         // /wipe-all and /gc had no clickable path. All three echo their
         // result privately in chat; the destructive two confirm first.
-        widgets::subsection_label(ui, theme, "Server maintenance");
+        widgets::subsection_label(ui, theme, t("server_settings.page.maint_title"));
         widgets::body_hint(
             ui, theme,
-            &format!(
-                "History wipes are permanent. \"Wipe active channel\" clears the channel \
-                 you currently have open in Chat ({}); \"Wipe ALL channels\" clears every \
-                 channel's history. \"Clean up names\" releases names inactive for 90+ days.",
-                if state.chat.chat_active_channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL } else { state.chat.chat_active_channel.as_str() }
+            &tf(
+                "server_settings.page.maint_intro",
+                &[("channel", &if state.chat.chat_active_channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL } else { state.chat.chat_active_channel.as_str() })],
             ),
         );
         ui.add_space(theme.spacing_xs);
         ui.horizontal(|ui| {
             if state.servers.server_settings_confirm_action.as_deref() == Some("/wipe") {
-                if widgets::Button::danger("Really wipe this channel?")
-                    .tooltip("Click to confirm. The active channel's message history is \
-                              permanently deleted.")
+                if widgets::Button::danger(t("server_settings.page.wipe_confirm"))
+                    .hint("server_settings.page.wipe_confirm_hint")
                     .show(ui, theme)
                 {
                     send_slash(state, "/wipe");
-                    state.servers.server_settings_status = "Sent: /wipe (active channel history cleared).".into();
+                    state.servers.server_settings_status = t("server_settings.page.status_wipe").into();
                     state.servers.server_settings_confirm_action = None;
                 }
-                if widgets::Button::secondary("Cancel").show(ui, theme) {
+                if widgets::Button::secondary(t("common.cancel")).hint("server_settings.page.wipe_cancel_hint").show(ui, theme) {
                     state.servers.server_settings_confirm_action = None;
                 }
-            } else if widgets::Button::danger("Wipe active channel")
-                .tooltip("Permanently clear the open channel's message history. Asks to confirm.")
+            } else if widgets::Button::danger(t("server_settings.page.wipe"))
+                .hint("server_settings.page.wipe_hint")
                 .show(ui, theme)
             {
                 state.servers.server_settings_confirm_action = Some("/wipe".to_string());
             }
             ui.add_space(theme.spacing_sm);
             if state.servers.server_settings_confirm_action.as_deref() == Some("/wipe-all") {
-                if widgets::Button::danger("Really wipe EVERY channel?")
-                    .tooltip("Click to confirm. ALL channels' message history is permanently \
-                              deleted server-wide.")
+                if widgets::Button::danger(t("server_settings.page.wipe_all_confirm"))
+                    .hint("server_settings.page.wipe_all_confirm_hint")
                     .show(ui, theme)
                 {
                     send_slash(state, "/wipe-all");
-                    state.servers.server_settings_status = "Sent: /wipe-all (all channel history cleared).".into();
+                    state.servers.server_settings_status = t("server_settings.page.status_wipe_all").into();
                     state.servers.server_settings_confirm_action = None;
                 }
-                if widgets::Button::secondary("Cancel").show(ui, theme) {
+                if widgets::Button::secondary(t("common.cancel")).hint("server_settings.page.wipe_all_cancel_hint").show(ui, theme) {
                     state.servers.server_settings_confirm_action = None;
                 }
-            } else if widgets::Button::danger("Wipe ALL channels")
-                .tooltip("Permanently clear every channel's history server-wide. Asks to confirm.")
+            } else if widgets::Button::danger(t("server_settings.page.wipe_all"))
+                .hint("server_settings.page.wipe_all_hint")
                 .show(ui, theme)
             {
                 state.servers.server_settings_confirm_action = Some("/wipe-all".to_string());
             }
             ui.add_space(theme.spacing_sm);
-            if widgets::Button::secondary("Clean up names")
-                .tooltip("Garbage-collect registered names that have been inactive for \
-                          90+ days, freeing them for new users. Non-destructive to \
-                          active members.")
+            if widgets::Button::secondary(t("server_settings.page.clean_names"))
+                .hint("server_settings.page.clean_names_hint")
                 .show(ui, theme)
             {
                 send_slash(state, "/gc");
-                state.servers.server_settings_status = "Sent: /gc (inactive-name cleanup requested).".into();
+                state.servers.server_settings_status = t("server_settings.page.status_clean_names").into();
             }
         });
 
@@ -1059,13 +1010,8 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// (docs/design/in-app-ops.md).
 fn draw_admin_map(ui: &mut egui::Ui, theme: &Theme) {
     use crate::gui::ops_registry::{ops_registry, surface_label, SURFACE_ORDER};
-    widgets::subsection_label(ui, theme, "Admin map: what lives where");
-    widgets::body_hint(
-        ui, theme,
-        "Every server-owner action, grouped by where you do it. If it is not under \
-         'VPS shell', you never need a terminal for it. This list is data \
-         (data/admin/ops_registry.json), so it stays current as surfaces move in-app.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.page.map_title"));
+    widgets::body_hint(ui, theme, t("server_settings.page.map_intro"));
     ui.add_space(theme.spacing_xs);
 
     let reg = ops_registry();
@@ -1097,7 +1043,7 @@ fn draw_admin_map(ui: &mut egui::Ui, theme: &Theme) {
                         .color(theme.text_muted()),
                 );
                 ui.label(
-                    egui::RichText::new(format!("How: {}", a.how))
+                    egui::RichText::new(tf("server_settings.page.map_how", &[("how", &a.how)]))
                         .size(theme.font_size_small)
                         .color(theme.text_muted())
                         .italics(),
@@ -1105,7 +1051,7 @@ fn draw_admin_map(ui: &mut egui::Ui, theme: &Theme) {
                 if let Some(also) = &a.also_available {
                     for alt in also {
                         ui.label(
-                            egui::RichText::new(format!("Also: {alt}"))
+                            egui::RichText::new(tf("server_settings.page.map_also", &[("alt", alt)]))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );
@@ -1118,17 +1064,13 @@ fn draw_admin_map(ui: &mut egui::Ui, theme: &Theme) {
 
     if !reg.planned.is_empty() {
         egui::CollapsingHeader::new(
-            egui::RichText::new(format!("Coming to the app ({})", reg.planned.len()))
+            egui::RichText::new(tf("server_settings.page.map_planned", &[("n", &reg.planned.len())]))
                 .size(theme.font_size_body)
                 .color(theme.text_primary()),
         )
         .id_salt("admin_map_planned")
         .show(ui, |ui| {
-            widgets::body_hint(
-                ui, theme,
-                "Actions that today need the shell or a config file but are planned as \
-                 in-app controls (the tracked CLI debt).",
-            );
+            widgets::body_hint(ui, theme, t("server_settings.page.map_planned_intro"));
             ui.add_space(theme.spacing_xs);
             for p in &reg.planned {
                 ui.label(
@@ -1138,7 +1080,7 @@ fn draw_admin_map(ui: &mut egui::Ui, theme: &Theme) {
                         .color(theme.text_primary()),
                 );
                 ui.label(
-                    egui::RichText::new(format!("Today: {}  Planned: {}", p.today, p.proposal))
+                    egui::RichText::new(tf("server_settings.page.map_today", &[("today", &p.today), ("planned", &p.proposal)]))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -1149,16 +1091,13 @@ fn draw_admin_map(ui: &mut egui::Ui, theme: &Theme) {
 
     if !reg.vps_only.is_empty() {
         egui::CollapsingHeader::new(
-            egui::RichText::new(format!("Stays on the VPS ({})", reg.vps_only.len()))
+            egui::RichText::new(tf("server_settings.page.map_vps", &[("n", &reg.vps_only.len())]))
                 .size(theme.font_size_body)
                 .color(theme.text_primary()),
         )
         .id_salt("admin_map_vps")
         .show(ui, |ui| {
-            widgets::body_hint(
-                ui, theme,
-                "Host-level work that genuinely cannot move into the app, with the reason.",
-            );
+            widgets::body_hint(ui, theme, t("server_settings.page.map_vps_intro"));
             ui.add_space(theme.spacing_xs);
             for v in &reg.vps_only {
                 ui.label(
@@ -1186,14 +1125,8 @@ fn draw_admin_map(ui: &mut egui::Ui, theme: &Theme) {
 /// The panel auto-requests the list once per session the first time an
 /// admin opens this section; a manual Refresh re-fetches it.
 fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Banned users");
-    widgets::body_hint(
-        ui, theme,
-        "Everyone currently blocked from this server. A ban removes them from the \
-         member list and rejects the key at connect, so the only record of who they \
-         were is captured here. Click Unban to restore access, the change takes \
-         effect on their next connection attempt.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.page.banned_title"));
+    widgets::glossary_note(ui, theme, "server_settings.page.banned_intro");
     ui.add_space(theme.spacing_xs);
 
     // Auto-request once per session so the panel isn't empty on first
@@ -1204,23 +1137,23 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 
     ui.horizontal(|ui| {
-        if widgets::Button::secondary("Refresh")
-            .tooltip("Re-fetch the ban list from the server.")
+        if widgets::Button::secondary(t("common.refresh"))
+            .hint("server_settings.page.banned_refresh_hint")
             .show(ui, theme)
         {
             send_banned_list_request(state);
-            state.servers.server_settings_status = "Requested the latest ban list.".into();
+            state.servers.server_settings_status = t("server_settings.page.status_ban_list").into();
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
             theme.text_muted(),
-            format!("{} banned", state.chat.chat_banned_users.len()),
+            tf("server_settings.page.banned_count", &[("n", &state.chat.chat_banned_users.len())]),
         );
     });
     ui.add_space(theme.spacing_sm);
 
     if state.chat.chat_banned_users.is_empty() {
-        widgets::body_hint(ui, theme, "No one is banned. A clean slate.");
+        widgets::body_hint(ui, theme, t("server_settings.page.banned_none"));
         return;
     }
 
@@ -1233,7 +1166,7 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.spacing_mut().item_spacing.x = 8.0;
             // Name (or a placeholder for pre-v0.245 bans with no name).
             let shown_name = if b.name.trim().is_empty() {
-                "(unknown, banned before name capture)".to_string()
+                t("server_settings.page.banned_unknown_name").to_string()
             } else {
                 b.name.clone()
             };
@@ -1270,8 +1203,8 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         .size(theme.body_size * 0.9),
                 ),
             );
-            if widgets::Button::secondary("Unban")
-                .tooltip("Lift this ban. The user can reconnect immediately.")
+            if widgets::Button::secondary(t("server_settings.page.unban"))
+                .hint("server_settings.page.unban_hint")
                 .show(ui, theme)
             {
                 unban_key = Some(b.public_key.clone());
@@ -1282,7 +1215,7 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(key) = unban_key {
         send_unban(state, &key);
-        state.servers.server_settings_status = "Sent unban, the ban list will refresh.".into();
+        state.servers.server_settings_status = t("server_settings.page.status_unban").into();
     }
 }
 
@@ -1291,22 +1224,14 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// host, no shell scripts. Restore stays an attended host-side procedure
 /// (documented in SELF-HOSTING); this panel is status + take-one.
 fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Backups");
+    widgets::subsection_label(ui, theme, t("server_settings.page.backups_title"));
     // The keep count comes from the relay's own constant, so this text and
     // the pruning can never disagree. The relay half is compiled into the
     // native build too (the list type above already comes from it).
     let kept = crate::relay::storage::backups::MANUAL_BACKUPS_KEPT;
-    widgets::body_hint(
-        ui, theme,
-        &format!(
-            "Snapshots of the server database in its backups folder. Back up now takes a \
-             consistent snapshot while the server keeps running. It keeps the newest {kept} \
-             of its own copies: one more removes the oldest, and the confirmation in chat \
-             names it. The scheduled snapshots rotate on their own. Restoring one is an \
-             attended step on the host (see the self-hosting guide), so treat these as \
-             your safety net, not an undo button."
-        ),
-    );
+    // Marked words (snapshot, self-hosting) with the count filled in: `fill` keeps the marks.
+    let intro = fill(t_marked("server_settings.page.backups_intro"), &[("kept", &kept)]);
+    widgets::glossary_words(ui, theme, &intro, theme.font_size_small, theme.text_muted());
     ui.add_space(theme.spacing_xs);
 
     if !state.servers.backup_list_requested {
@@ -1314,44 +1239,38 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.servers.backup_list_requested = true;
     }
 
-    let run_tip = format!(
-        "Take a consistent snapshot of the live database into backups/. Keeps the newest \
-         {kept} Back up now copies: once there are {kept}, each press removes the oldest. The \
-         result appears in the list, and the confirmation in your chat names any copy removed."
-    );
     ui.horizontal(|ui| {
-        if widgets::Button::primary("Back up now")
-            .tooltip(&run_tip)
+        // The hint says "the number is above" rather than repeating it: a hint is a key's words.
+        if widgets::Button::primary(t("server_settings.page.backup_now"))
+            .hint("server_settings.page.backup_now_hint")
             .show(ui, theme)
         {
             if let Some(ref client) = state.chat.ws_client {
                 if client.is_connected() {
                     client.send(&serde_json::json!({ "type": "backup_run" }).to_string());
-                    state.servers.server_settings_status = "Backup requested, the confirmation arrives in chat.".into();
+                    state.servers.server_settings_status = t("server_settings.page.status_backup").into();
                 }
             }
         }
         ui.add_space(theme.spacing_sm);
-        if widgets::Button::secondary("Refresh")
-            .tooltip("Re-fetch the backup list from the server.")
+        if widgets::Button::secondary(t("common.refresh"))
+            .hint("server_settings.page.backups_refresh_hint")
             .show(ui, theme)
         {
             send_backup_list_request(state);
-            state.servers.server_settings_status = "Requested the latest backup list.".into();
+            state.servers.server_settings_status = t("server_settings.page.status_backup_list").into();
         }
         ui.add_space(theme.spacing_sm);
+        let n = state.servers.backup_list.len();
         ui.colored_label(
             theme.text_muted(),
-            format!("{} backup file(s)", state.servers.backup_list.len()),
+            tn("server_settings.page.backups_count", n as i64, &[("n", &n)]),
         );
     });
     ui.add_space(theme.spacing_sm);
 
     if state.servers.backup_list.is_empty() {
-        widgets::body_hint(
-            ui, theme,
-            "No backups listed yet. On a fresh host that is normal - press Back up now.",
-        );
+        widgets::body_hint(ui, theme, t("server_settings.page.backups_none"));
         return;
     }
 
@@ -1372,15 +1291,15 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             );
             ui.colored_label(
                 theme.text_muted(),
-                format!("{:.1} MB", b.size_bytes as f64 / 1_048_576.0),
+                format!("{:.1} MB", b.size_bytes as f64 / 1_048_576.0), // i18n-exempt: a number and the unit symbol MB
             );
             let age_secs = now.saturating_sub(b.modified_epoch);
             let age = if age_secs < 3600 {
-                format!("{} min ago", age_secs / 60)
+                tf("server_settings.page.age_minutes", &[("n", &(age_secs / 60))])
             } else if age_secs < 86_400 {
-                format!("{} h ago", age_secs / 3600)
+                tf("server_settings.page.age_hours", &[("n", &(age_secs / 3600))])
             } else {
-                format!("{} d ago", age_secs / 86_400)
+                tf("server_settings.page.age_days", &[("n", &(age_secs / 86_400))])
             };
             ui.colored_label(theme.text_muted(), age);
         });
@@ -1423,7 +1342,8 @@ fn send_unban(state: &GuiState, public_key: &str) {
 /// so we don't add a dependency.
 fn format_ban_date(ms: i64) -> String {
     if ms <= 0 {
-        return ", ".to_string();
+        // A dash for "no date": the v0.364 em-dash sweep had turned the old one into ", ".
+        return "-".to_string();
     }
     let secs = ms / 1000;
     let days = secs.div_euclid(86_400);
@@ -1449,14 +1369,8 @@ fn format_ban_date(ms: i64) -> String {
 /// mod-level action. The list is mod-only — the relay targets the
 /// `muted_list` message at the requesting mod so it never leaks.
 fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Muted users");
-    widgets::body_hint(
-        ui, theme,
-        "Everyone currently muted. A muted user can still read every channel but \
-         can't post until unmuted. Mute keeps their role intact (it does NOT demote \
-         them), so unmute restores them exactly as they were. Click Unmute to lift \
-         it, effective on their next message attempt.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.page.muted_title"));
+    widgets::glossary_note(ui, theme, "server_settings.page.muted_intro");
     ui.add_space(theme.spacing_xs);
 
     if !state.chat.chat_muted_requested {
@@ -1465,23 +1379,23 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 
     ui.horizontal(|ui| {
-        if widgets::Button::secondary("Refresh")
-            .tooltip("Re-fetch the mute list from the server.")
+        if widgets::Button::secondary(t("common.refresh"))
+            .hint("server_settings.page.muted_refresh_hint")
             .show(ui, theme)
         {
             send_muted_list_request(state);
-            state.servers.server_settings_status = "Requested the latest mute list.".into();
+            state.servers.server_settings_status = t("server_settings.page.status_mute_list").into();
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
             theme.text_muted(),
-            format!("{} muted", state.chat.chat_muted_users.len()),
+            tf("server_settings.page.muted_count", &[("n", &state.chat.chat_muted_users.len())]),
         );
     });
     ui.add_space(theme.spacing_sm);
 
     if state.chat.chat_muted_users.is_empty() {
-        widgets::body_hint(ui, theme, "No one is muted.");
+        widgets::body_hint(ui, theme, t("server_settings.page.muted_none"));
         return;
     }
 
@@ -1491,7 +1405,7 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             let shown_name = if m.name.trim().is_empty() {
-                "(unknown)".to_string()
+                t("server_settings.page.muted_unknown_name").to_string()
             } else {
                 m.name.clone()
             };
@@ -1526,8 +1440,8 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         .size(theme.body_size * 0.9),
                 ),
             );
-            if widgets::Button::secondary("Unmute")
-                .tooltip("Lift this mute. The user can post again immediately.")
+            if widgets::Button::secondary(t("server_settings.page.unmute"))
+                .hint("server_settings.page.unmute_row_hint")
                 .show(ui, theme)
             {
                 unmute_key = Some(m.public_key.clone());
@@ -1538,7 +1452,7 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(key) = unmute_key {
         send_unmute(state, &key);
-        state.servers.server_settings_status = "Sent unmute, the mute list will refresh.".into();
+        state.servers.server_settings_status = t("server_settings.page.status_unmute").into();
     }
 }
 
@@ -1568,38 +1482,16 @@ fn send_unmute(state: &GuiState, public_key: &str) {
 /// "+ new channel" row at the bottom. Every cell uses CHANNEL_ROW_H so
 /// the row is one consistent visual line.
 fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Channels");
-    widgets::body_hint(
-        ui, theme,
-        "Each row is a channel. Edit a cell then click Save. Hover any column header for \
-         what that flag does. Use the bottom row to create a new channel. Delete is \
-         permanent, messages are kept but the channel goes away.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.page.channels_title"));
+    widgets::glossary_note(ui, theme, "server_settings.page.channels_intro");
     ui.add_space(theme.spacing_xs);
     widgets::body_hint(ui, theme, t("chat.level_read_hint"));
     ui.add_space(theme.spacing_xs);
     widgets::body_hint(ui, theme, t("chat.level_post_hint"));
     ui.add_space(theme.spacing_xs);
-    widgets::body_hint(
-        ui, theme,
-        "Voice: enables the voice-call icon next to the channel, disable to make \
-         it text-only.",
-    );
+    widgets::body_hint(ui, theme, t("server_settings.page.voice_note"));
     ui.add_space(theme.spacing_xs);
-    widgets::body_hint(
-        ui, theme,
-        "Federated (node icon): messages here gossip to peer servers in the \
-         federation network. Beyond cross-server read/reply, this gives you: \
-         (1) Reach, your community's posts are visible to people who never \
-         joined THIS server; (2) Resilience, the conversation + history is \
-         mirrored on peer servers, so if this VPS goes down or is seized the \
-         thread survives; (3) Censorship-resistance, no single operator (not \
-         even you) can silently erase a federated channel everywhere; \
-         (4) Discovery, members on other servers can find and join the \
-         discussion. Off = local-only: faster, fully private to this server, \
-         but a single point of failure. Choose per-channel: keep #private-ops \
-         local, federate #global.",
-    );
+    widgets::glossary_note(ui, theme, "server_settings.page.federated_note");
     // Say what "Federated" actually bridges to RIGHT NOW (federation-ux.md
     // build order 5): a live peer list beats an abstract checkbox.
     // The peers come from the Federation section's view (the server's federation.list, which
@@ -1611,13 +1503,11 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .map(|ps| ps.iter().filter(|p| p["federates"] == true).filter_map(|p| p["name"].as_str().map(str::to_string)).collect())
             .unwrap_or_default();
         let line = if view.is_none() {
-            "The Federation section below lists the peers these channels bridge with.".to_string()
+            t("server_settings.page.peers_unloaded").to_string()
         } else if peers.is_empty() {
-            "Right now this server has NO trusted federation peers, so the Federated \
-             toggle bridges to nothing - pair a peer in the Federation section below first."
-                .to_string()
+            t("server_settings.page.peers_none").to_string()
         } else {
-            format!("Federated channels here bridge with: {}.", peers.join(", "))
+            tf("server_settings.page.peers_list", &[("peers", &peers.join(", "))])
         };
         ui.add_space(theme.spacing_xs);
         widgets::body_hint(ui, theme, &line);
@@ -1662,16 +1552,18 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 egui::TextEdit::singleline(&mut draft.name).layouter(&mut widgets::emoji::text_box::one_line),
                 ui,
                 Vec2::new(CHANNEL_COL_WIDTHS[0], CHANNEL_ROW_H),
-            ).response.changed() { row_changed = true; }
+            ).response.response.hint("server_settings.page.channel_name_box_hint").changed() { row_changed = true; }
             if widgets::emoji::text_box::show_sized(
                 egui::TextEdit::singleline(&mut draft.description).layouter(&mut widgets::emoji::text_box::one_line),
                 ui,
                 Vec2::new(CHANNEL_COL_WIDTHS[1], CHANNEL_ROW_H),
-            ).response.changed() { row_changed = true; }
+            ).response.response.hint("server_settings.page.channel_description_box_hint").changed() { row_changed = true; }
             // Who can read and who can post (chat/access.rs, the same pickers as the channel's editor).
             row_changed |= crate::gui::pages::chat::access::read_picker(ui, &ch.id, CHANNEL_COL_WIDTHS[2] - 8.0, &mut draft.read_level);
             row_changed |= crate::gui::pages::chat::access::post_picker(ui, &ch.id, CHANNEL_COL_WIDTHS[3] - 8.0, &mut draft.post_level);
-            centered_checkbox(ui, theme, &mut draft.voice_enabled, CHANNEL_COL_WIDTHS[4], &mut row_changed);
+            with_hint(ui, "server_settings.page.channel_voice_box_hint", |ui| {
+                centered_checkbox(ui, theme, &mut draft.voice_enabled, CHANNEL_COL_WIDTHS[4], &mut row_changed)
+            });
             if ch.local_only {
                 // Guaranteed local-only room: the Federated toggle is locked
                 // OFF. The relay refuses it anyway (v0.1132); this makes the
@@ -1679,48 +1571,41 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.add_sized(
                     Vec2::new(CHANNEL_COL_WIDTHS[5], CHANNEL_ROW_H),
                     egui::Label::new(
-                        RichText::new("local")
+                        RichText::new(t("server_settings.page.channel_local"))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     ),
                 )
-                .on_hover_text(
-                    "This room is guaranteed local-only: it never bridges to other \
-                     servers while the guarantee (Federation section) is enabled.",
-                );
+                .hint("server_settings.page.channel_local_hint");
                 draft.federated = false;
             } else {
-                centered_checkbox(ui, theme, &mut draft.federated, CHANNEL_COL_WIDTHS[5], &mut row_changed);
+                with_hint(ui, "server_settings.page.channel_federated_box_hint", |ui| {
+                    centered_checkbox(ui, theme, &mut draft.federated, CHANNEL_COL_WIDTHS[5], &mut row_changed)
+                });
             }
             row_button(
                 ui, theme, CHANNEL_COL_WIDTHS[6],
-                widgets::Button::primary("Save").tooltip(
-                    "Apply this row's changes. Updates name / description / who can read / \
-                     who can post / voice / federated on the relay and broadcasts to all clients."
-                ),
+                widgets::Button::primary(t("common.save")).hint("server_settings.page.channel_save_hint"),
                 || { save_id = Some(ch.id.clone()); },
             );
             row_button(
                 ui, theme, CHANNEL_COL_WIDTHS[7],
-                widgets::Button::danger("Delete").tooltip(
-                    "Permanently delete this channel. Past messages stay in the database \
-                     but the channel disappears from sidebars. Cannot be undone."
-                ),
+                widgets::Button::danger(t("common.delete")).hint("server_settings.page.channel_delete_hint"),
                 || { delete_id = Some(ch.id.clone()); },
             );
             // Reorder (v0.722 commands-to-buttons pass — /channel-reorder had
             // no GUI). Up/down sends the row's index ± 1 as the new position.
             if ci > 0 {
-                if widgets::Button::ghost("Up")
-                    .tooltip("Move this channel up in the sidebar order.")
+                if widgets::Button::ghost(t("server_settings.page.channel_up"))
+                    .hint("server_settings.page.channel_up_hint")
                     .show(ui, theme)
                 {
                     reorder = Some((ch.name.clone(), ci as i32 - 1));
                 }
             }
             if ci + 1 < channels.len() {
-                if widgets::Button::ghost("Down")
-                    .tooltip("Move this channel down in the sidebar order.")
+                if widgets::Button::ghost(t("server_settings.page.channel_down"))
+                    .hint("server_settings.page.channel_down_hint")
                     .show(ui, theme)
                 {
                     reorder = Some((ch.name.clone(), ci as i32 + 1));
@@ -1732,7 +1617,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if let Some((name, pos)) = reorder {
         let cmd = format!("/channel-reorder {} {}", name, pos);
         send_slash(state, &cmd);
-        state.servers.server_settings_status = format!("Sent: {}", cmd);
+        state.servers.server_settings_status = sent_line(&cmd);
     }
 
     ui.add_space(theme.spacing_sm);
@@ -1740,7 +1625,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_sm);
 
     // "+ new channel" sticky row at bottom.
-    widgets::subsection_label(ui, theme, "+ New channel");
+    widgets::subsection_label(ui, theme, t("server_settings.page.new_channel_title"));
     ui.add_space(theme.spacing_xs);
     let new_draft = &mut state.servers.server_settings_new_channel;
     let mut create_clicked = false;
@@ -1748,17 +1633,17 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         widgets::emoji::text_box::show_sized(
-            egui::TextEdit::singleline(&mut new_draft.name).hint_text("channel-name")
+            egui::TextEdit::singleline(&mut new_draft.name).hint_text(t("server_settings.page.new_channel_name_placeholder"))
                 .layouter(&mut widgets::emoji::text_box::one_line),
             ui,
             Vec2::new(CHANNEL_COL_WIDTHS[0], CHANNEL_ROW_H),
-        );
+        ).response.response.hint("server_settings.page.new_channel_name_hint");
         widgets::emoji::text_box::show_sized(
-            egui::TextEdit::singleline(&mut new_draft.description).hint_text("Description")
+            egui::TextEdit::singleline(&mut new_draft.description).hint_text(t("server_settings.page.new_channel_description_placeholder"))
                 .layouter(&mut widgets::emoji::text_box::one_line),
             ui,
             Vec2::new(CHANNEL_COL_WIDTHS[1], CHANNEL_ROW_H),
-        );
+        ).response.response.hint("server_settings.page.new_channel_description_hint");
         // Create button spans the Save+Delete columns since there's only
         // one action on the new-channel row.
         let create_w = CHANNEL_COL_WIDTHS[6] + CHANNEL_COL_WIDTHS[7] + 4.0;
@@ -1768,9 +1653,9 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
                 ui.add_enabled_ui(valid, |ui| {
-                    if widgets::Button::primary("Create")
+                    if widgets::Button::primary(t("server_settings.page.create"))
                         .min_height(CHANNEL_ROW_H)
-                        .tooltip(t("chat.levels_new_channel"))
+                        .hint("chat.levels_new_channel")
                         .show(ui, theme)
                     {
                         create_clicked = true;
@@ -1797,7 +1682,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let cmd = if desc.is_empty() { format!("/channel-create {name}") } else { format!("/channel-create {name} {desc}") };
         send_slash(state, &cmd);
         state.servers.server_settings_new_channel = crate::gui::ChannelDraft::default();
-        state.servers.server_settings_status = format!("Channel '{}' creation requested.", name);
+        state.servers.server_settings_status = tf("server_settings.page.status_channel_create", &[("name", &name)]);
     }
 
     // Apply pending row actions.
@@ -1832,13 +1717,13 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     client.send(&msg.to_string());
                 }
             }
-            state.servers.server_settings_status = format!("Channel '{}' update applied.", draft.name);
+            state.servers.server_settings_status = tf("server_settings.page.status_channel_update", &[("name", &draft.name)]);
         }
     }
     if let Some(id) = delete_id {
         // The relay's /channel-delete (it never handled a `channel_delete` message either).
         send_slash(state, &format!("/channel-delete {id}"));
-        state.servers.server_settings_status = format!("Channel deletion requested for '{}'.", id);
+        state.servers.server_settings_status = tf("server_settings.page.status_channel_delete", &[("id", &id)]);
         state.servers.server_settings_channel_drafts.remove(&id);
     }
 }
@@ -1856,18 +1741,11 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// `server_settings_update` WS message; the relay broadcasts the new
 /// state which clears the draft on next receive. "Cancel" drops the draft.
 fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Server policy");
-    widgets::body_hint(
-        ui, theme,
-        "True server-wide settings: the post-quantum-signature requirement, \
-         the total upload disk cap, and the allowed file extensions. The \
-         master sharing / voice / streaming kill-switches now live as the \
-         'Server master' row at the top of the Roles table below, same \
-         columns as every role, so it's one cohesive table instead of a \
-         second detached set of toggles. Per-role limits (chars / upload \
-         MB / uploads-kept) are per-role in that table too. Changes \
-         broadcast to all connected clients on Save.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.page.policy_title"));
+    // The intro no longer names "the post-quantum-signature requirement": that toggle was
+    // removed with the full-PQ cutover (see "Security policy" below), so it named a setting
+    // this section does not have.
+    widgets::body_hint(ui, theme, t("server_settings.page.policy_intro"));
     ui.add_space(theme.spacing_sm);
 
     // Always-editable (operator 2026-05-15: "make it so the policy
@@ -1883,7 +1761,7 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     // (`draft_after_settings_arrive`). Two admins editing at once: "Revert to server state"
     // is the escape hatch.
     let Some(cached) = state.servers.server_settings.clone() else {
-        widgets::body_hint(ui, theme, "Waiting for this server's settings. Nothing here can be changed until they arrive.");
+        widgets::body_hint(ui, theme, t("server_settings.page.policy_waiting"));
         return;
     };
     state.servers.server_settings_draft = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), Some(&cached));
@@ -1892,12 +1770,12 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     // Last-updated badge (informational).
     if let Some(ref s) = state.servers.server_settings {
         let updated_text = if s.updated_at == 0 {
-            "Never modified, defaults active.".to_string()
+            t("server_settings.page.policy_never_modified").to_string()
         } else {
             let by = if s.updated_by.is_empty() { "?".to_string() }
                      else if s.updated_by.len() > 16 { format!("{}…{}", humanity_core::text::prefix(&s.updated_by, 6), humanity_core::text::suffix(&s.updated_by, 6)) }
                      else { s.updated_by.clone() };
-            format!("Last updated: {} ms (by {})", s.updated_at, by)
+            tf("server_settings.page.policy_last_updated", &[("ms", &s.updated_at), ("who", &by)])
         };
         widgets::body_hint(ui, theme, &updated_text);
         ui.add_space(theme.spacing_sm);
@@ -1926,57 +1804,42 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         // Server name + description (v0.478.1 / v0.480) — the server's public
         // identity, shown in the launcher's server browser + chat. Edited HERE
         // (the admin's home for their server).
-        widgets::subsection_label(ui, theme, "Server name");
-        widgets::body_hint(
-            ui, theme,
-            "The display name for this server. Blank keeps the configured default.",
-        );
-        widgets::form_row(ui, theme, "Name", |ui| {
+        widgets::subsection_label(ui, theme, t("server_settings.page.server_name_title"));
+        widgets::body_hint(ui, theme, t("server_settings.page.server_name_intro"));
+        widgets::form_row(ui, theme, t("server_settings.page.server_name_label"), |ui| {
             // The name and blurb may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
             widgets::emoji::text_box::show(
                 egui::TextEdit::singleline(&mut draft.server_name)
                     .desired_width(280.0)
-                    .hint_text("My Server")
+                    .hint_text(t("server_settings.page.server_name_placeholder"))
                     .layouter(&mut widgets::emoji::text_box::one_line),
                 ui,
-            );
+            ).response.response.hint("server_settings.page.server_name_box_hint");
         });
         ui.add_space(theme.spacing_md);
 
-        widgets::subsection_label(ui, theme, "Server description");
-        widgets::body_hint(
-            ui, theme,
-            "A short blurb shown to anyone who views this server in the launcher's server \
-             list. Plain text. Saves with the other policy changes below.",
-        );
+        widgets::subsection_label(ui, theme, t("server_settings.page.server_description_title"));
+        widgets::body_hint(ui, theme, t("server_settings.page.server_description_intro"));
         widgets::emoji::text_box::show(
             egui::TextEdit::multiline(&mut draft.server_description)
                 .desired_rows(3)
                 .desired_width(360.0)
-                .hint_text("Describe your server in a sentence or two.")
+                .hint_text(t("server_settings.page.server_description_placeholder"))
                 .layouter(&mut widgets::emoji::text_box::lines),
             ui,
-        );
+        ).response.response.hint("server_settings.page.server_description_box_hint");
         ui.add_space(theme.spacing_md);
 
-        widgets::form_row(ui, theme, "Total upload disk cap (MB, server-wide)", |ui| {
-            int_input(ui, &mut draft.max_total_upload_mb, 1, 1_000_000);
+        // Each number box takes its hint from `with_hint` (int_input applies the waiting hint).
+        widgets::form_row(ui, theme, t("server_settings.page.disk_cap_label"), |ui| {
+            with_hint(ui, "server_settings.page.disk_cap_hint", |ui| int_input(ui, &mut draft.max_total_upload_mb, 1, 1_000_000));
         });
 
         ui.add_space(theme.spacing_md);
-        widgets::subsection_label(ui, theme, "DM mailbox retention (days)");
-        widgets::body_hint(
-            ui, theme,
-            "Sealed DM envelopes wait here only until devices fetch them, then \
-             expire after this many days. The server stores no sender and cannot \
-             read them; long-term history lives encrypted on each member's own \
-             devices. Shorter = less ciphertext a subpoena or breach could ever \
-             collect; longer = more catch-up window for devices that were offline. \
-             Saving a lower number deletes every envelope older than it at once, \
-             and that cannot be undone.",
-        );
-        widgets::form_row(ui, theme, "Days before sealed DMs expire", |ui| {
-            int_input(ui, &mut draft.dm_mailbox_ttl_days, 1, 365);
+        widgets::subsection_label(ui, theme, t("server_settings.page.dm_retention_title"));
+        widgets::glossary_note(ui, theme, "server_settings.page.dm_retention_intro");
+        widgets::form_row(ui, theme, t("server_settings.page.dm_retention_label"), |ui| {
+            with_hint(ui, "server_settings.page.dm_retention_hint", |ui| int_input(ui, &mut draft.dm_mailbox_ttl_days, 1, 365));
         });
 
         // The organisation door (rung 0, 2026-12-09, relay/handlers/door.rs): how long notes that
@@ -1985,54 +1848,38 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         widgets::subsection_label(ui, theme, t("orgs.door.server_title"));
         widgets::body_hint(ui, theme, t("orgs.door.server_intro"));
         widgets::form_row(ui, theme, t("orgs.door.server_ttl"), |ui| {
-            int_input(ui, &mut draft.org_mail_ttl_days, 1, 365);
+            with_hint(ui, "server_settings.page.org_ttl_box_hint", |ui| int_input(ui, &mut draft.org_mail_ttl_days, 1, 365));
         });
         widgets::body_hint(ui, theme, t("orgs.door.server_ttl_hint"));
         let (lo, hi) = crate::relay::storage::DOOR_DAY_MIB_RANGE;
         widgets::form_row(ui, theme, t("orgs.door.server_budget"), |ui| {
-            int_input(ui, &mut draft.door_day_mib, lo, hi);
+            with_hint(ui, "server_settings.page.door_budget_box_hint", |ui| int_input(ui, &mut draft.door_day_mib, lo, hi));
         });
         widgets::body_hint(ui, theme, t("orgs.door.server_budget_hint"));
 
         ui.add_space(theme.spacing_md);
-        widgets::subsection_label(ui, theme, "Public message retention (days)");
-        widgets::body_hint(
-            ui, theme,
-            "Auto-delete public channel messages older than this many days (0 = keep \
-             forever). Pinned messages are always kept. Shorter = less history a \
-             subpoena or breach of this server could ever reach. Saving a lower \
-             number (or a number in place of 0) deletes every message older than \
-             it at once, and that cannot be undone.",
-        );
-        widgets::form_row(ui, theme, "Keep messages for (days, 0 = forever)", |ui| {
-            int_input(ui, &mut draft.message_retention_days, 0, 3650);
+        widgets::subsection_label(ui, theme, t("server_settings.page.msg_retention_title"));
+        widgets::body_hint(ui, theme, t("server_settings.page.msg_retention_intro"));
+        widgets::form_row(ui, theme, t("server_settings.page.msg_retention_label"), |ui| {
+            with_hint(ui, "server_settings.page.msg_retention_hint", |ui| int_input(ui, &mut draft.message_retention_days, 0, 3650));
         });
 
         // Erased accounts remembered (BUG-135, the operator's option 2, 2026-10-04): the
         // relay's storage/erased_accounts.rs, culled by these two numbers.
         ui.add_space(theme.spacing_md);
-        widgets::subsection_label(ui, theme, "Erased accounts");
-        widgets::body_hint(
-            ui, theme,
-            "When someone erases their account here, the server remembers that it was erased, \
-             as a one-way fingerprint of the key, the day and this number of days, nothing \
-             else, so their other devices do not sign them up again by themselves. People read \
-             the number before they erase, so a longer number applies only to erases made after \
-             you change it, while a shorter one applies to every entry at once. Entries past \
-             their days are deleted, and the list never holds more than the number below (when \
-             full, the oldest go first); saving here applies both straight away.",
-        );
+        widgets::subsection_label(ui, theme, t("server_settings.page.erased_title"));
+        widgets::glossary_note(ui, theme, "server_settings.page.erased_intro");
         let (ttl_min, ttl_max) = crate::relay::storage::ERASED_ACCOUNTS_TTL_DAYS_RANGE;
         let (cap_min, cap_max) = crate::relay::storage::ERASED_ACCOUNTS_CAP_RANGE;
-        widgets::form_row(ui, theme, "Remember an erase for (days)", |ui| {
-            int_input(ui, &mut draft.erased_accounts_ttl_days, ttl_min, ttl_max);
+        widgets::form_row(ui, theme, t("server_settings.page.erased_days_label"), |ui| {
+            with_hint(ui, "server_settings.page.erased_days_hint", |ui| int_input(ui, &mut draft.erased_accounts_ttl_days, ttl_min, ttl_max));
         });
-        widgets::form_row(ui, theme, "Most erased accounts remembered", |ui| {
-            int_input(ui, &mut draft.erased_accounts_cap, cap_min, cap_max);
+        widgets::form_row(ui, theme, t("server_settings.page.erased_cap_label"), |ui| {
+            with_hint(ui, "server_settings.page.erased_cap_hint", |ui| int_input(ui, &mut draft.erased_accounts_cap, cap_min, cap_max));
         });
 
         ui.add_space(theme.spacing_sm);
-        widgets::subsection_label(ui, theme, "Security policy");
+        widgets::subsection_label(ui, theme, t("server_settings.page.security_title"));
         // Full-PQ: the "Require post-quantum signatures" toggle was removed.
         // It only existed to gate the Ed25519→Dilithium migration. The
         // identity now IS Dilithium3 for every client, the relay always
@@ -2041,12 +1888,12 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         // is meaningless. (The struct field is left inert; nothing reads
         // it. Master sharing/voice/streaming live in the Roles grid's
         // "Server master" row.)
-        widgets::form_row(ui, theme, "Allowed extensions (csv, blank = any)", |ui| {
+        widgets::form_row(ui, theme, t("server_settings.page.extensions_label"), |ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut draft.allowed_file_extensions)
                     .desired_width(280.0)
-                    .hint_text("png,jpg,pdf,…"),
-            );
+                    .hint_text("png,jpg,pdf,…"), // i18n-exempt: file extensions, the same in every language
+            ).hint("server_settings.page.extensions_hint");
         });
 
         ui.add_space(theme.spacing_sm);
@@ -2055,9 +1902,9 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         // re-broadcast a no-op to every client).
         let dirty = draft != cached;
         if dirty {
-            widgets::body_hint(ui, theme, "Unsaved changes, click Save Changes to apply server-wide.");
+            widgets::body_hint(ui, theme, t("server_settings.page.unsaved"));
         } else {
-            widgets::body_hint(ui, theme, "No unsaved changes. Edit any field above; it applies on Save.");
+            widgets::body_hint(ui, theme, t("server_settings.page.no_unsaved"));
         }
         draw_changed_underneath_note(ui, theme, state, dirty);
         ui.add_space(theme.spacing_xs);
@@ -2065,15 +1912,14 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         let mut cancel_clicked = false;
         ui.horizontal(|ui| {
             ui.add_enabled_ui(dirty, |ui| {
-                save_clicked = widgets::Button::primary("Save Changes")
-                    .tooltip("Send the policy update to the relay. All connected clients \
-                              will see the new state immediately.")
+                save_clicked = widgets::Button::primary(t("server_settings.page.save_changes"))
+                    .hint("server_settings.page.save_changes_hint")
                     .show(ui, theme);
             });
             ui.add_space(theme.spacing_sm);
             ui.add_enabled_ui(dirty, |ui| {
-                cancel_clicked = widgets::Button::secondary("Revert to server state")
-                    .tooltip("Discard your unsaved edits and reload the live server policy.")
+                cancel_clicked = widgets::Button::secondary(t("server_settings.page.revert"))
+                    .hint("server_settings.page.revert_hint")
                     .show(ui, theme);
             });
         });
@@ -2090,7 +1936,7 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
             send_server_settings_update(state, &draft);
             state.discard_server_settings_draft();
             let now = ui.ctx().input(|i| i.time);
-            state.toast("Server settings sent to the relay", crate::gui::ToastKind::Success, now);
+            state.toast(t("server_settings.page.toast_policy_sent"), crate::gui::ToastKind::Success, now);
         }
         if cancel_clicked {
             state.discard_server_settings_draft();
@@ -2098,16 +1944,13 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     }
 }
 
-/// What the page says while its working copy holds unsaved edits and the server's settings
-/// changed under them (another admin saved, or they changed while this app was offline;
-/// gui/connections.rs `changed_under_edits`). One line, because Save sends the whole copy.
-const CHANGED_UNDERNEATH_NOTE: &str = "This server's settings changed while you were editing. \
-    Saving sends your whole copy and would undo that change; Revert to server state shows the new settings.";
-
-/// `CHANGED_UNDERNEATH_NOTE` above a section's Save button, while it has unsaved edits.
+/// What the page says above a section's Save button while its working copy holds unsaved edits
+/// and the server's settings changed under them (another admin saved, or they changed while this
+/// app was offline; gui/connections.rs `changed_under_edits`): `server_settings.page.changed_underneath`.
+/// One line, because Save sends the whole copy. The Files page's Admin tab draws it too.
 pub(crate) fn draw_changed_underneath_note(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, dirty: bool) {
     if dirty && state.servers.server_settings_changed_underneath {
-        ui.label(RichText::new(CHANGED_UNDERNEATH_NOTE).size(theme.font_size_small).color(theme.warning()));
+        ui.label(RichText::new(t("server_settings.page.changed_underneath")).size(theme.font_size_small).color(theme.warning()));
     }
 }
 
@@ -2117,31 +1960,12 @@ pub(crate) fn draw_changed_underneath_note(ui: &mut egui::Ui, theme: &Theme, sta
 /// relay via `role_upsert` / `role_delete`; the relay re-broadcasts
 /// `role_list` so the UI + badges + assignment dropdown update live.
 fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Roles");
-    widgets::body_hint(
-        ui, theme,
-        "One cohesive table. The top 'Server master' row is the set of \
-         server-wide kill-switches; every row below is a role. Effective \
-         permission = the Server-master switch for that column AND the \
-         role's own checkbox, a user can do X only if BOTH are on. e.g. \
-         to let family livestream WITHOUT making them moderators: tick \
-         Stream on the Server-master row, tick Stream on a 'family' role, \
-         then assign that role to them (click their name in chat → Role \
-         dropdown). Turning a Server-master switch OFF instantly disables \
-         that capability for everyone regardless of role, your abuse / \
-         emergency panic switch. Built-in roles can't be deleted and \
-         their id / trust are locked, but every capability and numeric \
-         limit (chars / upload MB / uploads kept) is editable per-role. \
-         Edit ship lets a role build in the ship's shared spaces (the \
-         Commons, First Street) in the shared world; everyone builds on \
-         their own plot without it. It has no server-wide switch. The \
-         built-in Admin role starts with it, and the server's owner \
-         always has it.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.page.roles_title"));
+    widgets::glossary_note(ui, theme, "server_settings.page.roles_intro");
     ui.add_space(theme.spacing_sm);
 
     if state.chat.chat_roles.is_empty() {
-        widgets::body_hint(ui, theme, "Waiting for the relay's role list… (connect to a server)");
+        widgets::body_hint(ui, theme, t("server_settings.page.roles_waiting"));
         return;
     }
 
@@ -2163,25 +1987,26 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .spacing([theme.spacing_xl, theme.spacing_md])
         .striped(true)
         .show(ui, |ui| {
-            let hdr = |ui: &mut egui::Ui, t: &str| {
+            // A column title; returns its Response so the short numeric ones can say what they mean.
+            let hdr = |ui: &mut egui::Ui, words: &str| -> egui::Response {
                 ui.label(
-                    RichText::new(t)
+                    RichText::new(words)
                         .size(theme.font_size_small)
                         .color(theme.text_secondary())
                         .strong(),
-                );
+                )
             };
-            hdr(ui, "Role");
-            hdr(ui, "Color");
-            hdr(ui, "Stream");
-            hdr(ui, "Upload");
-            hdr(ui, "Voice");
-            hdr(ui, "Image");
-            hdr(ui, "File");
-            hdr(ui, "Edit ship");
-            hdr(ui, "Max chars");
-            hdr(ui, "Max upMB");
-            hdr(ui, "Up kept");
+            hdr(ui, t("server_settings.page.role_col_role"));
+            hdr(ui, t("server_settings.page.role_col_color"));
+            hdr(ui, t("server_settings.page.role_col_stream"));
+            hdr(ui, t("server_settings.page.role_col_upload"));
+            hdr(ui, t("server_settings.page.role_col_voice"));
+            hdr(ui, t("server_settings.page.role_col_image"));
+            hdr(ui, t("server_settings.page.role_col_file"));
+            hdr(ui, t("server_settings.page.role_col_edit_ship"));
+            hdr(ui, t("server_settings.page.role_col_max_chars")).hint("server_settings.page.role_col_max_chars_hint");
+            hdr(ui, t("server_settings.page.role_col_max_upload")).hint("server_settings.page.role_col_max_upload_hint");
+            hdr(ui, t("server_settings.page.role_col_kept")).hint("server_settings.page.role_col_kept_hint");
             hdr(ui, "");
             hdr(ui, "");
             ui.end_row();
@@ -2212,7 +2037,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 state.servers.server_settings.as_ref(),
             ));
             if known.is_none() {
-                ui.label(RichText::new("Server master").size(theme.font_size_body).color(theme.accent()).strong());
+                ui.label(RichText::new(t("server_settings.page.server_master")).size(theme.font_size_body).color(theme.accent()).strong());
                 for _ in 0..12 {
                     ui.label(RichText::new("-").size(theme.font_size_small).color(theme.text_muted()));
                 }
@@ -2228,7 +2053,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 };
                 // Col 1 — distinct accent label, no swatch.
                 ui.label(
-                    RichText::new("Server master")
+                    RichText::new(t("server_settings.page.server_master"))
                         .size(theme.font_size_body)
                         .color(theme.accent())
                         .strong(),
@@ -2236,11 +2061,11 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // Col 2 — no color.
                 dash(ui);
                 // Cols 3-7 — the global kill-switches (Upload = dash).
-                ui.checkbox(&mut ss_draft.video_streaming_enabled, "");
+                ui.checkbox(&mut ss_draft.video_streaming_enabled, "").hint("server_settings.page.master_stream_hint");
                 dash(ui);
-                ui.checkbox(&mut ss_draft.voice_channels_enabled, "");
-                ui.checkbox(&mut ss_draft.image_sharing_enabled, "");
-                ui.checkbox(&mut ss_draft.file_sharing_enabled, "");
+                ui.checkbox(&mut ss_draft.voice_channels_enabled, "").hint("server_settings.page.master_voice_hint");
+                ui.checkbox(&mut ss_draft.image_sharing_enabled, "").hint("server_settings.page.master_image_hint");
+                ui.checkbox(&mut ss_draft.file_sharing_enabled, "").hint("server_settings.page.master_file_hint");
                 // Col 8 — Edit ship has no server-wide switch.
                 dash(ui);
                 // Cols 9-11 — master has no numeric limits.
@@ -2251,7 +2076,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // live server state, to avoid a no-op broadcast).
                 let ss_dirty = ss_draft != ss_cached;
                 ui.add_enabled_ui(ss_dirty, |ui| {
-                    if widgets::Button::primary("Save").show(ui, theme) {
+                    if widgets::Button::primary(t("common.save")).hint("server_settings.page.master_save_hint").show(ui, theme) {
                         pending_master_save = Some(ss_draft.clone());
                     }
                 });
@@ -2282,7 +2107,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 .strong(),
                         );
                         ui.label(
-                            RichText::new("(built-in)")
+                            RichText::new(t("server_settings.page.built_in"))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );
@@ -2290,38 +2115,38 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         ui.add_sized(
                             Vec2::new(120.0, 22.0),
                             egui::TextEdit::singleline(&mut draft.label),
-                        );
+                        ).hint("server_settings.page.role_label_box_hint");
                     }
                 });
                 // Col 2 — color hex.
                 ui.add_sized(
                     Vec2::new(84.0, 22.0),
-                    egui::TextEdit::singleline(&mut draft.color).hint_text("#RRGGBB"),
-                );
+                    egui::TextEdit::singleline(&mut draft.color).hint_text("#RRGGBB"), // i18n-exempt: a colour code's shape, the same in every language
+                ).hint("server_settings.page.role_color_box_hint");
                 // Cols 3-7 — capabilities (header names them, no inline labels).
-                ui.checkbox(&mut draft.can_stream, "");
-                ui.checkbox(&mut draft.can_upload, "");
-                ui.checkbox(&mut draft.can_voice, "");
-                ui.checkbox(&mut draft.can_image_share, "");
-                ui.checkbox(&mut draft.can_file_share, "");
+                ui.checkbox(&mut draft.can_stream, "").hint("server_settings.page.role_stream_hint");
+                ui.checkbox(&mut draft.can_upload, "").hint("server_settings.page.role_upload_hint");
+                ui.checkbox(&mut draft.can_voice, "").hint("server_settings.page.role_voice_hint");
+                ui.checkbox(&mut draft.can_image_share, "").hint("server_settings.page.role_image_hint");
+                ui.checkbox(&mut draft.can_file_share, "").hint("server_settings.page.role_file_hint");
                 // Col 8 — Edit ship: the ship-editing rank (ship homes
                 // increment 5), building in the ship's shared spaces.
-                ui.checkbox(&mut draft.can_edit_ship, "");
+                ui.checkbox(&mut draft.can_edit_ship, "").hint("server_settings.page.role_edit_ship_hint");
                 // Cols 9-11 — per-role numeric limits (R4: owned by the
                 // role, editable on EVERY role incl. built-ins; the old
                 // base_tier column is gone — it's now just a prefill
                 // convenience in the add-role form).
-                int_input(ui, &mut draft.max_chars, 1, 1_000_000);
-                int_input(ui, &mut draft.max_upload_mb, 1, 10_000);
-                int_input(ui, &mut draft.max_uploads_kept, 1, 1_000);
+                with_hint(ui, "server_settings.page.role_max_chars_hint", |ui| int_input(ui, &mut draft.max_chars, 1, 1_000_000));
+                with_hint(ui, "server_settings.page.role_max_upload_hint", |ui| int_input(ui, &mut draft.max_upload_mb, 1, 10_000));
+                with_hint(ui, "server_settings.page.role_kept_hint", |ui| int_input(ui, &mut draft.max_uploads_kept, 1, 1_000));
                 // Col 12 — Save.
-                if widgets::Button::primary("Save").show(ui, theme) {
+                if widgets::Button::primary(t("common.save")).hint("server_settings.page.role_save_hint").show(ui, theme) {
                     pending_save = Some(draft.clone());
                 }
                 // Col 13 — Delete (custom only; built-ins emit a placeholder
                 // so the striped rows stay rectangular).
                 if !is_built_in {
-                    if widgets::Button::danger("Delete").show(ui, theme) {
+                    if widgets::Button::danger(t("common.delete")).hint("server_settings.page.role_delete_hint").show(ui, theme) {
                         pending_delete = Some(draft.id.clone());
                     }
                 } else {
@@ -2338,7 +2163,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // ── Add a custom role ──
     ui.add_space(theme.spacing_md);
-    widgets::body_hint(ui, theme, "Add a custom role:");
+    widgets::body_hint(ui, theme, t("server_settings.page.new_role_title"));
     ui.add_space(theme.spacing_xs);
     let mut create_clicked = false;
     {
@@ -2346,46 +2171,52 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             ui.add_sized(Vec2::new(90.0, 22.0),
-                egui::TextEdit::singleline(&mut nr.id).hint_text("id (e.g. family)"));
+                egui::TextEdit::singleline(&mut nr.id).hint_text(t("server_settings.page.new_role_id_placeholder")))
+                .hint("server_settings.page.new_role_id_hint");
             ui.add_sized(Vec2::new(110.0, 22.0),
-                egui::TextEdit::singleline(&mut nr.label).hint_text("Label"));
+                egui::TextEdit::singleline(&mut nr.label).hint_text(t("server_settings.page.new_role_label_placeholder")))
+                .hint("server_settings.page.role_label_box_hint");
             ui.add_sized(Vec2::new(80.0, 22.0),
-                egui::TextEdit::singleline(&mut nr.color).hint_text("#RRGGBB"));
-            ui.checkbox(&mut nr.can_stream, "stream");
-            ui.checkbox(&mut nr.can_upload, "upload");
-            ui.checkbox(&mut nr.can_voice, "voice");
-            ui.checkbox(&mut nr.can_image_share, "image");
-            ui.checkbox(&mut nr.can_file_share, "file");
-            ui.checkbox(&mut nr.can_edit_ship, "edit ship");
+                egui::TextEdit::singleline(&mut nr.color).hint_text("#RRGGBB")) // i18n-exempt: a colour code's shape, the same in every language
+                .hint("server_settings.page.role_color_box_hint");
+            ui.checkbox(&mut nr.can_stream, t("server_settings.page.new_role_stream")).hint("server_settings.page.role_stream_hint");
+            ui.checkbox(&mut nr.can_upload, t("server_settings.page.new_role_upload")).hint("server_settings.page.role_upload_hint");
+            ui.checkbox(&mut nr.can_voice, t("server_settings.page.new_role_voice")).hint("server_settings.page.role_voice_hint");
+            ui.checkbox(&mut nr.can_image_share, t("server_settings.page.new_role_image")).hint("server_settings.page.role_image_hint");
+            ui.checkbox(&mut nr.can_file_share, t("server_settings.page.new_role_file")).hint("server_settings.page.role_file_hint");
+            ui.checkbox(&mut nr.can_edit_ship, t("server_settings.page.new_role_edit_ship")).hint("server_settings.page.role_edit_ship_hint");
             // Per-role numeric limits (R4) — directly editable.
-            ui.label(RichText::new("chars").size(theme.font_size_small).color(theme.text_muted()));
-            int_input(ui, &mut nr.max_chars, 1, 1_000_000);
-            ui.label(RichText::new("MB").size(theme.font_size_small).color(theme.text_muted()));
-            int_input(ui, &mut nr.max_upload_mb, 1, 10_000);
-            ui.label(RichText::new("kept").size(theme.font_size_small).color(theme.text_muted()));
-            int_input(ui, &mut nr.max_uploads_kept, 1, 1_000);
+            ui.label(RichText::new(t("server_settings.page.new_role_chars")).size(theme.font_size_small).color(theme.text_muted()));
+            with_hint(ui, "server_settings.page.role_max_chars_hint", |ui| int_input(ui, &mut nr.max_chars, 1, 1_000_000));
+            ui.label(RichText::new("MB").size(theme.font_size_small).color(theme.text_muted())); // i18n-exempt: the unit symbol MB
+            with_hint(ui, "server_settings.page.role_max_upload_hint", |ui| int_input(ui, &mut nr.max_upload_mb, 1, 10_000));
+            ui.label(RichText::new(t("server_settings.page.new_role_kept")).size(theme.font_size_small).color(theme.text_muted()));
+            with_hint(ui, "server_settings.page.role_kept_hint", |ui| int_input(ui, &mut nr.max_uploads_kept, 1, 1_000));
             // base_tier is no longer a runtime indirection (R4); this
             // dropdown is a one-tap PREFILL of the historical preset
             // numbers into the three fields above (then fine-tune).
             egui::ComboBox::from_id_salt("new_role_prefill")
-                .selected_text("Prefill…")
+                .selected_text(t("server_settings.page.new_role_prefill"))
                 .show_ui(ui, |ui| {
-                    for (t, c, mb, k) in [
-                        ("unverified", 280, 5, 4),
-                        ("verified", 1000, 25, 20),
-                        ("mod", 4000, 100, 100),
-                        ("admin", 10000, 500, 500),
+                    // (base tier id, its words, max chars, max upload MB, uploads kept)
+                    for (tier, words, c, mb, k) in [
+                        ("unverified", t("server_settings.page.prefill_unverified"), 280, 5, 4),
+                        ("verified", t("server_settings.page.prefill_verified"), 1000, 25, 20),
+                        ("mod", t("server_settings.page.prefill_mod"), 4000, 100, 100),
+                        ("admin", t("server_settings.page.prefill_admin"), 10000, 500, 500),
                     ] {
-                        if ui.selectable_label(false, t).clicked() {
-                            nr.base_tier = t.to_string();
+                        if ui.selectable_label(false, words).hint("server_settings.page.prefill_item_hint").clicked() {
+                            nr.base_tier = tier.to_string();
                             nr.max_chars = c;
                             nr.max_upload_mb = mb;
                             nr.max_uploads_kept = k;
-                            role_limits::prefill(nr, t);
+                            role_limits::prefill(nr, tier);
                         }
                     }
-                });
-            if widgets::Button::primary("Create").show(ui, theme) {
+                })
+                .response
+                .hint("server_settings.page.new_role_prefill_hint");
+            if widgets::Button::primary(t("server_settings.page.create")).hint("server_settings.page.new_role_create_hint").show(ui, theme) {
                 create_clicked = true;
             }
         });
@@ -2431,8 +2262,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 r
             };
         } else {
-            state.servers.server_settings_status =
-                "Role id must be non-empty alphanumeric (a-z 0-9 _ -) and have a label.".into();
+            state.servers.server_settings_status = t("server_settings.page.status_role_invalid").into();
         }
     }
 }
@@ -2448,18 +2278,8 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// drift). Daemon control goes through the tightly-allowlisted relay
 /// bridge (`crate::relay::services`) via `service_control`.
 fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Services");
-    widgets::body_hint(
-        ui, theme,
-        "Each feature has a SOFT gate (the relay instantly stops offering \
-         it, no restart, persists) AND an optional backing OS daemon you \
-         can Start/Stop here to reclaim RAM instead of SSHing the VPS. \
-         Effective = soft gate ON. Stopping a daemon takes effect now but \
-         does NOT survive a server reboot (v1), the soft gate is what \
-         persists the decision (a stopped-then-rebooted daemon is harmless: \
-         the soft gate keeps the feature off). The Voice soft gate is the \
-         same setting as the Server-master Voice column.",
-    );
+    widgets::subsection_label(ui, theme, t("server_settings.page.services_title"));
+    widgets::glossary_note(ui, theme, "server_settings.page.services_intro");
     ui.add_space(theme.spacing_sm);
 
     // Shared draft — identical source the Server-policy Save + the
@@ -2470,16 +2290,12 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let cached = state.servers.server_settings.clone();
     let mut draft = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), cached.as_ref());
     if draft.is_none() {
-        widgets::body_hint(ui, theme, "The feature switches appear once this server's settings arrive.");
+        widgets::body_hint(ui, theme, t("server_settings.page.services_waiting"));
     }
 
     let services = state.servers.service_state.clone();
     if services.is_empty() {
-        widgets::body_hint(
-            ui, theme,
-            "No daemon status yet, click \"Refresh status\" (admin only; \
-             the relay replies privately).",
-        );
+        widgets::body_hint(ui, theme, t("server_settings.page.services_no_status"));
     }
 
     let mut pending: Option<(String, &'static str)> = None;
@@ -2490,17 +2306,17 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .spacing([theme.spacing_xl, theme.spacing_md])
         .striped(true)
         .show(ui, |ui| {
-            let hdr = |ui: &mut egui::Ui, t: &str| {
+            let hdr = |ui: &mut egui::Ui, words: &str| {
                 ui.label(
-                    RichText::new(t)
+                    RichText::new(words)
                         .size(theme.font_size_small)
                         .color(theme.text_secondary())
                         .strong(),
                 );
             };
-            hdr(ui, "Service");
-            hdr(ui, "Feature (soft)");
-            hdr(ui, "Daemon");
+            hdr(ui, t("server_settings.page.svc_col_service"));
+            hdr(ui, t("server_settings.page.svc_col_feature"));
+            hdr(ui, t("server_settings.page.svc_col_daemon"));
             hdr(ui, "");
             hdr(ui, "");
             ui.end_row();
@@ -2513,11 +2329,12 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 );
                 // Soft gate → the shared draft field for this service.
                 match (svc.id.as_str(), draft.as_mut()) {
-                    ("voice", Some(draft)) => { ui.checkbox(&mut draft.voice_channels_enabled, ""); }
-                    ("p2p", Some(draft)) => { ui.checkbox(&mut draft.p2p_distribution_enabled, ""); }
+                    ("voice", Some(draft)) => { ui.checkbox(&mut draft.voice_channels_enabled, "").hint("server_settings.page.svc_voice_hint"); }
+                    ("p2p", Some(draft)) => { ui.checkbox(&mut draft.p2p_distribution_enabled, "").hint("server_settings.page.svc_p2p_hint"); }
                     _ => {
+                        // A dash for "no switch": the v0.364 em-dash sweep had turned the old one into ", ".
                         ui.label(
-                            RichText::new(", ")
+                            RichText::new("-")
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );
@@ -2525,22 +2342,20 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
                 // Live daemon status (from the relay's snapshot).
                 let (txt, col) = if svc.daemon_active {
-                    ("running", theme.success())
+                    (t("server_settings.page.svc_running"), theme.success())
                 } else {
-                    ("stopped", theme.text_muted())
+                    (t("server_settings.page.svc_stopped"), theme.text_muted())
                 };
+                let boots = if svc.daemon_enabled { t("server_settings.page.svc_yes") } else { t("server_settings.page.svc_no") };
                 ui.label(
-                    RichText::new(format!(
-                        "{txt} (boots: {})",
-                        if svc.daemon_enabled { "yes" } else { "no" }
-                    ))
+                    RichText::new(tf("server_settings.page.svc_state", &[("state", &txt), ("boots", &boots)]))
                     .size(theme.font_size_small)
                     .color(col),
                 );
-                if widgets::Button::secondary("Start").show(ui, theme) {
+                if widgets::Button::secondary(t("server_settings.page.svc_start")).hint("server_settings.page.svc_start_hint").show(ui, theme) {
                     pending = Some((svc.id.clone(), "start"));
                 }
-                if widgets::Button::danger("Stop").show(ui, theme) {
+                if widgets::Button::danger(t("server_settings.page.svc_stop")).hint("server_settings.page.svc_stop_hint").show(ui, theme) {
                     pending = Some((svc.id.clone(), "stop"));
                 }
                 ui.end_row();
@@ -2558,9 +2373,8 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     draw_changed_underneath_note(ui, theme, state, dirty);
     ui.horizontal(|ui| {
         ui.add_enabled_ui(dirty, |ui| {
-            if widgets::Button::primary("Save feature toggles")
-                .tooltip("Persist the soft gates server-wide (same path as \
-                          the Server-policy Save). Broadcasts to all clients.")
+            if widgets::Button::primary(t("server_settings.page.save_toggles"))
+                .hint("server_settings.page.save_toggles_hint")
                 .show(ui, theme)
             {
                 if let Some(ref draft) = draft {
@@ -2568,12 +2382,12 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
                 state.discard_server_settings_draft();
                 let now = ui.ctx().input(|i| i.time);
-                state.toast("Feature toggles sent to the relay", crate::gui::ToastKind::Success, now);
+                state.toast(t("server_settings.page.toast_toggles_sent"), crate::gui::ToastKind::Success, now);
             }
         });
         ui.add_space(theme.spacing_sm);
-        if widgets::Button::secondary("Refresh status")
-            .tooltip("Ask the relay for the current daemon state.")
+        if widgets::Button::secondary(t("server_settings.page.refresh_status"))
+            .hint("server_settings.page.refresh_status_hint")
             .show(ui, theme)
         {
             refresh = true;
@@ -2620,9 +2434,9 @@ pub(crate) fn send_server_settings_update(
     if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             client.send(&settings_update_frame(draft).to_string());
-            state.servers.server_settings_status = "Server policy update sent.".into();
+            state.servers.server_settings_status = t("server_settings.page.status_policy_sent").into();
         } else {
-            state.servers.server_settings_status = "Not connected, can't save.".into();
+            state.servers.server_settings_status = t("server_settings.page.status_not_connected").into();
         }
     }
 }
@@ -2674,12 +2488,11 @@ pub(crate) fn settings_update_frame(draft: &crate::relay::storage::ServerSetting
         "erased_accounts_cap":            draft.erased_accounts_cap,
         // Guaranteed local-only room toggle (v0.1132).
         "local_channel_enabled":           draft.local_channel_enabled,
-        // The Media page (2026-10-11): who sees it, its space, each person's share, and
-        // whether the public gets previews only (pages/files/admin.rs).
+        // The Media page (2026-10-11): who sees it, its space and each person's share
+        // (pages/files/admin.rs).
         "media_visibility":                draft.media_visibility,
         "media_budget_mb":                 draft.media_budget_mb,
         "media_per_person_mb":             draft.media_per_person_mb,
-        "media_public_previews_only":      draft.media_public_previews_only,
     })
 }
 
@@ -2708,13 +2521,16 @@ fn parse_role_color_ss(hex: &str, theme: &Theme) -> Color32 {
 }
 
 /// Compact int input with min/max bounds. Used for char-limit + upload-MB rows.
+/// The box takes the hint its caller's `with_hint(ui, key, |ui| int_input(..))` leaves waiting
+/// (widgets/hint.rs `apply_pending`), so each number says what it is by its own key.
 pub(crate) fn int_input(ui: &mut egui::Ui, value: &mut i64, min: i64, max: i64) {
     let mut text = value.to_string();
     let resp = ui.add(
-        egui::TextEdit::singleline(&mut text)
+        egui::TextEdit::singleline(&mut text) // hint-exempt: the caller's with_hint reaches it (apply_pending below)
             .desired_width(120.0)
             .char_limit(10),
     );
+    let resp = crate::gui::widgets::hint::apply_pending(ui, resp);
     if resp.changed() {
         // Permissive parse — empty / non-numeric leaves the value unchanged
         // so the user can keep typing. Clamp on commit.
@@ -2749,7 +2565,8 @@ fn row_button<F: FnOnce()>(
 /// `widgets::custom_checkbox` (which has a theme-driven border) inside a
 /// fixed-width allocation so checkbox columns line up with their headers.
 /// Without the visible border the unchecked state was invisible against
-/// the page background — bug fix 2026-05-04.
+/// the page background — bug fix 2026-05-04. Its hint is the caller's
+/// `with_hint(ui, key, |ui| centered_checkbox(..))`, which `custom_checkbox` takes.
 fn centered_checkbox(
     ui: &mut egui::Ui,
     theme: &Theme,
@@ -2761,7 +2578,7 @@ fn centered_checkbox(
         Vec2::new(cell_width, CHANNEL_ROW_H),
         egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
         |ui| {
-            if widgets::custom_checkbox(ui, theme, value) {
+            if widgets::custom_checkbox(ui, theme, value) { // hint-exempt: the caller's with_hint reaches it
                 *row_changed = true;
             }
         },
@@ -2779,22 +2596,15 @@ fn centered_checkbox(
 /// what each option does." Hovering Read-only / Voice / Federated tells
 /// the admin exactly what flipping that checkbox will do.
 fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme) {
-    // Each cell is (label, tooltip). Save and Delete columns are blank
-    // headers since the buttons themselves carry their own tooltips.
-    let cells: [(&str, &str); 8] = [
-        ("Name",        "The channel id used in chat (#name). Renaming updates the display \
-                         label only, the underlying id stays the same so existing message \
-                         references keep working."),
-        ("Description", "One-line summary shown next to the channel name in the chat header."),
-        (t("chat.level_read_label"), t("chat.level_read_hint")),
-        (t("chat.level_post_label"), t("chat.level_post_hint")),
-        ("Voice",       "On: voice icon appears next to the channel so members can join a \
-                         voice call. Off: text-only, voice icon hidden."),
-        ("Federated",   "On: messages gossip to peer servers, reach beyond this server, \
-                         history mirrored on peers (survives this VPS going down), \
-                         censorship-resistant, discoverable by other servers' members. \
-                         Off: local-only, faster + fully private, but a single point \
-                         of failure."),
+    // Each cell is (words, hint key). Save and Delete columns are blank
+    // headers since the buttons themselves carry their own hints.
+    let cells: [(&str, &'static str); 8] = [
+        (t("server_settings.page.col_name"),        "server_settings.page.col_name_hint"),
+        (t("server_settings.page.col_description"), "server_settings.page.col_description_hint"),
+        (t("chat.level_read_label"),                "chat.level_read_hint"),
+        (t("chat.level_post_label"),                "chat.level_post_hint"),
+        (t("server_settings.page.col_voice"),       "server_settings.page.col_voice_hint"),
+        (t("server_settings.page.col_federated"),   "server_settings.page.col_federated_hint"),
         ("",            ""),
         ("",            ""),
     ];
@@ -2829,7 +2639,7 @@ fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme) {
                     theme.text_muted(),
                 );
                 if !tip.is_empty() {
-                    resp.on_hover_text(*tip);
+                    resp.hint(*tip);
                 }
             } else {
                 let txt = RichText::new(*label)
@@ -2838,7 +2648,7 @@ fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme) {
                     .strong();
                 let resp = ui.add_sized(Vec2::new(w, CHANNEL_ROW_H), egui::Label::new(txt));
                 if !tip.is_empty() {
-                    resp.on_hover_text(*tip);
+                    resp.hint(*tip);
                 }
             }
         }
@@ -2853,15 +2663,10 @@ fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme) {
 /// admin's "Erase their data" (10i, `admin_erase`).
 fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_mod: bool) {
     ui.vertical_centered(|ui| {
-        ui.set_max_width(960.0);
+        ui.set_max_width(ui.available_width().min(SECTION_MAX_WIDTH)); // never past a phone's edges
         ui.with_layout(egui::Layout::top_down(Align::Min), |ui| {
-            widgets::subsection_label(ui, theme, "Members");
-            widgets::body_hint(
-                ui, theme,
-                "Everyone this server lists, with their role. Mute, Kick, Ban and Promote \
-                 are in the Overview tab, or in the menu on a name in Chat. An admin or the \
-                 owner can also erase a member's data from this server here.",
-            );
+            widgets::subsection_label(ui, theme, t("server_settings.page.members_title"));
+            widgets::body_hint(ui, theme, t("server_settings.page.members_intro"));
             ui.add_space(theme.spacing_md);
             // The erase sent and not answered yet, or the server's receipt (10i).
             admin_erase::draw_receipt(ui, theme, state);
@@ -2869,19 +2674,25 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
             // The search box: at most MEMBER_ROWS_SHOWN rows are drawn, so this is how anyone
             // after them is reached (found 2026-10-10: "Erase their data" stopped at the 50th).
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Find a member:").size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(t("server_settings.page.find_label")).size(theme.font_size_small).color(theme.text_secondary()));
                 ui.add(
                     egui::TextEdit::singleline(&mut state.identity.admin_erase.member_search)
                         .desired_width(260.0)
-                        .hint_text("a name or part of a key"),
-                );
+                        .hint_text(t("server_settings.page.find_placeholder")),
+                ).hint("server_settings.page.find_hint");
             });
             ui.add_space(theme.spacing_xs);
 
             // Header
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                let cols = [("Name", 160.0), ("DID", 200.0), ("Role", 90.0), ("Joined", 110.0), ("Actions", 200.0)];
+                let cols = [
+                    (t("server_settings.page.member_col_name"), 160.0),
+                    (t("server_settings.page.member_col_did"), 200.0),
+                    (t("server_settings.page.member_col_role"), 90.0),
+                    (t("server_settings.page.member_col_joined"), 110.0),
+                    (t("server_settings.page.member_col_actions"), 200.0),
+                ];
                 for (label, w) in cols {
                     ui.add_sized(
                         Vec2::new(w, CHANNEL_ROW_H),
@@ -2903,7 +2714,7 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
             if peers.is_empty() {
                 ui.add_space(theme.spacing_md);
                 ui.label(
-                    RichText::new("No members loaded yet, wait for the relay roster sync.")
+                    RichText::new(t("server_settings.page.members_none"))
                         .size(theme.font_size_small)
                         .color(theme.text_muted())
                         .italics(),
@@ -2913,10 +2724,10 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
                 let found = admin_erase_rules::members_matching(&named, &state.identity.admin_erase.member_search);
                 let shown = found.len().min(admin_erase_rules::MEMBER_ROWS_SHOWN);
                 if found.is_empty() {
-                    ui.label(RichText::new("No member's name or key holds that.").size(theme.font_size_small).color(theme.text_muted()).italics());
+                    ui.label(RichText::new(t("server_settings.page.members_no_match")).size(theme.font_size_small).color(theme.text_muted()).italics());
                 } else if shown < found.len() {
                     ui.label(
-                        RichText::new(format!("Showing {shown} of {} members. Type a name or part of a key above to find anyone else.", found.len()))
+                        RichText::new(tf("server_settings.page.members_showing", &[("shown", &shown), ("total", &found.len())]))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
@@ -2943,7 +2754,8 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
                         );
                         ui.add_sized(
                             Vec2::new(110.0, CHANNEL_ROW_H),
-                            egui::Label::new(RichText::new(", ").color(theme.text_muted()).size(theme.font_size_small)),
+                            // A dash for "not known": the v0.364 em-dash sweep had turned the old one into ", ".
+                            egui::Label::new(RichText::new("-").color(theme.text_muted()).size(theme.font_size_small)),
                         );
                         admin_erase::draw_row_action(ui, theme, state, &viewer_role, key, name, role);
                     });
@@ -2956,7 +2768,9 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 fn kv_row(ui: &mut egui::Ui, theme: &Theme, key: &str, value: String) {
-    ui.horizontal(|ui| {
+    // Wrapped: a value too long for the room beside its label (a server's address on a phone)
+    // goes onto the next line instead of past the screen's edge (the phone sweep's FIT, 2026-12-15).
+    ui.horizontal_wrapped(|ui| {
         ui.allocate_ui_with_layout(
             Vec2::new(theme.settings_label_width, ui.spacing().interact_size.y),
             Layout::left_to_right(Align::Center),
@@ -2985,14 +2799,12 @@ fn kv_row(ui: &mut egui::Ui, theme: &Theme, key: &str, value: String) {
     ui.add_space(theme.spacing_xs);
 }
 
-/// Like `kv_row`, but the KEY label gets an Alt+hover dictionary
-/// tooltip. `glossary_term` is looked up case-insensitively in
-/// `data/glossary.json`. If the term isn't in the glossary the row
-/// renders identically to kv_row — no warning, no breakage.
-/// Foundation for the in-app docs system (v0.195.0); incremental
-/// adoption across the app follows.
-fn kv_row_with_definition(ui: &mut egui::Ui, theme: &Theme, key: &str, glossary_term: &str, value: String) {
-    ui.horizontal(|ui| {
+/// Like `kv_row`, but the KEY label is a marked string (`[[identity]]`, from `t_marked`): its
+/// marked words are underlined and show their glossary card on hover (widgets::glossary_words,
+/// the page-wide glossary). Until 2026-12-15 this row had its own Alt+hover card, which looked up
+/// "dilithium3", a term `data/glossary.json` does not have, so it never showed.
+fn kv_row_marked(ui: &mut egui::Ui, theme: &Theme, marked_key: &str, value: String) {
+    ui.horizontal_wrapped(|ui| { // wrapped as kv_row is, for a phone
         ui.allocate_ui_with_layout(
             Vec2::new(theme.settings_label_width, ui.spacing().interact_size.y),
             Layout::left_to_right(Align::Center),
@@ -3000,35 +2812,7 @@ fn kv_row_with_definition(ui: &mut egui::Ui, theme: &Theme, key: &str, glossary_
                 // Pin the column (see kv_row) so glossary rows align
                 // with plain ones and the value never crowds the label.
                 ui.set_min_width(theme.settings_label_width);
-                // We render the key text inline so it picks up the
-                // standard kv_row styling, then call definition_text
-                // separately — the widget handles the Alt+hover tooltip.
-                let label_resp = ui.label(
-                    RichText::new(key)
-                        .size(theme.font_size_small)
-                        .color(theme.text_secondary()),
-                );
-                // Manual Alt+hover (mirrors widgets::definition_text but
-                // applied to an existing Response so we keep kv_row's
-                // exact font/size/color).
-                let alt = ui.ctx().input(|i| i.modifiers.alt);
-                if alt {
-                    if let Some(entry) = crate::gui::glossary::glossary().lookup(glossary_term) {
-                        let entry_term = entry.term.clone();
-                        let entry_def = entry.definition.clone();
-                        let entry_link = entry.link.clone();
-                        label_resp.on_hover_ui(move |ui| {
-                            ui.set_max_width(360.0);
-                            ui.label(RichText::new(&entry_term).strong());
-                            ui.add_space(4.0);
-                            ui.label(&entry_def);
-                            if !entry_link.is_empty() {
-                                ui.add_space(4.0);
-                                ui.label(RichText::new(format!("More: {}", &entry_link)).italics().small());
-                            }
-                        });
-                    }
-                }
+                widgets::glossary_words(ui, theme, marked_key, theme.font_size_small, theme.text_secondary());
             },
         );
         ui.add_space(theme.spacing_md); // gutter, matches kv_row
@@ -3078,14 +2862,20 @@ fn current_user_role(state: &GuiState) -> String {
         .unwrap_or_default()
 }
 
+/// The words for a role id (a custom role's id is shown as it is: the server names it).
 fn role_label(role: &str) -> String {
     match role {
-        "owner" => "Owner".into(),
-        "admin" => "Admin".into(),
-        "mod" | "moderator" => "Moderator".into(),
-        "member" | "" => "Member".into(),
+        "owner" => t("server_settings.page.role_owner").into(),
+        "admin" => t("server_settings.page.role_admin").into(),
+        "mod" | "moderator" => t("server_settings.page.role_moderator").into(),
+        "member" | "" => t("server_settings.page.role_member").into(),
         other => other.to_string(),
     }
+}
+
+/// The status line after a slash command is sent: "Sent: /mute ann".
+fn sent_line(command: &str) -> String {
+    tf("server_settings.page.status_sent", &[("command", &command)])
 }
 
 /// The server these settings are for: (header label, its address). Always the server the app
@@ -3100,12 +2890,12 @@ fn resolve_scope(state: &GuiState) -> (String, String) {
     // shows the full URL these settings are being sent to.
     let url = resolve_server_url(state);
     let name = crate::gui::pages::chat::server_display_name(&url);
-    (format!("Server: {}", name), url)
+    (tf("server_settings.page.scope", &[("name", &name)]), url)
 }
 
 fn resolve_server_url(state: &GuiState) -> String {
     if state.servers.server_url.is_empty() {
-        "HumanityOS".to_string()
+        "HumanityOS".to_string() // i18n-exempt: the app's name, the same in every language
     } else {
         state.servers.server_url.clone()
     }
@@ -3173,7 +2963,7 @@ mod tests {
         // Two frames: the grid sizes its columns from the frame before.
         frame(&ctx, &theme, &mut state, Vec::new());
         let out = frame(&ctx, &theme, &mut state, Vec::new());
-        let column = find_text_in_shapes(&out.shapes, "Edit ship").expect("the Edit ship column is drawn").rect;
+        let column = find_text_in_shapes(&out.shapes, t("server_settings.page.role_col_edit_ship")).expect("the Edit ship column is drawn").rect;
         let row = find_text_in_shapes(&out.shapes, "Verified").expect("the role's row is drawn").rect;
         let the_box = egui::pos2(column.left() + 7.0, row.center().y);
 
@@ -3185,7 +2975,7 @@ mod tests {
         assert_eq!(ticked, Some(false), "ticking it again takes the rank away");
 
         let out = frame(&ctx, &theme, &mut state, Vec::new());
-        let add = find_text_in_shapes(&out.shapes, "edit ship").expect("the add-a-role form has the box").rect.center();
+        let add = find_text_in_shapes(&out.shapes, t("server_settings.page.new_role_edit_ship")).expect("the add-a-role form has the box").rect.center();
         click_at(&ctx, &theme, &mut state, add);
         assert!(state.chat.new_role_draft.can_edit_ship, "ticking it in the add-a-role form gives the new role the rank");
     }
@@ -3218,7 +3008,8 @@ mod tests {
         let out = members_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Walker 000").is_some(), "the first rows are drawn");
         assert!(find_text_in_shapes(&out.shapes, "Walker 099").is_none(), "but not past the 50th");
-        assert!(find_text_in_shapes(&out.shapes, "Showing 50 of 121 members").is_some(), "and it says so");
+        let showing = tf("server_settings.page.members_showing", &[("shown", &50), ("total", &121)]);
+        assert!(find_text_in_shapes(&out.shapes, &showing).is_some(), "and it says so");
 
         state.identity.admin_erase.member_search = " walker 099 ".into();
         let out = members_frame(&ctx, &theme, &mut state);
@@ -3228,7 +3019,7 @@ mod tests {
 
         state.identity.admin_erase.member_search = format!("{:x}", 0x69u32 + 0x1000_0000); // no one's key
         let out = members_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "No member's name or key holds that.").is_some(), "nothing found says so");
+        assert!(find_text_in_shapes(&out.shapes, t("server_settings.page.members_no_match")).is_some(), "nothing found says so");
         state.identity.admin_erase.member_search = humanity_core::text::suffix(&format!("{:064x}", 105u32), 14).to_string(); // part of a key
         let out = members_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Walker 105").is_some(), "a part of a key finds them too");
@@ -3288,7 +3079,7 @@ mod tests {
         click_in_channels(&ctx, &theme, &mut state, t("chat.level_mods"));
         assert_eq!(state.servers.server_settings_channel_drafts["lounge"].post_level, PostLevel::Mods, "Moderators and admins post");
 
-        click_in_channels(&ctx, &theme, &mut state, "Save");
+        click_in_channels(&ctx, &theme, &mut state, t("common.save"));
         let ch = &state.chat.chat_channels[0];
         assert_eq!((ch.read_level, ch.post_level), (ReadLevel::Anyone, PostLevel::Mods), "Save applies both");
     }

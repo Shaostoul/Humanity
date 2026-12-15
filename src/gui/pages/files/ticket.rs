@@ -15,6 +15,7 @@
 //! most 16 MB and fetched once.
 
 use crate::net::http::RequestExt;
+use humanity_core::i18n::{t, tf};
 use std::time::Duration;
 
 use serde_json::Value;
@@ -39,7 +40,7 @@ pub fn ticket_address_for(base: &str, id: i64, download: bool, answer: &Value) -
     let url = answer.get("url").and_then(Value::as_str).unwrap_or("");
     let route = format!("/api/files/{}/{id}?", if download { "download" } else { "file" });
     if !url.starts_with(&route) || !url.contains("ticket=") || url.contains("://") || url.contains("..") {
-        return Err("The server's answer for this file was not understood.".to_string());
+        return Err(t("files.ticket.not_understood").to_string());
     }
     Ok(format!("{}{url}", base.trim_end_matches('/')))
 }
@@ -69,15 +70,15 @@ pub fn ask_for(base: &str, token: &str, item: &ItemRef, file: i64, download: boo
                 let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
                 match v.get("error").and_then(Value::as_str) {
                     Some(err) => err.to_string(),
-                    None if text.trim().is_empty() || text.trim_start().starts_with('<') => format!("The server refused it ({code})."),
+                    None if text.trim().is_empty() || text.trim_start().starts_with('<') => tf("files.api.refused", &[("code", &code)]),
                     None => text.trim().to_string(),
                 }
             }
-            other => format!("The server could not be reached ({other})."),
+            other => tf("files.api.unreachable", &[("why", &other)]),
         };
         hide_token(&words)
     })?;
-    let v: Value = serde_json::from_str(&resp.into_body().read_to_string().map_err(|e| format!("The answer could not be read ({e})."))?).unwrap_or(Value::Null);
+    let v: Value = serde_json::from_str(&resp.into_body().read_to_string().map_err(|e| tf("files.api.unreadable", &[("why", &e)]))?).unwrap_or(Value::Null);
     ticket_address_for(base, item.id, download, &v)
 }
 

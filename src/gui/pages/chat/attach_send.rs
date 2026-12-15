@@ -674,7 +674,7 @@ pub(super) fn offer_drop(ctx: &egui::Context, state: &GuiState) {
         // A read-only channel (announcements) takes posts from admins only: for anyone else the
         // upload window opens with nothing ticked, and says so before the drop (the website's rule).
         if channel.post_level.staff_only() && !crate::gui::pages::files::is_admin(state) {
-            drop_files::register(ctx, Level::Page, crate::gui::pages::files::DROP_TO_UPLOAD, |state: &mut GuiState, paths| {
+            drop_files::register(ctx, Level::Page, crate::gui::pages::files::drop_to_upload(), |state: &mut GuiState, paths| {
                 crate::gui::pages::files::upload_dropped(state, &paths, None);
             });
             return;

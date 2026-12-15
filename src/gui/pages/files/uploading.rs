@@ -43,11 +43,12 @@ use super::{signer_here, spawn_with, Job};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::GuiState;
+use humanity_core::i18n::{t, tf, tn};
 
 /// What is said when an upload, or its publish, was cancelled, once the server confirmed it.
-pub(crate) const CANCELLED_LINE: &str = "Cancelled: nothing of it stays on the server.";
-/// What an upload that is up says when there is no signature to publish it with.
-pub(crate) const UNLOCK_TO_PUBLISH: &str = "Uploaded, but not on the Files page yet: unlock your identity, then press Put it on the Files page. It waits a day.";
+pub(crate) fn cancelled_line() -> &'static str {
+    t("files.uploading.cancelled_line")
+}
 
 /// What happens to an upload after its file is up.
 #[derive(Debug, Clone, PartialEq)]
@@ -121,7 +122,7 @@ pub(crate) fn start(state: &mut GuiState, form: &Form) -> Result<(), String> {
 /// [`start`] through `t` (the tests' simulated server).
 pub(crate) fn start_with(state: &mut GuiState, form: &Form, t: Arc<dyn Transport>) -> Result<(), String> {
     let Source::Picked { path, name, len } = &form.source else {
-        return Err("Only a file on this computer is uploaded.".to_string());
+        return Err(humanity_core::i18n::t("files.uploading.only_picked").to_string()); // in full: `t` here is the transport
     };
     let Some(token) = super::token_here(state) else {
         return Err(crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string());
@@ -345,7 +346,7 @@ pub(crate) fn on_event(state: &mut GuiState, local: u64, e: Event) {
             match told {
                 Told::Gone | Told::Published => {
                     forget_record(state, &gone_entry.record.id);
-                    state.tools.files.status = if told == Told::Gone { CANCELLED_LINE } else { upload_cancel::ALREADY_ON_FILES }.to_string();
+                    state.tools.files.status = if told == Told::Gone { cancelled_line() } else { upload_cancel::already_on_files() }.to_string();
                 }
                 // Not confirmed: its record stays, offered below with Cancel it (D4-2).
                 Told::NotConfirmed(why) => state.tools.files.status = upload_cancel::not_cancelled_words(&why),
@@ -382,7 +383,9 @@ fn publish_entry(state: &mut GuiState, local: u64, filename: String) {
             }
         }
         None => {
-            let words = if record.attach.is_some() { UNLOCK_TO_ATTACH } else { UNLOCK_TO_PUBLISH };
+            // What an upload that is up says when there is no signature to publish it (or, made
+            // from an item's edit form, add it) with.
+            let words = if record.attach.is_some() { t("files.uploading.unlock_to_attach") } else { t("files.uploading.unlock_to_publish") };
             if let Some(e) = entry(state, local) {
                 e.after = After::NotPublished { filename, words: words.to_string() };
             }
@@ -390,18 +393,13 @@ fn publish_entry(state: &mut GuiState, local: u64, filename: String) {
     }
 }
 
-/// What an upload made for an item says when it is up but there is no signature to add it with.
-pub(crate) const UNLOCK_TO_ATTACH: &str = "Uploaded, but not added to the item yet: unlock your identity, then press Add it to the item. It waits a day.";
-/// The button that adds an upload that is up to its item (the "Put it on the Files page" of one made from
-/// an item's edit form).
-pub(crate) const ADD_TO_ITEM: &str = "Add it to the item";
-
 /// An item just published with more files chosen beside its own (Add to Files, several files):
 /// each starts its own upload to the new item, as Edit's Add a file does, and the line says so.
 fn attach_more(state: &mut GuiState, published: &Value, more: Vec<resumable::MoreFile>) {
     let item = published.get("item").and_then(api::Item::from_json).and_then(|i| i.reference().ok());
     let Some(item) = item else {
-        state.tools.files.status.push_str(" Its other files were not added: the server's answer did not say which item it made. Add them with Edit on the item.");
+        state.tools.files.status.push(' ');
+        state.tools.files.status.push_str(t("files.uploading.more_not_added"));
         return;
     };
     let mut started = 0;
@@ -415,8 +413,8 @@ fn attach_more(state: &mut GuiState, published: &Value, more: Vec<resumable::Mor
     }
     let mut line = std::mem::take(&mut state.tools.files.status);
     if started > 0 {
-        let files = if started == 1 { "Its other file is".to_string() } else { format!("Its other {started} files are") };
-        line.push_str(&format!(" {files} uploading under Uploads in progress, and added to it when up."));
+        line.push(' ');
+        line.push_str(&tn("files.uploading.more_uploading", started, &[]));
     }
     for p in problems {
         line.push(' ');
@@ -448,7 +446,7 @@ pub(crate) fn published(state: &mut GuiState, local: u64, filename: &str, result
         Undo::Worker => {
             drop_entry(state, local);
             state.tools.files.status = match result {
-                Ok(_) => CANCELLED_LINE.to_string(),
+                Ok(_) => cancelled_line().to_string(),
                 Err(e) => publishing::not_taken_off_words(&e.words),
             };
             super::refresh_mine(state);
@@ -490,9 +488,9 @@ pub(crate) fn published(state: &mut GuiState, local: u64, filename: &str, result
         }
         Err(e) => {
             let words = if attached {
-                format!("Not added to the item: {} The file is uploaded and waits a day.", e.words)
+                tf("files.uploading.not_added", &[("why", &e.words)])
             } else {
-                format!("Not put on the Files page: {} The file is uploaded and waits a day.", e.words)
+                tf("files.uploading.not_published", &[("why", &e.words)])
             };
             match entry(state, local) {
                 Some(entry) => entry.after = After::NotPublished { filename: filename.to_string(), words },
@@ -572,7 +570,7 @@ pub(crate) fn cancel_on_server_with(state: &mut GuiState, id: &str, t: Arc<dyn T
     }
     let token = super::token_here(state);
     let (Some(token), false) = (token, id.is_empty()) else {
-        state.tools.files.status = upload_cancel::not_cancelled_words(upload_cancel::NOT_SIGNED_IN);
+        state.tools.files.status = upload_cancel::not_cancelled_words(upload_cancel::not_signed_in());
         return false;
     };
     state.tools.files.cancelling.push(id.to_string());
@@ -602,7 +600,7 @@ pub(crate) fn cancel_answered(state: &mut GuiState, id: &str, result: Result<Val
                 m.in_progress.retain(|p| p.id != id);
             }
             let published = v.get("published").and_then(Value::as_bool) == Some(true);
-            state.tools.files.status = if published { upload_cancel::ALREADY_ON_FILES } else { CANCELLED_LINE }.to_string();
+            state.tools.files.status = if published { upload_cancel::already_on_files() } else { cancelled_line() }.to_string();
             super::refresh_mine(state);
         }
         Err(e) => {
@@ -661,9 +659,9 @@ pub(crate) fn resume_with(state: &mut GuiState, id: &str, t: Arc<dyn Transport>)
 /// restart or a switch cut off, with Carry on.
 pub(crate) fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if !state.tools.files.uploads.is_empty() {
-        widgets::subsection_label(ui, theme, "Uploads in progress");
+        widgets::subsection_label(ui, theme, t("files.uploading.in_progress"));
     }
-    let mut pressed: Vec<(u64, &'static str)> = Vec::new();
+    let mut pressed: Vec<(u64, Press)> = Vec::new();
     for e in &state.tools.files.uploads {
         let heading = row_heading(state, &e.record);
         widgets::card(ui, theme, |ui| {
@@ -682,16 +680,16 @@ pub(crate) fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         let mut drop_it = false;
         let cancelling = state.tools.files.cancelling.contains(&u.id);
         widgets::card(ui, theme, |ui| {
-            ui.label(RichText::new(format!("An upload did not finish: {} ({}).", u.name, api::size_words(u.size as i64))).color(theme.text_primary()).strong());
-            widgets::body_hint(ui, theme, "The server keeps what arrived for a day after the last piece. Carry on sends only the rest, from the same file.");
+            ui.label(RichText::new(tf("files.uploading.did_not_finish", &[("name", &u.name), ("size", &api::size_words(u.size as i64))])).color(theme.text_primary()).strong());
+            widgets::body_hint(ui, theme, t("files.uploading.did_not_finish_note"));
             if cancelling {
                 // Listed until the server confirmed the cancel (round 4, D4-2).
-                ui.label(RichText::new("Cancelling...").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("files.uploading.cancelling")).size(theme.font_size_small).color(theme.text_muted()));
                 return;
             }
             ui.horizontal(|ui| {
-                carry_on = widgets::Button::primary("Carry on").show(ui, theme);
-                drop_it = widgets::Button::secondary("Cancel it").tooltip("The server drops what arrived.").show(ui, theme);
+                carry_on = widgets::Button::primary(t("files.uploading.carry_on")).hint("files.uploading.carry_on_hint").show(ui, theme);
+                drop_it = widgets::Button::secondary(t("files.uploading.cancel_it")).hint("files.uploading.cancel_it_hint").show(ui, theme);
             });
         });
         if carry_on {
@@ -715,27 +713,38 @@ pub(crate) fn row_heading(state: &GuiState, record: &Unfinished) -> String {
         .chain(state.tools.files.featured.iter())
         .find(|i| i.id == to.id)
         .map(|i| i.display_title())
-        .unwrap_or_else(|| format!("item {}", to.id));
+        .unwrap_or_else(|| tf("files.uploading.item_number", &[("id", &to.id)]));
     match to.role {
-        super::api_items::FileRole::File => format!("{file}, to add to {title}"),
-        super::api_items::FileRole::Cover => format!("{file}, the cover for {title}"),
+        super::api_items::FileRole::File => tf("files.uploading.row_to_add", &[("file", &file), ("title", &title)]),
+        super::api_items::FileRole::Cover => tf("files.uploading.row_cover", &[("file", &file), ("title", &title)]),
     }
 }
 
-/// A row's button `press` was pressed (its label).
-pub(crate) fn press_on(state: &mut GuiState, local: u64, press: &str) {
+/// A row's button, as pressed (its words are by key, so the press is not told by its label).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Press {
+    Cancel,
+    /// Put it on the Files page, or add it to its item (one made from an item's edit form).
+    Publish,
+    Pause,
+    Resume,
+    Retry,
+}
+
+/// A row's button `press` was pressed.
+pub(crate) fn press_on(state: &mut GuiState, local: u64, press: Press) {
     match press {
-        "Cancel" => cancel(state, local),
-        "Put it on the Files page" | ADD_TO_ITEM => {
+        Press::Cancel => cancel(state, local),
+        Press::Publish => {
             if let Some(After::NotPublished { filename, .. }) = entry(state, local).map(|e| e.after.clone()) {
                 publish_entry(state, local, filename);
             }
         }
-        _ => {
+        Press::Pause | Press::Resume | Press::Retry => {
             if let Some(e) = entry(state, local) {
                 match press {
-                    "Pause" => e.run.ctl.pause(true),
-                    "Resume" => e.run.ctl.pause(false),
+                    Press::Pause => e.run.ctl.pause(true),
+                    Press::Resume => e.run.ctl.pause(false),
                     _ => e.run.ctl.retry(),
                 }
             }
@@ -744,11 +753,11 @@ pub(crate) fn press_on(state: &mut GuiState, local: u64, press: &str) {
 }
 
 /// One upload's bar, words and buttons; the button pressed, if one was.
-fn draw_row(ui: &mut egui::Ui, theme: &Theme, e: &Entry) -> Option<&'static str> {
+fn draw_row(ui: &mut egui::Ui, theme: &Theme, e: &Entry) -> Option<Press> {
     let mut pressed = None;
     let small = widgets::ButtonSize::Small;
     if e.cancelling {
-        ui.label(RichText::new("Cancelling...").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("files.uploading.cancelling")).size(theme.font_size_small).color(theme.text_muted()));
         return None;
     }
     match &e.after {
@@ -763,43 +772,48 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, e: &Entry) -> Option<&'static str>
             ui.horizontal(|ui| {
                 match e.run.phase {
                     Phase::Hashing | Phase::Sending | Phase::Reconnecting { .. } => {
-                        if widgets::Button::secondary("Pause").size(small).tooltip("Stop sending; Resume carries on from where the server got.").show(ui, theme) {
-                            pressed = Some("Pause");
+                        if widgets::Button::secondary(t("files.uploading.pause")).size(small).hint("files.uploading.pause_hint").show(ui, theme) {
+                            pressed = Some(Press::Pause);
                         }
                     }
                     Phase::Paused | Phase::Waiting { .. } => {
-                        if widgets::Button::primary("Resume").size(small).show(ui, theme) {
-                            pressed = Some("Resume");
+                        if widgets::Button::primary(t("files.uploading.resume")).size(small).hint("files.uploading.resume_hint").show(ui, theme) {
+                            pressed = Some(Press::Resume);
                         }
                     }
                     Phase::NoRoom { .. } | Phase::Stuck { .. } => {
-                        if widgets::Button::primary("Retry").size(small).tooltip("Try again: what the server has is kept.").show(ui, theme) {
-                            pressed = Some("Retry");
+                        if widgets::Button::primary(t("files.uploading.retry")).size(small).hint("files.uploading.retry_hint").show(ui, theme) {
+                            pressed = Some(Press::Retry);
                         }
                     }
                     _ => {}
                 }
-                if widgets::Button::secondary("Cancel").size(small).tooltip("Stop the upload: nothing of it stays on the server.").show(ui, theme) {
-                    pressed = Some("Cancel");
+                if widgets::Button::secondary(t("common.cancel")).size(small).hint("files.uploading.cancel_upload_hint").show(ui, theme) {
+                    pressed = Some(Press::Cancel);
                 }
             });
         }
         After::Publishing { .. } => {
-            let words = if e.record.attach.is_some() { "Uploaded. Adding it to the item..." } else { "Uploaded. Putting it on the Files page..." };
+            // The same words as the run's own once it is done (upload_run.rs), for one being published.
+            let words = if e.record.attach.is_some() { t("files.uploading.adding") } else { t("files.upload_run.done") };
             ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()));
-            if widgets::Button::secondary("Cancel").size(small).tooltip("Take it off again: nothing of it stays on the server.").show(ui, theme) {
-                pressed = Some("Cancel");
+            if widgets::Button::secondary(t("common.cancel")).size(small).hint("files.uploading.cancel_publish_hint").show(ui, theme) {
+                pressed = Some(Press::Cancel);
             }
         }
         After::NotPublished { words, .. } => {
             ui.label(RichText::new(words).size(theme.font_size_small).color(theme.warning()));
             ui.horizontal(|ui| {
-                let again = if e.record.attach.is_some() { ADD_TO_ITEM } else { "Put it on the Files page" };
-                if widgets::Button::primary(again).size(small).show(ui, theme) {
-                    pressed = Some(again);
+                let again = if e.record.attach.is_some() {
+                    widgets::Button::primary(t("files.uploading.add_to_item")).hint("files.uploading.add_to_item_hint")
+                } else {
+                    widgets::Button::primary(t("files.uploading.publish")).hint("files.uploading.publish_hint")
+                };
+                if again.size(small).show(ui, theme) {
+                    pressed = Some(Press::Publish);
                 }
-                if widgets::Button::secondary("Cancel").size(small).tooltip("Delete the uploaded file from the server.").show(ui, theme) {
-                    pressed = Some("Cancel");
+                if widgets::Button::secondary(t("common.cancel")).size(small).hint("files.uploading.cancel_uploaded_hint").show(ui, theme) {
+                    pressed = Some(Press::Cancel);
                 }
             });
         }
