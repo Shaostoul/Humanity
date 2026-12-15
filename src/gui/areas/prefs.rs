@@ -54,6 +54,9 @@ pub struct PrefsArea {
     pub keybind_status: String,
     /// reuse: a request: settings were changed this frame (signals lib.rs to apply them).
     pub settings_dirty: bool,
+    /// What config.json held as this program last knew it (base-service rung 1 piece 1b, 2026-12-15):
+    /// a save sends the base service only what changed since (config.rs `SettingsKnown`).
+    pub settings_known: crate::config::SettingsKnown,
     /// The theme file (data/gui/theme.ron) is to be written at the frame's end: the Cheats page's
     /// switch (`Theme::cheats_enabled`, 2026-12-11) saves itself, never from inside a page.
     pub pending_theme_save: bool,
@@ -90,6 +93,7 @@ impl Default for PrefsArea {
             keybind_status: String::new(),
             keymaps: Vec::new(),
             settings_dirty: false,
+            settings_known: Default::default(),
             pending_theme_save: false,
             equipment_slots: Vec::new(),
             bug_severities: Vec::new(),

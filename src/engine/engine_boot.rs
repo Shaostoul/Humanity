@@ -220,6 +220,8 @@ impl EngineState {
         crate::gui::widgets::identity_restore::on_start(&mut gui_state);
         // The protected setup has its own file, read whether or not config.json exists or reads (10h).
         gui_state.chat.protected.setup = crate::config::AppConfig::load_protected_setup();
+        // ...and the game keeps that file itself while the base service writes config.json (piece 1b).
+        gui_state.prefs.settings_known.holds_protected_setup = true;
         // The save's progress, now that the settings have landed (engine/sim_boot.rs).
         crate::engine::sim_boot::apply_home_save(&mut game_world, &mut data_store, &mut gui_state, home_save.as_ref(), &data_dir);
         // Bring the self-hosted relay node back up if it was running at

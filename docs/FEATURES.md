@@ -1498,6 +1498,28 @@ the game directly with `--play` in their sandbox. The game still holds its key a
   `scripts/lib/game-launch.js` adds `--play`
 - Design: `docs/design/base-service.md`, section 8, rung 1
 
+### One writer of config.json: the base service (base service rung 1 piece 1b, 2026-12-15)
+While the base service runs, it alone writes the person's settings file, so two programs never undo
+each other's changes. A settings save in the game, or in one of the base service's tool windows,
+sends only what changed since that program last knew the file, as a merge patch (RFC 7396); the
+base service applies each change to the file as it is on disk (a Notepad edit, a key no version
+knows and the other program's changes all stay), one at a time and in order, and passes it on to
+the game and every other window, which take it as their start would (the Settings page's own apply
+follows), keeping their own unsaved changes and a mute of this session. A game the base service
+did not start sends its settings too; a game with no base service (a rig, the phone) writes the
+file itself, as before, and so does a game whose base service went away, starting with one whole
+save. The protected setup's own file stays the game's to write; a tool window now loads it, so the
+Chat window keeps to the lock.
+- Native: `crates/humanity-core/src/merge_patch.rs` (RFC 7396 apply and diff), `src/config.rs`
+  (the store's patches, `route_settings_saves`, `take_settings`, `write_settings_patch`, the apply
+  split into `apply_settings` and `apply_start_up`), `src/base/settings.rs` (the one writer),
+  `src/base/mod.rs` (`ToBase::Settings`, passing changes on), `src/base/tool_window.rs`,
+  `src/engine/base_line.rs` (the game's sender and taking changes),
+  `crates/humanity-protocol/src/pipe.rs` (`Settings`, `Saved`, `SettingsChanged`)
+- Dev: `node scripts/measure-footprint.js --launch` (the game's setting written by the base service);
+  `tests/settings_persistence_lint.rs` (only the base service applies a patch)
+- Design: `docs/design/base-service.md`, section 8, rung 1, "1b, built"
+
 ### A click on a notice opens its conversation; the in-world banner and the taskbar flash (rung 2 part 2, 2026-10-31)
 A click on the operating system's notice opens its conversation (and the window) through the
 in-app list's own path. Each notice carries a token naming nothing (this run's id and a number,

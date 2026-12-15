@@ -1937,9 +1937,25 @@ impl AppConfig {
         }
     }
 
-    /// Apply loaded config values into a GuiState.
+    /// Apply loaded config values into a GuiState: the settings, then what only a program's start
+    /// does with them (the presets taken from them, the identity, the room Chat opens on). Remembers
+    /// them as what config.json holds, so a later save sends only what changed (piece 1b).
     #[cfg(feature = "native")]
     pub fn apply_to_gui_state(&self, state: &mut crate::gui::GuiState) {
+        self.apply_settings(state);
+        self.apply_start_up(state);
+        state.prefs.settings_known.set(self);
+    }
+
+    /// The settings alone, into a running program's GuiState: what a change made by another program
+    /// runs through ([`take_settings`], piece 1b) as well as the start. Each line puts one saved value
+    /// where the program reads it, checked as the Settings page checks it, and does nothing else, so
+    /// running it again with the values the program already holds changes nothing (but for the two
+    /// things a round trip through the file loses, which [`take_settings`] keeps). A preset taken
+    /// FROM a setting at the start (the play mode's free resources, a home pairing's solo start) is
+    /// [`Self::apply_start_up`]'s: run again mid-session it would undo the person's own toggle.
+    #[cfg(feature = "native")]
+    pub fn apply_settings(&self, state: &mut crate::gui::GuiState) {
         // The saved address is the address (BUG-160): an empty one is no server, which the
         // person chose by clearing the Chat page's Server field, and a restart keeps it (a
         // config that never held one reads as the official server, `default_server_url`).
@@ -2279,15 +2295,10 @@ impl AppConfig {
         state.prefs.settings.reduce_motion = self.reduce_motion;
         state.prefs.settings.crouch_toggle = self.crouch_toggle;
         state.prefs.settings.pipe_marking_full = self.pipe_marking_full;
-        // Play mode (task #50): restore the persisted mode, then PRESET the
-        // creative (free resources) flag from it -- GuiState defaults that
-        // flag to true (early-dev posture), so a Normal-mode player must get
-        // survival from frame 0, not from the first bridge tick. Inside
-        // Creative/Dev the Inventory page's Creative toggle stays a live
-        // fine-tune on top of this preset.
+        // Play mode (task #50): the persisted mode; the creative flag preset from it is the start's
+        // (`apply_start_up`).
         state.prefs.settings.play_mode = self.play_mode;
         state.prefs.settings.hud_vitals = self.hud_vitals;
-        state.player.creative_mode = self.play_mode.allows(Capability::FreeResources);
         // v0.488 voice input prefs.
         state.prefs.audio_input_device = self.voice_input_device.clone();
         state.prefs.audio_output_device = self.voice_output_device.clone();
@@ -2334,6 +2345,23 @@ impl AppConfig {
         // Play opens the picker and the next Enter records one.
         state.player.launcher_last_character = self.default_character.clone();
         state.player.launcher_last_world = self.last_world.clone();
+        state.governance.donate_addresses = self.donate_addresses.iter().map(|a| crate::gui::DonateAddress {
+            network: a.network.clone(),
+            addr_type: a.addr_type.clone(),
+            value: a.value.clone(),
+            label: a.label.clone(),
+        }).collect();
+    }
+
+    /// What only a program's start does with the loaded config: the presets taken from the settings,
+    /// the identity, and the room Chat opens on. Never run for a change made elsewhere mid-session.
+    #[cfg(feature = "native")]
+    fn apply_start_up(&self, state: &mut crate::gui::GuiState) {
+        // The play mode's preset (task #50): the creative (free resources) flag from the mode --
+        // GuiState defaults that flag to true (early-dev posture), so a Normal-mode player must get
+        // survival from frame 0, not from the first bridge tick. Inside Creative/Dev the Inventory
+        // page's Creative toggle stays a live fine-tune on top of this preset.
+        state.player.creative_mode = self.play_mode.allows(Capability::FreeResources);
         // The solo start a relaunch keeps (first-hour audit 2026-10-04, Blocker 1 and Friction
         // 10). A home pairing plays SOLO, so whatever takes the player into the world after a
         // relaunch (Esc, the hub's Enter World, Play) keeps them in their own home and the join
@@ -2343,12 +2371,6 @@ impl AppConfig {
         // server pairing is shared, and no pairing at all (a config from before pairings, a rig's
         // fresh folder) keeps the shared default the copresence rigs rely on.
         state.world_people.copresence_solo = self.last_world.starts_with("home:");
-        state.governance.donate_addresses = self.donate_addresses.iter().map(|a| crate::gui::DonateAddress {
-            network: a.network.clone(),
-            addr_type: a.addr_type.clone(),
-            value: a.value.clone(),
-            label: a.label.clone(),
-        }).collect();
 
         // Store encrypted key fields so they persist through save cycles
         state.identity.encrypted_private_key = self.encrypted_private_key.clone();
@@ -2445,49 +2467,223 @@ impl AppConfig {
 }
 
 /// The settings store (2026-12-14; docs/design/base-service.md, section 8, prep A, seam 2): the ONE
-/// way the app writes its settings to config.json. Every settings change saves through these two, so
-/// the base-service split has a single place to change: in the base service they write the file, in
-/// the game they will ask the base service to (two programs writing one file would undo each
-/// other's changes). `tests/settings_persistence_lint.rs` keeps every other writer out.
+/// way the app writes its settings to config.json. Every settings change saves through these two.
+/// `tests/settings_persistence_lint.rs` keeps every other writer out.
+///
+/// ONE WRITER (rung 1 piece 1b, 2026-12-15). When the base service runs, it alone writes config.json:
+/// two programs each writing the whole file would undo each other's changes. So a program with a
+/// writer routed to it ([`route_settings_saves`]: the game started by the base service, and the base
+/// service's own tool windows) sends only what changed since it last knew the file, as a merge patch
+/// (RFC 7396, [`humanity_core::merge_patch`]); the base service applies it to the file as it is on disk
+/// ([`write_settings_patch`]) and passes it on to its other programs, which take it ([`take_settings`]).
+/// A program with no writer (a rig's game, `--play` on its own, the phone) writes the file itself, as
+/// it always did.
 impl crate::gui::GuiState {
     /// Save the settings now, waiting for the disk: for a choice that must be on disk before the
     /// next step (the account erased, a server joined, the identity stored).
     pub fn save_settings(&self) {
-        if settings_saves_held() {
-            return;
-        }
-        AppConfig::from_gui_state(self).save();
+        self.save_settings_how(true);
     }
 
     /// Save the settings on the save writer's thread, never waiting for the disk, in order with every
     /// other save ([`AppConfig::save_soon`]): the frame's settings changes (engine/frame_tail.rs).
     pub fn save_settings_soon(&self) {
-        if settings_saves_held() {
-            return;
+        self.save_settings_how(false);
+    }
+
+    fn save_settings_how(&self, now: bool) {
+        let cfg = AppConfig::from_gui_state(self);
+        // What changed since this program last knew the file, remembered as known whichever way it
+        // is written (a writer routed later is then sent only what changes after).
+        let change = self.prefs.settings_known.change_to(&cfg);
+        if let Some(writer) = settings_writer() {
+            // The protected setup has its own file beside config.json and no patch carries it: the
+            // game, which loaded it at its start and holds the Settings page that changes it, still
+            // writes it itself when it changed, a gap rung 2 closes. No other program does: a tool
+            // window could hold a setup older than one the game has just saved, and the base
+            // service's own unlock never loaded it at all (it would write the lock as off).
+            if self.prefs.settings_known.holds_protected_setup {
+                if let Some(setup) = cfg.protected_setup.as_ref().filter(|s| **s != AppConfig::load_protected_setup()) {
+                    save_order::write(save_order::next_number(), &AppConfig::config_path(), &save_order::Prepared { json: None, setup: Some(setup.clone()) });
+                }
+            }
+            let Some(patch) = change else {
+                return; // nothing changed: nothing to send
+            };
+            match writer.write(SettingsPatch { patch, origin: self.prefs.settings_known.origin }, now) {
+                Ok(()) => return,
+                Err(e) => {
+                    // The base service went away: this program is now the only one left to write.
+                    log::warn!("settings: the base service did not take a change ({e}); this program writes config.json itself from now on");
+                    route_settings_saves(None, "the base service went away");
+                }
+            }
         }
-        AppConfig::from_gui_state(self).save_soon();
+        if now {
+            cfg.save();
+        } else {
+            cfg.save_soon();
+        }
     }
 }
 
-/// Whether this program has been told not to write config.json ([`hold_settings_saves`]).
-static SETTINGS_SAVES_HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Stop this program writing the person's settings: the store above then saves nothing, saying so
-/// once in the log (docs/design/base-service.md, rung 0, 2026-12-15). The base service holds it until
-/// rung 1 makes it the one writer of config.json: until then the app writes it, and two programs
-/// writing one file would undo each other's changes (the design's "Before rung 1", item 1). For the
-/// rest of the process; `why` goes in the log.
-pub fn hold_settings_saves(why: &str) {
-    SETTINGS_SAVES_HELD.store(true, std::sync::atomic::Ordering::SeqCst);
-    log::info!("settings: this program writes no settings ({why})");
+/// One settings change handed to the one writer (piece 1b).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsPatch {
+    /// What changed: a merge patch (RFC 7396) against the settings the program last knew.
+    pub patch: serde_json::Value,
+    /// Which of the base service's windows made it ([`SettingsKnown::origin`]; 0 for the game), so
+    /// the change is passed on to every other program and window, not back to its own.
+    pub origin: u64,
 }
 
-fn settings_saves_held() -> bool {
-    let held = SETTINGS_SAVES_HELD.load(std::sync::atomic::Ordering::SeqCst);
-    if held {
-        log::debug!("settings: a save was asked for and not written (the saves are held)");
+/// The one writer of config.json when the base service runs (piece 1b): in the game, the base service
+/// over the pipe (src/engine/base_line.rs); in the base service, its own writer thread (src/base/).
+pub trait SettingsWriter: Send + Sync {
+    /// Hand over a change. `wait`: return once config.json holds it (`save_settings`); otherwise in
+    /// order with every other change, without waiting (`save_settings_soon`). An Err means it never
+    /// reached the writer, and the store writes the file itself.
+    fn write(&self, change: SettingsPatch, wait: bool) -> Result<(), String>;
+    /// Wait until every change handed over is written (the exit, [`flush_saves`]).
+    fn flush(&self);
+}
+
+/// The writer this program's settings go to, if another holds config.json ([`route_settings_saves`]).
+static SETTINGS_WRITER: std::sync::RwLock<Option<std::sync::Arc<dyn SettingsWriter>>> = std::sync::RwLock::new(None);
+
+/// Send this program's settings saves to `writer` (None: write config.json itself again), for the rest
+/// of the process or until routed again; `why` goes in the log.
+pub fn route_settings_saves(writer: Option<std::sync::Arc<dyn SettingsWriter>>, why: &str) {
+    let to = if writer.is_some() { "sent to the one writer" } else { "written by this program" };
+    *SETTINGS_WRITER.write().unwrap_or_else(|e| e.into_inner()) = writer;
+    log::info!("settings: saves are {to} ({why})");
+}
+
+fn settings_writer() -> Option<std::sync::Arc<dyn SettingsWriter>> {
+    SETTINGS_WRITER.read().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// What config.json held, as this program last knew it (piece 1b): set when the program loads its
+/// settings, moved on by every save and by every change taken from another program. A save sends the
+/// difference between this and the settings now, so it carries this program's changes alone.
+#[derive(Default)]
+pub struct SettingsKnown {
+    /// The file's settings as JSON, in the form a save writes (a rig's low impact left out); None
+    /// until loaded.
+    known: std::sync::Mutex<Option<serde_json::Value>>,
+    /// Which of the base service's windows this program's settings are (set as the window opens), so
+    /// a change it makes is not passed back to it; 0 for the game and every program with one window.
+    pub origin: u64,
+    /// This program loaded the protected setup at its start and owns its file: the game alone
+    /// (engine_boot.rs sets it). A save routed to the one writer writes that file only then.
+    pub holds_protected_setup: bool,
+}
+
+impl SettingsKnown {
+    /// Remember `cfg` as what config.json holds (the program loaded it).
+    pub fn set(&self, cfg: &AppConfig) {
+        *self.known.lock().unwrap_or_else(|e| e.into_inner()) = cfg.saved_value();
     }
-    held
+
+    /// The change from what was known to `cfg` as a merge patch, remembering `cfg` as known; None
+    /// when nothing changed. Never loaded: the whole of `cfg` (every key, as a whole-file save writes).
+    fn change_to(&self, cfg: &AppConfig) -> Option<serde_json::Value> {
+        let now = cfg.saved_value()?;
+        let mut known = self.known.lock().unwrap_or_else(|e| e.into_inner());
+        let patch = match known.as_ref() {
+            Some(was) => humanity_core::merge_patch::diff(was, &now),
+            None => Some(now.clone()),
+        };
+        *known = Some(now);
+        patch
+    }
+
+    /// A change made elsewhere, taken: what is known follows it, so the next save does not send it back
+    /// (nor undo it).
+    fn took(&self, patch: &serde_json::Value) {
+        if let Some(known) = self.known.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            humanity_core::merge_patch::apply(known, patch);
+        }
+    }
+}
+
+impl AppConfig {
+    /// The settings as a save writes them, as JSON: a rig's low impact taken back out
+    /// (engine::low_impact), the fields no settings save writes left out (`skip_serializing`).
+    fn saved_value(&self) -> Option<serde_json::Value> {
+        match crate::engine::low_impact::strip_for_save(self) {
+            Some(v) => Some(v),
+            None => serde_json::to_value(self).ok(),
+        }
+    }
+}
+
+/// Take a change another program made to the settings (piece 1b: a tool window's, the tray's, passed
+/// on by the base service): the patched settings go into the running program as its start puts them
+/// ([`AppConfig::apply_settings`]), every setting the patch does not name stays as this program holds
+/// it (its own changes not yet saved included), and the frame applies them as it applies the
+/// Settings page's (`settings_dirty`), whose save then finds nothing to send.
+#[cfg(feature = "native")]
+pub fn take_settings(state: &mut crate::gui::GuiState, patch: &serde_json::Value) {
+    // The settings as this program holds them now, a rig's low impact kept, with the change over them.
+    let Ok(mut now) = serde_json::to_value(AppConfig::from_gui_state(state)) else {
+        return;
+    };
+    humanity_core::merge_patch::apply(&mut now, patch);
+    match serde_json::from_value::<AppConfig>(now) {
+        Ok(cfg) => {
+            let names = |key: &str| patch.get(key).is_some();
+            // What the round trip through the file would lose, kept unless the change names it: a mute
+            // of this session alone is never saved (gui/bottom_strip/mute.rs, `kept`).
+            let session_mute = state.calls.wip_mute.clone().filter(|m| m.until.is_none());
+            cfg.apply_settings(state);
+            if !names("wip_mute") && session_mute.is_some() {
+                state.calls.wip_mute = session_mute;
+            }
+            // The start only adds saved servers (to an empty list); a server removed elsewhere goes
+            // here too, or this program's next save would put it back.
+            if names("saved_servers") {
+                state.chat.chat_servers.retain(|cs| cfg.saved_servers.iter().any(|s| s.url == cs.url));
+            }
+            state.prefs.settings_known.took(patch);
+            state.prefs.settings_dirty = true;
+            let keys: Vec<&str> = patch.as_object().map(|o| o.keys().map(String::as_str).collect()).unwrap_or_default();
+            log::info!("settings: took a change another program made ({})", keys.join(", "));
+        }
+        Err(e) => log::warn!("settings: a change from another program was not taken (it does not read as settings: {e})"),
+    }
+}
+
+/// The base service's half of the one writer (piece 1b): apply `patch` to config.json as it is on disk
+/// now, so a change made since (a person's Notepad edit, another program's patch) stays, and write it
+/// whole or not at all. Called only from the base service's one writer thread, which keeps the changes
+/// in order (and from the game once the base service has gone away, when it is the only writer left).
+pub fn write_settings_patch(patch: &serde_json::Value) -> Result<(), String> {
+    write_settings_patch_at(&AppConfig::config_path(), patch)
+}
+
+/// [`write_settings_patch`] at `path`. A file that is not there, or does not read as JSON settings,
+/// is patched from the defaults, as a program starting with it would have read it; one that cannot be
+/// read at all is left alone.
+pub fn write_settings_patch_at(path: &std::path::Path, patch: &serde_json::Value) -> Result<(), String> {
+    let defaults = || serde_json::from_str::<AppConfig>("{}").ok().and_then(|c| c.saved_value()).unwrap_or_else(|| serde_json::json!({}));
+    let mut doc = match std::fs::read_to_string(path) {
+        Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+            Ok(v) if v.is_object() => v,
+            _ => {
+                log::warn!("settings: {} does not read as settings; the change is written over the defaults", path.display());
+                defaults()
+            }
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => defaults(),
+        Err(e) => return Err(format!("{} could not be read: {e}", path.display())),
+    };
+    humanity_core::merge_patch::apply(&mut doc, patch);
+    let json = serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?;
+    // A save that empties the desktop identity keeps the file it replaces (BUG-443).
+    identity_kept::keep_if_dropped(path, &json);
+    humanity_core::atomic_write::write_atomic(path, json.as_bytes()).map_err(|e| format!("{} could not be written: {e}", path.display()))?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -3565,9 +3761,12 @@ mod server_address_tests {
     }
 }
 
-/// Wait until every save asked for with [`AppConfig::save_soon`] is on disk (the exit, before the
-/// process ends).
+/// Wait until every save asked for with [`AppConfig::save_soon`], and every change handed to the one
+/// writer ([`route_settings_saves`]), is on disk (the exit, before the process ends).
 pub fn flush_saves() {
+    if let Some(writer) = settings_writer() {
+        writer.flush();
+    }
     save_order::flush();
 }
 
@@ -3588,6 +3787,10 @@ mod stand_in_tests;
 /// A storage switch carries every store's file beside config.json (BUG-480).
 #[cfg(test)]
 mod person_files_tests;
+
+/// The settings store's half of the one writer (rung 1 piece 1b).
+#[cfg(test)]
+mod settings_patch_tests;
 
 /// SAVES IN ORDER, AND THE FRAME'S SAVES OFF THE FRAME (2026-11-21). A save writes the file whole
 /// and flushes it to the disk before the rename (`atomic_write`), and the flush waits for the disk:

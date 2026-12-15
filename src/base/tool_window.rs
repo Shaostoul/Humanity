@@ -15,9 +15,12 @@
 //! window (rung 2) takes its surface from the same instance and device
 //! (`renderer::surface::kept_instance`), so the tool windows share one device.
 //!
-//! NOT YET (rung 0): no connection (rung 1 moves it into the base service), so the page shows Chat
-//! the way the app does before it connects; and no settings are saved from here (the base service
-//! holds the settings store until rung 1).
+//! SETTINGS (rung 1 piece 1b): a setting changed here (the Font Size, a choice on the page) is saved
+//! through the settings store, which hands it to the base service's one writer (settings.rs); a
+//! change the game or another window made comes back through [`ToolWindow::take_settings`].
+//!
+//! NOT YET: no connection (piece 1d moves it into the base service), so the page shows Chat the way
+//! the app does before it connects.
 
 use crate::gui::theme::{load_theme, Theme};
 use crate::gui::GuiState;
@@ -72,7 +75,13 @@ impl ToolWindow {
         // The 3D model viewer draws through a paint callback (a model attached in chat), as in the app.
         renderer.callback_resources.insert(crate::gui::model_view::gpu::Gpu::new(&gpu.device, &gpu.queue, gpu.config.format)); // display-format: the model view draws inside egui's pass on the window
         let mut state = GuiState::default();
+        // Its settings saves name this window, so the base service passes them to every other
+        // program and window but this one (piece 1b; src/base/settings.rs).
+        state.prefs.settings_known.origin = u64::from(window.id());
         crate::config::AppConfig::load().apply_to_gui_state(&mut state);
+        // The protected setup, from its own file, as the game's start reads it (engine_boot.rs): the
+        // chat page keeps to its lock, and a save from this window can never carry it as off.
+        state.chat.protected.setup = crate::config::AppConfig::load_protected_setup();
         let mut w = ToolWindow { page: page.to_string(), window, gpu, ctx, egui_state, renderer, theme, state, repaint_at: None };
         // Two frames before it shows: egui sizes its areas on the first and places them on the second.
         w.draw();
@@ -84,6 +93,19 @@ impl ToolWindow {
 
     pub fn id(&self) -> WindowId {
         self.window.id()
+    }
+
+    /// What this window's settings saves are named by (`SettingsKnown::origin`).
+    pub fn origin(&self) -> u64 {
+        u64::from(self.window.id())
+    }
+
+    /// Take a settings change another program or window made (piece 1b), and draw it.
+    pub fn take_settings(&mut self, patch: &serde_json::Value) {
+        crate::config::take_settings(&mut self.state, patch);
+        // A tool window has no frame tail to apply settings: what it draws reads them each frame.
+        self.state.prefs.settings_dirty = false;
+        self.window.request_redraw();
     }
 
     /// Asked to open again while open: show it as asked (a person's request brings it forward).
@@ -124,9 +146,10 @@ impl ToolWindow {
     fn draw(&mut self) {
         self.gpu.apply_pending_surface_config();
         let mut input = self.egui_state.take_egui_input(&self.window);
-        // The person's Font Size, as the app applies it before every pass. A size changed here is
-        // not saved (rung 0 writes no settings).
-        crate::gui::font_size::before_frame(&self.ctx, &mut input, &mut self.state.prefs.settings.font_size, &self.state.prefs.keybinds);
+        // The person's Font Size, as the app applies it before every pass.
+        if crate::gui::font_size::before_frame(&self.ctx, &mut input, &mut self.state.prefs.settings.font_size, &self.state.prefs.keybinds) {
+            self.state.prefs.settings_dirty = true;
+        }
         let page = self.page.clone();
         let theme = &self.theme;
         let state = &mut self.state;
@@ -136,6 +159,11 @@ impl ToolWindow {
             }
         });
         self.egui_state.handle_platform_output(&self.window, output.platform_output);
+        // A setting changed in this window goes to the one writer (piece 1b), which writes it and
+        // passes it on to the game and the other windows; the store sends only what changed.
+        if std::mem::take(&mut self.state.prefs.settings_dirty) {
+            self.state.save_settings_soon();
+        }
         self.repaint_at = output.viewport_output.get(&egui::ViewportId::ROOT).and_then(|v| {
             let delay = v.repaint_delay;
             (delay != Duration::MAX).then(|| Instant::now() + delay)

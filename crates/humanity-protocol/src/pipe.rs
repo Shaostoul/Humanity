@@ -39,6 +39,13 @@
 //! wants the game in front), then the game asks again. So the pipe stays one answer per request, and
 //! neither side polls.
 //!
+//! THE SETTINGS (piece 1b). The base service is the one writer of config.json. The game sends what
+//! it changed as a merge patch (RFC 7396, `humanity_core::merge_patch`) against the settings it last
+//! knew ([`ToBase::Settings`], answered [`FromBase::Saved`] once the file is written); the base
+//! service applies it to the file as it is on disk, so a change made elsewhere meanwhile survives,
+//! and passes a change the game did not make to it on its line ([`FromBase::SettingsChanged`]). Only
+//! this very program may send settings.
+//!
 //! THE PIPE CHECK (rung 0's "one signed round trip"). A program sends 32 random bytes
 //! ([`ToBase::SignCheck`]); the base service adds 32 of its own and signs [`pipe_check_preimage`]:
 //! the domain `hum/base-pipe-check/v1` and the SHA-256 of both nonces in hex. Neither side chooses the
@@ -86,6 +93,9 @@ pub enum ToBase {
     /// The game's line (the module notes): the next thing the base service asks of the game, waited
     /// for. `pid`: the game's own process, which must be the one the base service started.
     GameEvents { pid: u32 },
+    /// Save the settings (piece 1b): a merge patch (RFC 7396) to config.json, made against the
+    /// settings the asker last knew. Answered [`FromBase::Saved`] once the file holds it.
+    Settings { patch: serde_json::Value },
 }
 
 /// How a tool window appears. The program that asks decides, because it knows how it was started:
@@ -159,6 +169,11 @@ pub enum FromBase {
     Playing { pid: u32, started: bool },
     /// On the game's line: bring the game's window forward (a second launch, the tray's Play).
     Focus,
+    /// The answer to [`ToBase::Settings`]: config.json holds the change.
+    Saved,
+    /// On the game's line (piece 1b): another program changed the settings (a tool window, the tray);
+    /// this merge patch is the change, for the game to take.
+    SettingsChanged { patch: serde_json::Value },
 }
 
 /// Write one frame: the length, then the message's JSON.
@@ -223,6 +238,7 @@ mod tests {
             ToBase::SignCheck { nonce: "ab".repeat(32) },
             ToBase::Play { show: Show::Focus },
             ToBase::GameEvents { pid: 42 },
+            ToBase::Settings { patch: serde_json::json!({"fov": 75, "volumes": {"music": null}}) },
             ToBase::Stop,
         ];
         let mut buf = Vec::new();
@@ -248,6 +264,8 @@ mod tests {
             FromBase::OtherVersion { version: "1.2.2".into(), pid: 7, game: true },
             FromBase::Playing { pid: 8, started: true },
             FromBase::Focus,
+            FromBase::Saved,
+            FromBase::SettingsChanged { patch: serde_json::json!({"language": "fr"}) },
         ];
         let mut buf = Vec::new();
         for m in &answers {

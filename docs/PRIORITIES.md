@@ -2328,7 +2328,7 @@ it). Nothing built in the app.
 
 ---
 
-### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 and rung 1 piece 1a built 2026-12-15)
+### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 and rung 1 pieces 1a and 1b built 2026-12-15)
 
 Operator, 2026-12-13, after his new SOLAKAKA E9 Pro mouse froze (diagnosed the same day as a fault in
 the mouse: the wheel still worked during freezes, on cable, on two USB controllers, with no vendor
@@ -2373,9 +2373,12 @@ game to the person's base service (`HumanityOS --play`), starting one if none ru
 connects back, so a second launch brings it forward instead of opening a second game; the game's logs
 are `game.log`, `game.prev.log` and `game-crash.log`; rigs start `--play` directly. Measured: the
 launch ends in 1.0 s, the base service beside the game holds 22 MB and no processor, the game's own
-cost is unchanged, and closing the game ends its base service in 0.8 s. Next: piece 1b (one writer of
-`config.json`, through merge patches), then 1c to 1g (the unlock rules, the messages duty, the tray
-and Project Universe, the game without the key, calls and the proof). Hardware stays designed only.
+cost is unchanged, and closing the game ends its base service in 0.8 s. **Piece 1b built 2026-12-15**
+(design section 8, "1b, built"): while the base service runs it alone writes `config.json`; the game
+and the tool windows send what changed as merge patches (RFC 7396), applied to the file as it is on
+disk, in order, and passed on to the others, which take them. Next: 1c to 1g (the unlock rules, the
+messages duty, the tray and Project Universe, the game without the key, calls and the proof).
+Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group
 

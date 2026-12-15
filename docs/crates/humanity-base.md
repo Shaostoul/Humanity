@@ -17,12 +17,12 @@ game's crates may not use it, so nothing running inside the game can reach the k
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `all(feature = "native", not(target_os = "android"))`: `base/`
-- **Size:** 1,747 lines in 5 files, 177 of them in 1 test files.
+- **Size:** 2,022 lines in 6 files, 178 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
-- **May use** (the plan): core, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 14, net 8, protocol 7, core 2, renderer 2.
+- **May use** (the plan): core, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 18, net 8, protocol 7, core 2, renderer 2.
 - **May be used by** (the plan): app. **Used today by:** app 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 7 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 9 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-engine base::
@@ -44,8 +44,13 @@ All 2 items shown.
   `crate::base`; `node scripts/check-crate-layers.js` fails on one (base-service.md, section 8, code
   homes). It may not reach lib.rs either (a lib.rs root item belongs to `humanity-engine`): it sets
   up its logs through `log_files::init(BASE_LOGS)`, not lib.rs.
-- It writes no settings at rung 0: `config::hold_settings_saves` at its start, so the app's own
-  config.json stays the app's until rung 1 settles who saves what (base-service.md, rung 0).
+- It is the one writer of config.json while it runs (piece 1b, `settings.rs`): one thread applies
+  each change, a merge patch, to the file as it is on disk, in order, then passes it on to the game
+  (its line) and to every other tool window. Its own tool windows hand theirs over in-process
+  (`settings::InProcess`); the game sends its own over the pipe (`ToBase::Settings`, this same
+  program only). The only file outside `src/config.rs` allowed to apply a change to config.json
+  (`tests/settings_persistence_lint.rs`, `BASE_WRITER`). The protected setup's own file stays the
+  game's to write (a gap rung 2 closes); a tool window loads it, never writes it.
 - The pipe is this person's and this data folder's alone: the name or socket hashes both, the Windows
   pipe's security allows only this account and refuses remote clients, each end checks the other
   process is this account's and this same program, and the Linux and macOS socket lives in a `0700`
@@ -57,8 +62,9 @@ All 2 items shown.
   (CLAUDE.md, the operator's machine). The game it starts gets the launch's choice in
   `HUMANITY_LAUNCH_SHOW`, never `HUMANITY_TAKE_FOCUS` (removed from the game's environment).
 - Who may ask what (`not_allowed`, piece 1a): any of this person's programs may ask Play, Stop, Ping,
-  Open and Close; only this same program may ask for a signature (`SignCheck`) or hold the game's
-  line (`GameEvents`), and the line only for the game it started, checked by process id. Another
+  Open and Close; only this same program may ask for a signature (`SignCheck`), hold the game's
+  line (`GameEvents`) or write the settings (`Settings`), and the line only for the game it
+  started, checked by process id. Another
   version gets `OtherVersion` and one request of the stable subset (`humanity_protocol::pipe`).
 - It runs below normal priority (Windows, `mod priority`); the game it starts gets the launch's own
   priority class, not the base service's.
@@ -73,13 +79,18 @@ All 2 items shown.
   in the rig sandbox with a throwaway identity and measures it with no window, with the Chat window,
   and after it closed, plus `--base-check`'s signed round trips.
 - `node scripts/measure-footprint.js --launch`: piece 1a's proof in the rig sandbox. A plain launch
-  ends, leaving one base service and one game connected back to it; a second launch starts no second
-  game; closing the game ends the base service started for it.
+  ends, leaving one base service and one game connected back to it; the game's setting change is
+  written by the base service, keeping a key a whole-file write would drop (piece 1b); a second
+  launch starts no second game; closing the game ends the base service started for it.
+- `just test-lib settings_patch` (the store's half: what a save sends, taking a change) and
+  `just test-lib base::settings` (the writer: in order, on the file as it is, passed on).
 
 ## Open work
 
-- Rung 1 (base-service.md, section 8), pieces 1b to 1g: one writer of config.json, the unlock rules,
-  the messages duty, the tray and Settings, the game without the key, calls and the proof.
+- Rung 1 (base-service.md, section 8), pieces 1c to 1g: the unlock rules, the messages duty, the
+  tray and Settings, the game without the key, calls and the proof.
+- A game that reaches the base service but is not the one it started (`--play` beside a running
+  base service) sends its settings to it but has no line, so it does not take the others' changes.
 - The peer check on macOS and the BSDs (`getpeereid` gives the account, not the process, so
   "same program" cannot be told there and is assumed); Linux checks both (`SO_PEERCRED` and
   `/proc/<pid>/exe`). Below-normal priority on Linux and macOS (`mod priority` lowers only on Windows).
