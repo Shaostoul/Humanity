@@ -569,22 +569,25 @@ v0.1589.0.
   stake is to include a Solana stake in a later phase), so a new villager's vote counts for little.
   The electorate is every member of the server (`member_total`), and anyone can make another key
   with no sign-up, so the server alone cannot say who is a villager.
-- **Pieces.** Organisation decisions, rung 6 of [organisations.md](organisations.md): a proposal
-  scoped to an organisation, its roster as the electorate, one vote each, the result checkable by
-  every member; large. Question 8.
+- **Pieces.** Organisation decisions, rung 6 of [organisations.md](organisations.md), planned in its
+  section 8d: proposals and votes as acts of the organisation's own signed log (never a server's
+  `proposal_v1`), its roster as the electorate, one vote each, counted by every member's app and made
+  final by the minute book; large. Question 8.
 - **Not built; being designed (2026-12-08).** The operator answered question 8 on 2026-11-30: one
   member, one vote in a village organisation, with no money in it ("That's good for now."). On
   2026-12-07 he added that each organisation chooses at setup between a minutes book (a recorded
-  close is final) and none (nobody needs to be online; late votes can count), with no book by
-  default. Since 2026-12-05 the decisions rung has been built on a branch and refused by two critics
+  close is final) and none (nobody needs to be online; late votes can count); on 2026-12-09 a book
+  became the default, and on 2026-12-10 groups without a book were dropped from the first build
+  ("Yeah, let's do that."), so every organisation keeps a minute book. Since 2026-12-05 the decisions rung has been built on a branch and refused by two critics
   more than once, then redesigned; on 2026-12-08 its round-eight design was still under review on
   paper, with more questions for the operator once it survives (a first-build size, the words for
   the organisation door that lets members reach you, a book by default) (the journal). The door itself
   (rung 0, its own separable part of that design) was built on 2026-12-09 in both apps: members'
   change notes reach you through passes whatever your message setting (`src/relay/handlers/door.rs`,
   `src/gui/org_door.rs`, `web/shared/org-door.js`). Nothing on
-  main counts a vote per organisation yet (`crates/humanity-protocol/src/org.rs` has no question or
-  vote), and server-wide votes still weigh by trust.
+  main counts a vote per organisation yet (`crates/humanity-protocol/src/org.rs` has no `propose` or
+  `vote` act; checked 2026-12-14), and server-wide votes still weigh by trust. The build plan, written
+  2026-12-14, is organisations.md section 8d (rungs 6a to 6e first).
 
 ### O2. The organisation tools a village would use next (medium each)
 
@@ -795,7 +798,8 @@ new tab) and first on Settings > Safety (`src/gui/pages/safety_what_is_protected
    Recommendation: yes, through organisation decisions (O1); leave the server-wide trust-weighted
    vote as it is, and keep money (a Solana stake) out of any village vote. **Answered 2026-11-30:
    yes,** one member, one vote, with no money ("That's good for now."); on 2026-12-07 he added that
-   each organisation chooses a minutes book or none, none by default (O1).
+   each organisation chooses a minutes book or none, none by default (O1); since 2026-12-10 every
+   organisation keeps a minute book (O1).
 9. **Should the server's default "who can reach me" stay Friends on a village server?**
    Recommendation: keep Friends (safe by default) and make adding a friend one step (C6), rather
    than a new "anyone on this server" level that lets every stranger on a shared server in.
