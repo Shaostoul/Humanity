@@ -1119,6 +1119,13 @@ verify-respawn *ARGS:
 verify-tray *ARGS:
     node scripts/verify-tray.js "$@"
 
+# What the program costs the computer at the Title screen, hidden in the tray, in the world and hidden
+# from the world: RAM, processor, video memory (base-service prep D, docs/design/base-service.md:
+# the before of the split's before-and-after). One background boot; a timing rig, so it waits for
+# the operator's heavy programs to close.
+measure-footprint *ARGS:
+    node scripts/measure-footprint.js "$@"
+
 # Proves on this PC what the phone app's start does (Android rung A1, 2026-11-20;
 # docs/design/platforms.md): a phone starts PAGES-ONLY (none of the 3D world's pipelines, the cloud
 # bake or the star sky: engine/renderer_slot.rs) and draws a frame only when something changed

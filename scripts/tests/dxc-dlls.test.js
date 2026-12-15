@@ -359,6 +359,7 @@ const RIGS = {
   "verify-falls.js": "EXE",
   "verify-storeys.js": "EXE",
   "verify-tray.js": "EXE",
+  "measure-footprint.js": "EXE",
   "ai-talk-rig.js": "EXE",
   "verify-phone-start.js": "EXE",
 };

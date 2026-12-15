@@ -35,6 +35,7 @@ operator.
 | How a place looks | `just probe-sweep --only <vantage>` (vantages: `tests/visual/vantages.json`), then the `visual-sweep` workflow to judge |
 | An egui page | `just snapshot <page>` or `just snapshots` (needs a GPU: a skipped page prints a note and the run still exits 0) |
 | Frame time | `just perf-sweep`, then `just perf-diff <baseline>` |
+| Memory, processor and video memory the program holds (Title, world, hidden in the tray) | `just measure-footprint` (one boot; a timing rig, so it waits for the operator's heavy programs) |
 | The rig scripts themselves | `just rig-tests` (pure node, no boot) |
 
 ## Reading the results

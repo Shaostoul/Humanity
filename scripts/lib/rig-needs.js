@@ -94,6 +94,10 @@ const RIGS = Object.freeze({
     kind: "no-game",
     why: "a scripted player against a headless relay: no window, no GPU",
   },
+  "measure-footprint": {
+    kind: "timing",
+    why: "memory, processor and video memory of the program in four states (docs/design/base-service.md, prep D): numbers taken beside another heavy program, or in low impact, would be theirs",
+  },
   "probe-sweep": {
     kind: "picture",
     why: "vantage captures compared and timed (verify-runtime runs it as a boot check, --boot-check, under verify-runtime's own entry)",

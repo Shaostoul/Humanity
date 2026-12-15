@@ -2360,8 +2360,9 @@ operator, on the code homes and humanity-base: "I like this. Let's start that.")
 (`src/net/keys.rs`, `tests/key_holder_lint.rs`), seam 2, one settings store (`GuiState::save_settings`),
 seam 3, one server link (`WsClient`, `tests/server_link_lint.rs`), prep C (`src/engine/` sorted into the
 base service's, the game's and both, listed in the design) and prep E (the `base` lane) landed, and
-prep B's sort of `GuiState`'s 873 fields is on paper. Next: prep B's carve (when `src/gui/mod.rs` is
-quiet) and prep D (measure today's program), then rung 0. Hardware stays designed only.
+prep B's sort of `GuiState`'s 873 fields is on paper; prep D measured today's program (`just
+measure-footprint`: hidden after playing it still holds 1.2 GB of RAM and 2.9 GB of video memory).
+Next: prep B's carve (when `src/gui/mod.rs` is quiet), then rung 0. Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group
 

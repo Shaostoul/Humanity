@@ -86,6 +86,7 @@ const BOOTS_THE_GAME = [
   "scripts/verify-falls.js",
   "scripts/verify-storeys.js",
   "scripts/verify-tray.js",
+  "scripts/measure-footprint.js",
   "scripts/ai-talk-rig.js",
   "scripts/verify-phone-start.js",
 ];
@@ -241,6 +242,7 @@ const RIG_EXES = {
   "scripts/verify-falls.js": ".probe-rig/falls/HumanityOS.exe",
   "scripts/verify-storeys.js": ".probe-rig/storeys/HumanityOS.exe",
   "scripts/verify-tray.js": ".probe-rig/tray/HumanityOS.exe",
+  "scripts/measure-footprint.js": ".probe-rig/footprint/HumanityOS.exe",
   "scripts/ai-talk-rig.js": ".probe-rig/ai-talk/HumanityOS.exe",
   "scripts/verify-phone-start.js": ".probe-rig/phone-start/HumanityOS.exe",
 };

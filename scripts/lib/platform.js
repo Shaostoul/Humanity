@@ -30,6 +30,8 @@
 //                                  lowered priority back (raising it needs root), so it is
 //                                  one-way there, and says so
 //   killCommand / listCommand      the command a PERSON types, for refusal messages
+//   sampleProcess(pid, seconds)    what one process costs over a window (measure-footprint.js): its
+//                                  processor time, memory and, on Windows, its GPU counters
 //
 // The Windows behaviour is unchanged by this module: the same taskkill, the same PowerShell, the
 // same hidden windows. The operator's machine rules (CLAUDE.md: one game at a time, his share of
@@ -426,7 +428,63 @@ function listCommand(name = "humanityos") {
   return IS_WINDOWS ? `tasklist | grep -i ${name}` : `ps -ax | grep -i ${name}`;
 }
 
+/// What one process costs over `seconds` (scripts/measure-footprint.js, base-service prep D), as
+/// { cpu_ms, working_set, private_bytes, gpu_dedicated, gpu_shared, gpu_busiest_pct, gpu_busiest }
+/// (bytes; null where the OS offers no figure):
+/// - Windows: processor time before and after the window, memory at its end, and Windows' own GPU
+///   counters (Task Manager reads the same ones): dedicated and shared video memory, and the busiest
+///   engine, three one-second samples of every engine summed per engine type (3d, graphics_1, copy
+///   ...) and averaged. One instant of the 3D engine alone read 0 for a game drawing the world (the
+///   first run, 2026-12-15: wgpu's work runs on graphics_1).
+/// - Linux: /proc/<pid>/stat's user and system ticks, /proc/<pid>/status's VmRSS and RssAnon + VmSwap.
+/// - macOS: `ps`'s processor time and resident size (it offers no private-memory figure).
+async function sampleProcess(pid, seconds) {
+  const p = okPid(pid);
+  if (!p) throw new Error(`sampleProcess: not a process id: ${pid}`);
+  if (IS_WINDOWS) {
+    const ps = [
+      `$p = Get-Process -Id ${p} -ErrorAction Stop`,
+      `$t0 = $p.TotalProcessorTime.TotalMilliseconds`,
+      `Start-Sleep -Seconds ${seconds}`,
+      `$p.Refresh()`,
+      `$t1 = $p.TotalProcessorTime.TotalMilliseconds`,
+      `function Sum-Counter($path) { $s = (Get-Counter -Counter $path -ErrorAction SilentlyContinue).CounterSamples; if ($s) { ($s | Measure-Object -Property CookedValue -Sum).Sum } else { $null } }`,
+      `$ded = Sum-Counter '\\GPU Process Memory(pid_${p}_*)\\Dedicated Usage'`,
+      `$shr = Sum-Counter '\\GPU Process Memory(pid_${p}_*)\\Shared Usage'`,
+      `$sets = @(Get-Counter -Counter '\\GPU Engine(pid_${p}_*)\\Utilization Percentage' -SampleInterval 1 -MaxSamples 3 -ErrorAction SilentlyContinue)`,
+      `$by = @{}; foreach ($s in $sets) { foreach ($c in $s.CounterSamples) { $k = ($c.InstanceName -split 'engtype_')[-1]; $by[$k] = [double]$by[$k] + $c.CookedValue / [math]::Max(1, $sets.Count) } }`,
+      `$top = $by.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1`,
+      `$eng = if ($top) { $top.Value } else { $null }; $engName = if ($top) { $top.Key } else { $null }`,
+      `[pscustomobject]@{ cpu_ms = $t1 - $t0; working_set = $p.WorkingSet64; private_bytes = $p.PrivateMemorySize64; gpu_dedicated = $ded; gpu_shared = $shr; gpu_busiest_pct = $eng; gpu_busiest = $engName } | ConvertTo-Json -Compress`,
+    ].join("; ");
+    const out = execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps], { encoding: "utf8", windowsHide: true, timeout: (seconds + 60) * 1000 });
+    return JSON.parse(out.trim().split(/\r?\n/).pop());
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const noGpu = { gpu_dedicated: null, gpu_shared: null, gpu_busiest_pct: null, gpu_busiest: null };
+  if (PLATFORM === "linux") {
+    const ticks = () => {
+      const f = fs.readFileSync(`/proc/${p}/stat`, "utf8").split(") ")[1].split(" ");
+      return Number(f[11]) + Number(f[12]); // utime + stime, in clock ticks
+    };
+    const t0 = ticks();
+    await wait(seconds * 1000);
+    const t1 = ticks();
+    const status = fs.readFileSync(`/proc/${p}/status`, "utf8");
+    const kb = (k) => Number((status.match(new RegExp(`${k}:\\s+(\\d+)`)) || [])[1] || 0) * 1024;
+    return { cpu_ms: ((t1 - t0) * 1000) / LINUX_HZ, working_set: kb("VmRSS"), private_bytes: kb("RssAnon") + kb("VmSwap"), ...noGpu };
+  }
+  // macOS: ps's TIME is [[dd-]hh:]mm:ss.ss of processor time; RSS is in KiB.
+  const cpuMs = (s) => s.trim().split(/[-:]/).reverse().reduce((acc, v, i) => acc + Number(v) * [1, 60, 3600, 86400][i], 0) * 1000;
+  const psNow = () => execFileSync("ps", ["-o", "time=,rss=", "-p", String(p)], { encoding: "utf8" }).trim().split(/\s+/);
+  const [c0] = psNow();
+  await wait(seconds * 1000);
+  const [c1, rss] = psNow();
+  return { cpu_ms: cpuMs(c1) - cpuMs(c0), working_set: Number(rss) * 1024, private_bytes: null, ...noGpu };
+}
+
 module.exports = {
+  sampleProcess,
   PLATFORM,
   IS_WINDOWS,
   exeName,

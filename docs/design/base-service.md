@@ -1,7 +1,7 @@
 # The base service: HumanityOS running light in the background, tools opened from the tray
 
 **Status: planned 2026-12-13; the preparation in section 8 under way since 2026-12-14 (seams 1 to 3,
-prep C and E done, prep B sorted on paper; the rungs not started).** The operator, 2026-12-13: "Sounds like a good idea,
+prep C, D and E done, prep B sorted on paper; the rungs not started).** The operator, 2026-12-13: "Sounds like a good idea,
 let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
 that full idea; the rungs at the end are the order to build it in. His answers of 2026-12-14 are
 recorded in section 9. The go-ahead for the preparation, 2026-12-14, quoting the code-homes plan: "I like
@@ -497,6 +497,34 @@ The sort is a plan, not a fence: a file that changes job before rung 1 moves to 
 
 **Prep D: measure today first.** Memory, processor and video memory of today's program at the Title
 screen, in the world, and hidden in the tray, so the split's gain is a before-and-after, not a guess.
+
+**Measured 2026-12-15 (`just measure-footprint`, `scripts/measure-footprint.js`):** one background boot
+of the release build at 39c834291 on the operator's PC (i7-8700K, 32 GB, RTX 4070), each state left
+20 s and sampled over 10 s. Three runs: at the Title screen they agreed to the megabyte; in the world,
+memory within 6% and video memory exactly, while processor (72 to 92%) and the GPU (49 to 58%)
+moved with what the view held. The table shows the second. Processor is a share of one core (the PC has twelve); the GPU figure is its busiest engine.
+
+| State | RAM held | Private memory | Processor | Video memory (+ shared) | GPU |
+|---|---|---|---|---|---|
+| Title screen | 437 MB | 374 MB | 53% | 216 MB (+92 MB) | 0.8% |
+| Title, hidden in the tray | 437 MB | 373 MB | 0% | 216 MB (+92 MB) | 0% |
+| In the world | 1,200 MB | 3,771 MB | 72% | 2,898 MB (+434 MB) | 58% |
+| World, hidden in the tray | 1,200 MB | 3,772 MB | 0% | 2,898 MB (+434 MB) | 0% |
+
+What it says for the split:
+
+- **Hiding stops the work but keeps every byte.** Hidden in the tray, today's program draws no frame and
+  uses no processor, but it keeps all its memory: hidden after playing, it still holds 1.2 GB of RAM,
+  3.8 GB asked of the system and 2.9 GB of the graphics card's 12 GB. Closing the game as a program of
+  its own gives all of that back; the base service's target is under 50 MB.
+- **Even the Title screen holds 437 MB and 216 MB of video memory,** because one program loads
+  everything both programs need. A tool window holds only its page.
+- **The pages draw every frame on a computer** (53% of a core on the Title screen, where nothing
+  moves): only the phone draws on change (`src/engine/redraw.rs`, "A desktop keeps drawing every frame,
+  exactly as before"). Tool windows use the phone's reactive drawing, which already exists, from
+  rung 1.
+
+After rung 1 the same rig measures the base service alone, a tool window, and the game, for the after.
 
 **Prep E: share the checkout safely.** Other sessions edit `src/engine/` and `src/gui/` most days. A
 `base` lane in `data/coordination/lanes.json`; the mechanical moves land as one quick commit when
