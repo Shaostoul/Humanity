@@ -40,6 +40,14 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   and with the ship's farms growing the comfortable garden for everyone they feed, 100 people use
   2% of Drum 1's floor, 1,000 use 13%, and 10,000 need 128%: Drum 1 holds 7,781. Homesteads take
   51% of the drum for 8% of the people.
+- **Re-sized for the homestead grid** (2026-12-15, Proposal, 3.17 and 3.18). Since the one-person
+  homestead grid (1.7), Drum 1's floor holds 2,816 homes, not the mix's 7,781 (home-grid.md).
+  - **The ring:** at Drum 1's radius, a ring 300 m long holds 496 homes, one sector, and spins
+    stably on its own.
+  - **Pairs and cars:** rings come in pairs spinning opposite ways about a small still hub. Drum 1
+    becomes three such pairs ("cars"), coupled into a train behind the bow, and any car can leave.
+  - **Power:** between the stars, a ring with every home at full power draws about 40 MW, most of
+    it light (3.18.1).
 - **A billion and ten billion** (his aim, 2026-11-07; 3.16) are a FLEET, not one ship: 2 million
   and 20 million sectors, in about 204 and 2,033 ships of 332 km, each 246 drums of 1 km radius
   and 4.9 million people. One spine for them all would be 67,500 km long and could not carry its
@@ -1116,6 +1124,472 @@ plot, an edit). The tiers of section 5 grow two more:
 | Population | every sector beyond yours is a counter in crowd-simulation.md's aggregate tier, updated a slice per frame, obeying the Dev page's "turn off all reuse" switch | under 0.1 ms CPU |
 | Network | a server sends only your sector's state and the fleet's ship positions and jump states, at a low rate; a server holds only the sectors players have touched | |
 
+### 3.17 Rings, pairs and the train: the ship re-sized for the homestead grid (2026-12-15)
+
+His question, 2026-12-15:
+
+> "Each home has it's own "main support lines." Each community is connected to a core reactor but,
+> also has various other methods of supporting power. We need to figure out how big each ring
+> should be. How many we should have. How big the static not rotating structure should be. Would
+> it be easier to just have ring ships without static sections? Could/should the rings/drums be
+> undockable from the main static ship? That idea kind of comes from the anime Macross where a
+> ship seems to tow the colony module with the residential city in it. What are all the
+> zones/structures we're needing to account for? We have reactors, what about substations,
+> routers, etc.? What about the industrial zones for processing water/oil/etc.? Let's try to put
+> some real numbers to things."
+
+**Why the sizes change.** Sections 3.12 to 3.16 sized the ship for a mix of homes, with 8% of the
+residents on the old 55 x 89 m acre. Since 2026-12-15 (1.7) the drum floor is a grid of one-person
+homesteads: one person, one 21 x 34 m plot, one lift. home-grid.md section 8 lays that grid on Drum
+1 and gets 2,816 homes. This section re-sizes the ship for that grid.
+- **No longer applies to the grid:** the space program's head counts for the mixed homes (7,781
+  people on Drum 1, 20,000 in a 1 km drum).
+- **Still applies:** its per-person rows for everything else (3.12).
+
+Everything marked **derived** is this section's own arithmetic. The research and the scripts are
+in [the sizing research](../reference/research/2026-12-15-ship-sizing/README.md). Every figure from
+there names its scan:
+- A, power and data;
+- B, industry and processing;
+- C, spin, bearings and detachable drums.
+
+#### 3.17.1 The ring: Drum 1's radius, one sector long
+
+**The rule that limits a drum's length is spin stability.** A free cylinder spins steadily only if
+it is no longer than about 1.3 radii (3.2; the drum-limits finding, F2). A ring that can fly on its
+own therefore has to be short.
+
+**The grid then decides how many homes a ring holds** (derived):
+- **Around:** 44 cells of 34 m, in 11 blocks of four, with 6.8 m paths between the blocks. This is
+  home-grid.md's own layout, exactly 1,570.8 m round.
+- **Along:** back-to-back pairs of 21 m rows, with a 6 m path between pairs.
+- **Shared cells:** 6% of cells are commons, civic places, stairs, ramps and shafts.
+
+| Ring (radius x length) | Spin | Homes | Sectors | Drum floor a person |
+|---|---|---|---|---|
+| **250 x 300 m** | **1.89 rpm** | **496** | **0.99** | **950 m2** |
+| 500 x 600 m | 1.34 rpm | 1,985 | 3.97 | 950 m2 |
+| 1,000 x 1,300 m | 0.95 rpm | 8,602 | 17.2 | 950 m2 |
+
+**A ring at Drum 1's decided radius, 300 m long, holds one sector of 500 almost exactly.** It is 1.2
+radii long, inside the stability limit with margin. So the sector (3.15), the ring and his "one per
+500 homesteads" reactor (1.8) become one unit.
+
+**How it feels at the floor** (derived unless marked):
+
+| | 250 m ring | 1 km drum |
+|---|---|---|
+| Spin | 1.89 rpm, a turn in 31.7 s | 0.95 rpm |
+| Gravity at your head (1.8 m up) against your feet | 0.7% less | 0.2% less |
+| Sideways push walking at 1.4 m/s along the spin | 5.7% of g | 2.8% of g |
+| Sideways push in a lift moving 2.5 m/s | 10.1% of g | 5.0% of g |
+| NASA's 1975 limit, "<= 1 rpm" (C, F1) | over | inside |
+
+**What the sources say about 1.89 rpm** (C):
+- NASA's 1975 study itself worked out a relaxed case of "0.85 +/- 0.15 g and 1.9 rpm" (F2).
+- Globus and Hall (2017): "Up to 2 rpm should be no problem for residents and require little
+  adaptation by visitors" (F3).
+- Every study behind these figures used "very few subjects, usually 10 or less" (F3).
+- The 1975 study warns that adapting "will be inhibited by frequent, repeated changes of the rate
+  of rotation" (F1).
+
+**So daily work belongs inside the rings, not in the weightless spine.** The rings' 13 m underside
+(home-grid.md section 7) has the room for it (3.18.7). The spine is for occasional visits.
+
+**Recommended:**
+- **The sector ring, 250 x 300 m,** as the unit the ship is built from: one community, one core
+  reactor, one ring.
+- **The 1 km drum (3.16) as the bulk drum** if the fleet grows to millions. It spins inside the
+  1975 limit, and its 8,600 homesteaders are a colony big enough for long-term genetic health on
+  their own: the sizes research's colony module puts that at 2,000 to 10,000 people.
+
+#### 3.17.2 Pairs: a spinning ring cannot turn on its own
+
+A spinning ring is a gyroscope. To point its axis somewhere new, something must push on it the
+whole time it turns (derived, for one 250 x 300 m ring):
+
+| | Without its shield | With its shield on the ring |
+|---|---|---|
+| Angular momentum | 2.3 x 10^13 kg m2/s | 1.3 x 10^14 kg m2/s |
+| Spin energy | 0.64 GWh | 3.57 GWh |
+| Steady push at the hull to turn it 90 degrees in a day | 159 t-force | 891 t-force |
+| The same in an hour | 3,800 t-force | 21,000 t-force |
+
+- **A flywheel is not the answer.** One in the hub, big enough to cancel the ring's spin, would
+  weigh more than the ring itself (derived).
+- **Two equal rings spinning opposite ways cancel each other**, so the pair turns like any other
+  body. O'Neill (1974) paired his cylinders for exactly this, "zero axial angular momentum" (C,
+  F15).
+
+So rings come in **pairs**, each pair spinning opposite ways about one non-rotating hub between
+them:
+- **Spin-up:** motors at the hub spin the two rings up against each other, with no thrusters and no
+  net spin. O'Neill planned the same: motors pushing his two cylinders apart for three years at 3%
+  of their power (F33).
+- **Time:** a sector ring's spin-up takes 0.64 GWh, about 19 hours of its own reactor at full
+  draw (derived). With its shield on the ring, 3.57 GWh, about 4.5 days.
+
+**Drum 1 becomes three pairs**, 1,980 m long with 2,976 homes, inside the decided 2 km (derived):
+- six sector rings of 300 m;
+- three hubs of 40 m;
+- a 10 m bearing gap at each ring's end cap.
+
+This answers question 1b the way it recommended (short rings turning in pairs), now one sector a
+ring.
+
+#### 3.17.3 What stands still, and how big it is
+
+Two designs have been studied in detail, and they differ in where the shield goes:
+
+| | Shield on a still shell (the Stanford torus, 1975) | Shield on the spinning hull (Kalpana One, 2007) |
+|---|---|---|
+| What stands still | the shell, 9.9 million t, and the dock: about 93% of the torus's mass (C, F20, F21) | only the docks |
+| The gap | 1 to 2 m between the shell and the spinning hull, given "no attention in detail" (F21) | none: Kalpana One calls contact between the two "a catastrophic failure mode" (F22) |
+| The hull | the shield adds nothing to it | 10 t/m2 at 1 g presses 98 kPa on the hull, about as much as the air inside (derived): "Rotating the shielding requires a stronger hull than earlier designs" (F22) |
+| Spin-up | 0.64 GWh a ring | 3.57 GWh a ring, 5.6 times as much (derived) |
+| Water per person, for this ship (derived) | 16,700 t around each pair; 14,000 t in one shell around a whole 2 km drum | 19,500 t a ring, because each ring shields both its end caps |
+| Heat and power | the shell blocks the ring's view of space, so the radiators stand on the shell, and tens of megawatts of heat or electricity cross the bearing | the reactor and radiators spin with the ring; nothing big crosses |
+| The bearing's push in a manoeuvre at 0.02 g (derived) | the bare ring, 37,400 t-force | the ring and its shield, 231,000 t-force; at 0.003 g, 34,600 |
+
+**What crosses between spinning and still parts has never been built at this size** (C):
+- **The biggest flown joint:** the space station's Solar Alpha Rotary Joint, 3.2 m across. It turns
+  once per 90-minute orbit, carries 60 kW, and its race was badly damaged within five months
+  (F6, F7).
+- **Electricity across joints:** it crosses on roll rings, designed for 65.5 kW and tested to
+  400 kW (F8, F9). A sector ring draws up to about 40 MW (3.18.1), a hundred times that.
+- **Coolant across joints:** the station's ammonia coupling was designed for 300 kW of heat at 0.01
+  rpm (F11). A ring rejects tens of megawatts and turns 189 times as fast.
+- **Bearings:** the largest built on Earth are 23 to 30 m crane bearings (F12). A ring's bearing at
+  the hub would be about 30 m in radius and slide at 5.9 m/s (derived).
+- **Seals:** no pressurised rotating seal for people to pass through has ever been flown (F13).
+- **A still docking port can wobble:** Hempsell (2019) finds it moves beyond docking tolerances,
+  because a spinning section is never perfectly balanced (F24). So each ring needs active
+  balancing, moving water between tanks as the people and goods in it move.
+
+**Recommended (Proposal; it reverses part of 1.5's decision 8, so it is his to decide, question 18
+in section 7): each ring carries its own shield, core reactor, radiators and sunline, and spins as
+one unit, the Kalpana One way.** What crosses a hub is then only:
+- the push that pairs the two rings;
+- data;
+- people, in a transfer car that matches the ring's spin at the axis, with no big seal;
+- the reactor mesh's ties, carrying the critical load (3.18.2), not a full ring.
+
+Why, weighing the table:
+- **What it removes has never been built:** a shield passing a spinning hull a few metres away at
+  53.5 m/s, and tens of megawatts of heat or power across a bearing.
+- **What it costs is ordinary engineering:**
+  - about 17% more water per person;
+  - a hull about twice as strong;
+  - manoeuvres about seven times gentler for the same bearing.
+
+  The fleet travels by jumping (3.14), so it seldom needs to push hard.
+
+**So the still structure is small.** It is only the hubs (60 m across, 40 m long, one per pair),
+the bow and the stern. Each hub holds the docking collars, the couplers, the transfer cars, the
+pair's motors, its data room and the zero-g works.
+
+#### 3.17.4 Rings with no still part at all
+
+This is the simplest ring ship: no bearing, no seal, docking at the spin axis, where the spin looks
+like a slow roll.
+
+**It has been studied.** NASA's all-rotating Mars vehicle cost about 5% more mass and needed no
+joints between spinning and still parts (C, F27).
+
+**The costs are named in the same sources:**
+- **Docking:** the vehicle must stop spinning to dock (F23). Docking while it spins is far outside
+  practice: Orion is required to handle a target rotating up to 0.4 degrees a second, and a 250 m
+  ring turns 11.3 degrees a second, 28 times that (F25, derived).
+- **Turning:** a lone ring cannot be pointed (3.17.2), so ring ships would fly in pairs joined at
+  the axis. That is a hub again.
+- **Shared works:** each ring ship would repeat the freight, docks and works that a hub shares
+  between two rings.
+
+**Recommended: the pair with its small still hub.** It keeps what the all-rotating ring is good at
+(no shield gap, nothing big crossing a joint) and adds a still place to dock.
+
+#### 3.17.5 The train: pairs that can leave (the colony module)
+
+**No published study has a populated drum that undocks from its carrier** (C, F32, a negative
+finding). The nearest examples:
+- Nautilus-X's small station centrifuge, with "Independent internal separation capability from
+  ISS" (F28);
+- Gemini XI's spun and released pair of craft (F29).
+
+So this ship would be the first. **It works with real physics if the ship is built like a train:**
+- **A car** is one pair: two sector rings, each with its shield, core reactor, radiators and
+  sunline, and the hub between them with couplers at both ends.
+- **The locomotive** is the bow: the docks, Arrivals, the drive and the jump.
+- **The tail** is the stern: the main radiators, the reactors that charge the jump, and the
+  backbone of the reactor mesh.
+
+**Any car can uncouple and fly as a ship of its own.** Its two rings cancel, so it can be pointed.
+It carries its own shield, power and heat rejection, and it docks and moves along its axis.
+
+**What a car cannot do alone is found a colony.** At 992 people it is below the 2,000 to 10,000
+that long-term genetic health needs (the sizes research's colony module). So a group leaving
+to settle takes at least 3 to 10 cars and a locomotive of its own: a small train, which is also
+what tows the city in his reference.
+
+**Recommended:**
+- The first mothership is Drum 1 as three cars (2,976 people), with the bow and the stern.
+- It grows car by car.
+- At ten cars, about 9,900 people, it reaches the top of the range for genetic health and can send
+  a colony train away.
+
+### 3.18 Every zone and line, with numbers (2026-12-15)
+
+Figures are for one sector ring of 496 homes unless marked. Drum 1, as three cars, is six rings.
+"All-on" means every home running every machine at once, the operator's sizing rule (1.8): "make
+sure every home could be operating at 100% with all machines running".
+
+#### 3.18.1 What a ring draws: the light decides
+
+A home uses about 1.0 kW averaged over a day and 21.9 kW all-on (measured, minimum-home.md rung 2).
+What dominates a ring is how the sunline lights its floor between the stars. The ring's floor is
+0.471 km2: 0.090 km2 of gardens, 0.155 km2 of grass, and 0.226 km2 of roofs, paths and commons
+(home-grid.md section 2; derived).
+
+**How much light each surface needs** (A):
+
+| Surface | Light it needs | Source |
+|---|---|---|
+| Crops | 28 mol per m2 a day (decided 2026-11-07), from 2.8 umol/J lamps | decided; A |
+| Lawn | 10.3 to 11.8 mol a day for shade-tolerant zoysia or St. Augustine; 19.6 to 21.0 for bermudagrass | F33 |
+| Pasture | all 43 forages tested yielded as well at 45% of full summer sun, about 16 to 20 mol (in pots, not a grazed field) | F35 |
+| People | at least 250 lux melanopic at the eye by day (3.13): 397 lux from 4000 K LEDs at 158 lm/W, about 2.5 W/m2 | F29 to F31 |
+
+**What the ring draws** (derived; the ship's services are the closed-loop test's 1.0 kW a person
+for air, water and industry, 6.3, since each home's household load is inside its measured 1.0 kW):
+
+| What the sunline lights at crop level | All-on | Average | Average a person |
+|---|---|---|---|
+| A. Gardens at crop light, grass as a shade-tolerant lawn (11 mol), the rest at daylight | 39.6 MW | 18.8 MW | 38 kW |
+| B. As A, with grass as pasture (18 mol) | 47.3 MW | 23.3 MW | 47 kW |
+| C. As A, with ground cover that needs only daylight instead of lawn | 27.9 MW | 12.0 MW | 24 kW |
+| D. The whole floor at crop light (the old "the sunline lights it anyway") | 93.2 MW | 55.6 MW | 112 kW |
+| E. Near a star, with sunlight piped in | 11.4 MW | 1.0 MW | 2.0 kW |
+
+- **Where the fleet spends its time matters more than any machine.** Near a star the light is
+  free (E). Between the stars a homestead costs 24 to 112 kW a person, against the 1.45 kW the
+  average American used in 2023 (the sizes research, 8.1).
+- **The cruise is a jump** (3.14), so if jumps are short, the fleet lives near stars almost all
+  the time. That makes question 3 the biggest number in the ship.
+- **Lighting the whole floor at crop level (D) is not sensible between the stars.** A line of lamps
+  on the axis cannot put 28 mol on a garden and 2.5 W/m2 on the path beside it. So the gardens
+  have their own lamps under their glass, and the sunline gives daylight plus what the grass
+  needs.
+
+#### 3.18.2 Power: the layers, sized
+
+His layers (1.8), each sized for one ring at all-on (derived):
+
+| Layer | What | Size for one ring |
+|---|---|---|
+| 1. The core reactor | one per ring, in a vault in vacuum near the axis (the sizes research 8.4) | case A needs about 40 MW: one RITM-200N class (55 MWe) fits; case C fits one KLT-40S class (35 MWe); near a star (E) three eVinci class (5 MWe each) fit |
+| 1. The mesh | ties between rings, through the hubs | sized for each ring's critical load, about 1.6 MW: the homes' average, the services and daylight. That is still 4 times the 400 kW that roll rings have been tested to (C, F9), so the tie is new engineering, said plainly |
+| 2. Generation on top | a Stirling bank on each reactor's heat path; photovoltaics on the outside of the hull near a star | Stirling converters ran at 35% (KRUSTY, 650 C to 100 C; A, F37) and 38% (NASA's ASC, F36); near a star, 1 km2 of 20% panels makes about 270 MW (the sizes research, 8.5) |
+| 3. Players' own | each home's battery and whatever it generates | 4 kWh a home, 2 MWh a ring |
+| Storage | the ring's batteries | 2 Megapack-class units (3.9 MWh each, 8.8 x 1.65 m; A, F17) carry the critical load for 4 hours; 116 of them, 1,700 m2, would carry a whole average day of case A |
+
+**Reactor types are data.** The game's rows include:
+- the small pressurised-water reactor (RITM-200N: 55 MWe from 190 MWt, about 29%);
+- the heat-pipe reactor with Stirling converters he asked for (KRUSTY: 25% for the whole system,
+  A, F37);
+- the Stirling bank on any reactor's waste heat.
+
+#### 3.18.3 Distribution: from the reactor to each home
+
+**The chain** (derived from A unless marked):
+1. **The reactor's switchboard,** in the ring's underside below the hub end.
+2. **Five 11 kV feeders,** each a 300 mm2 aluminium cable carrying about 8 MVA (A, F2), run as open
+   rings through ring main units (F4). One feeder's section can be back-fed after a fault by
+   switching. That is UK practice: "normally operated radially (i.e. as open rings)" (F5). At 33 kV,
+   two feeders would carry the same load (F3).
+3. **31 block substations, one for each block of 16 homes,** each 11 kV to 400 V at 1,000 to 1,250
+   kVA (F7 to F9). 16 homes x 66 kVA is 1,056 kVA. A packaged unit takes about 7 m2 per MVA, so all
+   31 take about 230 m2.
+4. **Each home's 100 A, 400 V three-phase service,** on its own 28 mm cable up its core
+   (home-grid.md section 5).
+
+**What the "no diversity" rule costs.**
+- **On Earth:** a UK network plans 0.9 to 2.3 kW for a home (F13), so 500 homes need about 0.85 MW
+  of transformer.
+- **Here:** every home at its full 66 kVA is 32.7 MVA, 39 times as much.
+- **Aboard, the cost is copper and space, and the space is there.** The substations take 230 m2 of
+  a 0.47 km2 underside. The rule is his and it stands. The game can show the ratio as the price of
+  readiness.
+
+#### 3.18.4 Heat: the price of all-on, and the shield as a buffer
+
+**Every watt ends as heat.** Radiators sized by the closed-loop test's ratios (6.4: 15 m2 of habitat
+radiator and 52 m2 for the reactor's own heat, per 10.8 kW) take 6.2 m2 a kW. For one ring at
+all-on (derived):
+
+| Case | Radiator fins |
+|---|---|
+| A | 0.25 km2 |
+| B | 0.29 km2 |
+| C | 0.17 km2 |
+| D | 0.58 km2 |
+
+The ring's shield has 0.53 km2 of outer surface for fins to stand off.
+
+**The heat mechanic he asked for (1.8) has a real buffer: the ring's own shield water** (derived):
+- **Mass:** 9.7 million tonnes.
+- **Liquid:** warming it 1 K stores 11.3 GWh. With the cooling loops piped through it, radiators
+  sized for case A's average (19 MW) let all-on (40 MW) warm the shield about 1 K every three
+  weeks.
+- **Ice:** if the shield is frozen (the sizes research, section 7, recommends letting it freeze),
+  melting it absorbs about 900 GWh, nearly five years of the same surplus.
+
+So the gameplay is real:
+- **Heat capacity** is shield water.
+- **Dissipation** is radiator area.
+- **In a crisis** a ring can run hot for weeks, then must shed load or add fins.
+
+#### 3.18.5 Data
+
+**From the home to the ship** (derived from A):
+- **Each home:** 12 fibres, 2 in use (home-grid.md section 5).
+- **Each block of 16 homes:** an XGS-PON splitter at 1:16. That gives 625 Mbit/s each with all 16
+  pulling at once (10 Gbit/s both ways; F22). The US floor is 100/20 Mbit/s (F28).
+- **The ring:** 31 PON ports, two 16-port line cards at 89 W each (F24).
+- **The ring's data room, in its hub:** one leaf-spine switch class, 64 ports of 800G in 2 rack
+  units at 640 W (F25), plus racks at about 8 to 11 kW each (F26).
+- **The ship's core data centre,** in the bow, at a PUE near 1.5 (F26).
+- **Each home also keeps its own small server** (home-grid.md section 6), so people's data stays at
+  home.
+
+How data crosses a hub, by an optical rotary joint, is not sourced yet.
+
+#### 3.18.6 Water, air and waste
+
+**Water in use** (derived from B and closed-loop-test.md 6.3):
+- **Use:** about 85 L a person a day in a comfortable home (closed-loop-test.md section 1), so
+  42 m3 a day for a ring.
+- **Losses:** at the space station's 98% recovery (B, F10), 1.7 L a person a day, about 310 t a
+  year for a ring.
+
+**Treating it** (B, F12, F14, F15):
+
+| Method | Energy | For one ring |
+|---|---|---|
+| Distil all of it (NASA's measured vapour-compression distiller, 80.5 Wh a litre) | 6.8 kWh a person a day | 141 kW |
+| Treat it biologically (Earth's membrane bioreactors, 0.4 to 1.15 kWh a m3) | 34 to 98 Wh a person a day | 0.7 to 2.0 kW |
+
+- **Recommended: biological treatment as the main line,** because it returns nutrients to the soil
+  the way the closed-loop test needs. **Distillers as the backup,** and to polish drinking water.
+- **Floor:** no primary source gives a treatment plant's floor area a person (B, F17, a negative
+  finding), so SP-413's 4 m2 stands: about 2,000 m2 a ring, in the underside.
+
+**Making up the losses from rock** (B, F1 to F6):
+- Carbonaceous asteroid rock holds 6.8 to 12.7% water by weight, bound in clay. It gives it up at
+  300 to 800 C.
+- With the rock heated to 600 C, that costs 2.0 to 3.8 kWh of heat per kg of water.
+- For one ring a year: 2,700 to 5,000 t of rock and 69 to 134 kW of heat (derived). The heat can be
+  concentrated sunlight near a star, so it need not be electricity.
+- **No asteroid water plant has been demonstrated at scale** (B, a negative finding). The largest
+  test drove 130 g of volatiles out of a 1.32 kg simulant (F7).
+
+**The reserve is the shield.** The space station keeps 117 to 202 L a person (B, F33). A ring's
+shield holds 9.7 million m3, about 630 years of the ring's whole use (derived). Drawing on it thins
+the shield where it is taken, so using the reserve has a price in radiation: another real trade
+for the game.
+
+**Fire water:**
+- The US military's facilities code wants hose streams of 950 L a minute for 60 minutes (light and
+  ordinary hazard) or 1,900 L a minute for 90 (extra hazard), stored at 120%. That is 68 to 205 m3 a
+  fire area before the sprinklers (B, F34).
+- Each block's fire main draws from the shield through the treatment plant.
+
+**Air:**
+- **The air plant:** at SP-413's minimum, 500 m2 a ring.
+- **Backup machines** for when the crops fail: 7 to 9 kWh a person a day while they run
+  (closed-loop-test.md 6.3). That is 145 to 186 kW a ring, and it belongs in the critical load.
+
+#### 3.18.7 Industry and processing
+
+**Where it goes.** The ring's underside is about 0.5 km2 of floor, 13 m clear (home-grid.md section
+7). SP-413's rows for industry, storage, water, freight and the electrical and data rooms come to
+about 12,500 m2 a ring, so they fit 40 times over (derived). So:
+- **In each ring's underside, in gravity:** workshops, repair, light and heavy fabrication,
+  storage, and water and waste treatment. This is where people work every day (3.17.1).
+- **Out of every ring:** bulk rock. Moving thousands of tonnes of it through a ring shifts the
+  ring's balance (C, F24), and its tailings are dust and slag.
+- **The works car, Proposal:** a still car in the train, or a processing ship alongside, mostly
+  automated. It turns rock into water, metal and carbon, and presses the tailings into shield
+  blocks (the slag research, C12). What it makes reaches the rings as freight.
+
+**What industry has to make, and what it costs** (B; derived per ring of 496):
+
+| Product | How it is made aboard | Energy | For one ring |
+|---|---|---|---|
+| Water | heat clay-bearing rock to 600 C | 2.0 to 3.8 kWh of heat a kg (F6) | 310 t a year, 69 to 134 kW of heat |
+| Iron, nickel, cobalt | carbonyl (Mond) refining of asteroid metal, which is about 91% iron and 8% nickel (F5) | the reaction heat alone is 871 kWh a tonne of iron and 755 of nickel; no source gave a whole plant's (F18 to F21) | |
+| Aluminium | electrolysis | 15.1 kWh a kg typical, 11.7 best, 6.0 theoretical (F22) | |
+| Oxygen and metals from rock | molten regolith electrolysis | 100 to 135 kWh a kg of oxygen (F23) | |
+| "Oil": plastics | CO2 and water to methanol (10.4 kWh a kg), then olefins (30 to 33 kWh a kg), then polyethylene and polypropylene (F24, F25) | at Earth's 52.5 kg a person a year (F27), 180 to 200 W a person | 26 t a year, 90 to 100 kW |
+| "Oil": fuels and lubricants | Fischer-Tropsch liquids from CO2 and water | 52% from power to fuel; about 19 kWh a litre of diesel equivalent (F24) | |
+| Methane | the Sabatier reaction | 27.6 kWh a kg, nearly all of it making the hydrogen (derived, B) | |
+
+**Materials over time** (B, F28 to F32):
+- **Stock:** the industrial countries keep 335 t of built stock a person.
+- **Replacement:** in 2010 the world replaced about 1.8% of its stock a year. At the industrial
+  level that is still about 6 t a person a year, about 3,000 t a ring (derived).
+- **Steel:** 209 kg a person in new products a year, 104 t a ring.
+
+**Energy:** the closed-loop test's 0.5 kW a person of industry has no source (6.3). Against these
+figures:
+- **New production at Earth's rate** would use most of it: water from rock 0.14 to 0.27 kW of heat
+  and plastics 0.18 to 0.20 kW a person.
+- **So 0.5 kW holds only if most material is recycled,** not made new. That suits a ship.
+
+**Floor:** SP-413's 6 m2 of heavy industry a person (2,976 m2 a ring) looks generous, not short. The
+US has 3.5 m2 of enclosed manufacturing floor a person, and only 0.54 m2 of it is primary metals,
+chemicals and petroleum (B, F37).
+
+#### 3.18.8 Every zone, in one table
+
+For one ring of 496 homes unless the row says otherwise (derived from the sections above and the
+space program's rows):
+
+| Zone | Where | Size | Power |
+|---|---|---|---|
+| Homes | the ring's floor, level 0 | 496 plots of 21 x 34 m | 10.9 MW all-on, 0.5 MW average |
+| Gardens' lamps | each home's greenhouse | 90,000 m2 of garden | 15.6 MW all-on |
+| The sunline | the ring's axis | a lamp line 300 m long | 12.7 MW all-on in case A (grass and daylight) |
+| Commons, schools, clinic, shops, halls, parks | the 32 shared cells on the floor | about 22,800 m2. The space program's civic rows and parks need about 12,500 | in the services |
+| Core reactor and switchboard | a vault in vacuum near the ring's axis | the space program's 4,000 m2 for a reactor pair | makes about 40 MW (case A) |
+| Batteries | the underside | 2 Megapack-class units, about 30 m2 plus fire spacing (A, F18) | store 7.8 MWh |
+| Feeders and ring main units | the deck's truss zone, where every main line runs (home-grid.md section 7) | 5 feeders at 11 kV | |
+| Block substations | the underside, one per block of 16 homes | 31 units, about 230 m2 | |
+| Data | splitters per block in the underside; the ring's data room in the hub | 31 PON ports, 1 leaf-spine switch, a few racks | a few kW, plus 8 to 11 kW a rack |
+| Water and waste plant | the underside | about 2,000 m2 | 0.7 to 2 kW biological; 141 kW if all distilled |
+| Air plant | the underside | 500 m2 | 145 to 186 kW while the backup machines run |
+| Workshops and fabrication | the underside | about 5,000 m2 (4 m2 workshops and 6 m2 heavy industry a person) | 0.25 MW (0.5 kW a person, unsourced) |
+| Storage | the underside | about 2,500 m2 at least; the underside has about 490,000 m2 more | |
+| Freight | the underside's lanes and lifts, the hub's freight dock | about 500 m2 | |
+| Fire water | the shield, through each block's main | 68 to 205 m3 a fire area | |
+| Radiators | standing off the ring's shield, spinning with it | 0.25 km2 at case A all-on | |
+| Shield | sealed cells on the ring's hull | 9.7 million t of water | |
+| Hub, one per pair | still, between the two rings | 60 m across, 40 m long: docking collars, couplers, transfer cars, the pair's motors, the data room, the zero-g works | the mesh's ties |
+| Works car | a still car in the train, or a ship alongside | rock for water alone: 2,700 to 5,000 t a year a ring | 69 to 134 kW of heat a ring, for water |
+| Bow, the locomotive | the front of the train | the space program's bow rows (3.12): bays, Arrivals, the bridge, parking | |
+| Stern | the back of the train | the main radiators, the jump's reactors, the mesh's backbone | |
+
+**For Drum 1 as three cars (six rings)** (derived):
+- 2,976 homes;
+- six core reactors, about 240 MW all-on in case A, against 1.5's three RITM-200N-class units for
+  84 MW, sized before the all-on rule of 1.8;
+- 30 feeders and 186 block substations;
+- 1.5 km2 of radiators at all-on;
+- 58 million t of shield water.
+
+The underside's spare room, nearly all of it, is the ship's warehouse, vehicle bays and shelter
+space.
+
+
 ## 4. From one player to an MMO server (infinite-of-x)
 
 Everything above is rows, not code (Proposal for the shapes):
@@ -1396,14 +1870,17 @@ settled, one marked OPEN keeps its recommendation until he answers.
    built as a row of short drums of one ring each (263 m, two sectors), each stable on its own,
    turning in pairs, with active damping on the spine as well; the other choice is one 2 km drum
    held by active control alone, which the sources name but which fails dangerously if the control
-   fails (a slow tumble end over end).
+   fails (a slow tumble end over end). *Updated 2026-12-15* for the homestead grid: rings of 300 m,
+   one sector each, in three counter-rotating pairs (3.17.2; question 17).
 2. **Cylinder or hyperboloid for Drum 1?** DECIDED 2026-11-06: a plain cylinder.
 3. **Where does a home's light come from inside the drum?** DECIDED in part 2026-11-06: the
    sunline ("I look forward to seeing it."). OPEN: piped sunlight at a star, lamps between the
    stars, which follows "is the fleet at Earth or between the stars" (game-setting-and-intro.md
    question 2). *Recommendation* as before: glass roofs and the homestead's solar panels read the
    sunline's light, and between the stars the ledger shows that every panel watt was a reactor
-   watt first.
+   watt first. *Since 2026-12-15 this is the biggest number in the ship* (3.18.1): near a star a
+   homestead ring averages about 2 kW a person, and between the stars 24 to 112 kW, depending on
+   what the lamps light. If jumps are short (3.14), the fleet lives near stars almost all the time.
 4. **One deck or many for homes?** DECIDED 2026-11-06: one deck, the drum floor; one homestead a
    plot, never stacked; homes may have their own storeys; apartments stack around an atrium (3.6).
 5. **What do we keep of today's home?** OPEN. *Recommendation:* the homestead design whole (your
@@ -1448,6 +1925,33 @@ settled, one marked OPEN keeps its recommendation until he answers.
     *Recommendation* as before: in the bow's drone bay, the home's drone hangar becoming the console
     you fly it from ([drone-mining.md](drone-mining.md) sections 2, 4 and 8; its open questions in
     section 12).
+17. **Ring size and the train** (new, 2026-12-15). OPEN. *Recommendation* (3.17):
+    - **Build the ship from sector rings,** 250 m radius and 300 m long, 496 homes each.
+    - **Pair them,** spinning opposite ways about a small still hub: a car of 992 people.
+    - **Drum 1 is three cars** (2,976 homes, 1,980 m) between the bow and the stern, and it grows
+      car by car.
+    - **The bulk drum stays the 1 km drum** (3.16).
+    - **A colony that leaves** takes at least 3 to 10 cars and a locomotive of its own.
+18. **The shield on each spinning ring, or on a still shell?** (new, 2026-12-15). OPEN, and it
+    reverses part of 1.5's decision 8 ("on a non-spinning outer shell"), which you approved on
+    2026-11-13. *Recommendation:* on each spinning ring, with its reactor and radiators, the way
+    Kalpana One does it.
+    - **What that removes:** the shield passing a spinning hull a few metres away, which Kalpana
+      One calls "a catastrophic failure mode", and tens of megawatts of heat or power crossing a
+      bearing, a hundred times anything built.
+    - **What it costs:** about 17% more water per person, a hull about twice as strong, and gentler
+      manoeuvres (3.17.3).
+19. **What the grass is** (new, 2026-12-15). OPEN. Between the stars, the grass is the second
+    biggest load after the gardens' lamps (3.18.1). The choices for 0.155 km2 a ring:
+    - a shade-tolerant lawn, about 11 mol a day: 12 MW at all-on;
+    - pasture, about 18 mol: 20 MW;
+    - ground cover that needs only daylight: under 1 MW.
+
+    *Recommendation:* the lawn as the default, with pasture as a per-sector choice in data for
+    sectors that keep grazing animals.
+20. **Where bulk rock is processed** (new, 2026-12-15). OPEN. *Recommendation:* never inside a ring.
+    A still, mostly automated works car in the train, or a processing ship alongside, turns rock
+    into water, metal and carbon, and presses its tailings into shield blocks (3.18.7).
 
 ## 8. Sources
 
@@ -1486,3 +1990,12 @@ Hutterite and Alpine community sizes, the 500 threshold, the 2021 critique and t
 the ADA's floor slopes); [survival-garden.md](survival-garden.md) (the comfortable garden the
 farms now grow); game-setting-and-intro.md 10.1 (the 2026-11-03 jump rule this plan's 3.14
 changes).
+
+Added for the sizing of 2026-12-15 (3.17 and 3.18):
+[the ship-sizing research](../reference/research/2026-12-15-ship-sizing/README.md):
+- A, power and data;
+- B, industry and processing;
+- C, spin, bearings and detachable drums;
+- the scripts behind every derived figure.
+
+The same day's home-grid scans are in [home-grid.md](home-grid.md).
