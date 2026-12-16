@@ -7,8 +7,7 @@
   "open_questions_for_human": [
     "Ancestry slider words African / Asian / European (MakeHuman says Caucasian), and proportions \"shorter legs / longer legs\" (MakeHuman: unusual / idealistic): rec keep as built.",
     "Map full-detail reach inside a pack: rec keep 100 m until the renderer batches patch draws and the forest cost item lands.",
-    "Streets on mapped seawalls (Tracyton Blvd NW): rec rung 3 reads OSM seawalls / retaining walls / embankments as a stepped shore type.",
-    "What powers the one-person homestead in the Realistic mode? In the default mode the ship's lines feed every home through the trunk (his decision, minimum-home.md section 12.1); in Realistic the homestead makes nothing and uses 24.9 kWh/day, so its Power source and Energy balance checks fail. Options: the trunk feeds in Realistic too, metered; the home gets its own panels or a battery-backed share; or Realistic shows the shortfall. Open item 4 of minimum-home.md section 16 on refs/heads/home-data-model (parked 2026-12-15)."
+    "Streets on mapped seawalls (Tracyton Blvd NW): rec rung 3 reads OSM seawalls / retaining walls / embankments as a stepped shore type."
   ],
   "recent_decisions": [
     {
@@ -2516,6 +2515,12 @@
       "lessons": [
         "Agents that share their dispatcher's worktree leave no separate branches, so their work can only be parked mixed with the dispatcher's; split the commits by each agent's paths so the unreviewed parts stay visible."
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "decision": "OPERATOR DECISION, the one-person homestead's power in the Realistic mode (open item 4 of minimum-home.md section 16): a nuclear reactor per section. Verbatim: \"I figure we could say a nuclear reactor. One could be used to power X amount of homes. We could section it off so it's all decentralized. Like 1 per drum or one per 500 homesteads or whatever. The exact power usage is unknown. I figure we want to make sure every home could be operating at 100% with all machines running, in case of catastrophe or war time.\" So the Realistic mode keeps a feed for homes, from one reactor per section (one per drum, or per N homesteads, N being data, not code), each sized so every home it serves runs every machine at full draw at once, no diversity factor; its radiators carry the same full load. Figures to size against: the homestead's full connected load is 21.9 kW (the Power source check's figure, work stations included) against 1.0 kW averaged over a Realistic day (24.9 kWh); 500 homesteads at full load are 11 MW; the closed-loop budget per person is 10.8 kW delivered, 9.4 of it crop lighting (closed-loop-test.md 6.3), about ten times the game home's draw today because its crops are not lit at that scale yet, so size for the larger once lighting is modelled. Recorded on the parked branch refs/heads/home-data-model at 333c92f42 (minimum-home.md section 16 item 4 and the handoff note); still to build on resume, as part of rung 2: the reactor sections as data, the Realistic checks passing against the home's section reactor, the meter naming it instead of \"short\". Recommended, not yet his decision: neighbouring sections tied so one reactor's loss does not black out its homes.",
+      "why": "He answered the open question the park raised; recording it in the journal and on the branch means the session that resumes rung 2 builds it instead of asking again.",
+      "lessons": []
     }
   ],
   "active_scopes_to_avoid": [
@@ -2565,7 +2570,7 @@
     "Renderer: finer terrain costs about +6 ms per patch drawn and every depth-15+ patch carries the forest (maps 2b measurements, whole-earth-maps.md 6.4); batching patch draws would let the full-detail reach widen past 100 m."
   ],
   "how_to_resume": "1. `just brief` (version/CI/signing). 2. docs/PRIORITIES.md \"Active focus\" - the top item is fully specified, start implementing rather than investigating. 3. This file for WHY. Note the ONE-GPU rule: `tasklist //FI \"IMAGENAME eq HumanityOS.exe\"` before booting any rig, and never boot beside the operator instance.",
-  "last_updated": "2026-12-16T04:42:56.426Z",
+  "last_updated": "2026-12-16T04:57:26.303Z",
   "focus": "v0.1111.1 shipped (the 2026-08-03/04 vegetation marathon, v0.1109.4-v0.1111.1). Landed: leaf tufts stopped being cubes (golden-angle azimuths + solved per-card tilts, measured 100% parallel pairs on conifers and 67% perpendicular on broadleaves before); distant cards stopped out-shining mesh trees (4-8x, three multiplying causes, then the residual 28% conifer excess traced to the odd component of the shading normals and cancelled at source - all species now 1.00 flat across the sky); standing still stopped depending on the frame rate (the frame-lock sampled terrain one frame of planetary spin behind the player, 33,360 m/s of ground slip, so altitude read as a function of fps and flipped stand height by 2.45 m); the card-hide radius stopped promising models that never drew (BUG-068); forest density stopped being a process-global read separately by two streams (BUG-069); and the card cutoff is now clamped to the terrain reach that actually exists. Foliage-card arrangement extracted to renderer/tree_cards.rs under the size ratchet, and the ratchet budget came DOWN.",
   "overnight_plan_2026_08_01": {
     "directive": "Operator (heading to bed, full trust granted): PERMANENT versions only, no half fixes. Full PBR textures (not just diffuse). Real full canopies of leaves and flowers. Photorealism is the goal - screenshots good enough to land donations/grants; money is tight. 8-10 hours unattended.",
