@@ -305,8 +305,8 @@ mod native_app {
     /// Supports three camera modes (Tab to cycle, F to toggle FP/TP, M for orbit).
     pub fn run() {
         init_logging();
-        // Built with the tray's wake-up and, on Windows, the outside-close hook (engine/tray_window.rs).
-        let event_loop = crate::engine::tray_window::event_loop();
+        // Built with its wake-up and, on Windows, the outside-close hook (engine/event_loop.rs).
+        let event_loop = crate::engine::event_loop::event_loop();
         // The line to the base service that started this game, if one did (engine/base_line.rs). A
         // phone is one program (the design's "Before rung 1", item 7): no base service there.
         #[cfg(not(target_os = "android"))]
@@ -329,7 +329,7 @@ mod native_app {
     #[cfg(target_os = "android")]
     pub fn run_android(app: winit::platform::android::activity::AndroidApp) {
         init_logging();
-        run_on(crate::engine::tray_window::event_loop_android(app));
+        run_on(crate::engine::event_loop::event_loop_android(app));
     }
 
     fn run_on(event_loop: winit::event_loop::EventLoop<()>) {
@@ -888,8 +888,10 @@ mod native_app {
             // A rig's low impact (engine::low_impact, 2026-10-22) asks for a small window, never
             // maximized: the fewest pixels to shade while the operator uses his PC.
             let low_impact_window = crate::engine::low_impact::window();
+            // The game's own title since base service piece 1e (the operator's answer 5: "Let's keep
+            // Project Universe for now"; HumanityOS is the app around it).
             let window_attrs = Window::default_attributes()
-                .with_title(format!("HumanityOS v{}", env!("CARGO_PKG_VERSION")));
+                .with_title(humanity_core::i18n::tf("base.game_window_title", &[("version", &concat!("v", env!("CARGO_PKG_VERSION")))]));
             let window_attrs = match low_impact_window {
                 Some((w, h)) => window_attrs
                     .with_inner_size(winit::dpi::PhysicalSize::new(w, h))
@@ -1041,10 +1043,10 @@ mod native_app {
                     // "stay half-dead".
                 }
                 WindowEvent::CloseRequested => {
-                    // "Closing the window keeps HumanityOS running in the tray" (off by default):
-                    // the window hides instead, after the world is left and saved.
-                    if crate::engine::tray_window::close_to_tray(state) {
-                        return;
+                    // Closing the window quits the game (base service piece 1e): HumanityOS itself
+                    // stays beside the clock only as the base service, when the person chose that.
+                    if crate::engine::event_loop::closed_by_another_program() {
+                        log::info!("window: another program asked HumanityOS to close: quitting");
                     }
                     // Persist the active offline home (v0.381) and flush unsaved build
                     // edits (v0.791) before quitting: the save every way out of the
@@ -1071,8 +1073,9 @@ mod native_app {
                     crate::engine::frame_mouse::wheel(state, delta, egui_consumed);
                 }
                 WindowEvent::RedrawRequested => {
-                    // Hidden in the tray: no frame, no GPU work, no world (engine/tray_window.rs).
-                    if state.tray.hidden {
+                    // Hidden (a phone in the background): no frame, no GPU work, no world
+                    // (engine/event_loop.rs).
+                    if state.hidden.on {
                         return;
                     }
                     // `cpu.frame_total` starts HERE, at the handler's entry,
@@ -1190,10 +1193,11 @@ mod native_app {
             }
             if let Some(state) = self.state.as_mut() {
                 crate::engine::app_lifecycle::hold_hidden_while_away(state);
-                // Shown: the next frame at once. Hidden in the tray: the sockets read a few times a
-                // second and nothing drawn; true when the tray's Quit asked to leave, which saves the
-                // way every other way out does (engine/tray_window.rs, engine/quit.rs).
-                if crate::engine::tray_window::about_to_wait(state, event_loop) {
+                // Shown: the next frame at once. Hidden: the sockets read a few times a second and
+                // nothing drawn; true when the app must leave (another program's close, a quit asked
+                // while hidden), which saves the way every other way out does (engine/event_loop.rs,
+                // engine/quit.rs).
+                if crate::engine::event_loop::about_to_wait(state, event_loop) {
                     crate::engine::quit::save_before_exit(state);
                     event_loop.exit();
                 }

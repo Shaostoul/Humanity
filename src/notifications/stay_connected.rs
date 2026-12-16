@@ -23,8 +23,8 @@
 //! own "hide sensitive content" setting is on, which its hint says ([`LOCK_SCREEN_HINT`]). The connection stays the app's own, so sealed messages
 //! stay sealed end to end.
 //!
-//! The desktop's counterpart is closing into the tray (`close_to_tray`); on a desktop everything
-//! here does nothing. A web page cannot hold a connection while closed at all; the website's
+//! On a desktop the same switch is the base service's (src/base/links.rs, piece 1d), while HumanityOS
+//! runs in the background (`background`, piece 1e); everything here does nothing there. A web page cannot hold a connection while closed at all; the website's
 //! notices come from Web Push, so the website has no such switch (docs/design/notifications.md).
 
 /// The switch's words (data/i18n/en.json).

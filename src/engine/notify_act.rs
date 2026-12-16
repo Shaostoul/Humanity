@@ -38,7 +38,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
     let sound_id = local.sound_of(file, &c.kind).map(str::to_string);
     // Broadcasting (Studio's Go Live): the frame goes to viewers, so no banner (clicks::cues).
     let broadcasting = state.live_publisher.is_some() || state.gui_state.world_dev.studio.is_live;
-    let window = n::clicks::Window { focused: state.window_focused, hidden: state.tray.hidden, in_world: hud_showing(state), broadcasting };
+    let window = n::clicks::Window { focused: state.window_focused, hidden: state.hidden.on, in_world: hud_showing(state), broadcasting };
     let cues = n::clicks::cues(window);
     let is_call = c.kind == "call";
     let (title, body) = n::decide::words(file, &c, show);
@@ -85,7 +85,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
     }
     // The taskbar button's flash, until the window is in front: a person's launch only (a rig's
     // window never flashes in the operator's taskbar), never while hidden (cues).
-    if cues.flash && crate::engine::tray::allowed() {
+    if cues.flash && !crate::engine::launch_focus::launch_in_background() {
         gpu!(state).window.request_user_attention(Some(winit::window::UserAttentionType::Informational));
     }
 }
@@ -140,13 +140,13 @@ pub(crate) fn pump(state: &mut EngineState) {
     pump_ringing(state);
     pump_game_events(state);
     // The Calendar's reminders (organisations rung 3f): looked at once a minute, also on the
-    // tray's hidden tick, which runs this pump too.
+    // hidden window's tick, which runs this pump too.
     crate::engine::reminders::pump(state);
 }
 
 /// A ringing call (rung 3): its sound again every [`RING_EVERY`] while the same caller still
 /// rings, and once the ring has ended however it ended (answered, declined, the caller's hang-up
-/// or give-up, a block, the window closing into the tray) or [`RING_FOR`] passed, the sound stops
+/// or give-up, a block) or [`RING_FOR`] passed, the sound stops
 /// and the operating system's notice is withdrawn (a call has no banner). One comparison a frame.
 pub(crate) fn pump_ringing(state: &mut EngineState) {
     let now = std::time::Instant::now();

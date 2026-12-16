@@ -112,6 +112,12 @@ pub enum ToBase {
     Unlock { show: Show },
     /// Lock the identity: the base service wipes the key from its memory (piece 1c).
     Lock,
+    /// Do what a click on the tray's menu line `id` does (piece 1e: `play`, `open:chat`, `unlock`,
+    /// `lock`, `mute:<length>`, `unmute`, `quit`, and after a crash `play:simplest`, `crash:log`,
+    /// `crash:report`; `state` does nothing), through the same handlers; answered
+    /// [`FromBase::Tray`]. A script's base service has no icon to click, so this is a rig's door to
+    /// the tray, and a person's other programs may ask it as they may ask Play, Lock or Stop.
+    Tray { id: String },
 }
 
 /// How a tool window appears. The program that asks decides, because it knows how it was started:
@@ -135,6 +141,11 @@ pub enum Show {
 /// the base service, its parent is the base service, which it would read as a script, so the launch's
 /// own decision travels with it instead.
 pub const LAUNCH_SHOW_ENV: &str = "HUMANITY_LAUNCH_SHOW";
+
+/// The game's argument for the simplest settings, for one run (piece 1e: the tray's Start with the
+/// simplest settings after crashes in a row). The base service adds it to `--play`; the game lays the
+/// lowest graphics over its settings for that run and never saves them (src/engine/low_impact.rs).
+pub const SIMPLEST_ARG: &str = "--simplest";
 
 /// The value of [`LAUNCH_SHOW_ENV`] for a launch shown as `show` (a hidden rig's launch is quiet by its
 /// own environment, which the game inherits, so it reads as behind here).
@@ -195,6 +206,12 @@ pub enum FromBase {
     /// On the game's line (piece 1b): another program changed the settings (a tool window, the tray);
     /// this merge patch is the change, for the game to take.
     SettingsChanged { patch: serde_json::Value },
+    /// On the game's line (piece 1e): the person quit HumanityOS (the tray's Quit). The game saves and
+    /// closes, as its own close button does.
+    Quit,
+    /// The answer to [`ToBase::Tray`]: the tray after the line ran. `icon`: it shows; `seen`: the
+    /// desktop shows it too; `tooltip` its words; `menu` the ids of the lines that can be clicked.
+    Tray { icon: bool, seen: bool, tooltip: String, menu: Vec<String> },
 }
 
 /// Write one frame: the length, then the message's JSON.
@@ -262,6 +279,7 @@ mod tests {
             ToBase::Settings { patch: serde_json::json!({"fov": 75, "volumes": {"music": null}}) },
             ToBase::Unlock { show: Show::Focus },
             ToBase::Lock,
+            ToBase::Tray { id: "mute:1h".into() },
             ToBase::Stop,
         ];
         let mut buf = Vec::new();
@@ -290,6 +308,8 @@ mod tests {
             FromBase::Focus,
             FromBase::Saved,
             FromBase::SettingsChanged { patch: serde_json::json!({"language": "fr"}) },
+            FromBase::Quit,
+            FromBase::Tray { icon: true, seen: false, tooltip: "HumanityOS".into(), menu: vec!["play".into(), "quit".into()] },
         ];
         let mut buf = Vec::new();
         for m in &answers {

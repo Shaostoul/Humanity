@@ -1145,9 +1145,9 @@ pub(crate) struct EngineState {
     /// foreground-vs-background FPS cap in the redraw loop. Starts true
     /// (a freshly created window is foregrounded unless HUMANITY_NO_FOCUS).
     pub(crate) window_focused: bool,
-    /// The notification-area (tray) icon and whether the window is hidden in it (notifications
-    /// rung 2 part 2, engine/tray.rs and engine/tray_window.rs).
-    pub(crate) tray: crate::engine::tray::TrayState,
+    /// The window hidden with its sockets still read (a phone's time in the background and its
+    /// connection-only start, engine/event_loop.rs).
+    pub(crate) hidden: crate::engine::event_loop::Hidden,
     /// When the next frame is drawn on a phone (engine/redraw.rs), and the frame count.
     pub(crate) redraw: crate::engine::redraw::Redraw,
     /// HUMANITY_NO_FOCUS instance that has not yet been clicked into

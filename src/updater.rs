@@ -1153,7 +1153,7 @@ impl Updater {
     /// is away and left no words behind, a version is downloaded and waiting that they did not say
     /// Not now to, it passed the release check and has not fallen back to asking, no hand-off is under
     /// way, and either the screen is off or they have been away [`AWAY_BEFORE_INSTALL`]. Called as
-    /// they leave and on each tick while away (engine/tray_window.rs).
+    /// they leave and on each tick while away (engine/event_loop.rs).
     pub fn install_if_away(&mut self) {
         let Some(away) = self.away else { return };
         if away.busy || self.handing || self.awaiting_android || self.waiting_files_only() || self.hold_retry_at.is_some_and(|t| std::time::Instant::now() < t) {

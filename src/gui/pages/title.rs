@@ -1086,7 +1086,8 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             height = centred(ui, avail, w, |ui| {
                 ui.add_space(theme.spacing_xl);
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new("HumanityOS").size(theme.font_size_title).color(theme.accent())); // i18n-exempt: the app's name
+                    // The game's title (base service piece 1e; the operator's answer 5).
+                    ui.label(RichText::new(t("base.game_title")).size(theme.font_size_title).color(theme.accent()));
                     ui.add_space(theme.spacing_sm);
                     ui.label(RichText::new(t("humanity.mission")).size(theme.font_size_body).color(theme.text_secondary()));
                     ui.add_space(theme.spacing_sm);

@@ -219,6 +219,12 @@ pub(crate) fn chosen_at_first(sizes: [u64; PARTS]) -> [bool; PARTS] {
 }
 
 /// The panel as it opens, its copy made.
+/// Open the panel as its button does (the base service's Report this crash, piece 1e, opens it on the
+/// Bugs page it opens). Nothing goes until the person sends it.
+pub(crate) fn open_panel() {
+    with_panel(|p| *p = opened());
+}
+
 fn opened() -> Panel {
     let mut p = Panel { open: true, ..Panel::default() };
     with_logs(|dir| {

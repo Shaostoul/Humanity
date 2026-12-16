@@ -250,13 +250,12 @@ pub mod member_rows;
 /// saved servers' links (extracted from lib.rs 2026-10-31, so the hidden window's tick runs the
 /// same one, notifications rung 2 part 2).
 pub mod frame_net;
-/// The notification-area (tray) icon: its menu, its muted and unread looks, its clicks, and a
-/// click on an operating-system notice (notifications rung 2 part 2, docs/design/notifications.md
-/// "The tray").
-pub mod tray;
-/// Closing to the tray: the hidden window that draws nothing and reads its sockets a few times a
-/// second, showing it again, and the event loop's wake-up and outside-close hooks (rung 2 part 2).
-pub mod tray_window;
+/// Clicks on the game's own notices and the dev door to them (notifications rung 2 part 2; the tray
+/// icon is the base service's since base service piece 1e, src/base/tray.rs).
+pub mod notice_clicks;
+/// The event loop: its wake-up and another program's close, and the phone's hidden window that draws
+/// nothing and reads its sockets a few times a second (split from the tray's window code, piece 1e).
+pub mod event_loop;
 /// The game's line to its base service (docs/design/base-service.md, rung 1 pieces 1a and 1b):
 /// connected as the game starts, it brings the game forward when a second launch asks for it, sends
 /// the game's settings to the base service (the one writer of config.json) and takes the changes

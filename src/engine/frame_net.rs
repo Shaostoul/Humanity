@@ -5,8 +5,8 @@
 //!
 //! One function, called from two places, so a window hidden in the notification area reads and
 //! reconnects exactly as a shown one does: the drawn frame (lib.rs, the `cpu.span.network` stage)
-//! and the hidden window's slow tick (`engine/tray_window.rs`), which draws nothing and runs no
-//! world (docs/design/notifications.md, "The tray").
+//! and the hidden window's slow tick (`engine/event_loop.rs`, a phone's), which draws nothing and
+//! runs no world.
 
 use crate::engine::state::EngineState;
 
@@ -139,8 +139,8 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                         // session decodes, mixes, and plays it. Count frames
                         // for the debug log (~50 frames ~= 1s of speech).
                         // Only while voice is wanted (a room or a call): a frame
-                        // after leaving (closing into the tray leaves all voice,
-                        // notifications rung 2 part 2) feeds no session.
+                        // after leaving (a room left, a call hung up) feeds no
+                        // session.
                         if !crate::gui::pages::chat::voice_wanted(&state.gui_state) {
                             continue;
                         }
@@ -210,7 +210,7 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
     // `keep_connections`: the base service runs the same list).
     state.gui_state.keep_connections(std::time::Instant::now(), true);
     crate::engine::notify_act::pump(state); // Settings > Notifications' test notice and sound preview, when asked
-    crate::engine::tray::pump(state); // the tray icon (made or taken down as Settings says), its clicks and the notices' clicks
+    crate::engine::notice_clicks::pump(state); // the clicks on notices, and the dev door to them
     #[cfg(not(target_os = "android"))]
     crate::engine::base_line::pump(state); // what the base service asked of the game (a second launch: come forward)
     // ── Poll WebSocket messages from relay server ──

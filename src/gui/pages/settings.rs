@@ -3263,10 +3263,11 @@ pub struct GraphicsPreset {
     pub note: String,
     #[serde(default)]
     pub values: serde_json::Map<String, serde_json::Value>,
-    /// A preset for the verification rigs only (2026-10-22: "minimum", engine::low_impact, which
-    /// a rig asks for while the operator uses his PC): never listed in Settings.
+    /// A preset never listed in Settings: the rigs' "minimum" (2026-10-22, engine::low_impact, which a
+    /// rig asks for while the operator uses his PC) and "simplest" (the tray's Start with the simplest
+    /// settings, base service piece 1e, 2026-12-15).
     #[serde(default)]
-    pub rig_only: bool,
+    pub unlisted: bool,
 }
 
 #[derive(Debug, Default, serde::Deserialize)]
@@ -3275,13 +3276,13 @@ struct GraphicsPresetsFile {
     presets: Vec<GraphicsPreset>,
 }
 
-/// The presets Settings lists, read from disk each call (a click, not a frame). A `rig_only`
-/// preset (the rigs' low impact, engine::low_impact) is never among them.
+/// The presets Settings lists, read from disk each call (a click, not a frame). An `unlisted`
+/// preset (engine::low_impact's two) is never among them.
 pub fn graphics_presets() -> Vec<GraphicsPreset> {
     std::fs::read_to_string("data/gui/graphics_presets.json")
         .ok()
         .and_then(|t| serde_json::from_str::<GraphicsPresetsFile>(&t).ok())
-        .map(|f| f.presets.into_iter().filter(|p| !p.rig_only).collect())
+        .map(|f| f.presets.into_iter().filter(|p| !p.unlisted).collect())
         .unwrap_or_default()
 }
 

@@ -46,7 +46,7 @@ function mainWindow(report) {
  */
 function judge(report) {
   const w = mainWindow(report);
-  if (!w) return { hidden: null, on_screen: null, taskbar_button: null, why: report && report.error ? `could not read the window (${report.error})` : "no window titled HumanityOS for that process" };
+  if (!w) return { hidden: null, on_screen: null, taskbar_button: null, why: report && report.error ? `could not read the window (${report.error})` : "no window titled Project Universe for that process" };
   // A taskbar read counts only when it saw window buttons at all (window_buttons_seen, a count with no
   // names): a read that sees none says nothing about the game's.
   const t = report.taskbar;

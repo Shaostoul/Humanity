@@ -1,25 +1,43 @@
 //! The notification-area (tray) icon's look and menu, worked out from the state alone (rung 2,
-//! part 2, 2026-10-31; docs/design/notifications.md, "The tray"). Pure: the engine hands the result
-//! to the platform (`src/engine/tray.rs`), so every rule here is a lib test.
+//! part 2, 2026-10-31; docs/design/notifications.md, "The tray"; the base service's since base
+//! service rung 1 piece 1e, 2026-12-15). Pure: the base service hands the result to the platform
+//! (`src/base/tray.rs`), so every rule here is a lib test.
 //!
 //! - **What it shows:** the app's icon; with notices not opened yet, a dot in the unread colour at
 //!   its top-right; while everything is muted, the picture dimmed and a bell with a slash at its
 //!   bottom-right. The tooltip says the same in words ("Muted until 14:00", "Notices: 3 not opened
-//!   yet"). The count is the in-app list's unseen count (`list::List::unseen`), kept as entries
-//!   come and go, so reading it each frame costs nothing.
-//! - **The menu:** Open HumanityOS; Mute everything, opening to the data file's mute lengths (the
-//!   same as Mute server's), or, while muted, a line saying until when that cannot be clicked and
-//!   Unmute; Quit HumanityOS. Its Mute is THE Mute everything of Settings > Notifications
+//!   yet"), and whether the identity is locked. The count is the in-app list's unseen count
+//!   (`list::List::unseen`), kept as entries come and go, so reading it costs nothing.
+//! - **The menu:** Play Project Universe (Show Project Universe while it runs); Open Chat; Unlock or
+//!   Lock, as the identity is; Mute everything, opening to the data file's mute lengths (the same as
+//!   Mute server's), or, while muted, a line saying until when that cannot be clicked and Unmute;
+//!   Quit HumanityOS. Its Mute is THE Mute everything of Settings > Notifications
 //!   (`Mutes::everything`), nothing new.
+//! - **After the game stopped unexpectedly** (piece 1e, step 4): a line saying so, Play reading Start
+//!   Project Universe again, and Open the crash log; after [`CRASHES_FOR_MORE`] in a row (no good end
+//!   between), also Start with the simplest settings and Report this crash. The tooltip says it too.
+//!   Not "safe mode": that word names Settings' blocking-and-safe-mode feature (one concept, one word).
 //! - Every word is a key in `data/i18n/en.json`.
 
 use super::data::File;
 use super::mutes::Mutes;
 
 /// The menu's ids, which the click comes back with.
-pub const OPEN: &str = "open";
+pub const PLAY: &str = "play";
+pub const OPEN_CHAT: &str = "open:chat";
+pub const UNLOCK: &str = "unlock";
+pub const LOCK: &str = "lock";
 pub const QUIT: &str = "quit";
 pub const UNMUTE: &str = "unmute";
+/// After a crash: start the game with the simplest settings, open the crash log, report the crash.
+pub const PLAY_SIMPLEST: &str = "play:simplest";
+pub const CRASH_LOG: &str = "crash:log";
+pub const CRASH_REPORT: &str = "crash:report";
+/// The "Project Universe stopped unexpectedly" line (never clickable).
+pub const CRASHED_LINE: &str = "crashed";
+/// How many crashes in a row bring the simplest settings and Report this crash (the design: "If the
+/// game fails twice in a row").
+pub const CRASHES_FOR_MORE: u8 = 2;
 /// The "Muted until 14:00" line (never clickable).
 pub const MUTED_LINE: &str = "muted";
 /// A mute length's id is this and the length's id in the data file ("mute:1h").
@@ -35,18 +53,31 @@ pub struct Look {
     pub muted: Option<i64>,
     /// Notices not opened yet.
     pub unread: usize,
+    /// The identity is locked (the menu offers Unlock, the tooltip says so).
+    pub locked: bool,
+    /// The game runs (the menu offers Show Project Universe in place of Play).
+    pub playing: bool,
+    /// The game's crashes in a row since it last ended well (0: none); its lines show while it is
+    /// not running.
+    pub crashes: u8,
 }
 
 impl Look {
-    /// The look at `now`, from the mutes and the list's unseen count.
+    /// The look at `now`, from the mutes and the list's unseen count; unlocked, no game.
     pub fn of(mutes: &Mutes, unread: usize, now: i64) -> Look {
-        Look { muted: mutes.everything_muted(now), unread }
+        Look { muted: mutes.everything_muted(now), unread, ..Look::default() }
     }
 
-    /// The tooltip: the app's name, then until when everything is muted, then how many notices
-    /// wait, one line each, cut to what Windows shows.
+    /// The tooltip: the app's name, then whether the identity is locked, until when everything is
+    /// muted, and how many notices wait, one line each, cut to what Windows shows.
     pub fn tooltip(&self) -> String {
         let mut lines = vec![super::toast::APP_NAME.to_string()];
+        if self.locked {
+            lines.push(humanity_core::i18n::t("base.tray_locked").to_string());
+        }
+        if self.crashed() {
+            lines.push(humanity_core::i18n::t("base.tray_crashed").to_string());
+        }
         if let Some(until) = self.muted {
             lines.push(muted_line(until));
         }
@@ -56,8 +87,8 @@ impl Look {
         cut_units(&lines.join("\n"), TOOLTIP_UNITS)
     }
 
-    /// The menu's shape and words. It changes only when the mute does (or the language), so the
-    /// engine rebuilds it only then.
+    /// The menu's shape and words. It changes only when the mute, the lock or the game does (or the
+    /// language), so the base service rebuilds it only then ([`Look::menu_differs`]).
     pub fn menu(&self, file: &File) -> Vec<MenuLine> {
         let t = humanity_core::i18n::t;
         let item = |id: &str, text: &str, enabled: bool| MenuLine::Item { id: id.to_string(), text: text.to_string(), enabled };
@@ -69,13 +100,42 @@ impl Look {
                 .map(|m| item(&format!("{MUTE_PREFIX}{}", m.id), humanity_core::i18n::t_dyn(&m.label), true))
                 .collect(),
         };
-        vec![
-            item(OPEN, t("notifications.tray_open"), true),
+        let mut lines = Vec::new();
+        if self.crashed() {
+            let more = self.crashes >= CRASHES_FOR_MORE;
+            lines.push(item(CRASHED_LINE, t("base.tray_crashed"), false));
+            lines.push(item(PLAY, t("base.tray_play_again"), true));
+            if more {
+                lines.push(item(PLAY_SIMPLEST, t("base.tray_play_simplest"), true));
+            }
+            lines.push(item(CRASH_LOG, t("base.tray_crash_log"), true));
+            if more {
+                lines.push(item(CRASH_REPORT, t("base.tray_crash_report"), true));
+            }
+        } else {
+            lines.push(item(PLAY, t(if self.playing { "base.tray_show_game" } else { "base.tray_play" }), true));
+        }
+        lines.extend([
+            item(OPEN_CHAT, t("base.tray_open_chat"), true),
+            MenuLine::Separator,
+            if self.locked { item(UNLOCK, t("base.tray_unlock"), true) } else { item(LOCK, t("base.tray_lock"), true) },
             MenuLine::Separator,
             MenuLine::Submenu { text: t("notifications.mute_everything").to_string(), lines: mute },
             MenuLine::Separator,
             item(QUIT, t("notifications.tray_quit"), true),
-        ]
+        ]);
+        lines
+    }
+
+    /// The game stopped unexpectedly and has not been started again: the menu's crash lines show.
+    pub fn crashed(&self) -> bool {
+        self.crashes > 0 && !self.playing
+    }
+
+    /// Does the menu for `self` differ from the one for `other`? (The count changes only the
+    /// picture and the tooltip.)
+    pub fn menu_differs(&self, other: &Look) -> bool {
+        self.muted != other.muted || self.locked != other.locked || self.playing != other.playing || self.crashes != other.crashes
     }
 
     /// The dot (notices waiting) and the muted mark.
@@ -89,6 +149,20 @@ pub fn muted_line(until: i64) -> String {
     humanity_core::i18n::tf("notifications.tray_muted", &[("until", &crate::gui::pages::settings::notifications::until_words(until))])
 }
 
+/// The ids of every line that can be clicked, the submenu's included, in order: what a rig reads of
+/// the menu (`ToBase::Tray`'s answer). Pure.
+pub fn line_ids(lines: &[MenuLine]) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in lines {
+        match line {
+            MenuLine::Item { id, enabled: true, .. } => out.push(id.clone()),
+            MenuLine::Submenu { lines, .. } => out.extend(line_ids(lines)),
+            _ => {}
+        }
+    }
+    out
+}
+
 /// One line of the tray's menu.
 #[derive(Debug, Clone, PartialEq)]
 pub enum MenuLine {
@@ -100,12 +174,24 @@ pub enum MenuLine {
 /// What a click on a menu line asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
-    /// Show the window (and bring it forward).
-    Open,
+    /// Start the game, or bring it forward.
+    Play,
+    /// Start the game with the simplest settings, for this run only (after crashes in a row).
+    PlaySimplest,
+    /// Open the log that says why the game stopped.
+    CrashLog,
+    /// Report the crash: the Bugs page, the log ready to attach, nothing sent until the person sends it.
+    CrashReport,
+    /// Open the Chat tool window, or bring it forward.
+    OpenChat,
+    /// Unlock the identity the way the person chose (the unlock window when it asks).
+    Unlock,
+    /// Lock the identity: every copy of the key dropped.
+    Lock,
     /// Mute everything for this many seconds (0: until unmuted).
     MuteFor(u64),
     Unmute,
-    /// Save and leave, as closing the window does today.
+    /// Close the game (saved) and the tool windows, and end the base service.
     Quit,
 }
 
@@ -113,7 +199,13 @@ pub enum Action {
 /// file no longer has, or an id that is not ours.
 pub fn action(id: &str, file: &File) -> Option<Action> {
     match id {
-        OPEN => Some(Action::Open),
+        PLAY => Some(Action::Play),
+        PLAY_SIMPLEST => Some(Action::PlaySimplest),
+        CRASH_LOG => Some(Action::CrashLog),
+        CRASH_REPORT => Some(Action::CrashReport),
+        OPEN_CHAT => Some(Action::OpenChat),
+        UNLOCK => Some(Action::Unlock),
+        LOCK => Some(Action::Lock),
         QUIT => Some(Action::Quit),
         UNMUTE => Some(Action::Unmute),
         _ => {
@@ -125,7 +217,7 @@ pub fn action(id: &str, file: &File) -> Option<Action> {
 
 /// Did a D-Bus tool's answer to `IsStatusNotifierHostRegistered` say yes? `busctl` prints `b true`,
 /// `gdbus` `(<true>,)`, `dbus-send` `variant boolean true`. Anything else (false, an error, nothing)
-/// is no (the engine's Linux check, `tray::icon_can_be_seen`). Pure.
+/// is no (the base service's Linux check, src/base/tray.rs `icon_can_be_seen`). Pure.
 pub fn sni_host_answer(out: &str) -> bool {
     let t = out.split_whitespace().collect::<Vec<_>>().join(" ");
     t == "b true" || t.contains("<true>") || t.ends_with("boolean true")

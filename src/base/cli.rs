@@ -1,6 +1,6 @@
 //! The base service's commands for a second launch (docs/design/base-service.md, rung 0): what
-//! `HumanityOS --open <page>`, `--close <page>`, `--base-stop`, `--base-check` and (piece 1c)
-//! `--unlock` and `--lock` do. Each is a short-lived program of
+//! `HumanityOS --open <page>`, `--close <page>`, `--base-stop`, `--base-check`, (piece 1c)
+//! `--unlock` and `--lock`, and (piece 1e) `--tray <line>` do. Each is a short-lived program of
 //! the person's that reaches the running base service over the local pipe (src/net/local_pipe.rs),
 //! prints what happened and exits; a rig reads the one JSON line `--base-check` prints.
 //!
@@ -226,6 +226,43 @@ pub fn lock() -> i32 {
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
             println!("no base service runs for this person and folder: nothing holds the key");
             0
+        }
+        Err(e) => {
+            println!("could not reach the base service: {e}");
+            1
+        }
+    }
+}
+
+/// `--tray <line>` (piece 1e): do what a click on the tray's menu line does (`play`, `open:chat`,
+/// `unlock`, `lock`, `mute:<length>`, `unmute`, `quit`; `state` clicks nothing) and print the tray as it
+/// is after, as one JSON line (`icon`, `seen`, `tooltip`, `menu`): a rig's way to the tray, which a
+/// script cannot click.
+/// 0 when the base service answered; 1 when none runs or it could not be reached; 2 when it refused.
+pub fn tray(line: &str) -> i32 {
+    let addr = match address() {
+        Ok(a) => a,
+        Err(e) => {
+            println!("the pipe's address could not be made: {e}");
+            return 1;
+        }
+    };
+    match Client::connect(&addr, VERSION).and_then(|mut c| c.ask(&ToBase::Tray { id: line.to_string() })) {
+        Ok(FromBase::Tray { icon, seen, tooltip, menu }) => {
+            println!("{}", serde_json::json!({ "ok": true, "line": line, "icon": icon, "seen": seen, "tooltip": tooltip, "menu": menu }));
+            0
+        }
+        Ok(FromBase::Refused { why }) => {
+            println!("the base service refused: {why}");
+            2
+        }
+        Ok(other) => {
+            println!("the base service answered {other:?}");
+            2
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            println!("no base service runs for this person and folder");
+            1
         }
         Err(e) => {
             println!("could not reach the base service: {e}");

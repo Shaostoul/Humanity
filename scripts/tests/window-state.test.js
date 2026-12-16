@@ -12,7 +12,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const WS = require("../lib/window-state.js");
 
-const win = (o) => ({ title: "HumanityOS v0.1", style: "0x16CF0000", visible: true, minimized: false, foreground: false, cloaked: 1, ex_style: "0x00000190", tool_window: true, app_window: false, client: [2560, 1369], ...o });
+const win = (o) => ({ title: "Project Universe (HumanityOS v0.1)", style: "0x16CF0000", visible: true, minimized: false, foreground: false, cloaked: 1, ex_style: "0x00000190", tool_window: true, app_window: false, client: [2560, 1369], ...o });
 const report = (w, taskbar = { read: true, buttons: [], window_buttons_seen: 5 }) => ({ pid: 1, windows: [w], taskbar });
 
 test("cloaked, a tool window, no taskbar button: hidden", () => {
@@ -37,7 +37,7 @@ test("minimized is not hidden (it stops presenting)", () => {
 });
 
 test("a taskbar button that names the window is NOT hidden", () => {
-  const v = WS.judge(report(win({}), { read: true, buttons: ["HumanityOS v0.1 - 1 running window"], window_buttons_seen: 1 }));
+  const v = WS.judge(report(win({}), { read: true, buttons: ["Project Universe (HumanityOS v0.1) - 1 running window"], window_buttons_seen: 1 }));
   assert.strictEqual(v.hidden, false);
   assert.strictEqual(v.taskbar_button, true);
 });

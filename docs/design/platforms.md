@@ -231,7 +231,8 @@ world follows with its own lighter settings.
      version, and pipes stdout and stderr to logcat.
    - **Leaving and coming back** ([src/engine/app_lifecycle.rs](../../src/engine/app_lifecycle.rs)):
      `suspended` saves and drops the wgpu surface (now an `Option` in `renderer/surface.rs`), a later
-     `resumed` makes a new one on the same window; while away the app runs the tray's hidden tick.
+     `resumed` makes a new one on the same window; while away the app runs its hidden tick
+     (`engine/event_loop.rs`).
    - **What a phone lacks, said on screen**
      ([crates/humanity-core/src/platform/device.rs](../../crates/humanity-core/src/platform/device.rs),
      words under `device.*`): the 3D world (Play's Enter button becomes the notice; every way in lands
@@ -333,7 +334,7 @@ world follows with its own lighter settings.
    - **Drawing only on change** (2026-11-20, [src/engine/redraw.rs](../../src/engine/redraw.rs)): on
      a phone a frame is drawn for input, for egui's own requests (animations, spinners, a page's
      timer, from any thread), when the network brings something the pages show (the sockets read
-     four times a second without drawing, as the tray's hidden window does), and for a dev request;
+     four times a second without drawing, as the hidden window does), and for a dev request;
      otherwise the event loop sleeps. An idle ten seconds drew 300 frames before (the background frame cap)
      and 0 after in the phone preview (45 wakes for the network tick, none drawn). Pages that move by themselves ask for their frames: the chat's typing
      marks (already did), the Music page's visualizer and roll while music plays, pictures the image
@@ -515,7 +516,7 @@ world follows with its own lighter settings.
 
    *When it installs.* Android ends the app to replace it and does not open it again, so an install
    by itself waits until the person is away (`Updater::left_app`, from engine/app_lifecycle.rs
-   `suspended`; checked again on each tick while away, engine/tray_window.rs): a minute after they
+   `suspended`; checked again on each tick while away, engine/event_loop.rs): a minute after they
    left (`AWAY_BEFORE_INSTALL`), or at once when the screen is off (`UpdateInstall.screenOn`). The
    APK is streamed into Android's session first (`stage`) and handed over (`commit`) only if, asked
    again at that moment, the person is still away, left no words behind, and either has been away a
@@ -1034,8 +1035,8 @@ world follows with its own lighter settings.
      protect users."): a new version found is downloaded, checked and put in place by itself, and it
      starts the next time HumanityOS opens; the line says so and offers Restart now. WHY NO RESTART BY
      ITSELF: the swap never touches the running app, so the only unsafe moment would be a restart, and
-     a desktop gives no signal as clear as a phone's "the person left the app" (a window in the tray
-     would come back to the front by itself); the next start is always a safe moment. A developer's
+     a desktop gives no signal as clear as a phone's "the person left the app" (a program running in
+     the background would come back to the front by itself); the next start is always a safe moment. A developer's
      build (an exe in a source tree's `target` folder, or a data folder in a source tree) never updates
      by itself. The desktop's download by itself is retried with the doubling wait when it stops,
      an unreadable hold before the swap included (its checked download kept).

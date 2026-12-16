@@ -1,28 +1,37 @@
 #!/usr/bin/env node
-// verify-tray: proves in the RUNNING game the hidden-window chain of notifications rung 2, part 2
-// (`just verify-tray`; docs/design/notifications.md, "The tray"): closing the window into the
-// tray hides it, leaves the world saved and every call and voice room left, draws no frame while
-// hidden, comes back from the icon, and quits saved both from the tray's Quit and from `taskkill`
-// without /F while hidden. The critic's review of part 2 (2026-10-31) found the chain had no
-// committed check: the first agent's rig runs were by hand.
+// verify-tray: proves in the RUNNING programs the base service's tray and what closing the game does
+// (base service rung 1 piece 1e, 2026-12-15: `just verify-tray`; docs/design/base-service.md and
+// docs/design/notifications.md, "The tray"). Rewritten that day from the hidden-window chain of
+// notifications rung 2 part 2 (2026-10-31), when the game stopped hiding in the tray: its close button
+// quits, and the icon beside the clock is the base service's.
 //
-// TWO BOOTS of the release binary in its own portable rig (.probe-rig/tray: background, never
-// focused, silent, no server), each with HUMANITY_TRAY=1 (a script's instance has no tray icon
-// otherwise; HUMANITY_TRAY_CLICKS is NOT set, so it never serves clicks on the operator's notices,
-// docs/ai/game-boots.md). Everything is driven through debug/tray_request.json (src/engine/tray.rs
-// `poll_dev_request`), the same code each click runs:
-//   boot 1   world entry by the dev autopilot; `setting` closing-into-the-tray on, desktop notices
-//            off (no notice on the operator's screen); `voice_close`, a stand-in voice room and
-//            call set and the close button pressed in one step (no frame between, so no voice
-//            session and no microphone ever starts); a wait; `icon`; `close` again; the tray's
-//            `menu` Quit, while hidden: the game must exit by itself, saved.
-//   boot 2   (no world) closing-into-the-tray on, `close`, then `taskkill /PID` without /F: the game
-//            must exit by itself within 15 s, saved, never forced.
+// TWO PLAIN LAUNCHES of the release binary's copy in its own portable rig (.probe-rig/tray:
+// background, never focused, silent, no server), as a double-click makes one: each leaves a base
+// service (`--background --for-game`) and a game (`--play`). HUMANITY_TRAY=1, so the script's base
+// service makes its icon (a script's has none otherwise); HUMANITY_NOTICE_CLICKS is NOT set, so the
+// game never serves clicks on the operator's notices (docs/ai/game-boots.md). The rig's sandbox holds
+// a throwaway identity, desktop notices off. The tray is driven with `HumanityOS --tray <line>` (one
+// JSON line back: the icon, whether it shows, the tooltip and the menu's line ids), through the same
+// handler a click runs; the game through its dev door (debug/notice_request.json, `close` is the
+// window's close button) and the dev autopilot:
+//   launch 1  "Keep HumanityOS running in the background" on. The tray read, Mute everything for an
+//             hour and Unmute from its menu; world entry; the game's close button: the game must
+//             exit by itself with the world saved, and the base service must stay; the tray's Play
+//             starts the game again (its first frame). Then the game stops unexpectedly (ended
+//             outright by its process id, exit code 1, as a crash leaves it): the base service must
+//             stay and offer Start again and the crash log; started again and stopped once more, it
+//             must also offer the simplest settings and Report this crash, which opens the Bugs
+//             window (hidden); Start with the simplest settings starts the game with --simplest, the
+//             lowest graphics laid over that run. The tray's Quit: both must end, the game saved
+//             first. Open the crash log is never clicked: it opens Notepad on the operator's screen.
+//   launch 2  running in the background off: `taskkill /PID` without /F on the game (another
+//             program's close): it must close by itself, saved, never forced, and the base service
+//             must end with it.
 // scripts/lib/tray-judge.js judges it (scripts/tests/tray-judge.test.js holds the judge, one broken
 // link at a time).
 //
 // ONE GPU (CLAUDE.md): waits (up to 60 min, --wait-min N; --no-wait to refuse at once) while any
-// HumanityOS runs, through the machine guard every rig shares; a behaviour rig (scripts/lib/
+// HumanityOS game runs, through the machine guard every rig shares; a behaviour rig (scripts/lib/
 // rig-needs.js), so beside one of the operator's GPU-heavy programs it boots in low impact.
 //
 // Usage:
@@ -36,7 +45,6 @@
 const fs = require("fs");
 const path = require("path");
 const PLAT = require("./lib/platform.js");
-const { execSync } = require("child_process");
 const MG = require("./lib/machine-guard.js");
 const RN = require("./lib/rig-needs.js");
 const DXC = require("./lib/dxc-dlls.js");
@@ -56,13 +64,14 @@ const EXE = path.resolve(opt("--exe", PLAT.builtExe(REPO)));
 const NO_WAIT = args.includes("--no-wait");
 const WAIT_MIN = Number(opt("--wait-min", String(MG.WAIT_MIN_DEFAULT)));
 const DRY = opt("--dry-verdict", null);
-const TIMEOUT_MS = Number(opt("--timeout-min", "12")) * 60 * 1000;
+const TIMEOUT_MS = Number(opt("--timeout-min", "25")) * 60 * 1000;
 const RIG = path.join(REPO, ".probe-rig", "tray");
 const RUNS = path.join(RIG, "runs");
 const DEBUG = path.join(RIG, "debug");
 const LOG = path.join(RIG, "logs", "game.log");
-/// How long the rig waits with the window hidden before it asks whether frames stopped.
-const HIDDEN_WAIT_MS = 3000;
+const BASE_LOG = path.join(RIG, "logs", "base.log");
+/// How long the rig watches the base service after the game closed before it calls it staying.
+const STAY_WATCH_MS = 5000;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (m) => console.log(`[tray] ${m}`);
@@ -131,14 +140,35 @@ function setupRig() {
   requireBootCopy(path.join(RIG, PLAT.EXE_NAME), FRESH, RIG_NAME);
   DXC.copyDxcDlls({ exe: EXE, repo: REPO, dest: RIG, log });
 }
+/** The rig's settings before a launch (no program of the rig runs then, so the file is the rig's to
+ *  write): a throwaway identity, so the base service has a key and its menu offers Lock (a key from
+ *  before passphrases, which opens without asking); the tray on, desktop notices off, and running in
+ *  the background as `background` says. */
+function seedSettings(background) {
+  const cfgPath = path.join(RIG, "config.json");
+  let cfg = {};
+  try {
+    cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+  } catch {}
+  cfg.private_key_hex = require("crypto").randomBytes(32).toString("hex");
+  delete cfg.public_key_hex;
+  cfg.lock_after_minutes = 0;
+  cfg.notifications = { ...(cfg.notifications || {}), tray: true, background, desktop: false, stay_connected: false, mutes: {} };
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+  for (const f of fs.readdirSync(RIG)) {
+    if (/^identity(\.kept-\d+)?\.json$/.test(f)) fs.rmSync(path.join(RIG, f), { force: true });
+  }
+}
 function clearDebug() {
   for (const f of fs.readdirSync(DEBUG)) {
     if (/_done\.json$/.test(f) || WR.isRequestLeftover(f)) fs.unlinkSync(path.join(DEBUG, f));
   }
-  if (fs.existsSync(LOG)) fs.truncateSync(LOG, 0);
+  for (const l of [LOG, BASE_LOG]) if (fs.existsSync(l)) fs.truncateSync(l, 0);
 }
-const logText = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : "");
-const panicCount = () => (logText().match(/PANIC/g) || []).length;
+const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "");
+const logText = () => read(LOG);
+const baseLogText = () => read(BASE_LOG);
+const panics = (text) => (text.match(/PANIC/g) || []).length;
 async function waitFile(name, timeoutMs) {
   const p = path.join(DEBUG, name);
   const t0 = Date.now();
@@ -152,57 +182,85 @@ async function waitFile(name, timeoutMs) {
   }
   return null;
 }
-/** One tray request, answered in tray_done.json (the hidden window's tick answers it too). */
-async function tray(body) {
-  const done = path.join(DEBUG, "tray_done.json");
-  if (fs.existsSync(done)) fs.unlinkSync(done);
-  WR.writeRequest(path.join(DEBUG, "tray_request.json"), body);
-  const d = await waitFile("tray_done.json", 20000);
-  if (!d) throw new Error(`no answer to ${JSON.stringify(body)} in 20 s`);
-  if (d.error) throw new Error(`${JSON.stringify(body)}: ${d.error}`);
-  return d;
-}
-async function waitBoot(game, timeoutMs) {
+/** Wait until `test` holds (checked every 200 ms) or `ms` pass; true when it held. */
+async function until(test, ms) {
   const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    const txt = logText();
-    if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see game.log)");
-    if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return;
-    if (game.exited()) throw new Error(`before it finished booting, ${game.describe()}`);
-    await sleep(1000);
-  }
-  throw new Error("the exe did not finish booting in time");
-}
-async function waitExit(game, timeoutMs) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    if (game.exited()) return true;
+  while (Date.now() - t0 < ms) {
+    if (test()) return true;
     await sleep(200);
   }
-  return false;
+  return test();
 }
-function start() {
-  clearDebug();
-  const game = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), [], {
+/** The rig copy's processes now, by role: the base service, the game, and plain launches still
+ *  running. Matched by the exe's path and the command line. */
+function rigProcesses() {
+  const exe = path.join(RIG, PLAT.EXE_NAME).toLowerCase();
+  const mine = PLAT.listProcesses().filter((p) => String(p.exe || "").toLowerCase() === exe);
+  const flag = (p, f) => new RegExp(`(^|\\s)${f}(\\s|$)`).test(String(p.cmd || ""));
+  return {
+    base: mine.filter((p) => flag(p, "--background")),
+    game: mine.filter((p) => flag(p, "--play")),
+    launch: mine.filter((p) => !flag(p, "--background") && !flag(p, "--play")),
+  };
+}
+function killAll() {
+  const now = rigProcesses();
+  for (const p of [...now.game, ...now.base, ...now.launch]) {
+    try {
+      PLAT.killTree(p.pid, { force: true });
+    } catch {}
+  }
+}
+/** One plain launch of the rig's copy, as a double-click makes one (spawnGame, so the boot lock, the
+ *  sandbox and the ledger apply), waited for: it hands the game to a base service and ends. */
+async function plainLaunch() {
+  const l = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), [], {
     fresh: FRESH,
+    gameplay: { server_url: null },
     rigName: "verify-tray",
     log,
     cwd: RIG,
     detached: true,
     stdio: "ignore",
-    // The tray, asked for; clicks on notices NOT (HUMANITY_TRAY_CLICKS unset).
-    env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_TRAY: "1", HUMANITY_TRAY_CLICKS: "" },
+    // The base service's tray, asked for (both programs inherit this); clicks on notices NOT.
+    env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_TRAY: "1", HUMANITY_NOTICE_CLICKS: "" },
     lowImpact: BOOT_PLAN.lowImpact,
+    plainLaunch: true,
   });
-  game.child.unref();
-  return game;
+  l.expectExit(); // a plain launch ends by design: no hand-off hunt
+  l.child.unref();
+  if (!(await until(() => !!l.exited(), 30000))) throw new Error("a plain launch was still running after 30 s (it should hand the game over and end)");
+  if (l.code !== 0) throw new Error(`the plain launch exited ${l.code} (0 means the base service took the game; see game.log for "[Launch]")`);
+  if (!(await until(() => rigProcesses().base.length === 1 && rigProcesses().game.length === 1, 30000))) {
+    const p = rigProcesses();
+    throw new Error(`after the launch: ${p.base.length} base service(s) and ${p.game.length} game(s), expected one of each`);
+  }
+  return rigProcesses();
 }
-function forceKill(game) {
-  game.expectExit();
+async function waitFirstFrame(timeoutMs) {
+  const ok = await until(() => /\[Boot\] first frame drawn/.test(logText()) || /PANIC/.test(logText()), timeoutMs);
+  if (/PANIC/.test(logText())) throw new Error("PANIC in the game (see game.log)");
+  return ok;
+}
+/** `HumanityOS --tray <line>` of the rig's copy, in the rig's sandbox: the base service's answer. */
+function trayLine(line) {
+  const res = require("child_process").spawnSync(path.join(RIG, PLAT.EXE_NAME), ["--tray", line], {
+    cwd: RIG,
+    env: { ...process.env, HUMANITY_DATA_DIR: RIG, HUMANITY_NO_FOCUS: "1", HUMANITY_NO_HANDOFF: "1" },
+    encoding: "utf8",
+    timeout: 60000,
+    windowsHide: true,
+  });
+  const out = (res.stdout || "").trim();
+  let json = null;
   try {
-    PLAT.killTree(game.child.pid, { force: true });
+    json = JSON.parse(out.split(/\r?\n/).pop());
   } catch {}
+  if (res.status !== 0 || !json) throw new Error(`--tray ${line} exited ${res.status}: ${out || (res.error && res.error.message)}`);
+  log(`--tray ${line}: icon ${json.icon}, seen ${json.seen}, menu ${JSON.stringify(json.menu)}`);
+  return json;
 }
+const gone = (pid) => !PLAT.listProcesses().some((p) => p.pid === pid);
 
 async function main() {
   setupRig();
@@ -211,73 +269,147 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const run = { kind: RIG_NAME, stamp, exe: EXE, binary: bootRecord(FRESH, path.join(RIG, PLAT.EXE_NAME)), ...(OTHER_BUILD ? { other_build: OTHER_BUILD } : {}), panics: 0, builtin_data: [], error: null };
   const save = () => fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(run, null, 2));
-  let game = null;
+  /** Keep a log as evidence, and count its panics and built-in data lines. */
+  const keep = (from, name) => {
+    const text = read(from);
+    run.panics += panics(text);
+    if (from === LOG) run.builtin_data.push(...GL.builtinDataLines(text));
+    fs.writeFileSync(path.join(OUT, name), text);
+  };
   const watchdog = setTimeout(() => {
     log(`TIMEOUT after ${TIMEOUT_MS / 60000} min`);
     run.error = "timeout";
     save();
-    if (game) forceKill(game);
+    killAll();
     process.exit(2);
   }, TIMEOUT_MS);
   try {
-    // ── boot 1 ──
-    log("boot 1: launching, then world entry");
-    game = start();
-    await waitBoot(game, 240000);
+    if (rigProcesses().game.length || rigProcesses().base.length) throw new Error("the rig's copy is already running (a previous run left it): close it first");
+    // ── launch 1: running in the background on ──
+    log("launch 1: running in the background on");
+    seedSettings(true);
+    clearDebug();
+    let { game: [game], base: [base] } = await plainLaunch();
+    if (!(await waitFirstFrame(300000))) throw new Error("the game drew no first frame in 5 min");
+    run.first = trayLine("state");
+    run.muted = trayLine("mute:1h");
+    run.unmuted = trayLine("unmute");
     const apDone = path.join(DEBUG, "autopilot_done.json");
     if (fs.existsSync(apDone)) fs.unlinkSync(apDone);
     WR.writeRequest(path.join(DEBUG, "autopilot_request.json"), {});
-    const ap = await waitFile("autopilot_done.json", 240000);
-    if (!ap || ap.ok !== true) throw new Error(`autopilot failed: ${JSON.stringify(ap)}`);
-    await sleep(4000);
-    run.first = await tray({ action: "state" });
-    await tray({ action: "setting", close_to_tray: true, desktop: false });
-    const before = logText().length;
-    const hid = await tray({ action: "voice_close" });
-    run.hide = { done: hid, log: logText().slice(before) };
-    log(`closed: hidden ${hid.hidden}, page ${hid.page}, voice ${JSON.stringify(hid.voice)}`);
-    await sleep(HIDDEN_WAIT_MS);
-    run.hidden_later = await tray({ action: "state" });
-    log(`hidden ${HIDDEN_WAIT_MS} ms: no frame for ${run.hidden_later.ms_since_last_frame} ms`);
-    await tray({ action: "icon" });
-    await sleep(1500);
-    run.shown = await tray({ action: "state" });
-    log(`shown: last frame ${run.shown.ms_since_last_frame} ms ago`);
-    await tray({ action: "close" });
-    const quitFrom = logText().length;
-    // Quit from the tray's menu while hidden: the answer may or may not land before it exits.
-    WR.writeRequest(path.join(DEBUG, "tray_request.json"), { action: "menu", id: "quit" });
-    const exited = await waitExit(game, 20000);
-    run.quit = { exited, log: logText().slice(quitFrom) };
-    log(`Quit while hidden: ${exited ? "it exited by itself" : "STILL RUNNING after 20 s"}`);
-    run.panics += panicCount();
-    run.builtin_data.push(...GL.builtinDataLines(logText()));
-    fs.copyFileSync(LOG, path.join(OUT, "run-boot1.log"));
-    if (!exited) forceKill(game);
-    save();
-
-    // ── boot 2 ──
-    log("boot 2: launching (no world), closing into the tray, then taskkill without /F");
-    game = start();
-    await waitBoot(game, 240000);
+    const ap = await waitFile("autopilot_done.json", 300000);
+    if (!ap || ap.ok !== true) throw new Error(`world entry failed: ${JSON.stringify(ap)}`);
+    await sleep(3000);
+    // The game's close button.
+    const closeFrom = logText().length;
+    const baseFrom = baseLogText().length;
+    WR.writeRequest(path.join(DEBUG, "notice_request.json"), { action: "close" });
+    const closed = await until(() => gone(game.pid), 30000);
+    run.close = { exited: closed, log: logText().slice(closeFrom) };
+    log(`close button: ${closed ? "the game exited by itself" : "STILL RUNNING after 30 s"}`);
+    keep(LOG, "game-1.log");
+    if (!closed) throw new Error("the game's close button did not end it within 30 s");
+    // Emptied now the game has ended: the next game moves game.log aside as it starts, and until then
+    // this run's "first frame drawn" would read as the next one's.
+    fs.truncateSync(LOG, 0);
+    await sleep(STAY_WATCH_MS);
+    run.stayed = { base_running: !gone(base.pid), base_log: baseLogText().slice(baseFrom) };
+    log(`after the close: the base service ${run.stayed.base_running ? "stayed" : "ENDED"}`);
+    if (!run.stayed.base_running) throw new Error("the base service ended although running in the background is on");
+    run.after_close = trayLine("state");
+    // The tray's Play: the game again.
+    const playFrom = baseLogText().length;
+    const answer = trayLine("play");
+    const started = await until(() => rigProcesses().game.length === 1, 30000);
+    game = started ? rigProcesses().game[0] : null;
+    const frame = started && (await waitFirstFrame(300000));
+    run.play = { answer, game_started: started, first_frame: !!frame, base_log: baseLogText().slice(playFrom) };
+    log(`Play: ${started ? `a game started (process ${game.pid})` : "NO GAME STARTED"}, first frame ${!!frame}`);
+    if (!started || !frame) throw new Error("the tray's Play did not bring a game to its first frame");
     await sleep(2000);
-    await tray({ action: "setting", close_to_tray: true, desktop: false });
-    const closed = await tray({ action: "close" });
+    // ── The game stops unexpectedly (piece 1e, step 4): ended outright, as a crash leaves it, twice ──
+    // Only this rig's own game, by its process id; a forced end gives exit code 1, which the base
+    // service reads as a crash. The tray's Open the crash log is never clicked here: it would open
+    // Notepad on the operator's screen.
+    const crash = async (n) => {
+      const from = baseLogText().length;
+      try {
+        PLAT.killTree(game.pid, { force: true, tree: false });
+      } catch {}
+      const exited = await until(() => gone(game.pid), 15000);
+      keep(LOG, `game-crash-${n}.log`);
+      fs.truncateSync(LOG, 0);
+      await sleep(STAY_WATCH_MS);
+      const result = { exited, base_running: !gone(base.pid), tray: trayLine("state"), base_log: baseLogText().slice(from) };
+      log(`crash ${n}: the game ${exited ? "ended" : "STILL RUNNING"}, the base service ${result.base_running ? "stayed" : "ENDED"}`);
+      if (!exited || !result.base_running) throw new Error(`after crash ${n} the game ${exited ? "ended" : "still ran"} and the base service ${result.base_running ? "stayed" : "ended"}`);
+      return result;
+    };
+    const startFromTray = async (line) => {
+      const from = baseLogText().length;
+      const answer = trayLine(line);
+      const ok = await until(() => rigProcesses().game.length === 1, 30000);
+      game = ok ? rigProcesses().game[0] : null;
+      const drawn = ok && (await waitFirstFrame(300000));
+      log(`${line}: ${ok ? `a game started (process ${game.pid})` : "NO GAME STARTED"}, first frame ${!!drawn}`);
+      if (!ok || !drawn) throw new Error(`the tray's ${line} did not bring a game to its first frame`);
+      await sleep(2000);
+      return { answer, game_started: ok, first_frame: !!drawn, cmd: String(game.cmd || ""), game_log: logText(), base_log: baseLogText().slice(from) };
+    };
+    run.crash1 = await crash(1);
+    run.again = await startFromTray("play");
+    run.crash2 = await crash(2);
+    // Report this crash: the Bugs window (hidden: a script's base service), its Send my log open.
+    const reportFrom = baseLogText().length;
+    run.report = { answer: trayLine("crash:report") };
+    run.report.opened = await until(() => /the bugs window opened/.test(baseLogText().slice(reportFrom)), 30000);
+    run.report.base_log = baseLogText().slice(reportFrom);
+    log(`Report this crash: the Bugs window ${run.report.opened ? "opened" : "DID NOT OPEN"}`);
+    // Start with the simplest settings: the game again, the lowest graphics laid over for this run.
+    run.simplest = await startFromTray("play:simplest");
+    // The tray's Quit: both end, the game saved first.
+    const quitGameFrom = logText().length;
+    const quitBaseFrom = baseLogText().length;
+    try {
+      trayLine("quit");
+    } catch (e) {
+      log(`--tray quit's answer: ${e.message} (the base service may end before it is read)`);
+    }
+    const gameExited = await until(() => gone(game.pid), 30000);
+    const baseExited = await until(() => gone(base.pid), 15000);
+    run.quit = { game_exited: gameExited, base_exited: baseExited, game_log: logText().slice(quitGameFrom), base_log: baseLogText().slice(quitBaseFrom) };
+    log(`Quit: the game ${gameExited ? "exited" : "STILL RUNNING"}, the base service ${baseExited ? "exited" : "STILL RUNNING"}`);
+    keep(LOG, "game-2.log");
+    keep(BASE_LOG, "base-1.log");
+    save();
+    if (!gameExited || !baseExited) killAll();
+
+    // ── launch 2: running in the background off ──
+    log("launch 2: running in the background off, then taskkill without /F on the game");
+    seedSettings(false);
+    clearDebug();
+    ({ game: [game], base: [base] } = await plainLaunch());
+    if (!(await waitFirstFrame(300000))) throw new Error("the second launch's game drew no first frame in 5 min");
+    await sleep(2000);
     const tkFrom = logText().length;
     try {
-      PLAT.killTree(game.child.pid, { force: false, tree: false });
+      PLAT.killTree(game.pid, { force: false, tree: false });
     } catch {}
-    const graceful = await waitExit(game, 15000);
-    run.taskkill = { hidden_first: closed.hidden === true && closed.visible === false, exited_gracefully: graceful, log: logText().slice(tkFrom) };
-    log(`taskkill while hidden: ${graceful ? "it closed by itself" : "it had to be FORCED"}`);
-    run.panics += panicCount();
-    run.builtin_data.push(...GL.builtinDataLines(logText()));
-    fs.copyFileSync(LOG, path.join(OUT, "run-boot2.log"));
-    if (!graceful) forceKill(game);
+    const graceful = await until(() => gone(game.pid), 15000);
+    run.taskkill = { exited_gracefully: graceful, log: logText().slice(tkFrom) };
+    log(`taskkill: ${graceful ? "the game closed by itself" : "it had to be FORCED"}`);
+    const ended = await until(() => gone(base.pid), 15000);
+    run.ended = { base_exited: ended, base_log: baseLogText() };
+    log(`the base service ${ended ? "ended with the game" : "is STILL RUNNING 15 s after the game"}`);
+    keep(LOG, "game-3.log");
+    keep(BASE_LOG, "base-2.log");
+    if (!graceful || !ended) killAll();
   } catch (e) {
     log(`ERROR: ${e.message}`);
     run.error = e.message;
-    if (game && !game.exited()) forceKill(game);
+    if (fs.existsSync(LOG)) keep(LOG, "game-at-error.log");
+    if (fs.existsSync(BASE_LOG)) keep(BASE_LOG, "base-at-error.log");
+    killAll();
   }
   clearTimeout(watchdog);
   save();
@@ -286,7 +418,7 @@ async function main() {
   const builtin = GL.builtinDataRefusal(run.builtin_data);
   if (builtin) for (const l of builtin) log(l);
   const result = printVerdict(run, run.error ? `(the run stopped early: ${run.error}) ` : "");
-  log(`evidence: ${path.relative(REPO, OUT)} (manifest.json, run-boot1.log, run-boot2.log)`);
+  log(`evidence: ${path.relative(REPO, OUT)} (manifest.json, the game.log and base.log of each launch)`);
   process.exit(result.ok && !run.error && !builtin ? 0 : 2);
 }
 

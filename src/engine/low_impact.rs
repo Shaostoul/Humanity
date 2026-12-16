@@ -15,7 +15,7 @@
 //!
 //! WHAT IT CHANGES, all of it drawing:
 //!   1. The graphics settings of the `minimum` preset in data/gui/graphics_presets.json (marked
-//!      `rig_only`, so Settings never lists it), laid OVER the config as it is read and NEVER
+//!      `unlisted`, so Settings never lists it), laid OVER the config as it is read and NEVER
 //!      saved: `lay_over_text` on the way in, `strip_for_save` on the way out, so a rig's sandbox
 //!      config.json keeps its own settings for the next run, which may be a picture rig at full
 //!      graphics. A setting someone changes during the run (the value no longer equals the
@@ -39,6 +39,17 @@
 //! rain path (`gpu_particles` is kept: off moves rain to the processor), audio (a background
 //! instance is silent already: launch_focus).
 //!
+//! THE SIMPLEST SETTINGS (base service piece 1e, 2026-12-15). After the game stopped unexpectedly twice
+//! in a row, the tray's Start with the simplest settings starts it with `--simplest`
+//! (`humanity_protocol::pipe::SIMPLEST_ARG`): its own unlisted preset, `simplest` ([`SIMPLEST_PRESET_ID`]:
+//! the `minimum` preset's drawing settings, and the plainest furniture and smallest garment textures,
+//! so the downloaded model and texture packs cost the least), laid over the person's settings for that
+//! run and never saved (a setting they change during it is theirs, and saved), and the same renderer
+//! switches off, but nothing of a rig's: no frame cap (their own frame settings stay), their own
+//! window, and no confirmation file. It is the person's way back into a game their settings keep
+//! crashing, so they can lower what breaks it. Not called "safe mode": that word names Settings'
+//! blocking-and-safe-mode feature (one concept, one word).
+//!
 //! THE PROOF IT RAN: `debug/low_impact.json`, written once at boot (`write_confirmation`), which
 //! spawnGame waits for; a game that does not confirm is stopped rather than left running at full
 //! graphics beside the operator's program (a build from before this switch would do exactly that).
@@ -52,6 +63,9 @@ pub const ENV: &str = "HUMANITY_LOW_IMPACT";
 
 /// The preset in data/gui/graphics_presets.json whose values low impact lays over the config.
 pub const PRESET_ID: &str = "minimum";
+
+/// The preset the simplest settings lay over (the module notes).
+pub const SIMPLEST_PRESET_ID: &str = "simplest";
 
 /// The frame-rate cap when the value does not name one. Low enough that the GPU and CPU cost per
 /// second is a fraction of an uncapped rig's; high enough that every rig's per-frame judgement
@@ -78,12 +92,22 @@ pub const HELD_PINS: &[&str] = &[
 /// What low impact was asked for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spec {
-    /// The frame-rate cap, focused or not.
-    pub fps: u32,
+    /// The frame-rate cap, focused or not; None leaves the frame settings as configured (the simplest
+    /// settings).
+    pub fps: Option<u32>,
     /// The window size in physical pixels; None = keep the window as a normal launch makes it.
     pub window: Option<(u32, u32)>,
     /// The raw value, for the log and the confirmation.
     pub raw: String,
+    /// The person's simplest settings (`--simplest`), not a rig's low impact: no confirmation file.
+    pub simplest: bool,
+}
+
+/// The simplest settings' spec when the process was started with `--simplest` (the module notes).
+/// Pure.
+pub fn simplest(args: &[String]) -> Option<Spec> {
+    let arg = humanity_protocol::pipe::SIMPLEST_ARG;
+    args.iter().any(|a| a == arg).then(|| Spec { fps: None, window: None, raw: arg.to_string(), simplest: true })
 }
 
 /// Parse the variable's value. Ok(None) = off. Err = a value no rig writes (the caller logs it
@@ -93,7 +117,7 @@ pub fn parse(value: &str) -> Result<Option<Spec>, String> {
     if v.is_empty() || matches!(v.to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no") {
         return Ok(None);
     }
-    let mut spec = Spec { fps: DEFAULT_FPS, window: Some(DEFAULT_WINDOW), raw: v.to_string() };
+    let mut spec = Spec { fps: Some(DEFAULT_FPS), window: Some(DEFAULT_WINDOW), raw: v.to_string(), simplest: false };
     for tok in v.split(',').map(str::trim).filter(|t| !t.is_empty()) {
         let lower = tok.to_ascii_lowercase();
         if matches!(lower.as_str(), "1" | "on" | "true" | "yes") {
@@ -104,7 +128,7 @@ pub fn parse(value: &str) -> Result<Option<Spec>, String> {
             if !(5..=60).contains(&n) {
                 return Err(format!("fps must be 5 to 60, got {n}"));
             }
-            spec.fps = n;
+            spec.fps = Some(n);
         } else if let Some(w) = lower.strip_prefix("window=") {
             if w == "keep" {
                 spec.window = None;
@@ -126,20 +150,32 @@ pub fn parse(value: &str) -> Result<Option<Spec>, String> {
     Ok(Some(spec))
 }
 
-/// The spec this process runs with, read from the environment once. None = a normal game.
+/// The spec this process runs with, read once: the environment's low impact, the simplest settings
+/// when started with `--simplest`, or both ([`both`]). None = a normal game.
 pub fn spec() -> Option<&'static Spec> {
     static SPEC: OnceLock<Option<Spec>> = OnceLock::new();
     SPEC.get_or_init(|| {
         let raw = std::env::var(ENV).unwrap_or_default();
-        match parse(&raw) {
+        let rig = match parse(&raw) {
             Ok(s) => s,
             Err(e) => {
                 log::warn!("[low-impact] {ENV}={raw:?}: {e}; running the defaults (fps {DEFAULT_FPS}, window {}x{})", DEFAULT_WINDOW.0, DEFAULT_WINDOW.1);
-                Some(Spec { fps: DEFAULT_FPS, window: Some(DEFAULT_WINDOW), raw })
+                Some(Spec { fps: Some(DEFAULT_FPS), window: Some(DEFAULT_WINDOW), raw, simplest: false })
             }
-        }
+        };
+        both(simplest(&std::env::args().collect::<Vec<_>>()), rig)
     })
     .as_ref()
+}
+
+/// The spec from the simplest settings and a rig's low impact. Both (a rig that clicked Start with the
+/// simplest settings): the rig's frame cap and window stay, on the operator's share of his PC, and it is
+/// the simplest settings' run. Pure.
+pub fn both(simplest: Option<Spec>, rig: Option<Spec>) -> Option<Spec> {
+    match (simplest, rig) {
+        (Some(_), Some(rig)) => Some(Spec { simplest: true, ..rig }),
+        (s, r) => s.or(r),
+    }
 }
 
 /// Is low impact on in this process?
@@ -157,29 +193,37 @@ pub fn holds_pin(key: &str) -> bool {
     on() && HELD_PINS.contains(&key)
 }
 
-/// The `minimum` preset's values, from the presets file's text. Its keys are AppConfig field
-/// names (the presets' keys are SettingsState names, which match config.rs for every key here; a
-/// test checks it). None when the file has no such preset.
-pub fn preset_values(presets_json: &str) -> Option<Map<String, Value>> {
+/// The preset `id`'s values, from the presets file's text. Its keys are AppConfig field names (the
+/// presets' keys are SettingsState names, which match config.rs for every key here; a test checks
+/// it). None when the file has no such preset.
+pub fn preset_values(presets_json: &str, id: &str) -> Option<Map<String, Value>> {
     let v: Value = serde_json::from_str(presets_json).ok()?;
     v.get("presets")?
         .as_array()?
         .iter()
-        .find(|p| p.get("id").and_then(Value::as_str) == Some(PRESET_ID))?
+        .find(|p| p.get("id").and_then(Value::as_str) == Some(id))?
         .get("values")?
         .as_object()
         .cloned()
 }
 
+/// The config keys of the frame rate, which the spec sets and the preset never does.
+const FRAME_KEYS: [&str; 5] = ["vsync", "fps_foreground_unlimited", "fps_foreground", "fps_background_sync", "fps_background"];
+
 /// Everything low impact lays over the config for `spec`: the preset's values, then the frame
-/// keys (the spec's, so a preset cannot set a frame rate).
+/// keys (the spec's, so a preset cannot set a frame rate; with no cap, the config's own).
 pub fn overlay_for(spec: &Spec, preset: Option<&Map<String, Value>>) -> Map<String, Value> {
     let mut m = preset.cloned().unwrap_or_default();
-    m.insert("vsync".into(), Value::Bool(false));
-    m.insert("fps_foreground_unlimited".into(), Value::Bool(false));
-    m.insert("fps_foreground".into(), Value::from(spec.fps));
-    m.insert("fps_background_sync".into(), Value::Bool(false));
-    m.insert("fps_background".into(), Value::from(spec.fps));
+    for k in FRAME_KEYS {
+        m.remove(k);
+    }
+    if let Some(fps) = spec.fps {
+        m.insert("vsync".into(), Value::Bool(false));
+        m.insert("fps_foreground_unlimited".into(), Value::Bool(false));
+        m.insert("fps_foreground".into(), Value::from(fps));
+        m.insert("fps_background_sync".into(), Value::Bool(false));
+        m.insert("fps_background".into(), Value::from(fps));
+    }
     m
 }
 
@@ -190,11 +234,12 @@ fn overlay_entry() -> Option<&'static (Map<String, Value>, bool)> {
     OVERLAY
         .get_or_init(|| {
             let spec = spec()?;
+            let id = preset_id(spec);
             let path = humanity_core::storage::data_dir().join("gui").join("graphics_presets.json");
-            let preset = std::fs::read_to_string(&path).ok().and_then(|t| preset_values(&t));
+            let preset = std::fs::read_to_string(&path).ok().and_then(|t| preset_values(&t, id));
             if preset.is_none() {
                 log::warn!(
-                    "[low-impact] no \"{PRESET_ID}\" preset in {}: only the frame cap, the window and the renderer switches apply; the graphics settings stay as configured",
+                    "[low-impact] no \"{id}\" preset in {}: only the frame cap, the window and the renderer switches apply; the graphics settings stay as configured",
                     path.display()
                 );
             }
@@ -202,6 +247,15 @@ fn overlay_entry() -> Option<&'static (Map<String, Value>, bool)> {
             Some((overlay_for(spec, preset.as_ref()), found))
         })
         .as_ref()
+}
+
+/// The preset `spec` lays over: the simplest settings' own, else the rigs' minimum.
+pub fn preset_id(spec: &Spec) -> &'static str {
+    if spec.simplest {
+        SIMPLEST_PRESET_ID
+    } else {
+        PRESET_ID
+    }
 }
 
 /// This process's overlay (None when low impact is off).
@@ -320,20 +374,29 @@ pub fn write_confirmation() {
         Some((w, h)) => format!("{w}x{h}"),
         None => "keep".to_string(),
     };
+    let arg = humanity_protocol::pipe::SIMPLEST_ARG;
+    let asked = match (spec.simplest, spec.raw == arg) {
+        (true, true) => format!("the simplest settings, {arg}"),
+        (true, false) => format!("the simplest settings, {arg}, under {ENV}={:?}", spec.raw),
+        (false, _) => format!("{ENV}={:?}", spec.raw),
+    };
+    let fps = spec.fps.map_or_else(|| "the configured frame rate".to_string(), |f| format!("{f} fps"));
     log::info!(
-        "[low-impact] ON ({ENV}={:?}): {} fps, window {window}, {} settings laid over config.json and never saved ({}), renderer switches off (god rays, aurora, sun glare, sun shadows), showcase pins held: {}",
-        spec.raw,
-        spec.fps,
+        "[low-impact] ON ({asked}): {fps}, window {window}, {} settings laid over config.json and never saved ({}), renderer switches off (god rays, aurora, sun glare, sun shadows), showcase pins held: {}",
         overlay.len(),
-        if preset_found() { format!("the \"{PRESET_ID}\" preset plus the frame keys") } else { "the frame keys only: NO preset found".to_string() },
+        if preset_found() { format!("the \"{}\" preset plus the frame keys", preset_id(spec)) } else { "the frame keys only: NO preset found".to_string() },
         HELD_PINS.join(", ")
     );
+    // The simplest settings are a person's: no rig waits for the file.
+    if spec.simplest {
+        return;
+    }
     let body = serde_json::json!({
         "on": true,
         "value": spec.raw,
         "fps": spec.fps,
         "window": spec.window.map(|(w, h)| serde_json::json!([w, h])).unwrap_or(Value::from("keep")),
-        "preset": PRESET_ID,
+        "preset": preset_id(spec),
         "preset_found": preset_found(),
         "settings": Value::Object(overlay.clone()),
         "held_pins": HELD_PINS,
@@ -360,9 +423,9 @@ mod tests {
         assert_eq!(parse("0").unwrap(), None);
         assert_eq!(parse("off").unwrap(), None);
         let d = parse("1").unwrap().unwrap();
-        assert_eq!((d.fps, d.window), (DEFAULT_FPS, Some(DEFAULT_WINDOW)));
+        assert_eq!((d.fps, d.window), (Some(DEFAULT_FPS), Some(DEFAULT_WINDOW)));
         let k = parse("fps=30,window=keep").unwrap().unwrap();
-        assert_eq!((k.fps, k.window), (30, None));
+        assert_eq!((k.fps, k.window), (Some(30), None));
         let w = parse("1, window=1280x720").unwrap().unwrap();
         assert_eq!(w.window, Some((1280, 720)));
         assert!(parse("fps=200").is_err(), "a frame cap above 60 is not low impact");
@@ -425,20 +488,54 @@ mod tests {
         assert!(!cfg.contains_key("fps_foreground"), "a key the file never had leaves it again");
     }
 
+    /// The simplest settings (`--simplest`, base service piece 1e) lay the preset over and nothing of a
+    /// rig's: no frame cap, the person's window, no confirmation file. Seen red 2026-12-15 with the
+    /// overlay always writing the frame keys (`overlay_for` as it was): "the person's frame settings
+    /// stay", the overlay holding `fps_foreground`.
+    #[test]
+    fn the_simplest_settings_lay_the_preset_and_keep_the_persons_frames_and_window() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(simplest(&args(&["HumanityOS", "--play"])), None, "a plain game");
+        let s = simplest(&args(&["HumanityOS", "--play", "--simplest"])).expect("--simplest");
+        assert_eq!((s.fps, s.window, s.simplest), (None, None, true));
+        let preset: Map<String, Value> = serde_json::from_str(r#"{"cloud_quality":"low","vsync":true}"#).unwrap();
+        let overlay = overlay_for(&s, Some(&preset));
+        assert_eq!(overlay.get("cloud_quality"), Some(&Value::from("low")), "the preset is laid over");
+        for k in FRAME_KEYS {
+            assert!(!overlay.contains_key(k), "the person's frame settings stay: {k}");
+        }
+        let rig = overlay_for(&parse("1").unwrap().unwrap(), Some(&preset));
+        assert_eq!(rig.get("vsync"), Some(&Value::Bool(false)), "a rig's cap wins over a preset's frame key");
+        // A rig that clicked Start with the simplest settings keeps its cap and window.
+        let together = both(Some(s.clone()), parse("fps=20").unwrap()).unwrap();
+        assert_eq!((together.fps, together.window, together.simplest), (Some(20), Some(DEFAULT_WINDOW), true));
+        assert_eq!(both(Some(s.clone()), None), Some(s), "the simplest settings alone");
+        assert_eq!(both(None, None), None, "a normal game");
+    }
+
     #[test]
     fn the_minimum_preset_names_only_real_config_settings() {
-        // RED if the preset is renamed, loses its rig_only mark, or names a key config.rs does not
-        // have (a typo would silently leave that setting at full cost: serde ignores it).
+        // RED if a preset is renamed, loses its unlisted mark, or names a key config.rs does not
+        // have (a typo would silently leave that setting at full cost: serde ignores it). The
+        // simplest settings' preset (piece 1e) holds every minimum value and the two pack levels.
         let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/graphics_presets.json")).expect("presets file");
-        let values = preset_values(&text).expect("the minimum preset");
+        let values = preset_values(&text, PRESET_ID).expect("the minimum preset");
         assert!(values.len() >= 10, "the minimum preset is nearly empty: {values:?}");
+        let simplest = preset_values(&text, SIMPLEST_PRESET_ID).expect("the simplest preset");
+        for (k, v) in &values {
+            assert_eq!(simplest.get(k), Some(v), "the simplest settings lower {k:?} as the minimum preset does");
+        }
+        assert_eq!(simplest.get("furniture_detail"), Some(&Value::from("boxes")), "the plainest furniture");
+        assert_eq!(simplest.get("garment_textures"), Some(&Value::from("512")), "the smallest garment textures");
         let all: Value = serde_json::from_str(&text).unwrap();
-        let p = all["presets"].as_array().unwrap().iter().find(|p| p["id"] == PRESET_ID).unwrap();
-        assert_eq!(p["rig_only"], true, "the minimum preset must be rig_only (never listed in Settings)");
+        for id in [PRESET_ID, SIMPLEST_PRESET_ID] {
+            let p = all["presets"].as_array().unwrap().iter().find(|p| p["id"] == id).unwrap();
+            assert_eq!(p["unlisted"], true, "the {id} preset must be unlisted (never listed in Settings)");
+        }
         let cfg = serde_json::to_value(crate::config::AppConfig::default()).unwrap();
         let known = cfg.as_object().unwrap();
-        for k in values.keys() {
-            assert!(known.contains_key(k), "the minimum preset names {k:?}, which config.json does not have");
+        for k in values.keys().chain(simplest.keys()) {
+            assert!(known.contains_key(k), "a preset names {k:?}, which config.json does not have");
         }
         for k in ["vsync", "fps_foreground", "fps_foreground_unlimited", "fps_background", "fps_background_sync"] {
             assert!(known.contains_key(k), "the frame key {k:?} is not a config.json setting");
@@ -452,7 +549,7 @@ mod tests {
         }
         // Nothing that changes what the game DOES (the top of this file).
         for k in ["water_fft", "tree_density", "gpu_particles", "planet_chunked", "planet_surface_detail", "terrain_builds_per_frame", "live_weather", "time_speed"] {
-            assert!(!values.contains_key(k), "the minimum preset must not change {k:?}: it changes what the game does, not only what it draws");
+            assert!(!values.contains_key(k) && !simplest.contains_key(k), "a preset must not change {k:?}: it changes what the game does, not only what it draws");
         }
     }
 }

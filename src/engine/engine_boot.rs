@@ -592,7 +592,7 @@ impl EngineState {
             start_time: Instant::now(),
             last_frame: Instant::now(),
             window_focused: true,
-            tray: Default::default(),
+            hidden: Default::default(),
             redraw: Default::default(),
             // Same policy as window creation (cached, so they always
             // agree): a script-launched boot must not grab the cursor

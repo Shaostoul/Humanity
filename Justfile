@@ -1137,16 +1137,20 @@ verify-storeys *ARGS:
 verify-respawn *ARGS:
     node scripts/verify-respawn.js "$@"
 
-# Proves in the REAL game the hidden-window chain of the tray (notifications rung 2 part 2,
-# 2026-10-31; docs/design/notifications.md "The tray"). BOOTS TWO games, one after the other, in
-# their own portable sandbox (.probe-rig/tray: background, never focused, silent, no server, with
-# HUMANITY_TRAY=1 and never HUMANITY_TRAY_CLICKS). Boot 1 enters the world, turns closing-into-the-tray
-# on, closes with a stand-in voice room and call (no microphone ever opens): the window hides, the
-# world is saved, the voice is left, no frame is drawn for 3 s; the icon brings it back; closed
-# again, the tray's Quit ends it saved. Boot 2 closes into the tray and is ended by `taskkill`
-# without /F: it must close by itself, saved, never forced. Judged by scripts/lib/tray-judge.js
-# (scripts/tests/tray-judge.test.js breaks each link). Waits while another HumanityOS runs (one GPU;
-# --no-wait refuses); exit 1 refused, 2 a link broke. Evidence in .probe-rig/tray/runs/<stamp>/.
+# Proves in the REAL programs the base service's tray and what closing the game does (base service
+# piece 1e, 2026-12-15; docs/design/base-service.md, docs/design/notifications.md "The tray"). TWO
+# PLAIN LAUNCHES, one after the other, in their own portable sandbox (.probe-rig/tray: background,
+# never focused, silent, no server, with HUMANITY_TRAY=1 and never HUMANITY_NOTICE_CLICKS), each a
+# base service and a game. Launch 1, running in the background on: the tray's menu, Mute everything
+# and Unmute from it; world entry; the game's close button ends the game saved and the base service
+# stays; the tray's Play starts the game again; the game ended outright twice (a crash, by its own
+# process id): the base service stays and offers Start again and the crash log, then also the
+# simplest settings and Report this crash (the Bugs window), and Start with the simplest settings
+# starts it with --simplest; the tray's Quit ends both, saved. Launch 2, running in
+# the background off: `taskkill` without /F closes the game by itself, saved, and the base service
+# ends with it. Judged by scripts/lib/tray-judge.js (scripts/tests/tray-judge.test.js breaks each
+# link). Waits while another HumanityOS runs (one GPU; --no-wait refuses); exit 1 refused, 2 a link
+# broke. Evidence in .probe-rig/tray/runs/<stamp>/.
 #   just verify-tray --dry-verdict <manifest.json>   re-judge without booting
 [positional-arguments]
 verify-tray *ARGS:

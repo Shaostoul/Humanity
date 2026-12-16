@@ -1,33 +1,44 @@
 // The judge of `just verify-tray` (scripts/lib/tray-judge.js): a good run passes, and each link of
-// the hidden-window chain, broken alone, fails its own check and only that one.
+// the tray's chain, broken alone, fails its own check and only that one.
 //
 // Run: node --test scripts/tests/tray-judge.test.js   (in `just rig-tests`)
 //
-// Red first, 2026-10-31: every "broken" case below is one link broken on purpose; each must FAIL
-// its named check (the test asserts the failing ids exactly), so a judge that stopped looking at
-// a link goes red here. The good run is the shape of the real run of the same day.
+// Red first: every "broken" case below is one link broken on purpose; each must FAIL its named check
+// (the test asserts the failing ids exactly), so a judge that stopped looking at a link goes red
+// here. Rewritten 2026-12-15 for the base service's tray (piece 1e), when the game stopped hiding in
+// the tray; the hidden-window chain of 2026-10-31 it replaced is in git history. The crash links (step 4)
+// were added the same day.
 
 const test = require("node:test");
 const assert = require("node:assert");
 const TJ = require("../lib/tray-judge.js");
 
+const MENU = ["play", "open:chat", "lock", "mute:1h", "mute:8h", "mute:until_unmuted", "quit"];
+const CRASH1 = ["play", "crash:log", "open:chat", "lock", "mute:1h", "mute:8h", "mute:until_unmuted", "quit"];
+const CRASH2 = ["play", "play:simplest", "crash:log", "crash:report", "open:chat", "lock", "mute:1h", "mute:8h", "mute:until_unmuted", "quit"];
+const started = (cmd, gameLog) => ({ answer: { ok: true, menu: MENU }, game_started: true, first_frame: true, cmd, game_log: gameLog, base_log: "[Base] Play: started the game (process 11, Hidden)" });
+
 function good() {
   return {
-    first: { allowed: true, icon_shown: true, world_loaded: true, hidden: false, visible: true },
-    hide: {
-      done: {
-        hidden: true,
-        visible: false,
-        page: "Title",
-        voice_close: { hid: true, left_by_close: true },
-        voice: { room: null, call: null, wanted: false, session_running: false, mic_test: false },
-      },
-      log: "persistence] World saved to C:\\rig\\saves\\offline_home.json\nvoice: the call or voice room was left and the microphone closed (the window went to the tray)\nwindow: hidden in the tray",
+    first: { ok: true, line: "state", icon: true, seen: true, tooltip: "HumanityOS", menu: MENU },
+    muted: { ok: true, line: "mute:1h", icon: true, seen: true, tooltip: "HumanityOS\nMuted until 14:00", menu: ["play", "open:chat", "lock", "unmute", "quit"] },
+    unmuted: { ok: true, line: "unmute", icon: true, seen: true, tooltip: "HumanityOS", menu: MENU },
+    close: { exited: true, log: "[persistence] World saved to C:\\rig\\saves\\offline_home.json\n===== HumanityOS clean shutdown =====" },
+    stayed: { base_running: true, base_log: "[Base] the game (process 7) ended\n[Base] no game and no window open: HumanityOS keeps running in the background, beside the clock" },
+    play: { answer: { ok: true, line: "play", menu: MENU }, game_started: true, first_frame: true, base_log: "[Base] tray: Play\n[Base] Play: started the game (process 9, Hidden)" },
+    crash1: { exited: true, base_running: true, tray: { menu: CRASH1 }, base_log: "[Base] the game (process 9) stopped unexpectedly, with exit code 1 (1 in a row): game.log says why\n[Base] the game stopped unexpectedly: HumanityOS stays beside the clock to offer starting it again" },
+    again: started("C:\\rig\\HumanityOS.exe --play", "[Boot] first frame drawn 900 ms after the window opened"),
+    crash2: { exited: true, base_running: true, tray: { menu: CRASH2 }, base_log: "[Base] the game (process 11) stopped unexpectedly, with exit code 1 (2 in a row): game.log says why" },
+    report: { answer: { ok: true, menu: CRASH2 }, opened: true, base_log: "[Base] tray: CrashReport\n[Base] the bugs window opened in 180 ms (Hidden)" },
+    simplest: started("C:\\rig\\HumanityOS.exe --play --simplest", "[low-impact] ON (the simplest settings, --simplest): the configured frame rate, window keep\n[Boot] first frame drawn 800 ms after the window opened"),
+    quit: {
+      game_exited: true,
+      base_exited: true,
+      game_log: "[BaseLine] the person quit HumanityOS: saving and closing\n===== HumanityOS clean shutdown =====",
+      base_log: "[Base] quitting: the game (process 9) is asked to save and close\n[Base] the game closed: HumanityOS quits",
     },
-    hidden_later: { hidden: true, visible: false, ms_since_last_frame: 3100 },
-    shown: { hidden: false, visible: true, ms_since_last_frame: 40 },
-    quit: { exited: true, log: "tray: Quit\nWorld saved to C:\\rig\\saves\\offline_home.json\n===== HumanityOS clean shutdown =====" },
-    taskkill: { hidden_first: true, exited_gracefully: true, log: "window: another program asked HumanityOS to close: quitting\nWorld saved to x\n===== HumanityOS clean shutdown =====" },
+    taskkill: { exited_gracefully: true, log: "window: another program asked HumanityOS to close: quitting\n===== HumanityOS clean shutdown =====" },
+    ended: { base_exited: true, base_log: "[Base] the game ended and no tool window is open: this base service, started for the game, ends" },
     panics: 0,
   };
 }
@@ -42,24 +53,33 @@ test("a good run passes every link", () => {
 });
 
 const broken = [
-  ["no icon (the rig did not ask for the tray)", (r) => (r.first.icon_shown = false), ["tray_up"]],
-  ["the close quit instead of hiding", (r) => (r.hide.done.voice_close.hid = false), ["hides"]],
-  ["the window stayed on screen (winit's hide alone, a background launch)", (r) => (r.hide.done.visible = true), ["hides"]],
-  ["hiding did not save the world", (r) => (r.hide.log = r.hide.log.replace("World saved to", "World kept in")), ["world_left_saved"]],
-  ["the world stayed in front", (r) => (r.hide.done.page = "None"), ["world_left_saved"]],
-  ["the call stayed up (part 2 as merged)", (r) => {
-    r.hide.done.voice_close.left_by_close = false;
-    r.hide.done.voice.call = "rig-peer";
-    r.hide.done.voice.wanted = true;
-  }, ["voice_left"]],
-  ["a voice session still running", (r) => (r.hide.done.voice.session_running = true), ["voice_left"]],
-  ["frames still drawn while hidden", (r) => (r.hidden_later.ms_since_last_frame = 30), ["no_frames_hidden"]],
-  ["the icon did not bring it back", (r) => (r.shown.hidden = true), ["shows_again"]],
-  ["back, but no frames", (r) => (r.shown.ms_since_last_frame = 5000), ["shows_again"]],
-  ["Quit while hidden never ended it", (r) => (r.quit.exited = false), ["quit_hidden_saves"]],
-  ["Quit while hidden did not save", (r) => (r.quit.log = "tray: Quit\n===== HumanityOS clean shutdown ====="), ["quit_hidden_saves"]],
-  ["taskkill had to force it (the second rig run of 2026-10-31)", (r) => (r.taskkill.exited_gracefully = false), ["taskkill_hidden"]],
-  ["taskkill on a window that was not hidden proves nothing here", (r) => (r.taskkill.hidden_first = false), ["taskkill_hidden"]],
+  ["no icon (the rig did not ask for the tray)", (r) => (r.first.icon = false), ["tray_up"]],
+  ["an icon this desktop does not show", (r) => (r.first.seen = false), ["tray_up"]],
+  ["the menu lost Quit", (r) => (r.first.menu = MENU.filter((id) => id !== "quit")), ["menu_whole"]],
+  ["the menu lost the mute lengths", (r) => (r.first.menu = MENU.filter((id) => !id.startsWith("mute:"))), ["menu_whole"]],
+  ["Mute everything changed nothing (the write never reached the base service)", (r) => (r.muted.menu = MENU), ["mute_from_menu"]],
+  ["Unmute left it muted", (r) => (r.unmuted.menu = r.muted.menu), ["mute_from_menu"]],
+  ["the close never ended the game", (r) => (r.close.exited = false), ["close_saves"]],
+  ["the close did not save the world", (r) => (r.close.log = "===== HumanityOS clean shutdown ====="), ["close_saves"]],
+  ["the base service ended although running in the background is on", (r) => (r.stayed.base_running = false), ["stays"]],
+  ["it stayed without saying why", (r) => (r.stayed.base_log = "[Base] the game (process 7) ended"), ["stays"]],
+  ["Play started no game", (r) => (r.play.game_started = false), ["play_from_tray"]],
+  ["the game it started drew nothing", (r) => (r.play.first_frame = false), ["play_from_tray"]],
+  ["the base service ended with the crashed game", (r) => (r.crash1.base_running = false), ["crash_stays"]],
+  ["a crash read as a good end", (r) => (r.crash1.base_log = "[Base] the game (process 9) ended"), ["crash_stays"]],
+  ["one crash already offered the simplest settings", (r) => (r.crash1.tray.menu = CRASH2), ["crash_stays"]],
+  ["no crash log offered", (r) => (r.crash1.tray.menu = MENU), ["crash_stays"]],
+  ["the second crash was not counted in a row", (r) => (r.crash2.base_log = "[Base] the game (process 11) stopped unexpectedly, with exit code 1 (1 in a row)"), ["crash_twice_more"]],
+  ["two crashes offered nothing more", (r) => (r.crash2.tray.menu = CRASH1), ["crash_twice_more"]],
+  ["Report this crash opened no window", (r) => (r.report.opened = false), ["report_opens_bugs"]],
+  ["the simplest start lost --simplest", (r) => (r.simplest.cmd = "C:\\rig\\HumanityOS.exe --play"), ["simplest_start"]],
+  ["--simplest laid nothing over", (r) => (r.simplest.game_log = "[Boot] first frame drawn 800 ms after the window opened"), ["simplest_start"]],
+  ["Quit left the game running", (r) => (r.quit.game_exited = false), ["quit_ends_both"]],
+  ["Quit left the base service running", (r) => (r.quit.base_exited = false), ["quit_ends_both"]],
+  ["the game was not asked (it was killed)", (r) => (r.quit.game_log = "===== HumanityOS clean shutdown ====="), ["quit_ends_both"]],
+  ["taskkill had to force it", (r) => (r.taskkill.exited_gracefully = false), ["taskkill_saves"]],
+  ["taskkill's close was not told from a person's", (r) => (r.taskkill.log = "===== HumanityOS clean shutdown ====="), ["taskkill_saves"]],
+  ["the base service outlived the game with running in the background off", (r) => (r.ended.base_exited = false), ["ends_with_game"]],
   ["a panic", (r) => (r.panics = 1), ["no_panics"]],
 ];
 

@@ -897,7 +897,7 @@ layout shares (`layout_reading_max`, `layout_side_min`, `layout_side_max`, `layo
 - snapshots of both rows at 2560 x 1440, 1280 x 720, at 150% and 200%, and the phone's at 412 x 915.
 
 **Budget:** two rows of at most nine buttons each, laid out on frames the app already draws (the
-desktop draws every frame while shown, `engine/tray_window.rs`), no file read per frame (the menu
+desktop draws every frame while shown, `engine/event_loop.rs`), no file read per frame (the menu
 file is read once at start and on hot reload), no cache. The preview's timer asks for one repaint
 when it ends. A `cpu.span.nav` span measures the rows in rung 2; anything near 0.1 ms a frame is a
 finding.

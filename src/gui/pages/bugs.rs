@@ -132,6 +132,34 @@ pub(crate) fn sample_report(id: i64, title: &str, description: &str, severity: &
     }
 }
 
+/// The page's lists (severities, categories), loaded once into a state that has none: the game's start
+/// loads them (engine_boot.rs); a base service's Bugs window loads them here (base service piece 1e).
+pub(crate) fn load_lists(state: &mut GuiState) {
+    if state.prefs.bug_severities.is_empty() || state.prefs.bug_categories.is_empty() {
+        let (severities, categories) = crate::gui::load_bug_taxonomy(&humanity_core::storage::data_dir());
+        state.prefs.bug_severities = severities;
+        state.prefs.bug_categories = categories;
+    }
+}
+
+/// Ready the page to report a crash (the base service's Report this crash, piece 1e, after the game
+/// stopped unexpectedly twice in a row): the title says what happened and the category is Crash,
+/// unless the person already began a report; the Send my log panel opens with its parts chosen as it
+/// chooses them (the crashed run's game.log, the run before, the crash record). Nothing is sent until
+/// the person sends it.
+pub(crate) fn ready_for_crash(state: &GuiState) {
+    let crash = state.prefs.bug_categories.iter().position(|c| c.eq_ignore_ascii_case("crash"));
+    with_state(|bs| {
+        if bs.title.trim().is_empty() && bs.description.trim().is_empty() {
+            bs.title = t("base.tray_crashed").to_string();
+            if let Some(i) = crash {
+                bs.category_idx = i;
+            }
+        }
+    });
+    crate::gui::pages::send_log::open_panel();
+}
+
 fn with_state<R>(f: impl FnOnce(&mut BugReporterState) -> R) -> R {
     use std::cell::RefCell;
     thread_local! {

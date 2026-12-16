@@ -72,17 +72,20 @@ pub struct LocalSettings {
     /// Each room the person set to something other than mentions (rung 2), by
     /// `<server>|<room id>` (the room mutes' key). Absent: mentions.
     pub room_levels: BTreeMap<String, Level>,
-    /// The icon in the notification area, beside the clock (rung 2, part 2; on by default). Its
-    /// right-click opens HumanityOS, mutes everything for a while, or quits.
+    /// The icon in the notification area, beside the clock (rung 2, part 2; on by default; the base
+    /// service's since base service piece 1e). Its right-click plays Project Universe, opens Chat,
+    /// locks or unlocks, mutes everything for a while, or quits.
     pub tray: bool,
-    /// Closing the window hides it in the tray instead of quitting, so notices still arrive
-    /// (rung 2, part 2). Off by default: closing quits unless the person turns this on, and it
-    /// does nothing without the tray icon (there would be no way back to the window).
-    pub close_to_tray: bool,
-    /// On a phone (Android rung A4, 2026-11-20): keep HumanityOS running while it is not on the
-    /// screen, through a foreground service, so the chat connection and its notices go on
-    /// (`crate::stay_connected`). Off by default: Android then shows a notification in the bar for
-    /// as long as it runs, and it uses some battery. The phone's counterpart of `close_to_tray`.
+    /// Keep HumanityOS running in the background (base service piece 1e, 2026-12-15): the base
+    /// service, with its tray icon, stays after the game it started closes, so Stay connected's
+    /// notices go on. Off by default: closing the game then ends HumanityOS. Only with a tray icon the
+    /// desktop shows, since nothing else would show it still runs (src/base/mod.rs `end_if_done`).
+    pub background: bool,
+    /// Keep the servers connected while HumanityOS is not on the screen, so direct messages and
+    /// mentions still arrive as notices. On a phone (Android rung A4, 2026-11-20) through a foreground
+    /// service (`crate::stay_connected`): off by default, since Android then shows a notification in
+    /// the bar for as long as it runs and it uses some battery. On a desktop (base service piece 1d)
+    /// the base service keeps them while no game runs and it runs in the background (`background`).
     pub stay_connected: bool,
     /// On a phone (2026-11-20, the review of rung A4): a line on the locked screen saying that
     /// something arrived. ON by default since 2026-12-01 (the operator: "For the tech illiterate
@@ -107,7 +110,7 @@ impl Default for LocalSettings {
             mutes: Mutes::default(),
             room_levels: BTreeMap::new(),
             tray: true,
-            close_to_tray: false,
+            background: false,
             stay_connected: false,
             lock_screen_line: true,
         }

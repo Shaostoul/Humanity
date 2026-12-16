@@ -239,29 +239,31 @@ close finishes a `game_boot` line; the game itself for a quiet boot no launcher 
 `just launch-bg`). It is a log, never read back by the game. `node scripts/boot-ledger.js` prints
 the last day per worktree and per rig, with the repeats.
 
-## No tray icon from a script's boot (2026-10-31)
+## No tray icon from a script's boot (2026-10-31; the base service's since 2026-12-15)
 
-An instance a script started (`launch_focus::launch_in_background`) makes no
-notification-area icon, never flashes its taskbar button for a notice, and never
-answers a click on an operating-system notice (`src/engine/tray.rs` `allowed`):
-a force-closed process leaves its tray icon behind until the pointer passes over
-it, so agents' boots would pile icons into the operator's tray, and a rig must not
-take a click on the operator's own notice. A rig that tests the tray or the flash
-sets `HUMANITY_TRAY=1` for its game; that alone serves NO clicks on notices (the
-Windows notice activator is one class id for every copy, so a rig serving it beside
-the operator's own game could take his clicks): only a rig that also sets
-`HUMANITY_TRAY_CLICKS=1` serves them, and it runs only when his game is not up
-(src/engine/tray.rs `serves_clicks`; the dev request's `click` action needs neither,
-it calls the same open path directly). `just verify-tray` is the committed rig for
-the hidden-window chain (HUMANITY_TRAY=1, never HUMANITY_TRAY_CLICKS). A rig drives
-the tray through `debug/tray_request.json` (engine/tray.rs: `close`, `voice_close`,
-`menu`, `icon`, `click`, `notice`, `setting`, `state`; answered in
-`debug/tray_done.json`), and closes it GRACEFULLY so its icon goes with it. Never set
-a real voice room or call in a rig: `voice_close` sets stand-ins and closes in the
-same step, so no frame ever starts a voice session (that would open the operator's
-microphone). A close posted by another program (`taskkill` without `/F`) always
-quits, hidden or shown, even with "closing keeps HumanityOS running in the tray" on,
-so the graceful close still saves (`src/engine/tray_window.rs`).
+The tray icon is the base service's since base service piece 1e (`src/base/tray.rs`);
+the game makes none and never hides (its close button quits). A base service a script
+started makes no notification-area icon: a force-closed process leaves its icon
+behind until the pointer passes over it, so agents' boots would pile icons into the
+operator's tray. A rig that tests the tray sets `HUMANITY_TRAY=1` (both programs
+inherit it) and ends GRACEFULLY so the icon goes with it; it reads and clicks the
+tray with `HumanityOS --tray <line id>` (`state` only reads; `play`, `open:chat`,
+`lock`, `unlock`, `mute:1h`, `unmute`, `quit`, and after a crash `play:simplest` and
+`crash:report`), one JSON line back. A rig never sends `crash:log`: it opens the log
+in the person's text editor, a window on the operator's screen.
+
+A game a script started (`launch_focus::launch_in_background`) never flashes its
+taskbar button for a notice and never answers a click on an operating-system notice:
+the Windows notice activator is one class id for every copy, so a rig serving it
+beside the operator's own game could take his clicks. Only a rig that sets
+`HUMANITY_NOTICE_CLICKS=1` serves them, and it runs only when his game is not up
+(`src/engine/notice_clicks.rs` `serves_clicks`; the dev request's `click` action needs
+neither, it calls the same open path directly). The game's dev door is
+`debug/notice_request.json` (`close` is the window's close button, `click`, `notice`,
+`setting`, `state`; answered in `debug/notice_done.json`). `just verify-tray` is the
+committed rig for the tray and the close (HUMANITY_TRAY=1, never
+HUMANITY_NOTICE_CLICKS). A close posted by another program (`taskkill` without `/F`)
+quits the game, saved, and is logged as such (`src/engine/event_loop.rs`).
 
 ## The world is prepared on Play, so a rig waits for the world itself (2026-11-20)
 

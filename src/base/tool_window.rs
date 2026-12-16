@@ -33,6 +33,12 @@
 //! game holds them, or the identity is locked) the window draws its own state, which never dials: a
 //! socket opened on it would be read by nobody and stand beside the game's (the Connect button says
 //! why instead, [`ELSEWHERE`]).
+//!
+//! THE BUGS WINDOW (piece 1e, 2026-12-15). After the game stopped unexpectedly twice in a row the
+//! tray's Report this crash opens the Bugs page here ([`BUGS_PAGE`]), with its Send my log panel open
+//! (`gui::pages::bugs::ready_for_crash`), since the game that keeps failing is no place to report it.
+//! It shares the connections as the Chat window does, so its Send to... can reach a conversation. The
+//! other pages come with rung 2's `light` flag.
 
 use super::unlock;
 use crate::gui::theme::{load_theme, Theme};
@@ -53,6 +59,15 @@ const FIRST_SIZE: (f64, f64) = (1000.0, 720.0);
 /// The unlock window's first size: its form (400 points wide, gui/widgets/passphrase_modal.rs) and
 /// the margins around it.
 const UNLOCK_SIZE: (f64, f64) = (480.0, 520.0);
+
+/// The Bugs page (piece 1e: the tray's Report this crash).
+pub const BUGS_PAGE: &str = "bugs";
+
+/// Does a window of `page` draw the connections' page state while they run (the module notes)? The
+/// Chat window and the Bugs window, whose Send my log sends through a conversation.
+pub fn shares_links(page: &str) -> bool {
+    page == "chat" || page == BUGS_PAGE
+}
 
 /// What the Chat page says when Connect was pressed on the window's own state (the connections are
 /// not running here: a game holds them, or the identity is locked).
@@ -83,6 +98,7 @@ impl ToolWindow {
         let t = Instant::now();
         let (title, size) = match page {
             "chat" => (humanity_core::i18n::t("base.window_chat").to_string(), FIRST_SIZE),
+            BUGS_PAGE => (humanity_core::i18n::t("base.window_bugs").to_string(), FIRST_SIZE),
             unlock::UNLOCK_PAGE => (humanity_core::i18n::t("base.window_unlock").to_string(), UNLOCK_SIZE),
             other => (other.to_string(), FIRST_SIZE),
         };
@@ -114,6 +130,13 @@ impl ToolWindow {
         // The protected setup, from its own file, as the game's start reads it (engine_boot.rs): the
         // chat page keeps to its lock, and a save from this window can never carry it as off.
         state.chat.protected.setup = crate::config::AppConfig::load_protected_setup();
+        // The Bugs page's lists, which the game's start loads (piece 1e: Report this crash opens it).
+        if page == BUGS_PAGE {
+            match shared.as_deref_mut() {
+                Some(s) => crate::gui::pages::bugs::load_lists(s),
+                None => crate::gui::pages::bugs::load_lists(&mut state),
+            }
+        }
         let mut w = ToolWindow { page: page.to_string(), window, gpu, ctx, egui_state, renderer, theme, state, repaint_at: None, focused: show == Show::Focus };
         // Two frames before it shows: egui sizes its areas on the first and places them on the second.
         w.draw(shared.as_deref_mut());
@@ -155,6 +178,11 @@ impl ToolWindow {
     pub fn lock(&mut self) {
         unlock::lock_state(&mut self.state);
         self.window.request_redraw();
+    }
+
+    /// The window's own page state (drawn while the connections do not run).
+    pub fn state(&self) -> &GuiState {
+        &self.state
     }
 
     /// An unlock window whose form has ended (the identity unlocked, or the person chose to go on
@@ -236,6 +264,8 @@ impl ToolWindow {
         let mut output = self.ctx.run_pass(input, |ctx| {
             if page == "chat" {
                 crate::gui::pages::chat::draw(ctx, theme, state);
+            } else if page == BUGS_PAGE {
+                crate::gui::pages::bugs::draw(ctx, theme, state);
             } else if page == unlock::UNLOCK_PAGE {
                 // The unlock window: the theme's page behind the form, as the app shows it over a page.
                 ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_| {}));

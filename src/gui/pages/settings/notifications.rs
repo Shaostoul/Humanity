@@ -4,10 +4,10 @@
 //! Three cards:
 //! - **On this computer** (kept in `config.json` `notifications`): desktop notices, what a notice
 //!   shows (who it is from by default; the message only by choice), the sound and which one with
-//!   Play, Show a test notification, (rung 2, part 2) the tray icon and whether closing the
-//!   window keeps HumanityOS running in it (engine/tray.rs, engine/tray_window.rs), and Stay
-//!   connected, which a phone keeps with a foreground service and a desktop with its base service
-//!   (src/base/links.rs, base service rung 1 piece 1d).
+//!   Play, Show a test notification, (rung 2, part 2) the tray icon and (base service piece 1e)
+//!   whether HumanityOS keeps running beside the clock after the game closes (src/base/tray.rs),
+//!   and Stay connected, which a phone keeps with a foreground service and a desktop with its base
+//!   service (src/base/links.rs, piece 1d).
 //! - **What notifies you** (the person's own switches, kept on their server, `notification_prefs`):
 //!   direct messages, mentions, task updates, and quiet hours by the hour. A change goes to EVERY
 //!   server this device is signed in to ([`send_synced`]), so each one's Web Push agrees.
@@ -255,7 +255,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
             return;
         }
 
-        // The notification area (rung 2, part 2): the tray icon, and closing into it.
+        // The notification area (rung 2, part 2; the base service's since base service piece 1e): the
+        // tray icon, and HumanityOS staying beside the clock after the game closes.
         let s = &mut state.prefs.settings.notifications;
         dirty |= with_hint(ui, "notifications.tray_hint", |ui| widgets::toggle(ui, theme, t("notifications.tray"), &mut s.tray));
         widgets::setting_hint(ui, theme, hint, t("notifications.tray_hint"));
@@ -265,16 +266,20 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
             widgets::setting_hint(ui, theme, hint, t("notifications.tray_linux_note"));
         }
         ui.add_enabled_ui(s.tray, |ui| {
-            dirty |= with_hint(ui, "notifications.close_to_tray_hint", |ui| widgets::toggle(ui, theme, t("notifications.close_to_tray"), &mut s.close_to_tray));
+            dirty |= with_hint(ui, "notifications.background_hint", |ui| widgets::toggle(ui, theme, t("notifications.background"), &mut s.background));
         });
-        widgets::setting_hint(ui, theme, hint, t("notifications.close_to_tray_hint"));
-        if !s.tray && s.close_to_tray {
-            ui.label(RichText::new(t("notifications.close_to_tray_needs_tray")).size(theme.font_size_small).color(theme.text_muted()));
+        widgets::setting_hint(ui, theme, hint, t("notifications.background_hint"));
+        if !s.tray && s.background {
+            ui.label(RichText::new(t("notifications.background_needs_tray")).size(theme.font_size_small).color(theme.text_muted()));
         }
-        // Stay connected on a desktop (base service rung 1 piece 1d, 2026-12-15): the phone's own
-        // switch, the same setting, kept by the base service (src/base/links.rs), which keeps
-        // running after the app closes while it is on. Its hint says what a desktop does with it.
+        // Stay connected on a desktop (base service piece 1d): the phone's own switch, the same
+        // setting, kept by the base service (src/base/links.rs) while it runs in the background, so
+        // it sits under that switch, and turning it on turns that on too (piece 1e).
+        let was = s.stay_connected;
         dirty |= with_hint(ui, "notifications.stay_connected_desktop_hint", |ui| widgets::toggle(ui, theme, t(crate::notifications::stay_connected::LABEL), &mut s.stay_connected));
+        if s.stay_connected && !was {
+            s.background = true;
+        }
         widgets::setting_hint(ui, theme, hint, t("notifications.stay_connected_desktop_hint"));
         if dirty {
             state.prefs.settings_dirty = true;

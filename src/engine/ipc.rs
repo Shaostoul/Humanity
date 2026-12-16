@@ -5984,7 +5984,7 @@ mod request_take_tests {
         let acting = [
             ("ui_request.json", r#"{"click":"Send"}"#),
             ("showcase_request.json", r#"{"console":"give all"}"#),
-            ("tray_request.json", r#"{"action":"setting","desktop":false}"#),
+            ("notice_request.json", r#"{"action":"setting","desktop":false}"#),
             ("talk_request.json", r#"{"open":"Ada","ask":"hello"}"#),
             ("autopilot_request.json", r#"{"server_url":"https://example.org"}"#),
         ];

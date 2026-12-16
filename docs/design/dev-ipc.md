@@ -56,7 +56,7 @@ folder it was started in (`just play`, `just launch` and the taskbar exe run fro
 so `C:\Humanity\debug` drove the operator's game). His identity sits unlocked in memory once he
 has signed in, so any program on the computer, or anything that could put a file in that folder,
 could make his game click through its pages (`ui_request`: chat, send, sign), run console lines and
-verbs (`showcase_request`), change its settings or quit it (`tray_request`), ask its AI (`talk_request`),
+verbs (`showcase_request`), change its settings or quit it (`notice_request`, called `tray_request` until 2026-12-15), ask its AI (`talk_request`),
 or photograph and record its pages, with no passphrase asked. The MCP endpoint was gated from its
 first day; the file channel under it was not.
 
@@ -83,7 +83,7 @@ data folder. The MCP pairs "portable" with its own switch for the same reason.
 | `showcase_request` | acts: walk, console lines, enter, time, weather, gameplay level, the map verbs, the picture's pins |
 | `camera_request`, `autopilot_request` | acts: moves the camera; enters the world (it refuses a real vault on its own, an older guard) |
 | `talk_request` | acts: opens a talk card and asks the AI |
-| `tray_request` | acts: the tray's settings, a notice, close, quit |
+| `notice_request` | acts: the notification settings, a notice and a click on one, the window's close (quits) |
 | `window_request` | acts: shows or hides the window (it refuses a game that is not a hidden script boot on its own) |
 | `record_request`, `record_cancel` | reads: records the window to a video file |
 | `screenshot_request` | reads: a picture of the window, or an offscreen render |
@@ -123,8 +123,8 @@ offer it.
 | `ui_request.json` | `ipc::poll_ui_request` | 30, answered after the frame | `ui_request_done.json`: synthetic pointer events and the F10 and Escape rules on the main egui context | no |
 | `record_request.json` (and `record_cancel.json`) | `movie::poll_request` | 30 | `record_done.json`, or `record_rejected.json` | no |
 | `talk_request.json` | `talk::frame` | 30 | `talk_done.json`: the talk card's state, for the ai-talk rig | no |
-| `tray_request.json` | `tray::poll_dev_request`, from `tray::pump` | stage 31, in the network pump (`frame_net::pump`), and the tray's tick while the window is hidden | `tray_done.json` | no |
-| `window_request.json` | `rig_window::poll_request` | `tray_window::about_to_wait` | `window_done.json`: a hidden script boot's window shown behind or hidden again | no |
+| `notice_request.json` | `notice_clicks::poll_dev_request`, from `notice_clicks::pump` | stage 31, in the network pump (`frame_net::pump`), and the hidden window's tick on a phone | `notice_done.json` | no |
+| `window_request.json` | `rig_window::poll_request` | `event_loop::about_to_wait` | `window_done.json`: a hidden script boot's window shown behind or hidden again | no |
 
 Files the game writes there without a request: `low_impact.json` (the confirmation a low-impact rig
 waits for), `mcp_endpoint.json`, `boot_timing.json`, `frame_costs.json`, `room_gi.json`,

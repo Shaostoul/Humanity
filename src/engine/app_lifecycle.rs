@@ -9,11 +9,10 @@
 //! only the first `resumed` (it builds everything there) and ignored the rest, which on a phone is
 //! a black screen, or a crash, the first time the person switches apps.
 //!
-//! WHILE AWAY the app runs as a window hidden in the tray does (engine/tray_window.rs): nothing is
-//! drawn and the sockets are read a few times a second, so chat stays connected for as long as
-//! Android lets a background app run (keeping it running after that is rung A4). The game is
-//! saved on the way out, as closing into the tray saves it: Android may end a background app at
-//! any moment without asking it first.
+//! WHILE AWAY the app runs as a hidden window (engine/event_loop.rs): nothing is drawn and the
+//! sockets are read a few times a second, so chat stays connected for as long as Android lets a
+//! background app run (keeping it running after that is rung A4). The game is saved on the way
+//! out: Android may end a background app at any moment without asking it first.
 //!
 //! A DESKTOP never sees any of this: winit on Windows, macOS and Linux calls `resumed` once at the
 //! start and never `suspended`, so these are no-ops there and the desktop's behaviour is unchanged.
@@ -45,8 +44,8 @@ use winit::event::WindowEvent;
 
 use crate::engine::state::EngineState;
 
-/// The app left the screen: drop the surface, save, and wait the way a window hidden in the tray
-/// waits (the module docs).
+/// The app left the screen: drop the surface, save, and wait the way a hidden window waits (the
+/// module docs).
 pub(crate) fn suspended(state: &mut EngineState) {
     if !gpu!(state).renderer.has_surface() {
         return;
@@ -56,8 +55,8 @@ pub(crate) fn suspended(state: &mut EngineState) {
     crate::engine::quit::save_game(state);
     // An open scanner's camera stops while the app is away (gui/scan/, 2026-12-08).
     crate::gui::scan::left_app(&mut state.gui_state);
-    state.tray.hidden = true;
-    state.tray.next_tick = None;
+    state.hidden.on = true;
+    state.hidden.next_tick = None;
     // The person left the app: an update downloaded and waiting installs by itself after a minute
     // away (at once with the screen off), unless they left words behind: a text box with the
     // keyboard, or text typed and not yet sent or saved, which Android ending the app to replace it
@@ -78,8 +77,8 @@ pub(crate) fn resumed(state: &mut EngineState) {
     log::info!("lifecycle: resumed: a new drawing surface at {}x{}", size.width, size.height);
     let gpu = gpu!(state);
     gpu.renderer.recreate_surface(gpu.window.clone());
-    state.tray.hidden = false;
-    state.tray.next_tick = None;
+    state.hidden.on = false;
+    state.hidden.next_tick = None;
     // In use again: nothing installs by itself until the person leaves (src/updater.rs `came_back`).
     state.gui_state.updates.updater.came_back();
     // The first frame back steps from now, not from when the app went away.
@@ -150,12 +149,12 @@ pub(crate) fn skip_event(state: &EngineState, event: &WindowEvent) -> bool {
 }
 
 /// Before the event loop waits: with no surface, stay hidden, whatever asked to show the window
-/// meanwhile (`tray_window::show`, from a notice's click), so `tray_window::about_to_wait` runs
+/// meanwhile (`event_loop::show`, from a notice's click), so `event_loop::about_to_wait` runs
 /// its hidden tick and never asks for a redraw that [`skip_event`] would drop over and over, a
 /// busy loop on a phone's battery.
 pub(crate) fn hold_hidden_while_away(state: &mut EngineState) {
     if !gpu!(state).renderer.has_surface() {
-        state.tray.hidden = true;
+        state.hidden.on = true;
     }
 }
 

@@ -1,4 +1,4 @@
-param([int]$ProcessId = 0, [string]$TitlePrefix = "HumanityOS", [switch]$Taskbar)
+param([int]$ProcessId = 0, [string]$TitlePrefix = "Project Universe", [switch]$Taskbar)
 # What a game's windows report about themselves, read from OUTSIDE the game (2026-11-14): whether
 # each top-level window of the process is visible, minimized, DWM-cloaked (DwmGetWindowAttribute
 # DWMWA_CLOAKED), a tool window (GWL_EXSTYLE), and its client size; with -Taskbar, the taskbar

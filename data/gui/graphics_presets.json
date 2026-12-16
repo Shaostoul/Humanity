@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_comment": "Graphics presets applied by the Settings > Graphics buttons (native; the web settings page mirrors the list). 'ultra' is THE REFERENCE: what the probe rig measures and what 'Ultra' means in every performance number in docs/PRIORITIES.md, so an operator on this preset sees what the rig sees. 'extreme' pushes every slider to its limit (full-resolution cloud march, triple grass, exaggerated air and occlusion) and is for finding the ceiling, not for play. Keys are SettingsState field names (src/gui/mod.rs) plus cloud_res_div (GuiState, persisted by config cloud_res_div). Unknown keys are logged and ignored so this file can grow ahead of the code.",
+  "_comment": "Graphics presets applied by the Settings > Graphics buttons (native; the web settings page mirrors the list). 'simplest' is the one run the base service tray's Start with the simplest settings lays over (unlisted, like 'minimum'). 'ultra' is THE REFERENCE: what the probe rig measures and what 'Ultra' means in every performance number in docs/PRIORITIES.md, so an operator on this preset sees what the rig sees. 'extreme' pushes every slider to its limit (full-resolution cloud march, triple grass, exaggerated air and occlusion) and is for finding the ceiling, not for play. Keys are SettingsState field names (src/gui/mod.rs) plus cloud_res_div (GuiState, persisted by config cloud_res_div). Unknown keys are logged and ignored so this file can grow ahead of the code.",
   "presets": [
     {
       "id": "ultra",
@@ -93,7 +93,7 @@
     {
       "id": "minimum",
       "name": "Minimum (rigs only)",
-      "rig_only": true,
+      "unlisted": true,
       "note": "NOT listed in Settings. The graphics the verification rigs run at while the operator uses his PC (2026-10-22, HUMANITY_LOW_IMPACT, src/engine/low_impact.rs; which rigs and when: scripts/lib/rig-needs.js): laid over the sandbox config and never saved. Drawing only: clouds off, bounced light at its Ambient level, sun shadows, god rays, ambient occlusion, grass and the night-sky extras off, rain at its least, few 3D tree models. It never names a setting that changes what the game does: the water waves (water_fft is the float), the trees that stand (tree_density), the rain path (gpu_particles off moves rain to the processor), the terrain shape or streaming, the weather. Keys are config.json names; src/engine/low_impact.rs tests that each one is.",
       "values": {
         "cloud_quality": "low",
@@ -114,6 +114,34 @@
         "grass_density": 0.0,
         "tree_model_distance": 40.0,
         "near_tree_budget": 32.0
+      }
+    },
+    {
+      "id": "simplest",
+      "name": "The simplest settings",
+      "unlisted": true,
+      "note": "NOT listed in Settings. What the base service tray's Start with the simplest settings lays over one run of the game after it stopped unexpectedly twice in a row (base service piece 1e, 2026-12-15; the game started with --simplest, src/engine/low_impact.rs): never saved, and a setting the person changes during that run is theirs. The minimum preset's drawing settings, and also the plainest furniture (boxes, no model textures) and the smallest garment textures, so the downloaded model and texture packs cost the least. The frame rate and the window stay the person's. Keys are config.json names; src/engine/low_impact.rs tests that each one is.",
+      "values": {
+        "cloud_quality": "low",
+        "planet_clouds": false,
+        "cloud_res_div": 4,
+        "bounced_light_detail": "ambient",
+        "sun_shadows": false,
+        "local_shadows": "off",
+        "godray_intensity": 0.0,
+        "ssao_strength": 0.0,
+        "precip_density": 0.1,
+        "planet_atmo_scatter": false,
+        "sky_constellations": false,
+        "sky_milkyway_glow": false,
+        "sky_star_halos": false,
+        "sky_orbit_mode": "off",
+        "star_catalog_tier": "standard",
+        "grass_density": 0.0,
+        "tree_model_distance": 40.0,
+        "near_tree_budget": 32.0,
+        "furniture_detail": "boxes",
+        "garment_textures": "512"
       }
     }
   ]

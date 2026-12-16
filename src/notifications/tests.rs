@@ -446,8 +446,9 @@ fn local_settings_survive_config_json() {
     s.set_event(&file, "hungry", false);
     assert!(!s.sounds.contains_key("call") && s.events.is_empty(), "a default is kept as no entry");
     assert_eq!(Show::from_id("whatever"), Show::Name, "an unknown choice is the safe default");
-    // Rung 2, part 2: the tray icon on, closing into it off, so closing still quits.
-    assert!(old.tray && !old.close_to_tray, "a config.json from before them: the icon shows, closing quits");
+    // The tray icon on (rung 2, part 2), and HumanityOS ending with the game unless the person keeps it
+    // running in the background (base service piece 1e).
+    assert!(old.tray && !old.background, "a config.json from before them: the icon shows, HumanityOS ends with the game");
 }
 
 // ── Rung 2, part 2 (2026-10-31): the tray, a click on a notice, the banner and the flash ────────
@@ -477,44 +478,106 @@ fn submenu(lines: &[MenuLine]) -> Vec<MenuLine> {
     lines.iter().find_map(|l| if let MenuLine::Submenu { lines, .. } = l { Some(lines.clone()) } else { None }).expect("Mute everything")
 }
 
-/// The tray's menu: Open, Mute everything with the data file's lengths (Mute server's own), Quit;
-/// while muted, the muted line that cannot be clicked and Unmute instead of the lengths. Every id
-/// comes back as what it asks for, and the muted line asks for nothing.
+/// The tray's menu (the base service's since base service rung 1 piece 1e): Play Project Universe
+/// (Show Project Universe while it runs), Open Chat, Lock or Unlock as the identity is, Mute
+/// everything with the data file's lengths (Mute server's own), Quit; while muted, the muted line
+/// that cannot be clicked and Unmute instead of the lengths. Every id comes back as what it asks
+/// for, and the muted line asks for nothing.
 #[test]
 fn the_tray_menu_mutes_everything_and_says_until_when() {
     let file = shipped();
-    let open = Look { muted: None, unread: 0 }.menu(&file);
-    assert_eq!(item_ids(&open), vec![("open".to_string(), true), ("quit".to_string(), true)]);
+    let open = Look::default().menu(&file);
+    let ids = |v: &[(String, bool)]| v.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>();
+    assert_eq!(ids(&item_ids(&open)), ["play", "open:chat", "lock", "quit"], "unlocked, no game");
+    assert!(item_ids(&open).iter().all(|(_, on)| *on), "every line can be clicked");
+    let locked = Look { locked: true, ..Look::default() }.menu(&file);
+    assert_eq!(ids(&item_ids(&locked)), ["play", "open:chat", "unlock", "quit"], "locked: Unlock in place of Lock");
+    let words = |look: Look| match &look.menu(&file)[0] {
+        MenuLine::Item { text, .. } => text.clone(),
+        other => panic!("the first line is Play: {other:?}"),
+    };
+    assert_eq!(words(Look::default()), humanity_core::i18n::t("base.tray_play"));
+    assert_eq!(words(Look { playing: true, ..Look::default() }), humanity_core::i18n::t("base.tray_show_game"), "while the game runs it is brought forward");
     let lengths: Vec<String> = file.mute_for.iter().map(|m| format!("mute:{}", m.id)).collect();
     let sub = item_ids(&submenu(&open));
     assert_eq!(sub.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>(), lengths, "the lengths Mute server offers");
-    let muted = item_ids(&submenu(&Look { muted: Some(0), unread: 0 }.menu(&file)));
+    let muted = item_ids(&submenu(&Look { muted: Some(0), ..Look::default() }.menu(&file)));
     assert_eq!(muted, vec![("muted".to_string(), false), ("unmute".to_string(), true)], "while muted: until when, then Unmute");
-    assert_eq!(action("open", &file), Some(Action::Open));
+    assert_eq!(action("play", &file), Some(Action::Play));
+    assert_eq!(action("open:chat", &file), Some(Action::OpenChat));
+    assert_eq!(action("unlock", &file), Some(Action::Unlock));
+    assert_eq!(action("lock", &file), Some(Action::Lock));
     assert_eq!(action("quit", &file), Some(Action::Quit));
     assert_eq!(action("unmute", &file), Some(Action::Unmute));
     assert_eq!(action("mute:8h", &file), Some(Action::MuteFor(8 * 3600)));
     assert_eq!(action("mute:until_unmuted", &file), Some(Action::MuteFor(0)));
     assert_eq!(action("muted", &file), None, "the muted line does nothing");
     assert_eq!(action("mute:forever", &file), None, "a length the file does not have");
+    assert_eq!(action("open", &file), None, "the game's old Open line is gone");
+    // The menu is rebuilt only when what it shows changes: the count is the picture's and the tooltip's.
+    let base = Look::default();
+    assert!(!base.menu_differs(&Look { unread: 4, ..base }), "a new notice changes no menu line");
+    for other in [Look { muted: Some(0), ..base }, Look { locked: true, ..base }, Look { playing: true, ..base }, Look { crashes: 1, ..base }] {
+        assert!(base.menu_differs(&other), "{other:?}");
+    }
     // The tray's Mute is Settings' Mute everything itself.
     let mut m = Mutes::default();
     m.mute_everything(100, 3600);
-    assert_eq!(Look::of(&m, 2, 200), Look { muted: Some(3700), unread: 2 });
+    assert_eq!(Look::of(&m, 2, 200), Look { muted: Some(3700), unread: 2, ..Look::default() });
     assert_eq!(Look::of(&m, 2, 3700).muted, None, "an ended mute is none");
 }
 
-/// The tooltip says the app's name, until when everything is muted, and how many notices wait, in
-/// at most what Windows shows.
+/// After the game stopped unexpectedly (base service piece 1e, step 4): a line saying so that cannot be
+/// clicked, Start Project Universe again and Open the crash log; after two crashes in a row, also
+/// Start with the simplest settings and Report this crash; none of it while the game runs again. Seen
+/// red 2026-12-15 with the menu ignoring `crashes` (the menu as it was): "one crash", left
+/// `["play", "open:chat", "lock", "quit"]`.
+#[test]
+fn after_a_crash_the_tray_offers_to_start_again_and_after_two_more() {
+    let file = shipped();
+    let ids = |look: Look| item_ids(&look.menu(&file)).into_iter().map(|(id, _)| id).collect::<Vec<_>>();
+    assert_eq!(ids(Look { crashes: 1, ..Look::default() }), ["crashed", "play", "crash:log", "open:chat", "lock", "quit"], "one crash");
+    assert_eq!(ids(Look { crashes: 2, ..Look::default() }), ["crashed", "play", "play:simplest", "crash:log", "crash:report", "open:chat", "lock", "quit"], "two in a row");
+    assert_eq!(ids(Look { crashes: 2, playing: true, ..Look::default() }), ["play", "open:chat", "lock", "quit"], "started again: the crash lines go");
+    let crashed = Look { crashes: 1, ..Look::default() }.menu(&file);
+    assert!(matches!(&crashed[0], MenuLine::Item { enabled: false, .. }), "the line saying it stopped cannot be clicked");
+    assert!(matches!(&crashed[1], MenuLine::Item { text, .. } if text == humanity_core::i18n::t("base.tray_play_again")), "Play reads Start Project Universe again");
+    assert_eq!(action("play:simplest", &file), Some(Action::PlaySimplest));
+    assert_eq!(action("crash:log", &file), Some(Action::CrashLog));
+    assert_eq!(action("crash:report", &file), Some(Action::CrashReport));
+    assert_eq!(action("crashed", &file), None, "the line saying it stopped does nothing");
+    let tip = Look { crashes: 1, ..Look::default() }.tooltip();
+    assert_eq!(tip.lines().nth(1), Some(humanity_core::i18n::t("base.tray_crashed")), "{tip}");
+    assert_eq!(Look { crashes: 1, playing: true, ..Look::default() }.tooltip(), "HumanityOS", "running again: the tooltip no longer says it stopped");
+}
+
+/// The tooltip says the app's name, whether the identity is locked, until when everything is muted,
+/// and how many notices wait, in at most what Windows shows.
 #[test]
 fn the_tray_tooltip_says_muted_and_waiting() {
     assert_eq!(Look::default().tooltip(), "HumanityOS");
-    let t = Look { muted: Some(0), unread: 3 }.tooltip();
+    let t = Look { muted: Some(0), unread: 3, ..Look::default() }.tooltip();
     let lines: Vec<&str> = t.lines().collect();
     assert_eq!(lines.len(), 3, "{t}");
     assert!(lines[1].contains(humanity_core::i18n::t("notifications.muted_until_unmuted")), "{t}");
     assert!(lines[2].contains('3'), "{t}");
+    let locked = Look { locked: true, ..Look::default() }.tooltip();
+    assert_eq!(locked.lines().nth(1), Some(humanity_core::i18n::t("base.tray_locked")), "{locked}");
     assert_eq!(cut_units(&"\u{1F600}".repeat(100), 127).chars().count(), 63, "never inside a character");
+}
+
+/// The Linux tray host's answer, from each of the three D-Bus tools: yes only for a yes (the base
+/// service asks it before staying in the background, src/base/tray.rs `icon_can_be_seen`). Seen
+/// red 2026-10-31 with the parser reading busctl's form alone ("gdbus").
+#[test]
+fn the_tray_hosts_answer_is_read_from_each_tool() {
+    use super::tray::sni_host_answer as yes;
+    assert!(yes("b true\n"), "busctl");
+    assert!(yes("(<true>,)\n"), "gdbus");
+    assert!(yes("method return time=1 sender=:1.1 -> destination=:1.2 serial=3 reply_serial=2\n   variant       boolean true\n"), "dbus-send");
+    for no in ["b false\n", "(<false>,)\n", "   variant       boolean false\n", "", "Error: no such name"] {
+        assert!(!yes(no), "{no:?}");
+    }
 }
 
 /// The picture: the dot in the unread colour at the top-right for notices waiting, the picture
@@ -526,10 +589,10 @@ fn the_tray_picture_marks_waiting_and_muted() {
     let c = MarkColours { dot: [255, 0, 0, 255], backing: [0, 0, 0, 255], bell: [255, 255, 255, 255] };
     let px = |img: &[u8], x: usize, y: usize| [img[(y * n + x) * 4], img[(y * n + x) * 4 + 1], img[(y * n + x) * 4 + 2], img[(y * n + x) * 4 + 3]];
     assert_eq!(picture(&base, ICON_PX, &Look::default(), &c), base, "nothing to say: the app's own picture");
-    let waiting = picture(&base, ICON_PX, &Look { muted: None, unread: 1 }, &c);
+    let waiting = picture(&base, ICON_PX, &Look { muted: None, unread: 1, ..Look::default() }, &c);
     assert_eq!(px(&waiting, n * 3 / 4, n / 4), [255, 0, 0, 255], "the dot is the unread colour");
     assert_eq!(px(&waiting, 2, n - 3), px(&base, 2, n - 3), "the rest is untouched");
-    let muted = picture(&base, ICON_PX, &Look { muted: Some(0), unread: 0 }, &c);
+    let muted = picture(&base, ICON_PX, &Look { muted: Some(0), unread: 0, ..Look::default() }, &c);
     let corner = px(&muted, 2, 2);
     assert!(corner[0] == corner[1] && corner[1] == corner[2] && corner[0] < 200, "dimmed and grey: {corner:?}");
     let marked = (n / 2..n).flat_map(|y| (n / 2..n).map(move |x| (x, y))).filter(|&(x, y)| px(&muted, x, y) == [255, 255, 255, 255]).count();

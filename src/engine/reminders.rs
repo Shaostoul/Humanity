@@ -16,8 +16,8 @@
 //! rule let through is remembered (`gui/calendar_mine.rs`, sealed with my own events). Its one sound
 //! is the kind's, set in Settings > Notifications > Sounds like every kind's.
 //!
-//! WHEN. [`pump`] runs inside `engine::notify_act::pump`, which runs every frame AND on the tray's hidden
-//! tick (engine/tray_window.rs, through frame_net), so a window closed into the tray still reminds.
+//! WHEN. [`pump`] runs inside `engine::notify_act::pump`, which runs every frame AND on the hidden
+//! window's tick (engine/event_loop.rs, through frame_net), so a phone in the background still reminds.
 //! It looks once a minute ([`EVERY`]); the time a reminder falls due is checked to the millisecond,
 //! so it rings within the minute. The first look reads my events' file if the Calendar has not, and
 //! waits a minute for the server's switches unless they have arrived (quiet hours: a reminder never

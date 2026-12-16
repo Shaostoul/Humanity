@@ -86,7 +86,7 @@ mod warnings;
 mod protected;
 /// Joining and leaving a channel's voice room. See `chat/voice_room.rs`.
 mod voice_room;
-pub(crate) use voice_room::{leave_all_voice, set_voice_room, voice_wanted, LeftVoice};
+pub(crate) use voice_room::{set_voice_room, voice_wanted};
 /// Before a call starts: whether this device can carry the person's voice. See `chat/call_gate.rs`.
 pub(crate) mod call_gate;
 pub use call_gate::CallGate;

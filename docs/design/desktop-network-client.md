@@ -86,8 +86,8 @@ until then; the game reads every frame anyway.
 ### 2.3 Every frame
 
 `src/engine/frame_net.rs` `pump` runs once a frame, from the drawn frame in `src/lib.rs` and from
-the hidden window's slow tick (`src/engine/tray_window.rs`), so a window in the notification area
-reads and reconnects like a shown one. Since base service rung 1 piece 1d (2026-12-15) every step
+the hidden window's slow tick (`src/engine/event_loop.rs`, a phone's while it is in the background),
+so a hidden window reads and reconnects like a shown one. Since base service rung 1 piece 1d (2026-12-15) every step
 but the WebRTC manager works on the page state alone, and the base service runs the same steps on
 its wakes (`src/base/links.rs`, docs/design/base-service.md). Checked against the code 2026-12-15.
 

@@ -46,7 +46,8 @@ run ([ecs-and-systems.md](ecs-and-systems.md)).
    and `humanity_engine::run()`.
 2. **`src/lib.rs` `native_app::run`** calls `init_logging` (game.log, the run before it as
    game.prev.log, game-crash.log, the panic hook, the play journal: `src/log_files.rs` `init` since 2026-12-15) and starts winit's event loop
-   (`engine::tray_window::event_loop`, which adds the tray's wake-up). A phone enters through
+   (`engine::event_loop::event_loop`, which adds its wake-up and, on Windows, the other-program close
+   hook). A phone enters through
    `run_android` instead (`src/android.rs`).
 3. **`App::resumed`** (lib.rs, the first call; later calls are a phone returning to the screen,
    `engine::app_lifecycle::resumed`): an update's staged files are put in place
@@ -78,19 +79,20 @@ run ([ecs-and-systems.md](ecs-and-systems.md)).
 
 - **`window_event`**: `app_lifecycle::skip_event` first, then every event goes to egui first (but
   Tab while in the world, which is the game's key). `KeyboardInput` goes to `frame_keys::run`,
-  `MouseInput` and `MouseWheel` to `frame_mouse::button` and `::wheel`, `CloseRequested` to the
-  tray (if "close to tray" is on) or `quit::save_before_exit` and exit, and
+  `MouseInput` and `MouseWheel` to `frame_mouse::button` and `::wheel`, `CloseRequested` to
+  `quit::save_before_exit` and exit (the close button always quits the game since base service piece
+  1e, 2026-12-15), and
   **`RedrawRequested` runs one frame** (below).
 - **`device_event`**: raw mouse motion turns the camera when `input::mouse_look_allowed` says so.
 - **`about_to_wait`**: a phone's ended activity saves and exits; otherwise
-  `tray_window::about_to_wait` asks for the next frame at once on a desktop (on a phone only when
-  something changed, `engine/redraw.rs`), or, while the window is hidden in the tray, pumps the
-  network a few times a second and draws nothing.
+  `event_loop::about_to_wait` asks for the next frame at once on a desktop (on a phone only when
+  something changed, `engine/redraw.rs`), or, while a phone's window is hidden, pumps the network a
+  few times a second and draws nothing.
 
 ### One frame
 
 The `RedrawRequested` arm (lib.rs, from line 1146 on 2026-12-11) does nothing while the window is
-hidden in the tray. Otherwise it makes the frame's hand-off values (`frame_vars::FrameVars`), then
+hidden (a phone in the background). Otherwise it makes the frame's hand-off values (`frame_vars::FrameVars`), then
 calls the stages below in this order. The first stage, `frame_clock`, turns the wall clock into the
 frame's clock (`state.clock`, a `frame_sim::FrameClock`: `dt` capped at 0.1 s so a hitch cannot
 spiral, `clock_dt` uncapped, `raw_dt` for the counters only). Then `frame_step::run` runs the
@@ -200,7 +202,7 @@ changing those files; changing the order of stages is a code change under the ru
   ([performance-profiling.md](../dev/performance-profiling.md)).
 - **Outside callers:** the dev IPC and the dev MCP are polled inside stages 30, 31 (a screen
   request advanced and completed, `ipc::advance_screen_request` and `complete_screen_request`,
-  `frame_load_screens.rs:97` and `:117`), 37 and 39 ([dev-ipc.md](dev-ipc.md)); the tray's hidden tick (`engine/tray_window.rs`) calls
+  `frame_load_screens.rs:97` and `:117`), 37 and 39 ([dev-ipc.md](dev-ipc.md)); a phone's hidden tick (`engine/event_loop.rs`) calls
   `frame_net::pump` and the queued sounds without a frame.
 
 ## 5. Rules that must stay true
@@ -271,7 +273,7 @@ script, so it cannot drift, and add an order check to the lint.
 - `src/engine/frame_sim.rs`: `FrameClock`, the two slices.
 - `src/engine/state.rs`: `EngineState`, `Gpu`.
 - `src/engine/world_prep.rs`, `renderer_slot.rs`: when the 3D world is built.
-- `src/engine/tray_window.rs`, `app_lifecycle.rs`, `redraw.rs`, `no_gpu.rs`, `splash.rs`,
+- `src/engine/event_loop.rs`, `app_lifecycle.rs`, `redraw.rs`, `no_gpu.rs`, `splash.rs`,
   `launch_focus.rs`, `low_impact.rs`, `quit.rs`: the app's life around the frame.
 - Tests: `tests/frame_split_lint.rs`, `tests/sim_gpu_free_lint.rs`, `tests/engine_wiring_lint.rs`,
   `tests/file_size_ratchet.rs`, `src/engine/frame_sim_tests.rs`, `src/engine/world_sim_tests.rs`.

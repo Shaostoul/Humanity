@@ -29,7 +29,8 @@ the base everything else hangs off:
 `src/gui/mod.rs` (`GuiState`, `GuiPage`), `src/engine/engine_boot.rs` and `src/engine/frame_net.rs`
 (start-up and the network pump), `crates/humanity-core/src/platform/autostart.rs` (the start-up list
 entry on Windows, Linux and macOS), `src/engine/tray.rs` and `src/engine/tray_window.rs` (the tray icon
-and closing to the tray), `src/notifications/stay_connected.rs` and
+and closing to the tray; since piece 1e the base service's `src/base/tray.rs`, and the game's
+`src/engine/notice_clicks.rs` and `src/engine/event_loop.rs`), `src/notifications/stay_connected.rs` and
 `android/java/us/united_humanity/humanityos/ChatService.java` (the phone's version),
 `crates/humanity-core/src/auto_unlock.rs` and `src/config/identity_file.rs` (how the identity unlocks),
 `src/net/synced_folders.rs` and `src/engine/synced_folders.rs`, `scripts/backup-relay-from-vps.ps1`
@@ -90,7 +91,7 @@ others to the core?" Checked against the code that day:
 | The identity and the key, unlocking, signing | Base service only | `src/config/identity_file.rs`, `crates/humanity-core` (`auto_unlock.rs`) |
 | Every connection to servers: chat, direct messages, groups, organisations, files offered, held messages | Base service | `src/net/`, `crates/humanity-dm`, `src/engine/bg_connections.rs`, `frame_net.rs`, `frame_ws_poll.rs`, `dm.rs` |
 | Calls and voice rooms, push-to-talk | Base service | `src/net/webrtc.rs`, `voice.rs`, `call_*.rs`, `src/engine/call_relay.rs` |
-| Notices, the tray, links from outside | Base service | `src/notifications/`, `src/engine/notify.rs`, `tray.rs`, `tray_window.rs`, `src/links/` |
+| Notices, the tray, links from outside | Base service | `src/notifications/`, `src/engine/notify.rs`, `notice_clicks.rs` (the tray is `src/base/tray.rs` since piece 1e), `src/links/` |
 | Reminders, synced folders, the server backup copy, remaps | Base service (duties) | `src/engine/reminders.rs`, `synced_folders.rs`; planned `src/hardware/` |
 | Updates and every download (packs, maps, AI files) | Base service | `src/updater/`, `src/release_update.rs`, `src/instrument_packs/`, `src/model_packs/`, `src/map_packs/` |
 | Settings and the person's files (writing them) | Base service | `src/config.rs`, `src/config/` |
@@ -328,8 +329,8 @@ Each of these is decided here, so rung 1 starts on solid ground:
 7. **Android stays one program.** The phone build is the same library loaded by Android's NativeActivity
    in one process (`src/android.rs`), with its Java stay-connected service as its base; the split is
    desktop-only, behind a cfg, and the phone works as today.
-8. **Where no tray can be shown** (GNOME shows tray icons only with an extension; `tray_window.rs`
-   already detects this and makes closing quit), HumanityOS says so on screen, and the start-menu entry
+8. **Where no tray can be shown** (GNOME shows tray icons only with an extension; `src/base/tray.rs`
+   `icon_can_be_seen` detects this, and the base service then ends with the game), HumanityOS says so on screen, and the start-menu entry
    per tool and the notices stand in for the tray menu.
 9. **Proof of the promise.** Besides tests of the pipe's messages in one process, a rig boots the base
    service and the game, ends the game abruptly, and checks that the tray, a chat window and a call
@@ -477,14 +478,15 @@ document, so rung 1's move is one mechanical commit (files moved, no logic chang
 (they move with what they test), `mcp/` and `screens/` included. The sort follows the table in section 2,
 and every file is in exactly one list (checked file by file that day).
 
-- **Base service (34), to `src/base/` at rung 1:** connections, the blocking and safety half that
+- **Base service (33), to `src/base/` at rung 1:** connections, the blocking and safety half that
   touches the socket, the server-side social frames, calls, notices, the tray and the duties.
   `account_erase`, `bg_connections`, `block`, `calendar_notes`, `call_relay`, `choice`, `connection_only`,
   `dm`, `file_transfer`, `frame_net`, `frame_ws_poll`, `frame_ws_poll_offers`, `friend_code`, `group_report`,
   `held`, `key_cards`, `launch_focus`, `mailbox`, `member_rows`, `notify`, `org_chat`, `org_door`, `org_mail`,
-  `owner`, `protected`, `put_answer`, `quiet_allow`, `reach`, `reminders`, `report`, `synced_folders`, `tray`,
-  `tray_window`, `warnings`.
-- **Game (142), staying in `src/engine/`:** the world, its frame stages, the build editor, homes and
+  `owner`, `protected`, `put_answer`, `quiet_allow`, `reach`, `reminders`, `report`, `synced_folders`,
+  `notice_clicks`, `warnings` (piece 1e moved `tray` into `src/base/tray.rs`, left the clicks on the
+  game's notices as `notice_clicks`, and made `tray_window` the game's `event_loop`, counted below).
+- **Game (143), staying in `src/engine/`:** the world, its frame stages, the build editor, homes and
   gardens, the simulation, the probes and rigs, the Maps page's world layer (it draws with the 3D
   renderer), in-world screens, world saves, the world's multiplayer (`net_route`, `frame_copresence`,
   `shared_build`, `server_rules`: the game's own world connection) and the dev control link (`ipc`,
@@ -634,8 +636,8 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
    the app as usable as the day before. The order is set by what each piece needs: the tray's Mute
    writes a setting, so the one writer of `config.json` comes before the tray; the duty needs the
    identity open, so the unlock rules come before the duty; and closing the game keeps notices coming
-   only once the duty runs in the base service, so today's "Closing the window keeps HumanityOS
-   running in the tray" retires in the same piece as the duty and the tray.
+   only once the duty runs in the base service, so "Closing the window keeps HumanityOS running in
+   the tray" was to retire with the duty and the tray (it did, in piece 1e, a piece after the duty).
 
    - **1a. One launch, two programs.** `HumanityOS --play` is the game, today's app. A plain launch
      (a double-click, the Start menu, `just play`) asks the person's base service to start the game,
@@ -698,7 +700,7 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      closes it, ended in 0.8 s, and its base service 0.8 s after that, by itself. `--base-selftest`
      passes its new step (another version gets one request). Not covered by the rig, which never takes
      the screen: the running game coming forward on a person's second launch (the line's `Focus` is
-     unit-tested; drawing it forward is today's `tray_window::show`).
+     unit-tested; drawing it forward is `event_loop::show`, `tray_window::show` until piece 1e).
    - **1b. One writer of `config.json`: the base service.** The game's settings store
      (`save_settings`, `save_settings_soon`) sends what changed over the pipe, as a merge patch
      (RFC 7396) between what it last sent and its settings now, so a change made elsewhere meanwhile
@@ -913,6 +915,67 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      log one click away; after two failed starts, Start with the simplest settings and Report this
      crash. Where no tray can be shown, it says so and ends with the game. The game's window title, the
      tray, the Title screen and the Crafting page's line say Project Universe (the operator's answer 5).
+     - **Steps 1 and 2, built (2026-12-15): the tray in the base service; closing the game quits it.**
+       The icon is `src/base/tray.rs`'s; its menu (Play Project Universe, or Show Project Universe while
+       the game runs; Open Chat; Unlock or Lock your identity, as it is; Mute everything; Quit
+       HumanityOS) is worked out from the state alone (`notifications::tray::Look::menu`, a lib test)
+       and each line runs the base service's own handler for the matching pipe request
+       (`src/base/mod.rs` `tray_line`), a left click being Play. A rig reaches the same lines with
+       `HumanityOS --tray <line id>` (`ToBase::Tray`, answered with `FromBase::Tray`: the icon, whether
+       it shows, the tooltip, the menu's line ids). A script's base service makes no icon unless it sets
+       `HUMANITY_TRAY=1`, and what its tray opens stays behind (`tray_show`). The game makes no icon and
+       never hides: its close button quits it, saved (`src/lib.rs` CloseRequested). Its tray code split
+       in two: `src/engine/notice_clicks.rs` keeps the clicks on its own notices until piece 1f moves
+       the notices (the dev door renamed `debug/notice_request.json`, the variable
+       `HUMANITY_NOTICE_CLICKS`), and `src/engine/event_loop.rs` keeps the loop's wake-up, the
+       other-program close and a phone's hidden tick. "Keep HumanityOS running in the background"
+       (`notifications.background`, off by default, needs the icon) replaced "Closing the window keeps
+       HumanityOS running in the tray" (`close_to_tray`, removed with its words): a base service started
+       for the game stays after it only with the switch on and its icon seen (`end_if_done`), and
+       turning Stay connected on turns it on too, since on a desktop the base service is what stays
+       connected. The tray's Quit asks the game on its line to save and close (`FromBase::Quit`), and
+       the base service ends once it has. What only the hidden window ran went with it
+       (`chat::leave_all_voice`, the "still running" notice, the dev door's `voice_close`, `menu` and
+       `icon`). The rig `just verify-tray` was rewritten for it (two plain launches: the menu, Mute
+       everything from it, the close button, staying or ending as chosen, the tray's Play and Quit,
+       `taskkill`), and `measure-footprint` lost its two hidden-in-the-tray states, which no longer
+       exist.
+     - **Step 3, built (2026-12-15): what starts at sign-in.** Settings > Account's switch "Open
+       HumanityOS when I sign in to this computer" became "When I sign in to this computer" with three
+       choices: Nothing; HumanityOS in the background (the entry starts `HumanityOS --background`, the
+       base service alone, which a person's sign-in starts with its icon); HumanityOS, open on the Boot
+       page (a plain launch, as before). It stays one row under Boot page, where the operator's laptop
+       ask put it, rather than a section of its own: section 4's other rows (the duties, the tray's
+       lines) come with the duties file and the tool windows. The start-up entry carries words after
+       the program on every platform (`autostart::Entry`, `turn_on(exe, args)`: the XDG `Exec` line, the
+       launch agent's `ProgramArguments`, the Windows Run value), each a plain word, and the row reads
+       the choice back from them each frame, so the computer's own start-up list stays the only truth.
+       With in the background chosen and the icon off, the row says nothing would show HumanityOS
+       runs.
+     - **Step 4, built (2026-12-15): a crashed game.** The base service waits on the game's process
+       (`game_ended`); any exit code but 0 is a crash. While its icon is seen it stays, whatever the
+       background setting, and the tray says "Project Universe stopped unexpectedly" and offers Start
+       Project Universe again and Open the crash log (`crash_log`: game-crash.log when this run added
+       to it, else the run's game.log, in the text editor). After two crashes in a row with no good end
+       between, it also offers Start with the simplest settings (`--simplest`,
+       `humanity_protocol::pipe::SIMPLEST_ARG`: `engine/low_impact.rs` lays the unlisted `simplest`
+       preset of `data/gui/graphics_presets.json` over that run, never saved, the person's frame rate
+       and window kept: the rigs' `minimum` drawing settings, Furniture detail at boxes and Garment
+       textures at 512, so the downloaded model and texture packs cost the least) and Report this crash
+       (the Bugs page in a tool window, `tool_window::BUGS_PAGE`, its title and category filled and Send
+       my log open, sharing the connections as the Chat window does, so its Send to... reaches a
+       conversation). Not yet: "no mods" (mods are edits in the data folder, with no layer to switch
+       off for one run) and the packs that are not pictures (instruments, maps, AI models), which no
+       setting turns off; each joins the `simplest` preset once it has a setting. Two
+       crashes in a row, not "two failed starts": the first frame is no sign of a good start, since a
+       pages-first start draws the Boot page before the world and its graphics, which is where a
+       setting breaks it. Where no icon shows, the base service logs it and ends with the game.
+     - **Step 5, built (2026-12-15): the game's name.** The game's window title is "Project Universe
+       (HumanityOS v<version>)" (`base.game_window_title`), the Title screen's heading Project Universe
+       (`base.game_title`), the Crafting page's description "Project Universe, the game in HumanityOS",
+       and the tray's lines say it (steps 1 and 2). The rigs' window reader looks for the new title
+       (`scripts/lib/window-state.ps1`). in-app-ops.md's row for `--lock` and `--unlock` closed: the
+       tray's Unlock and Lock are their in-app control.
    - **1f. The game through the base service, never holding the key.** The game's server link
      (`WsClient`) travels over the pipe to the base service, which passes on the servers' messages
      already opened; the game's key holder becomes a client of the base service, which signs what the
@@ -1052,8 +1115,9 @@ later (CLAUDE.md: fix the doc in the same change):
   identity unlocked"); `HumanityOS --unlock` and `--lock`, `src/base/cli.rs`.
 - The page dispatch and second-context drawing: [gui-architecture.md](gui-architecture.md);
   `src/gui/dispatch.rs`, `src/gui/screen_surface.rs`.
-- The tray and closing to it: [notifications.md](notifications.md), "The tray"; `src/engine/tray_window.rs`.
-- Start at sign-in: FEATURES.md, "Open HumanityOS when I sign in"; `autostart.rs`.
+- The tray: [notifications.md](notifications.md), "The tray"; `src/base/tray.rs` (the game's close and the
+  other-program close: `src/engine/event_loop.rs`).
+- Start at sign-in: FEATURES.md, "When I sign in to this computer"; `autostart.rs`, `src/gui/pages/settings/start_at_sign_in.rs`.
 - The phone's background service: FEATURES.md, "The native app on Android, rung A4".
 - Unlock modes: `crates/humanity-core/src/auto_unlock.rs`; the cryptography table,
   `docs/reference/cryptography.md`, before any change to how a key is held.

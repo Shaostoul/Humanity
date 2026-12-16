@@ -214,8 +214,10 @@ The operator: "When I first open the laptop after powering it on I want to open 
 whatever is configured." The first rung is built (2026-12-09):
 
 - **Which page:** Settings > Account > Boot page (it already existed).
-- **That it opens at all:** Settings > Account > "Open HumanityOS when I sign in to this computer"
-  (`crates/humanity-core/src/platform/autostart.rs`, `src/gui/pages/settings/start_at_sign_in.rs`).
+- **That it opens at all:** Settings > Account > "When I sign in to this computer", HumanityOS open
+  on the Boot page (one switch, "Open HumanityOS when I sign in to this computer", until 2026-12-15,
+  when the base service added "in the background" beside it;
+  `crates/humanity-core/src/platform/autostart.rs`, `src/gui/pages/settings/start_at_sign_in.rs`).
   It adds the copy of HumanityOS that is running to the computer's own start-up list: on Linux the
   file `~/.config/autostart/humanityos.desktop`, which Mint's Startup Applications lists; on Windows
   the `HumanityOS` value of the per-user Run list, which Task Manager's Startup tab lists; on macOS a

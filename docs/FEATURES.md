@@ -1457,22 +1457,37 @@ off by default, synced on the person's server (`notification_prefs.quiet_friends
   the "Notification Sound" switch, both removed)
 - Server: `src/relay/storage/notification_prefs.rs`, the guarded ALTERs in `storage/mod.rs`
 
-### The tray icon and closing into it (rung 2 part 2, 2026-10-31)
+### The tray icon, the base service's, and running in the background (rung 2 part 2, 2026-10-31; base service piece 1e, 2026-12-15)
 The HumanityOS icon in the notification area (Settings > Notifications, "Show HumanityOS in the
-notification area", on by default): a left click opens the window; its right-click menu has Open
-HumanityOS, Mute everything (the data file's lengths, Settings' own Mute everything; while muted,
-the "Muted until 14:00" line and Unmute) and Quit HumanityOS. Its picture gets a dot for notices
-not opened yet and a bell with a slash while muted; its tooltip says both. "Closing the window keeps
-HumanityOS running in the tray" (off by default) hides the window instead of quitting: the world
-left and saved first, no frame drawn while hidden, the sockets read four times a second, a notice
-the first time in a run. A close from another program (taskkill) always quits. No icon for an
-instance a script started (`HUMANITY_TRAY=1` asks for one).
-- Native: `src/engine/tray.rs` (the icon, its menu and clicks; `tray-icon` 0.26), `src/engine/tray_window.rs`
-  (hide, show, the hidden tick, the outside-close hook), `src/notifications/tray.rs` (the look,
-  tooltip, menu and picture, pure), `src/engine/frame_net.rs` (the network pump the hidden tick
-  shares with the frame); Settings in `src/gui/pages/settings/notifications.rs`
-- Dev: `debug/tray_request.json` / `tray_done.json` (close, a menu line, the icon, a notice's click,
-  a made-up notice)
+notification area", on by default), made by the base service since piece 1e: a left click is Play;
+its right-click menu has Play Project Universe (Show Project Universe while it runs), Open Chat,
+Lock or Unlock your identity, Mute everything (the data file's lengths, Settings' own Mute
+everything; while muted, the "Muted until 14:00" line and Unmute) and Quit HumanityOS (the game
+saves and closes first). Its picture gets a dot for notices not opened yet and a bell with a slash
+while muted; its tooltip says both, and when the identity is locked. The game's close button quits
+the game; "Keep HumanityOS running in the background" (off by default, needs the icon) keeps the
+base service beside the clock after it, with Stay connected's duty. A close from another program
+(taskkill) quits the game, saved. When the game stops unexpectedly (any exit code but 0) the icon
+stays and says so, offering Start Project Universe again and Open the crash log; after two crashes in
+a row, also Start with the simplest settings (`--simplest`: the lowest graphics for that run only,
+never saved) and Report this crash (the Bugs page in a window of its own, Send my log open). No icon
+for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
+itself hid in the tray ("Closing the window keeps HumanityOS running in the tray"), retired with the
+base service.
+- Native: `src/base/tray.rs` (the icon, its clicks; `tray-icon` 0.28), `src/base/mod.rs` (`tray_line`,
+  the menu lines through the pipe requests' own handlers; `end_if_done`, staying in the background;
+  `game_ended` and `crash_log`, a crashed game), `src/base/tool_window.rs` (`BUGS_PAGE`),
+  `src/engine/low_impact.rs` (`simplest`, the simplest settings' run),
+  `src/notifications/tray.rs` (the look, tooltip, menu and picture, pure), `src/engine/notice_clicks.rs`
+  (the game's clicks on its own notices), `src/engine/event_loop.rs` (the loop's wake-up and the
+  outside-close hook); Settings in `src/gui/pages/settings/notifications.rs`
+- Dev: `HumanityOS --tray <line id>` (a menu line, `state` to read; one JSON line back);
+  `debug/notice_request.json` / `notice_done.json` (the window's close, a notice's click, a made-up
+  notice, a sandbox setting); `just verify-tray` (two plain launches judged link by link, two
+  crashes included)
+- Tests: `after_a_crash_the_tray_offers_to_start_again_and_after_two_more` (notifications/tests.rs),
+  `the_simplest_settings_lay_the_preset_and_keep_the_persons_frames_and_window` (low_impact.rs),
+  `a_crash_log_is_this_runs_when_written_since_it_started` (base/tests.rs)
 
 ### One launch, two programs: the base service starts the game (base service rung 1 piece 1a, 2026-12-15)
 A plain launch of HumanityOS (a double-click, the Start menu, `just play`) is a short program that
@@ -2870,7 +2885,7 @@ download says why with Try again. Not yet run on a phone.
   moves onto mobile data stops and waits for Wi-Fi. It installs when the screen turns off with the app
   open, or a minute after the person leaves while Android keeps it running (`Updater::left_app` from
   `engine/app_lifecycle.rs` `suspended`, `install_if_away` each tick while away in
-  `engine/tray_window.rs`), never while they left words behind (`src/gui/drafts.rs`, one list of every
+  `engine/event_loop.rs`), never while they left words behind (`src/gui/drafts.rs`, one list of every
   draft read from each page's state, held by a test that fails on an unlisted multi-line text box),
   streamed first and handed over only if, asked again then, they are still away and unwatching
   (`stage`, `commit`, `abandon`; failed hand-offs and leftovers never handed over dropped, `clear` at
@@ -3129,12 +3144,12 @@ bar are painted, not egui Areas, so a press goes through them to what is under t
 Graphics, audio, controls, game, account categories with sliders and toggles.
 - Native: `src/gui/pages/settings.rs`
 
-### Open HumanityOS when I sign in (desktop app, 2026-12-09)
-The operator: "When I first open the laptop after powering it on I want to open to the chat page or whatever is configured." Settings > Account, under Boot page (which page it opens on), has the switch "Open HumanityOS when I sign in to this computer". It adds the running copy of HumanityOS to the computer's own start-up list and takes it out again: on Linux and the other free desktops `~/.config/autostart/humanityos.desktop` (the XDG Autostart specification; `$XDG_CONFIG_HOME` honoured; Mint's Startup Applications lists it), on Windows the `HumanityOS` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (Task Manager's Startup tab lists it; HumanityOS's only registry writes), on macOS `~/Library/LaunchAgents/us.united-humanity.humanityos.plist`. The entry is the truth, read each frame the row shows, so switching it off with the computer's own tools (Cinnamon's `X-GNOME-Autostart-enabled=false`, Task Manager's StartupApproved mark, a deleted file) reads as off; turning it on clears Task Manager's mark. An entry that starts another copy says which and offers "Open this copy instead"; the switch says where the entry lives and why a change failed. A phone shows a line that it opens apps its own way. No web twin: a web page cannot add itself to a start-up list. The first rung of the computer opening to HumanityOS (`docs/ai/linux-dev-box.md`, "The computer opens to HumanityOS").
-- Core: `crates/humanity-core/src/platform/autostart.rs` (`supported`, `is_on`, `launches`, `turn_on`, `turn_off`, `location`; the formats in `xdg`, `launch_agent`, `run_key`), `platform/registry.rs` (`Key::bytes`)
-- Native: `src/gui/pages/settings/start_at_sign_in.rs` (`row`)
+### When I sign in to this computer: nothing, in the background, or open (desktop app, 2026-12-09; three choices since base service piece 1e, 2026-12-15)
+The operator: "When I first open the laptop after powering it on I want to open to the chat page or whatever is configured." Settings > Account, under Boot page (which page it opens on), has "When I sign in to this computer": Nothing; HumanityOS in the background (the base service alone, beside the clock, the entry starting `HumanityOS --background`); or HumanityOS, open on the Boot page (a plain launch). It was one switch, "Open HumanityOS when I sign in to this computer", until the base service gave a second thing to start. Choosing either adds the running copy of HumanityOS to the computer's own start-up list, Nothing takes it out again, and the entry's words say which it holds: on Linux and the other free desktops `~/.config/autostart/humanityos.desktop` (the XDG Autostart specification; `$XDG_CONFIG_HOME` honoured; Mint's Startup Applications lists it), on Windows the `HumanityOS` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (Task Manager's Startup tab lists it; HumanityOS's only registry writes), on macOS `~/Library/LaunchAgents/us.united-humanity.humanityos.plist`. The entry is the truth, read each frame the row shows, so switching it off with the computer's own tools (Cinnamon's `X-GNOME-Autostart-enabled=false`, Task Manager's StartupApproved mark, a deleted file) reads as off; choosing clears Task Manager's mark. An entry that starts another copy says which and offers "Start this copy instead", keeping the choice; the row says where the entry lives and why a change failed, and that nothing shows HumanityOS runs when in the background is chosen with the icon beside the clock off. A phone shows a line that it opens apps its own way. No web twin: a web page cannot add itself to a start-up list. The first rung of the computer opening to HumanityOS (`docs/ai/linux-dev-box.md`, "The computer opens to HumanityOS").
+- Core: `crates/humanity-core/src/platform/autostart.rs` (`supported`, `is_on`, `launches` giving an `Entry` of program and words, `turn_on`, `turn_off`, `location`; the formats in `xdg`, `launch_agent`, `run_key`), `platform/registry.rs` (`Key::bytes`)
+- Native: `src/gui/pages/settings/start_at_sign_in.rs` (`row`, `Choice`)
 - Data: `data/i18n/en.json` (`settings.start_at_sign_in*`)
-- Tests: `every_awkward_path_reads_back_as_written`, `the_reserved_characters_take_both_escape_layers`, `a_switched_off_entry_reads_as_off`, `writing_reading_and_removing_an_entry_in_a_scratch_folder`, `the_launch_agent_round_trips_and_escapes_xml`, `task_managers_mark_reads_enabled_on_even_and_disabled_on_odd`, `the_registry_write_and_delete_work_on_a_scratch_key` (Windows) (autostart.rs)
+- Tests: `every_awkward_path_reads_back_as_written`, `the_reserved_characters_take_both_escape_layers`, `a_switched_off_entry_reads_as_off`, `the_words_after_the_program_survive_every_format`, `writing_reading_and_removing_an_entry_in_a_scratch_folder`, `the_launch_agent_round_trips_and_escapes_xml`, `task_managers_mark_reads_enabled_on_even_and_disabled_on_odd`, `the_registry_write_and_delete_work_on_a_scratch_key` (Windows) (autostart.rs); `each_choice_reads_back_from_the_words_it_writes` (start_at_sign_in.rs)
 
 ### The splash: the window opens dark, with the mark, never white (desktop app, 2026-12-10)
 The start-up work (the data, the saves, the services) takes a few seconds before the first page is drawn, and Windows fills a window nothing has drawn into with white, so the app opened as a bright white window for about three seconds (BUG-029). Now the theme's background, the HumanityOS mark and "Starting HumanityOS" are drawn into the window before it is shown and once more right after, and stay until the first page replaces them. The words show only when the fonts loaded that early can draw them (the person's own fonts come later), so a language they alone cover shows the mark alone, never boxes.
@@ -7671,7 +7686,7 @@ passes it did not cover.
   window, the renderer switches), `src/engine/ipc.rs` (held pins), `src/engine/launch_focus.rs`
 - Rigs: `scripts/lib/rig-needs.js`, `scripts/lib/game-launch.js` (point 7),
   `scripts/lib/machine-guard.js` (`own.lowImpact`, `operatorApps`)
-- Data: `data/gui/graphics_presets.json` ("minimum", `rig_only`)
+- Data: `data/gui/graphics_presets.json` ("minimum" and "simplest", `unlisted`)
 - Tests: `scripts/tests/rig-needs.test.js`, `machine-guard.test.js`, `game-launch.test.js`,
   `perf-report.test.js` (`just rig-tests`); `src/engine/low_impact.rs` tests (`just test-lib low_impact`)
 

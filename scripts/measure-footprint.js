@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// measure-footprint: what today's single program costs the computer in four states, so the
-// base-service split (docs/design/base-service.md, section 8, prep D) is a before-and-after, not a
-// guess: memory, processor and video memory at the Title screen, hidden in the tray from the Title
-// screen, in the world, and hidden in the tray from the world (`just measure-footprint`).
+// measure-footprint: what the game costs the computer, so the base-service split
+// (docs/design/base-service.md, section 8, prep D) is a before-and-after, not a guess: memory,
+// processor and video memory at the Title screen and in the world (`just measure-footprint`). Until
+// base service piece 1e (2026-12-15) it also measured the game hidden in the tray from each; the game
+// no longer hides (its close button quits, and the base service stays beside the clock instead,
+// measured by --base), so those two states went with it.
 //
 // ONE BOOT of the release binary in its own portable rig (.probe-rig/footprint: background, never
-// focused, silent, no server, HUMANITY_TRAY=1 so closing can hide it, never HUMANITY_TRAY_CLICKS).
-// The states are reached the way a person reaches them, through the same code paths the rigs use:
-// the first frame (pages first: no world until Play), debug/tray_request.json (`setting` closing
-// into the tray on and desktop notices off, `close`, `icon`, the menu's Quit) and the dev
-// autopilot's world entry. Each state settles, then is SAMPLED over a window:
+// focused, silent, no server, never HUMANITY_NOTICE_CLICKS), the game alone (`--play`, no base
+// service). The states are reached the way a person reaches them, through the same code paths the
+// rigs use: the first frame (pages first: no world until Play), the dev autopilot's world entry, and
+// debug/notice_request.json's `close` (the window's close button, which saves and quits). Each
+// state settles, then is SAMPLED over a window:
 //   - memory: the process's working set (what it holds in RAM now) and private bytes (what it has
 //     asked the system for, paged or not);
 //   - processor: the process's processor time over the window, as a share of ONE core;
@@ -36,7 +38,7 @@
 // programs"). A plain launch of the rig's copy, as a double-click makes one (quiet, the rig's
 // HUMANITY_NO_FOCUS): it must end within seconds, leaving one base service (`--background
 // --for-game`) and one game (`--play`) that connected back to it (game.log's `[BaseLine] connected`).
-// The game boots to its first frame. The game then changes a setting (the tray's `setting`), and the
+// The game boots to its first frame. The game then changes a setting (its dev door's `setting`), and the
 // base service, the one writer of config.json since piece 1b, must write it: base.log says so, the
 // file holds it and still holds a key no version knows (a whole-file write would drop it), and the
 // game wrote no config.json of its own. Then the unlock rules (piece 1c): `--lock` wipes the key and
@@ -164,12 +166,12 @@ async function waitFile(name, timeoutMs) {
   }
   return null;
 }
-/** One tray request, answered in tray_done.json (the hidden window's tick answers it too). */
-async function tray(body) {
-  const done = path.join(DEBUG, "tray_done.json");
+/** One request to the game's dev door to its notices, answered in notice_done.json. */
+async function door(body) {
+  const done = path.join(DEBUG, "notice_done.json");
   if (fs.existsSync(done)) fs.unlinkSync(done);
-  WR.writeRequest(path.join(DEBUG, "tray_request.json"), body);
-  const d = await waitFile("tray_done.json", 20000);
+  WR.writeRequest(path.join(DEBUG, "notice_request.json"), body);
+  const d = await waitFile("notice_done.json", 20000);
   if (!d) throw new Error(`no answer to ${JSON.stringify(body)} in 20 s`);
   if (d.error) throw new Error(`${JSON.stringify(body)}: ${d.error}`);
   return d;
@@ -220,8 +222,8 @@ function start() {
     cwd: RIG,
     detached: true,
     stdio: "ignore",
-    // The tray, so closing can hide the window; clicks on notices NOT (HUMANITY_TRAY_CLICKS unset).
-    env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_TRAY: "1", HUMANITY_TRAY_CLICKS: "" },
+    // Clicks on notices NOT (HUMANITY_NOTICE_CLICKS unset).
+    env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_NOTICE_CLICKS: "" },
     lowImpact: BOOT_PLAN.lowImpact,
   });
   game.child.unref();
@@ -268,14 +270,8 @@ async function main() {
     // Title: the pages only, no world yet (pages first).
     await sleep(SETTLE_MS);
     run.states.push(await sample(pid, "title"));
-    // Hidden from the Title screen: closing into the tray.
-    await tray({ action: "setting", close_to_tray: true, desktop: false });
-    const hid = await tray({ action: "close" });
-    if (hid.hidden !== true) throw new Error(`closing did not hide the window: ${JSON.stringify(hid)}`);
-    await sleep(SETTLE_MS);
-    run.states.push(await sample(pid, "title, hidden in the tray"));
-    await tray({ action: "icon" });
-    await sleep(3000);
+    // Desktop notices off, so nothing reaches the operator's screen.
+    await door({ action: "setting", desktop: false });
     // The world, entered by the dev autopilot (its answer comes once the world has loaded).
     const apDone = path.join(DEBUG, "autopilot_done.json");
     if (fs.existsSync(apDone)) fs.unlinkSync(apDone);
@@ -284,16 +280,11 @@ async function main() {
     if (!ap || ap.ok !== true) throw new Error(`world entry failed: ${JSON.stringify(ap)}`);
     await sleep(SETTLE_MS);
     run.states.push(await sample(pid, "world"));
-    // Hidden from the world.
-    const hid2 = await tray({ action: "close" });
-    if (hid2.hidden !== true) throw new Error(`closing did not hide the window: ${JSON.stringify(hid2)}`);
-    await sleep(SETTLE_MS);
-    run.states.push(await sample(pid, "world, hidden in the tray"));
-    // Quit from the tray's menu (it saves); forced only if it is still up 20 s later.
-    WR.writeRequest(path.join(DEBUG, "tray_request.json"), { action: "menu", id: "quit" });
+    // The window's close button (it saves and quits); forced only if it is still up 20 s later.
+    WR.writeRequest(path.join(DEBUG, "notice_request.json"), { action: "close" });
     const exited = await waitExit(game, 20000);
     if (!exited) {
-      log("still running 20 s after Quit: forcing it");
+      log("still running 20 s after the close: forcing it");
       forceKill(game);
     }
   } catch (e) {
@@ -317,7 +308,7 @@ async function main() {
   }
   if (!PLAT.IS_WINDOWS) log("video memory and the GPU's use are read from Windows' GPU counters; not measured on this system");
   log(`evidence: ${path.relative(REPO, OUT)} (manifest.json, game.log)`);
-  process.exit(run.error || builtin || run.states.length < 4 ? 2 : 0);
+  process.exit(run.error || builtin || run.states.length < 2 ? 2 : 0);
 }
 
 // ── the base service (--base) ───────────────────────────────────────────────────────────────────
@@ -509,9 +500,9 @@ async function plainLaunch() {
     cwd: RIG,
     detached: true,
     stdio: "ignore",
-    // The game inherits this through its base service. Its tray, so the tray request that changes a
-    // setting (`setting`) is answered; clicks on notices NOT (HUMANITY_TRAY_CLICKS unset).
-    env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_TRAY: "1", HUMANITY_TRAY_CLICKS: "" },
+    // The game inherits this through its base service: clicks on notices NOT (HUMANITY_NOTICE_CLICKS
+    // unset), and no tray icon (HUMANITY_TRAY unset: a script's base service makes none).
+    env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_NOTICE_CLICKS: "" },
     lowImpact: BOOT_PLAN.lowImpact,
     plainLaunch: true,
   });
@@ -574,7 +565,7 @@ async function mainLaunch() {
     step("game first frame after", { ms: Date.now() - t0 });
     if (!/\[BaseLine\] connected to the base service/.test(logText())) throw new Error("the game did not connect back to its base service (no [BaseLine] connected in game.log)");
     if (!/Play: started the game/.test(baseLogText())) throw new Error("base.log does not say it started the game");
-    // 2b. The one writer of config.json (piece 1b): the game changes a setting as the tray's own
+    // 2b. The one writer of config.json (piece 1b): the game changes a setting as Settings
     // choice does (`setting`, saved at once), and the base service writes it. The file keeps a key no
     // version knows (a whole-file write by the game would drop it), and the game itself writes no
     // config.json after it connected.
@@ -583,7 +574,7 @@ async function mainLaunch() {
     const keptBefore = readCfg()[KEPT_KEY];
     const desktop = !(readCfg().notifications && readCfg().notifications.desktop === true);
     const tSetting = Date.now();
-    await tray({ action: "setting", desktop });
+    await door({ action: "setting", desktop });
     const wrote = new RegExp(`settings: wrote a change from process ${game.pid} \\(notifications\\)`);
     if (!(await until(() => wrote.test(baseLogText()), 15000))) throw new Error(`base.log does not say it wrote the game's settings change (looked for "${wrote.source}")`);
     const after1b = readCfg();
@@ -626,7 +617,7 @@ async function mainLaunch() {
     if (again.status !== 0 || !again.json || again.json.public_key_prefix !== signed.json.public_key_prefix) throw new Error(`after --unlock the pipe check was not signed by the same identity (exit ${again.status}): ${again.out}`);
     step("lock and unlock", { lock_ms: lockMs, unlock_ms: unlockMs, same_identity: true });
     const tAfter = Date.now();
-    await tray({ action: "setting", lock_after_minutes: 1 });
+    await door({ action: "setting", lock_after_minutes: 1 });
     if (!(await until(() => /the lock-after time is now 1 minute\b/.test(baseLogText()), 15000))) throw new Error("the base service did not take the lock-after time the game saved");
     if (!(await until(() => /the identity is locked \(the lock-after time the person chose has passed\)/.test(baseLogText()), 100000))) throw new Error("the base service did not lock by itself within 100 s of a one-minute lock-after time");
     const lockedAfter = (Date.now() - tUnlock) / 1000;

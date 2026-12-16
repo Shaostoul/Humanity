@@ -182,7 +182,8 @@ mod tests {
     /// Seen red 2026-12-12 with the check looking for a misspelt funnel name, which every reader
     /// then fails: "a request read past the gate:", naming all five files ("src/engine/tray.rs
     /// names debug/tray_request.json and never calls take_request_text", and the same for ipc.rs,
-    /// movie.rs, rig_window.rs and talk.rs).
+    /// movie.rs, rig_window.rs and talk.rs; tray.rs is engine/notice_clicks.rs since base service
+    /// piece 1e).
     #[test]
     fn every_file_naming_a_request_reads_it_through_the_funnel() {
         let src = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src");
@@ -227,7 +228,7 @@ mod tests {
         }
         assert!(wrong.is_empty(), "a request read past the gate:\n  {}", wrong.join("\n  "));
         // The sweep found the readers it is about (a sweep that finds nothing proves nothing).
-        for known in ["engine/ipc.rs", "engine/talk.rs", "engine/tray.rs", "engine/rig_window.rs"] {
+        for known in ["engine/ipc.rs", "engine/talk.rs", "engine/notice_clicks.rs", "engine/rig_window.rs"] {
             assert!(readers.iter().any(|r| r == known), "the sweep did not find the request reader in src/{known}: {readers:?}");
         }
     }

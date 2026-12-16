@@ -22,7 +22,7 @@
 //! game it started.
 //!
 //! EVENT-DRIVEN. The line's thread sleeps in the pipe's read; an answer queues for the frame and wakes
-//! the event loop (`tray_window::wake`), so a game hidden or idle hears it at once. When the base
+//! the event loop (`event_loop::wake`), so a game idle or hidden hears it at once. When the base
 //! service ends, the line ends too and the game carries on alone (at this piece it still holds its key
 //! and its connections itself; from piece 1f it needs the base service).
 //!
@@ -102,7 +102,7 @@ fn run() {
                     q.push(asked);
                 }
                 WAITING.store(true, Ordering::SeqCst);
-                crate::engine::tray_window::wake();
+                crate::engine::event_loop::wake();
             }
             Err(e) => {
                 log::info!("[BaseLine] the base service went away ({e}): this game carries on alone");
@@ -118,7 +118,7 @@ fn run() {
 fn gone(why: &str) {
     crate::config::route_settings_saves(None, why);
     SAVE_HERE.store(true, Ordering::SeqCst);
-    crate::engine::tray_window::wake();
+    crate::engine::event_loop::wake();
 }
 
 /// The game's settings saves, sent to the base service on a connection of their own (piece 1b).
@@ -197,7 +197,7 @@ impl crate::config::SettingsWriter for Sender {
     }
 }
 
-/// Act on what the base service asked, once per frame (and per tick while hidden in the tray): one
+/// Act on what the base service asked, once per frame (and per tick while hidden): one
 /// atomic load when nothing came.
 pub(crate) fn pump(state: &mut EngineState) {
     if SAVE_HERE.swap(false, Ordering::SeqCst) {
@@ -212,10 +212,16 @@ pub(crate) fn pump(state: &mut EngineState) {
         match a {
             FromBase::Focus => {
                 log::info!("[BaseLine] another launch asked for the game: bringing it forward");
-                crate::engine::tray_window::show(state, true);
+                crate::engine::event_loop::show(state, true);
             }
-            // Another program changed the settings (a tool window): take the change.
+            // Another program changed the settings (a tool window, the tray): take the change.
             FromBase::SettingsChanged { patch } => crate::config::take_settings(&mut state.gui_state, &patch),
+            // The person quit HumanityOS from the tray (piece 1e): save and close, as the close button does
+            // (the frame's quit path, `save_before_exit`).
+            FromBase::Quit => {
+                log::info!("[BaseLine] the person quit HumanityOS: saving and closing");
+                state.gui_state.shell.quit_requested = true;
+            }
             other => log::warn!("[BaseLine] the base service asked something this game does not know: {other:?}"),
         }
     }

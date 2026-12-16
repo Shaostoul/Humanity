@@ -196,15 +196,41 @@ fn the_connections_run_unlocked_with_no_game_when_wanted() {
     assert!(!links_wanted(false, false, true, true), "locked: nothing to connect with");
 }
 
-/// Stay connected as a settings change names it: untouched, on, off, and a value that is not true.
+/// The notification settings after a settings change (piece 1e, which took over from piece 1d's Stay
+/// connected alone): untouched by a change that does not name them; each field a change names taken
+/// (Stay connected, the background switch, the tray's Mute everything and its Unmute), the rest kept;
+/// and a change that removes them leaves the defaults, as config.json's own reading does.
 #[test]
-fn a_settings_change_names_stay_connected() {
-    assert_eq!(stay_connected_in(&serde_json::json!({"font_size": 18})), None);
-    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": {"sound": false}})), None);
-    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": {"stay_connected": true}})), Some(true));
-    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": {"stay_connected": false}})), Some(false));
-    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": {"stay_connected": null}})), Some(false));
-    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": null})), Some(false));
+fn a_settings_change_reaches_the_notification_settings() {
+    use crate::notifications::LocalSettings;
+    let now = LocalSettings { tray: false, ..LocalSettings::default() };
+    assert!(notifications_after(&now, &serde_json::json!({"font_size": 18})).is_none(), "not about notifications");
+    let after = notifications_after(&now, &serde_json::json!({"notifications": {"stay_connected": true, "background": true}})).unwrap();
+    assert!(after.stay_connected && after.background && !after.tray, "the named fields taken, the rest kept");
+    let muted = notifications_after(&now, &serde_json::json!({"notifications": {"mutes": {"everything": 0}}})).unwrap();
+    assert_eq!(muted.mutes.everything, Some(0), "the tray's Mute everything");
+    let back = notifications_after(&muted, &serde_json::json!({"notifications": {"mutes": {"everything": null}}})).unwrap();
+    assert_eq!(back.mutes.everything, None, "Unmute");
+    let gone = notifications_after(&after, &serde_json::json!({"notifications": null})).unwrap();
+    assert_eq!(gone, LocalSettings::default(), "removed: the defaults");
+}
+
+/// The tray's Open the crash log opens the log that says why the game stopped (piece 1e, step 4):
+/// game-crash.log when this run added to it (a panic), else the run's game.log (a crash no panic
+/// caught), and game.log when there is no crash record at all. Seen red 2026-12-15 with `crash_log`
+/// always naming game-crash.log: "an old crash record is not this run's", left game-crash.log, right
+/// game.log.
+#[test]
+fn a_crash_log_is_this_runs_when_written_since_it_started() {
+    let dir = humanity_core::test_temp::dir("base-crash-log");
+    let (run, crash) = (dir.join(crate::log_files::RUN), dir.join(crate::log_files::CRASH));
+    std::fs::write(&run, "the run").unwrap();
+    assert_eq!(crash_log(&dir, std::time::SystemTime::now()), run, "no crash record at all: the run's log");
+    std::fs::write(&crash, "an old panic").unwrap();
+    let later = std::time::SystemTime::now() + Duration::from_secs(60);
+    assert_eq!(crash_log(&dir, later), run, "an old crash record is not this run's");
+    let earlier = std::time::SystemTime::now() - Duration::from_secs(60);
+    assert_eq!(crash_log(&dir, earlier), crash, "a crash record written since the game started");
 }
 
 #[test]

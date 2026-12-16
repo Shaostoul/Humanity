@@ -11,7 +11,7 @@
 //!     (`ctx.request_repaint_after`), read from each frame's output ([`after_ui`]) and from egui's
 //!     repaint callback, which another thread can call too ([`install`]);
 //!   - the network brought something: four times a second a tick reads the sockets the way a
-//!     window hidden in the tray does (`frame_net::pump`, engine/tray_window.rs), and draws a frame
+//!     hidden window does (`frame_net::pump`, engine/event_loop.rs), and draws a frame
 //!     only when what arrived changed what the pages show ([`net_fingerprint`]);
 //!   - voice is live (ringing out, in a call, in a voice room): every frame, since the microphone
 //!     is sent from the frame ([`draw_now`], BUG-455);
@@ -36,8 +36,8 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow};
 
 use crate::engine::state::EngineState;
 
-/// How often a reactive app reads its sockets (the tray's tick, engine/tray_window.rs).
-const TICK: Duration = crate::engine::tray_window::TICK;
+/// How often a reactive app reads its sockets (the hidden window's tick, engine/event_loop.rs).
+const TICK: Duration = crate::engine::event_loop::TICK;
 /// How long frames keep coming after a dev request (a click takes three frames).
 const DEV_BURST: Duration = Duration::from_millis(500);
 /// How often the frame count is logged.
@@ -102,7 +102,7 @@ pub(crate) fn install(ctx: &egui::Context) {
                 *asked = Some(due);
             }
         }
-        crate::engine::tray_window::wake();
+        crate::engine::event_loop::wake();
     });
 }
 
@@ -111,7 +111,7 @@ pub(crate) fn install(ctx: &egui::Context) {
 pub(crate) fn dev_request_seen() {
     if reactive() {
         DEV_REQUEST.store(true, Ordering::SeqCst);
-        crate::engine::tray_window::wake();
+        crate::engine::event_loop::wake();
     }
 }
 
@@ -166,7 +166,7 @@ pub(crate) fn after_ui(state: &mut EngineState, out: &egui::FullOutput) {
     }
 }
 
-/// The event loop is about to wait with the window shown (engine/tray_window.rs). A desktop: the
+/// The event loop is about to wait with the window shown (engine/event_loop.rs). A desktop: the
 /// next frame at once, as always. Reactive: a frame only when something asked for one, else sleep
 /// until the next thing that could (the module docs).
 pub(crate) fn shown(state: &mut EngineState, event_loop: &ActiveEventLoop) {

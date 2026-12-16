@@ -1329,8 +1329,8 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     }
 }
 
-/// Hang up the 1:1 call: the call bar's Hang up, and closing the window into the tray
-/// (`voice_room::leave_all_voice`). Tells the peer, ends the call here, and drops the connection.
+/// Hang up the 1:1 call: the call bar's Hang up. Tells the peer, ends the call here, and drops the
+/// connection.
 pub(crate) fn hang_up_call(state: &mut GuiState) {
     let Some((peer_key, _)) = state.calls.call_active.take() else { return };
     if let Some(ref client) = state.chat.ws_client {

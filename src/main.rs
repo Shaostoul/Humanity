@@ -74,6 +74,9 @@ fn main() {
         if args.iter().any(|a| a == "--lock") {
             std::process::exit(base::cli::lock());
         }
+        if let Some(i) = args.iter().position(|a| a == "--tray") {
+            std::process::exit(base::cli::tray(args.get(i + 1).map(String::as_str).unwrap_or("")));
+        }
         if let Some(i) = args.iter().position(|a| a == "--base-check") {
             let rounds = args.get(i + 1).and_then(|n| n.parse().ok()).unwrap_or(20);
             std::process::exit(base::cli::check(rounds));

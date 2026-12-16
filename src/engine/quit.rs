@@ -32,9 +32,7 @@ pub(crate) fn save_before_exit(state: &mut EngineState) {
 }
 
 /// The game's half of [`save_before_exit`]: a paid machine removed in the last frame gives its item
-/// back, the build edits not yet written are, and the active home is saved. Also what closing the
-/// window into the tray runs before it hides (engine/tray_window.rs), which is not an exit, so the
-/// run's temporary files stay.
+/// back, the build edits not yet written are, and the active home is saved.
 pub(crate) fn save_game(state: &mut EngineState) {
     crate::engine::own_home::refund_removed_machines(state);
     crate::engine::editor::autosave_ship_structure(state, true);

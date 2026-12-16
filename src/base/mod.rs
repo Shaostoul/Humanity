@@ -60,9 +60,26 @@
 //! it starts a game, or a game it did not start says it is running, and opens them again once that
 //! game's process has ended: one program keeps the connections at a time.
 //!
-//! WHAT IT DOES NOT DO YET, so nobody relies on it: no tray, no calls, and no signing for other
-//! programs beyond the pipe check; the game holds its own key until piece 1f. Stopping the base service (`--base-stop`) leaves a running game running: the
-//! tray's Quit, which ends both, is piece 1e's.
+//! RUNG 1, PIECE 1e (2026-12-15): the tray icon (tray.rs) is the base service's, the game shows none:
+//! Play Project Universe, Open Chat, Lock or Unlock, Mute everything and Quit HumanityOS, each through
+//! the handler its pipe request runs (`ToBase::Tray` is a rig's door to the same lines). Closing the
+//! game quits it; with "Keep HumanityOS running in the background" on (`notifications.background`)
+//! and the icon showing, a base service started for the game stays after it, Stay connected's duty
+//! with it. Quit asks the game on its line to save and close (`FromBase::Quit`), then ends.
+//!
+//! A CRASHED GAME (piece 1e, step 4). A game that ends with any exit code but 0 stopped unexpectedly
+//! (a panic, a driver that took it down, the computer ending it). The base service stays while its
+//! icon shows, whatever the background setting, and the tray says so and offers Start Project Universe
+//! again and Open the crash log (game-crash.log when this run added to it, else the run's game.log);
+//! after two crashes in a row with no good end between, also Start with the simplest settings (the
+//! game started with `--simplest`: engine/low_impact.rs lays the lowest graphics over this run only,
+//! never saved) and Report this crash (the Bugs page in a window of its own, its Send my log panel
+//! open). Where no icon shows, the base service says so in its log and ends with the game.
+//!
+//! WHAT IT DOES NOT DO YET, so nobody relies on it: no calls, no notices of its own while the game
+//! runs, and no signing for other programs beyond the pipe check; the game holds its own key until
+//! piece 1f. Stopping the base service (`--base-stop`) leaves a running game running; the tray's
+//! Quit ends both.
 
 pub mod cli;
 pub mod links;
@@ -70,6 +87,7 @@ pub mod notices;
 pub mod pipe_server;
 pub mod settings;
 pub mod tool_window;
+pub mod tray;
 pub mod unlock;
 
 use crate::net::keys::{IdentityKeys, Signing};
@@ -139,6 +157,11 @@ pub enum BaseEvent {
     OtherGame { pid: u32 },
     /// That game's process ended.
     OtherGameEnded { pid: u32 },
+    /// A click on the tray: a menu line or the icon (src/base/tray.rs, piece 1e).
+    Tray(tray::Click),
+    /// Do what the tray's menu line `id` does (`ToBase::Tray`: a rig's door, since a script's tray
+    /// cannot be clicked); the answer, the tray as it is after, goes back on `reply`.
+    TrayLine { id: String, reply: mpsc::Sender<FromBase> },
     /// Stop the base service.
     Stop,
 }
@@ -234,13 +257,20 @@ pub fn run_background(for_game: bool, person: bool) -> i32 {
             let _ = waker.send_event(BaseEvent::Wake);
         }
     }));
-    let stay_connected = crate::config::AppConfig::load().notifications.stay_connected;
+    // The person's notification settings: Stay connected, the tray's switch and its Mute everything
+    // (kept up to date from every change the writer passes on, `notifications_after`).
+    let notif = crate::config::AppConfig::load().notifications;
+    // The tray (piece 1e): its clicks wake the loop; the icon itself is made from the loop, once it runs.
+    let to_loop = proxy.clone();
+    let tray = tray::Tray::new(person, move |c| {
+        let _ = to_loop.send_event(BaseEvent::Tray(c));
+    });
 
     let stopper = proxy.clone();
     let stop: pipe_server::Stopper = Arc::new(move || {
         let _ = stopper.send_event(BaseEvent::Stop);
     });
-    if let Err(e) = listener.serve(VERSION, handler(held.clone(), proxy.clone(), started, shared.clone(), writer), stop) {
+    if let Err(e) = listener.serve(VERSION, handler(held.clone(), proxy.clone(), started, shared.clone(), writer.clone()), stop) {
         log::error!("[Base] the pipe's thread could not start: {e}");
         return 1;
     }
@@ -259,9 +289,14 @@ pub fn run_background(for_game: bool, person: bool) -> i32 {
         links: None,
         notices: notices::Notices::new(person),
         person,
-        stay_connected,
+        notif,
         other_game: None,
         clicks_on: false,
+        tray,
+        writer,
+        quitting: false,
+        crashes: 0,
+        crash_log: None,
     };
     if let Err(e) = event_loop.run_app(&mut app) {
         log::error!("[Base] the event loop ended with an error: {e}");
@@ -370,6 +405,14 @@ fn handle(request: ToBase, peer: &Peer, held: &unlock::Held, proxy: &EventLoopPr
             }
             answer.recv_timeout(OPEN_WAIT).unwrap_or_else(|_| FromBase::Refused { why: "the lock did not finish in time".into() })
         }
+        // What a click on the tray's menu line does (piece 1e): the same handlers its lines run.
+        ToBase::Tray { id } => {
+            let (reply, answer) = mpsc::channel();
+            if proxy.send_event(BaseEvent::TrayLine { id, reply }).is_err() {
+                return FromBase::Refused { why: "the base service is stopping".into() };
+            }
+            answer.recv_timeout(OPEN_WAIT).unwrap_or_else(|_| FromBase::Refused { why: "the tray did not answer in time".into() })
+        }
         // Answered by the handler, which holds the settings writer (`handler`).
         ToBase::Settings { .. } => FromBase::Refused { why: "the settings are written by the handler".into() },
     }
@@ -431,6 +474,8 @@ pub fn sign_check(nonce: &str, keys: Option<&IdentityKeys>) -> FromBase {
 /// The game this base service started, as the event loop holds it.
 struct Game {
     pid: u32,
+    /// When it started: a crash log written since is this run's.
+    started: std::time::SystemTime,
     /// Its line's sending half: dropped when the game ends, which ends its waiting `GameEvents`.
     tx: mpsc::Sender<FromBase>,
 }
@@ -458,12 +503,24 @@ struct BaseApp {
     notices: notices::Notices,
     /// A person started this base service (or a launch a person made).
     person: bool,
-    /// The person's Stay connected (`notifications.stay_connected` in config.json).
-    stay_connected: bool,
+    /// The person's notification settings (config.json's `notifications`): Stay connected, the tray's
+    /// switch, Mute everything.
+    notif: crate::notifications::LocalSettings,
     /// A game this base service did not start, while it runs.
     other_game: Option<u32>,
     /// Clicks on notices are served (set once, when the links first open in a person's base service).
     clicks_on: bool,
+    /// The icon beside the clock (piece 1e).
+    tray: tray::Tray,
+    /// The one writer of config.json, for the tray's own changes (its Mute everything).
+    writer: Arc<settings::Writer>,
+    /// The person chose Quit HumanityOS: the game was asked to save and close, and the base service ends
+    /// once it has.
+    quitting: bool,
+    /// The game's crashes in a row since it last ended well (the module notes, A CRASHED GAME).
+    crashes: u8,
+    /// The log that says why the last crash happened.
+    crash_log: Option<std::path::PathBuf>,
 }
 
 /// A wake is on its way to the loop, so the next is not sent until the loop has run (piece 1d).
@@ -472,6 +529,12 @@ static WAKE_SENT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 impl BaseApp {
     /// Start the game, or bring it forward (`ToBase::Play`).
     fn play(&mut self, show: Show) -> FromBase {
+        self.start_game(show, false)
+    }
+
+    /// Start the game (with the simplest settings, for this run only, when `simplest`), or bring it
+    /// forward when it runs.
+    fn start_game(&mut self, show: Show, simplest: bool) -> FromBase {
         self.play_by = None;
         if let Some(g) = &self.game {
             if show == Show::Focus {
@@ -482,7 +545,8 @@ impl BaseApp {
         }
         // One program keeps the connections at a time: the game dials its own (until piece 1f).
         self.close_links("the game is starting, and keeps the connections while it runs");
-        let mut child = match spawn_game(show, self.game_priority) {
+        let started = std::time::SystemTime::now();
+        let mut child = match spawn_game(show, self.game_priority, simplest) {
             Ok(c) => c,
             Err(e) => {
                 log::error!("[Base] the game could not start: {e}");
@@ -496,7 +560,7 @@ impl BaseApp {
             slot.events = Some(Arc::new(Mutex::new(rx)));
             slot.line = Some(tx.clone());
         }
-        self.game = Some(Game { pid, tx });
+        self.game = Some(Game { pid, started, tx });
         // A thread that sleeps until the game's process ends (no polling), then tells the loop.
         let proxy = self.proxy.clone();
         let waited = std::thread::Builder::new().name("base-game-wait".into()).spawn(move || {
@@ -506,23 +570,36 @@ impl BaseApp {
         if let Err(e) = waited {
             log::error!("[Base] the thread watching the game could not start ({e}): its end will not be noticed");
         }
-        log::info!("[Base] Play: started the game (process {pid}, {show:?})");
+        log::info!("[Base] Play: started the game (process {pid}, {show:?}{})", if simplest { ", with the simplest settings for this run" } else { "" });
         FromBase::Playing { pid, started: true }
     }
 
     /// The game's process ended.
     fn game_ended(&mut self, event_loop: &ActiveEventLoop, pid: u32, code: Option<i32>) {
-        if self.game.as_ref().map(|g| g.pid) != Some(pid) {
+        let Some(game) = self.game.take().filter(|g| g.pid == pid) else {
             return;
-        }
-        self.game = None; // drops the line's sender: its waiting GameEvents ends
+        };
+        let started = game.started;
+        drop(game); // drops the line's sender: its waiting GameEvents ends
         if let Ok(mut slot) = self.shared.lock() {
             *slot = GameSlot::default();
         }
-        match code {
-            Some(0) => log::info!("[Base] the game (process {pid}) ended"),
-            Some(c) => log::warn!("[Base] the game (process {pid}) ended with exit code {c}: if it crashed, game-crash.log beside this log says why"),
-            None => log::warn!("[Base] the game (process {pid}) ended with no exit code (ended by the system or a signal)"),
+        let how = match code {
+            Some(0) => None,
+            Some(c) => Some(format!("with exit code {c}")),
+            None => Some("with no exit code (ended by the system or a signal)".to_string()),
+        };
+        match how {
+            None => {
+                self.crashes = 0;
+                log::info!("[Base] the game (process {pid}) ended");
+            }
+            Some(how) => {
+                self.crashes = self.crashes.saturating_add(1);
+                let log = crash_log(&crate::log_files::log_dir(), started);
+                log::warn!("[Base] the game (process {pid}) stopped unexpectedly, {how} ({} in a row): {} says why", self.crashes, log.display());
+                self.crash_log = Some(log);
+            }
         }
         self.end_if_done(event_loop);
     }
@@ -603,9 +680,9 @@ impl BaseApp {
     }
 
     /// Whether the connections should run (piece 1d): the identity unlocked, no game running (this base
-    /// service's or another), and Stay connected on or a Chat window open.
+    /// service's or another), and Stay connected on or a window open that uses them (Chat, Bugs).
     fn links_wanted(&self) -> bool {
-        links_wanted(self.held.get().is_some(), self.game.is_some() || self.other_game.is_some(), self.stay_connected, self.windows.iter().any(|w| w.page == "chat"))
+        links_wanted(self.held.get().is_some(), self.game.is_some() || self.other_game.is_some(), self.notif.stay_connected, self.windows.iter().any(|w| tool_window::shares_links(&w.page)))
     }
 
     /// Open or close the connections as [`Self::links_wanted`] says. Opening serves clicks on notices
@@ -624,7 +701,7 @@ impl BaseApp {
                 }
                 self.redraw_chat();
             }
-            (true, false) => self.close_links(if self.stay_connected || self.windows.iter().any(|w| w.page == "chat") { "a game is running, or the identity is locked" } else { "Stay connected is off and no Chat window is open" }),
+            (true, false) => self.close_links(if self.notif.stay_connected || self.windows.iter().any(|w| tool_window::shares_links(&w.page)) { "a game is running, or the identity is locked" } else { "Stay connected is off and no Chat or Bugs window is open" }),
             _ => {}
         }
     }
@@ -681,7 +758,7 @@ impl BaseApp {
             w.bring_forward(show);
             return Ok(());
         }
-        let shared = if page == "chat" { self.links.as_mut().map(|l| &mut l.gs) } else { None };
+        let shared = if tool_window::shares_links(page) { self.links.as_mut().map(|l| &mut l.gs) } else { None };
         let w = tool_window::ToolWindow::open(event_loop, page, show, self.held.get(), shared)?;
         self.windows.push(w);
         // A Chat window wants the connections (`links_wanted`): open them now, not at the next wake.
@@ -708,12 +785,134 @@ impl BaseApp {
         }
     }
 
-    /// A base service started for the game ends once the game has ended and no tool window is open.
-    fn end_if_done(&self, event_loop: &ActiveEventLoop) {
-        if self.for_game && self.game.is_none() && self.windows.is_empty() && self.play_by.is_none() && !self.stay_connected {
-            log::info!("[Base] the game ended and no tool window is open: this base service, started for the game, ends");
-            event_loop.exit();
+    /// The tray's look now: the mutes, the notices not opened yet (the connections' list; none while
+    /// they are closed, as while a game runs, which shows its own), the lock, the game.
+    fn tray_look(&self) -> crate::notifications::tray::Look {
+        crate::notifications::tray::Look {
+            muted: self.notif.mutes.everything_muted(crate::notifications::now_secs()),
+            unread: self.links.as_ref().map_or(0, |l| l.gs.updates.notify.list.unseen()),
+            locked: self.held.get().is_none(),
+            playing: self.game.is_some(),
+            crashes: self.crashes,
         }
+    }
+
+    /// How what the tray opens is shown: in front, for a person's base service; a script's (a rig
+    /// driving `--tray`) never takes the focus, so hidden, as its launches are.
+    fn tray_show(&self) -> Show {
+        if self.person {
+            Show::Focus
+        } else {
+            Show::Hidden
+        }
+    }
+
+    /// Do what the tray's menu line `id` asks, through the handler its pipe request runs (piece 1e).
+    fn tray_line(&mut self, event_loop: &ActiveEventLoop, id: &str) {
+        use crate::notifications::tray::Action;
+        let Some(action) = crate::notifications::tray::action(id, crate::notifications::data::get()) else {
+            log::debug!("[Base] tray: the menu line {id:?} does nothing");
+            return;
+        };
+        log::info!("[Base] tray: {action:?}");
+        match action {
+            Action::Play => {
+                let _ = self.play(self.tray_show());
+            }
+            Action::PlaySimplest => {
+                let _ = self.start_game(self.tray_show(), true);
+            }
+            Action::CrashLog => {
+                let log = self.crash_log.clone().unwrap_or_else(|| crate::log_files::log_dir().join(crate::log_files::CRASH));
+                if let Err(why) = crate::config::keybinds_file::open_in_text_editor(&log) {
+                    log::error!("[Base] tray: the crash log could not open: {why}");
+                }
+            }
+            Action::CrashReport => match self.open_window(event_loop, tool_window::BUGS_PAGE, self.tray_show()) {
+                Ok(()) => {
+                    if let Some(w) = self.windows.iter().find(|w| w.page == tool_window::BUGS_PAGE) {
+                        let shared = self.links.as_ref().map(|l| &l.gs);
+                        crate::gui::pages::bugs::ready_for_crash(shared.unwrap_or_else(|| w.state()));
+                        w.request_redraw();
+                    }
+                }
+                Err(why) => log::error!("[Base] tray: the Bugs window could not open: {why}"),
+            },
+            Action::OpenChat => {
+                if let Err(why) = self.open_window(event_loop, "chat", self.tray_show()) {
+                    log::error!("[Base] tray: the Chat window could not open: {why}");
+                }
+            }
+            Action::Unlock => {
+                let _ = self.unlock(event_loop, self.tray_show());
+            }
+            Action::Lock => self.lock("the tray's Lock"),
+            Action::MuteFor(seconds) => self.mute_everything(Some(crate::notifications::mutes::ends(crate::notifications::now_secs(), seconds))),
+            Action::Unmute => self.mute_everything(None),
+            Action::Quit => self.quit(event_loop),
+        }
+    }
+
+    /// Settings' Mute everything, from the tray: until that second (0: until unmuted), or unmuted. Held
+    /// here at once and written by the one writer, which passes it to the game and every window.
+    fn mute_everything(&mut self, until: Option<i64>) {
+        self.notif.mutes.everything = until;
+        let patch = serde_json::json!({ "notifications": { "mutes": { "everything": until } } });
+        if let Err(why) = self.writer.submit(patch, settings::MadeBy::Window(tray::ORIGIN), false) {
+            log::error!("[Base] tray: Mute everything was not written: {why}");
+        }
+    }
+
+    /// Quit HumanityOS (the tray's Quit): the tool windows close, the game is asked to save and close
+    /// on its line, and the base service ends once it has (`game_ended`); with no game, at once.
+    fn quit(&mut self, event_loop: &ActiveEventLoop) {
+        self.quitting = true;
+        self.windows.clear();
+        self.close_links("HumanityOS is quitting");
+        match &self.game {
+            Some(g) => {
+                log::info!("[Base] quitting: the game (process {}) is asked to save and close", g.pid);
+                let _ = g.tx.send(FromBase::Quit);
+            }
+            None => {
+                log::info!("[Base] quitting");
+                event_loop.exit();
+            }
+        }
+    }
+
+    /// A base service started for the game ends once the game has ended and no tool window is open;
+    /// any base service ends once the person quit and the game has closed.
+    fn end_if_done(&self, event_loop: &ActiveEventLoop) {
+        if self.quitting && self.game.is_none() {
+            log::info!("[Base] the game closed: HumanityOS quits");
+            event_loop.exit();
+            return;
+        }
+        if !(self.for_game && self.game.is_none() && self.windows.is_empty() && self.play_by.is_none()) {
+            return;
+        }
+        // The game stopped unexpectedly (piece 1e, step 4): the icon stays to offer starting it again
+        // and its crash log, whatever the background setting; with no icon, nothing could offer it.
+        if self.crashes > 0 && self.tray.seen() {
+            log::info!("[Base] the game stopped unexpectedly: HumanityOS stays beside the clock to offer starting it again");
+            return;
+        }
+        if self.crashes > 0 && !self.notif.background {
+            log::warn!("[Base] the game stopped unexpectedly and no tray icon shows here to offer starting it again: this base service ends too");
+        }
+        // Keep HumanityOS running in the background (piece 1e): only with its tray icon showing,
+        // which is how the person sees it still runs.
+        if self.notif.background && self.tray.seen() {
+            log::info!("[Base] no game and no window open: HumanityOS keeps running in the background, beside the clock");
+            return;
+        }
+        if self.notif.background {
+            log::info!("[Base] the game ended: running in the background is chosen, but no tray icon shows here, so this base service ends too");
+        } else {
+            log::info!("[Base] the game ended and no tool window is open: this base service, started for the game, ends");
+        }
+        event_loop.exit();
     }
 }
 
@@ -724,15 +923,14 @@ pub fn links_wanted(unlocked: bool, game: bool, stay_connected: bool, chat_open:
     unlocked && !game && (stay_connected || chat_open)
 }
 
-/// Stay connected as a settings change names it (piece 1b's merge patch, `notifications.stay_connected`):
-/// None when the change does not touch it; a value that is not true reads as off, as config.json's
-/// default is.
-pub fn stay_connected_in(patch: &serde_json::Value) -> Option<bool> {
-    let n = patch.get("notifications")?;
-    if n.is_null() {
-        return Some(false);
-    }
-    n.get("stay_connected").map(|v| v.as_bool() == Some(true))
+/// The notification settings `now` with a settings change over them (piece 1b's merge patch, RFC 7396):
+/// None when the change does not touch `notifications`; one that removes it leaves the defaults, as
+/// config.json's own reading does. Pure.
+pub fn notifications_after(now: &crate::notifications::LocalSettings, patch: &serde_json::Value) -> Option<crate::notifications::LocalSettings> {
+    let change = patch.get("notifications")?;
+    let mut whole = serde_json::json!({ "notifications": serde_json::to_value(now).ok()? });
+    humanity_core::merge_patch::apply(&mut whole, &serde_json::json!({ "notifications": change }));
+    Some(serde_json::from_value(whole["notifications"].take()).unwrap_or_default())
 }
 
 /// Wait for process `pid` (not a child of this one) to end. Windows: the process's own handle, waited
@@ -765,11 +963,15 @@ fn wait_for_exit(pid: u32) {
 /// environment, less `HUMANITY_TAKE_FOCUS`, since how this launch was made goes with it instead
 /// (`LAUNCH_SHOW_ENV`: the game would read the base service as a script's launch and open behind).
 /// On Windows it starts with `priority`, the class the launch had before this base service lowered
-/// its own (a child inherits a below-normal class otherwise).
-pub fn spawn_game(show: Show, priority: Option<u32>) -> std::io::Result<std::process::Child> {
+/// its own (a child inherits a below-normal class otherwise). `simplest`: with `--simplest`, the
+/// lowest graphics for this run only (the tray's Start with the simplest settings, piece 1e).
+pub fn spawn_game(show: Show, priority: Option<u32>, simplest: bool) -> std::io::Result<std::process::Child> {
     let exe = std::env::current_exe()?;
     let mut cmd = std::process::Command::new(exe);
     cmd.arg("--play").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    if simplest {
+        cmd.arg(pipe::SIMPLEST_ARG);
+    }
     cmd.env_remove("HUMANITY_TAKE_FOCUS");
     cmd.env(pipe::LAUNCH_SHOW_ENV, pipe::launch_show_value(show));
     #[cfg(windows)]
@@ -782,6 +984,20 @@ pub fn spawn_game(show: Show, priority: Option<u32>) -> std::io::Result<std::pro
     #[cfg(not(windows))]
     let _ = priority;
     cmd.spawn()
+}
+
+/// The log that says why a game that started at `started` stopped: game-crash.log when this run added
+/// to it (a panic writes there), else the run's own game.log (a crash no panic caught, such as a
+/// driver's, leaves only that). Each start moves game.log to game.prev.log, so until the next start
+/// game.log is the run that stopped.
+pub fn crash_log(dir: &std::path::Path, started: std::time::SystemTime) -> std::path::PathBuf {
+    let crash = dir.join(crate::log_files::CRASH);
+    let written_since = std::fs::metadata(&crash).and_then(|m| m.modified()).is_ok_and(|t| t >= started);
+    if written_since {
+        crash
+    } else {
+        dir.join(crate::log_files::RUN)
+    }
 }
 
 /// The base service's own priority (rule 8).
@@ -856,10 +1072,13 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                 if let Some(links) = self.links.as_mut().filter(|_| from != settings::MadeBy::Window(links::ORIGIN)) {
                     links.take_settings(&patch);
                 }
-                // Stay connected turned on or off (about_to_wait opens or closes the connections).
-                if let Some(on) = stay_connected_in(&patch) {
-                    self.stay_connected = on;
-                    log::info!("[Base] Stay connected is now {}", if on { "on" } else { "off" });
+                // Stay connected, the tray's switch or Mute everything changed (about_to_wait opens or
+                // closes the connections and brings the tray up to date).
+                if let Some(notif) = notifications_after(&self.notif, &patch) {
+                    if notif.stay_connected != self.notif.stay_connected {
+                        log::info!("[Base] Stay connected is now {}", if notif.stay_connected { "on" } else { "off" });
+                    }
+                    self.notif = notif;
                 }
                 // Another lock-after time counts from the same unlock (about_to_wait locks if it passed).
                 if let Some(minutes) = unlock::minutes_in(&patch) {
@@ -889,6 +1108,25 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                     log::info!("[Base] the game this base service did not start (process {pid}) ended");
                 }
             }
+            BaseEvent::Tray(tray::Click::Icon) => {
+                let _ = self.play(self.tray_show());
+            }
+            BaseEvent::Tray(tray::Click::Menu(id)) => self.tray_line(event_loop, &id),
+            BaseEvent::TrayLine { id, reply } => {
+                // `state` asks for the tray alone; a line the tray does not have does nothing, as a
+                // stale click would. The answer says what the tray shows after, Quit's included (sent
+                // before the base service ends).
+                if id != "state" {
+                    self.tray_line(event_loop, &id);
+                }
+                let look = self.tray_look();
+                let _ = reply.send(FromBase::Tray {
+                    icon: self.tray.shown(),
+                    seen: self.tray.seen(),
+                    tooltip: look.tooltip(),
+                    menu: crate::notifications::tray::line_ids(&look.menu(crate::notifications::data::get())),
+                });
+            }
             BaseEvent::Stop => event_loop.exit(),
         }
     }
@@ -906,7 +1144,7 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
             self.end_if_done(event_loop);
             return;
         }
-        let shared = if self.windows[i].page == "chat" { self.links.as_mut().map(|l| &mut l.gs) } else { None };
+        let shared = if tool_window::shares_links(&self.windows[i].page) { self.links.as_mut().map(|l| &mut l.gs) } else { None };
         self.windows[i].on_window_event(event, shared);
         self.after_window(event_loop, i);
     }
@@ -938,10 +1176,15 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
         WAKE_SENT.store(false, std::sync::atomic::Ordering::SeqCst);
         self.follow_links();
         self.run_links();
+        // The tray (piece 1e): made or taken down as Settings says, its look brought up to date
+        // (constant time when nothing changed); the loop looks again when a mute runs out.
+        let look = self.tray_look();
+        self.tray.follow(self.notif.tray, look);
+        let mute_ends = look.muted.filter(|&u| u > 0).map(|u| Instant::now() + Duration::from_secs(u.saturating_sub(crate::notifications::now_secs()).max(0) as u64 + 1));
         let now = Instant::now();
         self.notices.tick(now);
         let links_due = self.links.as_mut().map(|l| l.next_wake(now));
-        let soonest = self.windows.iter().filter_map(|w| w.repaint_at()).chain(self.play_by).chain(lock_check).chain(links_due).chain(self.notices.next_wake()).min();
+        let soonest = self.windows.iter().filter_map(|w| w.repaint_at()).chain(self.play_by).chain(lock_check).chain(links_due).chain(self.notices.next_wake()).chain(mute_ends).min();
         event_loop.set_control_flow(match soonest {
             Some(at) => ControlFlow::WaitUntil(at),
             None => ControlFlow::Wait,
@@ -1013,6 +1256,7 @@ fn selftest_steps() -> Result<Vec<String>, String> {
         ToBase::Play { .. } => FromBase::Playing { pid: std::process::id(), started: false },
         ToBase::GameEvents { .. } => FromBase::Refused { why: "no game in the selftest".into() },
         ToBase::Settings { .. } => FromBase::Refused { why: "no settings are written in the selftest".into() },
+        ToBase::Tray { .. } => FromBase::Refused { why: "no tray in the selftest".into() },
         ToBase::Hello { .. } => FromBase::OtherVersion { version: VERSION.to_string(), pid: std::process::id(), game: false },
     });
     // The stop: a message, so the last step can see when it ran.

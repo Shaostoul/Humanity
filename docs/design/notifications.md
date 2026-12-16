@@ -141,7 +141,7 @@ sound is a row.
      - The website: the browser notice's `onclick` focuses the tab and opens the DM or the room
        (`chat-ui.js` `notifyNewMessage`, through `chat-notify.js` `openEntry`).
      - Only a person's launch answers clicks: an instance a script started (a rig) never serves
-       the activator, so it never takes a click on the person's own notice (engine/tray.rs).
+       the activator, so it never takes a click on the person's own notice (engine/notice_clicks.rs).
 2. **The sound**, played by the app's own mixer (`pending_sfx`, the sound catalog), so the choice
    of sound, the volume and quiet hours are ours. The OS notice is silent (`<audio silent>`) so
    the two never double.
@@ -327,7 +327,7 @@ setup hides never notifies. Where each kind is raised (rung 2):
 | The always-allow list (calls and messages through quiet hours) | my devices (notes to myself), never a server | nobody | a DM's right-click; Settings lists it with Remove | a DM's bell or right-click; Settings lists it with Remove | 3 (built) |
 | Notifications from one person: everything / only calls, mentions and replies / nothing (each kind's `person_level`, the candidate's `from_level`; checked right after the mutes) | this device, by identity (rung 2 of docs/design/per-person-controls.md: notes to myself) | everything | their profile card, "Your settings for <name>" (the always-allow switch is there too) | their profile card | per-person controls rung 1 (built 2026-11-03) |
 | Show HumanityOS in the notification area (the tray) | this device | on | Settings | n/a | 2 part 2 (built) |
-| Closing the window keeps HumanityOS running in the tray | this device | off (closing quits) | Settings | n/a | 2 part 2 (built) |
+| Keep HumanityOS running in the background (after the game closes, beside the clock; needs the tray) | this device | off (closing the game ends HumanityOS) | Settings | n/a | base service piece 1e (built 2026-12-15; replaced 2 part 2's "Closing the window keeps HumanityOS running in the tray") |
 | Stay connected while HumanityOS is closed (phone only: a foreground service, Android rung A4 in docs/design/platforms.md; shown in place of the two tray rows on a phone) | this device | off | Settings | n/a: a web page cannot hold a connection while closed; the website's notices come from Web Push | built 2026-11-20 |
 | Show a line on the locked screen (phone only: off, a phone with a screen lock (a PIN, pattern or password) shows nothing of a notice while locked, `VISIBILITY_SECRET`, and a swipe-only lock shows it whole either way; on, `VISIBILITY_PRIVATE` with "Something new arrived" as the public version, which Android shows only where the phone's own "hide sensitive content" setting is on, as the hint says) | this device | on (since 2026-12-01, the operator: "For the tech illiterate default off might be bad") | Settings | n/a: the browser and the operating system decide what a locked screen shows of a Web Push notice | built 2026-11-20 |
 
@@ -336,15 +336,24 @@ bell (shown on hover and focus, and always while muted, keyboard-reachable as a 
 hint), opening the same menu a right-click on the row opens. The desktop marks a muted conversation
 with the server row's muted bell at the end of its row.
 
-### The tray (notification area) icon, rung 2 (part 2)
+### The tray (notification area) icon, rung 2 (part 2); the base service's since piece 1e
 
 The operator, 2026-10-30: "Can we add the ability for HOS to run in the taskbar? Then we could add
 to the right click menu a button for mute that opens to the available options."
 
-**Built 2026-10-31** (`src/engine/tray.rs`, `src/engine/tray_window.rs`, the pure look and menu in
-`src/notifications/tray.rs`). What follows is what was built and why.
+**Built 2026-10-31 in the game; moved into the base service 2026-12-15** (docs/design/base-service.md,
+rung 1 piece 1e: `src/base/tray.rs` makes the icon and takes its clicks, the pure look and menu are in
+`src/notifications/tray.rs`). Checked against the code 2026-12-15. The game makes no icon and never
+hides: its close button quits it, saved, and HumanityOS stays beside the clock only as the base
+service, when the person chose "Keep HumanityOS running in the background". That switch replaced
+"Closing the window keeps HumanityOS running in the tray" (the operator's "Yes" to retiring it,
+base-service.md section 10), and with it went the game's hidden window: leaving the world and every
+call as it hid, its slow tick, and the once-a-run "still running" notice (git history before
+2026-12-15 holds them; BUG-220 tells why a hidden window had to close the microphone). What follows
+is what runs now and why.
 
-- **The crate: `tray-icon`** (tauri-apps, MIT OR Apache-2.0; 0.26.1 checked again 2026-10-31,
+- **The crate: `tray-icon`** (tauri-apps, MIT OR Apache-2.0; 0.28.0 with `muda` 0.22.2 since the
+  crate updates of 2026-12-06, `Cargo.lock`; what follows was checked on 0.26.1, 2026-10-31,
   `rust-version` 1.90, the tree builds with 1.99.1; menus through its sibling `muda` 0.21.2, same
   licence), default features off and `ksni` on (`Cargo.toml`). On Windows it uses `windows-sys`
   0.60/0.61, both already in `Cargo.lock`, so Windows builds only `tray-icon`, `muda` and
@@ -356,110 +365,83 @@ to the right click menu a button for mute that opens to the available options."
   domain). This PC cannot compile for Linux, so the release workflow (`build-desktop.yml`, run by
   hand on main at 22983c236, 2026-10-31, run 41232495715) is the check: the native release build
   passed on Linux x64, macOS arm64 and x64 and Windows x64. Compiled, not run: the tray, the
-  `notify-send --action` click and the macOS paths have not been tried on those systems. The icon is made in the first frame's socket pump, on the main thread after
-  winit's loop has started (macOS's rule). Beside winit: on Windows the tray's own window
-  procedure runs on the event-loop thread; its menu and click events go through handlers
-  (`MenuEvent::set_event_handler`, `TrayIconEvent::set_event_handler`) that queue them and wake
-  winit through its `EventLoopProxy` (`tray_window::wake`), so a click wakes a loop that is
-  waiting with the window hidden. The frame takes them with one atomic load when nothing
-  happened. The pointer passing over the icon is not queued. No `with_guid`: Windows binds an
+  `notify-send --action` click and the macOS paths have not been tried on those systems. The base service makes the icon on its event loop's thread once the loop has started (macOS's rule;
+  `Tray::follow`, from `about_to_wait`). Its menu and click events go through handlers
+  (`MenuEvent::set_event_handler`, `TrayIconEvent::set_event_handler`) that send each one to the
+  base service's loop as an event (`BaseEvent::Tray`), which wakes it: the base service sleeps
+  between events. The pointer passing over the icon is not sent. No `with_guid`: Windows binds an
   icon's GUID to the exe's path unless the exe is signed, and the person's exe moves with every
   version, which makes the icon fail to appear.
-- **Who gets an icon:** a person's launch (a double-click, `just play`). An instance a script
-  started (`launch_focus::launch_in_background`: a rig, a boot check) gets none, so agents' boots
-  never pile icons into the operator's tray (a force-closed process leaves its icon behind until
-  the pointer passes over it), and it never answers a click on the person's own notices. A rig
-  that tests the tray sets `HUMANITY_TRAY=1` and closes gracefully, so the icon goes with it.
-  `HUMANITY_TRAY=1` alone serves no clicks on notices: the notice activator is ONE class id for
-  every copy of the app (`REGCLS_MULTIPLEUSE`), so a rig serving it beside the operator's own game
-  could be handed his clicks. A script's instance serves clicks only when it also sets
-  `HUMANITY_TRAY_CLICKS=1` (`tray::serves_clicks`; the critic's review of part 2, 2026-10-31);
-  `just verify-tray` never does (docs/ai/game-boots.md).
-- **A left click on the icon** opens the window (a double-click too); the right click is the menu.
-- **The menu**, every word by key: Open HumanityOS; Mute everything, opening to the same choices as
-  Mute server (For 1 hour, For 8 hours, Until I unmute; and Unmute, with "Muted until 14:00" as a
-  line that cannot be clicked, while muted); Quit HumanityOS.
+- **Who gets an icon:** a person's base service (a double-click, `just play`, the sign-in start),
+  while "Show HumanityOS in the notification area" is on. A base service a script started (a rig, a
+  boot check) gets none, so agents' boots never pile icons into the operator's tray (a force-closed
+  process leaves its icon behind until the pointer passes over it). A rig that tests the tray sets
+  `HUMANITY_TRAY=1` and ends gracefully, so the icon goes with it. Clicks on the game's own notices
+  are a separate matter, served by the game (`engine/notice_clicks.rs`) until piece 1f moves the
+  notices: the notice activator is ONE class id for every copy of the app (`REGCLS_MULTIPLEUSE`), so
+  a rig serving it beside the operator's own game could be handed his clicks, and a script's game
+  serves them only with `HUMANITY_NOTICE_CLICKS=1` (`notice_clicks::serves_clicks`; the critic's
+  review of part 2, 2026-10-31); `just verify-tray` never sets it (docs/ai/game-boots.md).
+- **A left click on the icon** is Play (a double-click too); the right click is the menu.
+- **The menu**, every word by key: Play Project Universe (Show Project Universe while it runs); Open
+  Chat; Unlock your identity or Lock your identity, as it is; Mute everything, opening to the same
+  choices as Mute server (For 1 hour, For 8 hours, Until I unmute; and Unmute, with "Muted until
+  14:00" as a line that cannot be clicked, while muted); Quit HumanityOS. Each line runs the base
+  service's own handler for the matching pipe request (`src/base/mod.rs` `tray_line`), so the tray
+  adds no path of its own; a rig reaches the same lines with `HumanityOS --tray <line id>` (`state`
+  only reads), which prints the tray as it is after.
 - **What the tray's Mute mutes: everything** (the whole app's notices, DMs included), as distinct
-  from one server's Mute. It is the same state as Settings > Notifications > Mute everything, which
-  rung 1 builds, so the tray adds a second place to reach it and nothing else.
-- **Closing the window: a choice in Settings, off by default, so closing still quits** unless the
-  person turns it on, and it does nothing without the icon SEEN or where the window cannot be
-  hidden (there would be no way back to the window, or a window that never went):
-  `tray_window::keeps_running`. Seen means made AND, on Linux, a tray host registered with the
-  StatusNotifierWatcher (`tray::icon_can_be_seen`, asked through `busctl`, else `gdbus`, else
-  `dbus-send` when the window is closed; none of them, or no watcher, is no host): tray-icon
-  0.26.1's `ksni` path assumes a host (`assume_sni_available(true)`), so the icon counts as made on
-  a desktop with no tray at all. A window that cannot be hidden: under Wayland, winit 0.30.13's
-  `set_visible` does nothing and `is_visible` answers None, so there it would stay on screen,
-  frozen, with its X doing nothing (`tray_window::can_hide`). Both from the critic's review of part
-  2, 2026-10-31; the Settings note on Linux says both. When on, closing hides the window instead:
-  - the world is left first, the way quitting leaves it: saved (`quit::save_game`, the game's
-    half of `save_before_exit`; the run's temporary files stay, it is not an exit), out of a
-    server's shared world (`game_leave`, so nobody sees a frozen figure; entering the world again
-    joins afresh), and the title screen in front. The game has no "Leave" of its own to reuse (the
-    Escape key toggles between the world and the last page), so this is it;
-  - **every call and voice room is left, and the microphone closed** (the critic's review of part
-    2, 2026-10-31; part 2 as merged hid the window with the call still up: the capture thread kept
-    the microphone open, peers' voices played in 250 ms bursts, the server and the peers still saw
-    the person in the room, an outgoing ring never timed out, a peer's hang-up was not acted on, and
-    in open-mic modes about five seconds of microphone waited to go to every peer on reopen). The
-    same paths the person's own controls use: the room's Leave (`chat::set_voice_room`), the call
-    bar's Hang up and the ringing bar's Cancel (`modals::hang_up_call`, `cancel_outgoing_call`), the
-    Settings microphone test stopped, the live session stopped and its queued frames dropped both
-    ways (`net::voice::clear_voice_queues`); an incoming ring is let ring out with nothing sent back
-    (as a busy ring, BUG-177) and a missed-call line kept (`chat::leave_all_voice`,
-    `tray_window::quiet_for_tray`). The network pump hands a peer's voice frame on only while voice
-    is wanted (`chat::voice_wanted`), so nothing in the hidden tick feeds a session. The notice says
-    the call ended, every time one did, and a line says so when the window comes back.
-    **Staying in a call while in the tray** (as some chat apps do) is a later rung: it needs the
-    voice pump (session start and stop, the microphone frames sent to peers, the ring-out timeout)
-    in the hidden tick, AND a state the person can see without the window (the tray icon in a
-    "in a call, microphone on" look, with Hang up and Mute in its menu). Without the second, a
-    hidden window with an open microphone is a privacy failure, so it is not done now;
-  - no frame is drawn: `about_to_wait` stops asking for redraws and the RedrawRequested arm returns
-    at once, so the GPU does nothing and no world simulates;
-  - four times a second a tick runs the frame's own network pump (`engine/frame_net.rs`, moved out
-    of the frame loop for this: dialling, reading every message, reconnecting, WebRTC, chat
-    history, every saved server's link), takes the tray's and the notices' clicks, and plays a
-    notice's sound, so notices still arrive;
-  - the first time in each run, an operating-system notice says HumanityOS is still running beside
-    the clock (with desktop notices on): once per run, so a person who chose this months ago is
-    told where it went, and never at every close; and every time a call or a voice room was left,
-    a notice that says so. **Mute everything and quiet hours do not hold either back** (decided
-    2026-10-31, the critic's review): they are about other people reaching you, and these are the
-    answer to the person's own click, once a run, or the news that their own call just ended. The
-    desktop-notices switch does hold them back (it is the person's "no notices from the operating
-    system at all"); the line kept for the window's return says the call ended either way.
-  Quit from the tray runs the same save as closing does (`engine/quit.rs` `save_before_exit`, in
-  `about_to_wait` while hidden, and through the frame's quit request while shown).
-- **Closed by another program, it quits whatever the setting** (Windows): a WM_CLOSE POSTED to the
-  app (taskkill without `/F`, an installer) is told apart by winit's message hook
-  (`tray_window::note_message`), because a person's close button and Alt+F4 SEND theirs straight
-  to the window procedure. Agents close the operator's game that way so it saves (CLAUDE.md, "The
-  operator's machine"); hiding would have kept it running until it was forced, unsaved. While the
-  window is hidden, `taskkill` finds only winit's own message window to post to (it skips hidden
-  windows), so a close posted to ANY of the app's windows counts, and one posted to a window
-  other than the app's own is kept from its window procedure, which would destroy it: the second
-  rig run of 2026-10-31 found the hidden game outliving `taskkill` until it was forced 15 s later.
+  from one server's Mute. It is the same state as Settings > Notifications > Mute everything, written
+  through the base service's settings writer, so the game and every tool window take the change.
+- **After the game stopped unexpectedly** (piece 1e, step 4, 2026-12-15): a game that ends with any
+  exit code but 0 crashed, as the base service sees it (it started the game and waits on its
+  process). While the icon is seen the base service stays, whatever the background setting, and the
+  menu begins with "Project Universe stopped unexpectedly" (a line that cannot be clicked, and the
+  tooltip's second line), Play reading "Start Project Universe again", and "Open the crash log"
+  (game-crash.log in the text editor when this run added to it, else the run's game.log). After two
+  crashes in a row with no good end between, it also offers "Start with the simplest settings" (the
+  game started with `--simplest`: `engine/low_impact.rs` lays the unlisted `simplest` preset over
+  that run, never saved, the person's frame rate and window kept; the lowest drawing settings, boxes
+  for furniture and the smallest garment textures) and "Report this crash" (the Bugs page in a
+  window of its own, `src/base/tool_window.rs` `BUGS_PAGE`, its title saying what happened, the
+  category Crash and the Send my log panel open; nothing goes until the person sends it). Not called
+  "safe mode": that word names Settings' blocking-and-safe-mode feature. Where no icon shows, the base
+  service logs that nothing could offer it and ends with the game. A crash counted only as two in a
+  row, not "while starting": the first frame is no sign of a good start, since a pages-first start
+  draws the Boot page before the world and its graphics, which is where a setting breaks it.
+- **Quit HumanityOS** asks the game, on its line to the base service, to save and close
+  (`FromBase::Quit`: the same save as its close button, `engine/quit.rs` `save_before_exit`), and the
+  base service ends once it has.
+- **Closing the game quits the game.** With "Keep HumanityOS running in the background" on (off by
+  default) and the icon SEEN, a base service started for the game stays after it, with Stay
+  connected's duty (src/base/links.rs); otherwise it ends with the game (`end_if_done`). Seen means
+  made AND, on Linux, a tray host registered with the StatusNotifierWatcher (`icon_can_be_seen`,
+  asked through `busctl`, else `gdbus`, else `dbus-send`; none of them, or no watcher, is no host):
+  tray-icon's `ksni` path assumes a host (`assume_sni_available(true)`, still so in 0.28.0), so the icon counts
+  as made on a desktop with no tray at all, and a base service nothing shows would run unseen.
+- **Closed by another program, the game quits, saved** (Windows): a WM_CLOSE POSTED to the app
+  (taskkill without `/F`, an installer) is told apart by winit's message hook
+  (`engine/event_loop.rs` `note_message`), because a person's close button and Alt+F4 SEND theirs
+  straight to the window procedure, and logged as such. Agents close the operator's game that way so
+  it saves (CLAUDE.md, "The operator's machine"). A close posted to winit's own message window (the
+  only one `taskkill` finds while the window is hidden, as a hidden rig boot's is) counts too, and is
+  kept from that window's procedure, which would destroy it: the second rig run of 2026-10-31 found a
+  hidden game outliving `taskkill` until it was forced 15 s later.
 - **The icon shows state:** a dot in the unread colour (`danger`, the bell's count) at its
   top-right for notices not opened yet (the in-app list's unseen count), and the picture dimmed
   and grey with a bell and a slash at its bottom-right while everything is muted, both drawn by
   `notifications::tray::picture` (pure, tested) in theme tokens over the app icon at 32 pixels,
   only when the look changes. The tooltip says the same in words: "HumanityOS", "Muted until
-  14:00", "Notices: 3 not opened yet" (the bell's own words), cut to Windows' 127 units. The same
+  14:00", "Notices: 3 not opened yet" (the bell's own words), and "Your identity is locked" while it
+  is (piece 1e), cut to Windows' 127 units. The same
   picture goes to Linux's tray. Not built, recorded for later: on macOS a short title beside the
   menu-bar icon (the count); and Windows' overlay badge on the taskbar button
   (`ITaskbarList3::SetOverlayIcon`), which needs `HICON` from the windows crate's
   `Win32_UI_WindowsAndMessaging`, its largest module and one the tree does not build yet, for what
   the tray icon already shows.
-- **Linux desktops with no tray** (GNOME without its AppIndicator extension) show no icon, and a
-  window under Wayland cannot be hidden: the desktop's rules. Settings says so on Linux, and
-  closing there quits whatever the switch says (the host and the hide are both checked when the
-  window is closed, above).
-- **Why rung 2 and not rung 1:** close-to-tray changes the window's close path in `lib.rs` (the
-  merge funnel) and adds a hidden-window mode, and both can only be verified by booting the app,
-  which rung 1 deliberately does not do; the crate is a new dependency tree on three platforms.
-  The mute it drives is built in rung 1.
+- **Linux desktops with no tray** (GNOME without its AppIndicator extension) show no icon: the
+  desktop's rule. Settings says so on Linux, and there the base service does not stay in the
+  background whatever the switch says (above).
 
 ## 6. Privacy (safe by default; the operator, 2026-10-09: "Security is definitely something we need to get right. We must protect the users.")
 
@@ -677,14 +659,16 @@ separate increment.
   every frame now), and the burst guard's time was keyed by the conversation without its server
   (two servers' "general" rooms shared one five seconds; `decide::burst_key`, which the Windows
   notice's tag now hashes too).
-- For a rig, the dev IPC's `debug/tray_request.json` does what each click does (close, a menu
-  line, the icon, a click on a notice by its token, a made-up notice) and reports the tray and
-  the window in `debug/tray_done.json` (engine/tray.rs).
+- For a rig, the dev IPC's `debug/notice_request.json` (`debug/tray_request.json` until piece 1e,
+  2026-12-15) does what each click does (the window's close, a click on a notice by its token, a
+  made-up notice, a sandbox setting) and reports the window and the notices in
+  `debug/notice_done.json` (engine/notice_clicks.rs); the tray's own lines are the base service's,
+  `HumanityOS --tray <line id>`.
 - The critic's review of the merged part 2 (2026-10-31), each fixed in its own commit: closing
   into the tray leaves every call and voice room and closes the microphone; no banner on a
   broadcast window; a Commons room keyed once whichever carrier brings its line; no hiding where
   the window cannot hide (Wayland) or the icon cannot be seen (Linux with no tray host); a
-  script's instance serves notice clicks only with `HUMANITY_TRAY_CLICKS=1`; the "still running"
+  script's instance serves notice clicks only with `HUMANITY_TRAY_CLICKS=1` (`HUMANITY_NOTICE_CLICKS=1` since piece 1e); the "still running"
   notice's rule against mutes and quiet hours decided and written down; and the hidden-window
   chain under a committed rig, `just verify-tray` (scripts/verify-tray.js, judged by
   scripts/lib/tray-judge.js, its test breaking each link).
@@ -918,20 +902,22 @@ notices grouped per conversation in the notification centre.
   conversation and room level), `just snapshot chat_muted_server`, and since rung 2
   `just snapshot notification_bell` (the header's bell with a count) and
   `just snapshot notification_panel` (its panel open); since part 2 `just snapshot notice_banner`
-  (the in-world banner under the compass), and `notification_settings` shows the two tray switches.
+  (the in-world banner under the compass), and `notification_settings` shows the tray switch and
+  "Keep HumanityOS running in the background".
 - A real notice cannot be snapshotted: Settings > Notifications > Show a test notification is how
   a person (and the operator) checks one, and a failure is logged to `game.log` with Windows'
   error code.
 - Rung 2, part 2: the tray's menu, tooltip and picture, a notice's click token and what it opens,
   the cues, the launch attribute's escaping and Linux's action arguments
-  (`notifications/tests.rs`); `tray_window::keeps_running`; the burst guard across servers
+  (`notifications/tests.rs`); the burst guard across servers
   (`engine/notify.rs`); the panel shut off the header (`gui/notice_panel.rs`); every way out of the
   frame loop saving, the tray's Quit included (`engine/quit.rs`); the website's notice click
   (`notify-list-web.test.js`, test 8). A real tray, a real click and a real flash cannot be
-  driven by a test: a rig boots the game with `HUMANITY_TRAY=1` and drives
-  `debug/tray_request.json`, reading `game.log`'s `tray:`, `window:` and `notifications:` lines;
-  a person checks them by hand (Settings > Notifications, then close the window, right-click
-  the icon beside the clock, click a notice).
+  driven by a test: since piece 1e (2026-12-15) `just verify-tray` launches the base service and the
+  game with `HUMANITY_TRAY=1`, drives the tray with `HumanityOS --tray <line>` and the game through
+  `debug/notice_request.json`, reading the tray's answers, `base.log` and `game.log`; a person checks
+  them by hand (Settings > Notifications, then right-click the icon beside the clock, click a
+  notice).
 - Rung 3 (2026-11-01): the shared cases grew to 98 (tasks, calls, the always-allow list, game
   events, a kind's sound); `notifications::allow` (the note's bytes, the newest note winning),
   `notifications::game` (2,000 events one notice, the interval, the cap), the settings round trip
@@ -946,10 +932,12 @@ notices grouped per conversation in the notification centre.
   BUG-221) and `storage/notification_prefs.rs` (`a_task_push_needs_the_tasks_switch`);
   `node --test scripts/tests/notify-rung3-web.test.js` (the website's glue: the list and its notes,
   a ring and its withdrawal, a task notice, a kind's sound).
-- `just verify-tray` (since the critic's review, 2026-10-31): the hidden-window chain in the
-  running game, two boots, judged link by link (scripts/lib/tray-judge.js; `node --test
+- `just verify-tray` (since the critic's review, 2026-10-31; rewritten for the base service's tray
+  2026-12-15): two plain launches, each a base service and a game, judged link by link (the menu,
+  Mute everything from it, the close button saving and quitting the game, the base service staying
+  or ending as chosen, the tray's Play and Quit, `taskkill`; scripts/lib/tray-judge.js; `node --test
   scripts/tests/tray-judge.test.js`, in `just rig-tests`, breaks each link alone).
-- What the rigs showed on 2026-10-31 (four boots of the release exe with `HUMANITY_TRAY=1`, game.log
+- What the rigs showed on 2026-10-31, before piece 1e moved the tray (four boots of the release exe with `HUMANITY_TRAY=1`, game.log
   and `tray_done.json` read): the icon made and the activator served; a made-up mention through
   THE rule stopped at `not_loaded` (no server in the sandbox), and past it with `force` it made a
   real toast, the dot and "Notices: 1 not opened yet"; the per-user registration gained

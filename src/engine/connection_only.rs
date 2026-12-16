@@ -2,8 +2,8 @@
 //! arrived until HumanityOS was opened once, even with Stay connected on).
 //!
 //! WHY. On a phone the chat connection and the notices are the Rust side's: the network pump that
-//! a frame runs (`frame_net::pump`), which a window hidden in the tray, or a phone app off the
-//! screen, runs a few times a second (`tray_window::tick`). Until today that ran only inside the
+//! a frame runs (`frame_net::pump`), which a phone app off the screen runs a few times a second
+//! (`event_loop::tick`). Until today that ran only inside the
 //! windowed app, which Android starts only when the person opens it. After a restart (or an update,
 //! which ends the app to replace it) the stay-connected service had nothing to keep alive.
 //!
@@ -38,8 +38,8 @@ use std::time::{Duration, Instant};
 
 use crate::engine::state::EngineState;
 
-/// How often the run pumps the network: the hidden window's tick (engine/tray_window.rs).
-const TICK: Duration = crate::engine::tray_window::TICK;
+/// How often the run pumps the network: the hidden window's tick (engine/event_loop.rs).
+const TICK: Duration = crate::engine::event_loop::TICK;
 
 /// Why a run without a window ended by itself. Never said when the window took over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -195,7 +195,7 @@ fn run(data_dir: PathBuf, saves_dir: PathBuf, config: Option<crate::config::AppC
         return Some(Ended::Locked);
     }
     // Hidden and unfocused, as a phone app off the screen is: every notice goes to Android's bar.
-    state.tray.hidden = true;
+    state.hidden.on = true;
     state.window_focused = false;
     let mut last = Instant::now();
     while !stop.load(Ordering::SeqCst) {

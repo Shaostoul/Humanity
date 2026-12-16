@@ -1,7 +1,7 @@
 //! The game's one-shot sounds, played on the volume slider each belongs to (BUG-265, 2026-11-07).
 //!
 //! Three queues reach the mixer here, once a frame (lib.rs's audio stage) or once a tick while the
-//! window is hidden (tray_window.rs):
+//! window is hidden (event_loop.rs):
 //!
 //! - `EngineState::pending_sfx`: sounds raised by actions (a door, a pickup, a gather), each a
 //!   catalogue id with a fallback path. Each plays on ITS CATALOGUE BUS (`data/sounds.toml`'s
