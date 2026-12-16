@@ -12,6 +12,10 @@ the System corner. Rest the pointer on it to read the same line, or press it to
 open the line with a button to this page. The title screen still shows the whole
 line every time you open HumanityOS.
 
+*Checked against the app 2026-12-16: the line's words, the WIP mark and the three mute
+choices (`wip` in `data/i18n/en.json`), and the 30-day default for waiting messages
+(`dm_mailbox_ttl_days` in the relay's server settings).*
+
 This page says what that line means for you: what "unfinished" means here, what
 can go wrong, what stays yours all the same, what is not promised, why the line
 is there, how to mute it for a while, how to tell us about a problem, and where

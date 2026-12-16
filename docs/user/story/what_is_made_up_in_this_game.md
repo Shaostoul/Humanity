@@ -40,3 +40,5 @@ in a teaching game is a bug.
 
 The project says plainly what it will not build and why, and it says just as plainly what it made
 up. That way nobody has to guess which parts of the game they can trust in real life.
+
+*Checked against the game 2026-12-16: every ability named above is a row of `data/abilities.csv`, the spells marked `fantasy` and Nano Heal and Energy Shield `tech`, and the Profile page shows each one's kind beside its school.*
