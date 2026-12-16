@@ -89,7 +89,10 @@ build into the operator's taskbar copy (`check-delivery.js --fix`) and refuses, 
 when there is no release build of exactly this tree or when run from a worktree. A tag therefore
 never exists that his PC does not have. A release tag made any other way (`git tag v...`, a tag
 pushed by hand, `gh release create v...`) is refused by the tool guard: two releases made around
-`just tag` on 2026-12-12 never reached him.
+`just tag` on 2026-12-12 never reached him. `just ship` makes none either since 2026-12-15 (it had
+bumped and tagged every push, v0.1589.1 to v0.1589.10), and `scripts/tests/release-door.test.js`
+fails on any recipe or script but `tag-release.js` that makes a release tag, or but the `release`
+recipe that moves the version. So this skill is the only place the version moves.
 
 ## 5. Confirm the delivery, record it
 

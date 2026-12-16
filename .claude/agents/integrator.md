@@ -70,8 +70,8 @@ just ship "domain: what changed and why"
   hardening it destroyed completed agent work), and only the operator or orchestrator
   knows when every agent of the session is merged or abandoned.
 - **Do not bump the version yourself** unless the caller told you to release. If
-  `Cargo.toml` is already modified, that is someone's pending build-game stamp; leave
-  it and let it carry the version.
+  `Cargo.toml` is already modified, that is a release in progress (only a release bumps
+  the version since 2026-12-15); leave it and let it carry the version.
 
 ## When work conflicts
 
