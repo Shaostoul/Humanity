@@ -141,6 +141,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Structural building pieces (stairs, ladders, elevators, teleporters, trains, roads)](structure-pieces.md)
 - [Utility grid hierarchy -- home -> substation -> generator -> fleet (vision, 2026-06-29)](grid-hierarchy.md)
 - [Habitat generation: spines and drums](habitat-generation.md)
+- [The ship generator: every size from one order, colour-coded, side by side](ship-generator.md)
 - [Ship homes, plots and moving goods](ship-homes-and-logistics.md)
 - [Homestead: the fully-fledged player home](homestead.md)
 - [Single-Occupant Closed-Loop Homestead — Buildable Design for HumanityOS](homestead-solo-design.md)

@@ -272,6 +272,11 @@
         "A changed web script needs a new ?v= on every page that loads it, then node scripts/record-script-versions.js (30dbc4ca1, fixed 30e72bc74).",
         "Under frequent pushes CI's native lib tests job never finishes (cancelled on six main runs in a row, 2026-12-16): check the first quiet run, not only the three fast jobs."
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "decision": "PLAN, procedural ship generation (docs/design/ship-generator.md). The operator: \"Let's plan for the orchestrator a procedural ship generation with ribbing and other support structure, housing, roads, elevators, hangars, etc. at the different sizes. It'd be cool to see simple side by side comparisons. We can just simply color code things so what's what is easy to tell at super long distances.\" The plan: an order file per size (data/ship/orders/) goes into a ship_gen module in humanity-ship, which writes a plan of named parts with zone kinds, then ship-geometry's recipes. Structure follows the grid's paths (hoop ribs every 48 m, stringers every four cells), so no rib crosses a home. Five orders: sector car, Drum 1 train, colony 10k, 100k (rings 2,465 x 2,958 m) and 1M (7,765 x 9,318 m). The zone colours are data (zone_kinds.ron), Okabe and Ito hues, hex to be read from their figure at rung 0. The lineup is a Maps page view, Compare ships, not a new page. Rung 0 (the generator, the tests that pin the master plan's numbers, and a 2-D lineup) needs no renderer and can be dispatched; rungs 1 to 5 ride on ship-geometry.md's rungs.",
+      "why": "He asked for a plan the orchestrator can dispatch, at the sizes of master plan 3.17 to 3.19 and the 100k and 1M sizes computed the same day. A chat sketch of the lineup was shown first. Not ranked above the communication-app items: game work waits until he picks it."
     }
   ],
   "active_scopes_to_avoid": [

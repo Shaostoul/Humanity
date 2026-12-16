@@ -27,6 +27,9 @@ The operator asked, on 2026-12-15:
 | [r2-derive.js](r2-derive.js) | The arithmetic behind B's derived figures. |
 | [colony-module.js](colony-module.js) | The colony module's ring pair at several sizes: homes, spin, shield either way, hull wall in steel and carbon composite, spin energy, power and radiators. |
 | [colony-locomotive.js](colony-locomotive.js) | The colony locomotive: the space program's bow rows for N people on decks of a given width. Run it as `node colony-locomotive.js 15882`. |
+| [colony-any-size.js](colony-any-size.js) | A colony ring of N homes (added 2026-12-16): its size and spin, the air and its pressure at the axis, hull walls in steel, aramid and carbon composite, shield, spin energy, power, radiators and the works. Run it as `node colony-any-size.js 50000` for the 100,000 module or `500000` for the 1,000,000 module. |
+| [ring-shapes.js](ring-shapes.js) | Why a drum is about as long as its radius (added 2026-12-16): shield and air per square metre of floor for drums, roofed bands and tubes holding 50,000 homes, and where steel stops holding itself. |
+| [zone-view-distances.js](zone-view-distances.js) | How far away each part of a ship still reads as its own colour on a 2,560-pixel, 60 degree view (added 2026-12-16, for [ship-generator.md](../../../design/ship-generator.md)). |
 
 Each scan quotes its sources word for word, with the URL, the publisher, the source's own date and
 "read 2026-12-15". In the scans:

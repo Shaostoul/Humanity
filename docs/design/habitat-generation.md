@@ -322,6 +322,11 @@ somewhere to live, and the crowd is what makes the habitat feel occupied.
 
 ## Build order
 
+*Since 2026-12-16:* the generator for the ship at the master plan's sizes (rings, structure, homes,
+ways, lifts, hangars, a colour-coded zone view and a side-by-side lineup) is planned in
+[ship-generator.md](ship-generator.md). It keeps this doc's idea of one generator with a curvature
+parameter as its order's `shape` field.
+
 1. **Spine**, because it is an enhancement of a shipped generator and needs
    no new movement model: Y-loop the tiler, give non-residential zone types real
    interiors, raise the height cap.

@@ -113,6 +113,13 @@ repair, modelled on the mothership, and every visible part should work (a panel 
 manual door release). His words and what is not designed yet: mothership-master-plan.md 1.8. Game work,
 so it waits with the items below until the operator picks it; it pairs with rung 2's reactor sections.
 
+NEW 2026-12-16 (operator): procedural ship generation at every size, planned for the orchestrator in
+docs/design/ship-generator.md: one short order (homes, ring shape, shield, hull material) becomes ribs and
+stringers, cells, paths, rail, lifts, hubs, the locomotive and its hangars, radiators; a colour-coded zone
+view that reads from far away; and the five sizes side by side on the Maps page (Compare ships). Its rung 0,
+the generator and a 2-D lineup, needs no renderer and no game boot; the 3D rungs ride on ship-geometry.md's.
+Game work, so it waits with the items below until the operator picks it.
+
 
 Strict rank. Take the top item that is not marked CLAIMED. Everything below
 TIER 0 is real work that has not been ranked against these; do not promote
