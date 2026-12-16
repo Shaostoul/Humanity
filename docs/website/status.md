@@ -5,114 +5,79 @@ title: Status
 
 # Project Status
 
-**Last updated:** July 2026 · v0.930
+**Last updated:** 16 December 2026 (version 0.1589). Checked against the code and the project's
+own STATUS, ROADMAP and PRIORITIES documents that day.
+
+This page is a short summary. It goes out of date between updates, so the full, build-by-build
+inventory is the project's [STATUS](https://github.com/Shaostoul/Humanity/blob/main/docs/STATUS.md)
+document, and what is being worked on right now is the top of
+[PRIORITIES](https://github.com/Shaostoul/Humanity/blob/main/docs/PRIORITIES.md).
 
 ---
 
-## Current Phase: Live Platform + Growing Game Engine
+## Where it stands
 
-The chat and hub are **operational and in daily use** at [united-humanity.us/chat](https://united-humanity.us/chat). Alongside the web platform, a native Rust game engine (`HumanityOS`, one desktop binary) is under active development, teaching real survival skills (farming, construction, off-grid power, water systems) through simulation. This page summarizes both halves; the full build-by-build inventory lives in the project's [STATUS](https://github.com/Shaostoul/Humanity/blob/main/docs/STATUS.md) doc.
+The platform is **live and open to use** at [united-humanity.us](https://united-humanity.us), but
+not yet in daily community use: it is still being built and checked before people are invited in
+numbers. It is one program, HumanityOS, written in Rust: a desktop app for Windows, macOS and
+Linux, the same thing as a website, and an Android phone app that is in testing. New versions come
+out about once or twice a day.
 
 ---
 
-## What's Built
+## What's built
 
-### Communication (web chat)
-- ✅ Channels (public rooms)
-- ✅ E2E encrypted DMs, Kyber768 / ML-KEM-768 (post-quantum) to BLAKE3-KDF to AES-256-GCM, server never sees plaintext
-- ✅ Groups (private group conversations)
-- ✅ Voice & video calling, WebRTC P2P with camera, screen share, PiP, camera selection
-- ✅ Persistent voice channels, always-on WebRTC mesh rooms; native voice (pure-Rust capture/Opus/WebRTC) bridges web and desktop
-- ✅ Message search, full-text search across conversations
-- ✅ @mentions, persistent emoji reactions, message editing
-- ✅ Image sharing and file uploads
-- ✅ Browser notifications
-- ✅ Pin system, server pins + personal pins
+### Talking to people
+- Chat rooms, shared between linked servers (live between united-humanity.us and public.guide
+  since October 2026)
+- End-to-end encrypted direct messages: the server cannot read them, and since August 2026 it does
+  not store who sent them ("sealed sender")
+- Private group chats, end-to-end encrypted
+- Voice and video calls, with screen sharing; streaming (Watch and Studio)
+- Friends, kept as passes the two people hold themselves rather than a list on a server
+- Blocking and reporting
 
-### Social System
-- ✅ Follow system, signed profiles replicated across federated servers
-- ✅ User profiles with bio and social links
-- ✅ Identicons (generated avatars)
-- ✅ Device management, list, label, and revoke linked keys
-- ✅ Blocking and reporting
+### Tools for real life
+- Organisations (members and roles; their decisions are being rebuilt after review)
+- Tasks, the marketplace, files, the wallet, maps, notes, a calendar and music
+- The Library: guides and how-tos inside the app and on the website
 
-### Hub Tools
-- ✅ Project board (kanban task management)
-- ✅ Marketplace, P2P listings, donation pricing
-- ✅ Asset library, file upload, browse by category, search, preview
-- ✅ Universal catalog (elements, materials, processing chains)
-- ✅ Personal inventory tracker, notes, todos
-- ✅ Garden tracker
+### The game
+- A 3D world you walk into through Play: your home aboard the fleet's ship, characters with full
+  human bodies, quests, inventory and crafting
+- Farming, construction and home-building, with the home's power, air and garden simulated
+- A true-scale Earth with real elevation, weather, oceans and atmosphere
 
-### Game Engine (native Rust client)
-- ✅ Data-driven ECS (hecs) with 15+ simulation systems: farming, crafting, vehicles, quests, weather, disasters, ecology
-- ✅ PBR renderer (wgpu), voxel asteroids, ship interiors from data files
-- ✅ Planet-scale rendering: a chunked-LOD Earth at true 1 m scale with real elevation and satellite imagery, live NASA weather, volumetric cloud families, wave-simulated oceans with real shorelines, physical atmospheric scattering, sun shadows, SSAO, and god rays; the Moon, Mars and Pluto get procedurally cratered terrain
-- ✅ Home-building and construction, walls, utilities, electrical/solar/plumbing, mothership superstructure
-- ✅ Rapier3d physics, spatial audio
-- ✅ Multiplayer relay-backed world (co-presence client wiring shipping)
-
-### Platform & Security
-*(Canonical, current crypto details live in the project's `CLAUDE.md`; the bullets below summarize the post-quantum state.)*
-- ✅ Cryptographic identity (Dilithium3 / ML-DSA-65, post-quantum, derived from a BIP39 seed), no sign-up, no stored passwords
-- ✅ Key backup/export/import
-- ✅ Encrypted user data sync, AES-256-GCM
-- ✅ PWA, installable on mobile
-- ✅ Signed, auto-updating native desktop builds (Windows, macOS, Linux)
-- ✅ Settings panel, themes
-- ✅ Rate limiting, upload validation, CSP headers, TLS 1.2+, HSTS
-- ✅ Server federation, discovery, signed-profile gossip between servers
+### Identity and security
+- No sign-up and no passwords stored on any server: your account is a post-quantum key on your own
+  device, backed up by a 24-word recovery phrase
+- The algorithms used are listed, with where each is used, in the project's
+  [cryptography table](https://github.com/Shaostoul/Humanity/blob/main/docs/reference/cryptography.md)
+- Servers link to each other (federation); your signed profile travels between them
 
 ### Documentation
-- ✅ Humanity Accord (civilizational framework)
-- ✅ Full technical design specs
-- ✅ Architecture decision records
+- The Humanity Accord (the project's principles)
+- Design documents for every system, guides for people who use it, run a server, make mods or
+  contribute code
 
 ---
 
-## In Progress
+## What's next
 
-- 🔄 **Planet-scale rendering realism**, the current focus: physically-based
-  atmosphere and oceans, vegetation level-of-detail, and the performance work to
-  keep a true-scale planet smooth from orbit down to walking on the ground
-- ⏸️ **Multiplayer co-presence + character selection** for the native client
-  (client wiring shipped; paused behind the rendering arc, pending a live two-player test)
-- ⏸️ **First Playable / live home sim depth**, vitals HUD, guided first day
-- ⏸️ **Mothership superstructure**, zone editor, civic/market zones, multi-home power grids
+The public, continuously updated plan is the project's
+[ROADMAP](https://github.com/Shaostoul/Humanity/blob/main/docs/ROADMAP.md).
 
 ---
 
-## What's Planned
+## How to help
 
-- ⏳ In-game commerce (virtual spaces with real retailer tie-ins)
-- ⏳ Payment processing
-- ⏳ Content-addressed file sharing
-- ⏳ Local AI integration
+This is an open project. Contributions are welcome at every level:
 
-The full, continuously-updated backlog is public: see the project's [ROADMAP](https://github.com/Shaostoul/Humanity/blob/main/docs/ROADMAP.md).
-
----
-
-## Recent Milestones
-
-- **Jul 2026**, v0.874-0.930: the planet-scale arc, a true-1 m-scale chunked-LOD Earth with live weather and cloud families, Gerstner oceans and physical shorelines, sun shadow mapping, SSAO and god rays, then a realism pass on atmosphere and water plus the performance work behind it
-- **Jul 2026**, v0.639-0.873: everyday-use features, portable mode and an in-app file browser, chat daily-use parity (saved servers, unread, voice calls), typed containers, and the kit-to-factory-to-drone economy chain
-- **Jun 2026**, v0.629-0.637: mothership superstructure (zones, conduits, rail transit), zone interactivity
-- **May 2026**, Full post-quantum cryptography cutover (Dilithium3 identity, Kyber768 DMs), native voice chat
-- **2026 (ongoing)**, Home-building/construction system, farming and crafting gameplay loop, aeroponic towers, seed economy
-- **Late 2025 / early 2026**, Native Rust game engine bootstrapped (ECS, renderer, terrain); chat platform, marketplace, and project board matured on the web side
-
----
-
-## How to Help
-
-This is an open project. Contributions welcome at every level:
-
-- **Developers**, Rust, JavaScript, Node.js, WebRTC
-- **Writers**, improve docs and clarity
-- **Designers**, UI/UX, concept art, 3D models
-- **Testers**, use the platform, report bugs
-- **Translators**, make this accessible worldwide
+- **Developers**: Rust and JavaScript
+- **Writers**: clearer documents and guides
+- **Designers**: interface design, concept art, 3D models
+- **Testers**: use the platform and report bugs
+- **Translators**: make it readable worldwide
 
 → [Get Involved](/Humanity/get-involved)
 
