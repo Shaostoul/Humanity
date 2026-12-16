@@ -162,7 +162,7 @@ Also verified (2026-09-15). These are the real work, and none of them are hinted
 "crew NPCs work" surface.
 
 - **Pathfinding: built for the dev crowd, not yet for the crew.** Both
-  `crates/humanity-systems/src/ai/flow_field.rs` and `crates/humanity-systems/src/ai/behavior.rs`
+  `crates/humanity-systems/src/ai/flow_field.rs` (removed) and `crates/humanity-systems/src/ai/behavior.rs` (removed)
   were 26-line dead stubs with zero call sites and non-existent data files (both removed
   2026-11-29, [kiss-pass.md](kiss-pass.md)). Since 2026-11-13 a navigation mesh, A* with the
   funnel and ORCA avoidance live in `crates/humanity-ship/src/crowd_nav/`, and the dev crowd

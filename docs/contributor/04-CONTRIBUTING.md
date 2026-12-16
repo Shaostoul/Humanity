@@ -14,7 +14,7 @@ Make it easy for humans and AIs to contribute safely with minimal onboarding.
 2. Read [`02-ARCHITECTURE.md`](./02-ARCHITECTURE.md) and `../../CLAUDE.md`
 3. Check `docs/FEATURES.md`, don't rebuild what exists
 4. If your change shifts strategic scope, update `docs/ROADMAP.md` in the same
-   change (there is no separate ADR/`docs/decisions/` process, decisions live in
+   change (there is no separate ADR/`docs/decisions/` (removed) process, decisions live in
    `data/coordination/orchestrator_state.json`'s `recent_decisions` and, for
    session-level narrative, `docs/history/<date>.md`)
 

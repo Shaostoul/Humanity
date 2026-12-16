@@ -1,5 +1,7 @@
 # Procedural Plants: seed to senescence from numbers
 
+<!-- planned files: schemas/plant_visual.toml -->
+
 > Status: DESIGN, not yet built. Written 2026-07-30, revised the same day after three
 > adversarial reviews (engine, botany, scoping) corrected several load-bearing claims.
 > Read `docs/design/infinite-of-x.md` first. This document is a worked example of that rule.

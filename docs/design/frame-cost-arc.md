@@ -759,7 +759,7 @@ enters the world at all three of its vantages with zero panics.
 The celestial pass is one timestamp pair covering bodies, terrain, near trees
 and grass together, and one render pass can carry only one
 `beginning_of_pass_write_index` / `end_of_pass_write_index`
-(`src/renderer/frame_costs.rs:600` to `604`). `MAX_TIMED_PASSES = 48`
+(then `src/renderer/frame_costs.rs:600` to `604`; the file is now `crates/humanity-core/src/frame_costs.rs`). `MAX_TIMED_PASSES = 48`
 (`frame_costs.rs:524`) with 22 ids in use, so there are 26 free slots.
 
 Split `mod.rs:4523` into three consecutive render passes over the same

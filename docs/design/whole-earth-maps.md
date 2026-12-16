@@ -1,5 +1,7 @@
 # Whole-Earth maps: one grid for the map and the ground
 
+<!-- planned files: data/maps/packs.ron -->
+
 Written 2026-11-08 from a read of the region pipeline, the terrain quadtree and the history of the
 Silverdale waterfront, together with the dated licence research in
 [`2026-11-08-whole-earth-map-data.md`](../reference/findings/2026-11-08-whole-earth-map-data.md)
@@ -62,17 +64,17 @@ geometry rides).
 
 ### 1.1 The pieces (facts from the code, 2026-11-08)
 
-- **Regions are rectangles.** `scripts/fetch-osm-region.mjs` asks Overpass for one bounding box and
-  writes HOSMREG2 (`data/maps/regions/silverdale.bin` 1.96 MB, `seattle-center.bin` 490 KB):
+- **Regions are rectangles.** `scripts/fetch-osm-region.mjs` (deleted) asks Overpass for one bounding box and
+  writes HOSMREG2 (`data/maps/regions/silverdale.bin` (deleted) 1.96 MB, `seattle-center.bin` 490 KB):
   roads, buildings and water in f32 metres on a flat tangent plane around the box centre, using the
   contract constants `111320.0 * cos(origin_lat)` and `110540.0` (a 0.6% north scale, uniform and
   documented). Sea polygons are assembled from coastline ways and **clipped to the exact box**.
-  `scripts/fetch-region-dem.mjs` adds a HOSDEM1 elevation grid (~13 m) from AWS Terrain Tiles for
+  `scripts/fetch-region-dem.mjs` (deleted) adds a HOSDEM1 elevation grid (~13 m) from AWS Terrain Tiles for
   the box plus 2 km.
-- **Regions load by distance.** `src/engine/region_meshes.rs` builds a region when the camera is
+- **Regions load by distance.** `src/engine/region_meshes.rs` (deleted) builds a region when the camera is
   within 40 km of its origin (`BUILD_RANGE_M`) and draws it within 60 km (`DRAW_RANGE_M`), on a
   512 x 512 elevation grid sampled from the drawn-ground oracle; one RenderObject per material class.
-- **Water is an override.** `crates/humanity-terrain/src/water_carve.rs` rasterizes each region's
+- **Water is an override.** `crates/humanity-terrain/src/water_carve.rs` (deleted) rasterizes each region's
   water into a 1024 x 1024 mask; the sea bed is pressed to `SEA_CARVE_M` (5 m) below sea level, lakes
   1.5 m below their sheet; a shore taper (`SHORE_TAPER_WATER_M` 90 m, `SHORE_TAPER_LAND_M` 60 m,
   0.7 m deep at the waterline) shapes the edge; inside the DEM's box the ground IS the DEM, blended
@@ -672,9 +674,9 @@ No backwards compatibility before v1.0, so the regions are rebuilt, not converte
   first local packs, built from Geofabrik's Washington extract (348 MB) in rung 2, shipped in
   `data/maps/packs/` until the downloader exists, as the region files are today. The ship hangs over
   Silverdale, so its home packs ship with the app even after the downloader.
-- **Deleted:** `data/maps/regions/*.bin` and `*.dem.bin`, `scripts/fetch-osm-region.mjs`,
-  `scripts/fetch-region-dem.mjs`, the HOSMREG2 and HOSDEM1 parsers, the region list and the 40/60 km
-  gates in `src/engine/region_meshes.rs`, the per-region 1024 x 1024 masks.
+- **Deleted:** `data/maps/regions/*.bin` (deleted) and `*.dem.bin`, `scripts/fetch-osm-region.mjs` (deleted),
+  `scripts/fetch-region-dem.mjs` (deleted), the HOSMREG2 and HOSDEM1 parsers, the region list and the 40/60 km
+  gates in `src/engine/region_meshes.rs` (deleted), the per-region 1024 x 1024 masks.
 - **Kept and moved to tile scope:** the ear clipper and extrusion mesher (`osm_region.rs`), the
   coastline assembly rules and every self-check of both fetchers (ported into the builder's tests),
   the water-carve distance-field code (now per tile, true shorelines only), the BUILT vegetation
@@ -790,8 +792,8 @@ trap pinned on Rainier and Adams, the sea closed tile by tile; `just map-packs`)
 (`map_ground.rs`: the shore band inside `drawn_elevation_at_depth`, tile residency, the built-over
 mask), the mesher's nested lattice (`build_patch_mesh`, `DrawnPatchSurface`, `patch_lattice_radius`),
 the OSM districts in the world (`src/engine/map_meshes.rs`) and the Maps Planet view's places from
-the packs. Retired, as section 12 said: `data/maps/regions/` (HOSMREG2 and HOSDEM1),
-`scripts/fetch-osm-region.mjs`, `scripts/fetch-region-dem.mjs`, `water_carve.rs`,
+the packs. Retired, as section 12 said: `data/maps/regions/` (deleted) (HOSMREG2 and HOSDEM1),
+`scripts/fetch-osm-region.mjs` (deleted), `scripts/fetch-region-dem.mjs` (deleted), `water_carve.rs`,
 `region_meshes.rs`, the AWS Terrain Tiles credit; the vantages kept their coordinates.
 
 **The coast, before and after** (the shore probe at both depths a release and a tile-tier install
@@ -885,7 +887,7 @@ formula, section 6.4 says how), the mesher's two shared rules (`osm_region::road
 `building_levels`), the per-patch depth cap (`planet_chunks::DeepTiles`, fed with the installed
 packs and `levels.ron`'s `pack_detail`), the `bed_probe` verb and its judge, the vantages
 `silverdale-road-slope` and `silverdale-building-slope`, and a release-mode bench of a patch build
-(`examples/bench_map_patches.rs`). **The pack format did not change** (section 6.4 says why), so the
+(`crates/humanity-terrain/examples/bench_map_patches.rs`). **The pack format did not change** (section 6.4 says why), so the
 two home packs were not rebuilt: still 40.2 MB and 42.4 MB, rung 2's 112 s to build both twice.
 
 **The beds and pads, before and after** (the bed probe, from the game's own numbers; red is this

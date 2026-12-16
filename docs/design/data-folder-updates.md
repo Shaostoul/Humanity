@@ -87,7 +87,7 @@ Files added since July (illness and treatment data, the climate table, the
 container contact rules, `crafting/tools.ron`, ...) are absent from his folder,
 so the game uses its own copies of those, which is how a July file and a
 current one end up side by side (the food table above). Two files in it are no
-longer shipped at all (`gui/navigation.json`, `tools/catalog.json`) and are
+longer shipped at all (`gui/navigation.json`, `tools/catalog.json` (removed)) and are
 simply never read.
 
 ## What the folder holds

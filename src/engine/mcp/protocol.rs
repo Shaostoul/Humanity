@@ -1,5 +1,5 @@
-//! The Model Context Protocol subset the dev endpoint speaks: JSON-RPC 2.0 with `tools/list` and
-//! `tools/call`, in both eras the specification has had (read 2026-10-22 from
+//! The Model Context Protocol subset the dev endpoint speaks: JSON-RPC 2.0 with the methods tools/list and
+//! tools/call, in both eras the specification has had (read 2026-10-22 from
 //! modelcontextprotocol.io and the schema.ts of each revision):
 //!
 //! - LEGACY (2025-11-25 and earlier): the client opens with `initialize`, the server answers with

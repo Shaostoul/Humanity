@@ -415,7 +415,7 @@ newcomers" and a minute after "full" before connecting again.
 - **Kept as is:** the HTTP edge (ip_limit.rs, per address, every route), the new-account cap per
   address an hour (sign_ups.rs), the chat send limiter, the DM limiter, the owner's door,
   `max_connections` in `data/server-config.json`.
-- **The older per-message stamp design** (it was `docs/reference/proof_of_work_stamps.md`, a puzzle on
+- **The older per-message stamp design** (it was `docs/reference/proof_of_work_stamps.md` (removed), a puzzle on
   every post, never built): **removed**. A stamp per message makes every honest person pay for
   every line, all the time, to slow a spammer that the per-key allowance and the chat limiter
   already slow for free. The puzzle at sign-in, asked only under load, does the useful part of it.

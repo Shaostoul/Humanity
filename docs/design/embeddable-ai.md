@@ -1,5 +1,7 @@
 # Embeddable AI: talking characters, a helper and a computer voice, on your own computer, never required
 
+<!-- planned files: data/ai/voices.ron data/ai/battery/ data/ai/scratch.gguf scripts/check-voice-donations.js -->
+
 **Status: rungs 1 and 2 built 2026-11-09** (the engine skeleton and the door; then the catalog,
 downloads, checks and removal, with llama.cpp in the engine and Granite 4.0 1B as the first model:
 section 14). The app contains no AI model and no model runtime, and `tests/no_ai_in_app_lint.rs` holds

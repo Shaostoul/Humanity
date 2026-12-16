@@ -1,5 +1,7 @@
 # Splitting the crate: what goes where, and in what order
 
+<!-- planned files: crates/humanity-gui/ -->
+
 Status: **the split is decided (operator, 2026-10-30): "The split makes sense. Saves us compute.
 Saves electricity. Makes development a little bit faster."** It reverses the 2026-06-30 one-crate
 decision (CLAUDE.md, Architecture: "one `Cargo.toml` at the repo root, no workspace, no
@@ -454,7 +456,7 @@ on the same tree; part A's cuts, where they differ from this table's, are in run
      `ElectricalSystem` a bare `"data"` and passing on an empty table. Now a test build's
      `storage::data_dir()` falls back to the repo's data/, those tests name it, and lib-tests starts
      each program in its member's folder, as cargo does. Paths that followed the files: the golden test's recorded state,
-     the grass coverage scan's files, and the how-to whose source cites `src/persistence.rs` (the
+     the grass coverage scan's files, and the how-to whose source cited the old `src/persistence.rs` (the
      checker refuses a source the repo does not have; the one changed path rebinds its review hash,
      `node scripts/build-how-to.js`).
    - **Every tool that knows where code lives** (step 5), each source-walking check seen red on a

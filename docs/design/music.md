@@ -1650,7 +1650,7 @@ disk-streaming samplers do, a recording longer than 2 s that a note plays straig
 of its own, a part that does not sustain) keeps only its ATTACK in memory, its first half second, and
 a worker thread decodes the rest just ahead of the note into a ring buffer for that note
 (`humanity_music::stream`, `data/music/streaming.ron`). The reference is sfizz, the open SFZ player
-(BSD-2-Clause; its `src/sfizz/Config.h`, read 2026-11-13): it keeps 8,192 frames of every file
+(BSD-2-Clause; its upstream `src/sfizz/Config.h`, read 2026-11-13): it keeps 8,192 frames of every file
 (`preloadSize`) and loads the rest on four background threads (`numBackgroundThreads`), a promise per
 voice; ours keeps more of each file (half a second, since one thread serves every stream and Windows
 sleeps in 15.6 ms steps) and streams into a fixed ring per note rather than a growing buffer.

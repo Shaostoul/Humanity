@@ -1,5 +1,9 @@
 # Loadouts: the body as a host, containment that means something, and the loadout designer
 
+<!-- planned files: data/loadouts/ data/loadouts/new_character.ron data/inventory/compartments.csv
+data/combat/strikes.csv data/combat/strike_calibration.ron data/inventory/reach.ron
+data/characters/body_maps/ -->
+
 > Plan written 2026-12-08 against the code and data as they stood that day. It is the plan the
 > game's equipment work is built from, rung by rung (section 12). **Rung 0 has landed: data
 > only.** The body's regions and layers are rows in `data/characters/body_regions.csv` and

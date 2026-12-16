@@ -147,7 +147,7 @@ opening in a new window (a website cannot host the reader). The parity lint
 
 `data/web/sites.json` (schema `schemas/web_sites.toml`) is one record per site
 the Websites page offers. It was seeded on 2026-09-16 by merging the native
-page's `data/browser/bookmarks.json` and websites.html's `DEFAULT_SITES` array, two
+page's `data/browser/bookmarks.json` (removed) and websites.html's `DEFAULT_SITES` array, two
 lists that had drifted apart (17 shared URLs out of 42); both are gone.
 
 Each record: `id`, `name`, `url`, `category`, `description`, `icon`, and two

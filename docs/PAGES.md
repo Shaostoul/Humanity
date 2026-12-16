@@ -22,7 +22,7 @@
 > `market-trades.js`); a trade starts from a listing (Make an offer) or with a person (Trade with
 > someone); an open trade takes the place of the listings (native) or opens in a box (web); a finished
 > trade drops into your trade history under the band. `GuiPage::Trade`, `pages/trade.rs` (its trade
-> logic is `pages/market_trades.rs` now), `web/pages/trade.html` + `trade-app.js`, the `/trade` address
+> logic is `pages/market_trades.rs` now), `web/pages/trade.html` (removed) + `trade-app.js`, the `/trade` address
 > (no redirect) and both nav entries are gone; the website's order book became the Market's Sell orders
 > view. The same day the `GuiPage::Profile` ALIAS was deleted and the page it forwarded to, `Real`, took
 > the name people see: `GuiPage::Profile`, `pages/profile_page.rs` (was real.rs), page id `profile`,
@@ -169,8 +169,8 @@ differently:
 well as the AI usage." Multi-AI coordination moved to `data/coordination/*` + the relay
 `agent_sessions` table); standalone `Onboarding` and `Resources` (v0.415.0, folded into
 Quests and Library respectively); `GameAdmin` (v0.479, folded into ServerSettings); the
-`Play` variant (v0.415.0, unused, Crafting/Studio are top-level tabs now). `web/pages/ai-usage.html` was DELETED 2026-07-05 in the fluff-trim pass
-(dead, zero inbound links). `web/pages/agents.html` is KEPT: a live,
+`Play` variant (v0.415.0, unused, Crafting/Studio are top-level tabs now). `web/pages/ai-usage.html` (removed) was DELETED 2026-07-05 in the fluff-trim pass
+(dead, zero inbound links). `web/pages/agents.html` (removed) is KEPT: a live,
 functional agent-coordination dashboard (POST override secured v0.698.0)
 linked from README.
 
@@ -210,7 +210,7 @@ Web is a superset of native, adds marketing/landing/dev pages that don't need a 
 
 Plus mirrors of native pages: `humanity.html` (the Humanity tab hub: mission + links to civilization/governance/laws/identity/donate/accord; added 2026-08-17 so the web finally groups what the app sidebar groups), `chat.html`, `inventory.html`, `tasks.html`, `maps.html`, `market.html` (+ `market-app.js`, and `market-trades.js` since the Trade page joined it on 2026-11-27: your trades at the top, Trade with someone, Make an offer on a listing, the trade box, the Sell orders view and your trade history; the whole page on one socket signed in through `/shared/relay-session.js`), `profile.html`, `civilization.html`, `calculator.html`, `orgs.html` (+ `orgs-app.js`, `web/shared/org-log.js` and `web/shared/org-mail.js`: Organisations, the same rules as the desktop, the logs kept in this browser, 2026-11-14; delivery as sealed DMs on the page's own socket, 2026-11-15; since 2026-12-10, rung 3w, the kept copy, the writer lock, delivery and the door are the shared organisation engine `web/shared/org-engine.js`, loaded before `orgs-app.js`, which draws the page), `music.html` (+ `music-app.js`: the Music page's tabs, Explore cards and Written music catalogue from `data/music/catalogue.json`, and the favourites kept as share codes in the browser, 2026-11-13, version 2 2026-11-20), `notes.html`, `calendar.html` (+ `calendar-app.js`, `web/shared/calendar-event.js`, `calendar-mine.js` and, since rung 3d, `calendar-orgs.js` and the shared organisation engine: organisations' events beside my own; since rung 3b, `mine-tasks.js` and the page's own relay session, shared with the engine, carrying my own events between my devices), `crafting.html`, `wallet.html`, `stuff.html` (+ `stuff-app.js` and `web/shared/stuff-store.js`: your stuff, kept encrypted in this browser, 2026-12-10), `files.html`, `bugs.html`, `donate.html`, `identity.html`, `governance.html`, `laws.html` (jurisdiction-chain + filter logic shared via `web/shared/laws-logic.js`), `recovery.html`, `settings.html`.
 
-**Retired 2026-07-30:** `resources.html` + `resources-app.js`. It rendered `data/resources.json`, a curation that shared only 17 URLs with the `data/resources/catalog.json` the native Library rendered. Both files and `data/tools/catalog.json` merged into a single `data/external/catalog.json` (24 categories, 103 entries, 18 duplicate URLs collapsed) rendered by the Tools page on both sides, and since 2026-10-19 (desktop) and 2026-10-20 (website) by the Apps page. The in-game "sim" half of `resources.json` was not external at all and was preserved to `data/onboarding/sim_guides.json`, which still needs a render surface.
+**Retired 2026-07-30:** `resources.html` + `resources-app.js`. It rendered `data/resources.json` (removed), a curation that shared only 17 URLs with the `data/resources/catalog.json` (removed) the native Library rendered. Both files and `data/tools/catalog.json` (removed) merged into a single `data/external/catalog.json` (24 categories, 103 entries, 18 duplicate URLs collapsed) rendered by the Tools page on both sides, and since 2026-10-19 (desktop) and 2026-10-20 (website) by the Apps page. The in-game "sim" half of `resources.json` was not external at all and was preserved to `data/onboarding/sim_guides.json`, which still needs a render surface.
 
 **Not mirrored on web at all:** the Construction/Build Editor (3D-viewport/gizmo-heavy; web has no wgpu renderer, so a literal mirror isn't the right shape) and the merged super-tabs (Profile/Humanity; the Dev tab's web twin is the Dev Workbench, `dev.html`). (The 5 category-Overview landing pages and the 12 Settings sub-page variants that used to be listed here were removed from native in v0.699.0; web's `settings.html` remains a single page covering the same Settings ground.)
 
@@ -221,7 +221,7 @@ Plus mirrors of native pages: `humanity.html` (the Humanity tab hub: mission + l
 | Chat read-only view | `web/chat/read.html` | `/chat/read` (2026-11-02, docs/design/chat-access.md section 7): for a visitor with no key, where `/chat` now sends one. The channels anyone may read, each one's posts since it was opened to everyone as plain words with names only, no box to type in, and one button, Choose a name to join in (the welcome step). Asks search engines not to keep it. Native: none (the desktop app always has a key). |
 | Chat hub | `web/chat/index.html` | Cooperative chat with cryptographic identity. Its command palette also opens windows that mirror game panels on the signed-in socket, among them **Where you live** (`web/chat/chat-home.js`, ship homes increment 6, 2026-10-12): your home on this server's ship, or the kinds of home with their free counts and Choose, every word from the server's answer. |
 
-(The whole `web/activities/` directory was removed 2026-07-05: its hub + gardening
+(The whole `web/activities/` (removed) directory was removed 2026-07-05: its hub + gardening
 game went in the v0.699.3 trim, and `game.html` -- a redundant "download the app"
 page -- in v0.699.4. The game IS the downloaded native app; the Download page's
 "Humanity: The Game" module card now reads "Included" instead of linking to a

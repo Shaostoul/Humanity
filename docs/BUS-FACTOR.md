@@ -67,7 +67,7 @@ Secrets live in `/opt/Humanity/.env` on the VPS, mode 600, owned by the relay us
 - **GitHub**: `Shaostoul` org. Required for releases, CI deploy SSH, GH_TOKEN env on dev machines.
 - **GitHub Actions**: configured in `.github/workflows/`. Deploys to VPS via SSH keys stored as GitHub Secrets.
 - **Patreon**: $20/mo Patreon account, low-priority income.
-- **Solana wallet**: receives donations. Address in `data/donations/addresses.json` or similar (not embedded here; operator maintains).
+- **Solana wallet**: receives donations. Its address is in the server's funding settings (`data/server-config.json`, `funding`), which the operator maintains.
 - **Cloud LLM / Claude**: Anthropic API key on operator's dev machine. Cost is a real constraint (see `feedback_financial_context.md` in MEMORY).
 
 ### CI / deploy pipeline

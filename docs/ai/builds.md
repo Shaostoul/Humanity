@@ -416,7 +416,7 @@ out of it so far, `crates/humanity-core/` and `crates/humanity-protocol/` (rung 
   program from the repo root. That hid four of rung 2's simulation tests, which read data/ from
   wherever they started: they passed in the full lib-test run and failed in verify-relay.) So a
   test that writes a path relative to the working directory lands in `crates/<name>/` (the core's
-  boot-timing test made an untracked `crates/humanity-core/debug/` until its timer stopped writing
+  boot-timing test made an untracked `crates/humanity-core/debug/` (gone now) until its timer stopped writing
   under test), and one that reads `"data"` finds nothing there. Tests name files from
   `env!("HUMANITY_REPO_ROOT")`, `humanity_core::storage::data_dir()` (a test build resolves it to
   the repo's data/ from any folder) or a `test_temp` folder, never from the cwd.

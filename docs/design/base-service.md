@@ -1,5 +1,7 @@
 # The base service: HumanityOS running light in the background, tools opened from the tray
 
+<!-- planned files: data/base/duties.toml src/gui/pages/settings/base_service.rs src/hardware/ src/base/policy.rs -->
+
 **Status: planned 2026-12-13; the preparation in section 8 done 2026-12-14 to 12-15 (seams 1 to 3,
 preps B to E); rung 0, the skeleton, built and measured 2026-12-15 (section 8, "Rung 0, built"); rung 1 planned in
 seven pieces; piece 1a, one launch and two programs, piece 1b, the base service as the one writer
@@ -28,7 +30,7 @@ the base everything else hangs off:
 `src/gui/screen_surface.rs` (already draws a page on a second egui context, for in-world screens),
 `src/gui/mod.rs` (`GuiState`, `GuiPage`), `src/engine/engine_boot.rs` and `src/engine/frame_net.rs`
 (start-up and the network pump), `crates/humanity-core/src/platform/autostart.rs` (the start-up list
-entry on Windows, Linux and macOS), `src/engine/tray.rs` and `src/engine/tray_window.rs` (the tray icon
+entry on Windows, Linux and macOS), `src/engine/tray.rs` (removed) and `src/engine/tray_window.rs` (removed) (the tray icon
 and closing to the tray; since piece 1e the base service's `src/base/tray.rs`, and the game's
 `src/engine/notice_clicks.rs` and `src/engine/event_loop.rs`), `src/notifications/stay_connected.rs` and
 `android/java/us/united_humanity/humanityos/ChatService.java` (the phone's version),
@@ -413,7 +415,7 @@ them. Each is a plain refactor that ships on its own and is tested before anythi
    `WsClient` (`src/net/ws_client.rs`) is the only way the app reaches a server's message socket.
    Its callers see only two channels of JSON frames, and `WsClient::connect_identifying` is the one
    place that chooses how they travel: today a thread running `run_connection` over a WebSocket,
-   at rung 1 the pipe as well. `src/net/client.rs` was the second way: `NetClient`, a WebSocket
+   at rung 1 the pipe as well. `src/net/client.rs` (removed) was the second way: `NetClient`, a WebSocket
    client for game messages that nothing ever built, since game frames come over the chat socket.
    It was removed. `tests/server_link_lint.rs` keeps it so: outside test code, only `ws_client.rs`
    and the two live-video streams (`live.rs`, `live_viewer.rs`, each one video stream to or from

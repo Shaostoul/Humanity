@@ -1,5 +1,7 @@
 # Model tiering: using Sonnet and Opus alongside Fable
 
+<!-- planned files: data/dictionary/ -->
+
 Status: ACTIVE PLAN, 2026-07-28 (operator directive: "I don't really want
 to waste Fable usage on trivial things that could easily be handled by
 Sonnet or Opus... make use of 100% of our usage instead of 100% of Fable

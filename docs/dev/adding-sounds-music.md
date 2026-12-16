@@ -2,7 +2,7 @@
 
 **Checked against the code 2026-12-11:** the 2026-07-20 "the game plays no sound" half described
 the state before sounds were wired (v0.960) and is replaced by "Add a sound effect today"; its dead
-paths (`audio/spatial.rs`, `src/assets/watcher.rs`, `assets/audio/ui/click.ogg`) are gone; the
+paths (`audio/spatial.rs`, `src/assets/watcher.rs` (gone), `assets/audio/ui/click.ogg` (gone)) are gone; the
 music half gained the `FmOps` instrument kind and the newer music folders.
 
 How audio works in HumanityOS today, and how to add a sound or music. Written for contributors, the

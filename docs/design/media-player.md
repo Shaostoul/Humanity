@@ -847,7 +847,7 @@ row").
 
 - **FIXED 2026-09-27 (BUG-093): the abort below was a real over-wide borrow
   in rav1d's CDEF, not only its instrumentation.** `padding` in rav1d 1.1.0's
-  `src/cdef.rs` borrowed two line-buffer columns left of a block at the
+  `vendor/rav1d/src/cdef.rs` borrowed two line-buffer columns left of a block at the
   frame's left edge that it never reads, and another postfilter thread could
   hold a mutable borrow of them (the previous row's end, `backup2lines`). The
   build now uses `vendor/rav1d`, the published crate with that borrow
@@ -860,7 +860,7 @@ row").
 - **rav1d's own debug-only borrow checker can abort a debug test run.**
   rav1d guards its threaded frame buffers with `DisjointMut`, whose
   disjointness is checked at runtime only under `debug_assertions` (its
-  `src/disjoint_mut.rs` says so: "checked at runtime in debug mode, while in
+  `vendor/rav1d/src/disjoint_mut.rs` says so: "checked at runtime in debug mode, while in
   release mode disjointness must be manually guaranteed"). Under `cargo test`
   (a debug build, with rav1d at `opt-level = 3` but its assertions on) and
   with the screens and media tests opening several decoders at once, each

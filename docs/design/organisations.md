@@ -1,5 +1,9 @@
 # Organisations: a group that runs itself
 
+<!-- planned files: src/engine/org_book.rs data/orgs/decisions.json crates/humanity-protocol/src/org_book.rs
+web/shared/org-book.js scripts/tests/fixtures/org-book-v1.json
+scripts/tests/fixtures/org-vote-v1.json -->
+
 **Status: planned 2026-11-14; rung 1 (members, roles, invitations, the directory, the audit log,
 both apps) built the same day; rung 2 (delivery as sealed DMs, handing the organisation on, the
 order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rungs 3w (the website's organisation engine shared), 3c (the fold learns `event` and `announce`) 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, and my own events kept per identity, sealed, in the one Calendar of both apps) and 3d (organisations' events in the one Calendar, the Coming up card, one set of event rules) built 2026-12-10, 3e (answers: Going, Maybe, Can't go) built 2026-12-13, 3f (reminders for Calendar events, both apps) built 2026-12-14, and 3g (the organisation's chat and announcements in the one Chat) built 2026-12-14.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
@@ -70,7 +74,7 @@ An organisation is a group with:
 
 ### 1.2 Guilds
 
-Guilds (`src/relay/storage/guilds.rs`, FEATURES "Guild System") are a server's rows: `guild_members`
+Guilds (`src/relay/storage/guilds.rs` (removed 2026-11-15), FEATURES "Guild System") are a server's rows: `guild_members`
 lists who belongs to which guild in the clear, on one server. That is the shape the privacy
 hardening removed everywhere else (`groups`, `follows`). Organisations do everything guilds do
 (create, invite, members, roles) without that list. **Retired 2026-11-15 (decided 2026-11-14):** the

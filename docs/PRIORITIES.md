@@ -1,5 +1,7 @@
 # HumanityOS: Priorities
 
+<!-- planned files: scripts/verify-media-round5.js -->
+
 > **This is the TACTICAL backlog: what is next, right now.** The TOP item of
 > TIER 0 is what gets worked on next. If you are picking up work without
 > context, read this file first, then
@@ -479,7 +481,7 @@ In order:
     layer owning every world-anchored overlay. **Rung 0 BUILT 2026-11-02** (rules and materials as
     data): `data/piping/run_rules.ron` (101 rules, every kind, profiles `dwelling_us`, `ship_us`,
     `spacecraft`), `fittings.ron`, `anchors.ron`, `benders.ron`, and `pipe_materials.ron` grown into
-    the one material catalog with `data/utilities/conduits.ron` merged in (every id kept; its loader
+    the one material catalog with the old `data/utilities/conduits.ron` merged in (every id kept; its loader
     in the core, `humanity_core::run_materials`, because the cable checks read it); every row cites a
     finding or `Ours` with a reason, checked against the findings documents (merged f6bd1c719). An
     adversarial refutation pass over its numbers runs before rung 8 shows them (the teaching-data
@@ -1435,8 +1437,8 @@ by data but are not items.
 
 **Game gaps the Library fact checks found (2026-10-04),** each verified in
 the code by the guide writers under the default settings: health and vitals
-are never saved (FIXED 2026-10-04, first-hour audit S1); `data/medical.ron` is never applied (FIXED 2026-10-12: deleted with its
-system; wounds live in data/medical/wounds.ron); `data/species.json` and `data/geology.ron` are not
+are never saved (FIXED 2026-10-04, first-hour audit S1); `data/medical.ron` (deleted) is never applied (FIXED 2026-10-12: deleted with its
+system; wounds live in data/medical/wounds.ron); `data/species.json` (gone; species lists are per place now, `data/locales/silverdale_wa/species.json`) and `data/geology.ron` are not
 read by anything; farm animals have no illness, feed or water needs and do not
 breed (feed, water and neglect FIXED 2026-10-12, `docs/design/farm-animals.md`; breeding and illness
 are still not built); nothing in the game makes Scrap Metal unless the Dev page spawns its
@@ -1834,7 +1836,7 @@ them up.
    branches and wall crossings, separate service heights so different runs do
    not sit inside each other, and checking our own middle bands against the
    printed ISO 14726 Table 3. The data row `pex_half` in
-   `data/utilities/conduits.ron` is a potable PEX line recorded as copper, which
+   the old `data/utilities/conduits.ron` is a potable PEX line recorded as copper, which
    contradicts the copper-only-for-drinking-water rule in `crates/humanity-ship/src/conduits.rs`
    (2026-06-25); it goes with the plastics increment.) A third, lower: does multiplayer enforce
    anything, or is it co-operative trust until launch. NOTE that the report's

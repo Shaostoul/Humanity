@@ -1,5 +1,7 @@
 # The renderer roadmap: what is missing, the 2030 technique for each, and the order
 
+<!-- planned files: data/gui/render_scale_levels.json -->
+
 Written 2026-11-12 for the operator's question of 2026-11-10: "Is there anything else renderer related
 that we're missing?" This is the plan of record for the renderer gaps that no other plan owns.
 Section 1 is what the renderer has and lacks, read from the code; section 2 the shared foundation

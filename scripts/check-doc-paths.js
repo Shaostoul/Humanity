@@ -12,7 +12,8 @@
  * WHAT IT READS. Every `.md` under docs/ and the root README.md, CONTRIBUTING.md and CLAUDE.md,
  * except the records, which say what was true when they were written and are never rewritten:
  * docs/history/, docs/reference/research/, docs/reference/findings/, docs/outreach/posts/ and
- * docs/outreach/applications/, and any doc whose file name carries a date (an audit or assessment
+ * docs/outreach/applications/, docs/design/kiss-pass.md (the ledger of what was deleted, so it names
+ * deleted files by design), and any doc whose file name carries a date (an audit or assessment
  * of that day). In each, every backticked path that starts with one of the repo's
  * top folders (src/, crates/, data/, web/, scripts/, schemas/, tests/, assets/, app/, ops/, tools/,
  * docs/, android/, mods/, examples/, vendor/).
@@ -26,16 +27,24 @@
  *
  * WHAT TO DO WHEN IT FAILS. Fix the path to the file as it is now. If the doc names a file on
  * purpose that is not there, say so right after the path, in brackets: `` `src/foo.rs` (planned) ``
- * for a file a plan will make, or (removed), (deleted), (renamed), (gone) for one that went; those
- * are never counted, nor is a path right after "not " ("in `crates/x/src/a.rs`, not `src/a.rs`"). Budgets (scripts/doc-paths-budget.json) hold the docs that already named
- * missing paths on 2026-12-16 at what they had: a doc may only go DOWN, and the check tells you to
- * lower its budget when it does (`--write-budget` writes the counts as they are now, which may only
- * be used when every count went down or stayed).
+ * for a file a plan will make, or (removed), (deleted), (renamed), (moved), (gone) for one that went,
+ * (never made) for one a header or plan named that was never written, (inside the APK) and the like
+ * for a path inside something else; those are never counted, nor is a path right after "not ",
+ * "no ", "old ", "then ", "once ", "formerly ", "future ", "upstream ", "removed ", "deleted " or
+ * "retired " ("in `crates/x/src/a.rs`, not `src/a.rs`"; "the old `src/a.rs` is now ..."; "rav1d's
+ * upstream `src/cdef.rs`"). A design doc that names
+ * the files its plan will make, many times over, lists them once instead, in a comment anywhere in
+ * the doc: `<!-- planned files: data/a.ron src/b.rs -->` (one or more such comments, paths split by
+ * spaces). Those paths are not counted in that doc, and once one of them EXISTS the check fails until
+ * it is taken off the list, so the list always says what is still to be made.
+ *
+ * NO BUDGET. The 504 paths found on 2026-12-16 were all fixed, marked or listed the same day
+ * (repointed, marked removed, or put on a design's planned list), so the per-doc budget that held
+ * them while that went on was removed (CLAUDE.md, Keep It Stupid Simple): one missing path fails.
  *
  * Usage:
- *   node scripts/check-doc-paths.js                 # fail when a doc is over its budget
+ *   node scripts/check-doc-paths.js                 # fail when any doc names a missing path
  *   node scripts/check-doc-paths.js --list [doc]    # every missing path, by doc
- *   node scripts/check-doc-paths.js --write-budget  # lower the budgets to the counts now
  * HOS_ROOT points it at another checkout (scripts/tests/check-doc-paths.test.js).
  */
 'use strict';
@@ -45,12 +54,11 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = process.env.HOS_ROOT || path.resolve(__dirname, '..');
-const BUDGET_PATH = path.join(ROOT, 'scripts', 'doc-paths-budget.json');
 const RECORDS = ['docs/history/', 'docs/reference/research/', 'docs/reference/findings/',
-  'docs/outreach/posts/', 'docs/outreach/applications/'];
+  'docs/outreach/posts/', 'docs/outreach/applications/', 'docs/design/kiss-pass.md'];
 const ROOT_DOCS = ['README.md', 'CONTRIBUTING.md', 'CLAUDE.md'];
 const TOP = 'src|crates|data|web|scripts|schemas|tests|assets|app|ops|tools|docs|android|mods|examples|vendor';
-const PATH_RE = new RegExp('`((?:' + TOP + ')/[^`\\s]*)`( \\((?:planned|removed|deleted|renamed|gone)\\b)?', 'g');
+const PATH_RE = new RegExp('`((?:' + TOP + ')/[^`\\s]*)`( \\((?:planned|removed|deleted|renamed|moved|gone|never|inside)\\b)?', 'g');
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -70,8 +78,9 @@ function docs() {
 
 function isPattern(p) {
   if (/[*{}<>\u2026]|\.\.\./.test(p)) return true;
-  // A placeholder segment: NAME, X.html, PAGE-app.js, your_page.rs.
-  return p.split('/').some((s) => /^([A-Z][A-Z_]*)([.-][\w.-]+)?$/.test(s) || /^your[_-]/.test(s));
+  // A placeholder segment: NAME, X.html, PAGE-app.js, your_page.rs, x.webm, 2026-..-topic.md.
+  return p.split('/').some((s) => /^([A-Z][A-Z_]*)([.-][\w.-]+)?$/.test(s) || /^your[_-]/.test(s)
+    || /^x\.\w+$/.test(s) || /(^|-)\.\.(-|$)/.test(s));
 }
 
 function existsAt(p) {
@@ -79,18 +88,38 @@ function existsAt(p) {
   return [bare, bare + '.rs'].some((x) => fs.existsSync(path.join(ROOT, x)));
 }
 
+const PLANNED_RE = /<!--\s*planned files:([^]*?)-->/g;
+
+/** The files a doc lists as planned, in its `<!-- planned files: ... -->` comments. */
+function plannedIn(body) {
+  const out = new Set();
+  for (const m of body.matchAll(PLANNED_RE)) for (const p of m[1].split(/\s+/)) if (p) out.add(p.replace(/^`|`$/g, ''));
+  return out;
+}
+
+/** Planned files that exist now, per doc: the list must lose them. */
+function builtPlanned() {
+  const out = [];
+  for (const d of docs()) {
+    for (const p of plannedIn(fs.readFileSync(path.join(ROOT, d), 'utf8'))) if (existsAt(p)) out.push(d + ': ' + p);
+  }
+  return out;
+}
+
 /** Missing paths in one doc: [{path, line}], before the git-ignore filter. */
 function missingIn(doc) {
   const crate = doc.match(/^docs\/crates\/([a-z0-9-]+)\.md$/);
   const out = [];
-  const lines = fs.readFileSync(path.join(ROOT, doc), 'utf8').split(/\r?\n/);
+  const body = fs.readFileSync(path.join(ROOT, doc), 'utf8');
+  const planned = plannedIn(body);
+  const lines = body.split(/\r?\n/);
   lines.forEach((text, i) => {
     for (const m of text.matchAll(PATH_RE)) {
       // Marked on purpose, or named as the wrong place ("not `src/ship/`").
-      if (m[2] || /\bnot $/.test(text.slice(0, m.index))) continue;
+      if (m[2] || /\b(?:not|no|old|then|once|formerly|future|upstream|removed|deleted|retired) $/.test(text.slice(0, m.index))) continue;
       // A path may carry a symbol (`file.rs::name`), an anchor or a line number after it.
-      const p = m[1].replace(/::.*$/, '').replace(/[.,;:)\]]+$/, '').replace(/#.*$/, '').replace(/:\d+(-\d+)?$/, '');
-      if (isPattern(p) || existsAt(p)) continue;
+      const p = m[1].replace(/::.*$/, '').replace(/[.,;:)\]]+$/, '').replace(/#.*$/, '').replace(/:\d+(-\d+)?(,\d+(-\d+)?)*$/, '');
+      if (isPattern(p) || existsAt(p) || planned.has(p) || planned.has(p.replace(/\/$/, ''))) continue;
       if (crate && p.startsWith('src/') && existsAt('crates/' + crate[1] + '/' + p)) continue;
       out.push({ path: p, line: i + 1 });
     }
@@ -130,11 +159,6 @@ function scan() {
   return found;
 }
 
-function readBudget() {
-  if (!fs.existsSync(BUDGET_PATH)) return { _comment: '', docs: {} };
-  return JSON.parse(fs.readFileSync(BUDGET_PATH, 'utf8'));
-}
-
 function main() {
   const args = process.argv.slice(2);
   const found = scan();
@@ -146,47 +170,23 @@ function main() {
     }
     return;
   }
-  const budget = readBudget();
-  if (args[0] === '--write-budget') {
-    const next = {};
-    for (const [d, miss] of found) {
-      const was = budget.docs[d] || 0;
-      if (miss.length > was) {
-        console.error('check-doc-paths: ' + d + ' has ' + miss.length + ' missing paths, over its budget of ' + was + '; fix them, never raise a budget');
-        process.exit(1);
-      }
-      next[d] = miss.length;
-    }
-    budget.docs = Object.fromEntries(Object.entries(next).sort(([a], [b]) => a.localeCompare(b)));
-    fs.writeFileSync(BUDGET_PATH, JSON.stringify(budget, null, 2) + '\n');
-    console.log('check-doc-paths: budgets written, ' + Object.values(next).reduce((a, b) => a + b, 0) + ' missing paths in ' + found.size + ' docs');
-    return;
-  }
-  const over = [];
-  const lower = [];
   let total = 0;
   for (const [d, miss] of found) {
     total += miss.length;
-    const allowed = budget.docs[d] || 0;
-    if (miss.length > allowed) over.push([d, miss, allowed]);
-  }
-  for (const [d, allowed] of Object.entries(budget.docs)) {
-    const now = (found.get(d) || []).length;
-    if (now < allowed) lower.push(d + ' ' + allowed + ' -> ' + now);
-  }
-  for (const [d, miss, allowed] of over) {
-    console.error(d + ': ' + miss.length + ' paths that do not exist (budget ' + allowed + '):');
+    console.error(d + ': ' + miss.length + ' paths that do not exist:');
     for (const m of miss) console.error('  line ' + m.line + ': ' + m.path);
   }
-  if (over.length) {
+  if (total) {
     console.error('\ncheck-doc-paths: a doc names files that are not there. Point each at the file as it is now;');
-    console.error('a file named on purpose gets (planned), (removed), (deleted), (renamed) or (gone) right after it.');
+    console.error('a file named on purpose gets (planned), (removed), (deleted), (renamed), (moved), (gone) or (never made) right after it,');
+    console.error('or goes on the doc\'s `<!-- planned files: ... -->` list.');
   }
-  if (lower.length) {
-    console.error('check-doc-paths: these docs went down, lower their budgets with `node scripts/check-doc-paths.js --write-budget`:\n  ' + lower.join('\n  '));
+  const built = builtPlanned();
+  if (built.length) {
+    console.error('check-doc-paths: these planned files exist now; take each off its doc\'s `<!-- planned files: -->` list:\n  ' + built.join('\n  '));
   }
-  console.log('check-doc-paths: ' + total + ' missing paths in ' + found.size + ' docs (budgeted), ' + over.length + ' over budget');
-  process.exit(over.length || lower.length ? 1 : 0);
+  console.log('check-doc-paths: ' + total + ' missing paths, ' + built.length + ' planned files already built');
+  process.exit(total || built.length ? 1 : 0);
 }
 
 module.exports = { scan, docs, isPattern };

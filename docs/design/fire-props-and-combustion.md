@@ -1,5 +1,7 @@
 # Realistic fire props, fire, smoke and gases (and, second, asteroid impacts)
 
+<!-- planned files: data/chemistry/fuels.csv data/props/flow_arts.ron -->
+
 > **Status:** design brief, 2026-09-24. Nothing here is built. Written from six read-only scout reports after the operator asked for 1:1 in-game flow-arts fire props (fire staff, poi, fire axe, darts) with believable fire, smoke and emitted gases, for teaching and for gameplay depth beyond a health bar. Arc ordering against the other fenced arcs in docs/PRIORITIES.md is the operator's call. The open questions in section 6 are his.
 
 **Checked against the code 2026-12-11:** section 1 gained the built fires

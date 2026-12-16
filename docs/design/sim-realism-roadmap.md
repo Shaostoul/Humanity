@@ -1,5 +1,7 @@
 # Sim-Realism Roadmap — master gap-analysis + build order
 
+<!-- planned files: tests/recipe_lint.rs -->
+
 > **Status:** synthesis of 7 per-domain audits + the utility-wiring design + the
 > whole-systems sweep (2026-06-28). This is the canonical "what's fake, what's
 > next, in what order" reference for making HumanityOS a believable real-life sim.
@@ -90,7 +92,7 @@ that adds real ports + a copper power cable with a rating check:**
    `Grade`, the `OnceLock`+`include_str!` loader (clone `crates/humanity-ship/src/structure.rs:86`),
    and `check_cable()` + `awg_to_mm2()` with unit tests (mirror the
    `electrical.rs::integrate_battery` test style).
-2. New `data/utilities/conduits.ron` — copper rows only (`cu_awg14/12/10`,
+2. New `data/utilities/conduits.ron` (gone, merged into the material catalog 2026-11-02) — copper rows only (`cu_awg14/12/10`,
    `cu_awg6_ind`) plus the `sc_room_temp` superconductor row as the upgrade target.
 3. `MachineDef`: add `#[serde(default)] ports: Vec<Port>` + `derive_ports()`.
    `MachineConnection`: add `#[serde(default)] spec: Option<ConduitSpec>`.
@@ -181,7 +183,7 @@ the graph solver) produces throwaway work.
   Maintenance/Wear and Utility-Wiring as named roadmap items (both are mission-named
   and currently invisible on the public roadmap).
 - `docs/design/infinite-of-x.md` — add the note that conduit types are now a registry
-  (`data/utilities/conduits.ron`) and that `Utility` is a deliberately-closed enum
+  (`data/utilities/conduits.ron` (gone, merged into the material catalog 2026-11-02)) and that `Utility` is a deliberately-closed enum
   with the documented physics justification, so the next author doesn't "fix" it into
   a data file.
 - `docs/design/conduits-node-graph.md` — exists (Stage 1-3 of the node graph); add a

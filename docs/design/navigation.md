@@ -1,5 +1,7 @@
 # Navigation: the double top menu, the layers, the six questions, and Back and Forward
 
+<!-- planned files: web/shared/history.js -->
+
 **Status (checked against the code 2026-12-11): rungs 1 to 4 and 8 built; rung 5 in part; rungs 6
 and 7 not started (section 14).** Built: the menu's words, by key (`nav.*`, `front_door.q_*` in
 `data/i18n/en.json`); **rung 1, the menu as data, `data/gui/navigation.json`** (2026-11-03), which
@@ -915,7 +917,7 @@ finding.
    page once, every address a page) and `page_parity_lint`'s "The top menu".
 2. **The double menu on the desktop.** The two rows, the preview, More, the sizes as tokens, Back
    and Forward buttons (drawn, wired in rung 4); the Humanity and Dev side lists become their rows;
-   Inventory, Crafting and Quests move under Play. Then **delete `src/gui/nav_mockup_tests.rs`**.
+   Inventory, Crafting and Quests move under Play. Then **delete `src/gui/nav_mockup_tests.rs` (deleted)**.
    *Gate:* `just verify`, the click and preview tests, the a11y Tab walk, the snapshots of section
    13 read by eye. **Built 2026-11-03** (section 13, "As built in rung 2"; with the operator's
    answers of 16.1: Play's tap and hold, the preview's switch, the Dev row, Report a problem in
@@ -979,16 +981,16 @@ and so on); the two they draw that are not built yet, the popup's layers (rung 3
 `tests/snapshots/nav_rows_{tv,720}_{100,200}.png` (the Dev page's row, docked) and the same with
 `_preview` (the Chat page, the pointer resting on Play), and `play_page.png`.
 
-They were rendered by `src/gui/nav_mockup_tests.rs` with the real theme, the real fonts, the real
+They were rendered by `src/gui/nav_mockup_tests.rs` (deleted) with the real theme, the real fonts, the real
 warning bar and the menu's words by key, each band tagged with its layer number in his numbering.
 
 | Picture (deleted) | What it showed |
 |---|---|
-| `tests/snapshots/nav_double_tv.png` | His screen, 2560 x 1440: the primary row (Humanity open; Back and Forward at its left), Humanity's row with the new pages marked, the overview in one column (the three bands, the six question cards, the latest updates), the footer chat folded on # global, the warning |
-| `tests/snapshots/nav_double_tv_hover.png` | The Files page (Chat's category) in three columns, the pointer resting on Play so the secondary row previews Play's pages, and the footer chat unfolded with # global, # local, # feedback and # announcements as rows |
-| `tests/snapshots/nav_double_tv_popup.png` | A full-screen popup: its shade over everything, the menus and the warning included (5), the window (4), its controls (3), an incoming call over it (2) and a tooltip (1) |
-| `tests/snapshots/nav_double_laptop.png` | The app's restored window, 1280 x 720: both rows still fit on one line each |
-| `tests/snapshots/nav_double_phone.png` | His phone, 412 x 915: the primary row of icons over words scrolling sideways with All pages pinned, the chips of the secondary row, the overview in one column with the question cards two across, the warning. (The warning there is the desktop's bar drawn at phone width, its words squeezed beside its links; the website's own bar runs its words the full width with the links under them, about four lines.) |
+| `tests/snapshots/nav_double_tv.png` (deleted) | His screen, 2560 x 1440: the primary row (Humanity open; Back and Forward at its left), Humanity's row with the new pages marked, the overview in one column (the three bands, the six question cards, the latest updates), the footer chat folded on # global, the warning |
+| `tests/snapshots/nav_double_tv_hover.png` (deleted) | The Files page (Chat's category) in three columns, the pointer resting on Play so the secondary row previews Play's pages, and the footer chat unfolded with # global, # local, # feedback and # announcements as rows |
+| `tests/snapshots/nav_double_tv_popup.png` (deleted) | A full-screen popup: its shade over everything, the menus and the warning included (5), the window (4), its controls (3), an incoming call over it (2) and a tooltip (1) |
+| `tests/snapshots/nav_double_laptop.png` (deleted) | The app's restored window, 1280 x 720: both rows still fit on one line each |
+| `tests/snapshots/nav_double_phone.png` (deleted) | His phone, 412 x 915: the primary row of icons over words scrolling sideways with All pages pinned, the chips of the secondary row, the overview in one column with the question cards two across, the warning. (The warning there is the desktop's bar drawn at phone width, its words squeezed beside its links; the website's own bar runs its words the full width with the links under them, about four lines.) |
 
 ## 16. Questions for the operator
 

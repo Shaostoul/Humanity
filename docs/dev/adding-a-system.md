@@ -20,7 +20,7 @@ DataStore slots, registration, a walk-up action, a Settings mode and tests.
 
 Both commits predate the crate split, so `git show` names old paths. Where they are now: the
 components and the data loader moved from `src/` into `crates/humanity-core/src/` (rung 1, commit
-`91d131282`) and the system from `src/systems/` to `crates/humanity-systems/src/` (rung 2, commit
+`91d131282`) and the system from the old `src/systems/` to `crates/humanity-systems/src/` (rung 2, commit
 `63abd9039`), both on 2026-11-02; registration moved from `src/lib.rs` to `src/engine/sim_boot.rs`
 on 2026-11-15.
 

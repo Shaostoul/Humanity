@@ -1,5 +1,7 @@
 # humanity-dm
 
+<!-- planned files: data/crypto/kems.json data/crypto/dm_sessions.json -->
+
 ## What it is for
 
 Direct messages with forward secrecy: DM sessions v3 (docs/design/dm-forward-secrecy.md). Today every

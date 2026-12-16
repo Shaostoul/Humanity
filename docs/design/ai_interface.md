@@ -1,7 +1,7 @@
 # ai_interface.md
 
 **Checked against the code 2026-12-11:** the authority chain named `accord/`, `design/` and
-`web/tools`, which are not folders in this repo; it now names the real folders. How an AI takes
+`web/tools` (never made), which are not folders in this repo; it now names the real folders. How an AI takes
 part on the platform itself (chat, not code) is in [../ai/README.md](../ai/README.md).
 
 ## Purpose

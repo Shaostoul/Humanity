@@ -1,5 +1,7 @@
 # The game's setting and its intro: why the fleet is between the stars, and how you arrive
 
+<!-- planned files: data/senses/implants.ron data/fleet/upgrades.ron data/ship/arrivals.ron data/world/link.ron -->
+
 **Status: a design, written 2026-11-02 against main at 5aefdb02f. Rungs 1 and 2 of section 9 are
 built (2026-11-21): the Library shelf "The Game's Story" (docs/user/story/), the glossary terms, the
 respawner's purpose by key; respawners as places, General Services, `wake_at`, the death screen's
@@ -1098,7 +1100,7 @@ check the paper itself.
 7. **data/rooms.ron's respawner purpose**, "Molecular reconstruction pod", reads as a copy (5.6).
 8. **game-modes.md section E** says "Health hits 0 and nothing happens today"; death has been real
    since v0.745 and has costs by mode since 2026-10-04.
-9. **docs/FEATURES.md, "Where you live"**, cites `src/persistence/live_save.rs`; since the crate
+9. **docs/FEATURES.md, "Where you live"**, cited the old `src/persistence/live_save.rs`; since the crate
    split the file is crates/humanity-systems/src/persistence/live_save.rs.
 10. **data/world/spawn.ron** is still read by nothing (embedded only,
     crates/humanity-core/src/embedded_data.rs), as the first-hour audit found.

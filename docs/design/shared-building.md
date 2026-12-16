@@ -1,5 +1,7 @@
 # Shared building
 
+<!-- planned files: scripts/verify-shared-build.js src/net/shared_build.rs -->
+
 **Status (2026-10-05): BUILT, in a different shape, as ship homes increment 5 ("building
 only on your own plot"). For the design as built read
 [ship-homes-increment-5-plan.md](ship-homes-increment-5-plan.md), and for the messages

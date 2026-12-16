@@ -1,5 +1,7 @@
 # The bottom of the app screen: an unfinished-software warning, a chat footer, an Overview page
 
+<!-- planned files: data/overview/demo_character.json data/overview/tiles.json -->
+
 **Status (2026-10-30):** planned whole; **rung 1 built** (the warning, both apps, its Library
 page); **its mute built 2026-11-02** (section 3.5, from his answer to decision 1); **the chat
 footer, rungs 2 and 3, built 2026-11-15 on the desktop** (section 4.7); **with the four corners the

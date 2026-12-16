@@ -45,7 +45,7 @@ with "OpenMoji" linking https://openmoji.org/ and "CC BY-SA 4.0" linking the lic
 ## The desktop app (rungs 1 to 4 built 2026-11-20)
 
 egui draws every font glyph in one colour, so until rung 2 the native chat showed emoji from the
-system's emoji font (`src/gui/fonts.rs` then, `src/gui/fonts/mod.rs` since 2026-12-07), as monochrome shapes, and a machine without one showed
+system's emoji font (then `src/gui/fonts.rs`, `src/gui/fonts/mod.rs` since 2026-12-07), as monochrome shapes, and a machine without one showed
 boxes. The same pictures as the website needed three things egui does not have: an SVG rasteriser,
 pictures inside a line of text, and the matcher. The system font is still the fallback for any emoji
 the pack has no picture for, or when the pack is missing.

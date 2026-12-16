@@ -1,5 +1,7 @@
 # Creatures and combat: damage, hits, death, loot and creature behaviour as built
 
+<!-- planned files: data/combat/strikes.csv -->
+
 **Status (2026-12-11):** built and registered, but little of it is reachable in ordinary play.
 `CombatSystem` (damage, armour, death, loot, corpse decay) since v0.760 and `AISystem` (predators
 hunt the player and bite) since v0.761, both 2026-07-07; herds flee and kills train hunting since
@@ -242,8 +244,8 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
   dodge, one whole-body armour value per damage type, and every swing is kinetic whatever the weapon's
   `damage_type`.
 - **Creature effects are unused**: `CombatSystem::active_effects` and `apply_effect` have no caller.
-  The doc comments of `combat/damage.rs` and `combat/effects.rs` name `data/damage_types.csv` and
-  `data/effects.csv`, which do not exist.
+  The doc comments of `combat/damage.rs` and `combat/effects.rs` name `data/damage_types.csv` (never made) and
+  `data/effects.csv` (never made), which do not exist.
 - **The creature schema does not match the data.** `schemas/creature.toml` describes `strength`,
   `agility`, `faction_id`, `model_id`, `abilities`, `rideable` and more that `creatures.csv` lacks, and
   omits `renewable_product`, which it has. Of the CSV, `stamina_base`, `mana_base`, `size_category`,

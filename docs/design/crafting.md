@@ -1,5 +1,7 @@
 # Crafting: recipes, hand tools, grades and the craft queue
 
+<!-- planned files: data/recipes/ -->
+
 **Status (2026-12-11):** built. The recipe file reaches the crafting system since v0.323 (before
 that it was loaded and thrown away, `crafting/mod.rs:123-124`); automated machines since v0.663;
 vehicles rolled out onto a factory pad since v0.679; the volume check on results since v0.727; the

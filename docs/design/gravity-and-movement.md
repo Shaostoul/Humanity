@@ -248,7 +248,7 @@ own read.
 `crates/humanity-ship/src/station/orbit.rs` is closed-form Keplerian kinematics evaluated from the
 clock, with no forces, no mass and no integration. `PropulsionDef` existed as a
 type (`systems/vehicles/propulsion.rs:9`), referenced by nothing, citing a
-`data/propulsion.csv` that does not exist (removed 2026-11-29, [kiss-pass.md](kiss-pass.md)). So the burn state has to be AUTHORED
+`data/propulsion.csv` (never made) that does not exist (removed 2026-11-29, [kiss-pass.md](kiss-pass.md)). So the burn state has to be AUTHORED
 (a ship flight-plan with thrust over time) before any of the consequences above
 have an input. That is the first piece of work in this arc, and it is the one
 with no existing foundation at all.

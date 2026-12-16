@@ -6,7 +6,7 @@ per saved server (multi-connection stage 3); WebRTC on str0m (`src/net/webrtc.rs
 2026-05-29), relay-only for calls since 2026-10-09; device-to-device files since 2026-10-11; the
 HTTP client on ureq 3 since
 2026-12-06; synced folders since 2026-12-10. One way to reach a server since 2026-12-14: the
-unused second client `src/net/client.rs` was removed and `tests/server_link_lint.rs` keeps every
+unused second client `src/net/client.rs` (removed) was removed and `tests/server_link_lint.rs` keeps every
 message socket in `WsClient` (base-service prep A, seam 3). This document is the map; each
 subsystem's own design doc holds its depth.
 **Code:** `src/net/` (79 files, the `humanity-net` crate's folder, compiled under

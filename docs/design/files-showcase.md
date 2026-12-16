@@ -34,7 +34,7 @@ The choices marked **Recommended** are the defaults built unless the operator sa
   (`user_uploads.shared = 1`, exempt from the per-person keep-N FIFO), listed by
   `GET /api/uploads` (`src/relay/api.rs` `list_shared_uploads`): url, original name, size, time,
   uploader key and name. Today only 3D-model formats are shared automatically, from a server's
-  room. The web page is `web/pages/shared-files.html`; the desktop has its Files page manager.
+  room. The web page is `web/pages/shared-files.html` (renamed); the desktop has its Files page manager.
 - Uploads honour each person's role limit since 2026-10-10 (`role_upload_limit`), streamed to disk.
 - Files in DMs and P2P groups are encrypted and can never be shown publicly; they are not eligible.
 
@@ -281,8 +281,8 @@ Native first, web mirrors it (CLAUDE.md "Dual-UI parity"); both against the rela
 the increment 1 fixes (signed purposes with targets, F5; members-only files through
 `GET /api/media/file/{id}?token=`, F3).
 
-**Where.** A **Media** page beside Watch and Studio (native `GuiPage::Media`, `src/gui/pages/media.rs`
-and its children; web `web/pages/media.html` + `media-app.js`, with its row in docs/PAGES.md and
+**Where.** A **Media** page beside Watch and Studio (native `GuiPage::Media`, `src/gui/pages/media.rs` (renamed)
+and its children; web `web/pages/media.html` (renamed) + `media-app.js`, with its row in docs/PAGES.md and
 the nav, the page-parity lint satisfied). Shared Files stays as it is; the Media page links to it.
 
 **The page.**
@@ -553,7 +553,7 @@ What both apps' builders found missing from the server, and the operator's answe
    the item's title, kind, labels and visibility, never the file itself (a report hands the admin
    a pointer, not a copy). A members-only item is reportable by members. Both apps' report dialogs
    offer it on a tile; the admins' Reports page shows the item with a link that opens it.
-6. **The kinds are one data file for both apps:** `data/media/kinds.json` (added by the desktop
+6. **The kinds are one data file for both apps:** `data/files/kinds.json` (added by the desktop
    build) is read by the web page too, and a pair in `tests/page_parity_lint.rs` holds both to it.
 
 **B. File sizes per role, set in Server Settings > Roles (operator, 2026-10-11).** "I figure make
@@ -2050,7 +2050,7 @@ The relay half of part 3, built 2026-10-11. What the two apps build against:
   red without the ALTER), `..::only_the_three_words_are_stored_and_not_sending_one_keeps_it`
   (red without the storage's word check), `..::the_export_lists_accepts_files_and_the_erase_clears_it`
   (red with the export narrowed to three columns, and with the erase's profiles delete matching no
-  row), and in `src/relay/handlers/msg_handlers_profile_tests.rs`:
+  row), and in `src/relay/handlers/profile_tests.rs`:
   `a_profile_update_sets_it_and_every_profile_answer_carries_it` (red with the word not passed to
   the save), `a_word_that_is_not_one_of_the_three_refuses_the_whole_update` (red without the
   handler's check: the notice was the storage's general "Failed to save profile."),
@@ -2322,7 +2322,7 @@ Node, and one chat script:
   file and a cap of about 12 MB/s on receiving; this one measured about 167 MB/s. It does only the
   default hash mode (no keyed mode, no derive_key, no longer output) and is held to the noble bundle
   at every length around the block, chunk and tree boundaries and for every way of splitting the
-  input across updates. (`web/pages/media-upload.js` says the web cannot hash a gigabyte cheaply;
+  input across updates. (`web/pages/files-upload.js` says the web cannot hash a gigabyte cheaply;
   this would let it, which is the media lane's call.)
 - `web/shared/file-transfer.js` (`HosFileTransfer`): the pass's words and JSON, the three notes'
   exact text, the channel's messages, hashing a file a piece at a time, the `Sender` and the
@@ -2593,7 +2593,7 @@ certainty, or a file named as one of the cleaned kinds whose bytes are not one.
 - Every upload path: the chat's Attach (a room, a DM, a group, the scratch pad; `attach_send::run`
   cleans before it encrypts or uploads, on the upload's worker), a pasted picture (a PNG this app
   encoded, cleaned without a step since nothing can be hidden in it), the Files page's upload to
-  Shared Files (`src/gui/pages/files_upload_step.rs`: the file is now read on a worker, not on the
+  Shared Files (`src/gui/pages/files/shared_upload_step.rs`: the file is now read on a worker, not on the
   frame as before), and Add to Media (`media/resumable.rs` `work` cleans a copy before the hash and
   sends `Event::Cleaned`, so the upload's record, kept in the config for carrying on after a
   restart, follows the copy; copies no upload uses are swept after ten idle minutes,
@@ -2621,7 +2621,7 @@ the protected setup sends such a file nowhere, a DM included. The recipient sees
 could not check this file for hidden location." under the file (`attach_view.rs`).
 
 **Part 3, Files in messages.** Settings > Privacy has a "Files in messages" card
-(`src/gui/pages/files_settings.rs`): Accept files from (Nobody / Friends / Anyone I talk to), Show
+(`src/gui/pages/files/in_messages.rs`): Accept files from (Nobody / Friends / Anyone I talk to), Show
 pictures without asking from (Friends / Nobody; under the protected setup a line, always Nobody),
 Show the attach button in private conversations, and the switch. One AppConfig field,
 `files_in_messages` (`net/files_policy.rs` `FilesInMessages`), so the settings persistence lint now
@@ -3079,7 +3079,7 @@ spec asks for before release.
 
 The plan is `docs/design/media-round-5-plan.md`; what shipped of it:
 
-- **Wave 0** (the contract): `media_items` gained licence, project_use and downloads; `media_item_files` and `media_licence_log`; featured main/category/none; sort new/picks/downloads with the cursor "<value>.<id>"; `data/media/licences.json`; the shared fixture `scripts/tests/fixtures/media-round5-v1.json`.
+- **Wave 0** (the contract): `media_items` gained licence, project_use and downloads; `media_item_files` and `media_licence_log`; featured main/category/none; sort new/picks/downloads with the cursor "<value>.<id>"; `data/files/licences.json`; the shared fixture `scripts/tests/fixtures/files-round5-v1.json`.
 - **1A** relay item writes (`media_edit.rs`), **1B** counts and the item page for social sites (`media_counts.rs`, `media_page.rs`; the live nginx routes `/media/<number>` to the relay), **1C** the desktop list and Admin tab, **1D** the desktop item page and editor, **1E** the desktop strip, **1F** the web strip, **1G** the web list. Each lane's tests were seen red against their named breaks.
 - **The operator's answers** (plan section 10) are built in: the editor states that a Creative Commons licence cannot be taken back and what it means on a members-only item; "Offer this for the game" only for CC0 and CC BY 4.0; the hosting paragraph ("Your uploads stay yours.") beside Add to Media, in Edit and as rule 7 of web/pages/rules.html (a relay test holds the two copies equal).
 - **Next:** 2A (the website's item page and editor), 2B (the proof and snapshots), then phase 2 ("Also put this on..." other servers). public.guide's nginx needs the `/media/<number>` block by hand.
@@ -3102,7 +3102,7 @@ boxed areas so edit mode stands out." His monitor is 2560 by 1387: three columns
   are the caller's; the Media page keeps them in config.json (`media_layout`, with the view), side
   by side and stacked apart. Both arrangements are drawn by one closure per pane, so they cannot
   show different things.
-- `src/gui/pages/media/panes.rs` lays out the Media tab: `list.rs` (left), `viewer.rs` (middle),
+- `src/gui/pages/files/panes.rs` lays out the Media tab: `list.rs` (left), `viewer.rs` (middle),
   `item_view.rs` `draw_details` (right). The item shown is still `state.media.item`, so everything
   that already opened an item (a tile, the Reports page's Open, a chat card) shows it here.
 - The middle pane fits the item to the area: a picture as large as fits (a press or View full size

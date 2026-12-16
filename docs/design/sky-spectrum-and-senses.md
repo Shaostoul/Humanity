@@ -1,5 +1,10 @@
 # The sky in every band, augmented senses, and the interactive sky
 
+<!-- planned files: data/sky/ingredients.ron data/sky/colormaps/element_palettes.ron data/sky/objects/
+data/sky/bands.ron data/sky/boundaries/iau_1930.ron data/sky/stars/spectral_types.ron
+data/sky/stars/resolved.ron data/senses/senses.ron data/senses/implants.ron
+data/gui/sky_detail.json data/senses/places.ron data/sky/packs.ron -->
+
 **Status: a design, written 2026-12-08 against main at 03c4cd3df. Nothing in it is built.** The
 operator asked for it in four messages on 2026-12-08 (section 0.1). It plans the whole feature, all
 its bells and whistles, and then cuts it into rungs (section 15), each a real rung of the final

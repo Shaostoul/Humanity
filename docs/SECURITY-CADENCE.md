@@ -1,5 +1,7 @@
 # HumanityOS: Security Cadence
 
+<!-- planned files: docs/threat-model.md -->
+
 > **Security is not a thing you ship once; it's a posture you maintain.** This file is the calendar of mandatory exercises that keep the posture honest.
 >
 > **Update rule:** every completed exercise gets a row appended to its table. Overdue exercises are visible at a glance.

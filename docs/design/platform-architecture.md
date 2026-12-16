@@ -755,7 +755,7 @@ Automated bump script (`node scripts/bump-version.js [patch|minor|major]`) updat
 2. `web/pages/settings-app.js`, version display
 3. `web/pages/ops.html`, debug version
 4. `web/shared/shell.js`, version reference
-5. `web/activities/download.html`, fallback badge
+5. `web/activities/download.html` (removed), fallback badge
 
 Note: the Tauri shell was dropped in favor of native egui; there is no `app/` directory or `tauri.conf.json` in the current repo.
 

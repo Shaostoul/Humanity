@@ -27,7 +27,7 @@ crowd) and `src/engine/crowd_walk.rs` (the dev crowd walking on it). Status of e
 | Rooms graph | `crates/humanity-ship/src/layout.rs` | Rooms joined by doors, BFS between rooms: the coarse graph for long trips (section 4.3). |
 | Ship zones and corridors | `crates/humanity-ship/src/ship_structure.rs` | The zones' boxes and decks, the corridors' tubes: where the floor is (section 3.1). |
 | Crew NPCs | `src/relay/handlers/` (the chore rotation) | Walk in a straight line to a chore's site, 2 Hz `game_npc_update` to players who see them. |
-| Flow field | none | The 27-line `crates/humanity-systems/src/ai/flow_field.rs` stub (the type and nothing in it) was removed 2026-11-29 ([kiss-pass.md](kiss-pass.md)); section 4.4 builds the real one in `crowd_nav`. |
+| Flow field | none | The 27-line `crates/humanity-systems/src/ai/flow_field.rs` (removed) stub (the type and nothing in it) was removed 2026-11-29 ([kiss-pass.md](kiss-pass.md)); section 4.4 builds the real one in `crowd_nav`. |
 | The dev crowd | `src/engine/animation.rs` (`CrowdFigure`, `CrowdMotion`), `src/engine/ipc.rs` (`crowd`) | Stand-ins for the rigs: circles, turning on the spot, a path back and forth. |
 
 ## 3. The navigation mesh

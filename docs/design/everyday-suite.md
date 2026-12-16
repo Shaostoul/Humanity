@@ -143,7 +143,7 @@ GPL-2.0-only code still may not. Each route keeps its reasons until it is weighe
 
 | Microsoft | What people use it for | HumanityOS now | Open alternatives | Route | Tag |
 |---|---|---|---|---|---|
-| Teams chat, GroupMe, Viva Engage (formerly Yammer) | Group chats, community spaces, announcements | **Live.** Channels, threads, reactions, pins, search, sealed DMs, peer-to-peer groups (FEATURES "Chat (Text Messaging)", "Threads", "Post-Quantum Sealed-Sender DMs"); guilds (FEATURES "Guild System"; `src/relay/storage/guilds.rs`) | Matrix, Mumble | native: keep growing (Track W parity) | Today |
+| Teams chat, GroupMe, Viva Engage (formerly Yammer) | Group chats, community spaces, announcements | **Live.** Channels, threads, reactions, pins, search, sealed DMs, peer-to-peer groups (FEATURES "Chat (Text Messaging)", "Threads", "Post-Quantum Sealed-Sender DMs"); guilds (FEATURES "Guild System"; `src/relay/storage/guilds.rs` (removed 2026-11-15)) | Matrix, Mumble | native: keep growing (Track W parity) | Today |
 
 ### 2.8 Notes, boards and forms
 

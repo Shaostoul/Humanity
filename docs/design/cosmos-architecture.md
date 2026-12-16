@@ -1,15 +1,19 @@
 # Cosmos Architecture
 
+<!-- planned files: data/galaxy/ data/star_systems/alpha_centauri.json data/galaxy/skybox_catalog.json
+data/galaxy/rogue_density.json data/star_systems/sol/minor_bodies.csv
+data/galaxy/persistent_drifters.json -->
+
 Universal model for player position, ship movement, multi-system navigation,
 and "what's nearby right now", across scales from a player walking inside
 a ship to a fleet crossing interstellar distances.
 
 **Status:** Proposal (2026-05-09)
-**Affects:** `src/gui/pages/maps.rs`, `src/gui/pages/inventory.rs`,
-`crates/humanity-core/src/ecs/`, `crates/humanity-systems/src/`, `src/renderer/floating_origin.rs`,
+**Affects:** `src/gui/pages/maps/`, `src/gui/pages/inventory.rs`,
+`crates/humanity-core/src/ecs/`, `crates/humanity-systems/src/`, `src/renderer/floating_origin.rs` (removed),
 `src/relay/handlers/game_state.rs`, `data/star_systems/`, `data/galaxy/`,
 `data/ships/`
-**Supersedes:** the Sol-hardcoded `data/solar_system/bodies.json` schema.
+**Supersedes:** the Sol-hardcoded `data/solar_system/bodies.json` (moved) schema.
 Layers underneath `docs/design/maps-multi-scale.md` (which describes the
 web-side render hierarchy and continues to apply on top of this model).
 
@@ -34,7 +38,7 @@ same two ideas in combination:
    regardless of "absolute" galactic position.
 
 The floating-origin half is the renderer's camera-relative drawing. (This line once named
-`src/renderer/floating_origin.rs` as "wired into `EngineState`"; it was a 37-line stub nothing
+`src/renderer/floating_origin.rs` (removed) as "wired into `EngineState`"; it was a 37-line stub nothing
 used, removed 2026-11-29, [kiss-pass.md](kiss-pass.md).) This doc specifies the hierarchy.
 
 ---
@@ -527,7 +531,7 @@ data/ships/
 This is multi-month work. Phases sized to ship in 1-3 release cycles each.
 
 **Phase 1, Data restructure (no code change to position model yet)**
-- Move `data/solar_system/bodies.json` → `data/star_systems/sol.json`
+- Move `data/solar_system/bodies.json` (moved) → `data/star_systems/sol.json`
   with the wrapper schema above.
 - Create `data/star_systems/index.json` with Sol entry.
 - Update existing `parse_bodies()` loader to read from new paths.
@@ -630,7 +634,7 @@ implementation; capturing them here so we don't pretend they're settled.
 | Today | After this design lands |
 |-------|------------------------|
 | Player has `Vec3` world position | Player has `PositionInUniverse` (container + local) |
-| Sol bodies in `data/solar_system/bodies.json` | Sol bodies in `data/star_systems/sol.json`, plus `index.json` registry |
+| Sol bodies in `data/solar_system/bodies.json` (moved) | Sol bodies in `data/star_systems/sol.json`, plus `index.json` registry |
 | `parse_bodies()` loads one embedded JSON | `load_system(id)` loads any system on demand |
 | Map page renders Sol orbit hardcoded | Cosmos page renders contents of player's current container |
 | Ship is a render-only model | Ship is a container with its own position; players can be inside |
@@ -1663,7 +1667,7 @@ Locked in during the design discussion that produced this doc:
   tooltips, value formatters) converts to AU / ly / km / lightseconds /
   whatever reads naturally. Eliminates conversion bugs.
 - **Sol restructure is safe**, operator confirmed nothing else depends
-  on `data/solar_system/bodies.json`. Phase 1 already shipped (v0.199.0).
+  on `data/solar_system/bodies.json` (moved). Phase 1 already shipped (v0.199.0).
 
 ## 18. Pre-implementation checklist
 
@@ -1697,6 +1701,6 @@ Phase 1 status (2026-05-09):
 - `docs/design/infinite-of-x.md`, design rule this whole doc is in service of
 - `crates/humanity-ship/src/`, ship layout parser (Fibonacci spiral generator)
 - `crates/humanity-core/src/ecs/`, hecs ECS where the position component will live
-- `data/solar_system/bodies.json`, current single-system data, slated for
+- `data/solar_system/bodies.json` (moved), current single-system data, slated for
   restructure in Phase 1
 

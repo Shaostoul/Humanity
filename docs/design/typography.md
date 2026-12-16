@@ -1586,7 +1586,7 @@ in a crate already compiled in.
 
 ## The install site must be fixed before any of this
 
-`src/gui/fonts.rs` is the ONLY `ctx.set_fonts` call in the tree
+The then `src/gui/fonts.rs` was the ONLY `ctx.set_fonts` call in the tree
 (`src/lib.rs:1420` its only caller). It builds a fresh
 `FontDefinitions::default()` INSIDE the per-path loop, inside the
 `if let Ok(bytes)` success branch, calls `set_fonts` and returns. Any font
@@ -1638,7 +1638,7 @@ we safely include all?" Since 2026-12-07 the native app draws every writing syst
 Unicode has a free font for, the same way on every computer and phone, and says so in words where
 one cannot be shown. It rests on egui 0.38 (real shaping since 0.35, font providers since 0.38) and
 follows the plan in `docs/reference/research/2026-12-06-all-scripts/README.md`, steps 2 to 5. (The
-sections above cite `src/gui/fonts.rs` by line: that single file is now the folder
+sections above cite the old `src/gui/fonts.rs` by line: that single file is now the folder
 `src/gui/fonts/`, `mod.rs`, `bundled.rs` and `system.rs`.) Since 2026-12-13 the app ships
 Chinese, Japanese and Korean too (Noto Sans CJK, below), after the operator, told they came from
 the computer's own fonts, wrote: "I thought we downloaded all the fonts we had to earlier. Let's

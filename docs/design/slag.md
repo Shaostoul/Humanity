@@ -1,5 +1,7 @@
 # Slag: every use aboard the fleet, and why mining's waste is an endless sink
 
+<!-- planned files: data/chemistry/slags.csv data/ship/armour_vote.toml -->
+
 **Status: research and design pass, 2026-11-13. No code yet.** Every number below is cited to the
 dated finding [2026-11-13-slag.md](../reference/findings/2026-11-13-slag.md) (F1 to F28), to the
 helper notes in [research/2026-11-13-slag/](../reference/research/2026-11-13-slag/README.md) (A, B

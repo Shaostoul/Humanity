@@ -1,5 +1,7 @@
 # Storage Architecture
 
+<!-- planned files: docs/design/credentials.md -->
+
 > **Last updated:** v0.115 (2026-04-25); module count refreshed v0.637 (2026-06-30)
 >
 > The single source of truth for how data lives, replicates, and scales across

@@ -1,5 +1,7 @@
 # Drone mining: distant asteroids are the ship's ore, drones fetch it, and anyone may fly one
 
+<!-- planned files: data/mining/drones.ron data/asteroids/fields.ron data/mining/hazards.ron data/fleet/upgrades.ron -->
+
 Status: a DESIGN, written 2026-11-06. Nothing new in it is built. The operator's words are quoted
 with their date; everything else is a **Proposal**, this document's reasoning, never his. It is
 part of the mothership plan ([mothership-master-plan.md](mothership-master-plan.md), section 1.1,

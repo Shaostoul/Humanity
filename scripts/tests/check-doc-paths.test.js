@@ -4,7 +4,7 @@
 // Run: node --test scripts/tests/check-doc-paths.test.js
 //
 // Each test builds a small checkout in a temporary folder (git init, a .gitignore, a file or two, a
-// doc and a budget) and runs the script against it through HOS_ROOT.
+// and a doc) and runs the script against it through HOS_ROOT.
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -15,7 +15,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 
 const SCRIPT = path.join(__dirname, '..', 'check-doc-paths.js');
 
-function checkout(doc, budget = {}) {
+function checkout(doc) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'doc-paths-'));
   execFileSync('git', ['init', '-q'], { cwd: root });
   for (const d of ['docs/user', 'docs/history', 'docs/crates', 'src/gui', 'crates/humanity-x/src', 'scripts']) {
@@ -25,7 +25,6 @@ function checkout(doc, budget = {}) {
   fs.writeFileSync(path.join(root, 'src/gui/mod.rs'), '');
   fs.writeFileSync(path.join(root, 'crates/humanity-x/src/lib.rs'), '');
   fs.writeFileSync(path.join(root, 'docs/user/guide.md'), doc);
-  fs.writeFileSync(path.join(root, 'scripts/doc-paths-budget.json'), JSON.stringify({ docs: budget }));
   return root;
 }
 
@@ -72,20 +71,22 @@ test('records (docs/history, dated docs) are not read', () => {
   assert.strictEqual(run(root).code, 0);
 });
 
-test('a budget holds a doc at its count, fails above it, and asks to be lowered below it', () => {
-  const doc = '`src/a.rs` `src/b.rs`\n';
-  assert.strictEqual(run(checkout(doc, { 'docs/user/guide.md': 2 })).code, 0);
-  assert.strictEqual(run(checkout(doc, { 'docs/user/guide.md': 1 })).code, 1);
-  const lower = run(checkout(doc, { 'docs/user/guide.md': 3 }));
-  assert.strictEqual(lower.code, 1);
-  assert.match(lower.out, /lower their budgets/);
+test('a planned-files list lets its paths through, and fails once one of them is built', () => {
+  const doc = '<!-- planned files: data/plan.ron src/gui/new_page.rs -->\nIt reads `data/plan.ron`, drawn by `src/gui/new_page.rs`.\n';
+  const root = checkout(doc);
+  assert.strictEqual(run(root).code, 0, run(root).out);
+  fs.writeFileSync(path.join(root, 'src/gui/new_page.rs'), '');
+  const built = run(root);
+  assert.strictEqual(built.code, 1);
+  assert.match(built.out, /planned files exist now[^]*src\/gui\/new_page\.rs/);
 });
 
-test('--write-budget lowers a budget and refuses to raise one', () => {
-  const root = checkout('`src/a.rs`\n', { 'docs/user/guide.md': 3 });
-  assert.strictEqual(run(root, '--write-budget').code, 0);
-  const b = JSON.parse(fs.readFileSync(path.join(root, 'scripts/doc-paths-budget.json'), 'utf8'));
-  assert.deepStrictEqual(b.docs, { 'docs/user/guide.md': 1 });
-  const over = checkout('`src/a.rs` `src/b.rs`\n', { 'docs/user/guide.md': 1 });
-  assert.strictEqual(run(over, '--write-budget').code, 1);
+test('a path after "old ", "then " or "formerly ", or marked (moved), passes', () => {
+  const r = run(checkout('The old `src/a.rs` is now `src/gui/mod.rs`; then `src/b.rs`; `src/c.rs` (moved).\n'));
+  assert.strictEqual(r.code, 0, r.out);
+});
+
+test('"no ", "upstream ", (never made), (inside the APK), line lists and placeholders pass', () => {
+  const r = run(checkout('There is no `src/a.rs`; upstream `src/b.rs:4`; `data/c.csv` (never made); `assets/m.json` (inside the APK); `src/gui/mod.rs:75,93-98`; `data/media/x.webm`; `docs/reference/findings/2026-..-topic.md`.\n'));
+  assert.strictEqual(r.code, 0, r.out);
 });

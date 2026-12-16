@@ -1,5 +1,7 @@
 # Construction Architecture (next-generation)
 
+<!-- planned files: data/blueprints/framing_rules.ron -->
+
 > Status: DESIGN (v0.456, 2026-06-15). Operator direction: the construction system must support
 > NON-GRID / organic shapes (alien ships), GENERATE realistic structure (studs/joists/sheathing)
 > from a simple authored boundary, test REAL physics loads, and be DESTRUCTIBLE (blow a hole in a
@@ -13,7 +15,7 @@
 > geometry yet.
 >
 > **Checked against the code 2026-12-11:** the solver spike's status added; the "Relevant files"
-> list pointed at `src/ship/` and `src/systems/` paths that no longer exist (now under `crates/`),
+> list pointed at `src/ship/` (removed) and `src/systems/` (removed) paths that no longer exist (now under `crates/`),
 > a `csg.rs` that is not in the repo, and `lib.rs` functions that moved to `src/engine/`; corrected.
 > What building does in the game today (pieces, refusals, materials taken since v0.746) is in
 > [building-in-the-world.md](building-in-the-world.md).

@@ -1,5 +1,8 @@
 # The ship generator: every size from one order, colour-coded, side by side
 
+<!-- planned files: src/gui/pages/maps/lineup_view.rs data/ship/zone_kinds.ron data/ship/gen_rules.ron
+data/ship/drums.ron data/ship/orders/ -->
+
 **Status (2026-12-16):** plan; nothing of it is built. Written for the orchestrator to dispatch
 from, rung by rung (section 9). The operator will start the build after the usage reset of
 2026-12-17, and the player's home defaults onto the 1,000,000 module (master plan 1.10).
