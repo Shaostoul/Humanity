@@ -398,11 +398,31 @@ His answer to 3.17.5's train of cars:
 
 The sizing is 3.19. The way gate is a game fiction, like the jump (3.14), and the game says so.
 
+### 1.10 Decided 2026-12-16: the player's home on the 1,000,000 module; a glass roof is open
+
+His words, after 3.20:
+
+> "After the reset on Thursday I'll prompt the orchestrator to build the procedural ships of each
+> size. We'll default the player home onto the 1million colony ship so it looks as grand as
+> possible. Also, At the larger sizes I'm open to not having the flat caps but instead domes or
+> whatever over the ring somewhat close to the surface. Maybe like a glass dome with ribbing for
+> functionality and strength? Like transporting repair crews. I figure a single smooth sheet of
+> whatever glass isn't a good idea."
+
+- **The procedural ships of every size are built after the usage reset of 2026-12-17,** from
+  [ship-generator.md](ship-generator.md).
+- **The player's home defaults onto the 1,000,000 colony module** (3.20), "so it looks as grand as
+  possible". The module rides in the fleet's train as a car (3.19.4), so the story holds. Drum 1
+  stays in the plan.
+- **Open: a roof close to the floor instead of flat end caps, at the larger sizes.** It would be
+  ribbed glass, never one smooth sheet, and the ribs would also carry the repair crews. Being sized
+  in 3.21.
+
 ## 2. Where the pieces disagree, and how this plan settles them
 
 | Conflict | The sources | This plan (Proposal unless quoted above) |
 |---|---|---|
-| How big is the ship? | A 250 m x 2 km first drum (decided); "a population of over a billion" (decided wording); "Let's aim for 1 billion and 10 billion." (decided 2026-11-07); docs/game/humanity_one.md's 500 km x 100 km ship for 10 billion (vision, never decided); today's 1.2 km flat slab (built) | Measured by the space program (3.12): Drum 1 holds about 7,800 at the default mix, about 15 sectors of 500. A billion and ten billion are a fleet of about 204 and 2,033 ships of 1 km drums (3.16); humanity_one.md's single hull fails the spine and spin-stability limits. Drum 1 is the decided drum and the only walkable one. |
+| How big is the ship? | A 250 m x 2 km first drum (decided); "a population of over a billion" (decided wording); "Let's aim for 1 billion and 10 billion." (decided 2026-11-07); docs/game/humanity_one.md's 500 km x 100 km ship for 10 billion (vision, never decided); today's 1.2 km flat slab (built) | Measured by the space program (3.12): Drum 1 holds about 7,800 at the default mix, about 15 sectors of 500. A billion and ten billion are a fleet of about 204 and 2,033 ships of 1 km drums (3.16); humanity_one.md's single hull fails the spine and spin-stability limits. Drum 1 is the decided drum and the only walkable one. Since 2026-12-16 (1.10) the player's home defaults onto the 1,000,000 colony module once the generator builds it. |
 | Cylinder or hyperboloid? | The operator's hyperboloid line (2026-09-15); the 150 m waist and its gravity table are an agent's elaboration (gravity-and-movement.md:430-448) | **Decided 2026-11-06: a plain cylinder** ("I believe this is the best route."). At those numbers a hyperboloid's floor slopes 9.1 degrees along the axis at the flared ends; it stays a candidate for the ship's outer form. |
 | At Earth or between the stars? | The ship orbits over Silverdale today (data/stations/home.ron); the lore says between the stars (game-setting-and-intro.md question 2; leaving-the-ship.md question 1) | Inside a drum the light comes from the spine's sunline either way: piped sunlight near a star, lamps between stars. Question 3. |
 | Where do you wake? | Today: your front door (the home's `spawn`); the 2026-11-02 brief: home, or a place you choose, or General Services; GSI: a pod beside the bedroom | Respawn places are data rows (section 3.7); a home's pod waits for respawn-and-revival.md's answers. |

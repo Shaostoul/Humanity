@@ -118,7 +118,9 @@ docs/design/ship-generator.md: one short order (homes, ring shape, shield, hull 
 stringers, cells, paths, rail, lifts, hubs, the locomotive and its hangars, radiators; a colour-coded zone
 view that reads from far away; and the five sizes side by side on the Maps page (Compare ships). Its rung 0,
 the generator and a 2-D lineup, needs no renderer and no game boot; the 3D rungs ride on ship-geometry.md's.
-Game work, so it waits with the items below until the operator picks it.
+The operator, 2026-12-16: "After the reset on Thursday I'll prompt the orchestrator to build the procedural
+ships of each size." So it starts after the 2026-12-17 reset, at his prompt. The player's home defaults onto
+the 1,000,000 colony module (master plan 1.10), so the 3D rungs build that ring first.
 
 
 Strict rank. Take the top item that is not marked CLAIMED. Everything below

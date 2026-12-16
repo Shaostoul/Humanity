@@ -1,7 +1,8 @@
 # The ship generator: every size from one order, colour-coded, side by side
 
 **Status (2026-12-16):** plan; nothing of it is built. Written for the orchestrator to dispatch
-from, rung by rung (section 9).
+from, rung by rung (section 9). The operator will start the build after the usage reset of
+2026-12-17, and the player's home defaults onto the 1,000,000 module (master plan 1.10).
 **Code (planned):** a `ship_gen` module in `crates/humanity-ship/src/` (the generator: no GPU, no
 game, tested on its own); `src/gui/pages/maps/lineup_view.rs` (the side-by-side view on the Maps
 page); from rung 1, a flat zone-colour pass in the renderer.
@@ -30,6 +31,8 @@ whose scripts this generator ports to Rust.
 - **The lineup** shows the orders side by side on the Maps page, at true scale or each fitted to
   the width, with a scale bar, names and figures (section 7). It is a view on an existing page,
   not a new page.
+- **The player's home defaults onto the 1,000,000 colony module** (the operator, 2026-12-16: "so
+  it looks as grand as possible"; master plan 1.10). So the 3D rungs build that ring first (section 9).
 - **Rung 0 needs no renderer and no game boot:** the generator plus a 2-D side-view lineup drawn
   by the Maps page. Rung 0 can be dispatched now. The 3D rungs follow ship-geometry's rungs.
 
@@ -52,7 +55,7 @@ colours, at true scale or each fitted. Section 7 is the real version of that ske
 | The stack: 5 m deck, 13 m underside, 2 m floor zone, then the hull | home-grid.md section 7 | the radii of the floor, deck, underside and hull |
 | One lift per cell; shared ramps; freight lifts at the landings | home-grid.md sections 4 and 8; `crates/humanity-ship/src/lifts.rs` (lifts as data) | places them by rule |
 | Shapes written as recipes, not triangles | ship-geometry.md section 3 (planned; rung 1 is `data/ship/drums.ron`) | its output, from rung 1 |
-| Zones and plots in today's ship | `crates/humanity-ship/src/ship_structure.rs` (`ShipZone.purpose`, `Plot`) | untouched until rung 3 (section 9) |
+| Zones and plots in today's ship | `crates/humanity-ship/src/ship_structure.rs` (`ShipZone.purpose`, `Plot`) | untouched until rung 2 (section 9) |
 | The hull wrap round today's seed ship | `crates/humanity-ship/src/hull.rs` | stays for the seed ship; generated ships get recipe hulls |
 | Colours as data | `data/rooms.ron`'s `default_color`, which the Maps page's ship view fills rooms with | `data/ship/zone_kinds.ron` works the same way |
 | The per-person rows: bays, halls, works, parking | `data/ship/space_program.toml` | sizes the hubs and the locomotive |
@@ -91,6 +94,15 @@ by `colony-any-size.js`, which steps the radius by 5 m):
 | Colony 1,000,000 | 2 | 1,000,790 | 7,765 x 9,318 m | 0.34 rpm | 18,716 m | `colony-any-size.js 500000` |
 
 A new size is a new file in `data/ship/orders/`, never code (infinite-of-x).
+
+**Where the player's home sits is data too:** the starts file, `data/homes/starts.ron`, names the
+order, and it defaults to `colony_1m` (master plan 1.10). At that ring's radius a 34 m plot sags
+only about 19 mm below a straight line, against 578 mm on Drum 1 (derived, as home-grid.md section
+8's table), so a home built flat sits on it as on level ground.
+
+**Open: a roof close to the floor instead of flat end caps** (the operator, 2026-12-16, for the
+larger sizes: ribbed glass, never one smooth sheet, the ribs also carrying repair crews). The
+`shape` field gets that option once master plan 3.21 sizes it.
 
 ## 4. What the generator makes, layer by layer
 
@@ -251,7 +263,7 @@ kilometres away, the 1,000,000 module from thousands, and single homes from a fe
   - the legend, with the click-to-show-one-kind cue from section 6.
 - **Changing an order in the app:** a small panel beside the lineup edits an order's fields and
   saves the file; the plan rebuilds at once. The rule is GUI-first, and the same file stays editable
-  in Notepad. This panel is a form, not a second editor. From rung 3, when a generated ship can be
+  in Notepad. This panel is a form, not a second editor. From rung 2, when a generated ship can be
   walked, editing it moves into the construction editor's ship mode (habitat-generation.md, the
   operator's decision of 2026-09-15: keep developing the existing construction editor, no second one).
 - **Rung 0 draws the lineup in 2-D:** side views cut along the axis, painted by the page's own
@@ -307,30 +319,32 @@ Each rung is a piece of the final system, never a stand-in to throw away.
    - **The palette:** its hex values read from the source figure.
    - **The website mirror,** or the gap written down (section 7).
    - **Proof:** `just snapshot` of the view.
-1. **The shell in 3D.**
+1. **The shell in 3D, the 1,000,000 ring first** (the player's home goes there).
    - **The recipes:** the plan writes ship-geometry's recipes. This rides on ship-geometry's rung 1
      (`data/ship/drums.ron`, the drum shell the real way) and waits for it.
    - **The zone view:** a Maps layer, a toggle in the world, and a showcase verb `zone_view` for
      rigs, with the three cutaways.
    - **Checks:** `just verify-runtime`, and a vantage per size.
-2. **The support structure as members:** ribs, stringers, columns and spokes with real sections,
-   sized by the structural solver (ship-geometry.md rung 3).
-3. **The floor:**
+2. **The floor, and the player's home on the 1,000,000 ring:**
    - cells, paths, lifts, ramps and the underside's lanes;
-   - near the camera, the real home designs from `data/homes/`, and coloured cells beyond.
-   - **A proposal for this rung, the operator's to decide when it comes:** the hand-made seed ship
-     becomes a generated sector car, with its hand-made homes as overrides on their cells, so the
+   - near the camera, the real home designs from `data/homes/`, and coloured cells beyond;
+   - the starts file points at `colony_1m`, and the player's home stands on its cell there;
+   - walking the 9.3 km floor in f64 frames (CLAUDE.md's planet-scale rule).
+   - **A proposal for this rung, the operator's to decide when it comes:** the hand-made seed ship's
+     places (the Commons, the mess hall) become cells and buildings on the generated ring, so the
      ship has one source instead of two.
-4. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
+3. **The far side overhead:** the 15 km ring's far side as cluster levels of detail and impostors
+   (ship-geometry.md rung 6). This is what makes the default home look grand, so it comes straight
+   after the floor.
+4. **The support structure as members:** ribs, stringers, columns and spokes with real sections,
+   sized by the structural solver (ship-geometry.md rung 3).
+5. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
    uncouple (3.17.5).
-5. **Far fields and walking inside the big rings:** the 15 km ring's far side as cluster levels of
-   detail and impostors (ship-geometry.md rung 6), and walking a 9.3 km floor in f64 frames
-   (CLAUDE.md's planet-scale rule).
 
 ## 10. Risks
 
-- **Two sources of truth until rung 3.** The hand-made seed ship (`data/blueprints/ship_structure.ron`)
-  and the generated orders describe ships separately. Rung 3's proposal ends that.
+- **Two sources of truth until rung 2.** The hand-made seed ship (`data/blueprints/ship_structure.ron`)
+  and the generated orders describe ships separately. Rung 2's proposal ends that.
 - **The parked minimum-home branch** (`refs/heads/home-data-model`) edits many files in
   `crates/humanity-ship/src/`, its `lib.rs` among them. Rung 0 adds a new module and touches
   existing files only to register it, so expect a one-line merge in `lib.rs`. Dispatch it in its own
@@ -339,6 +353,5 @@ Each rung is a piece of the final system, never a stand-in to throw away.
   rule changes the scripts and this doc in the same change.
 - **Judgement numbers:** rib and stringer sections, hub scaling, rail spacing, spoke lift counts and
   the view angle are starting values. Each is marked as judgement in `gen_rules.ron`.
-- **The hull materials** for the big rings rest on the drum-limits finding's strengths. The
-  materials research of 2026-12-16 (master plan 3.20, being written) may change which materials an
-  order may name.
+- **The hull materials** for the big rings rest on the drum-limits finding's strengths. Master plan
+  3.20 (2026-12-16) sets which materials suit which size, from the materials research.
