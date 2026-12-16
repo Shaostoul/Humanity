@@ -277,8 +277,10 @@ cuts the GUI into its own crate ([crate-split.md](crate-split.md); the crate car
    `web/shared/icons.js`, drawn natively by `widgets/icons.rs` `named`) and `web` address, then run
    `node scripts/gen-navigation.js` so the website's menu matches.
 7. If the page has places of its own that Back should walk, add them to `history::At`.
-8. Help: add its route to the `pages` map in `data/help/topics.json` (or a `native_pages` alias
-   when its variant name is not its web route).
+8. Help: write its topic in `data/help/topics.json` and add its route to the `pages` map (or a
+   `native_pages` alias when its variant name is not its web route); `scripts/tests/help-topics.test.js`
+   fails while a page in the menu has none (2026-12-16). Then `node scripts/gen-every-page.js` and
+   `node scripts/build-library.js` add it to the user's page list.
 9. Register it in [PAGES.md](../PAGES.md) (its row, the heading's count and the Count note), add
    a snapshot test in `src/gui/ui_snapshots.rs`, and build the website's page
    ([web-shell.md](web-shell.md), 2.7).

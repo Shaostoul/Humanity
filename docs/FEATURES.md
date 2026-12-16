@@ -7441,6 +7441,23 @@ name is not the route), keys from `data/keymaps.ron` on native and
 - Web: `initHelpPanel` in `web/shared/shell.js` (`#hos-help-toggle` / `#hos-help-panel`)
 - Snapshots: `tests/snapshots/help_button_closed.png`, `help_panel_open.png`, `help_f1_world.png`, `help_f1_prose_page.png`
 
+### Every page has its help, and the user's page list (2026-12-16)
+Until this date 13 of about 45 pages had a help topic and the rest showed "Nothing is written about
+that page yet" in the Menu's Help chapter and the website's help panel. Every built page in the menu
+now has one (38 new topics), and four that no longer matched the app were rewritten: Getting started
+named the removed Real/Sim concept, Groups and servers said group messages move only when members are
+online together (every group message goes through a server since 2026-10-09), Recovery phrase said
+the words are made from the key (the keys are worked out from the words) and promised message
+history from the phrase, and the Accord pointed at "the docs" instead of the Library. The desktop's
+aliases changed with it: Library to `/library` (was `/accord`), Profile to `/profile` (was
+`/identity`), Quests to its own `/quests` (was `/onboarding`, whose chains moved to Tasks), and
+`Homes` to `/home`, `BugReport` to `/bugs`. The user's map of the app, `docs/user/every-page.md`
+(in the Library as Every Page of HumanityOS), has its page list written from the menu's data and
+words, so it cannot drift.
+- Data: `data/help/topics.json` (`topics`, `pages`, `native_pages`), read with `data/gui/navigation.json` and `data/i18n/en.json`
+- Scripts: `scripts/gen-every-page.js` (`--check` in preflight and CI)
+- Tests: `scripts/tests/help-topics.test.js` (every built page has help on both apps; `NOT_WRITTEN_YET` only shrinks: `/ops`, `/widgets`, `/download`)
+
 ### Real/Sim Help Icon (REMOVED)
 The Real/Sim toggle was removed (operator, 2026-07-16: "do NOT bring it back";
 `docs/design/two-realities.md`), and its help topic `real-sim` left `data/help/topics.json` on

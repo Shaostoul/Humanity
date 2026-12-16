@@ -129,6 +129,8 @@ That is it. You are in, and you own it.
 
 ## Next steps
 
+- Find your way around: **[every page of HumanityOS](/library#every-page)**, what each is for and where
+  it is. Each page's own help is in the Menu, under Help.
 - Read the fuller story in **[ONBOARDING.md](/library#onboarding)**.
 - See what is coming in **[the roadmap](/library#roadmap)**.
 - Want to run this for your own community? **[Self-hosting](/library#self-hosting)**

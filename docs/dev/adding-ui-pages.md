@@ -61,8 +61,11 @@ how-to: the steps in order, and the checks that will catch you.
 7. **Page changes go through history.** Never assign `active_page` yourself: call
    `GuiState::go` (`src/gui/history.rs`); `tests/page_change_lint.rs` allows the assignment only
    there. If the page has places of its own that Back should walk, add them to `history::At`.
-8. **Help.** Add its route to the `pages` map in `data/help/topics.json` (or the `native_pages`
-   alias map when the variant's name is not its web route).
+8. **Help.** Write the page's topic in `data/help/topics.json` and add its route to the `pages` map
+   (or the `native_pages` alias map when the variant's name is not its web route). Since 2026-12-16
+   `scripts/tests/help-topics.test.js` (preflight and CI) fails while a page in the menu has none;
+   then run `node scripts/gen-every-page.js` and `node scripts/build-library.js` so the user's page
+   list ([docs/user/every-page.md](../user/every-page.md)) names it.
 
 The same list, with the frame it hangs on: gui-architecture.md, "Adding a page, step by step".
 

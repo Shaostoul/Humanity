@@ -1264,7 +1264,7 @@ Decisions rotated out of `data/coordination/orchestrator_state.json` (oldest fir
 
 ## 2026-10-30
 
-**Decision:** Fixed on the way: the dev MCP bridge's idle close shut a game mid-game_boot (scripts/mcp-server.js idleCloseDue); the pre-push check now holds the Library to the dash BUDGET (a handful, never two in a paragraph; quotations, code, records and verbatim documents left alone) and the web Markdown reader shows code spans as written (it bolded __game__ inside backticks); just ship no longer runs just sync (which rebuilt the relay on the VPS after every push, undoing the GitHub-build deploy); just sync is the fallback deploy and writes the deploy's markers.
+**Decision:** Fixed on the way: the dev MCP bridge's idle close shut a game mid-game_boot (scripts/mcp-server.js idleCloseDue); the pre-push check now holds the Library to the dash BUDGET (a handful, never two in a paragraph; quotations, code, records and verbatim documents left alone) and the web Markdown reader shows code spans as written (it bolded `__game__` inside backticks); just ship no longer runs just sync (which rebuilt the relay on the VPS after every push, undoing the GitHub-build deploy); just sync is the fallback deploy and writes the deploy's markers.
 
 **Why:** Each was found while doing the asked-for work: two failed game boots, the operator's "fix the pre-push check", and reading the ship recipe before committing.
 

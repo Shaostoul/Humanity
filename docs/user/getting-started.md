@@ -129,6 +129,8 @@ That is it. You are in, and you own it.
 
 ## Next steps
 
+- Find your way around: **[every page of HumanityOS](every-page.md)**, what each is for and where
+  it is. Each page's own help is in the Menu, under Help.
 - Read the fuller story in **[ONBOARDING.md](ONBOARDING.md)**.
 - See what is coming in **[the roadmap](../ROADMAP.md)**.
 - Want to run this for your own community? **[Self-hosting](../admin/SELF-HOSTING.md)**
