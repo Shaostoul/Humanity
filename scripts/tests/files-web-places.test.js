@@ -185,7 +185,16 @@ function foldParts(fold) {
   }
   return out;
 }
-const PAGE_LINE = rustConst("PAGE_LINE", "pages", "files", "how.rs");
+/** One of the desktop's words by its key in data/i18n/en.json, where its words live since
+ *  2026-12-15 (the desktop reads them with `t(key)`). */
+function desktopWord(key) {
+  const words = JSON.parse(readText(path.join(ROOT, "data", "i18n", "en.json")));
+  const word = key.split(".").reduce((o, k) => (o == null ? undefined : o[k]), words);
+  assert.equal(typeof word, "string", "data/i18n/en.json has " + key);
+  return word;
+}
+// files/how.rs `page_line()` reads this key.
+const PAGE_LINE = desktopWord("files.how.page_line");
 
 // Seen red 2026-10-20, each break made in a copy of web/ (HOS_WEB_DIR) with the other tests of
 // this file passing: with the page's line drawn under the heading again (where the short "chose to
