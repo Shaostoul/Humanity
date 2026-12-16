@@ -144,7 +144,18 @@ impl Client {
 
     /// Send one request and read its answer.
     pub fn ask(&mut self, msg: &ToBase) -> io::Result<FromBase> {
-        pipe::write_frame(&mut self.stream, msg)?;
+        self.send(msg)?;
+        self.answer()
+    }
+
+    /// Send one request without reading its answer yet (the selftest's stop reads it later, to prove
+    /// the base service waits for that before it ends).
+    pub fn send(&mut self, msg: &ToBase) -> io::Result<()> {
+        pipe::write_frame(&mut self.stream, msg)
+    }
+
+    /// Read the answer to the request [`Client::send`] sent.
+    pub fn answer(&mut self) -> io::Result<FromBase> {
         pipe::read_frame(&mut self.stream)
     }
 }

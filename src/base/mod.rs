@@ -236,7 +236,11 @@ pub fn run_background(for_game: bool, person: bool) -> i32 {
     }));
     let stay_connected = crate::config::AppConfig::load().notifications.stay_connected;
 
-    if let Err(e) = listener.serve(VERSION, handler(held.clone(), proxy.clone(), started, shared.clone(), writer)) {
+    let stopper = proxy.clone();
+    let stop: pipe_server::Stopper = Arc::new(move || {
+        let _ = stopper.send_event(BaseEvent::Stop);
+    });
+    if let Err(e) = listener.serve(VERSION, handler(held.clone(), proxy.clone(), started, shared.clone(), writer), stop) {
         log::error!("[Base] the pipe's thread could not start: {e}");
         return 1;
     }
@@ -345,9 +349,10 @@ fn handle(request: ToBase, peer: &Peer, held: &unlock::Held, proxy: &EventLoopPr
             }
             answer.recv_timeout(OPEN_WAIT).unwrap_or_else(|_| FromBase::Refused { why: "the window did not close in time".into() })
         }
+        // Only answered here: the event loop is told once the program has read the answer (the
+        // `Stopper` given to serve), or the base service could end before it was read.
         ToBase::Stop => {
             log::info!("[Base] asked to stop over the pipe");
-            let _ = proxy.send_event(BaseEvent::Stop);
             FromBase::Stopping
         }
         // The windows hold copies of the key, so unlocking and locking are the event loop's.
@@ -1010,7 +1015,12 @@ fn selftest_steps() -> Result<Vec<String>, String> {
         ToBase::Settings { .. } => FromBase::Refused { why: "no settings are written in the selftest".into() },
         ToBase::Hello { .. } => FromBase::OtherVersion { version: VERSION.to_string(), pid: std::process::id(), game: false },
     });
-    listener.serve(VERSION, handler).map_err(|e| format!("serve: {e}"))?;
+    // The stop: a message, so the last step can see when it ran.
+    let (stopped, stop_ran) = mpsc::channel();
+    listener.serve(VERSION, handler, Arc::new(move || {
+        let _ = stopped.send(());
+    }))
+    .map_err(|e| format!("serve: {e}"))?;
 
     match local_pipe::Client::connect(&addr, "0.0.0-not-this-version") {
         Err(e) if e.kind() == std::io::ErrorKind::InvalidData => done.push("a program of another version is not welcomed".into()),
@@ -1075,10 +1085,24 @@ fn selftest_steps() -> Result<Vec<String>, String> {
         FromBase::Refused { .. } => done.push("a page with no tool window is refused".into()),
         other => return Err(format!("an unknown page answered {other:?}")),
     }
-    match client.ask(&ToBase::Stop).map_err(|e| format!("stop: {e}"))? {
-        FromBase::Stopping => done.push("stop answered".into()),
+    // The stop runs only once its answer has been read (pipe_server.rs `Stopper`): the answer is left
+    // unread for 300 ms, and on Windows, where a pipe closed with an answer unread throws it away,
+    // the stop must not have run by then. A socket keeps its answer, so there the stop may run at
+    // once; the answer must still arrive. Seen red 2026-12-15 with the stop called before the flush
+    // in pipe_server.rs `serve_one`: "the stop ran before the program read its answer".
+    client.send(&ToBase::Stop).map_err(|e| format!("stop: {e}"))?;
+    let early = stop_ran.recv_timeout(Duration::from_millis(300)).is_ok();
+    if early && cfg!(windows) {
+        return Err("the stop ran before the program read its answer".into());
+    }
+    match client.answer().map_err(|e| format!("stop: {e}"))? {
+        FromBase::Stopping => {}
         other => return Err(format!("stop answered {other:?}")),
     }
+    if !early && stop_ran.recv_timeout(Duration::from_secs(5)).is_err() {
+        return Err("the stop never ran after its answer was read".into());
+    }
+    done.push(if cfg!(windows) { "stop answered, and the stop ran only once the answer was read" } else { "stop answered, and the stop ran" }.into());
     let _ = std::fs::remove_dir_all(&folder);
     // The serving thread never ends in this process, so its listener never drops: on Linux and macOS
     // the socket file is removed here, or every run would leave one in the private folder. (A Windows

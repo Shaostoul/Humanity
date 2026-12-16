@@ -2,7 +2,7 @@
 //! who may ask what, the game's line, the pipe check, and both halves of the pipe in one process
 //! (the same steps `HumanityOS --base-selftest` runs on Linux in CI).
 
-use super::pipe_server::{converse, Handler};
+use super::pipe_server::{converse, Ended, Handler};
 use super::*;
 use std::io::{self, Read, Write};
 
@@ -65,7 +65,7 @@ const OTHER: Peer = Peer { pid: 2, same_program: false };
 #[test]
 fn a_conversation_opens_with_a_matching_hello() {
     let mut s = Scripted::sending(&[ToBase::Hello { version: VERSION.into() }, ToBase::Ping, ToBase::Ping]);
-    converse(&mut s, VERSION, &pong_handler(), SAME);
+    assert_eq!(converse(&mut s, VERSION, &pong_handler(), SAME), Ended::Closed, "the program closed the pipe");
     let answers = s.answers();
     assert!(matches!(answers[0], FromBase::Welcome { ref version, .. } if version == VERSION), "{answers:?}");
     assert_eq!(&answers[1..], &[FromBase::Pong { pid: 1, up_ms: 2 }, FromBase::Pong { pid: 1, up_ms: 2 }]);
@@ -142,11 +142,15 @@ fn the_game_line_is_the_started_games_alone() {
     assert!(matches!(game_events(40, &game, &shared), FromBase::Refused { .. }), "the line ends with the game");
 }
 
-/// A stop is answered and ends the conversation: nothing after it is read.
+/// A stop is answered and ends the conversation: nothing after it is read, and the caller is told to
+/// stop (once the program has read the answer, the selftest's last step), across versions too. Seen
+/// red 2026-12-15 with the cross-version path ending as `Closed`: "a stop across versions".
 #[test]
 fn a_stop_ends_the_conversation() {
+    let mut s = Scripted::sending(&[ToBase::Hello { version: "0.0.1".into() }, ToBase::Stop]);
+    assert_eq!(converse(&mut s, VERSION, &pong_handler(), OTHER), Ended::Stop, "a stop across versions");
     let mut s = Scripted::sending(&[ToBase::Hello { version: VERSION.into() }, ToBase::Stop, ToBase::Ping]);
-    converse(&mut s, VERSION, &pong_handler(), SAME);
+    assert_eq!(converse(&mut s, VERSION, &pong_handler(), SAME), Ended::Stop, "the caller stops");
     let answers = s.answers();
     assert_eq!(answers.len(), 2, "{answers:?}");
     assert_eq!(answers[1], FromBase::Stopping);
