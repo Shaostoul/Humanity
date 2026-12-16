@@ -18,7 +18,7 @@ ssh humanity-vps "systemctl is-active humanity-relay; systemctl status humanity-
 
 **Common causes + fixes:**
 1. **Schema panic on startup** (v0.262.2 incident, 2026-05-17): `messages` or `roles` table missing a column the seed INSERT names. Caused by a migration that added cols to CREATE TABLE without idempotent ALTER. Fix: write the ALTER, ensure it runs BEFORE the seed loop. Test with the rewind-schema regression pattern.
-2. **Disk-guard nuked target/** mid-build (2026-05-19 incident): if the relay binary is gone, systemd reports "failed to start". Fix: `cd /opt/Humanity && cargo build --release --features relay --no-default-features`. v0.275.0 hardened `pq-wipe.sh` against this race; investigate if it recurs.
+2. **Disk-guard nuked target/** mid-build (2026-05-19 incident): if the relay binary is gone, systemd reports "failed to start". Since 2026-10-30 the relay is built on GitHub and copied in, and the disk guard clears `target/` keeping the relay's program and the deploy's markers (`scripts/humanity-disk-guard.sh`, `clear-build-cache.sh`), so this should not recur. If the program is gone anyway: re-run the last "Deploy to VPS" workflow, or `just sync` (builds on the VPS, slow). Checked against the scripts 2026-12-16.
 3. **API_SECRET missing** (after a `.env` edit gone wrong): relay starts but bot endpoints 401 everything. Confirm `grep API_SECRET /opt/Humanity/.env` returns a value. Restart after fixing.
 
 **Recovery commands:**
@@ -247,7 +247,7 @@ ssh humanity-vps "humanity-mirror-release v0.X.Y"
 
 ### CI broken (deploy didn't fire after a push)
 ```bash
-gh run list --limit 5 --workflow=deploy-to-vps.yml
+gh run list --limit 5 --workflow=deploy.yml
 ```
 - All green but VPS is on an older commit: VPS deploy SSH key was rotated / removed. Re-add via GitHub Secrets.
 - `failure`: read the run logs (`gh run view <id> --log`).
