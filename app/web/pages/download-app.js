@@ -72,8 +72,8 @@
 
       if (['windows', 'macos', 'linux'].includes(os)) {
         btn.textContent = 'Download for ' + names[os];
-        btn.href = 'https://github.com/Shaostoul/Humanity/releases/tag/v0.1589.11';
-        sub.textContent = 'Downloads from GitHub Releases · v0.1589.11';
+        btn.href = 'https://github.com/Shaostoul/Humanity/releases/tag/v0.1590.0';
+        sub.textContent = 'Downloads from GitHub Releases · v0.1590.0';
         // The installer's own address, from this server's release list, so clicks download the file
         fetchDirectDownload(os, arch, btn, sub);
       } else if (['android', 'ios'].includes(os)) {
@@ -139,8 +139,9 @@
           if (asset) {
             btn.href = releaseFileUrl(d.tag, asset.name);
             // A release file's own address is a direct download link: the browser downloads it.
-            // Name the size when it is the full game, so a ~380 MB download
-            // is not a surprise. (A bare exe fallback is not the full game.)
+            // Name the size when it is the full game, read from the release itself, so a download of
+            // several hundred MB is not a surprise. (The page's own text names no size since 2026-12-16:
+            // it said about 380 MB while the zip had grown to about 600.) A bare exe is not the full game.
             var full = /\.(zip|tar\.gz)$/i.test(asset.name) && asset.size;
             sub.textContent = (full ? 'Full game, ' + Math.round(asset.size / 1e6) + ' MB · ' : '') +
               'Downloads from GitHub Releases · v' + ver;
@@ -209,7 +210,7 @@
       var sub = document.getElementById('detected-sub');
       if (!btn) return;
 
-      var appVer = window.__HOS_APP_VERSION || '0.1589.11';
+      var appVer = window.__HOS_APP_VERSION || '0.1590.0';
       btn.textContent = 'Checking for updates...';
       btn.style.opacity = '0.7';
       if (sub) sub.textContent = 'Currently running v' + appVer;

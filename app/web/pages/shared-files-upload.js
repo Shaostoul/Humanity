@@ -64,7 +64,7 @@
     noIdentity: 'Not signed in on this page. Open Chat in this browser first (it keeps your identity here), then load this page again. A passphrase-protected identity cannot be read by this page yet.',
     signingIn: 'Signing in to this server...',
     cannotUpload: 'Your role on this server cannot upload files, so Upload a file is not offered. An admin can change that in Server Settings > Roles.',
-    // The chat's and the desktop's own (attach_send.rs NOT_SIGNED_IN_YET).
+    // The chat's and the desktop's own (attach_send.rs `not_signed_in_yet`, chat.attach_send.not_signed_in_yet).
     notSignedInYet: 'The file was not sent: this server has not finished signing you in yet. Try again in a moment.',
     checkerMissing: 'This page could not load its file checker, so nothing can be uploaded. Reload the page and try again.',
     unreachable: 'the server could not be reached.',
