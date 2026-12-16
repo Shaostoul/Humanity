@@ -1,5 +1,7 @@
 # Typography: one typeface, and why the dyslexia font is not it
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 Research record behind the typography decision. An 18-agent read-only
 evaluation: three constraint passes over the repo, eight research subjects
 with real sources fetched, four complete stack proposals, and three judges who

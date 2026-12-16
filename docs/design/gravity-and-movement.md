@@ -1,5 +1,7 @@
 # Gravity and movement: one vector, many sources
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 > **Operator direction, 2026-09-15.** "The most common state of the fleet is
 > going to be in the perpetually forward motion going between stars so it makes
 > sense the spine has gravity. We could even introduce G changes based on the

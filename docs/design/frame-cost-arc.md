@@ -1,5 +1,7 @@
 # The frame cost arc: where the frame goes, and the order to take it back
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 > Design of record, written 2026-09-18 against v0.1314.1 from the clouds-off
 > measurement at the operator's live settings (2560 x 1387, real timestamp
 > queries, RTX 4070; 21 boots, 72 cost files; the capture set lives in the

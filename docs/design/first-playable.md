@@ -1,5 +1,7 @@
 # First Playable: multiplayer co-presence gap list
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 **Checked against the code 2026-12-11:** the gap below was closed the day it was written. v0.472.0
 (2026-06-16) wired the client: the engine creates `NetSyncSystem` (`src/engine/engine_boot.rs`),
 and `src/engine/frame_copresence.rs` joins the shared world over the signed-in chat socket with the

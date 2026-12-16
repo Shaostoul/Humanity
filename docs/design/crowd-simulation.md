@@ -1,5 +1,7 @@
 # Crowd simulation: how a mothership holds a population
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 > **Operator direction, 2026-09-15.** "If we can efficiently simulate 500 (or
 > whatever is a doable amount on our weak hardware) simple AI humans in one
 > mothership sector that live their lives and actually do stuff throughout the

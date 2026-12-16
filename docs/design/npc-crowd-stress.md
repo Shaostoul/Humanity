@@ -1,5 +1,7 @@
 # NPC crowd stress test: groundwork design note
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 Status: DESIGN ONLY (v0.976.x, queue item [d] from the 2026-07-26 loop).
 No content ships with this note. It defines what the first mall/hangar
 crowd test needs so the build order is agreed before any NPC work starts.

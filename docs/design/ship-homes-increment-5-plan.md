@@ -1,5 +1,7 @@
 <!-- Written 2026-10-05 by a planning agent reading main at 2405e95d2; saved here by the orchestrator. The four questions in section 6 were answered with their recommendations (see "Decisions taken" below) for the operator to confirm. -->
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 # Increment 5 build plan: building only on your own plot
 
 Date: 2026-10-05. Read against main at 2405e95d2 (v0.1462.x). Sources: docs/design/ship-homes-and-logistics.md (sections 2, 4, 7 incl. "as built" notes for increments 1 to 4 and the twelve plots, 8, 9), docs/design/shared-building.md, CLAUDE.md, the journal (data/coordination/orchestrator_state.json, operator answers of 2026-10-04), and the code cited below. Every line number was read today.

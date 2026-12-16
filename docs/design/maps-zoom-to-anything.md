@@ -2,6 +2,8 @@
 
 <!-- planned files: src/gui/pages/maps/search.rs crates/humanity-ship/src/route.rs scripts/fetch-body-maps.js -->
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 Written 2026-10-20 from a read-only survey of the Maps page, the engine pieces it can
 reuse, and how other products do a continuous zoom. The
 increments in section 6 are the build order; PRIORITIES.md ranks when.

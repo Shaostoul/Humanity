@@ -3,6 +3,8 @@
 <!-- planned files: data/transit/surface_routes.ron scripts/plan-surface-route.js
 crates/humanity-systems/src/trips.rs src/engine/trip.rs -->
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 **Status: a proposal, written 2026-10-05, read against the code at v0.1461.0 (commit 3a48f742c).**
 Nothing in it is decided or built. The operator decides. Every recommendation below is the
 author's (an agent's), and section 8 lists the questions that need his answer.

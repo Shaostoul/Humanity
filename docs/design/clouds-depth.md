@@ -1,5 +1,7 @@
 # Cloud Depth: why the deck reads flat, and the fenced fix
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 > Operator report (2026-08-17, from 1.5-6 km over Silverdale): "can we
 > increase the resolution for the cloud layer so they have more visual
 > depth?" Fidelity-expert investigation, same day, measured on the probe

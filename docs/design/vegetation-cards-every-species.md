@@ -1,5 +1,7 @@
 # Every species gets a baked card
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 Status: IMPLEMENTATION BRIEF (2026-07-31), written from a code read plus the
 probe captures at `.probe-rig/sweeps/20260731-165006` and `20260731-165225`.
 ONE increment, ONE agent, ONE commit. The fence below is the point of the

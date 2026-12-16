@@ -2,6 +2,8 @@
 
 <!-- planned files: data/chemistry/fuels.csv data/props/flow_arts.ron -->
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 > **Status:** design brief, 2026-09-24. Nothing here is built. Written from six read-only scout reports after the operator asked for 1:1 in-game flow-arts fire props (fire staff, poi, fire axe, darts) with believable fire, smoke and emitted gases, for teaching and for gameplay depth beyond a health bar. Arc ordering against the other fenced arcs in docs/PRIORITIES.md is the operator's call. The open questions in section 6 are his.
 
 **Checked against the code 2026-12-11:** section 1 gained the built fires
