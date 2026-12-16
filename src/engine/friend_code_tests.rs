@@ -114,7 +114,7 @@ fn a_redeemed_code_follows_its_owner_through_follows_gate() {
     note_sent(&mut gs, "/friend-code");
     assert!(on_frame(&mut gs, &serde_json::json!({ "type": "friend_code_response", "code": "Q7RT2ZKP", "target": me })));
     assert!(gs.chat.chat_messages.iter().any(|m| m.content.starts_with("Your friend code: Q7RT2ZKP.")), "the code is shown");
-    assert!(gs.servers.server_settings_status.contains("Q7RT2ZKP") && gs.servers.server_settings_status.starts_with("From this server:"));
+    assert!(gs.servers.server_settings_status.text.contains("Q7RT2ZKP") && gs.servers.server_settings_status.text.starts_with("From this server:"));
     assert!(gs.chat.chat_messages.iter().any(|m| m.content.starts_with("Your friend code: Q7RT2ZKP.") && m.origin == crate::gui::LineOrigin::Server), "under the server's mark");
     assert!(!on_frame(&mut gs, &serde_json::json!({ "type": "something_else" })), "another frame is not taken");
     tidy(&gs);

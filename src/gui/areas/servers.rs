@@ -103,8 +103,8 @@ pub struct ServersArea {
     pub redeem_code_draft: String,
     /// Draft input for "Revoke a device" key prefix (Server Settings → User). (v0.722)
     pub revoke_key_draft: String,
-    /// Last action result message (success or error feedback).
-    pub server_settings_status: String,
+    /// The line under Server Settings about the last thing done or refused, and how it is drawn.
+    pub server_settings_status: StatusLine,
     /// Live server health snapshot (Server Settings → System health, v0.720).
     /// Read-only: /health + /api/stats of the connected server, fetched on a
     /// worker thread. In-app ops slice 1 native parity (docs/design/in-app-ops.md).
@@ -175,7 +175,7 @@ impl Default for ServersArea {
             server_settings_target_user: String::new(),
             redeem_code_draft: String::new(),
             revoke_key_draft: String::new(),
-            server_settings_status: String::new(),
+            server_settings_status: StatusLine::default(),
             system_health: None,
             system_health_status: String::new(),
             system_health_rx: None,
@@ -192,5 +192,46 @@ impl Default for ServersArea {
             host_node: Default::default(),
             server_settings_confirm_action: None,
         }
+    }
+}
+
+/// One line under the Server Settings page about the last thing done or refused: its words and
+/// the banner they are drawn in. Whoever writes the line says which it is; the banner never reads
+/// it back out of the words. Until 2026-12-15 it turned red only for a line starting "Error" or
+/// "Failed", which no line did (in English or any other language), so a refusal was drawn green
+/// with a tick (BUG-527).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StatusLine {
+    /// The words, already in the reader's language.
+    pub text: String,
+    /// How the banner draws them.
+    pub kind: crate::gui::widgets::AlertKind,
+}
+
+impl StatusLine {
+    /// Something asked for was done or sent (drawn as a success).
+    pub fn done(text: impl Into<String>) -> Self {
+        Self { text: text.into(), kind: crate::gui::widgets::AlertKind::Success }
+    }
+
+    /// Something was refused or could not be done (drawn as an error).
+    pub fn problem(text: impl Into<String>) -> Self {
+        Self { text: text.into(), kind: crate::gui::widgets::AlertKind::Error }
+    }
+
+    /// No line: the banner is not drawn.
+    pub fn is_empty(&self) -> bool {
+        self.text.is_empty()
+    }
+
+    /// Take the line away.
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+}
+
+impl Default for StatusLine {
+    fn default() -> Self {
+        Self::done(String::new())
     }
 }

@@ -29,6 +29,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::{with_hint, Hint as _};
 use crate::gui::{GuiPage, GuiState};
+use crate::gui::areas::servers::StatusLine;
 // Every word on this page comes from data/i18n/en.json by key (server_settings.page.*).
 use humanity_core::i18n::{fill, t, t_marked, tf, tn};
 
@@ -142,19 +143,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
 
                     if !state.servers.server_settings_status.is_empty() {
-                        ui.vertical_centered(|ui| {
-                            // Never wider than the room there is: a wider max centres the column past
-                            // both edges of a phone (the phone sweep's FIT, 2026-12-15).
-                            ui.set_max_width(ui.available_width().min(720.0));
-                            let kind = if state.servers.server_settings_status.starts_with("Error")
-                                || state.servers.server_settings_status.starts_with("Failed")
-                            {
-                                widgets::AlertKind::Error
-                            } else {
-                                widgets::AlertKind::Success
-                            };
-                            widgets::alert(ui, theme, kind, &state.servers.server_settings_status);
-                        });
+                        draw_status_banner(ui, theme, &state.servers.server_settings_status);
                         ui.add_space(theme.spacing_md);
                     }
 
@@ -163,6 +152,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }));
     // The Members tab's erase confirm (10i), a window over the page while it is open.
     admin_erase::draw_confirm(ctx, theme, state);
+}
+
+/// The line about the last thing done or refused, in the banner its writer chose (BUG-527: never
+/// chosen from its words).
+fn draw_status_banner(ui: &mut egui::Ui, theme: &Theme, status: &StatusLine) {
+    ui.vertical_centered(|ui| {
+        // Never wider than the room there is: a wider max centres the column past
+        // both edges of a phone (the phone sweep's FIT, 2026-12-15).
+        ui.set_max_width(ui.available_width().min(720.0));
+        widgets::alert(ui, theme, status.kind, &status.text);
+    });
 }
 
 /// Tab bar — Overview + Members. Channels and Reports merged into
@@ -324,7 +324,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                 .show(ui, theme)
             {
                 send_slash(state, "/link");
-                state.servers.server_settings_status = t("server_settings.page.status_link_sent").into();
+                state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_link_sent"));
             }
             ui.add_space(theme.spacing_sm);
             if widgets::Button::secondary(t("server_settings.page.friend_code"))
@@ -334,7 +334,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                 // The protected setup locks making a code as it locks redeeming one: the code lets
                 // someone else start a friendship without asking (engine/friend_code.rs).
                 if crate::engine::friend_code::request_code(state) {
-                    state.servers.server_settings_status = t("server_settings.page.status_friend_code_sent").into();
+                    state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_friend_code_sent"));
                 }
             }
         });
@@ -362,7 +362,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                     // first; a right PIN sends it (engine/protected.rs `perform`).
                     if crate::engine::protected::allows(state, crate::net::protected::ProtectedAction::RedeemFriendCode(code)) {
                         send_slash(state, &cmd);
-                        state.servers.server_settings_status = tf("server_settings.page.status_sent_result", &[("command", &cmd)]);
+                        state.servers.server_settings_status = StatusLine::done(tf("server_settings.page.status_sent_result", &[("command", &cmd)]));
                     }
                     state.servers.redeem_code_draft.clear();
                 }
@@ -388,7 +388,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                 {
                     let cmd = format!("/revoke {}", state.servers.revoke_key_draft.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = tf("server_settings.page.status_sent_result", &[("command", &cmd)]);
+                    state.servers.server_settings_status = StatusLine::done(tf("server_settings.page.status_sent_result", &[("command", &cmd)]));
                     state.servers.revoke_key_draft.clear();
                 }
             });
@@ -435,7 +435,7 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 {
                     let cmd = format!("/mute {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = sent_line(&cmd);
+                    state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary(t("server_settings.page.unmute"))
@@ -444,7 +444,7 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 {
                     let cmd = format!("/unmute {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = sent_line(&cmd);
+                    state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::danger(t("server_settings.page.kick"))
@@ -453,7 +453,7 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 {
                     let cmd = format!("/kick {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = sent_line(&cmd);
+                    state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                 }
             });
         });
@@ -478,7 +478,7 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .show(ui, theme)
             {
                 send_slash(state, "/pin");
-                state.servers.server_settings_status = sent_line("/pin");
+                state.servers.server_settings_status = StatusLine::done(sent_line("/pin"));
             }
         });
 
@@ -501,7 +501,7 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .show(ui, theme)
                 {
                     send_slash(state, "/reports-clear");
-                    state.servers.server_settings_status = sent_line("/reports-clear");
+                    state.servers.server_settings_status = StatusLine::done(sent_line("/reports-clear"));
                     state.servers.server_settings_confirm_action = None;
                 }
                 if widgets::Button::secondary(t("common.cancel")).hint("server_settings.page.reports_clear_cancel_hint").show(ui, theme) {
@@ -733,7 +733,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .show(ui, theme)
             {
                 send_slash(state, "/lockdown");
-                state.servers.server_settings_status = t("server_settings.page.status_lockdown").into();
+                state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_lockdown"));
             }
             ui.add_space(theme.spacing_sm);
             if widgets::Button::primary(t("server_settings.page.invite_code"))
@@ -741,7 +741,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .show(ui, theme)
             {
                 send_slash(state, "/invite");
-                state.servers.server_settings_status = t("server_settings.page.status_invite").into();
+                state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_invite"));
             }
         });
 
@@ -815,7 +815,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 {
                     let cmd = format!("/verify {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = sent_line(&cmd);
+                    state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary(t("server_settings.page.promote_mod"))
@@ -824,7 +824,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 {
                     let cmd = format!("/mod {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = sent_line(&cmd);
+                    state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::danger(t("server_settings.page.ban"))
@@ -833,7 +833,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 {
                     let cmd = format!("/ban {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = sent_line(&cmd);
+                    state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                 }
             });
             // Second row (v0.722 commands-to-buttons pass): the reversals +
@@ -846,7 +846,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 {
                     let cmd = format!("/unverify {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = sent_line(&cmd);
+                    state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary(t("server_settings.page.remove_mod"))
@@ -855,7 +855,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 {
                     let cmd = format!("/unmod {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = sent_line(&cmd);
+                    state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary(t("server_settings.page.mark_donor"))
@@ -864,7 +864,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 {
                     let cmd = format!("/donor {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.servers.server_settings_status = sent_line(&cmd);
+                    state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                 }
                 ui.add_space(theme.spacing_sm);
                 // /name-release deletes EVERY key association for the name —
@@ -876,7 +876,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     {
                         let cmd = format!("/name-release {}", state.servers.server_settings_target_user.trim());
                         send_slash(state, &cmd);
-                        state.servers.server_settings_status = sent_line(&cmd);
+                        state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
                         state.servers.server_settings_confirm_action = None;
                     }
                     if widgets::Button::secondary(t("common.cancel")).hint("server_settings.page.release_cancel_hint").show(ui, theme) {
@@ -921,7 +921,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .show(ui, theme)
                 {
                     send_slash(state, "/wipe");
-                    state.servers.server_settings_status = t("server_settings.page.status_wipe").into();
+                    state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_wipe"));
                     state.servers.server_settings_confirm_action = None;
                 }
                 if widgets::Button::secondary(t("common.cancel")).hint("server_settings.page.wipe_cancel_hint").show(ui, theme) {
@@ -940,7 +940,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .show(ui, theme)
                 {
                     send_slash(state, "/wipe-all");
-                    state.servers.server_settings_status = t("server_settings.page.status_wipe_all").into();
+                    state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_wipe_all"));
                     state.servers.server_settings_confirm_action = None;
                 }
                 if widgets::Button::secondary(t("common.cancel")).hint("server_settings.page.wipe_all_cancel_hint").show(ui, theme) {
@@ -958,7 +958,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .show(ui, theme)
             {
                 send_slash(state, "/gc");
-                state.servers.server_settings_status = t("server_settings.page.status_clean_names").into();
+                state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_clean_names"));
             }
         });
 
@@ -1142,7 +1142,7 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, theme)
         {
             send_banned_list_request(state);
-            state.servers.server_settings_status = t("server_settings.page.status_ban_list").into();
+            state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_ban_list"));
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
@@ -1215,7 +1215,7 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(key) = unban_key {
         send_unban(state, &key);
-        state.servers.server_settings_status = t("server_settings.page.status_unban").into();
+        state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_unban"));
     }
 }
 
@@ -1248,7 +1248,7 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if let Some(ref client) = state.chat.ws_client {
                 if client.is_connected() {
                     client.send(&serde_json::json!({ "type": "backup_run" }).to_string());
-                    state.servers.server_settings_status = t("server_settings.page.status_backup").into();
+                    state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_backup"));
                 }
             }
         }
@@ -1258,7 +1258,7 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, theme)
         {
             send_backup_list_request(state);
-            state.servers.server_settings_status = t("server_settings.page.status_backup_list").into();
+            state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_backup_list"));
         }
         ui.add_space(theme.spacing_sm);
         let n = state.servers.backup_list.len();
@@ -1384,7 +1384,7 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, theme)
         {
             send_muted_list_request(state);
-            state.servers.server_settings_status = t("server_settings.page.status_mute_list").into();
+            state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_mute_list"));
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
@@ -1452,7 +1452,7 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(key) = unmute_key {
         send_unmute(state, &key);
-        state.servers.server_settings_status = t("server_settings.page.status_unmute").into();
+        state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_unmute"));
     }
 }
 
@@ -1617,7 +1617,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if let Some((name, pos)) = reorder {
         let cmd = format!("/channel-reorder {} {}", name, pos);
         send_slash(state, &cmd);
-        state.servers.server_settings_status = sent_line(&cmd);
+        state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
     }
 
     ui.add_space(theme.spacing_sm);
@@ -1670,7 +1670,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let draft = &state.servers.server_settings_new_channel;
         let held = crate::engine::warnings::holds_own_phrase(state, &[&draft.name, &draft.description]);
         if held {
-            state.servers.server_settings_status = crate::net::warnings::GUARD_LINE.to_string();
+            state.servers.server_settings_status = StatusLine::problem(crate::net::warnings::GUARD_LINE);
         }
         !held
     };
@@ -1682,7 +1682,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let cmd = if desc.is_empty() { format!("/channel-create {name}") } else { format!("/channel-create {name} {desc}") };
         send_slash(state, &cmd);
         state.servers.server_settings_new_channel = crate::gui::ChannelDraft::default();
-        state.servers.server_settings_status = tf("server_settings.page.status_channel_create", &[("name", &name)]);
+        state.servers.server_settings_status = StatusLine::done(tf("server_settings.page.status_channel_create", &[("name", &name)]));
     }
 
     // Apply pending row actions.
@@ -1717,13 +1717,13 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     client.send(&msg.to_string());
                 }
             }
-            state.servers.server_settings_status = tf("server_settings.page.status_channel_update", &[("name", &draft.name)]);
+            state.servers.server_settings_status = StatusLine::done(tf("server_settings.page.status_channel_update", &[("name", &draft.name)]));
         }
     }
     if let Some(id) = delete_id {
         // The relay's /channel-delete (it never handled a `channel_delete` message either).
         send_slash(state, &format!("/channel-delete {id}"));
-        state.servers.server_settings_status = tf("server_settings.page.status_channel_delete", &[("id", &id)]);
+        state.servers.server_settings_status = StatusLine::done(tf("server_settings.page.status_channel_delete", &[("id", &id)]));
         state.servers.server_settings_channel_drafts.remove(&id);
     }
 }
@@ -2262,7 +2262,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 r
             };
         } else {
-            state.servers.server_settings_status = t("server_settings.page.status_role_invalid").into();
+            state.servers.server_settings_status = StatusLine::problem(t("server_settings.page.status_role_invalid"));
         }
     }
 }
@@ -2424,7 +2424,7 @@ fn send_service_control(state: &GuiState, service: &str, action: &str) {
 /// object: the Server-policy "Save Changes" button (disk cap / PQ gate /
 /// extensions) and the Roles-grid "Server master" row's Save (the 4
 /// master sharing/voice/streaming kill-switches). One builder so the
-/// payloads can never silently drift apart. Sets `server_settings_status`
+/// payloads can never silently drift apart. Sets `server_settings_status`, a problem when not connected
 /// (different `state` field than `ws_client`, so the disjoint borrow is
 /// fine — same pattern the call sites used inline before extraction).
 pub(crate) fn send_server_settings_update(
@@ -2434,9 +2434,9 @@ pub(crate) fn send_server_settings_update(
     if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             client.send(&settings_update_frame(draft).to_string());
-            state.servers.server_settings_status = t("server_settings.page.status_policy_sent").into();
+            state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_policy_sent"));
         } else {
-            state.servers.server_settings_status = t("server_settings.page.status_not_connected").into();
+            state.servers.server_settings_status = StatusLine::problem(t("server_settings.page.status_not_connected"));
         }
     }
 }
@@ -2908,6 +2908,9 @@ fn short_key(key: &str) -> String {
         format!("{}…{}", humanity_core::text::prefix(&key, 8), humanity_core::text::suffix(&key, 4))
     }
 }
+
+#[cfg(test)]
+mod status_tests;
 
 #[cfg(test)]
 mod tests {

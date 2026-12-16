@@ -87,7 +87,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
             if code_shaped(&code) {
                 // The code is the server's: its line is marked as the server's words.
                 let line = code_line(&code);
-                gs.servers.server_settings_status = humanity_core::i18n::tf("chat.from_server", &[("text", &line)]);
+                gs.servers.server_settings_status = crate::gui::areas::servers::StatusLine::done(humanity_core::i18n::tf("chat.from_server", &[("text", &line)]));
                 server_line(gs, &line);
             } else {
                 log::warn!("Dropped a friend code that is not shaped like one.");
