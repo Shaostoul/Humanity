@@ -3,6 +3,9 @@
 This guide is for everyone. No technical background needed. It answers the six plain
 questions, who, what, when, where, why, and how, so you can start with confidence.
 
+(Finding your way around and the icon beside the clock checked against the code on 2026-12-16:
+the words come from the app's own word list, `data/i18n/en.json`.)
+
 ---
 
 ## What is it?
@@ -101,6 +104,60 @@ rows for the Steam Deck, Chromebooks and consoles, with its sources:
    opens to ask to connect with you.
 
 That is it. You are in, and you own it.
+
+---
+
+## Finding your way around
+
+Everything in HumanityOS sits in one of four groups:
+
+- **Life**: your real life. Your things and money, your home plans, notes, calendar and what
+  you are learning.
+- **Society**: you and other people. Chat, groups and organisations, rules and votes, and
+  HumanityOS itself.
+- **Play**: the game. Your characters, the worlds, quests, inventory and crafting.
+- **System**: how the app itself works. Its settings, the servers you run, and the developer's
+  tools.
+
+The bar at the top of the window can show these three ways. Pick one in the Menu, under
+**How buttons show**, or in Settings > Appearance, under **Top bar**:
+
+- **Two rows** (what a computer starts with): every group along the top, and the pages of the
+  one you are in under it. It needs a wide screen.
+- **Menu and path** (what a phone shows): one row with Back, Forward, the Menu button and
+  where you are.
+- **Four corners** (computers only): Life top left, System top right, Play bottom left and
+  Society bottom right, each in its own colour, with Back, Forward, the Menu and where you are
+  between the top two. Between the bottom two sit the date and time (press it to open the
+  Calendar on today) and a door that takes you straight into the world, as the character you
+  played last. The small yellow **WIP** band beside System is the unfinished-software warning:
+  press it to read what that means.
+
+## The icon beside the clock (computers)
+
+On a computer, HumanityOS puts its icon beside the clock (Windows calls this the notification
+area). Click it to play Project Universe, the game. Right-click it to open Chat, lock or unlock
+your identity, mute everything for 1 hour, 8 hours or until you unmute, or quit. A dot on it
+means notices you have not opened yet. If the game ever stops unexpectedly, the same menu offers
+to start it again, start it with the simplest settings, open the crash log, or report the crash.
+
+Three choices in Settings > Notifications decide how much of HumanityOS stays running:
+
+- **Show HumanityOS in the notification area** (on unless you turn it off) shows the icon.
+- **Keep HumanityOS running in the background** (off unless you turn it on): after you close
+  the game, HumanityOS stays beside the clock, so it can tell you when messages arrive. Off,
+  closing the game ends HumanityOS.
+- **Stay connected while HumanityOS is closed** (off unless you turn it on) keeps your servers
+  connected in the background, so direct messages and mentions still reach you as notices. It
+  uses a little memory and almost no processor time.
+
+In Settings > Account, **When I sign in to this computer** chooses what starts with your
+computer: Nothing, HumanityOS in the background (just the icon, no window), or HumanityOS, open
+on the Boot page.
+
+Some Linux desktops show no icons beside the clock, such as GNOME without its AppIndicator
+extension. That is the desktop's own rule: there HumanityOS cannot keep running in the
+background, since nothing would show that it does, so it ends with the game.
 
 ---
 
