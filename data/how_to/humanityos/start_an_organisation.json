@@ -1,0 +1,148 @@
+{
+  "id": "start_an_organisation",
+  "title": "Start an organisation",
+  "summary": "Set up a group that runs itself, such as a club, a co-op or a team, and invite its first member.",
+  "for": "Anyone using the HumanityOS desktop app who wants a group with members, roles and a record of every change, kept on the members' own devices rather than on a server.",
+  "audience": "everyone",
+  "category": "humanityos_start",
+  "tags": ["real", "project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 10, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "needs_first": [],
+  "tools": [],
+  "steps": [
+    {
+      "id": "open_orgs",
+      "kind": "go",
+      "text": "Open Organisations (under Chat in the top menu).",
+      "page": "orgs",
+      "cites": ["page", "menu"]
+    },
+    {
+      "id": "start",
+      "kind": "do",
+      "text": "Press Start an organisation.",
+      "cites": ["page"]
+    },
+    {
+      "id": "fill",
+      "kind": "do",
+      "text": "Give it a Name, and an About line saying what it is for.",
+      "cites": ["page"]
+    },
+    {
+      "id": "directory",
+      "kind": "do",
+      "text": "Under Who can see the member list, choose Members, Organisers or Anyone.",
+      "detail": ["Members: only members see who belongs. Organisers: only people whose role lets them see every member. Anyone: anyone you share the organisation with, except members who keep their name to organisers."],
+      "cites": ["page"]
+    },
+    {
+      "id": "start_it",
+      "kind": "do",
+      "text": "Press Start it.",
+      "why": ["You become its owner. The start is signed with your key and kept on your device; it is the first line of the organisation's record of changes."],
+      "cites": ["page", "roles"]
+    },
+    {
+      "id": "their_key",
+      "kind": "do",
+      "text": "Ask the first person you want to invite for their public key.",
+      "detail": ["They find it on their Directory page (under Humanity), with a Copy button."],
+      "cites": ["page"]
+    },
+    {
+      "id": "invite",
+      "kind": "do",
+      "text": "Open the Invite tab, paste the key into Their key, choose a Role and the Days to answer, and press Make the invitation.",
+      "detail": ["The roles a new organisation starts with are Owner, Admin and Member; Roles shows what each lets its holders do."],
+      "cites": ["page", "roles"]
+    },
+    {
+      "id": "on_its_way",
+      "kind": "check",
+      "text": "Does it say the invitation is on its way to them as a sealed message?",
+      "no": "bad_key",
+      "cites": ["page"]
+    },
+    {
+      "id": "accepted",
+      "kind": "do",
+      "text": "When they accept, they are in Members, and Record of changes shows they joined.",
+      "short": false,
+      "detail": ["Every later change you make reaches each member as a sealed message only they can open."],
+      "cites": ["page", "mail"]
+    }
+  ],
+  "worked_if": [
+    "The organisation is in your list on the Organisations page, with you as Owner.",
+    "Your invitation is waiting for an answer under Invite, or the person is in Members."
+  ],
+  "problems": [
+    {
+      "id": "locked",
+      "sign": "It says Unlock your identity first: everything here is signed with your key.",
+      "why": "Every change to an organisation is signed with the key of the person who makes it.",
+      "fix": "Open Settings, Account, and unlock your identity with your passphrase.",
+      "cites": ["page"]
+    },
+    {
+      "id": "bad_key",
+      "sign": "It says That is not a whole public key.",
+      "why": "The key was cut short or has extra characters.",
+      "fix": "Ask them to press Copy beside their key on their Directory page and send it again whole, then paste it into Their key.",
+      "cites": ["page"]
+    },
+    {
+      "id": "not_arriving",
+      "sign": "They say the invitation never arrived.",
+      "why": "Their message settings may keep out people who are not their friends, so a sealed message from you is refused.",
+      "fix": "Send them the text shown under the invitation by any means you trust; they open it with Open a text on their Organisations page.",
+      "cites": ["page", "mail"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "page",
+      "in_project": "src/gui/pages/orgs.rs",
+      "title": "The Organisations page",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "The person's public key. They find it on their Directory page (under Humanity), with a Copy button.",
+      "note": "Start an organisation, Name, About, Who can see the member list (Members, Organisers, Anyone), Start it; the tabs Members, Invite, Roles, Record of changes, Settings and Me here; Their key, Role, Days to answer, Make the invitation; Open a text; and the messages quoted, as the code and data/i18n/en.json (orgs.*) stood on 2026-12-16. The key's hint said Identity page until 2026-12-16; the page is labelled Directory in the menu, and the hint now says so."
+    },
+    {
+      "key": "menu",
+      "in_project": "data/gui/navigation.json",
+      "title": "The top menu: the Chat category's items",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "note": "Organisations is an item of the Chat category (page id orgs); Directory is an item of Humanity (page id identity)."
+    },
+    {
+      "key": "roles",
+      "in_project": "data/orgs/roles.json",
+      "title": "The roles a new organisation starts with",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "note": "owner (every permission), admin and member (none), each with its rank."
+    },
+    {
+      "key": "mail",
+      "in_project": "docs/design/organisations.md",
+      "title": "Organisations: a group that runs itself (rung 2, delivery as sealed messages)",
+      "dated": "2026-11-15",
+      "read": "2026-12-16",
+      "quote": "Every change you make goes to each member as a sealed message only they can open, through their \"who can reach me\" setting.",
+      "note": "The quote is the page's own words (orgs.mail.how); the design records rung 2, built 2026-11-15."
+    }
+  ],
+  "review": { "status": "sourced", "hash": "a63c76be326c898c9a5fa332e36b52d3a284c7b1964152ec2b1aad9706fb4fc6", "checked": "2026-12-16", "by": "written from the code (AI)", "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-16"
+}

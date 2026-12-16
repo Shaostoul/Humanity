@@ -183,6 +183,37 @@
       "search": "cook meat fish and eggs safely use food thermometer to know that poultry are cooked enough be safe because their colour texture cannot tell you can also judged by its flesh firm yolk white anyone cooking or leftovers for themselves others wash your hands after handling raw seafood keep away from is ready eat what decides the temperature inside must reach it then check with does read this higher whole if cut of beef veal lamb pork let rest minutes before carve reads under again until do not go"
     },
     {
+      "id": "join_a_server",
+      "file": "humanityos/join_a_server.json",
+      "title": "Join a server",
+      "summary": "Add another HumanityOS server to your list by its address and connect to it, with the same account you already have.",
+      "category": "humanityos_start",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 3,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-16",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 6,
+      "hash": "b7742f4fe485161227e9d34f5dfcd172775c754cf1242c83628f2acf03602175",
+      "search": "join server add another humanityos to your list by its address and connect it with the same account you already have anyone using desktop app who was given server's friend group or website wants talk there works on every is no sign up open chat in left find servers heading press beside url type paste such as https example com click name do rooms appear shown one are says unlock identity first settings passphrase then again this computer yet make restore yours how from recovery phrase stays greyed out people gave without spaces added wrong longer want hold for seconds forget adds back"
+    },
+    {
       "id": "mix_ors_packet",
       "file": "health/mix_ors_packet.json",
       "title": "Mix oral rehydration solution from a packet",
@@ -308,6 +339,99 @@
       "search": "restore your account from its recovery phrase put humanityos on this computer the 24 words you wrote down and lock it with passphrase so stays anyone who has word wants in desktop app new after reinstalling or coming website another device find private moment nobody watching nothing streaming recording sharing screen open settings look under if line warns that restoring replaces identity have written identity's own do no longer need warning yes press type into box order space between each recover does say recovered start end of key encrypt again confirm then still first write current how to back up come says error expected names an unknown not add check numbered against paper fix one differs cannot be empty passphrases match both boxes notebook"
     },
     {
+      "id": "send_a_direct_message",
+      "file": "humanityos/send_a_direct_message.json",
+      "title": "Send a direct message",
+      "summary": "Start a private conversation with one person, sealed so that only the two of you can read it.",
+      "category": "humanityos_start",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 2,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-16",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 5,
+      "hash": "d7aa2b2ffb6edb2ae8633ee65a14f37797983b4f5cede62579648b3476f69371",
+      "search": "send direct message start private conversation with one person sealed so that only the two of you can read it anyone using humanityos desktop app connected to server who wants talk privately open chat click person's name in list people on right friends then server's members or their messages press dm type your box at bottom says and enter does show no notice was refused this accepts from they know request beside see choose whether accept once do again identity is locked unlock settings account passphrase not switch share them its under servers left ask code my"
+    },
+    {
+      "id": "share_a_file",
+      "file": "humanityos/share_a_file.json",
+      "title": "Share a file on the Files page",
+      "summary": "Put a picture, video, 3D model, sound or other file on a server's Files page, with its licence and who may see it.",
+      "category": "humanityos_start",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 5,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-16",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 7,
+      "hash": "625b9306d1a36109fbba7594a1b12c43cbc0292f87b8c6a822ccad32a8882794",
+      "search": "share file on the files page put picture video 3d model sound or other server's with its licence and who may see it anyone using humanityos desktop app connected to server wants show something they made open under stuff in top menu press add choose several you can also drop onto fill form title optional left empty file's own name is shown category description what others do upload once bar finishes your yours says connect first chat cannot be dropped here how join then again unlock identity sign this settings account make sure shows chose wrong edit same choices are there remove"
+    },
+    {
+      "id": "start_an_organisation",
+      "file": "humanityos/start_an_organisation.json",
+      "title": "Start an organisation",
+      "summary": "Set up a group that runs itself, such as a club, a co-op or a team, and invite its first member.",
+      "category": "humanityos_start",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 10,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-16",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 9,
+      "hash": "a63c76be326c898c9a5fa332e36b52d3a284c7b1964152ec2b1aad9706fb4fc6",
+      "search": "start an organisation set up group that runs itself such as club co op or team and invite its first member anyone using the humanityos desktop app who wants with members roles record of every change kept on members' own devices rather than server open organisations under chat in top menu press give it name about line saying what is for can see list choose organisers ask person you want to their public key tab paste into role days answer make invitation does say way them sealed message when they accept are changes shows joined says unlock your identity everything here signed settings account passphrase not whole copy beside directory page send again then never arrived text shown by any means trust"
+    },
+    {
       "id": "test_jar_seals",
       "file": "food/test_jar_seals.json",
       "title": "Test the seals on home-canned jars",
@@ -391,7 +515,7 @@
     }
   },
   "counts": {
-    "written": 11,
+    "written": 15,
     "planned": 46
   }
 }
