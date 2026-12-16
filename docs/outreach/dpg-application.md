@@ -286,7 +286,7 @@ dependency; if so, the open alternatives and how little has to change to use the
   DirectX 12 and on macOS through Metal, the systems' own interfaces (`src/renderer/mod.rs`).
 - The Windows DLLs are optional: the app loads `dxcompiler.dll` and `dxil.dll` only when both sit
   beside it and otherwise compiles its shaders with the compiler Windows already has, more slowly
-  (`src/renderer/mod.rs`, `dxc_dlls_beside_exe`). Linux and macOS builds never use them.
+  (`src/renderer/mod.rs`, `dxc_beside_exe`). Linux and macOS builds never use them.
 - Optional outside services, none needed to run: a Solana server and CoinGecko for the optional
   wallet; the browser makers' push services for optional notifications; an S3-compatible bucket as
   one of three backup destinations (a folder, or another HumanityOS server, are the others;

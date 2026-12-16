@@ -39,7 +39,7 @@ members-only by default; admins open a channel to everyone): "Agreed".
 ## 2. What was true before rung 1 (checked in the code 2026-11-02)
 
 - **Every channel was readable by anyone on the internet.** `GET /api/messages?channel=<name>`
-  (`src/relay/api.rs` `get_messages`) asked for no key, and so did `GET /api/pins` and
+  (then `src/relay/api.rs` `get_messages`; it now lives in `src/relay/chat_access.rs`, checked 2026-12-16) asked for no key, and so did `GET /api/pins` and
   `GET /api/reactions`. Each answer carried every poster's full public key.
 - **Every connected socket was sent every channel's lines**, whoever it belonged to, a socket
   that never chose a name included (the Tasks board signs in without one). The WebSocket search

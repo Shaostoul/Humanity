@@ -161,7 +161,7 @@ that would do nothing is kept, and its row says why in plain words (painkillers:
 model pain yet").
 
 **The medbay** (`medbay.rs`): botulism's treatment. The main loop publishes each frame whether the
-player stands in a room of type `medbay` (`src/engine/medbay.rs`, `at_medbay`); the Inventory page's
+player stands in a room of type `medbay` (`crates/humanity-systems/src/medbay.rs`, `at_medbay`; path checked 2026-12-16); the Inventory page's
 "Get treated" button or [E] in a medbay asks for it; the food system ends every illness whose row
 says `medbay_treats`. Asked anywhere else, it is refused with words that say where to go.
 

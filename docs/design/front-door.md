@@ -312,7 +312,7 @@ question of whether channel reading becomes members-only.
 ### 4.1 Who can read #general today (found 2026-11-02)
 
 - **Anyone on the internet, without signing in.** `GET /api/messages?channel=<any channel>`
-  (`src/relay/api.rs` `get_messages`, routed in `src/relay/mod.rs` `build_router`) asks for no
+  (then `src/relay/api.rs` `get_messages`, now in `src/relay/chat_access.rs` (checked 2026-12-16), routed in `src/relay/mod.rs` `build_router`) asks for no
   key and no signature; its only limit is the per-address Read allowance (240 at once, 1,200 a
   minute, `src/relay/ip_limit.rs`). For every post it returns the poster's **full public key**
   (`from`), their display name, the words, the time to the millisecond and the message id. Checked

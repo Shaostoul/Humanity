@@ -212,10 +212,20 @@ location /ws { limit_req zone=ws burst=10 nodelay; ... }
 ```
 Reload nginx. **Longer term**: TIER 1 #1, switch to Cloudflare proxy.
 
-### Relay rejecting legit users with "Too many connection attempts" or "Welcome! New accounts wait Ns..."
-The v0.279.0 + v0.280.0 anti-spam gates are firing. Check:
+### Relay rejecting legit users with "Too many sign-in attempts" or "Welcome! New accounts wait Ns..."
+The anti-spam gates are firing (checked against the code 2026-12-16; the design is
+`docs/design/flood-defense.md`). Check:
 - `journalctl -u humanity-relay -n 100 | grep -E "rate limit|cap hit"` to see what's triggering.
-- If a household / hackathon is legitimately onboarding fast, **temporarily** raise the per-IP caps in `src/relay/relay.rs` (`IDENTIFY_RATE_MAX`, `NEW_ID_MAX_PER_IP`) and redeploy. Document the elevated threshold; revert after.
+- **Sign-ins from one address** (a household, a school, a hackathon): the per-address numbers (30
+  sign-in attempts a minute, 8 sockets opening at once by default) and each role's allowance are
+  set in the app, Server Settings > ADMIN > Flood defense (the website's Server settings page has the
+  same panel), or through the `flood.limits` and `flood.allowance` actions. No redeploy needed; past
+  the allowance a person gets a puzzle, not a locked door.
+- **New accounts from one address**: at most 5 an hour (`NEW_ID_MAX_PER_IP` in
+  `src/relay/handlers/sign_ups.rs`, a constant: raising it means a code change and a deploy).
+  Document an elevated threshold; revert after.
+- **"New accounts wait Ns"**: a new key waits 60 seconds before posting in public channels
+  (`NEW_IDENTITY_GRACE_SECS` in `src/relay/handlers/chat_gate.rs`); direct messages work at once.
 
 ### The download page lags a release (the mirror job failed or timed out)
 **Symptom**: <https://united-humanity.us/releases/manifest.json> does not list the newest tag, or
