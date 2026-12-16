@@ -266,6 +266,18 @@ proves it with real git); words written into en.json by hand should follow the
 same rule. Test lists need no merging at all: `just rig-tests` and `just lints`
 discover their files (`scripts/test-discovery.json` holds the few left out).
 
+**Syncing the shared checkout's main to `origin/main` (2026-12-15).** Use git's own guard:
+`git merge --ff-only`, or `git reset --keep <commit>` when local main holds stale copies of pushed
+commits; both refuse when a file someone has open would change. A hand-made sync (`update-ref`,
+then `git checkout <commit> -- <files>`) has no guard. On 2026-12-15 one re-fetched between its dry
+run and its run, main moved meanwhile, the run rebuilt its file list against the newer commit, and
+`git checkout` overwrote four files holding another session's uncommitted work; two parts came back
+only from Claude Code's file-history snapshots, one not at all. So, when a hand sync is unavoidable:
+first `git hash-object -w` every locally modified file (each stays recoverable from the object
+store); pin the target by commit id and never fetch between plan and run; refuse, never check out,
+any file in the diff that has local edits and is not in the proven merge list; and treat a
+"Permission denied" write as a reader holding the file: retry it, never skip it.
+
 ## 9. Standing permissions (operator, 2026-11-07)
 
 (Moved here from CLAUDE.md on 2026-12-12, word for word, when the operator had it trimmed: "Yes, trim it". CLAUDE.md keeps the rule's name and a short form.)
