@@ -458,10 +458,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
         ui.add_space(theme.spacing_sm);
         if widgets::Button::primary(t("calendar.today")).hint("calendar.today_hint").show(ui, theme) {
-            let now = today();
-            state.tools.cal_year = now.0;
-            state.tools.cal_month = now.1;
-            state.tools.cal_selected_day = now.2;
+            show_today(state);
         }
     });
 }
@@ -991,6 +988,15 @@ thread_local! {
 #[cfg(test)]
 pub(crate) fn set_today_for_tests(date: Option<(i32, u32, u32)>) {
     TEST_TODAY.with(|c| c.set(date));
+}
+
+/// Turn the page to today and pick it: its Today button, and the four corners' clock (pages/menu/
+/// clock.rs), which opens the page on today.
+pub(crate) fn show_today(state: &mut GuiState) {
+    let now = today();
+    state.tools.cal_year = now.0;
+    state.tools.cal_month = now.1;
+    state.tools.cal_selected_day = now.2;
 }
 
 /// Today's date as (year, month 1 to 12, day 1 to 31): the page opens on it (`GuiState::default`;

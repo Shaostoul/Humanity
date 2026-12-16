@@ -19,7 +19,8 @@
 //! - **With the four corners** (corners.rs, docs/design/navigation-redesign.md 13.8 rung 1) the bar
 //!   runs between the top two corners (the bell is in the bottom bar then), the line under it takes
 //!   the colour of the realm you are in, and on a realm's table of contents (the Menu page holding
-//!   one realm) the path ends in the realm's name.
+//!   one realm) the path ends in the realm's name. The clock stands just after the breadcrumb (on
+//!   the band outside Life's slanted end, clock.rs, 13.14), the WIP badge before System's corner.
 //!
 //! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the bell (a11y_tests.rs walks it).
 //! Sizes are theme tokens: the row is `nav_primary_height`, a finger (the theme's `touch_target`)
@@ -102,9 +103,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
             x = r.right() + GAP + SEP_PAD;
             let right = if corners {
                 // Clear of the top-right corner's section and its WIP badge, with room for the
-                // top-left section's own slanted end (the bar's height) after the breadcrumb.
+                // top-left section's own slanted end (the bar's height) and the clock's band on it
+                // (13.14) after the breadcrumb.
                 let bar = em::primary_height(ctx, theme);
-                (super::corners::top_right_start(ctx, theme, &menu) - bar - 2.0 * GAP).min(full.right())
+                let clock = if menu.realms.iter().any(|r| r.corner == crate::gui::navigation::Corner::TopLeft) { super::clock::width(ctx, theme) } else { 0.0 };
+                (super::corners::top_right_start(ctx, theme, &menu) - bar - clock - 2.0 * GAP).min(full.right())
             } else {
                 full.right() - em::corner_size(ctx, theme) - BELL_ROOM
             };
@@ -113,11 +116,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
                 // The top-left section ends just after the breadcrumb's last word (the operator: "end
                 // after \"Notes\" and curve up in a 45 degree angle").
                 top_left_end = Some(end + GAP);
-                let system = super::corners::paint_sections(ctx, theme, &p, under, true, end + GAP);
-                // The WIP badge on the band outside System's slanted end.
-                if let Some(section) = system.filter(|_| super::wip_badge::shown()) {
-                    let band = super::wip_badge::band(ctx, theme, &section);
-                    super::wip_badge::draw(ui, theme, state, &band);
+                let painted = super::corners::paint_sections(ctx, theme, &p, under, true, end + GAP);
+                for (corner, section) in painted {
+                    match corner {
+                        // The clock on the band outside Life's slanted end, just after the breadcrumb.
+                        crate::gui::navigation::Corner::TopLeft => super::clock::draw(ui, theme, state, &super::clock::band(ctx, theme, &section)),
+                        // The WIP badge on the band outside System's slanted end.
+                        crate::gui::navigation::Corner::TopRight if super::wip_badge::shown() => {
+                            super::wip_badge::draw(ui, theme, state, &super::wip_badge::band(ctx, theme, &section));
+                        }
+                        _ => {}
+                    }
                 }
             }
         }));

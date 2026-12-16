@@ -33,8 +33,10 @@
 //! needs).
 
 pub mod bar;
+pub mod clock;
 pub mod corners;
 pub mod crumbs;
+pub mod door;
 pub mod prefs;
 pub mod wip_badge;
 

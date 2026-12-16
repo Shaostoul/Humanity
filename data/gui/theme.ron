@@ -170,6 +170,8 @@
     realm_play: (0.133, 0.533, 0.2, 1.0),
     realm_society: (0.267, 0.467, 0.667, 1.0),
     realm_bell: (0.4, 0.8, 0.933, 1.0),
+    realm_clock: (1.0, 0.667, 0.733, 1.0),
+    realm_door: (0.733, 0.8, 0.2, 1.0),
     realm_area_alpha: 0.18,
     realm_area_depth: 0.12,
     realm_corner_size: 96.0,

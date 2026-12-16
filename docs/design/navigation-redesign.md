@@ -6,7 +6,7 @@ what the website needs to mirror it). Rungs 4 to 7 are still plan. **Section 13,
 2026-12-14 as a choice of the top bar (13.10), its sections and WIP badge the same day (13.11), then
 white words, the bell's band, the page's tint and the lit word's colour cycle (13.12), then the tint
 to the window's edges, every corner's border and the WIP letters along their slant (13.13), the
-rest planned (13.8), three questions for the operator still open (13.9).** Section 10's questions 1 to 4 and
+clock and a door into the world on the two left corners' bands (13.14), the rest planned (13.8), three questions for the operator still open (13.9).** Section 10's questions 1 to 4 and
 6 were decided on 2026-11-30 by the orchestrator on the operator's "we need to get that menu fixed"
 (the doc's own recommendations), not in the operator's own words. First written 2026-11-23 from the
 operator's words on his phone
@@ -1062,3 +1062,74 @@ Tests in `corners_tests.rs`, each seen red once: the tint reaching the window's 
 round every section and band (rewritten from 13.12's), the tint cut round a slanted corner's
 triangle (new), every section's edge full and at the active width (changed), and the WIP letters
 along the slant (added to the badge's test). The four snapshots were drawn again.
+
+### 13.14 The clock on Life's end, the door into the world on Play's (operator, 2026-12-15; built the same day)
+
+Asked what Life's and Play's slanted ends could hold beside System's WIP badge and Society's bell,
+the operator answered, word for word:
+
+> Let's do the clock on life. Form YYYY:MM:DD:HH:MM:SS
+>
+> Then for play I like the idea of the door for immediate entry on the sliver. Then play can bring
+> up the pages/widgets for characters, worlds, and what not. That way there's an easy place to see
+> and modify my character and to see my world. With the ability to edit the world's config. Even a
+> save editor. We know people are going to want certain cheats/dev tools. We need to use them
+> anyways for testing. So, let's just make sure we incorporate them natively. Like how we know
+> people are going to add aimbot we're adding it natively in the form of a modifiable upgrade for
+> characters. Akin how the video game Phantom Crash has an aimbot that can be upgraded and has
+> different shapes.
+
+The two bands are built here; Play's pages (characters, worlds and their settings, the save editor,
+the cheats and the aim upgrade) are planned in [play-pages.md](play-pages.md).
+
+Checked against the code 2026-12-15: `src/gui/pages/menu/clock.rs` (`words`, `width`, `band`,
+`draw`, `paint`), `src/gui/pages/menu/door.rs` (`band`, `draw`, `paint`),
+`src/gui/pages/menu/corners.rs` (`icon_band_width`, `bell_band`, `frame_shapes`,
+`paint_sections`, `bottom_bar`), `src/gui/pages/menu/bar.rs` (`draw`: the breadcrumb's room and
+the clock), `src/gui/pages/calendar.rs` (`show_today`), `src/gui/widgets/icons.rs` (`paint_door`),
+`src/gui/theme.rs` (`realm_clock`, `realm_door`), `src/gui/pages/settings.rs` (their rows).
+
+What was built:
+
+- **The clock**, on a light pink band (`realm_clock`, Tol's light pink #FFAABB, a lighter partner
+  of Life's red) along the slanted end of Life's section, just after the breadcrumb, so it moves
+  with the path's end. The words are the operator's form, `2026:12:15:14:03:09`: year, month, day,
+  hour, minute and second with colons between them, each two figures but the year's four, on a
+  24-hour clock. They come from the language file (`realm.clock_format`, its numbers by name), so
+  another language may order them its own way, and they are in the time zone the app shows every
+  time in (Settings > Appearance > Time zone: this computer's or UTC). They stand level: nineteen
+  figures do not fit along a slant only the bar's height long, as the WIP letters do. The figure font
+  (every figure as wide as the next) keeps the band's width still as the seconds turn; the band is
+  as wide as the words and their height again (which a level line in a 45-degree band loses to the
+  slant at its two ends), with 4 points each side: about 230 points on the TV. The breadcrumb's room
+  is that much shorter. Pressing it opens the Calendar on today; resting on it, or reaching it with
+  Tab, says so, and a screen reader reads the time.
+- **The door into the world**, on a light pear band (`realm_door`, Tol's light pear #BBCC33, a
+  lighter partner of Play's green) along the slanted end of Play's section, as wide as the bell's
+  (`corners::icon_band_width`). The door (`icons::paint_door`: a doorway, its door swung open, an
+  arrow going in) is drawn dark on it. One press goes straight into the world as the character
+  played last and where (pages/play.rs `enter_world`, the way in Play's own Enter the world button
+  takes); with nothing played yet the character picker opens first, as it does there. Play's corner
+  keeps its job: it opens Play's pages.
+- Both colours have their rows in Settings > Appearance under The four corners (the clock's under
+  Life and System, the door's under Play and Society, beside the bell's), and the tint runs round
+  both bands as it does round the other two.
+
+Cost: two more bands, nineteen figures laid out again when the second changes (egui keeps a layout
+while its words stay the same), a small painted door, two click areas. The clock asks for one frame
+at the start of each second, so an app left alone on a page draws once a second while the corners
+show (before 13.14 an idle page asked for none). The clock's width is measured on one fixed time
+(every time is as wide in the figure font), so only its drawing reads the clock and the time zone.
+Measured headless in the test build with nothing else compiling: the whole corners 1.08 ms on their
+fastest of 200 frames (13.13's were about 0.9; beside other compiles 1.6, over the test's guard of
+1.5), the tint's mesh 0.40 ms (426 points, 513 triangles); the release build was not measured.
+Graphics memory: none.
+
+The website (rung 8) mirrors both: the clock a `<time>` element on the same band, updated once a
+second, the door a link that opens the download page there (a browser has no world to enter).
+
+Tests in `corners_tests.rs`, each seen red once: the clock's form, band, place and press (new),
+the door's band, ink and press, with Play's corner still opening Play's pages (new), the two bands'
+colours and their ink (added to 13.11's and 12's), the tint running round both (changed: the left
+slants hold bands now), and one frame a second when idle (changed from none). The four snapshots
+were drawn again with the clock held to 2026-12-15 14:03:09 UTC.

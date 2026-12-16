@@ -1962,18 +1962,21 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             ui.label(RichText::new(t("settings.theme_realm_note")).size(theme.font_size_small).color(theme.text_muted()));
             ui.add_space(theme.spacing_sm);
             ui.columns(2, |cols| {
+                // Each with its column: the top corners and the clock's band (at the end of Life's
+                // corner, 13.14) in the first, the bottom ones and their bands (the door's at the end
+                // of Play's, 13.14; the notices bell's at the end of Society's, 13.12) in the second.
                 let realms = [
-                    (t("realm.life"),    &mut theme.realm_life as *mut _),
-                    (t("realm.system"),  &mut theme.realm_system as *mut _),
-                    (t("realm.play"),    &mut theme.realm_play as *mut _),
-                    (t("realm.society"), &mut theme.realm_society as *mut _),
-                    // The band the notices bell stands on, at the end of Society's corner (13.12),
-                    // so it sits under Society in the second column.
-                    (t("settings.theme_realm_bell"), &mut theme.realm_bell as *mut _),
+                    (t("realm.life"),    &mut theme.realm_life as *mut _, 0),
+                    (t("realm.system"),  &mut theme.realm_system as *mut _, 0),
+                    (t("settings.theme_realm_clock"), &mut theme.realm_clock as *mut _, 0),
+                    (t("realm.play"),    &mut theme.realm_play as *mut _, 1),
+                    (t("realm.society"), &mut theme.realm_society as *mut _, 1),
+                    (t("settings.theme_realm_door"), &mut theme.realm_door as *mut _, 1),
+                    (t("settings.theme_realm_bell"), &mut theme.realm_bell as *mut _, 1),
                 ];
-                for (i, (label, ptr)) in realms.into_iter().enumerate() {
+                for (label, ptr, col) in realms {
                     let color_tuple = unsafe { &mut *ptr };
-                    if color_row(&mut cols[(i / 2).min(1)], label, color_tuple, label_color) {
+                    if color_row(&mut cols[col], label, color_tuple, label_color) {
                         any_color_changed = true;
                     }
                 }

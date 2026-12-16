@@ -36,6 +36,23 @@ pub fn paint_bell(painter: &egui::Painter, rect: Rect, color: Color32) {
     painter.circle_filled(p(0.50, 0.87), w.min(h) * 0.08, color);
 }
 
+/// An open door with an arrow going in, inside `rect` (2026-12-15): the four corners' way straight
+/// into the world (pages/menu/door.rs, docs/design/navigation-redesign.md 13.14). The doorway's frame
+/// stroked, its door swung open outward and filled, and the arrow from the left into the doorway.
+/// Stroked lines, so it reads at 12 px.
+pub fn paint_door(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
+    let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
+    let s = Stroke::new((w.min(h) * 0.1).max(1.0), color);
+    // The doorway: up, across and down.
+    painter.add(egui::Shape::line(vec![p(0.30, 0.94), p(0.30, 0.06), p(0.70, 0.06), p(0.70, 0.94)], s));
+    // The door, hinged on the doorway's right side and swung open toward you.
+    painter.add(egui::Shape::convex_polygon(vec![p(0.70, 0.06), p(0.94, 0.16), p(0.94, 1.00), p(0.70, 0.94)], color, Stroke::NONE));
+    // The arrow going in.
+    painter.line_segment([p(0.02, 0.55), p(0.54, 0.55)], s);
+    painter.add(egui::Shape::line(vec![p(0.40, 0.41), p(0.54, 0.55), p(0.40, 0.69)], s));
+}
+
 /// A bell with a slash through it inside `rect` (2026-10-30): something whose notifications are
 /// muted (a server row in Chat, docs/design/notifications.md). Stroked, so it reads at 12 px.
 pub fn paint_bell_off(painter: &egui::Painter, rect: Rect, color: Color32) {

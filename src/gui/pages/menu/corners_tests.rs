@@ -345,9 +345,9 @@ fn the_ink_on_each_corner_is_white_and_stands_out() {
             let r = contrast(ink(&theme), dim);
             assert!(r >= 3.0, "{whose}: white on dimmed {name} is {r:.1} to 1");
         }
-        for (name, band) in [("warning", theme.warning()), ("realm_bell", theme.realm_bell())] {
+        for (name, band) in [("warning", theme.warning()), ("realm_bell", theme.realm_bell()), ("realm_clock", theme.realm_clock()), ("realm_door", theme.realm_door())] {
             let r = contrast(ink_on(band, theme.text_strong(), theme.text_on_accent()), band);
-            assert!(r >= 4.5, "{whose}: the WIP letters' ink on {name} is {r:.1} to 1");
+            assert!(r >= 4.5, "{whose}: the band's ink on {name} is {r:.1} to 1");
             let r = contrast(Theme::ink_on(band), band);
             assert!(r >= 4.5, "{whose}: the bell's ink on {name} is {r:.1} to 1");
         }
@@ -369,15 +369,19 @@ fn a_phone_never_shows_the_corners() {
     assert_eq!(prefs::top_bar(None, false), prefs::TopBar::Rows, "a computer's own is still the two rows");
 }
 
-/// THE CORNERS ASK FOR NO FRAMES AND COST LITTLE. An idle frame with the corners drawn asks egui for
-/// no repaint, so an idle app stays idle. The time is a guard against a blow-up (a file read or a
+/// THE CORNERS ASK FOR ONE FRAME A SECOND, FOR THE CLOCK, AND COST LITTLE. An idle frame with the
+/// corners drawn asks egui for nothing sooner than the clock's next second (13.14; before the clock,
+/// for nothing at all), so an app left alone on a page draws once a second. The time is a guard against a blow-up (a file read or a
 /// parse each frame, a layout egui does not keep), not 13.8's budget of 0.1 ms, which is for the
 /// release build: tests run unoptimized, where egui itself is several times slower (the first run
 /// here, 2026-12-14, beside other compiles: fastest 0.408 ms, median 0.463). Seen red 2026-12-14
 /// with a `ctx.request_repaint()` put into `draw`: "an idle frame with the corners asks for no
-/// repaint: 0ns" (the fastest frame that run: 0.287 ms).
+/// repaint: 0ns" (the fastest frame that run: 0.287 ms); in this form 2026-12-15 with the clock's
+/// frame request taken out: "an idle frame with the corners asks for one frame, at the clock's next
+/// second: 18446744073709551615.999999999s".
 #[test]
-fn the_corners_ask_for_no_frames_and_cost_little() {
+fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
+    let _pin = Pinned::at(PINNED);
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
     settle(&ctx, &mut theme, &mut state);
@@ -399,7 +403,8 @@ fn the_corners_ask_for_no_frames_and_cost_little() {
     let (best, median) = (ms[0], ms[ms.len() / 2]);
     println!("the four corners, 2560x1440: fastest {best:.3} ms a frame, median {median:.3} (test build)");
     assert!(best < 1.5, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
-    assert_eq!(idle, std::time::Duration::MAX, "an idle frame with the corners asks for no repaint: {idle:?}");
+    // Held to a whole second, the clock's next one is a second away.
+    assert!(idle <= std::time::Duration::from_secs(1) && idle > std::time::Duration::from_millis(900), "an idle frame with the corners asks for one frame, at the clock's next second: {idle:?}");
     // The tint's mesh alone (13.13), round the shapes the corners stand on over Notes.
     let shapes = frame_shapes(&ctx, &theme, &crate::gui::navigation::menu(), TV.x * 0.2);
     let screen = Rect::from_min_size(Pos2::ZERO, TV);
@@ -478,6 +483,11 @@ fn the_realm_colours_are_the_operators() {
         assert!(b > r + 60 && b > g + 40, "{whose}: Society is blue, not cyan: {:?}", (r, g, b));
         let (r, g, b) = rgb(theme.realm_bell());
         assert!(g > r + 60 && b > r + 60 && g + b > 380, "{whose}: the bell's band is light cyan: {:?}", (r, g, b));
+        // 13.14: the clock's band a lighter partner of Life's red, the door's of Play's green.
+        let (r, g, b) = rgb(theme.realm_clock());
+        assert!(r > g + 60 && r > b + 60 && r + g + b > 550, "{whose}: the clock's band is light pink: {:?}", (r, g, b));
+        let (r, g, b) = rgb(theme.realm_door());
+        assert!(g >= r && g > b + 100 && r + g > 350, "{whose}: the door's band is light pear: {:?}", (r, g, b));
     }
 }
 
@@ -689,13 +699,16 @@ fn strength_at(m: &egui::Mesh, p: Pos2) -> Option<f32> {
 /// into those black bar spots so the window looks fuller. The vignette should adjust to fit the corner
 /// widget shape/size"): one tint in the lit realm's colour, Life's on Notes and System's on Settings,
 /// at the theme's `realm_area_alpha` at the window's edges, in the bars between the sections too, and
-/// along every corner's border (each section's inner side and bare slant, each band's far side); half
+/// along every corner's border (each section's inner side, each band's far side: since 13.14 every
+/// slant holds a band, the clock and the door on the left ones); half
 /// that half its depth in (`realm_area_depth` of the window's shorter side); nothing on a section or
 /// a band; none with every page listed (no realm lit), none at strength 0. Seen red 2026-12-14 with
 /// the tint left undrawn: "one tint round the page between the bars", left: 0, right: 1; in this form
 /// 2026-12-15 with the tint kept between the bars: "Notes: one tint, reaching all four of the window's
 /// edges", left: 0; and with the cells left uncut: "Notes: full just off a section's inner side:
-/// strength Some(0.15747549) at [244.4 49.5], wanted 0.178".
+/// strength Some(0.15747549) at [244.4 49.5], wanted 0.178"; and with the door's band left out of
+/// what it keeps off (13.14): "Notes: full just beyond a band: strength Some(0.15483661) at [170.9
+/// 1416.0], wanted 0.179".
 #[test]
 fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
     use super::super::wip_badge;
@@ -732,19 +745,18 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
             let side = Pos2::new((e[0].x + e[1].x) / 2.0, e[0].y);
             near(side + Vec2::new(0.0, off), full * (1.0 - 1.5 / depth), "full just off a section's inner side");
             clear(side - Vec2::new(0.0, 2.0 * off), "a section");
-            if e[0].x == 0.0 {
-                // The left ones' slants are bare (the right ones' hold the bands).
-                let slant = e[1] + (e[2] - e[1]) * 0.5;
-                near(slant + Vec2::new(2.0, 0.0), full * (1.0 - std::f32::consts::SQRT_2 / depth), "full just off a section's slant");
-                clear(slant - Vec2::new(3.0, 0.0), "a section, by its slant");
-            }
         }
         // Life's section is wide: half its depth below its inner side, half the strength.
         let life = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, bar)).expect("Life's section's edge");
         near(Pos2::new((life.0[0].x + life.0[1].x) / 2.0, bar + depth / 2.0), full / 2.0, "half half its depth below Life's section");
         // The bands: full just beyond the far side, nothing on them.
         let system = edges.iter().find(|(e, _)| e[0] == Pos2::new(TV.x, bar)).expect("System's section's edge");
-        let mut bands = vec![bell_band(&ctx, &theme).expect("the bell's band")];
+        let play = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, TV.y - bottom_height(&ctx, &theme))).expect("Play's section's edge");
+        let mut bands = vec![
+            bell_band(&ctx, &theme).expect("the bell's band"),
+            super::super::clock::band(&ctx, &theme, &[Pos2::ZERO, life.0[2], life.0[1], life.0[0]]),
+            super::super::door::band(&ctx, &theme, &[Pos2::new(0.0, TV.y), play.0[2], play.0[1], play.0[0]]),
+        ];
         if wip_badge::shown() {
             bands.push(wip_badge::band(&ctx, &theme, &[Pos2::new(TV.x, 0.0), system.0[2], system.0[1], system.0[0]]));
         }
@@ -840,4 +852,96 @@ fn the_lit_corners_word_cycles_and_stays_readable() {
     theme.nav_active_border_animation = crate::gui::theme::anim::RGB_CYCLE;
     theme.animations_enabled = false;
     assert_eq!(word_at(&theme, 105.0), theme.text_strong(), "animations off leave it white");
+}
+
+// ── 13.14: the clock on Life's end, the door into the world on Play's (2026-12-15) ───────────────
+
+/// 2026-12-15 14:03:09 UTC, the time the clock is held to.
+const PINNED: i64 = 1_797_343_389;
+
+/// The clock held to one time on this thread while it lives (clock.rs `pin`), let go when dropped.
+struct Pinned;
+
+impl Pinned {
+    fn at(unix_secs: i64) -> Self {
+        super::super::clock::pin(Some(unix_secs));
+        Pinned
+    }
+}
+
+impl Drop for Pinned {
+    fn drop(&mut self) {
+        super::super::clock::pin(None);
+    }
+}
+
+/// THE CLOCK STANDS JUST AFTER THE BREADCRUMB AND OPENS THE CALENDAR (13.14, the operator: "Let's do
+/// the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time in the operator's form, every
+/// number its full figures, on a light pink band (`realm_clock`) along the slanted end of Life's
+/// section, level and inside the band, clear of the WIP badge and System's corner; a press opens the
+/// Calendar on today. Seen red 2026-12-15 with the seconds one too many: "the operator's form,
+/// YYYY:MM:DD:HH:MM:SS", left: "2026:12:15:14:03:10"; and with a press opening nothing: "a press
+/// opens the Calendar", left: Notes.
+#[test]
+fn the_clock_stands_after_the_breadcrumb_and_opens_the_calendar() {
+    use super::super::clock;
+    let _pin = Pinned::at(PINNED);
+    assert_eq!(clock::words(PINNED, 0), "2026:12:15:14:03:09", "the operator's form, YYYY:MM:DD:HH:MM:SS");
+    assert_eq!(clock::words(PINNED, -8 * 3600), "2026:12:15:06:03:09", "eight hours west of UTC");
+    assert_eq!(clock::words(0, 0), "1970:01:01:00:00:00", "every number its full figures");
+    let (ctx, mut theme, _p) = app();
+    let mut state = on(GuiPage::Notes);
+    let out = settle(&ctx, &mut theme, &mut state);
+    let at = drawn(&ctx, Id::unique("nav_clock")).expect("the clock is drawn");
+    let bar = em::primary_height(&ctx, &theme);
+    let life = edges(&out, bar).into_iter().find(|(e, _)| e[0] == Pos2::new(0.0, bar)).expect("Life's section's edge").0;
+    let band = clock::band(&ctx, &theme, &[Pos2::ZERO, life[2], life[1], life[0]]);
+    assert_eq!((band[0], band[3]), (life[2], life[1]), "the band lies along Life's slanted end: {band:?}");
+    assert!(band_rect(&band).contains(at.center()), "the clock takes clicks on its band: {at:?}, band {band:?}");
+    let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_clock()));
+    assert!(painted, "the band is the theme's realm_clock");
+    let words = clock::words(PINNED, 0);
+    let (_, r) = texts(&out).into_iter().find(|(s, _)| *s == words).expect("the time is written");
+    for p in [r.left_top(), r.right_top(), r.left_bottom(), r.right_bottom()] {
+        assert_eq!(polygon_distance(&band, p), 0.0, "the time stands inside its band: {r:?}, band {band:?}");
+    }
+    let right = top_right_start(&ctx, &theme, &crate::gui::navigation::menu());
+    assert!(band[1].x <= right, "clear of the WIP badge and System's corner: band {band:?}, they start at {right}");
+    click(&ctx, &mut theme, &mut state, at.center());
+    assert_eq!(state.shell.active_page, GuiPage::Calendar, "a press opens the Calendar");
+    let today = crate::gui::pages::calendar::today();
+    assert_eq!((state.tools.cal_year, state.tools.cal_month, state.tools.cal_selected_day), today, "on today");
+}
+
+/// THE DOOR GOES STRAIGHT INTO THE WORLD (13.14, the operator: "for play I like the idea of the door
+/// for immediate entry on the sliver"): a light pear band (`realm_door`) along the slanted end of
+/// Play's section, a door in its middle; a press goes into the world (pages/play.rs `enter_world`),
+/// with nothing played yet through the character picker; Play's corner still opens Play's pages.
+/// Seen red 2026-12-15 with a press doing nothing: "a press goes into the world", left: Notes; and
+/// with the band painted in the bell's colour: "the band is the theme's realm_door".
+#[test]
+fn the_door_goes_straight_into_the_world() {
+    use super::super::door;
+    let (ctx, mut theme, _p) = app();
+    let mut state = on(GuiPage::Notes);
+    let out = settle(&ctx, &mut theme, &mut state);
+    let at = drawn(&ctx, Id::unique("nav_door")).expect("the door is drawn");
+    let play = drawn(&ctx, corner_id("play")).expect("Play's corner");
+    let bar = bottom_height(&ctx, &theme);
+    let band = door::band(&ctx, &theme, &section(Rect::from_min_size(Pos2::ZERO, TV), Corner::BottomLeft, bar, play.width()));
+    assert_eq!((band[3], band[0]), (Pos2::new(play.right(), TV.y - bar), Pos2::new(play.right() + bar, TV.y)), "the band lies along Play's slanted end: {band:?}");
+    assert!(band_rect(&band).contains(at.center()), "the door takes clicks on its band: {at:?}, band {band:?}");
+    let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_door()));
+    assert!(painted, "the band is the theme's realm_door");
+    let ink = ink_on(theme.realm_door(), theme.text_strong(), theme.text_on_accent());
+    let door = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.fill == ink && p.points.iter().all(|q| band_rect(&band).contains(*q))));
+    assert!(door, "the door is drawn on its band in the band's ink");
+    click(&ctx, &mut theme, &mut state, at.center());
+    assert_eq!(state.shell.active_page, GuiPage::None, "a press goes into the world");
+    assert!(state.player.launcher_open_select, "with nothing played yet, through the character picker");
+    // Play's corner still opens Play's pages.
+    let mut state = on(GuiPage::Notes);
+    settle(&ctx, &mut theme, &mut state);
+    click(&ctx, &mut theme, &mut state, play.center());
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens Play's pages");
 }

@@ -2215,7 +2215,9 @@
     "theme_realm_area_depth": "Page tint depth",
     "theme_realm_area_note": "The page tint: how strongly the edges of the page take the colour of the part of the app you are in (0 turns it off), and how far in it fades. Only with Four corners. It costs almost nothing: one shape a frame, no video memory.",
     "theme_realm_bell": "Notices bell band",
+    "theme_realm_clock": "Clock band",
     "theme_realm_corner_size": "Corner triangle (slanted words)",
+    "theme_realm_door": "Door into the world band",
     "theme_realm_heading": "The four corners",
     "theme_realm_note": "Life, System, Play and Society: each corner's triangle, the edge of its part of the bars, the tint round the page while you are in it, and its headings in the Menu. White words and icons sit on them, so keep them dark enough to read. Shown when the top bar is Four corners.",
     "time": {
@@ -10587,6 +10589,11 @@
   },
   "realm": {
     "all_note": "Every page, in the four corners' groups, A to Z.",
+    "clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}",
+    "clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Appearance > Time zone. Press it to open the Calendar on today.",
+    "clock_label": "The date and time, {{time}}",
+    "door_hint": "Go straight into the world, as the character you played last and where you were. If you have not played yet, you pick a character first.",
+    "door_label": "Go into the world",
     "group_belongings": "Belongings",
     "group_cheats": "Cheats",
     "group_dev": "Dev",

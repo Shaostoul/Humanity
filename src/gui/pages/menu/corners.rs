@@ -22,10 +22,14 @@
 //!   down) to the window's edge at 45 degrees. The top-left one holds the top bar's buttons and its
 //!   breadcrumb and ends just after the breadcrumb's last word, so it grows and shrinks with the path;
 //!   the other three end at their corner's word. The bars between the sections are the page's own
-//!   colour, with no line across them. Two bands ([`sliver`]) lie along slanted ends: the
-//!   unfinished-software warning as a yellow WIP band on the top-right one (wip_badge.rs) instead of
-//!   the strip along the bottom, and the notices bell on a light cyan band on the bottom-right one
-//!   ([`bell_band`], 13.12: "the bell could be in a slanted sliver like the WIP badge").
+//!   colour, with no line across them.
+//! - **A band on each corner's slanted end** ([`sliver`]): the unfinished-software warning as a
+//!   yellow WIP band on the top-right one (wip_badge.rs) instead of the strip along the bottom; the
+//!   notices bell on a light cyan band on the bottom-right one ([`bell_band`], 13.12: "the bell could
+//!   be in a slanted sliver like the WIP badge"); the date and time on a light pink band on the
+//!   top-left one, just after the breadcrumb (clock.rs, 13.14: "Let's do the clock on life"); and a
+//!   door straight into the world on a light pear band on the bottom-left one (door.rs, 13.14: "I like
+//!   the idea of the door for immediate entry on the sliver").
 //! - **White words and icons on every corner** ([`ink`], 13.12: "Let's do white text on all text by
 //!   default"), the realm colours dark enough to hold them; the two bands keep dark ink, which is what
 //!   reads on yellow and light cyan.
@@ -228,7 +232,9 @@ pub fn section(screen: Rect, c: Corner, bar: f32, reach: f32) -> [Pos2; 4] {
 }
 
 /// A band `w` wide along the outside of a section's slanted end, its inner side the slant itself: the
-/// WIP badge on the top-right corner's section (wip_badge.rs). Its points in the order of
+/// clock on the top-left corner's section (clock.rs), the WIP badge on the top-right one
+/// (wip_badge.rs), the door on the bottom-left one (door.rs) and the bell on the bottom-right one
+/// ([`bell_band`]). Its points in the order of
 /// [`section`]'s: the slant's window end, the band's, then the band's and the slant's inner ends.
 pub fn sliver(section: &[Pos2; 4], c: Corner, w: f32) -> [Pos2; 4] {
     let out = Vec2::new(inward(c).x * w, 0.0);
@@ -237,8 +243,7 @@ pub fn sliver(section: &[Pos2; 4], c: Corner, w: f32) -> [Pos2; 4] {
 
 /// How far a corner's section reaches from its side of the window: its cell, and further where the bar
 /// holds more of it: the top-left one holds the top bar's contents up to `top_left_end` (the end of
-/// the breadcrumb, bar.rs). The WIP badge and the bell stand on bands outside the top-right and
-/// bottom-right ones' slanted ends ([`sliver`]).
+/// the breadcrumb, bar.rs). Each corner's band stands outside its slanted end ([`sliver`]).
 fn reach(screen: Rect, c: Corner, cell: Rect, top_left_end: f32) -> f32 {
     match c {
         Corner::TopLeft => cell.width().max(top_left_end - screen.left()),
@@ -313,8 +318,14 @@ pub fn bell_band(ctx: &egui::Context, theme: &Theme) -> Option<[Pos2; 4]> {
     let screen = ctx.content_rect();
     let (r, cell) = menu.realms.iter().zip(cells(ctx, theme, &menu)).find(|(r, _)| r.corner == Corner::BottomRight)?;
     let s = section(screen, r.corner, bottom_height(ctx, theme), cell.width());
-    let size = em::corner_size(ctx, theme);
-    Some(sliver(&s, r.corner, 2.0 * size + 2.0 * BAND_PAD))
+    Some(sliver(&s, r.corner, icon_band_width(ctx, theme)))
+}
+
+/// The width along the bar of a band holding one icon the size of the top bar's corner buttons (the
+/// bell's, the door's): a square stands inside a 45-degree band the bar's height tall when the band is
+/// twice its side wide, and [`BAND_PAD`] each side.
+pub fn icon_band_width(ctx: &egui::Context, theme: &Theme) -> f32 {
+    2.0 * em::corner_size(ctx, theme) + 2.0 * BAND_PAD
 }
 
 /// The tint in the lit realm's colour (13.12, the operator: "add a vignette to the interior window
@@ -342,15 +353,19 @@ fn vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState, top_left_end: 
 }
 
 /// What the corners stand on this frame, each a convex shape the tint keeps off and runs along
-/// (13.13): every corner's section, the WIP and bell bands on their slanted ends, and every corner's
-/// triangle (inside its section when level; over the page's corner when slanted).
+/// (13.13): every corner's section, the bands on their slanted ends (the clock, the WIP badge, the
+/// door, the bell), and every corner's triangle (inside its section when level; over the page's
+/// corner when slanted).
 fn frame_shapes(ctx: &egui::Context, theme: &Theme, menu: &Menu, top_left_end: f32) -> Vec<Vec<Pos2>> {
     let screen = ctx.content_rect();
     let side = side(ctx, theme, menu.file.realms.label_style);
     let mut out = Vec::new();
     for (r, s) in sections(ctx, theme, menu, top_left_end) {
-        if r.corner == Corner::TopRight && super::wip_badge::shown() {
-            out.push(super::wip_badge::band(ctx, theme, &s).to_vec());
+        match r.corner {
+            Corner::TopLeft => out.push(super::clock::band(ctx, theme, &s).to_vec()),
+            Corner::TopRight if super::wip_badge::shown() => out.push(super::wip_badge::band(ctx, theme, &s).to_vec()),
+            Corner::BottomLeft => out.push(super::door::band(ctx, theme, &s).to_vec()),
+            _ => {}
         }
         out.push(s.to_vec());
         out.push(triangle(screen, r.corner, side).to_vec());
@@ -531,23 +546,22 @@ fn sections<'m>(ctx: &egui::Context, theme: &Theme, menu: &'m Menu, top_left_end
 /// The sections of the corners in one bar (the top one, or the bottom), painted on that bar's painter
 /// `p`: their fills at `under` (a shape the bar kept before drawing on itself, so what it draws stands
 /// on them), their edges over everything. `top_left_end`: the top bar's breadcrumb's end ([`reach`]).
-/// Returns the top-right corner's section, where the WIP badge stands, when painting the top bar.
-pub fn paint_sections(ctx: &egui::Context, theme: &Theme, p: &Painter, under: egui::layers::ShapeIdx, top: bool, top_left_end: f32) -> Option<[Pos2; 4]> {
+/// Returns each painted section with its corner: the bands stand on their slanted ends (the clock
+/// and the WIP badge in the top bar, bar.rs; the door in the bottom one, [`bottom_bar`]).
+pub fn paint_sections(ctx: &egui::Context, theme: &Theme, p: &Painter, under: egui::layers::ShapeIdx, top: bool, top_left_end: f32) -> Vec<(Corner, [Pos2; 4])> {
     let menu = navigation::menu();
     let mut fills = Vec::new();
-    let mut top_right = None;
+    let mut painted = Vec::new();
     for (r, s) in sections(ctx, theme, &menu, top_left_end) {
         if r.corner.top() != top {
             continue;
         }
         fills.push(Shape::convex_polygon(s.to_vec(), theme.bg_card(), Stroke::NONE));
         p.add(Shape::line(vec![s[3], s[2], s[1]], edge(theme, r)));
-        if r.corner == Corner::TopRight {
-            top_right = Some(s);
-        }
+        painted.push((r.corner, s));
     }
     p.set(under, Shape::Vec(fills));
-    top_right
+    painted
 }
 
 /// Where the notices bell stands while the corners show: on its band at the end of Society's corner
@@ -625,7 +639,7 @@ fn luminance(c: Color32) -> f32 {
 /// end (bar.rs `draw`), where the top-left corner's section ends.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, top_left_end: Option<f32>) {
     let menu = navigation::menu();
-    bottom_bar(ctx, theme);
+    bottom_bar(ctx, theme, state);
     vignette(ctx, theme, state, top_left_end.unwrap_or(0.0));
     let lit = lit(&menu, state);
     let word = lit_word(ctx, theme, state.acting.attack_pulse_active);
@@ -642,9 +656,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, top_left_e
 }
 
 /// The bar along the bottom: room for the bottom two corners and the bell, its middle free, the page's
-/// own colour but for the two corners' sections ([`paint_sections`]). Added before the warning strip
-/// (gui/bottom_strip.rs), so egui stacks it outermost, at the window's edge.
-fn bottom_bar(ctx: &egui::Context, theme: &Theme) {
+/// own colour but for the two corners' sections ([`paint_sections`]) and the door on Play's
+/// (door.rs). Added before the warning strip (gui/bottom_strip.rs), so egui stacks it outermost, at
+/// the window's edge.
+fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let h = bottom_height(ctx, theme);
     // Windows anchored to the screen's bottom (dialogs, toasts, the chat videos' dock, the first
     // minutes' card) stand on `bottom_strip::height`: the bar counts in it, so they stand on it too.
@@ -657,7 +672,10 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme) {
             .show(root, |ui| {
                 let p = ui.painter().with_clip_rect(ui.max_rect());
                 let under = p.add(Shape::Noop);
-                paint_sections(ctx, theme, &p, under, false, 0.0);
+                let painted = paint_sections(ctx, theme, &p, under, false, 0.0);
+                if let Some((_, s)) = painted.iter().find(|(c, _)| *c == Corner::BottomLeft) {
+                    super::door::draw(ui, theme, state, &super::door::band(ctx, theme, s));
+                }
             })
     });
 }

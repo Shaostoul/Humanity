@@ -8367,6 +8367,9 @@ fn snapshot_menu_bar() {
 /// The four corners (docs/design/navigation-redesign.md 13.8, rung 1, 2026-12-14) chosen on the TV:
 /// over Notes (Life lit), or with `realm` that realm's table of contents opened by its corner.
 fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, realm: Option<&str>) {
+    // The clock (13.14) held to one time, so every run draws the same figures: 2026-12-15 14:03:09
+    // UTC. The snapshot's thread ends with it.
+    crate::gui::pages::menu::clock::pin(Some(1_797_343_389));
     if state.shell.history.is_empty() {
         state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
         state.go(crate::gui::GuiPage::Notes, crate::gui::How::Beside);
@@ -8382,8 +8385,9 @@ fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, r
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
 }
 
-/// The four corners on the TV over Notes: Life lit top left, System top right, Play bottom left,
-/// Society and the bell bottom right, the one-row bar between the top two.
+/// The four corners on the TV over Notes: Life lit top left with the clock on its end, System top
+/// right with the WIP badge, Play bottom left with the door, Society and the bell bottom right, the
+/// one-row bar between the top two.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners() {
