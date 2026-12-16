@@ -2350,7 +2350,7 @@ it). Nothing built in the app.
 
 ---
 
-### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0, rung 1 pieces 1a to 1d and 1e's steps 1 to 5 built 2026-12-15)
+### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0, rung 1 pieces 1a to 1e built 2026-12-15 and 16)
 
 Operator, 2026-12-13, after his new SOLAKAKA E9 Pro mouse froze (diagnosed the same day as a fault in
 the mouse: the wheel still worked during freezes, on cable, on two USB controllers, with no vendor
@@ -2406,15 +2406,14 @@ default) drops every copy. **Piece 1d built 2026-12-15** ("1d, built"): with Sta
 service keeps the person's servers connected while no game runs, woken only by what arrives, and shows
 their notices, a click opening the Chat window on the conversation; one program keeps the connections
 at a time, so a game takes them over and gives them back. Measured: 28 MB and no processor while
-connected and idle, a mention and a contact request each a notice within seconds. **Piece 1e, steps
-1 to 5 built 2026-12-15** (the "Step" bullets under 1e): the tray icon is the base service's (Play
+connected and idle, a mention and a contact request each a notice within seconds. **Piece 1e built
+2026-12-15 and proven 2026-12-16** (the "Step" bullets under 1e; `just verify-tray` 14 of 14 links): the tray icon is the base service's (Play
 Project Universe, Open Chat, Lock or Unlock, Mute everything, Quit HumanityOS, which saves and closes
 the game first); the game's close button quits the game, and "Keep HumanityOS running in the
 background" replaced closing into the tray; "When I sign in to this computer" offers Nothing, in the
 background, or open; a crashed game leaves the tray offering to start it again, its crash log, and
 after two in a row the simplest settings and Report this crash; the game is titled Project Universe.
-Next: 1e's step 6 (the running proof), then 1f and 1g (the game without the key, calls and the
-proof).
+Next: 1f and 1g (the game without the key, calls and the proof).
 Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group

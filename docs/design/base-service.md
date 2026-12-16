@@ -976,11 +976,87 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
        and the tray's lines say it (steps 1 and 2). The rigs' window reader looks for the new title
        (`scripts/lib/window-state.ps1`). in-app-ops.md's row for `--lock` and `--unlock` closed: the
        tray's Unlock and Lock are their in-app control.
+     - **Step 6, the proof (2026-12-16, the release build of v0.1589.11 with steps 1 to 5, commit
+       acdacaa3f).** `just verify-tray` held all 14 links (evidence
+       `.probe-rig/tray/runs/20261216-075412`): the tray's menu whole, Mute everything and Unmute from
+       it; the game's close button ended the game saved and the base service stayed (running in the
+       background on); the tray's Play started a game that drew its first frame; the game ended by force
+       by its own process id stood in for a crash, and after it the base service stayed and offered
+       Start again and the crash log, after the second also the simplest settings and Report this
+       crash; Report this crash opened the Bugs window; Start with the simplest settings started a game
+       with `--simplest`, the lowest graphics laid over, which drew its first frame; the tray's Quit
+       ended both, saved; in the second launch (the switch off) `taskkill` without /F closed the game by
+       itself, saved, and the base service ended with it; no panic in any log. `measure-footprint
+       --launch` (`.probe-rig/footprint/runs/launch-20261216-075530`): the plain launch ended after
+       0.6 s, leaving one base service and one game, which connected back 4 ms after it started and drew
+       its first frame 0.97 s after that (game.log); the base service held 26 MB (14 MB private) beside
+       it at 0% of one core, the game at its Title screen 441 MB and 216 MB of video memory, as at piece
+       1a; a setting changed in the game was written by the base service 115 ms later; Lock answered in
+       78 ms and Unlock in 94 ms with the same identity, and a one-minute lock-after time locked it by
+       itself 60.1 s after the unlock; a second launch started no second game; the game closed in 0.5 s
+       and its base service ended 0.4 s after. `measure-footprint --connections`
+       (`.probe-rig/footprint/runs/connections-20261216-075743`): the base service alone signed in to a
+       throwaway relay on loopback 0.2 s after it started and, connected and idle, held 28 MB (14 MB
+       private) at 0% of one core; the second person's mention became a notice as soon as the relay
+       took it and their direct message 0.2 s after; the connections ran 27 times in 62.5 s (26 a
+       minute), never on a tick; they closed for the game and connected again after it.
    - **1f. The game through the base service, never holding the key.** The game's server link
      (`WsClient`) travels over the pipe to the base service, which passes on the servers' messages
      already opened; the game's key holder becomes a client of the base service, which signs what the
      game asks under the signing policy (item 2 above), weighty signatures confirmed in its own small
      window. Rigs boot a sandboxed base service with their game.
+
+     **1f in steps (planned 2026-12-16, checked against the code that day).** Today the game opens the
+     identity itself at its start (`config.rs` `open_identity`), creates and restores it on the Title
+     screen (`title.rs`), unlocks it in the passphrase window (`widgets/passphrase_modal.rs`), shows the
+     recovery phrase, recovery shares and the device link in Settings (`settings.rs`,
+     `settings/recovery.rs`), and uses the held key through `IdentityKeys` (`src/net/keys.rs`): about 30
+     signing sites of twelve kinds (`Signing`), 13 file keys for its stores at rest, 12 uses of the
+     key for private messages, and 13 builders that still borrow the bytes (`lend_secret`, counted
+     down by `tests/key_holder_lint.rs`). The steps:
+     1. *Every game has a base service.* A game that finds none at its folder's address (a rig's
+        `--play`, `just launch-bg`, the dev tools' `game_boot`, `--play` from a shell) starts one for
+        itself (`--background --for-game`, the same exe, folder and environment) and connects to it,
+        and a base service with no game takes the first game that asks for the line, watching its
+        process as it watches another game's today (`wait_for_exit`); a second game is refused, as
+        now. If the base service ends while the game runs, the game starts another and connects
+        again. So the rigs keep booting `--play` unchanged, and from step 2 on a game can count on a
+        base service; the `--play`-alone path that writes config.json itself goes (no fallback kept).
+     2. *The identity's own pages in the base service's window.* Creating an identity, restoring one
+        from its recovery phrase, unlocking it (passphrase or Quick PIN), changing how it unlocks,
+        showing the recovery phrase, making recovery shares and linking a device are drawn by the base
+        service in a window of its own (an Identity tool window), and the game's buttons for them open
+        that window. A recovery phrase IS the key, so it is typed and shown only there. The chat
+        warning for a message that holds the person's own phrase (`engine/warnings.rs`) asks the base
+        service whether the text holds it.
+     3. *The game asks for each signature.* `IdentityKeys` takes two forms: held (the base service,
+        and the phone, which stays one program) and asked (the game). An asked one carries what is
+        public (the public key, the wallet address, the key card's keys) and sends every signature and
+        every opening of a private message to the base service on a connection of its own, by kind;
+        the file keys of the person's stores at rest come once, by name, when the line opens. That one
+        trade-off said plainly: a file key opens only files the game already shows in full, so a bad
+        mod holding one reads what it could read on the screen, and can still never sign as the
+        person nor open their new mail. A process started as the game refuses to hold the key at all
+        (the held form's constructors answer nothing there), and the lint learns it. The lock reaches
+        the game: a locked base service answers Locked, and the game shows its locked state from the
+        line.
+     4. *The signing policy and its window.* In code (`src/base/policy.rs`), never data (item 2 above):
+        the light kinds (a chat message, a request to a server, a sign-in, a private message, a pass,
+        a report) signed at once, at a sane rate; the weighty kinds (the key card and profile, a vote,
+        an organisation's act, a market listing, a server owner's act) shown in the base service's own
+        small window in words (what, for whom, on which server) and signed only on the person's click,
+        the game's call waiting for the answer on the line, never in a frame.
+     5. *The links through the base service.* The game's `WsClient` gains the pipe as a second way to
+        carry the same messages (item 6 above): the base service keeps the connections while the game
+        runs, passes each server's messages on already opened, sends what the game sends, and is the
+        one writer of the per-server stores; the game keeps them in memory to draw.
+     6. *Notices and links to the base service.* Only the base service registers the notice
+        activator and answers `humanityos://` links; a click meant for the game goes on its line
+        (`src/engine/notice_clicks.rs` moves to `src/base/`).
+     7. *The proof.* A rig: the game's process never held the key (its log says which form it holds,
+        and the refusal of step 3 is unit-tested), a chat message and a direct message signed through
+        the base service reach a second person on a throwaway relay, a weighty signature waits for its
+        confirmation, and `measure-footprint` measures the line's cost.
    - **1g. Calls in the base service, and the proof.** Calls and push-to-talk move into the base
      service; the rig of item 9 above ends the game abruptly and checks that the tray, a chat window
      and a call carry on; `measure-footprint` measures the base service, a tool window and the game.
