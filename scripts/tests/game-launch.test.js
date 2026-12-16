@@ -30,14 +30,11 @@ process.env.HUMANITY_RIG_LOCK = path.join(tmpRoot, "rig-boot.lock");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NODE = process.execPath;
 const judged = (exe) => ({ result: { exe, exe_sha256: GL.fileSha256(exe), exe_fingerprint: null, verdict: "current" } });
-const alive = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
+// lib/platform.js's own check: on Linux a process killed but not yet reaped (a zombie) counts as
+// gone. A bare process.kill(pid, 0) says a zombie is alive, so "the silent game was not stopped"
+// failed on CI's Linux runner whenever the launcher's exit raced the reaping of the game it had
+// killed (Verify runs 49674489893 and 49679895088, 2026-12-15).
+const alive = (pid) => P.isAlive(pid);
 async function until(fn, ms = 15000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
@@ -250,7 +247,7 @@ test("a rig that asks for low impact gets it, and the game's confirmation is rea
   assert.ok(logs.some((l) => /low impact confirmed by the game: 30 fps, window keep/.test(l)), logs.join("\n"));
 });
 
-test("a game asked for low impact that never confirms is stopped, and the rig refuses", () => {
+test("a game asked for low impact that never confirms is stopped, and the rig refuses", async () => {
   const dir = fs.mkdtempSync(path.join(tmpRoot, "li-silent-"));
   // A stale confirmation from an earlier run must not count: spawnGame deletes it first.
   fs.mkdirSync(path.join(dir, "debug"), { recursive: true });
@@ -271,5 +268,6 @@ test("a game asked for low impact that never confirms is stopped, and the rig re
   assert.strictEqual(r.status, 1, `a game that never confirmed low impact was left running (status ${r.status})\n${out}`);
   assert.match(out, /the-test-rig: REFUSED - the game was asked to run in low impact/);
   const pid = Number(fs.readFileSync(pidFile, "utf8"));
-  assert.ok(!alive(pid), "the silent game was not stopped");
+  // A SIGKILL lands a moment after the launcher sends it and exits, so allow it that moment.
+  assert.ok(await until(() => !alive(pid), 5000), "the silent game was not stopped");
 });
