@@ -1,5 +1,8 @@
 # Changing Characters in HumanityOS
 
+> **Checked against the code 2026-12-16:** the file list of `data/characters/`, the cosmetics
+> header, the walking-pace rows of `game.csv`, the log line and the code locations named at the end.
+
 This guide shows what you can change about the people in the game, from your own character's look
 to new clothes in the wardrobe and how fast everyone walks. You do not need any programming
 experience.
@@ -171,9 +174,16 @@ lives") and the "Built" sections after it:
 - `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on
   another.
 
-**Do not edit `garments.ron` or `details.ron`.** Both are written by a converter
-(`scripts/gen-makehuman-look.js`) from MakeHuman's data, say so on their first line, and are
-replaced whenever it runs again.
+**Do not edit `garments.ron`, `details.ron` or `garment_packs.ron`.** All three are written by a
+converter (`scripts/gen-makehuman-look.js`) from MakeHuman's data, say so on their first line, and
+are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
+textures offered in Settings > Graphics > Garment textures; it is built into the app, so editing the
+copy in your data folder changes nothing.
+
+`body_layers.csv` and `body_regions.csv` are the plan for where things are worn (layers from the
+skin outward, and every place on a body that takes something). No code reads them yet: today's
+wardrobe uses the slots in `inventory/equipment_slots.json`. They are described in
+[Loadouts](../../design/loadouts.md).
 
 ## What you cannot change by file yet
 
