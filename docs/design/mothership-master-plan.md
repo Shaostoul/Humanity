@@ -52,6 +52,7 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
     the fleet colonises. Each is a pair of 1 km rings with 15,882 homes, founded with about 10,000
     people, plus a locomotive, with a way gate back to Earth. Modules of 100,000 and 1,000,000, why
     the rings are about as long as they are wide, and what the hull is made of at each size: 3.20.
+    A ribbed glass roof close to the floor instead of end caps, for the big rings: 3.21.
 - **A billion and ten billion** (his aim, 2026-11-07; 3.16) are a FLEET, not one ship: 2 million
   and 20 million sectors, in about 204 and 2,033 ships of 332 km, each 246 drums of 1 km radius
   and 4.9 million people. One spine for them all would be 67,500 km long and could not carry its
@@ -2002,6 +2003,222 @@ shield on a still shell instead, every wall is about 60% of these.
 **A 10 km ring holding only 50,000 is a short, wide drum.** Its two end caps make up most of its
 skin, so it costs 2.4 times the shield of the stable drum for the same floor.
 
+### 3.21 A glass roof close to the floor, instead of end caps (2026-12-16)
+
+His idea, 1.10: "not having the flat caps but instead domes or whatever over the ring somewhat close
+to the surface. Maybe like a glass dome with ribbing for functionality and strength? Like
+transporting repair crews. I figure a single smooth sheet of whatever glass isn't a good idea."
+
+Every figure is **derived** by `glass-roof.js` in
+[the sizing research](../reference/research/2026-12-15-ship-sizing/README.md) unless a source is
+named. The glass, light and access research is
+[F-glass-roof.md](../reference/research/2026-12-15-ship-sizing/F-glass-roof.md) (F below). The
+worked example is the 1,000,000 ring: 7,765 m in radius, 9,318 m wide, 0.34 rpm.
+
+#### 3.21.1 What changes
+
+- **The ring becomes an open band.** A roof covers the floor a few tens of metres up. From the roof
+  to the axis is empty space, and so are both ends of the ring.
+- **The end caps go.** Each edge of the band gets a wall as high as the roof, about 66 m, instead of
+  a disc 15.5 km across.
+- **The view stays grand.** Looking up through the ribbed glass you see the far side of the ring
+  arching overhead across empty space, and the dark through the open ends. How clear it looks
+  depends on the shield (3.21.4). In the full drum the same far side is seen through 15.5 km of
+  air, hazy blue like distant mountains.
+- **The weather goes.** With 55 m of air instead of 7.8 km there is no room for clouds.
+
+#### 3.21.2 Why it cannot be one sheet, or one vault
+
+He is right that one smooth sheet is a bad idea, and the reason is the size of the push. Air at
+1 atm presses on every square metre of roof with 10.3 tonnes-force.
+- **A roof that curves (a vault) carries the push as a pull along its curve.** The pull per metre
+  is the pressure times the curve's radius.
+- **A shallow vault across the whole 9,318 m width has a huge radius,** so a huge pull:
+
+| One vault across the width, rising | Its curve's radius | Pull per metre | Carbon composite needed |
+|---|---|---|---|
+| 100 m | 108.6 km | 11,000 MN | 8.6 m thick |
+| 500 m | 22.0 km | 2,220 MN | 1.7 m |
+| 2,000 m | 6.4 km | 650 MN | 0.5 m |
+| 4,659 m, a half circle | 4.7 km | 470 MN | 0.37 m |
+
+- **Close to the surface means many small vaults.** Only a roof kilometres high can be one vault,
+  and that is a tube round the ring, the Stanford torus's shape. Small spans keep the radius small
+  and the pull small.
+
+#### 3.21.3 A greenhouse at ship scale
+
+The way real big roofs are built (F, F17, F22, F34) is the answer at ship scale too: many small vaults side by
+side, each a grid of ribs with glass panes between them, the low lines between vaults (the
+gutters) carried on columns.
+
+**How it sits on the grid:**
+- **Valleys over the cross paths.** The vaults run along the ring, 9.3 km each. Each spans one block
+  around the ring, 142.8 m between cross paths. So the columns stand on the paths, never on a home.
+- **Gutters 30 m up,** on columns every 21 m along each cross path. Under them there is room for
+  three-storey homes, trees and the taller special buildings (1.6).
+- **Each vault rises 36 m more,** a quarter of its span. The crown is 66 m above the grass.
+- **Ribs every 2 m along the vault,** with panes between them.
+
+**The loads** (one rib every 2 m; columns every 21 m along each valley):
+
+| Vault span and rise | Pull per metre | One rib carries | Rib in steel / carbon, per m2 of roof | Roof a m2 of floor | Air, average depth | One column holds |
+|---|---|---|---|---|---|---|
+| 48 m, 12 m | 3.0 MN | 6.1 MN | 67 / 4 kg | 1.16 m2 | 8 m (plus 30) | 10,400 t-force |
+| **142.8 m, 36 m** | **9.0 MN** | **18.1 MN** | **200 / 11 kg** | **1.16 m2** | **25 m (plus 30)** | **31,000 t-force** |
+| 142.8 m, 71 m, a half circle | 7.2 MN | 14.5 MN | 160 / 9 kg | 1.57 m2 | 56 m (plus 30) | 31,000 t-force |
+| 300 m, 75 m | 19.0 MN | 38.0 MN | 420 / 23 kg | 1.16 m2 | 52 m (plus 30) | 65,000 t-force |
+
+- **The columns hold the roof down.** The air pushes the roof toward the axis, so with air alone
+  each column holds it like a tent's guy rope and passes the pull down to the hull. With the
+  water shield on (3.21.4) the balance changes.
+- **The panes are small and layered,** the way every pressure window is built (F, F1 and F5: the
+  station's Cupola and NASA's standard for glass). Each has two pressure panes, either able to hold
+  the air alone, an outer debris pane and an inner scratch pane, all replaceable.
+  - **How thick:** at 1 atm a pane must be about 4 to 8% as thick as the gap it spans: 2 to 4 cm
+    across 0.5 m, SP-413's rib spacing, and 9 to 16 cm across 2 m (F, F16, derived).
+  - **So:** between the main ribs every 2 m, light mullions every 0.5 m hold panes 0.5 m wide. The
+    two pressure panes weigh about 100 to 180 kg a square metre.
+  - **Why so careful:** glass breaks without warning, and its flaws grow slowly in damp air, which a
+    farm has. NASA designs it for three times its load and proof-tests every pane (F, F5, F6).
+- **The seals need spacecraft practice.** Biosphere 2, the largest sealed glass building, leaked
+  65% of its air a year at 150 Pa. The same holes per square metre at 1 atm would lose more than
+  this roof's whole air every year (F, F20 and F21, derived, rough). So the joints get double
+  seals, as windows do.
+- **The ribs and gutters carry the repair crews,** as he pictured. Windows in space are pitted all
+  the time: the Shuttle's took 1,385 impacts over 43 missions, and 76 panes were replaced (F, F10).
+  Real glazed vaults are kept by machines on their ribs: at Leipzig a cradle runs along the apex of
+  a 25,000 m2 glass vault and lowers a robot onto the panes, which hang under its outside steel
+  ribs (F, F34). The space station's arm rides a rail car along the truss to fixed work sites
+  (F, F36). So here:
+  - each gutter is a rail 9.3 km long for maintenance cars;
+  - cradles ride the ribs across the vault to any pane;
+  - a failed pane is first covered with a pressure cover, as on the Cupola, then its frame lifted
+    out and a spare set in (F, F1, F36).
+
+#### 3.21.4 The shield and the light
+
+**The roof must carry the shield itself.** With no end caps, a person on the floor sees space
+through the two open ends of the ring. About half of the space radiation reaching the floor would
+come straight through those ends without crossing the far side: 50% at the middle of the band,
+65% at its edge (derived, for any ring 1.2 radii long; counting directions by their flux through
+the floor instead gives 53% and 64%). So the roof needs the same 10 t/m2 shield as the rest.
+
+**The water sits between two glass skins, in sealed cells.** On a curved vault loose water would run
+down to the gutters, and a leak must empty one cell, not the roof.
+
+**Water on the roof nearly cancels the air's push.** 10 t of water on a square metre of roof weighs
+97.5 kPa; the air pushes with 101.3 kPa.
+- **At the crown** the glass feels the difference, 3.8 kPa.
+- **On the steep sides,** 54 degrees at the gutter, the water presses less squarely: the glass feels
+  43 kPa, and the cell walls and ribs carry 78 kPa down the slope.
+- **Over a square metre of floor** the curved roof holds 1.16 m2 of water, 113 kPa against the air's
+  101.3: the water wins slightly, and each column is pushed with about 3,600 t-force instead of
+  pulled with 31,000.
+- **Built for either one alone:** a leak of air leaves the water, pushing a column with about
+  34,600 t-force and pressing the vaults down, a buckling case for an arch; a drained roof leaves
+  the air's full 31,000 t-force pull.
+
+**But light through water changes colour.** Pure water absorbs red. Through 10 m of it, 91% of blue
+light passes (450 nm), 57% of green (550 nm), 3% of red (650 nm) and 0.2% of deep red (700 nm),
+from Pope and Fry's measurements (F, F28, derived).
+- **The view:** from below, the roof looks deep blue, and the far side, seen through two such roofs,
+  blue on blue.
+- **The crops** need red, so they grow under lamps hung from the ribs, as they would between the
+  stars anyway (3.18.1). The glass is for the view.
+
+**Without water: a still shield.** SP-413 kept its shield off its spinning torus, because "rotating
+the massive shield would produce high stresses that would require a much stronger structure" (F,
+F24). It let light in through mirrored chevrons, which pass light but no view (F, F25).
+- **A still shell around the whole ring, ends included,** would leave the glass clear: the far side
+  in its true colours, and the hull carrying a fraction of the load (3.21.7).
+- **Question 18 recommends the shield on each spinning ring instead,** for its own reasons: a shield
+  passing a spinning hull a few metres away is the failure mode Kalpana One warns of. The roof
+  follows whichever he picks.
+
+#### 3.21.5 Domes instead of vaults, and domed caps on the drums
+
+- **The open band spins more steadily than the drum.** With no caps, all its mass is near the rim:
+  its spin axis has 1.61 times the cross axis's inertia, against 1.32 for the drum with flat caps,
+  and it would stay stable up to about 2.4 radii long (derived). The plan keeps 1.2 radii.
+- **Domes over each block** pull half as hard as a vault of the same radius (a sphere carries its
+  pressure both ways). But round domes leave gaps between them that need their own covers. Vaults
+  tile a band; domes tile a band only as a geodesic grid of many small domes, the Eden Project's way
+  (F, F17).
+- **For the rings that keep end caps, domed caps are what pressure vessels use** (F, F38 to F41): a
+  flat plate carries pressure by bending, and an unstiffened flat cap 15.5 km across would be 120 to
+  220 times thicker than a half-sphere (derived). But a big dome on a drum adds length:
+  half-sphere caps on the 1,000,000 ring would make it tumble. Its spin axis must have the most
+  inertia; with flat caps it has 1.32 times the cross axis's, with half-sphere caps 0.70 (derived,
+  thin shells carrying the floor and shield). So a drum's caps stay flat, held by spokes and cables
+  like a wheel, or become shallow domes with the drum shortened to match.
+
+#### 3.21.6 Heat: the roof is a radiator
+
+Through the open ends about half of the roof's view is cold space (derived), and glass radiates
+heat well.
+- **Bare glass at 20 C** would lose about 190 W a square metre: 99 GW from the ring, more than three
+  times the 27.8 GW its lamps make (half the module's 55.6 GW, 3.20.1). The glass's emissivity, about 0.9, is from memory, to
+  check.
+- **So the roof's coating is a heat control.** At an emissivity of about 0.25 the roof carries away
+  all the lamp heat, in place of most of the ring's radiators (3.18.4). A low-emissivity coating,
+  about 0.1 (also from memory), keeps the heat in.
+- **A cold roof gathers dew** from the farm's damp air, and the panes' flaw growth must allow for it
+  (F, F5).
+- **In the full drum** the end caps hold the heat in behind their shield.
+
+#### 3.21.7 What the roof saves, and what it costs
+
+One ring of the 1,000,000 module, the full drum against the greenhouse roof:
+
+| | Full drum, flat caps | Greenhouse roof |
+|---|---|---|
+| Air | 1.73 billion t, 3,460 t a person | 0.031 billion t, 61 t a person |
+| The nitrogen in that air | 1.31 billion t | 0.023 billion t |
+| Rock to get it from, at Bennu's 0.24% nitrogen (B, F3) | 545 billion t | 10 billion t |
+| Skin to shield | 837 km2, 1.84 m2 a m2 of floor | 989 km2, 2.18 m2 a m2 of floor |
+| End caps | two discs 15.5 km across | none; edge walls 66 m high |
+| Clouds and weather | possible | none |
+| Upkeep | the caps and hull | about 530 km2 of glass in ribbed panes, each replaceable |
+| The hull's hoop load, per m2 of floor, shield on the ring | 238 kPa | 255 kPa: the roof's water weighs about what the drum's air pushed |
+| The same with a still shield | 140 kPa | 43 kPa |
+| Heat | caps hold it in | the roof is a radiator; its coating sets how much |
+
+Neither counts the underside, 13 m of clear space under the floor (3.20.2): up to about 15 t of air
+a person more in both.
+
+**The roof's saving grows with the ring.** A drum holds about half its radius of air over every
+square metre of floor; the roof holds 55 m whatever the ring:
+
+| Ring | Drum air a person | Roof air a person | The drum has |
+|---|---|---|---|
+| Drum 1's sector ring, 250 m | 144 t | 64 t | 2.3 times as much |
+| 10,000, 1 km | 565 t | 64 t | 8.8 times |
+| 100,000, 2.5 km | 1,290 t | 62 t | 21 times |
+| 1,000,000, 7.8 km | 3,460 t | 61 t | 57 times |
+
+**The air's nitrogen is a problem at every size,** and this plan had not counted it. Three quarters
+of air's mass is nitrogen:
+- **The 1 km drum:** about 426 t of nitrogen a person.
+- **The 1,000,000 drum:** about 2,600 t a person.
+- **The greenhouse roof:** about 47 t a person, at any size.
+- **The source:** the richest asteroid rock measured holds 0.23 to 0.25% (B, F3). Where the fleet
+  gets nitrogen at this scale (comets and icy bodies are the obvious places) is not yet researched;
+  question 22.
+
+**Recommended** (Proposal; question 22):
+- **The 1,000,000 and 100,000 rings: the greenhouse roof,** the larger sizes he named. It needs under a
+  fiftieth and about a twentieth of the drums' air and nitrogen, drops their end caps, and keeps the far
+  side overhead. The costs are about a fifth more skin to shield and a glass roof to keep up; with
+  the shield on the ring the hull stays as thick.
+- **The shield and the view follow question 18:** with the shield on the ring, 10 m of water in
+  the roof and a blue view; with a still shield, clear glass and a hull carrying under a fifth of
+  the drum's load.
+- **The 10,000 ring and Drum 1 stay drums,** with flat caps held like a wheel. The roof would save
+  the 1 km ring 8.8 times its air, so it is the next candidate; at 250 m the saving is small.
+- **In the generator the roof is a `shape`:** `Band(roof: Vaults(span_m, rise_m, spring_m))`
+  (ship-generator.md section 3). Every number in it is data.
+
 ## 4. From one player to an MMO server (infinite-of-x)
 
 Everything above is rows, not code (Proposal for the shapes):
@@ -2376,10 +2593,21 @@ settled, one marked OPEN keeps its recommendation until he answers.
       - **Sizes:** a module of 100,000 is two rings 4.9 km across; one of 1,000,000 is two rings
         15.5 km across. Both are rungs of the same design, not a new one.
       - **Shape:** every ring stays about 1.2 radii long, the cheapest shape that spins stably. A
-        roofed band is the other way to a 10 km span.
+        roofed band is the other way to a 10 km span (sized in 3.21; question 22).
       - **Hull:** high-strength steel for the 1 km ring. Past about 2.5 km, carbon fibre
         composite. If that hull must be metal, maraging steel with a molybdenum source, or else
         titanium alloy. No metal at 7.8 km.
+22. **A glass roof for the big rings** (new, 2026-12-16, after 1.10). OPEN. *Recommendation* (3.21):
+    - **The 1,000,000 and 100,000 rings:** a greenhouse roof of ribbed glass vaults, 142.8 m across
+      and 66 m high at the crown, on columns over the cross paths, with no end caps.
+    - **The shield follows question 18.** On the ring (its recommendation): about 10 m of water
+      in sealed cells between two glass skins, which nearly cancels the air's push, and a deep blue
+      view. Still: clear glass, and a hull carrying under a fifth of the drum's load.
+    - **The roof's coating sets its heat:** about half its view is cold space, so it can be the
+      ring's radiator.
+    - **The 10,000 ring and Drum 1:** drums with flat caps.
+    - **To research next:** where the fleet gets nitrogen for its air. A drum of 1,000,000 needs
+      about 2,600 t a person; the roof about 47 t.
 
 ## 8. Sources
 

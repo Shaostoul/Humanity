@@ -73,7 +73,8 @@ An order is a few lines. A colony module of 100,000 homes:
     homes_per_ring: 50000,           // the generator finds the smallest radius that holds them
     rings: 2,                        // rings come in pairs that spin opposite ways (3.17.2)
     cars: 1,                         // pairs in a train (Drum 1 is 3)
-    shape: Drum(length_over_radius: 1.2),   // or Band(width_m, height_m), or Deck (a spine)
+    shape: Band(roof: Vaults(span_m: 142.8, rise_m: 36, spring_m: 30)),  // master plan 3.21
+    // or Drum(length_over_radius: 1.2), or Deck (a spine)
     gravity_g: 1.0,
     shield: OnRing,                  // or StillShell (question 18 of the master plan)
     hull_material: "carbon_t700s_composite",   // an id in the materials data
@@ -100,9 +101,15 @@ order, and it defaults to `colony_1m` (master plan 1.10). At that ring's radius 
 only about 19 mm below a straight line, against 578 mm on Drum 1 (derived, as home-grid.md section
 8's table), so a home built flat sits on it as on level ground.
 
-**Open: a roof close to the floor instead of flat end caps** (the operator, 2026-12-16, for the
-larger sizes: ribbed glass, never one smooth sheet, the ribs also carrying repair crews). The
-`shape` field gets that option once master plan 3.21 sizes it.
+**The shapes.** `Drum` closes the ring with flat end caps held like a wheel, its air reaching the
+axis. `Band` is his idea of 2026-12-16 (master plan 1.10 and 3.21): a ribbed glass roof close to
+the floor, many vaults side by side with their valleys over the cross paths, the gutters on
+columns, the ends of the ring open. Master plan 3.21 proposes `Band` for the 100,000 and
+1,000,000 orders and `Drum` for the rest. The generator adds, for a `Band`:
+- **the roof's parts:** columns on the cross paths, gutters, ribs, panes and the edge walls, each
+  with its zone kind (glass is `hull`, the ribs and columns `structure`, the gutter rails `ways`);
+- **the figures of 3.21:** the pull per metre, each rib's and column's load, the air, the skin to
+  shield.
 
 ## 4. What the generator makes, layer by layer
 
