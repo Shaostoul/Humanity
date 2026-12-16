@@ -1,5 +1,11 @@
 # design/schemas/items/harvest_output.schema.md
 
+> **Checked against the code 2026-12-16:** a March 2026 contract, kept as the record; the game
+> never read this shape. The species data the game reads is `data/plants.csv`, described by
+> `schemas/plant.toml`, and how crops grow (water, nutrients, light, soil pH, harvests) is
+> [farming-crop-model.md](../../design/farming-crop-model.md), with the code in
+> `crates/humanity-systems/src/farming/`.
+
 ## Purpose
 
 Defines the canonical data contract for harvest outputs produced by farming.
