@@ -2424,7 +2424,10 @@ the game first); the game's close button quits the game, and "Keep HumanityOS ru
 background" replaced closing into the tray; "When I sign in to this computer" offers Nothing, in the
 background, or open; a crashed game leaves the tray offering to start it again, its crash log, and
 after two in a row the simplest settings and Report this crash; the game is titled Project Universe.
-Next: 1f and 1g (the game without the key, calls and the proof).
+**Piece 1f step 1 built and proven 2026-12-16** (42a9d6c18: every game has a base service). Step 2
+(the Identity window) is PARKED, compiled but unverified, on `refs/heads/park/base-service-1f-step2`
+(its commit message lists what is left). Next: finish step 2 from that branch, then steps 3 to 7 and
+1g (the game without the key, calls and the proof).
 Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group
