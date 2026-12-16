@@ -118,15 +118,17 @@ pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
     let corners = crate::gui::pages::menu::corners::on(state);
+    // Where the top-left corner's section ends (the breadcrumb's end), for the corners' tint.
+    let mut top_left_end = None;
     if state.shell.active_page != GuiPage::Menu || corners {
         if one {
-            crate::gui::pages::menu::bar::draw(ctx, theme, state);
+            top_left_end = crate::gui::pages::menu::bar::draw(ctx, theme, state);
         } else {
             draw_rows(ctx, theme, state);
         }
     }
     if corners {
-        crate::gui::pages::menu::corners::draw(ctx, theme, state);
+        crate::gui::pages::menu::corners::draw(ctx, theme, state, top_left_end);
     }
     // The notices bell (notifications rung 2), at the corner beside help (or in its place where
     // there is no help button): every page with this header has it (gui/notice_panel.rs).

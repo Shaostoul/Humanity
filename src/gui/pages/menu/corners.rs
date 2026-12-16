@@ -29,15 +29,20 @@
 //! - **White words and icons on every corner** ([`ink`], 13.12: "Let's do white text on all text by
 //!   default"), the realm colours dark enough to hold them; the two bands keep dark ink, which is what
 //!   reads on yellow and light cyan.
-//! - **The page takes the lit realm's colour at its edges** ([`vignette`], 13.12: "add a vignette to
-//!   the interior window area of the color of the page"): a colour bleed from the edge ring, the first
-//!   of the designs 13.12 plans; its strength and depth are the theme's.
+//! - **The window takes the lit realm's colour at its edges** ([`vignette`], 13.12: "add a vignette
+//!   to the interior window area of the color of the page"; 13.13: "that vignette should be into those
+//!   black bar spots so the window looks fuller. The vignette should adjust to fit the corner widget
+//!   shape/size"): a colour bleed from the window's edges and from the edges of every corner's
+//!   section, band and triangle ([`frame_shapes`]), never over them, so it reaches into the bars
+//!   between the sections and runs along each corner's border. The first of the designs 13.12 plans;
+//!   its strength and depth are the theme's.
 //! - **The realm you are in** ([`Menu::realm_of`] the page on screen, or the realm the Menu shows) has
 //!   its corner in full colour with its word underlined and in the menu's channeling colour (the RGB
-//!   cycle by default, [`lit_word`], 13.12), and its section's edge in full colour and the theme's
-//!   active width; the other corners and edges are their colour dimmed toward
-//!   the bar's, the edges the theme's border width. Colour is never the only sign: the word, the
-//!   underline, the edge's width and the screen reader's "selected" say it too.
+//!   cycle by default, [`lit_word`], 13.12); the other corners are their colour dimmed toward the
+//!   bar's. Every section's edge is its realm's full colour at the theme's active width, lit or not
+//!   (13.13: "The corner widgets should all have active borders where the vignette runs along").
+//!   Colour is never the only sign: the word, the underline and the screen reader's "selected" say
+//!   it too.
 //! - **Two ways to set the word** (the file's `realms.label_style`, question 1 of 13.9): `level`, the
 //!   icon in the very corner of a triangle the bar's height and the word beside its slope inside the
 //!   bar, so nothing covers the page; or `diagonal`, the operator's drawing, the word at 45 degrees on
@@ -55,8 +60,9 @@
 //!
 //! COST (13.8's budget, under 0.1 ms a frame): one bottom panel and four Areas, each one filled
 //! triangle, one icon of a few strokes and one word whose layout egui keeps between frames, four
-//! sections of four points and an edge of three, two bands, and the page's tint (one mesh of eight
-//! points), on frames the app draws anyway (a computer draws every frame, so the lit word's colour
+//! sections of four points and an edge of three, two bands, and the tint (one mesh along the window's
+//! edges, its cells half its depth across, the few beside a corner cut round it: about 400 points and
+//! 500 triangles at the shipped depth on the TV), on frames the app draws anyway (a computer draws every frame, so the lit word's colour
 //! cycle asks for none). Nothing animates and nothing asks for a repaint, so an idle app stays idle;
 //! no file is read per frame. corners_tests.rs measures it headless and holds the idle frame to no
 //! repaint request.
@@ -89,6 +95,11 @@ const DIM: f32 = 0.45;
 const BAND_PAD: f32 = 4.0;
 /// The vignette's paint-only layer, by egui id.
 const VIGNETTE_ID: &str = "nav_realm_vignette";
+/// The tint's grid: its cells half its depth across, never smaller or larger than these (points).
+const CELL_MIN: f32 = 12.0;
+const CELL_MAX: f32 = 96.0;
+/// A part of a cut cell smaller than this (square points) is a sliver along a shape's side, dropped.
+const SLIVER: f32 = 0.01;
 
 /// Whether the corners show: a computer whose top bar is the four corners (prefs.rs).
 pub fn on(state: &GuiState) -> bool {
@@ -244,15 +255,12 @@ pub fn top_right_start(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> f32 {
     screen.right() - room - em::primary_height(ctx, theme) - badge
 }
 
-/// A section's edge: its realm's colour, full and the theme's active width where its realm is lit,
-/// else dimmed toward the bar as its corner is, and the theme's border width.
-fn edge(theme: &Theme, r: &NavRealm, lit: bool) -> Stroke {
-    let full = colour(theme, r);
-    if lit {
-        Stroke::new(theme.nav_active_border_width, full)
-    } else {
-        Stroke::new(theme.border_width, full.lerp_to_gamma(theme.bg_card(), DIM))
-    }
+/// A section's edge: its realm's full colour at the theme's active width, lit or not (13.13, the
+/// operator: "The corner widgets should all have active borders where the vignette runs along"; and
+/// "In a couple shots the play button has no border just showing the text", the dimmed edge of 13.11
+/// all but lost on the bar).
+fn edge(theme: &Theme, r: &NavRealm) -> Stroke {
+    Stroke::new(theme.nav_active_border_width, colour(theme, r))
 }
 
 /// The ink on every corner, its icon and its slanted words: the theme's strong text colour, white
@@ -309,13 +317,16 @@ pub fn bell_band(ctx: &egui::Context, theme: &Theme) -> Option<[Pos2; 4]> {
     Some(sliver(&s, r.corner, 2.0 * size + 2.0 * BAND_PAD))
 }
 
-/// The tint round the page in the lit realm's colour (13.12, the operator: "add a vignette to the
-/// interior window area of the color of the page"; the first of the designs 13.12 plans, a colour
-/// bleed from the edge ring): the colour at the theme's `realm_area_alpha` along the page's four
-/// edges between the bars, fading to nothing `realm_area_depth` of the page's shorter side in. One
-/// mesh of eight points on the page's paint-only layer (gui/layers.rs `painter`): over the page,
-/// under its windows and popups, taking no clicks. Nothing on a page in no realm, or at 0.
-fn vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
+/// The tint in the lit realm's colour (13.12, the operator: "add a vignette to the interior window
+/// area of the color of the page"; 13.13: "that vignette should be into those black bar spots so the
+/// window looks fuller. The vignette should adjust to fit the corner widget shape/size"): the colour
+/// at the theme's `realm_area_alpha` along the window's four edges and round every corner's section,
+/// band and triangle ([`frame_shapes`]), fading to nothing `realm_area_depth` of the window's
+/// shorter side in ([`vignette_mesh`]). On the page's paint-only layer (gui/layers.rs `painter`):
+/// over the page and the bars, under the page's windows and popups, taking no clicks; it is cut
+/// round the corners' shapes, so it never lies on them. Nothing on a page in no realm, or at 0.
+/// `top_left_end`: the top bar's breadcrumb's end ([`reach`]).
+fn vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState, top_left_end: f32) {
     let menu = navigation::menu();
     let Some(r) = lit(&menu, state).and_then(|i| menu.realms.get(i)) else {
         return;
@@ -325,49 +336,212 @@ fn vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
         return;
     }
     let screen = ctx.content_rect();
-    let page = Rect::from_x_y_ranges(screen.x_range(), screen.top() + em::primary_height(ctx, theme)..=screen.bottom() - bottom_height(ctx, theme));
-    layers::painter(ctx, Id::unique(VIGNETTE_ID), Layer::Page).add(Shape::mesh(vignette_mesh(page, colour(theme, r), alpha, depth)));
+    let shapes = frame_shapes(ctx, theme, &menu, top_left_end);
+    let mesh = vignette_mesh(screen, &shapes, colour(theme, r), alpha, screen.width().min(screen.height()) * depth);
+    layers::painter(ctx, Id::unique(VIGNETTE_ID), Layer::Page).add(Shape::mesh(mesh));
 }
 
-/// The vignette's mesh: `page`'s corners in `c` at `alpha`, the corners of a rect `depth` of the
-/// page's shorter side inside it clear, and the four trapezoids between them.
-pub fn vignette_mesh(page: Rect, c: Color32, alpha: f32, depth: f32) -> egui::Mesh {
-    let inner = page.shrink(page.width().min(page.height()) * depth);
-    let edge = c.gamma_multiply(alpha);
+/// What the corners stand on this frame, each a convex shape the tint keeps off and runs along
+/// (13.13): every corner's section, the WIP and bell bands on their slanted ends, and every corner's
+/// triangle (inside its section when level; over the page's corner when slanted).
+fn frame_shapes(ctx: &egui::Context, theme: &Theme, menu: &Menu, top_left_end: f32) -> Vec<Vec<Pos2>> {
+    let screen = ctx.content_rect();
+    let side = side(ctx, theme, menu.file.realms.label_style);
+    let mut out = Vec::new();
+    for (r, s) in sections(ctx, theme, menu, top_left_end) {
+        if r.corner == Corner::TopRight && super::wip_badge::shown() {
+            out.push(super::wip_badge::band(ctx, theme, &s).to_vec());
+        }
+        out.push(s.to_vec());
+        out.push(triangle(screen, r.corner, side).to_vec());
+    }
+    out.extend(bell_band(ctx, theme).map(|b| b.to_vec()));
+    out
+}
+
+/// The tint's mesh (13.13): `c` at `alpha` along the edges of `screen` and of the convex `shapes`,
+/// fading to nothing `depth` points from the nearest ([`distance`]). A grid of cells half `depth`
+/// across ([`CELL_MIN`] to [`CELL_MAX`]), only those near enough an edge to take any colour; a cell
+/// touching a shape's box is cut exactly round it ([`outside`]), so no part of the mesh lies on a
+/// shape, and the rest share their corners.
+fn vignette_mesh(screen: Rect, shapes: &[Vec<Pos2>], c: Color32, alpha: f32, depth: f32) -> egui::Mesh {
     let mut m = egui::Mesh::default();
-    for p in [page.left_top(), page.right_top(), page.right_bottom(), page.left_bottom()] {
-        m.colored_vertex(p, edge);
+    if alpha <= 0.0 || depth <= 0.0 || screen.width() <= 0.0 || screen.height() <= 0.0 {
+        return m;
     }
-    for p in [inner.left_top(), inner.right_top(), inner.right_bottom(), inner.left_bottom()] {
-        m.colored_vertex(p, Color32::TRANSPARENT);
-    }
-    for k in 0..4_u32 {
-        let n = (k + 1) % 4;
-        m.add_triangle(k, n, 4 + k);
-        m.add_triangle(n, 4 + n, 4 + k);
+    let boxes: Vec<Rect> = shapes.iter().map(|s| Rect::from_points(s)).collect();
+    // Past this far from the window's edges every point is clear: no shape reaches further in
+    // ([`reach_in`]), and the colour is gone `depth` from the nearest.
+    let far = shapes.iter().map(|s| reach_in(screen, s)).fold(0.0, f32::max) + depth;
+    let tint = |p: Pos2| c.gamma_multiply(alpha * (1.0 - distance(screen, shapes, &boxes, far, p) / depth).max(0.0));
+    let step = (depth / 2.0).clamp(CELL_MIN, CELL_MAX);
+    let (cols, rows) = ((screen.width() / step).ceil() as usize, (screen.height() / step).ceil() as usize);
+    // The last line of the grid on the window's edge exactly (a fraction of 1, not a sum of steps).
+    let at = |i: usize, j: usize| Pos2::new(screen.left() + screen.width() * (i as f32 / cols as f32), screen.top() + screen.height() * (j as f32 / rows as f32));
+    // The mesh's point at each grid corner, made the first time a cell asks for it.
+    let mut grid = vec![u32::MAX; (cols + 1) * (rows + 1)];
+    let mut grid_point = |m: &mut egui::Mesh, i: usize, j: usize| {
+        let k = j * (cols + 1) + i;
+        if grid[k] == u32::MAX {
+            grid[k] = m.vertices.len() as u32;
+            m.colored_vertex(at(i, j), tint(at(i, j)));
+        }
+        grid[k]
+    };
+    // Only the rows and columns within `far` of an edge can take colour: the rest are not visited.
+    let (ring_rows, ring_cols) = (((far / screen.height()) * rows as f32).ceil() as usize, ((far / screen.width()) * cols as f32).ceil() as usize);
+    for j in 0..rows {
+        let across = j < ring_rows || j + ring_rows >= rows;
+        let visited = (0..cols).filter(|&i| across || i < ring_cols || i + ring_cols >= cols);
+        for i in visited {
+            let quad = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+            // Clear all over: its point nearest an edge (one of its corners) is past `far`.
+            if quad.iter().all(|&p| edge_distance(screen, p) >= far) {
+                continue;
+            }
+            let cell = Rect::from_min_max(quad[0], quad[2]);
+            if !boxes.iter().any(|b| b.intersects(cell)) {
+                let v = [grid_point(&mut m, i, j), grid_point(&mut m, i + 1, j), grid_point(&mut m, i + 1, j + 1), grid_point(&mut m, i, j + 1)];
+                m.add_triangle(v[0], v[1], v[2]);
+                m.add_triangle(v[0], v[2], v[3]);
+                continue;
+            }
+            let mut pieces = vec![quad.to_vec()];
+            for (s, _) in shapes.iter().zip(&boxes).filter(|(_, b)| b.intersects(cell)) {
+                pieces = pieces.iter().flat_map(|piece| outside(piece, s)).collect();
+            }
+            for piece in pieces {
+                let base = m.vertices.len() as u32;
+                for &p in &piece {
+                    m.colored_vertex(p, tint(p));
+                }
+                for k in 1..piece.len() as u32 - 1 {
+                    m.add_triangle(base, base + k, base + k + 1);
+                }
+            }
+        }
     }
     m
+}
+
+/// How far `p` is from the nearest edge of `screen` (inside it).
+fn edge_distance(screen: Rect, p: Pos2) -> f32 {
+    (p.x - screen.left()).min(screen.right() - p.x).min(p.y - screen.top()).min(screen.bottom() - p.y)
+}
+
+/// At most how far in from the window's edges `shape` reaches: its box's least reach from any one
+/// edge (no point of it is further than that from that edge).
+fn reach_in(screen: Rect, shape: &[Pos2]) -> f32 {
+    let b = Rect::from_points(shape);
+    (b.bottom() - screen.top()).min(screen.bottom() - b.top()).min(b.right() - screen.left()).min(screen.right() - b.left()).max(0.0)
+}
+
+/// How far `p` is from the nearest of the window's edges and the `shapes` (0 inside one), `far` at
+/// most; a shape whose box (`boxes`) is no nearer than the nearest so far is not looked at.
+fn distance(screen: Rect, shapes: &[Vec<Pos2>], boxes: &[Rect], far: f32, p: Pos2) -> f32 {
+    let mut d = edge_distance(screen, p).min(far);
+    for (s, b) in shapes.iter().zip(boxes) {
+        if b.distance_sq_to_pos(p) < d * d {
+            d = d.min(polygon_distance(s, p));
+        }
+    }
+    d
+}
+
+/// How far `p` is from the convex polygon `s`: 0 inside it or on its side, else to its nearest side.
+fn polygon_distance(s: &[Pos2], p: Pos2) -> f32 {
+    let turn = signed_area(s).signum();
+    let n = s.len();
+    if turn != 0.0 && (0..n).all(|i| turn * cross(s[(i + 1) % n] - s[i], p - s[i]) >= 0.0) {
+        return 0.0;
+    }
+    (0..n)
+        .map(|i| {
+            let (a, b) = (s[i], s[(i + 1) % n]);
+            let ab = b - a;
+            let t = ((p - a).dot(ab) / ab.length_sq().max(f32::EPSILON)).clamp(0.0, 1.0);
+            (a + ab * t).distance(p)
+        })
+        .fold(f32::INFINITY, f32::min)
+}
+
+/// The parts of the convex polygon `piece` outside the convex polygon `k`: one beyond each side of
+/// `k` and within the sides before it, so together they cover what is left and never overlap.
+fn outside(piece: &[Pos2], k: &[Pos2]) -> Vec<Vec<Pos2>> {
+    let turn = signed_area(k).signum();
+    if turn == 0.0 {
+        return vec![piece.to_vec()];
+    }
+    let mut rest = piece.to_vec();
+    let mut out = Vec::new();
+    for i in 0..k.len() {
+        let (a, b) = (k[i], k[(i + 1) % k.len()]);
+        let side = |p: Pos2| turn * cross(b - a, p - a);
+        let beyond = clip(&rest, |p| -side(p));
+        if signed_area(&beyond).abs() > SLIVER {
+            out.push(beyond);
+        }
+        rest = clip(&rest, side);
+        if rest.len() < 3 {
+            break;
+        }
+    }
+    out
+}
+
+/// The part of the convex polygon `poly` where `f` is not negative (one side of a line).
+fn clip(poly: &[Pos2], f: impl Fn(Pos2) -> f32) -> Vec<Pos2> {
+    let mut out = Vec::with_capacity(poly.len() + 2);
+    for i in 0..poly.len() {
+        let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
+        let (fa, fb) = (f(a), f(b));
+        if fa >= 0.0 {
+            out.push(a);
+        }
+        if (fa >= 0.0) != (fb >= 0.0) {
+            out.push(a + (b - a) * (fa / (fa - fb)));
+        }
+    }
+    out
+}
+
+/// A polygon's area, positive when its points turn as the screen's x towards y.
+fn signed_area(s: &[Pos2]) -> f32 {
+    (0..s.len()).map(|i| cross(s[i].to_vec2(), s[(i + 1) % s.len()].to_vec2())).sum::<f32>() / 2.0
+}
+
+fn cross(a: Vec2, b: Vec2) -> f32 {
+    a.x * b.y - a.y * b.x
+}
+
+/// Every corner's section this frame with its realm: in its bar (the top one or the bottom), as far
+/// along it as [`reach`] says. `top_left_end`: the top bar's breadcrumb's end.
+fn sections<'m>(ctx: &egui::Context, theme: &Theme, menu: &'m Menu, top_left_end: f32) -> Vec<(&'m NavRealm, [Pos2; 4])> {
+    let screen = ctx.content_rect();
+    menu.realms
+        .iter()
+        .zip(cells(ctx, theme, menu))
+        .map(|(r, cell)| {
+            let bar = if r.corner.top() { em::primary_height(ctx, theme) } else { bottom_height(ctx, theme) };
+            (r, section(screen, r.corner, bar, reach(screen, r.corner, cell, top_left_end)))
+        })
+        .collect()
 }
 
 /// The sections of the corners in one bar (the top one, or the bottom), painted on that bar's painter
 /// `p`: their fills at `under` (a shape the bar kept before drawing on itself, so what it draws stands
 /// on them), their edges over everything. `top_left_end`: the top bar's breadcrumb's end ([`reach`]).
 /// Returns the top-right corner's section, where the WIP badge stands, when painting the top bar.
-#[allow(clippy::too_many_arguments)]
-pub fn paint_sections(ctx: &egui::Context, theme: &Theme, state: &GuiState, p: &Painter, under: egui::layers::ShapeIdx, top: bool, top_left_end: f32) -> Option<[Pos2; 4]> {
+pub fn paint_sections(ctx: &egui::Context, theme: &Theme, p: &Painter, under: egui::layers::ShapeIdx, top: bool, top_left_end: f32) -> Option<[Pos2; 4]> {
     let menu = navigation::menu();
-    let screen = ctx.content_rect();
-    let bar = if top { em::primary_height(ctx, theme) } else { bottom_height(ctx, theme) };
-    let lit = lit(&menu, state);
     let mut fills = Vec::new();
     let mut top_right = None;
-    for (i, (r, cell)) in menu.realms.iter().zip(cells(ctx, theme, &menu)).enumerate() {
+    for (r, s) in sections(ctx, theme, &menu, top_left_end) {
         if r.corner.top() != top {
             continue;
         }
-        let s = section(screen, r.corner, bar, reach(screen, r.corner, cell, top_left_end));
         fills.push(Shape::convex_polygon(s.to_vec(), theme.bg_card(), Stroke::NONE));
-        p.add(Shape::line(vec![s[3], s[2], s[1]], edge(theme, r, lit == Some(i))));
+        p.add(Shape::line(vec![s[3], s[2], s[1]], edge(theme, r)));
         if r.corner == Corner::TopRight {
             top_right = Some(s);
         }
@@ -447,11 +621,12 @@ fn luminance(c: Color32) -> f32 {
 
 /// Draw the corners for this frame: the bottom bar, then the four corners over both bars. The top bar
 /// is bar.rs's, kept clear of the top two ([`top_insets`]); the bell is gui/notice_panel.rs's, at
-/// [`bell_rect`]. escape_menu.rs `draw_nav_bar` calls it when [`on`].
-pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+/// [`bell_rect`]. escape_menu.rs `draw_nav_bar` calls it when [`on`], with the top bar's breadcrumb's
+/// end (bar.rs `draw`), where the top-left corner's section ends.
+pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, top_left_end: Option<f32>) {
     let menu = navigation::menu();
-    bottom_bar(ctx, theme, state);
-    vignette(ctx, theme, state);
+    bottom_bar(ctx, theme);
+    vignette(ctx, theme, state, top_left_end.unwrap_or(0.0));
     let lit = lit(&menu, state);
     let word = lit_word(ctx, theme, state.acting.attack_pulse_active);
     let rows = em::rows_height(ctx, theme);
@@ -469,7 +644,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// The bar along the bottom: room for the bottom two corners and the bell, its middle free, the page's
 /// own colour but for the two corners' sections ([`paint_sections`]). Added before the warning strip
 /// (gui/bottom_strip.rs), so egui stacks it outermost, at the window's edge.
-fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
+fn bottom_bar(ctx: &egui::Context, theme: &Theme) {
     let h = bottom_height(ctx, theme);
     // Windows anchored to the screen's bottom (dialogs, toasts, the chat videos' dock, the first
     // minutes' card) stand on `bottom_strip::height`: the bar counts in it, so they stand on it too.
@@ -482,7 +657,7 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
             .show(root, |ui| {
                 let p = ui.painter().with_clip_rect(ui.max_rect());
                 let under = p.add(Shape::Noop);
-                paint_sections(ctx, theme, state, &p, under, false, 0.0);
+                paint_sections(ctx, theme, &p, under, false, 0.0);
             })
     });
 }

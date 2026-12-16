@@ -4,8 +4,9 @@
 page, the one-row top bar on a phone and by choice on a computer; section 11 says what was built and
 what the website needs to mirror it). Rungs 4 to 7 are still plan. **Section 13, the four corners on a computer: rung 1 built on
 2026-12-14 as a choice of the top bar (13.10), its sections and WIP badge the same day (13.11), then
-white words, the bell's band, the page's tint and the lit word's colour cycle (13.12), the rest
-planned (13.8), three questions for the operator still open (13.9).** Section 10's questions 1 to 4 and
+white words, the bell's band, the page's tint and the lit word's colour cycle (13.12), then the tint
+to the window's edges, every corner's border and the WIP letters along their slant (13.13), the
+rest planned (13.8), three questions for the operator still open (13.9).** Section 10's questions 1 to 4 and
 6 were decided on 2026-11-30 by the orchestrator on the operator's "we need to get that menu fixed"
 (the doc's own recommendations), not in the operator's own words. First written 2026-11-23 from the
 operator's words on his phone
@@ -742,7 +743,8 @@ eight strokes, one word whose layout egui keeps between frames) and one bottom p
 app draws anyway. It reads no file per frame, animates nothing and never asks for a repaint, so an
 idle app stays idle (section 2.2's rule). Budget: under 0.1 ms a frame, measured headless by a
 test. Rung 3's growth redraws at full rate only while a zone moves (about a quarter of a second);
-the vignette, built in 13.12, is one mesh of eight vertices a frame; rung 9's border effects and
+the vignette, built in 13.12 and taken to the window's edges in 13.13, is one mesh a frame (about 400
+points and 500 triangles along the edges on the TV); rung 9's border effects and
 13.12's other vignette designs state their own budget before they are built. The lit word's colour
 cycle (13.12) asks for no frame: a computer draws every frame anyway (engine/redraw.rs), and the
 corners never show on a phone, the one device that draws only on change.
@@ -823,7 +825,7 @@ gives it, is one word in a data file or one colour in Settings:
 - **The realm you are in** has its corner in full colour, its word strong and underlined (since
   13.12 in the menu's colour cycle), and its section's edge in full colour and at the active width
   (13.11; rung 1 drew a line in its colour under the whole top bar); the other three are dimmed
-  toward the bar's colour.
+  toward the bar's colour. Since 13.13 every section's edge is full and at the active width.
 
 Not built yet, as 13.8 plans: the corners as the computer's default with the two rows and Aa removed
 (rung 2), the area colours and growing zones (3), the world (4), one chat (5), the title screen (6),
@@ -876,7 +878,8 @@ What was built:
   13.12 the bell stands on a band of its own outside Society's slanted end). System's and Play's end
   at their corner's word. The lit realm's edge is its full colour at the theme's
   `nav_active_border_width`; the other three are dimmed like their corners, at `border_width`, so
-  the edge's width says which realm you are in without colour too.
+  the edge's width says which realm you are in without colour too. (13.13 gave every edge the full
+  colour and the active width, at the operator's word.)
 - **The WIP badge** (`wip_badge.rs`): a yellow band (the theme's `warning`) along the outside of
   System's slanted end, its far side parallel to the slant (`corners::sliver`), with the letters WIP
   (`wip.badge`) in whichever ink stands out more on it (the dark: white on yellow is 1.7 to 1). Resting the pointer on it, or reaching it
@@ -956,7 +959,8 @@ What was built:
   (`notice_bell::notice_bell_on`). Its hint now opens by the bell, at the bottom of the window,
   instead of under the top menu's rows. Society's section now ends at its corner's word, as Play's
   and System's do. The band's colour is a row in Settings > Appearance.
-- **The page's tint** (`corners::vignette`): a colour bleed from the edge ring, the operator's first
+- **The page's tint** (`corners::vignette`; since 13.13 it reaches the window's edges and runs
+  round the corners' shapes): a colour bleed from the edge ring, the operator's first
   design, in the colour of the realm you are in. The page between the two bars takes the realm's
   colour at `realm_area_alpha` (0.18) along its four edges, fading to nothing `realm_area_depth`
   (0.12) of its shorter side in. It is one mesh of eight points on the page's paint-only layer
@@ -975,7 +979,7 @@ on the Menu's last chapter appears once a second design exists. The designs the 
 
 | Design | How it is drawn | Budget a frame (computer) | Network |
 |---|---|---|---|
-| Colour bleed (built) | one egui mesh, eight points | under 0.01 ms | none |
+| Colour bleed (built) | one egui mesh along the window's edges, cut round the corners (13.13) | under 0.05 ms | none |
 | Lightning | short-lived branching bolts along the edge ring, a few dozen line segments for a tenth of a second at random intervals, a brief brightening of the bleed | 0.05 ms | none |
 | Fire, no smoke | flame tongues rising from the bottom edge and up the sides, drawn by the game's GPU particles (`src/renderer/particles.rs` and `particles_gpu.rs`, emitters defined in `data/particles.ron`) into a texture egui lays over the page | 0.3 ms GPU, a few MB of video memory | none |
 | Fire with smoke | the same, with a smoke emitter rising and spreading under the top bar | 0.5 ms GPU | none |
@@ -997,3 +1001,64 @@ corner and dark ink on both bands in the shipped theme and the defaults (changed
 cyan (in the colours test), the bell on its band at Society's slanted end (changed), Society's
 section ending at its word (changed), the page's tint, and the lit word's colour cycle staying
 readable. The four snapshots were drawn again.
+
+### 13.13 The tint to the window's edges, every corner's border, the WIP letters turned (operator, 2026-12-15; built the same day)
+
+The operator, on the snapshots drawn again for 13.12, word for word:
+
+> Do you see how the vignette seems to hard stop along horizontal lines at the top and bottom of the
+> page instead of going to the edge of the screen? Like that vignette should be into those black bar
+> spots so the window looks fuller. The vignette should adjust to fit the corner widget shape/size.
+> The corner widgets should all have active borders where the vignette runs along. In a couple shots
+> the play button has no border just showing the text. We're getting close! Can we also rotate the
+> wip text 45 degrees so it looks in line with its spot?
+
+Checked against the code 2026-12-15: `src/gui/pages/menu/corners.rs` (`vignette`, `frame_shapes`,
+`vignette_mesh`, `distance`, `polygon_distance`, `outside`, `clip`, `sections`, `edge`,
+`paint_sections`, `draw`), `src/gui/pages/menu/bar.rs` (`draw` hands on where Life's section
+ends), `src/gui/pages/escape_menu.rs` (`draw_nav_bar`), `src/gui/pages/menu/wip_badge.rs`
+(`letters`, `width`, `slant`, `paint`).
+
+What was built:
+
+- **The tint reaches the window's edges and runs round the corners.** 13.12's tint covered only the
+  page between the two bars, so it stopped in a straight line under the top bar and over the bottom
+  one. It now starts from the window's four edges, in the bars between the sections too, and from
+  the edges of everything the corners stand on (`corners::frame_shapes`): each corner's section,
+  the WIP and bell bands, and each corner's triangle. Whichever of those is nearest sets a point's
+  strength: `realm_area_alpha` at the edge, fading to nothing `realm_area_depth` of the window's
+  shorter side in. So under Life's section the tint starts at the section's border, between the
+  sections it starts at the window's top, and its inner edge follows the corners' shapes. It never
+  lies on a section, a band or a triangle. It is drawn as a grid of cells along the window's edges,
+  each half the depth across, and the cells that touch a corner's shape are cut round it exactly
+  (`corners::outside`). It stays on the same layer (over the page and the bars, under the page's
+  windows and popups, taking no clicks). In the slanted style it keeps off the large triangles
+  over the page's corners too.
+- **Every corner's border in its full colour, at the active width, lit or not.** 13.11 dimmed the
+  unlit sections' edges toward the bar's colour, at the thin border width, which all but vanished
+  on the black bar (Play's green most of all: "the play button has no border just showing the
+  text"). The realm you are in is still plain without it: its triangle in full colour (the others'
+  stay dimmed), its word underlined in the cycling colour, the tint, and "selected" for screen
+  readers.
+- **The WIP letters along the slant**: turned 45 degrees, reading down to the right along System's
+  slanted end, in the middle of the band. The band is now just wide enough across for them (the
+  letters' height and 4 points each side, which along the bar is that times the square root of two:
+  about 38 points where it was 58), so the breadcrumb has a little more room. A longer word in
+  another language is set smaller to fit the slant, which is only the bar's height tall.
+
+Cost: one mesh of about 400 points and 500 triangles at the shipped depth on the TV (2560 by 1440),
+its grid cells along the edges, a few dozen of them cut round the corners, one distance a grid point (a shape whose box is further than the nearest edge
+is skipped; only the rows and columns near an edge are visited). Measured headless in the test
+build, which is unoptimised and so many times slower than the app: the tint's mesh 0.31 ms on its
+fastest of 200 frames (405 points, 508 triangles over Notes on the TV), the whole corners with it
+0.88 ms (the test holds them under 0.75 and 1.5); the release build was not measured. Graphics
+memory: none, and nothing asks for a frame.
+
+The website (rung 8) draws the tint on the whole window, under the sections and bands, which are
+opaque elements over it there, so no cutting is needed; the WIP letters turn with a CSS
+`rotate(45deg)`.
+
+Tests in `corners_tests.rs`, each seen red once: the tint reaching the window's edges and running
+round every section and band (rewritten from 13.12's), the tint cut round a slanted corner's
+triangle (new), every section's edge full and at the active width (changed), and the WIP letters
+along the slant (added to the badge's test). The four snapshots were drawn again.

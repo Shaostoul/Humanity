@@ -387,9 +387,9 @@ fn the_corners_ask_for_no_frames_and_cost_little() {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, TV)), ..Default::default() };
         let mut took = 0.0;
         let out = ctx.run_pass(input, |ctx| {
-            crate::gui::pages::menu::bar::draw(ctx, &theme, &mut state);
+            let end = crate::gui::pages::menu::bar::draw(ctx, &theme, &mut state);
             let t0 = std::time::Instant::now();
-            draw(ctx, &theme, &mut state);
+            draw(ctx, &theme, &mut state, end);
             took = t0.elapsed().as_secs_f64() * 1000.0;
         });
         idle = out.viewport_output.get(&egui::ViewportId::ROOT).map_or(std::time::Duration::MAX, |v| v.repaint_delay);
@@ -400,6 +400,21 @@ fn the_corners_ask_for_no_frames_and_cost_little() {
     println!("the four corners, 2560x1440: fastest {best:.3} ms a frame, median {median:.3} (test build)");
     assert!(best < 1.5, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
     assert_eq!(idle, std::time::Duration::MAX, "an idle frame with the corners asks for no repaint: {idle:?}");
+    // The tint's mesh alone (13.13), round the shapes the corners stand on over Notes.
+    let shapes = frame_shapes(&ctx, &theme, &crate::gui::navigation::menu(), TV.x * 0.2);
+    let screen = Rect::from_min_size(Pos2::ZERO, TV);
+    let mut tint: Vec<f64> = (0..200)
+        .map(|_| {
+            let t0 = std::time::Instant::now();
+            std::hint::black_box(vignette_mesh(screen, &shapes, theme.realm_life(), theme.realm_area_alpha, TV.y * theme.realm_area_depth));
+            t0.elapsed().as_secs_f64() * 1000.0
+        })
+        .collect();
+    tint.sort_by(f64::total_cmp);
+    let m = vignette_mesh(screen, &shapes, theme.realm_life(), theme.realm_area_alpha, TV.y * theme.realm_area_depth);
+    println!("the tint's mesh: fastest {:.3} ms, median {:.3}, {} points, {} triangles (test build)", tint[0], tint[100], m.vertices.len(), m.indices.len() / 3);
+    // 0.31 ms when written (2026-12-15, a busy machine): the ceiling catches a blow-up, not noise.
+    assert!(tint[0] < 0.75, "the tint's mesh took {:.3} ms on its fastest of 200: a blow-up", tint[0]);
 }
 
 // ── 13.11: the operator's colours, the sections, the WIP badge (2026-12-14) ─────────────────────
@@ -498,8 +513,11 @@ fn each_corners_section_ends_at_45_degrees() {
 /// line and instead added slanted end caps to the life/play/etc. sections"): nothing runs the width
 /// of either bar, both are the page's own colour, the top-left section ends just after the
 /// breadcrumb's last word and so moves with the path (on Notes and on Wallet), the bottom-right one
-/// ends at its corner's word, and the lit realm's edge is its full colour at the active width while
-/// the other three are dimmed at the border width. Seen red 2026-12-14 with the top menu's RGB line
+/// ends at its corner's word, and every section's edge is its realm's full colour at the active width,
+/// lit or not (13.13: "The corner widgets should all have active borders where the vignette runs
+/// along"; "In a couple shots the play button has no border just showing the text"). Seen red
+/// 2026-12-15 with Play's edge dimmed again: "Notes: play's edge is its full colour at the active
+/// width (lit: false)", left: (1.0, #14_4C_1D_FF). Seen red 2026-12-14 with the top menu's RGB line
 /// drawn under the bar with the corners again: "a line runs across a bar"; and with the bottom-right
 /// section reaching 40 points past its word: "Notes: the bottom-right section ends at its corner's
 /// word (the bell has a band of its own): [[2560.0 1392.0], [2412.1 1392.0], [2364.1 1440.0]]",
@@ -533,23 +551,20 @@ fn the_bars_hold_sections_not_a_line_across() {
         let society = edges.iter().find(|(e, _)| e[0] == Pos2::new(TV.x, TV.y - bar)).expect("the bottom-right section's edge");
         let corner = drawn(&ctx, corner_id("society")).expect("Society's corner");
         assert_eq!(society.0[1].x, corner.left(), "{page:?}: the bottom-right section ends at its corner's word (the bell has a band of its own): {:?}", society.0);
-        // The lit realm's edge, and the rest.
+        // Every edge, the lit realm's and the rest: its realm's full colour at the active width.
         let lit = lit(&menu, &state);
         for (i, r) in menu.realms.iter().enumerate() {
             let p = corner_point(Rect::from_min_size(Pos2::ZERO, TV), r.corner);
             let start = Pos2::new(p.x, if r.corner.top() { bar } else { TV.y - bar });
             let (_, stroke) = edges.iter().find(|(e, _)| e[0] == start).unwrap_or_else(|| panic!("{}'s edge", r.id));
-            let want = edge(&theme, r, lit == Some(i));
             let colour = match &stroke.color {
                 egui::epaint::ColorMode::Solid(c) => *c,
                 _ => panic!("{}'s edge is one colour", r.id),
             };
-            assert_eq!((stroke.width, colour), (want.width, want.color), "{page:?}: {}'s edge (lit: {})", r.id, lit == Some(i));
+            assert_eq!((stroke.width, colour), (theme.nav_active_border_width, super::colour(&theme, r)), "{page:?}: {}'s edge is its full colour at the active width (lit: {})", r.id, lit == Some(i));
         }
         assert_eq!(lit, menu.realm_index("life"), "{page:?} is Life's");
     }
-    let wanted = edge(&theme, &menu.realms[menu.realm_index("life").expect("life")], true);
-    assert_eq!((wanted.width, wanted.color), (theme.nav_active_border_width, theme.realm_life()), "the lit edge is the full colour at the active width");
 }
 
 /// THE WIP BADGE STANDS ON THE SLANTED END OF SYSTEM'S SECTION AND OPENS THE WARNING (13.11: "Have the
@@ -557,8 +572,11 @@ fn the_bars_hold_sections_not_a_line_across() {
 /// popup with the exact warning and a button leading to the library page"): left of System's corner,
 /// the bar's height, the letters WIP on it; a press opens the warning's sentence under it, What this
 /// means opens the Library on the warning's page and closes it, and Escape or a click outside closes
-/// it too. Shown on every version before 1.0, as the strip is. Seen red 2026-12-14 with a press
-/// leaving it shut: "a press opens the warning".
+/// it too. Shown on every version before 1.0, as the strip is. Its letters lie along the slant (13.13:
+/// "Can we also rotate the wip text 45 degrees so it looks in line with its spot?"). Seen red
+/// 2026-12-14 with a press leaving it shut: "a press opens the warning"; the letters' part
+/// 2026-12-15 with them left level: "the letters lie along the slant, 45 degrees down to the right:
+/// Some(0.0)".
 #[test]
 fn the_wip_badge_stands_on_systems_end_and_opens_the_warning() {
     use super::super::wip_badge;
@@ -575,6 +593,11 @@ fn the_wip_badge_stands_on_systems_end_and_opens_the_warning() {
     assert!(badge.top() == 0.0 && (badge.bottom() - bar).abs() < 0.5, "the bar's height: {badge:?}");
     let letters = humanity_core::i18n::t("wip.badge");
     assert!(texts(&out).iter().any(|(s, r)| s == letters && badge.contains(r.center())), "the letters {letters:?} are on it");
+    let turned = shapes(&out).into_iter().find_map(|s| match s {
+        Shape::Text(t) if t.galley.text() == letters => Some(t.angle),
+        _ => None,
+    });
+    assert!(turned.is_some_and(|a| (a - std::f32::consts::FRAC_PI_4).abs() < 0.01), "the letters lie along the slant, 45 degrees down to the right: {turned:?}");
     // A press opens the warning under it, with its sentence.
     click(&ctx, &mut theme, &mut state, badge.center());
     let out = settle(&ctx, &mut theme, &mut state);
@@ -630,49 +653,144 @@ fn with_the_corners_the_strip_gives_way_to_the_badge() {
 
 // ── 13.12: the page's tint, the lit word's colour cycle (2026-12-14) ────────────────────────────
 
-/// The page's tints in a pass: meshes of eight points that cover `page` exactly.
-fn tints(out: &egui::FullOutput, page: Rect) -> Vec<egui::Mesh> {
+/// The tints in a pass: meshes that reach all four of the window's edges.
+fn tints(out: &egui::FullOutput) -> Vec<egui::Mesh> {
     shapes(out)
         .into_iter()
         .filter_map(|s| match s {
-            Shape::Mesh(m) if m.vertices.len() == 8 && m.calc_bounds() == page => Some((*m).clone()),
+            Shape::Mesh(m) if !m.vertices.is_empty() && (m.calc_bounds().min - Pos2::ZERO).length() < 0.01 && (m.calc_bounds().max - TV.to_pos2()).length() < 0.01 => Some((*m).clone()),
             _ => None,
         })
         .collect()
 }
 
-/// THE PAGE TAKES THE LIT REALM'S COLOUR AT ITS EDGES (13.12, the operator: "We can also add a vignette
-/// to the interior window area of the color of the page"): one tint between the bars, the realm's
-/// colour at the theme's `realm_area_alpha` along the four edges, clear `realm_area_depth` of the
-/// page's shorter side in; Life's on Notes, System's on Settings; none with every page listed (no
-/// realm lit) and none at strength 0. Seen red 2026-12-14 with the tint left undrawn: "one tint round
-/// the page between the bars", left: 0, right: 1.
+/// How strong the tint `m` is at `p`: its colour's alpha there, 0 to 1 (premultiplied, so the
+/// strength the theme asked for), or None where no part of it lies.
+fn strength_at(m: &egui::Mesh, p: Pos2) -> Option<f32> {
+    let cross = |a: Vec2, b: Vec2| a.x * b.y - a.y * b.x;
+    for t in m.indices.chunks_exact(3) {
+        let [a, b, c] = [t[0], t[1], t[2]].map(|i| m.vertices[i as usize]);
+        let area = cross(b.pos - a.pos, c.pos - a.pos);
+        if area.abs() < 1e-4 {
+            continue;
+        }
+        let wb = cross(p - a.pos, c.pos - a.pos) / area;
+        let wc = cross(b.pos - a.pos, p - a.pos) / area;
+        let wa = 1.0 - wb - wc;
+        if wa >= -1e-4 && wb >= -1e-4 && wc >= -1e-4 {
+            return Some((wa * a.color.a() as f32 + wb * b.color.a() as f32 + wc * c.color.a() as f32) / 255.0);
+        }
+    }
+    None
+}
+
+/// THE TINT RUNS TO THE WINDOW'S EDGES AND ROUND THE CORNERS (13.12, the operator: "We can also add a
+/// vignette to the interior window area of the color of the page"; 13.13: "that vignette should be
+/// into those black bar spots so the window looks fuller. The vignette should adjust to fit the corner
+/// widget shape/size"): one tint in the lit realm's colour, Life's on Notes and System's on Settings,
+/// at the theme's `realm_area_alpha` at the window's edges, in the bars between the sections too, and
+/// along every corner's border (each section's inner side and bare slant, each band's far side); half
+/// that half its depth in (`realm_area_depth` of the window's shorter side); nothing on a section or
+/// a band; none with every page listed (no realm lit), none at strength 0. Seen red 2026-12-14 with
+/// the tint left undrawn: "one tint round the page between the bars", left: 0, right: 1; in this form
+/// 2026-12-15 with the tint kept between the bars: "Notes: one tint, reaching all four of the window's
+/// edges", left: 0; and with the cells left uncut: "Notes: full just off a section's inner side:
+/// strength Some(0.15747549) at [244.4 49.5], wanted 0.178".
 #[test]
-fn the_page_takes_the_lit_realms_colour_at_its_edges() {
+fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
+    use super::super::wip_badge;
     let (ctx, mut theme, _p) = app();
+    let menu = crate::gui::navigation::menu();
     let bar = em::primary_height(&ctx, &theme);
-    let page = Rect::from_x_y_ranges(0.0..=TV.x, bar..=TV.y - bottom_height(&ctx, &theme));
-    for (page_id, colour) in [(GuiPage::Notes, theme.realm_life()), (GuiPage::Settings, theme.realm_system())] {
+    let full = theme.realm_area_alpha;
+    let depth = TV.x.min(TV.y) * theme.realm_area_depth;
+    for (page_id, realm) in [(GuiPage::Notes, "life"), (GuiPage::Settings, "system")] {
         let mut state = on(page_id);
         let out = settle(&ctx, &mut theme, &mut state);
-        let found = tints(&out, page);
-        assert_eq!(found.len(), 1, "one tint round the page between the bars");
+        let found = tints(&out);
+        assert_eq!(found.len(), 1, "{page_id:?}: one tint, reaching all four of the window's edges");
         let m = &found[0];
-        let edge = colour.gamma_multiply(theme.realm_area_alpha);
-        assert!(m.vertices[..4].iter().all(|v| v.color == edge), "{page_id:?}: the realm's colour at the edges: {:?}", m.vertices[0].color);
-        assert!(m.vertices[4..].iter().all(|v| v.color == Color32::TRANSPARENT), "{page_id:?}: clear inside");
-        let inner = Rect::from_points(&m.vertices[4..].iter().map(|v| v.pos).collect::<Vec<_>>());
-        let depth = page.width().min(page.height()) * theme.realm_area_depth;
-        assert!((inner.top() - page.top() - depth).abs() < 0.5 && (page.right() - inner.right() - depth).abs() < 0.5, "{page_id:?}: it fades over {depth} points: {inner:?}");
+        let colour = super::colour(&theme, &menu.realms[menu.realm_index(realm).expect("the realm")]);
+        assert!(m.vertices.iter().any(|v| v.color == colour.gamma_multiply(full)), "{page_id:?}: {realm}'s colour at full strength at the edges");
+        let near = |p: Pos2, want: f32, what: &str| {
+            let got = strength_at(m, p);
+            assert!(got.is_some_and(|g| (g - want).abs() < 0.012), "{page_id:?}: {what}: strength {got:?} at {p:?}, wanted {want:.3}");
+        };
+        let clear = |p: Pos2, what: &str| assert!(strength_at(m, p).is_none(), "{page_id:?}: nothing on {what}, at {p:?}");
+        let mid = TV.x / 2.0;
+        near(Pos2::new(mid, 1.0), full, "full at the window's top, in the top bar between the sections");
+        near(Pos2::new(mid, TV.y - 1.0), full, "full at the window's bottom, in the bottom bar");
+        near(Pos2::new(1.0, TV.y / 2.0), full, "full at the window's left edge");
+        near(Pos2::new(mid, depth / 2.0), full / 2.0, "half half its depth below the window's top");
+        assert!(strength_at(m, Pos2::new(mid, TV.y / 2.0)).is_none_or(|g| g == 0.0), "{page_id:?}: clear in the window's middle");
+        // Each section: full just off its inner side and its bare slant, nothing on it.
+        let edges = edges(&out, bar);
+        assert_eq!(edges.len(), 4, "{page_id:?}: four sections' edges");
+        for (e, _) in &edges {
+            let top = e[0].y < TV.y / 2.0;
+            let off = if top { 1.5 } else { -1.5 };
+            let side = Pos2::new((e[0].x + e[1].x) / 2.0, e[0].y);
+            near(side + Vec2::new(0.0, off), full * (1.0 - 1.5 / depth), "full just off a section's inner side");
+            clear(side - Vec2::new(0.0, 2.0 * off), "a section");
+            if e[0].x == 0.0 {
+                // The left ones' slants are bare (the right ones' hold the bands).
+                let slant = e[1] + (e[2] - e[1]) * 0.5;
+                near(slant + Vec2::new(2.0, 0.0), full * (1.0 - std::f32::consts::SQRT_2 / depth), "full just off a section's slant");
+                clear(slant - Vec2::new(3.0, 0.0), "a section, by its slant");
+            }
+        }
+        // Life's section is wide: half its depth below its inner side, half the strength.
+        let life = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, bar)).expect("Life's section's edge");
+        near(Pos2::new((life.0[0].x + life.0[1].x) / 2.0, bar + depth / 2.0), full / 2.0, "half half its depth below Life's section");
+        // The bands: full just beyond the far side, nothing on them.
+        let system = edges.iter().find(|(e, _)| e[0] == Pos2::new(TV.x, bar)).expect("System's section's edge");
+        let mut bands = vec![bell_band(&ctx, &theme).expect("the bell's band")];
+        if wip_badge::shown() {
+            bands.push(wip_badge::band(&ctx, &theme, &[Pos2::new(TV.x, 0.0), system.0[2], system.0[1], system.0[0]]));
+        }
+        for b in bands {
+            let (near_mid, far_mid) = (b[0] + (b[3] - b[0]) * 0.5, b[1] + (b[2] - b[1]) * 0.5);
+            let away = (far_mid.x - near_mid.x).signum();
+            near(far_mid + Vec2::new(2.0 * away, 0.0), full * (1.0 - std::f32::consts::SQRT_2 / depth), "full just beyond a band");
+            clear(near_mid + (far_mid - near_mid) * 0.5, "a band");
+        }
     }
     let mut state = on(GuiPage::Notes);
     crate::gui::pages::menu::open(&ctx, &mut state, false);
     let out = settle(&ctx, &mut theme, &mut state);
-    assert!(tints(&out, page).is_empty(), "every page listed, no realm lit: no tint");
+    assert!(tints(&out).is_empty(), "every page listed, no realm lit: no tint");
     theme.realm_area_alpha = 0.0;
     let mut state = on(GuiPage::Notes);
     let out = settle(&ctx, &mut theme, &mut state);
-    assert!(tints(&out, page).is_empty(), "at strength 0: no tint");
+    assert!(tints(&out).is_empty(), "at strength 0: no tint");
+}
+
+/// THE TINT IS CUT ROUND A SLANTED CORNER'S TRIANGLE (13.13: "The vignette should adjust to fit the
+/// corner widget shape/size"): with the words set slanted, each corner's triangle reaches over the
+/// page's corner; the tint lies on none of it and is full along its slope. Seen red 2026-12-15 with
+/// the cells left uncut: "nothing on the TopLeft triangle".
+#[test]
+fn the_tint_is_cut_round_a_slanted_corners_triangle() {
+    let screen = Rect::from_min_size(Pos2::ZERO, TV);
+    let (side, depth, full) = (150.0, 170.0, 0.2);
+    let shapes: Vec<Vec<Pos2>> = Corner::ALL.iter().map(|&c| triangle(screen, c, side).to_vec()).collect();
+    let m = vignette_mesh(screen, &shapes, Color32::RED, full, depth);
+    for c in Corner::ALL {
+        let t = triangle(screen, c, side);
+        let middle = Pos2::new((t[0].x + t[1].x + t[2].x) / 3.0, (t[0].y + t[1].y + t[2].y) / 3.0);
+        assert!(strength_at(&m, middle).is_none(), "nothing on the {c:?} triangle");
+        let off = t[1] + (t[2] - t[1]) * 0.5 + inward(c).normalized() * 2.0;
+        let got = strength_at(&m, off);
+        assert!(got.is_some_and(|g| (g - full * (1.0 - 2.0 / depth)).abs() < 0.005), "full just off the {c:?} triangle's slope: {got:?}");
+    }
+    for t in m.indices.chunks_exact(3) {
+        let [a, b, c] = [t[0], t[1], t[2]].map(|i| m.vertices[i as usize].pos);
+        if ((b - a).x * (c - a).y - (b - a).y * (c - a).x).abs() < 0.1 {
+            continue;
+        }
+        let centre = Pos2::new((a.x + b.x + c.x) / 3.0, (a.y + b.y + c.y) / 3.0);
+        assert!(shapes.iter().all(|s| polygon_distance(s, centre) > 0.0), "a part of the tint lies on a triangle: {a:?} {b:?} {c:?}");
+    }
 }
 
 /// THE LIT CORNER'S WORD TAKES THE MENU'S CHANNELING COLOUR (13.12, the operator: "The active page

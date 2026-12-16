@@ -7,6 +7,8 @@
 //! the WIP logo always present. Hovering/clicking on it could bring up a popup with the exact warning
 //! and a button leading to the library page with full information about the meaning of being WIP."
 //!
+//! - **Its letters lie along the slant** (13.13, the operator: "Can we also rotate the wip text 45
+//!   degrees so it looks in line with its spot?"), and the band is just wide enough across for them.
 //! - **Resting the pointer on it** shows the warning's own sentence as its hint (`wip.badge_hint`:
 //!   the strip's `wip.line` without its glossary mark, which a hover tip cannot be rested on, and
 //!   that a press opens the rest); so does reaching it with Tab.
@@ -22,7 +24,7 @@
 //! name) and the strip's own; its colour is the theme's `warning`, its letters the light or dark text
 //! colour, whichever stands out more on it (corners.rs `ink_on`).
 //!
-//! COST: one filled band, one word whose layout egui keeps between frames and one click area, on
+//! COST: one filled band, one word (turned) whose layout egui keeps between frames and one click area, on
 //! frames the app draws anyway; the open warning is one small Area while it is open.
 
 use std::sync::Arc;
@@ -58,16 +60,29 @@ pub fn shown() -> bool {
     bottom_strip::wip_shown(VERSION)
 }
 
-/// The letters, laid out in the bar's words' font (painted in the ink [`paint`] picks).
-fn letters(ctx: &egui::Context, theme: &Theme) -> Arc<egui::Galley> {
-    ctx.fonts_mut(|f| f.layout_no_wrap(t("wip.badge").to_string(), FontId::proportional(theme.font_size_body), Color32::PLACEHOLDER))
+/// The letters, laid out in the bar's words' font (painted in the ink [`paint`] picks), smaller where
+/// their length and height together are more than `room` (a longer word in another language, along a
+/// slant only the bar's height tall).
+fn letters(ctx: &egui::Context, theme: &Theme, room: f32) -> Arc<egui::Galley> {
+    let lay = |size: f32| ctx.fonts_mut(|f| f.layout_no_wrap(t("wip.badge").to_string(), FontId::proportional(size), Color32::PLACEHOLDER));
+    let g = lay(theme.font_size_body);
+    let long = g.size().x + g.size().y;
+    if long > room && room > 0.0 { lay(theme.font_size_body * room / long) } else { g }
 }
 
-/// The band's width along the bar's edges: the letters, their height (the slant passes their corners
-/// by half of it on each side) and [`PAD`] beside them.
+/// The band's width along the bar's edges (13.13: its letters lie along the slant): across the band,
+/// square to the slant, the letters' height and [`PAD`] each side, which along the bar is that times
+/// the square root of two.
 pub fn width(ctx: &egui::Context, theme: &Theme) -> f32 {
-    let g = letters(ctx, theme);
-    g.size().x + g.size().y + 2.0 * PAD
+    std::f32::consts::SQRT_2 * (letters(ctx, theme, f32::INFINITY).size().y + 2.0 * PAD)
+}
+
+/// The angle of the band's slant, read left to right (13.13: its letters lie along it): down to the
+/// right, 45 degrees, on the top-right corner's band.
+pub fn slant(band: &[Pos2; 4]) -> f32 {
+    let v = band[3] - band[0];
+    let v = if v.x < 0.0 { -v } else { v };
+    v.y.atan2(v.x)
 }
 
 /// The badge's band: [`width`] wide along the outside of the top-right corner's `section` (bar.rs
@@ -120,8 +135,11 @@ fn paint(p: &egui::Painter, theme: &Theme, band: &[Pos2; 4], rect: Rect, strong:
         p.add(Shape::closed_line(band.to_vec(), Stroke::new(2.0, theme.border_focus())));
     }
     let ink = corners::ink_on(fill, theme.text_strong(), theme.text_on_accent());
-    let g = letters(p.ctx(), theme);
-    p.galley(rect.center() - g.size() * 0.5, g, ink);
+    // Along the slant, in its middle: a word L long and H tall turned 45 degrees stands (L + H) / sqrt 2
+    // tall, which the bar's height, less PAD above and below, holds.
+    let g = letters(p.ctx(), theme, std::f32::consts::SQRT_2 * (rect.height() - 2.0 * PAD));
+    let text = egui::epaint::TextShape::new(rect.center() - g.size() * 0.5, g, ink).with_angle_and_anchor(slant(band), Align2::CENTER_CENTER);
+    p.add(text);
 }
 
 /// The warning, open under the badge `anchor`. False when it should close: Escape, a click outside

@@ -50,8 +50,10 @@ const ICON_GAP: f32 = 6.0;
 /// The room kept between the breadcrumb and the bell.
 const BELL_ROOM: f32 = 8.0;
 
-/// Draw the bar (escape_menu.rs `draw_nav_bar` calls it when [`em::menu_bar`] says so).
-pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+/// Draw the bar (escape_menu.rs `draw_nav_bar` calls it when [`em::menu_bar`] says so). With the
+/// corners, returns where the top-left corner's section ends, just after the breadcrumb: the page's
+/// tint runs round it (corners.rs `draw`).
+pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<f32> {
     let menu = crate::gui::navigation::menu();
     let mut path = crumbs::crumbs(&menu, state.shell.active_page, &state.shell.active_dev_section);
     let corners = super::corners::on(state);
@@ -72,6 +74,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // With the corners the bar is the page's own colour but for the top two corners' sections, which
     // corners.rs paints here (13.11): no line runs across it.
     let fill = if corners { theme.bg_primary() } else { theme.bg_card() };
+    let mut top_left_end = None;
     ctx.root_ui(|root| egui::Panel::top("nav_menu_bar")
         .exact_size(em::primary_height(ctx, theme))
         .frame(Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(8, 0)))
@@ -109,7 +112,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             if let Some(under) = under {
                 // The top-left section ends just after the breadcrumb's last word (the operator: "end
                 // after \"Notes\" and curve up in a 45 degree angle").
-                let system = super::corners::paint_sections(ctx, theme, state, &p, under, true, end + GAP);
+                top_left_end = Some(end + GAP);
+                let system = super::corners::paint_sections(ctx, theme, &p, under, true, end + GAP);
                 // The WIP badge on the band outside System's slanted end.
                 if let Some(section) = system.filter(|_| super::wip_badge::shown()) {
                     let band = super::wip_badge::band(ctx, theme, &section);
@@ -120,6 +124,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if !corners {
         em::rgb_separator(ctx, theme, "nav_menu_bar_sep", state.acting.attack_pulse_active);
     }
+    top_left_end
 }
 
 /// The Menu button at `at`, `bh` tall. Returns its rect.
