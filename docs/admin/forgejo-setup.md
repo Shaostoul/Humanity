@@ -12,6 +12,11 @@
 > said so for eight weeks. Found and reinstalled on 2026-09-29; the push was
 > taken out of `just ship` in the same change.
 > Step 1 of the [distribution-mirrors](distribution-mirrors.md) plan.
+>
+> **Checked against the code 2026-12-16:** `just brief`'s MIRROR row (`scripts/brief.js`) reads
+> the mirror's last sync from `https://git.united-humanity.us/api/v1/repos/shaostoul/Humanity` and
+> warns when it is late or no longer a mirror, and `just ship` pushes to `origin` alone. The
+> server-side table below describes the VPS and was not re-checked from here.
 
 This is the sovereignty layer for HumanityOS source code. GitHub stays the
 discovery layer (download links, CI builds, the public face); Forgejo is the

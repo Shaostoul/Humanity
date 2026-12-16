@@ -14,6 +14,14 @@
 > and `distribution-mirrors.md` step 4 should stop claiming the layer is
 > live. Do not point a user at a magnet from here until the manifest
 > carries one again.
+>
+> **Checked against the code 2026-12-16: why it is not serving.** `scripts/provision-vps.sh`, which
+> built today's servers after the August 2026 rebuild, does not install transmission (its header
+> lists it as "reinstate later"), and `scripts/vps/regen-releases-manifest` skips its seeding half
+> when `transmission-remote` is absent and still writes a complete HTTPS-only manifest. So no magnet
+> appears until transmission is installed on a server again; the next manifest run then picks the
+> torrents up by itself. The data-pack pieces this page names (`scripts/gen-data-manifest.js`,
+> `scripts/lib/release-files.js`, `src/updater/data_sync.rs`) exist as described.
 
 The design below is what the VPS runs when the seeder is active: an
 always-on BitTorrent seeder for every release bundle, with magnet URIs

@@ -5,6 +5,15 @@
 > of any one platform, including GitHub. This matches the federation
 > philosophy already baked into the relay.
 
+**Checked against the code 2026-12-16, where each step stands:** Forgejo is live as a pull mirror of
+GitHub since 2026-09-29 ([forgejo-setup.md](forgejo-setup.md)); the VPS release mirror is live
+(`scripts/vps/humanity-mirror-release`, called from `.github/workflows/build-desktop.yml` and
+`build-android.yml`, with the updater's host list in `data/updater/mirrors.json`); the BitTorrent
+seeder is not serving, because today's servers were provisioned without transmission
+([torrent-infrastructure.md](torrent-infrastructure.md)); the layered data packages ship with every
+release (`src/updater/data_sync.rs`). Nothing in the repo yet does steps 2, 5 to 11 or the IPFS node:
+they are still a plan.
+
 The strategy has three layers, ordered from most-aligned with HumanityOS's
 P2P design to least:
 

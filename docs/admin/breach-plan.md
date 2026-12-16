@@ -11,6 +11,10 @@ laws and the regulators' own guidance:
 and [`2026-11-30-singapore-pdpa-hosting.md`](../reference/findings/2026-11-30-singapore-pdpa-hosting.md).
 Where they leave a question open, so does this page.
 
+**Checked against the code 2026-12-16:** the places in the app this page sends you to (Server
+Settings: Who runs this server, Members, Every admin action and its Admin log, Alert channels,
+System health), the `/unmod` command and `data/backup.key` are as it says.
+
 ## What counts as a breach
 
 Someone who should not have it got, changed or destroyed personal information your server keeps.
