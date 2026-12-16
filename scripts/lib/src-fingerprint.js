@@ -235,7 +235,7 @@ function describeDiff(d, limit = 12) {
 const REBUILD = [
   "Fix (pick one):",
   "  cargo build --features native --release    # rebuild target/release from this tree",
-  "  just build-game                            # rebuild + bump version + archive",
+  "  just deliver                               # rebuild + archive + refresh the taskbar copy",
 ];
 const OTHER_BUILD_HINT = [
   "To run a different build ON PURPOSE (a red check against an old or other build):",

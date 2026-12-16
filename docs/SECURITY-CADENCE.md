@@ -9,7 +9,7 @@
 | Exercise | Frequency | Effort | Owner |
 |---|---|---|---|
 | Dependency audit (`cargo audit` + `npm audit`) | **Monthly** | 30 min if green; hours if a CVE hits a load-bearing dep | Operator or scheduled AI session |
-| Pre-release smoke test | **Every minor release** | 5-10 min | Operator (manual + the build-game step) |
+| Pre-release smoke test | **Every minor release** | 5-10 min | Operator (manual + the `just deliver` step) |
 | Independent code review of recent diff | **Quarterly** | 1-2 hours (independent AI agent or trusted human) | Operator |
 | Full pentest | **Annual** | days; budget-gated | Hired security firm if/when affordable |
 | Backup-restore drill | **Quarterly** | 30 min on a staging VPS | Operator |
@@ -54,7 +54,7 @@ and the log below is kept.
 For every minor bump (Rust code changed), before `gh release create`:
 1. `cargo test --features native`, full native suite green.
 2. `cargo test --features relay --no-default-features`, full relay suite green.
-3. `cargo build --features native --release` (`just build-game` does this + archive).
+3. `cargo build --features native --release` (`just deliver` does this + archive).
 4. Launch the new exe, perform the **smoke checklist** below.
 5. Only THEN tag + release.
 

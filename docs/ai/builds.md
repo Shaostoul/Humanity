@@ -396,8 +396,9 @@ out of it so far, `crates/humanity-core/` and `crates/humanity-protocol/` (rung 
 
 - **One version, one dependency list.** `[workspace.package]` holds the version every member
   carries (the app's: the core's own code reports it), as the file's first `version = ` line, which
-  is where `just bump` and the release scripts read and write it. `[workspace.dependencies]` holds
-  the version and features of every dependency more than one member uses, so no member can turn on
+  is where the release's bump (`scripts/bump-version.js`, run only by a release) reads and writes
+  it. `[workspace.dependencies]` holds the version and features of every dependency more than one
+  member uses, so no member can turn on
   a feature the root left off (the image crate's AVIF encoder, say).
 - **Every member's lib tests.** Each member has a test program of its own (`humanity_core-<hash>`,
   `humanity_protocol-<hash>`, `humanity_ship-`, `humanity_terrain-`, `humanity_systems-<hash>`,

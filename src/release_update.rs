@@ -463,7 +463,7 @@ pub fn sign_release(manifest_path: &str, vault_path: &str) -> Result<(), String>
 /// `--sign-file <path>`: sign a standalone binary (e.g. an archived
 /// `vX_HumanityOS.exe`) so the local launcher will trust it. Writes
 /// `<path>.sig.json` (hybrid signature over the file's SHA-256). Used by
-/// `just build-game` to sign each archived dev build when the operator's
+/// `just deliver` to sign each archived dev build when the operator's
 /// passphrase is available.
 pub fn sign_file(path: &str, vault_path: &str) -> Result<(), String> {
     let p = std::path::Path::new(path);

@@ -6,7 +6,7 @@ BINDIR="${HUMANITYOS_BINDIR:-$HOME/Humanity}"
 
 if [ ! -d "$BINDIR" ]; then
     echo "ERROR: $BINDIR does not exist."
-    echo "Run 'just build-game' first, or set HUMANITYOS_BINDIR."
+    echo "Run 'just deliver' first, or set HUMANITYOS_BINDIR."
     exit 1
 fi
 
@@ -15,7 +15,7 @@ LATEST=$(ls -t "$BINDIR"/v*_HumanityOS* 2>/dev/null | head -1)
 
 if [ -z "$LATEST" ]; then
     echo "ERROR: No HumanityOS builds found in $BINDIR"
-    echo "Run 'just build-game' first."
+    echo "Run 'just deliver' first."
     exit 1
 fi
 

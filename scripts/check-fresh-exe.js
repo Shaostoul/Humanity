@@ -127,7 +127,7 @@ if (!fs.existsSync(EXE)) {
       "Nothing can be runtime-verified until there is a release build to boot.",
       "Fix (pick one):",
       "  cargo build --features native --release    # rebuild target/release from this tree",
-      "  just build-game                            # rebuild + bump version + archive",
+      "  just deliver                               # rebuild + archive + refresh the taskbar copy",
     ],
     { tree_fingerprint: tree.fingerprint }
   );

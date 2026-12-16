@@ -736,7 +736,7 @@ Daily driver: `just ship "commit message"`, commits, pushes, and force-syncs the
 
 ### Desktop App Distribution
 
-Windows builds are produced locally (`just build-game`) since CI does not build with
+Windows builds are produced locally (`just deliver`) since CI does not build with
 GPU deps; releases are signed (`docs/admin/release-signing.md`) and offered via the
 in-app updater (`src/updater.rs`). macOS/Linux native builds are not yet part of the
 regular release cadence.
@@ -830,7 +830,7 @@ DATA FORMATS
 CI/CD
   Platform:     GitHub Actions
   Deploy:       SSH + rsync + systemd restart (relay, headless)
-  Desktop:      local build (just build-game); CI has no GPU deps, doesn't build Windows
+  Desktop:      local build (just deliver); CI has no GPU deps, doesn't build Windows
   Command:      just ship "message" (daily driver)
 ```
 

@@ -396,7 +396,7 @@ function launch(exePath) {
     exePath = getLatestExe();
   }
   if (!exePath || !fs.existsSync(exePath)) {
-    console.error("No builds found. Run: just build-game");
+    console.error("No builds found. Run: just deliver");
     process.exit(1);
   }
   console.log(`Launching ${path.basename(exePath)}`);

@@ -116,7 +116,7 @@ For browsers without WebGPU, wgpu's GL backend compiles WGSL shaders to GLSL and
 
 ```bash
 # Desktop (existing workflow, unchanged)
-just build-game  # or: cargo build --release --features native (package humanity-engine, binary HumanityOS)
+just deliver     # or: cargo build --release --features native (package humanity-engine, binary HumanityOS)
 
 # WASM (new)
 wasm-pack build engine-wasm --target web --out-dir pkg

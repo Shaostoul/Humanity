@@ -90,7 +90,7 @@ release already signed on GitHub. `--server <url>` sends to another server.
 - The local-build launcher (`find_newer_exe` in `main.rs`) is hardened too
   (v0.419.0): it verifies each candidate `vX_HumanityOS.exe` against its detached
   `.sig.json` sidecar before launching, so a malicious local build is skipped.
-  `just build-game` signs each archived dev build automatically when
+  `just deliver` (`scripts/archive-build.js`) signs each archived dev build automatically when
   `HUMANITY_SIGNING_PASSPHRASE` is set + `release-signing-key.enc` exists
   (otherwise the build is left unsigned and simply isn't auto-delegated-to, 
   `just launch` still runs it directly). Sign a build by hand with

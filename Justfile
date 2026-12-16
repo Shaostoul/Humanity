@@ -11,7 +11,6 @@
 #   just ping           Is the site alive?
 #   just tasks          List tasks from live API
 #   just check          Catch Rust errors before shipping
-#   just bump           Bump version (patch/minor/major)
 # ─────────────────────────────────────────────────────────────────────────────
 
 # bash everywhere. On Windows, Git for Windows' bash by its full path (a bare "bash" there can be
@@ -37,15 +36,17 @@ default:
     @just --list
 
 # ══════════════════════════════════════════════════════════════════════════════
-# VERSION — automated version bumping
+# VERSION — moves only in a release
 # ══════════════════════════════════════════════════════════════════════════════
 
-# Bump version across all 6 locations (patch/minor/major, default: patch)
-# Usage: just bump          → 0.5.2 → 0.5.3
-#        just bump minor    → 0.5.2 → 0.6.0
-#        just bump major    → 0.5.2 → 1.0.0
-bump kind="patch":
-    node scripts/bump-version.js {{kind}}
+# There is no `just bump` (2026-12-15). The version moves in a release and nowhere else: the
+# release skill and `just release` run scripts/bump-version.js, and `just tag` tags what they
+# bumped. A bump anywhere else made a version GitHub never had: `just ship` bumped every push,
+# `just build-game` (and `just play`, which ran it) every build, and the exe then named a version
+# with no release behind it (operator, the same day: "Can we permanently prevent the drift?").
+# scripts/tests/release-door.test.js fails on any recipe but `release`, or any script, that runs
+# the bump. Which build a copy holds is told by its source fingerprint (check-delivery.js), never
+# by its version number.
 
 # ══════════════════════════════════════════════════════════════════════════════
 # DEPLOY — getting code to production
@@ -1368,26 +1369,20 @@ clippy:
 # GAME — native desktop client (Rust/wgpu/egui)
 # ══════════════════════════════════════════════════════════════════════════════
 
-# Build the game: bump patch version, compile, archive versioned exe, purge old builds
-build-game:
-    @just bump
-    cargo build --features native --release
-    @node scripts/archive-build.js
-    @node scripts/check-delivery.js
-
 # Put the current work in the OPERATOR HANDS: compile, archive, and refresh the
 # stable HumanityOS.exe that his taskbar shortcut points at.
 #
-# Run this after any Rust change he should be able to test. It is build-game
-# without the version bump, which is what you want when the version is already
-# stamped and tagged and you just need the binary to catch up -- bumping again
-# there strands local ahead of GitHub (see the Version SOP).
+# Run this after any Rust change he should be able to test. The archive is named
+# for the version in Cargo.toml, the last release's, and a second build at the same
+# version replaces that copy; nothing here moves the version (see VERSION above).
+# Until 2026-12-15 a twin of this recipe, build-game, bumped the patch version first,
+# which stranded the tree ahead of GitHub on every build.
 #
 # Five releases shipped without this step in September 2026. The code was
 # right, the tags were right, and the operator spent two days testing a build
 # from before all of it.
 #
-# Build + archive + refresh the taskbar exe (build-game without the bump)
+# Build + archive + refresh the taskbar exe
 deliver:
     cargo build --features native --release
     @node scripts/archive-build.js
@@ -1416,7 +1411,7 @@ check-delivery:
 # src/engine/launch_focus.rs), and these two recipes are the operator's own
 # interactive launches, so they carry the proof. Agents must NEVER use
 # play/launch; they get launch-bg / probe-sweep.
-play: build-game
+play: deliver
     HUMANITY_TAKE_FOCUS=1 node scripts/archive-build.js --launch
 
 # Launch latest build without rebuilding (operator's interactive launch)
@@ -1428,7 +1423,7 @@ launch:
 #
 # Boots target/release/ DIRECTLY and deliberately. It must not go through
 # archive-build.js --launch-only, which boots the newest v*_HumanityOS.exe in the
-# repo root instead: that is the last `just build-game` ARCHIVE, which is older
+# repo root instead: that is the last `just deliver` ARCHIVE, which is older
 # than the build you just made. An agent verifying a renderer change against a
 # binary that predates the change sees no panic and reports success, which is
 # exactly the v0.782-784 / v0.1029-1038 failure class. Found by a doc-truth audit

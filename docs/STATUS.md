@@ -157,7 +157,7 @@ the user-facing theme.
 | The crate split | 🟡 | Ten crates decided (operator, 2026-10-30, `docs/design/crate-split.md`); rung 0 (no reference points up the plan), rung 1 (the workspace, core and protocol cut out) and rung 2 (ship, terrain and systems cut out) done, rungs 3 and 4 planned. The 17 unused crates of before v0.90 stay deleted |
 | Config location | ✅ | `%APPDATA%/HumanityOS/` (stable across exe versions) |
 | Versioned exe archives | ✅ | `v{version}_HumanityOS.exe` in repo root, auto-purge keeps last 5 |
-| Auto version bump | ✅ | `just build-game` bumps version automatically |
+| Version bump | ✅ | Only a release moves the version (the release skill, `just release`) since 2026-12-15; `scripts/tests/release-door.test.js` fails on any other bump |
 | Auto git tagging | ✅ | `just _commit` auto-tags releases (v0.90.5) |
 | GitHub auto-publish | ✅ | Releases auto-publish on tag push via CI (v0.90.5) |
 | Cross-platform build | ✅ | Replaced dirs:: crate with std::env::var for portability (v0.90.6) |

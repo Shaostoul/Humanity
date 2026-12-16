@@ -306,12 +306,13 @@ crawled and held the frame's uploads behind it).
 A quick boot after a release build, world entry, and where a boot failure is written:
 `docs/ai/renderer.md`, "Verify by booting and entering the world".
 
-**The release build a rig boots is `cargo build --features native --release`, never `just build-game`**
-(2026-12-15). `build-game` bumps the version first (`docs/ai/release.md`), which writes a release
-stamp into Cargo.toml, Cargo.lock, the web pages and the script-versions table, and then archives the
-exe and refreshes the operator's taskbar copy from whatever the shared checkout holds. A session that
-only wanted an exe to measure had to stop it and restore twelve files by hand. `just deliver` is the
-same without the bump, for putting a build in the operator's hands; a rig needs neither.
+**The release build a rig boots is `cargo build --features native --release`, never `just deliver`**
+(2026-12-15). `just deliver` archives the exe and refreshes the operator's taskbar copy from whatever
+the shared checkout holds, which is for putting a build in his hands; a rig needs only the exe. Its
+old twin `build-game` also bumped the version first, writing a release stamp into Cargo.toml,
+Cargo.lock, the web pages and the script-versions table: a session that only wanted an exe to
+measure had to stop it and restore twelve files by hand. That recipe is gone; only a release bumps
+(`docs/ai/release.md`).
 
 ## Seeing the live 3D game
 

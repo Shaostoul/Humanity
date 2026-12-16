@@ -107,7 +107,7 @@ section 2).
 
 **Never delete/re-tag**: always increment to next version number.
 
-**`just build-game` auto-bumps the PATCH version at its START (it runs `just bump` before `cargo build`).** So the moment you launch build-game, the working tree already has every location `bump-version.js` stamps (Cargo.toml, Cargo.lock and the web files) bumped to the next patch, plus, since 2026-11-21, the pages whose `?v=` it moved for the scripts it stamped and the script-version table it recorded them in (`git status` shows them all; `--changed-list <file>` writes the list). The version-stamp commit after it must therefore just `git add` the already-bumped files and commit/tag; do NOT run `bump-version` again (that double-bumps). And do NOT inject a separate patch-bumped change (another `just release`/`bump-version`) while a build-game bump is still uncommitted in the tree: commit the build-game stamp FIRST, then do the next change. Getting this wrong strands local ahead of GitHub with a mislabeled tag (happened v0.705.1: a dead-code patch ran while build-game's 0.705.1 bump was pending, landing Cargo.toml at 0.705.2 under a v0.705.1 tag; reconciled by tagging HEAD v0.705.2 forward per the never-retag rule).
+**Nothing but a release moves the version (2026-12-15).** `just build-game` used to bump the patch version at its start (and `just play` ran it), which left a bumped, uncommitted Cargo.toml for the next release to trip over: v0.705.1 landed Cargo.toml at 0.705.2 under a v0.705.1 tag that way. `build-game` and `just bump` are gone (`just deliver` is the build, `just play` runs it); the release skill and `just release` are the only bumps, and `scripts/tests/release-door.test.js` fails on any other. So an already-bumped, uncommitted Cargo.toml is a release in progress: do NOT run `bump-version` again (that double-bumps); commit it with its release.
 
 ## Tag numbers come from the file, never from memory
 
@@ -142,7 +142,7 @@ section 2).
 ## Deliver the exe to the operator
 
 - **Before pushing a release**: `git status --short` and stage any untracked .rs/.ron/.csv. Local builds pass with untracked files; CI fails on fresh checkout.
-- **After pushing a Rust release**: run `just deliver` (build + archive + refresh the taskbar exe), or the operator cannot see the work. `just brief` now prints a DELIVERY row that answers this directly, and `just check-delivery` answers it on demand; the VERSION row above it compares the repo to GitHub, which is NOT the same question and read "in sync" through five undelivered releases. Detail follows. CI builds a Windows exe only for a tag (the Build Desktop workflow), never what he launches by itself, and **`just launch` boots the newest `v*_HumanityOS.exe` ARCHIVE in the repo root**, which only `just build-game` or `node scripts/archive-build.js` creates. A plain `cargo build --features native --release` updates `target/release` and NOTHING else, so an agent can ship five tagged releases while the operator keeps launching the build from before them (this happened 2026-09-21: he was on v0.1326 at v0.1331). Use `node scripts/archive-build.js` on its own when the version is already bumped and tagged, since `just build-game` bumps again and would strand local ahead of GitHub.
+- **After pushing a Rust release**: run `just deliver` (build + archive + refresh the taskbar exe), or the operator cannot see the work. `just brief` now prints a DELIVERY row that answers this directly, and `just check-delivery` answers it on demand; the VERSION row above it compares the repo to GitHub, which is NOT the same question and read "in sync" through five undelivered releases. Detail follows. CI builds a Windows exe only for a tag (the Build Desktop workflow), never what he launches by itself, and **`just launch` boots the newest `v*_HumanityOS.exe` ARCHIVE in the repo root**, which only `just deliver` or `node scripts/archive-build.js` creates. A plain `cargo build --features native --release` updates `target/release` and NOTHING else, so an agent can ship five tagged releases while the operator keeps launching the build from before them (this happened 2026-09-21: he was on v0.1326 at v0.1331). Use `node scripts/archive-build.js` on its own when the release build already exists; neither bumps the version (only a release does, since 2026-12-15).
 - **When development runs on the Linux laptop** (`docs/ai/linux-dev-box.md`, 2026-12-09): `just deliver` there archives the laptop's own build (`~/Humanity/HumanityOS`), and the Windows PC, which no longer compiles, takes the tag's own Windows exe with `just deliver-release` once the tag's Build Desktop run has uploaded it (`archive-build.js --from-release`: fast-forward, download with gh, archive). The laptop cannot reach the PC, so the release's report tells the operator the exe is ready for it.
 
 ## Deploy pipeline
@@ -450,8 +450,8 @@ withhold a hold from an app that never saw it.
 ```
 just sync             # fallback deploy, builds on the VPS ← only when the GitHub deploy cannot run
 just sync-web         # assets only, no rebuild (fast)   ← front-end changes
-just build-game       # bump version, compile, archive versioned exe
-just play             # build-game + launch
+just deliver          # compile, archive the versioned exe, refresh the taskbar copy (no bump)
+just play             # deliver + launch
 just launch           # launch latest build (no compile)
 just build-relay      # headless server build (no GPU)
 just status           # git + CI + live API health

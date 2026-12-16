@@ -38,7 +38,7 @@ recipes), read those for the "how", use this list to confirm the "did I do every
 
 ## 5) Functional verification
 - [ ] Feature works in web chat.
-- [ ] Feature works in native desktop binary (if applicable), run `just build-game` (CI does not build Windows).
+- [ ] Feature works in native desktop binary (if applicable), run `just deliver` (CI does not build Windows).
 - [ ] Regression check for nearby features completed.
 
 ## 6) Docs + comms

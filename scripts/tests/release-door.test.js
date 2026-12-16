@@ -21,9 +21,18 @@
 // ALLOWED names each file that may, and why. An entry that no longer matches anything fails too,
 // so the list can only shrink with the code.
 //
+// The version has one door too (2026-12-15, operator: "Can we permanently prevent the drift?").
+// `ship` bumped every push, `build-game` (and `play`, which ran it) every build, so Cargo.toml named
+// versions GitHub never had. Only the Justfile's `release` recipe may run scripts/bump-version.js
+// (the release skill runs it by hand, and it is a document, not read here); any other recipe, any
+// script, `just bump` anywhere, fails the second test. bump-version.js is the only script that
+// writes Cargo.toml's version (checked by hand that day).
+//
 // Runs in `just rig-tests` (discovery). PROVEN RED, 2026-12-15: the removed `_commit` line put back
 // into the Justfile failed "nothing but tag-release.js makes a release tag" on git-tag (the
-// `execSync('git tag '+tag)`) and tag-push (the `git push origin '+tag`); restored, green.
+// `execSync('git tag '+tag)`) and tag-push (the `git push origin '+tag`); restored, green. The
+// removed `build-game` (its `@just bump`) and `bump` recipes put back failed "nothing but the
+// release recipe moves the version" on both; restored, green.
 
 'use strict';
 
@@ -172,4 +181,85 @@ test('nothing but tag-release.js makes a release tag', () => {
   assert.deepStrictEqual(stale, [], `ALLOWED entries that no longer match anything (remove them): ${stale.join(', ')}`);
 });
 
-module.exports = { findReleaseMakers, isComment };
+// Running the version bump: the script itself (by path or by require) or a `just bump`.
+const VERSION_MOVERS = [/\bbump-version(?:\.js)?\b/, /\bjust\s+bump\b/];
+
+// Where it may run: the Justfile's `release` recipe, and tag-release.js's refusal message, which
+// tells the release to bump to the next version (a string it prints, never a command it runs).
+const VERSION_ALLOWED = { recipes: new Set(['release']), files: { 'scripts/tag-release.js': 'its refusal message names the release\'s own bump step' } };
+
+/** Every [lineNumber, recipe, text] in `text` that runs the version bump. `recipe` is the
+ *  Justfile recipe the line belongs to (null outside the Justfile, or before the first recipe). */
+function findVersionMovers(text, { justfile = false } = {}) {
+  const hits = [];
+  let recipe = null;
+  text.split(/\r?\n/).forEach((line, i) => {
+    // A recipe header starts at column 0: `name args...:` (args may carry defaults, `kind="patch"`).
+    // A line holding `:=` is a variable, a setting or an alias, never a recipe.
+    const header = justfile && !line.includes(':=') && line.match(/^@?([A-Za-z_][\w-]*)[^:]*:/);
+    if (header) recipe = header[1];
+    if (isComment(line)) return;
+    if (VERSION_MOVERS.some((re) => re.test(line))) hits.push([i + 1, recipe, line.trim()]);
+  });
+  return hits;
+}
+
+test('the version scanner sees the bumps removed on 2026-12-15, and knows a recipe from a variable', () => {
+  const removed = [
+    'bump kind="patch":',
+    '    node scripts/bump-version.js {{kind}}',
+    '',
+    'build-game:',
+    '    @just bump',
+    '    cargo build --features native --release',
+    '',
+    'ship msg="chore: update":',
+    '    @node scripts/bump-version.js patch --changed-list .git/HUMANITY_BUMPED',
+    '',
+    'release kind title notes:',
+    '    node scripts/bump-version.js {{kind}} --changed-list "$BUMPED"',
+  ].join('\n');
+  assert.deepStrictEqual(
+    findVersionMovers(removed, { justfile: true }).map((h) => h[1]),
+    ['bump', 'build-game', 'ship', 'release'],
+  );
+  assert.deepStrictEqual(findVersionMovers("execSync('node scripts/bump-version.js patch')").length, 1);
+  assert.deepStrictEqual(findVersionMovers("require('./bump-version.js')").length, 1);
+  assert.deepStrictEqual(findVersionMovers('# the release skill runs bump-version.js').length, 0);
+  assert.deepStrictEqual(findVersionMovers('// `just bump` was removed').length, 0);
+  // `x := y` is a variable, never a recipe: the bump after it still belongs to `release`.
+  const withVariable = 'release kind:\n    node scripts/bump-version.js {{kind}}\nfoo := "bar"\n    node scripts/bump-version.js patch';
+  assert.deepStrictEqual(findVersionMovers(withVariable, { justfile: true }).map((h) => h[1]), ['release', 'release']);
+});
+
+test('nothing but the release recipe moves the version', () => {
+  const found = [];
+  const usedFiles = new Set();
+  let releaseBumps = 0;
+  for (const file of filesToRead()) {
+    const rel = path.relative(ROOT, file).split(path.sep).join('/');
+    const justfile = rel === 'Justfile';
+    for (const [line, recipe, text] of findVersionMovers(fs.readFileSync(file, 'utf8'), { justfile })) {
+      if (justfile && VERSION_ALLOWED.recipes.has(recipe)) {
+        releaseBumps++;
+        continue;
+      }
+      if (VERSION_ALLOWED.files[rel]) {
+        usedFiles.add(rel);
+        continue;
+      }
+      found.push(`${rel}:${line}${recipe ? ` (recipe ${recipe})` : ''}: ${text.slice(0, 160)}`);
+    }
+  }
+  assert.deepStrictEqual(
+    found,
+    [],
+    'Only a release moves the version (the release skill, `just release`); a bump anywhere else ' +
+      'makes a version GitHub never had. Remove these:\n  ' + found.join('\n  '),
+  );
+  assert.ok(releaseBumps > 0, 'the `release` recipe no longer runs scripts/bump-version.js: update VERSION_ALLOWED');
+  const stale = Object.keys(VERSION_ALLOWED.files).filter((f) => !usedFiles.has(f));
+  assert.deepStrictEqual(stale, [], `VERSION_ALLOWED files that no longer match anything (remove them): ${stale.join(', ')}`);
+});
+
+module.exports = { findReleaseMakers, findVersionMovers, isComment };

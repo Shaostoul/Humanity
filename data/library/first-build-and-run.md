@@ -15,10 +15,10 @@ named command in the repository's `Justfile`, run as `just <name>`.
 
 Some recipes look like the obvious ones and are not:
 
-- **`just build-game`, `just play` and `just ship` all raise the version number** (each runs
-  `scripts/bump-version.js`, which rewrites the version in `Cargo.toml` and five other files).
-  Version numbers belong to the operator's releases; a pull request that changes them collides
-  with his.
+- **`just release` raises the version number, and nothing else does** (it runs
+  `scripts/bump-version.js`, which rewrites the version in `Cargo.toml` and five other files), and
+  `just tag` makes the release. Version numbers belong to the operator's releases; a pull request
+  that changes them collides with his.
 - **`just play` and `just launch` bring the app to the front and take the keyboard.** They are the
   operator's own way to start his game.
 - **`just deliver` copies the build into the checkout's root** as a numbered archive and as the copy
@@ -81,7 +81,7 @@ The recipe (`Justfile`, `launch-bg`) does three things:
    compiled into the program (the `FINGERPRINT_INPUTS` list in `build.rs`: `src/`, `crates/`,
    `assets/shaders/`, the Cargo files and a few data files) with the same files on disk. If you have
    edited one since the build, it stops and prints the fix. Use its first line,
-   `cargo build --features native --release`; its second, `just build-game`, raises the version.
+   `cargo build --features native --release`; its second, `just deliver`, also archives it as the copy `just launch` starts.
 2. **Copies the fast shader compiler beside the program** (`scripts/dxc-beside-exe.js`): the DXC
    pair you put in the checkout ([setup-windows.md](/library#setup-windows), step 9). Without the pair it
    prints a `WARNING: shader compiler` line and starts anyway. On Windows that means a slower start;
