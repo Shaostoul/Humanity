@@ -168,3 +168,7 @@ node.env
 
 # Files the operator downloads by hand for reference (score scans and the like): never committed.
 /downloads/
+
+# The app icon a Windows notice points at, written beside the data folder on every run
+# (src/notifications/toast.rs, icon_file): running from source puts it in the repo root.
+/notice-icon.png
