@@ -692,153 +692,167 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.add_space(12.0);
 
-    // ── Generate a New Identity ──
-    // The onboarding header promises the PQ identity is "generated
-    // automatically" — but nothing actually created it (Finish Setup
-    // only advanced the step), so new users ended up identity-less.
-    // This button is that missing primitive.
-    if state.identity.identity_keys.is_none() {
-        ui.horizontal(|ui| {
-            ui.add_space(side_pad(ui));
-            if widgets::primary_button(ui, theme, "  Generate New Identity  ") {
-                let seed = crate::net::identity::generate_new_seed();
-                state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-                state.apply_pq_identity(); // derive Dilithium+Kyber + connect
-                state.identity.identity_recovered = true;
-                // Show the 24 recovery words RIGHT HERE (below) instead of
-                // sending a brand-new user hunting through Settings for the
-                // only backup of their account (first-run friction pass).
-                state.prefs.settings.seed_phrase_visible = true;
-                state.prefs.settings.seed_phrase_recovery_status =
-                    "Identity created. Your 24 recovery words are below, covered until you show them: write them down before you continue.".to_string();
-                state.identity.passphrase_needed = true;
-                state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
-            }
-        });
-        ui.add_space(4.0);
-        indented_note(
-            ui,
-            RichText::new("Creates a fresh 24-word recovery phrase (your only backup). Or recover an existing one below.")
-                .size(11.0)
-                .color(theme.text_secondary()),
-        );
-        ui.add_space(8.0);
-    }
-
-    // ── First-run seed backup, shown IN PLACE (the 24-word moment is the
-    // scariest step in the whole funnel for a non-technical person -- the
-    // words appear here with plain instructions the moment the identity is
-    // created, not behind a Settings page they have never opened) ──
-    if state.prefs.settings.seed_phrase_visible {
-        if let Some(words) = state
-            .identity.identity_keys
-            .as_ref()
-            .map(|keys| keys.recovery_phrase())
-        {
-            ui.add_space(10.0);
-            indented_note(
-                ui,
-                RichText::new("Write these 24 words on paper, in this order. They ARE your account.")
-                    .size(13.0)
-                    .strong()
-                    .color(theme.warning()),
-            );
-            indented_note(
-                ui,
-                RichText::new(
-                    "Anyone who has them can be you, and if you lose them nobody can reset or \
-                     recover your account -- not even us. Paper beats a screenshot: photos get \
-                     synced, hacked, and lost.",
-                )
-                .size(11.0)
-                .color(theme.text_secondary()),
-            );
-            // What a lost or wiped device keeps and loses (gap C11 (a) of
-            // docs/design/mobile-pilot.md): the server holds direct messages for
-            // `dm_mailbox_ttl_days` (src/relay/storage/dms.rs, 30 by default), older ones live only
-            // here, and deleting the app's data (an uninstall on a phone, android/README.md) takes
-            // the key with it.
-            indented_note(ui, RichText::new(humanity_core::i18n::t("onboarding.lost_device")).size(11.0).color(theme.text_secondary()));
-            ui.add_space(8.0);
-            // Covered until the person shows them (widgets/phrase_cover.rs): a streamer showing
-            // people what first run looks like must not put their words on screen by accident.
-            ui.horizontal(|ui| {
-                ui.add_space(side_pad(ui));
-                ui.vertical(|ui| widgets::phrase_cover::words(ui, theme, "first_run_phrase", &words));
-            });
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.add_space(side_pad(ui));
-                if widgets::secondary_button(ui, theme, FIRST_RUN_DONE) {
-                    state.prefs.settings.seed_phrase_visible = false;
-                    // The tour's first step (gui/first_minutes.rs) is already done.
-                    state.shell.first_minutes.phrase_written = true;
-                    state.prefs.settings.seed_phrase_recovery_status =
-                        "Good. Keep that paper somewhere safe -- you can see the words again any time in Settings -> Identity.".to_string();
-                }
-            });
-            ui.add_space(8.0);
-        }
-    }
-
-    // ── Restore from Recovery Phrase ──
-    ui.horizontal(|ui| {
-        ui.add_space(side_pad(ui));
-        if crate::gui::widgets::touch::small_button(ui, 
-            if state.prefs.settings.seed_phrase_show_recover { "Cancel recovery" } else { "Restore an existing account from its recovery phrase" }
-        ).clicked() {
-            state.prefs.settings.seed_phrase_show_recover = !state.prefs.settings.seed_phrase_show_recover;
-            state.prefs.settings.seed_phrase_recovery_status.clear();
-        }
-    });
-    // ── Or scan the code another device of yours shows (2026-12-08, the village pilot's gap
-    // C11 (c)): its device-link code becomes this account through recover_from_seed, the path the
-    // words take. On a desktop the scanner says scanning is on the phone and takes the pasted code.
-    ui.horizontal(|ui| {
-        ui.add_space(side_pad(ui));
-        if widgets::Button::secondary(humanity_core::i18n::t("scan.this_account")).hint("scan.this_account_hint").show(ui, theme) {
-            let now = ui.ctx().input(|i| i.time);
-            crate::gui::scan::open(state, crate::gui::scan::ScanFor::ThisAccount, now);
-        }
-    });
-
-    if state.prefs.settings.seed_phrase_show_recover {
-        ui.add_space(4.0);
+    if crate::gui::base_identity::kept_by_base() {
+        // A desktop (piece 1f step 2, 2026-12-16): the identity is made, restored and kept by the base
+        // service, in its Identity window (gui/base_identity.rs), so the recovery phrase is typed and
+        // shown only there. Its saving reaches this game (`FromBase::IdentityChanged`).
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
             ui.vertical(|ui| {
-                let phrase_box = ui.add(egui::TextEdit::multiline(&mut state.prefs.settings.seed_phrase_input).touch(ui)
-                    .id(egui::Id::unique(PHRASE_BOX_ID))
-                    .desired_width(field_width(ui))
-                    .desired_rows(2)
-                    .hint_text("Enter your 24-word recovery phrase"));
-                // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
-                crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
-                // On a phone, kept above the keyboard with the line being typed showing, and the
-                // words numbered under it to check against the paper (2026-11-22).
-                crate::gui::visible_area::keep_in_view(ui, &phrase_box);
-                widgets::phrase_typed::numbered(ui, theme, "first_run_restore", &state.prefs.settings.seed_phrase_input);
-                ui.add_space(4.0);
-                if widgets::primary_button(ui, theme, "Recover") {
-                    let phrase = state.prefs.settings.seed_phrase_input.trim().to_string();
-                    match crate::net::identity::seed_from_phrase(&phrase).map(|s| s.to_vec()) {
-                        // Restoring from the words means they are on paper already.
-                        Ok(privkey_bytes) => recover_from_seed(state, privkey_bytes, true),
-                        Err(e) => {
-                            state.prefs.settings.seed_phrase_recovery_status = format!("Error: {}", e);
-                        }
-                    }
-                }
-                if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
-                    let color = if state.prefs.settings.seed_phrase_recovery_status.starts_with("Error") {
-                        theme.danger()
-                    } else {
-                        theme.success()
-                    };
-                    ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(color).size(11.0));
-                }
+                ui.set_max_width(field_width(ui));
+                crate::gui::base_identity::card(ui, theme, "identity.create_or_restore", "identity.create_or_restore_hint");
             });
         });
+        ui.add_space(8.0);
+    } else {
+        // ── Generate a New Identity ──
+        // The onboarding header promises the PQ identity is "generated
+        // automatically" — but nothing actually created it (Finish Setup
+        // only advanced the step), so new users ended up identity-less.
+        // This button is that missing primitive.
+        if state.identity.identity_keys.is_none() {
+            ui.horizontal(|ui| {
+                ui.add_space(side_pad(ui));
+                if widgets::primary_button(ui, theme, "  Generate New Identity  ") {
+                    let seed = crate::net::identity::generate_new_seed();
+                    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+                    state.apply_pq_identity(); // derive Dilithium+Kyber + connect
+                    state.identity.identity_recovered = true;
+                    // Show the 24 recovery words RIGHT HERE (below) instead of
+                    // sending a brand-new user hunting through Settings for the
+                    // only backup of their account (first-run friction pass).
+                    state.prefs.settings.seed_phrase_visible = true;
+                    state.prefs.settings.seed_phrase_recovery_status =
+                        "Identity created. Your 24 recovery words are below, covered until you show them: write them down before you continue.".to_string();
+                    state.identity.passphrase_needed = true;
+                    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+                }
+            });
+            ui.add_space(4.0);
+            indented_note(
+                ui,
+                RichText::new("Creates a fresh 24-word recovery phrase (your only backup). Or recover an existing one below.")
+                    .size(11.0)
+                    .color(theme.text_secondary()),
+            );
+            ui.add_space(8.0);
+        }
+
+        // ── First-run seed backup, shown IN PLACE (the 24-word moment is the
+        // scariest step in the whole funnel for a non-technical person -- the
+        // words appear here with plain instructions the moment the identity is
+        // created, not behind a Settings page they have never opened) ──
+        if state.prefs.settings.seed_phrase_visible {
+            if let Some(words) = state
+                .identity.identity_keys
+                .as_ref()
+                .map(|keys| keys.recovery_phrase())
+            {
+                ui.add_space(10.0);
+                indented_note(
+                    ui,
+                    RichText::new("Write these 24 words on paper, in this order. They ARE your account.")
+                        .size(13.0)
+                        .strong()
+                        .color(theme.warning()),
+                );
+                indented_note(
+                    ui,
+                    RichText::new(
+                        "Anyone who has them can be you, and if you lose them nobody can reset or \
+                         recover your account -- not even us. Paper beats a screenshot: photos get \
+                         synced, hacked, and lost.",
+                    )
+                    .size(11.0)
+                    .color(theme.text_secondary()),
+                );
+                // What a lost or wiped device keeps and loses (gap C11 (a) of
+                // docs/design/mobile-pilot.md): the server holds direct messages for
+                // `dm_mailbox_ttl_days` (src/relay/storage/dms.rs, 30 by default), older ones live only
+                // here, and deleting the app's data (an uninstall on a phone, android/README.md) takes
+                // the key with it.
+                indented_note(ui, RichText::new(humanity_core::i18n::t("onboarding.lost_device")).size(11.0).color(theme.text_secondary()));
+                ui.add_space(8.0);
+                // Covered until the person shows them (widgets/phrase_cover.rs): a streamer showing
+                // people what first run looks like must not put their words on screen by accident.
+                ui.horizontal(|ui| {
+                    ui.add_space(side_pad(ui));
+                    ui.vertical(|ui| widgets::phrase_cover::words(ui, theme, "first_run_phrase", &words));
+                });
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.add_space(side_pad(ui));
+                    if widgets::secondary_button(ui, theme, FIRST_RUN_DONE) {
+                        state.prefs.settings.seed_phrase_visible = false;
+                        // The tour's first step (gui/first_minutes.rs) is already done.
+                        state.shell.first_minutes.phrase_written = true;
+                        state.prefs.settings.seed_phrase_recovery_status =
+                            "Good. Keep that paper somewhere safe -- you can see the words again any time in Settings -> Identity.".to_string();
+                    }
+                });
+                ui.add_space(8.0);
+            }
+        }
+
+        // ── Restore from Recovery Phrase ──
+        ui.horizontal(|ui| {
+            ui.add_space(side_pad(ui));
+            if crate::gui::widgets::touch::small_button(ui, 
+                if state.prefs.settings.seed_phrase_show_recover { "Cancel recovery" } else { "Restore an existing account from its recovery phrase" }
+            ).clicked() {
+                state.prefs.settings.seed_phrase_show_recover = !state.prefs.settings.seed_phrase_show_recover;
+                state.prefs.settings.seed_phrase_recovery_status.clear();
+            }
+        });
+        // ── Or scan the code another device of yours shows (2026-12-08, the village pilot's gap
+        // C11 (c)): its device-link code becomes this account through recover_from_seed, the path the
+        // words take. On a desktop the scanner says scanning is on the phone and takes the pasted code.
+        ui.horizontal(|ui| {
+            ui.add_space(side_pad(ui));
+            if widgets::Button::secondary(humanity_core::i18n::t("scan.this_account")).hint("scan.this_account_hint").show(ui, theme) {
+                let now = ui.ctx().input(|i| i.time);
+                crate::gui::scan::open(state, crate::gui::scan::ScanFor::ThisAccount, now);
+            }
+        });
+
+        if state.prefs.settings.seed_phrase_show_recover {
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.add_space(side_pad(ui));
+                ui.vertical(|ui| {
+                    let phrase_box = ui.add(egui::TextEdit::multiline(&mut state.prefs.settings.seed_phrase_input).touch(ui)
+                        .id(egui::Id::unique(PHRASE_BOX_ID))
+                        .desired_width(field_width(ui))
+                        .desired_rows(2)
+                        .hint_text("Enter your 24-word recovery phrase"));
+                    // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
+                    crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
+                    // On a phone, kept above the keyboard with the line being typed showing, and the
+                    // words numbered under it to check against the paper (2026-11-22).
+                    crate::gui::visible_area::keep_in_view(ui, &phrase_box);
+                    widgets::phrase_typed::numbered(ui, theme, "first_run_restore", &state.prefs.settings.seed_phrase_input);
+                    ui.add_space(4.0);
+                    if widgets::primary_button(ui, theme, "Recover") {
+                        let phrase = state.prefs.settings.seed_phrase_input.trim().to_string();
+                        match crate::net::identity::seed_from_phrase(&phrase).map(|s| s.to_vec()) {
+                            // Restoring from the words means they are on paper already.
+                            Ok(privkey_bytes) => recover_from_seed(state, privkey_bytes, true),
+                            Err(e) => {
+                                state.prefs.settings.seed_phrase_recovery_status = format!("Error: {}", e);
+                            }
+                        }
+                    }
+                    if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
+                        let color = if state.prefs.settings.seed_phrase_recovery_status.starts_with("Error") {
+                            theme.danger()
+                        } else {
+                            theme.success()
+                        };
+                        ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(color).size(11.0));
+                    }
+                });
+            });
+        }
     }
 
     // Show current public key if set
@@ -858,7 +872,8 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.add_space(16.0);
     ui.vertical_centered(|ui| {
-        let has_identity = state.identity.identity_keys.is_some();
+        // An identity the base service saved counts while this game has not unlocked it (a desktop).
+        let has_identity = state.identity.identity_keys.is_some() || (crate::gui::base_identity::kept_by_base() && !state.profile.profile_public_key.is_empty());
         if has_identity {
             if widgets::primary_button(ui, theme, "  Finish Setup  ") {
                 // Step F's recovery-phrase guard on the display name (it is sent whenever the app

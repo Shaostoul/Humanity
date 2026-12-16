@@ -341,6 +341,11 @@ impl DmStore {
         }
     }
 
+    /// Whose store this is: the identity's public key, hex, it was loaded for.
+    pub fn me(&self) -> &str {
+        &self.me
+    }
+
     /// Load (or create empty) the store for this identity on this server.
     pub fn load(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, server_url: &str) -> Self {
         let key = keys.file_key(STORE_KEY_DOMAIN);

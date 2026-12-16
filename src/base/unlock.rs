@@ -98,10 +98,15 @@ pub fn form(state: &GuiState) -> Option<PassphraseMode> {
     (!state.identity.encrypted_private_key.is_empty()).then_some(PassphraseMode::Unlock)
 }
 
-/// Lock a tool window's state: its copy of the key goes. (What is typed into an unlock form stays:
-/// the unlock window is where a locked identity is opened again.)
+/// Lock a tool window's state: its copy of the key goes, and what was opened with it: the message
+/// store (its file key and the messages read; the Identity window reads it for recovery through
+/// trusted people, piece 1f step 2) and the keys pinned from key cards. (What is typed into an unlock
+/// form stays: the unlock window is where a locked identity is opened again.)
 pub fn lock_state(state: &mut GuiState) {
     state.identity.identity_keys = None;
+    state.chat.dm_store = None;
+    state.identity.key_cards = Default::default();
+    state.identity.peer_kyber_keys.clear();
 }
 
 /// When the held identity locks by itself: `minutes` after it was unlocked, or never (0).
@@ -153,8 +158,9 @@ mod tests {
     use super::*;
 
     /// Locking leaves no copy of the key behind: the held one and every window's go, so the key's
-    /// holder wipes its bytes. Seen red 2026-12-15 with `lock_state` left empty: the window's copy
-    /// still held the key.
+    /// holder wipes its bytes, and so does what a window opened with it (the message store, the pinned
+    /// keys). Seen red 2026-12-15 with `lock_state` left empty: the window's copy still held the key;
+    /// and 2026-12-16 with only the key dropped: the Identity window's message store stayed open.
     #[test]
     fn a_lock_leaves_no_copy_of_the_key() {
         let probe = IdentityKeys::generate();
@@ -162,12 +168,17 @@ mod tests {
         held.set(probe.clone());
         let mut window = GuiState::default();
         window.identity.identity_keys = held.get();
+        // Opened with the key (a test build's store lives in its stand-in folder): no holder of it.
+        window.chat.dm_store = Some(crate::net::dm_store::DmStore::load(&probe, &probe.public_key_hex(), "wss://lock-test.example"));
+        window.identity.peer_kyber_keys.insert("someone".into(), "their key".into());
         assert_eq!(probe.holders(), 3, "the probe, the held copy and the window's");
 
         let signing = held.get();
         assert_eq!(probe.holders(), 4, "a pipe check signing at the moment of the lock");
         assert!(held.take());
         lock_state(&mut window);
+        assert!(window.chat.dm_store.is_none(), "the message store opened with the key goes with it");
+        assert!(window.identity.peer_kyber_keys.is_empty() && window.identity.key_cards.pins.is_none(), "so do the pinned keys");
         drop(signing);
         assert_eq!(probe.holders(), 1, "only the test's own probe is left: the key's memory is wiped with it");
         assert!(held.get().is_none());

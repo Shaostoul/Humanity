@@ -159,6 +159,16 @@ pub fn read_at(path: &Path) -> Read {
     }
 }
 
+/// How many times this program has written identity.json (`save_at`). The base service compares it
+/// after each event of its windows: a change means an identity action there wrote the file, and the
+/// game is told to take the identity again (docs/design/base-service.md, piece 1f step 2).
+static SAVES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// How many times this program has written identity.json (`SAVES`).
+pub fn saves() -> u64 {
+    SAVES.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// THE ONLY WRITER OF identity.json: write `id` to `path` whole, after keeping the file it
 /// replaces when that empties or replaces an identity. `why` names the identity action, for the
 /// log (the values are never logged).
@@ -166,6 +176,7 @@ pub fn save_at(path: &Path, id: &Identity, why: &str) -> Result<(), String> {
     keep_if_replaced(path, id);
     let text = serde_json::to_string_pretty(id).map_err(|e| e.to_string())?;
     humanity_core::atomic_write::write_atomic(path, text.as_bytes())?;
+    SAVES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     log::info!("Saved the identity to {} ({why})", path.display());
     Ok(())
 }

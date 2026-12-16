@@ -323,8 +323,11 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         }
 
         // A kept identity offered back at start (widgets/identity_restore.rs), before the passphrase
-        // window its Restore opens.
-        crate::gui::widgets::identity_restore::draw(ctx, &state.theme, &mut state.gui_state);
+        // window its Restore opens. On a desktop the base service's Identity window offers it (piece
+        // 1f step 2, gui/base_identity.rs): a restore writes identity.json, which only it does there.
+        if !crate::gui::base_identity::kept_by_base() {
+            crate::gui::widgets::identity_restore::draw(ctx, &state.theme, &mut state.gui_state);
+        }
         // Passphrase modal overlay (blocks interaction until resolved)
         if state.gui_state.identity.passphrase_needed {
             crate::gui::pages::passphrase_modal::draw(ctx, &state.theme, &mut state.gui_state);

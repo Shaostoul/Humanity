@@ -199,6 +199,26 @@ pub use platform::{check_peer, Stream};
 #[cfg(windows)]
 pub use platform::current_user_sid;
 
+/// Windows: let any program bring a window forward until the person next presses a key or clicks
+/// (`AllowSetForegroundWindow(ASFW_ANY)`), before asking the base service to show a window in front.
+/// Only a program that may itself take the foreground (one a person just started, or the game they
+/// just clicked in) can grant it; for any other the call does nothing, so a script hands on nothing
+/// it did not have. Elsewhere it does nothing.
+pub fn allow_foreground() {
+    #[cfg(windows)]
+    {
+        #[link(name = "user32")]
+        extern "system" {
+            fn AllowSetForegroundWindow(process_id: u32) -> i32;
+        }
+        const ASFW_ANY: u32 = u32::MAX;
+        // SAFETY: a plain call with a constant; it only changes who may set the foreground window.
+        unsafe {
+            AllowSetForegroundWindow(ASFW_ANY);
+        }
+    }
+}
+
 /// Whether version `a` is older than `b`, read as dotted numbers (`0.1589.11` < `0.1589.12`); a part
 /// that is not a number counts as 0. A launch uses it to decide whether a base service of another
 /// version is the old one, to be replaced, or a newer one, to be used.

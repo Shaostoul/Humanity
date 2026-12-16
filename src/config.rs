@@ -2386,7 +2386,14 @@ impl AppConfig {
         // server pairing is shared, and no pairing at all (a config from before pairings, a rig's
         // fresh folder) keeps the shared default the copresence rigs rely on.
         state.world_people.copresence_solo = self.last_world.starts_with("home:");
+        self.apply_identity_fields(state);
+    }
 
+    /// The identity's own fields from identity.json into a program's GuiState: the passphrase vault,
+    /// how it unlocks, the Quick PIN's copy and the kept-copy offer's dismissal. A start's, and the
+    /// game's when the base service says the identity changed ([`take_identity`]).
+    #[cfg(feature = "native")]
+    fn apply_identity_fields(&self, state: &mut crate::gui::GuiState) {
         // Store encrypted key fields so they persist through save cycles
         state.identity.encrypted_private_key = self.encrypted_private_key.clone();
         state.identity.key_salt = self.key_salt.clone();
@@ -2483,6 +2490,37 @@ impl AppConfig {
         }
         // passphrase_needed stays false — no modal on startup
     }
+}
+
+/// The identity changed in the base service (piece 1f step 2, `FromBase::IdentityChanged`: an identity
+/// action in its Identity window wrote identity.json): the game takes it from the file as its start
+/// would. The game still holds a key of its own until step 3, so the same identity (a passphrase or
+/// how it unlocks changed) keeps the copy it holds unlocked; another identity, or none, drops that
+/// copy and the connections made under it, and opens the new one the way the person chose it unlocks
+/// (remembered on this device: at once; otherwise locked until the person unlocks it).
+#[cfg(feature = "native")]
+pub fn take_identity(state: &mut crate::gui::GuiState) {
+    take_identity_from(&AppConfig::load(), state);
+}
+
+/// [`take_identity`] with the config given, so a test never reads the person's own files.
+#[cfg(feature = "native")]
+pub(crate) fn take_identity_from(cfg: &AppConfig, state: &mut crate::gui::GuiState) {
+    cfg.apply_identity_fields(state);
+    let held = state.identity.identity_keys.as_ref().map(|k| k.public_key_hex());
+    if !cfg.public_key_hex.is_empty() && held.as_deref() == Some(cfg.public_key_hex.as_str()) {
+        log::info!("identity: the base service wrote the identity's file; the same identity, still unlocked in this game");
+        return;
+    }
+    log::info!("identity: the base service holds another identity now; this game takes it as its start would");
+    state.identity.identity_keys = None;
+    state.profile.profile_public_key = cfg.public_key_hex.clone();
+    // The connections were identified under the identity this game held: they go, and the app
+    // connects again under the new one once it is unlocked (apply_pq_identity also drops them when
+    // the new one opens at once).
+    state.chat.ws_client = None;
+    state.chat.connections.clear();
+    cfg.open_identity(state);
 }
 
 /// The settings store (2026-12-14; docs/design/base-service.md, section 8, prep A, seam 2): the ONE

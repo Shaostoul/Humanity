@@ -150,3 +150,49 @@ fn an_identity_action_replacing_a_non_empty_identity_keeps_a_copy() {
     let left: Vec<u64> = kept_copies(&dir).into_iter().map(|(n, _)| n).collect();
     assert_eq!(left, vec![2, 3, 4], "not the newest three copies");
 }
+
+/// (4) EVERY WRITE OF THE IDENTITY IS COUNTED (piece 1f step 2): the base service compares `saves`
+/// after each event of its windows and tells the game the identity changed when it moved, so a write
+/// that went uncounted would leave the game holding the identity from before.
+///
+/// Seen RED 2026-12-16 with the count's `fetch_add` left out of `save_at`: "a write of identity.json
+/// was not counted".
+#[test]
+fn every_write_of_the_identity_is_counted() {
+    let dir = humanity_core::test_temp::dir("identity_file_4");
+    let before = saves();
+    save_at(&dir.join(FILE), &identity("dddd", VAULT_A), "test: counted").unwrap();
+    // Other tests write their own identity files at the same time, so the count moves by one or more.
+    assert!(saves() > before, "a write of identity.json was not counted");
+}
+
+/// (5) THE GAME TAKES THE IDENTITY THE BASE SERVICE WROTE (piece 1f step 2, `config::take_identity`):
+/// the same identity (a passphrase or how it unlocks changed) keeps the copy the game holds unlocked
+/// and takes the file's new fields; another identity drops that copy and the connections made under
+/// it, and is opened the way the person chose (here no vault, so nothing asks a key store: locked).
+///
+/// Seen RED 2026-12-16 with the same-identity check left out (every change treated as another
+/// identity): "the same identity's unlocked copy was dropped".
+#[test]
+fn the_game_takes_the_identity_the_base_service_wrote() {
+    let keys = crate::net::keys::IdentityKeys::generate();
+    let mine = keys.public_key_hex();
+    let mut state = crate::gui::GuiState::default();
+    state.identity.identity_keys = Some(keys);
+    state.profile.profile_public_key = mine.clone();
+
+    let mut same = AppConfig::default();
+    same.public_key_hex = mine.clone();
+    same.encrypted_private_key = VAULT_B.into();
+    crate::config::take_identity_from(&same, &mut state);
+    assert!(state.identity.identity_keys.is_some(), "the same identity's unlocked copy was dropped");
+    assert_eq!(state.identity.encrypted_private_key, VAULT_B, "the file's new vault was not taken");
+
+    let mut other = AppConfig::default();
+    other.public_key_hex = "eeee".into();
+    crate::config::take_identity_from(&other, &mut state);
+    assert!(state.identity.identity_keys.is_none(), "another identity left the old one unlocked");
+    assert_eq!(state.profile.profile_public_key, "eeee", "the game did not take the new identity's key");
+    assert!(state.chat.ws_client.is_none() && state.chat.connections.is_empty(), "the old identity's connections stayed");
+    assert!(state.identity.encrypted_private_key.is_empty(), "the old vault stayed beside the new identity");
+}

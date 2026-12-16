@@ -209,6 +209,10 @@ pub enum FromBase {
     /// On the game's line (piece 1e): the person quit HumanityOS (the tray's Quit). The game saves and
     /// closes, as its own close button does.
     Quit,
+    /// On the game's line (piece 1f step 2): an identity action in the base service wrote identity.json
+    /// (an identity made, restored or replaced in the Identity window, a passphrase or how it unlocks
+    /// changed). The game takes the identity from the file as its start would; no key crosses.
+    IdentityChanged,
     /// The answer to [`ToBase::Tray`]: the tray after the line ran. `icon`: it shows; `seen`: the
     /// desktop shows it too; `tooltip` its words; `menu` the ids of the lines that can be clicked.
     Tray { icon: bool, seen: bool, tooltip: String, menu: Vec<String> },
@@ -309,6 +313,7 @@ mod tests {
             FromBase::Saved,
             FromBase::SettingsChanged { patch: serde_json::json!({"language": "fr"}) },
             FromBase::Quit,
+            FromBase::IdentityChanged,
             FromBase::Tray { icon: true, seen: false, tooltip: "HumanityOS".into(), menu: vec!["play".into(), "quit".into()] },
         ];
         let mut buf = Vec::new();

@@ -34,6 +34,13 @@
 //! socket opened on it would be read by nobody and stand beside the game's (the Connect button says
 //! why instead, [`ELSEWHERE`]).
 //!
+//! THE IDENTITY WINDOW (piece 1f step 2, 2026-12-16). On a desktop the identity's own pages are this
+//! window's, never the game's (gui/base_identity.rs): the recovery phrase, making, restoring, replacing
+//! and linking an identity, how it unlocks and recovery through trusted people, drawn by the very
+//! functions Settings > Account draws on a phone. It reads the person's message store and pinned keys
+//! for the recovery section, never writing them, and a lock drops them with the key (unlock.rs
+//! `lock_state`). Its identity actions write identity.json, and the base service tells the game.
+//!
 //! THE BUGS WINDOW (piece 1e, 2026-12-15). After the game stopped unexpectedly twice in a row the
 //! tray's Report this crash opens the Bugs page here ([`BUGS_PAGE`]), with its Send my log panel open
 //! (`gui::pages::bugs::ready_for_crash`), since the game that keeps failing is no place to report it.
@@ -62,6 +69,9 @@ const UNLOCK_SIZE: (f64, f64) = (480.0, 520.0);
 
 /// The Bugs page (piece 1e: the tray's Report this crash).
 pub const BUGS_PAGE: &str = "bugs";
+
+/// The Identity window's first size: Settings > Account's identity sections at a reading width.
+const IDENTITY_SIZE: (f64, f64) = (760.0, 860.0);
 
 /// Does a window of `page` draw the connections' page state while they run (the module notes)? The
 /// Chat window and the Bugs window, whose Send my log sends through a conversation.
@@ -99,6 +109,7 @@ impl ToolWindow {
         let (title, size) = match page {
             "chat" => (humanity_core::i18n::t("base.window_chat").to_string(), FIRST_SIZE),
             BUGS_PAGE => (humanity_core::i18n::t("base.window_bugs").to_string(), FIRST_SIZE),
+            crate::gui::base_identity::PAGE => (humanity_core::i18n::t("base.window_identity").to_string(), IDENTITY_SIZE),
             unlock::UNLOCK_PAGE => (humanity_core::i18n::t("base.window_unlock").to_string(), UNLOCK_SIZE),
             other => (other.to_string(), FIRST_SIZE),
         };
@@ -130,6 +141,11 @@ impl ToolWindow {
         // The protected setup, from its own file, as the game's start reads it (engine_boot.rs): the
         // chat page keeps to its lock, and a save from this window can never carry it as off.
         state.chat.protected.setup = crate::config::AppConfig::load_protected_setup();
+        // The Identity window offers a kept identity back while this computer has none, as the game's
+        // start did before the identity's pages moved here (widgets/identity_restore.rs).
+        if page == crate::gui::base_identity::PAGE {
+            crate::gui::widgets::identity_restore::on_start(&mut state);
+        }
         // The Bugs page's lists, which the game's start loads (piece 1e: Report this crash opens it).
         if page == BUGS_PAGE {
             match shared.as_deref_mut() {
@@ -266,6 +282,8 @@ impl ToolWindow {
                 crate::gui::pages::chat::draw(ctx, theme, state);
             } else if page == BUGS_PAGE {
                 crate::gui::pages::bugs::draw(ctx, theme, state);
+            } else if page == crate::gui::base_identity::PAGE {
+                crate::gui::base_identity::draw_window(ctx, theme, state);
             } else if page == unlock::UNLOCK_PAGE {
                 // The unlock window: the theme's page behind the form, as the app shows it over a page.
                 ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_| {}));
@@ -275,6 +293,9 @@ impl ToolWindow {
             if state.identity.passphrase_needed {
                 crate::gui::widgets::passphrase_modal::draw(ctx, theme, state);
             }
+            // The protected setup's PIN, asked before the recovery phrase or a device-link code is
+            // shown while that setup is on (step G), as the app draws it.
+            crate::gui::pages::safety_protected::draw_pin_prompt(ctx, theme, state);
         });
         self.egui_state.handle_platform_output(&self.window, output.platform_output);
         // A setting changed in this window goes to the one writer (piece 1b), which writes it and

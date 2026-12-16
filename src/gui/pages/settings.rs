@@ -902,295 +902,440 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
         ui.add_space(theme.spacing_md);
 
-        // Full-PQ: there is no DM-key UI. The Kyber768 DM key (and the
-        // Dilithium3 identity) derive deterministically from the seed
-        // phrase below — identical on every device, nothing to copy or
-        // import. The old "ECDH public / Import JSON" panel was removed.
-
-        // Account & recovery phrase
-        ui.label(RichText::new(t("settings.account.phrase_heading")).color(theme.text_secondary()).strong());
-        ui.add_space(theme.spacing_xs);
-
-        // What is on this device decides what this section offers (BUG-213). An identity that is
-        // here but LOCKED (encrypted, its passphrase not typed since the app opened, which is how
-        // the app opens by default) used to be shown as "no identity" with Generate New Identity,
-        // whose passphrase prompt then encrypted the NEW key over the real one and saved it.
-        let on_device = identity_on_device(state);
-        if on_device == IdentityOnDevice::Locked {
-            draw_locked_identity(ui, theme, state);
-        } else if on_device == IdentityOnDevice::None {
-            // No identity on this device — let the user CREATE one. This
-            // is the primitive native was missing entirely (web had it):
-            // without it a first-time native user can never get a seed.
-            widgets::glossary_words(ui, theme, t_marked("settings.account.no_identity_note"), theme.font_size_small, theme.text_muted());
-            ui.add_space(theme.spacing_xs);
-            if widgets::Button::primary(t("settings.account.generate")).hint("settings.account.generate_hint").show(ui, theme) {
-                let seed = crate::net::identity::generate_new_seed();
-                state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-                // Derive Dilithium+Kyber + reconnect to advertise it.
-                state.apply_pq_identity();
-                state.prefs.settings.seed_phrase_visible = true;
-                state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_below").to_string();
-                // Prompt to encrypt the new seed with a passphrase.
-                state.identity.passphrase_needed = true;
-                state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
-            }
-            if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
-                ui.add_space(theme.spacing_xs);
-                ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(theme.success()).size(theme.font_size_small));
-            }
+        if crate::gui::base_identity::kept_by_base() {
+            // A desktop game: the identity's keys are the base service's, in its Identity window.
+            crate::gui::base_identity::card(ui, theme, "identity.open", "identity.open_hint");
         } else {
-            widgets::glossary_words(ui, theme, t_marked("settings.account.phrase_note"), theme.font_size_small, theme.text_muted());
-            ui.add_space(theme.spacing_xs);
-
-            // Passphrase-gated reveal (v0.356). The seed is your account's master
-            // key, so showing it now requires RE-ENTERING the vault passphrase —
-            // it can no longer be revealed from an unlocked-but-unattended screen
-            // with one click. Re-locks on Lock / restart. If no passphrase vault
-            // exists yet (a just-generated seed not encrypted yet), fall back to
-            // the plain show/hide so the user can still write down their words.
-            let enc = state.identity.encrypted_private_key.clone();
-            let salt = state.identity.key_salt.clone();
-            let iters = state.identity.key_iterations;
-            // Step G: while the protected setup is on, showing the phrase needs its PIN first,
-            // because whoever has the phrase can change the PIN (10h, "Forgot the PIN?"). The
-            // locked button and its line are the preset's words (`show_phrase`, `phrase_needs_pin`).
-            let phrase_lock = crate::gui::pages::safety_protected::phrase_lock(state);
-            let reveal = if let Some(lock) = &phrase_lock {
-                crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
-                false
-            } else if !enc.is_empty() && !salt.is_empty() {
-                let lock = state.chat.section_locks.entry("seed_phrase".to_string()).or_default();
-                widgets::lockable_gate(ui, theme, lock, t("settings.reveal_phrase"), |pass| {
-                    crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
-                })
-            } else {
-                // No passphrase vault yet (a just-made identity): the box is shown, and the
-                // words in it stay covered until the person shows them (phrase_cover).
-                true
-            };
-            if reveal {
-                ui.add_space(theme.spacing_xs);
-                // Render the REAL phrase from the in-memory seed (this was
-                // previously a stub that always said "not generated yet").
-                let phrase = state.identity.identity_keys.as_ref()
-                    .map(|keys| keys.recovery_phrase())
-                    .unwrap_or_else(|| t("settings.account.no_phrase").to_string());
-                // Recovery-phrase box: a warm wash of the warning token (it holds the
-                // single most dangerous string in the app), derived from the token
-                // via alpha rather than a hardcoded brown.
-                let w = theme.warning();
-                egui::Frame::NONE
-                    .fill(crate::gui::theme::translucent(w, 40))
-                    .corner_radius(CornerRadius::same(4))
-                    .inner_margin(8.0)
-                    .stroke(Stroke::new(1.0_f32, theme.warning()))
-                    .show(ui, |ui| {
-                        // MONOSPACE, and this is a safety requirement rather
-                        // than a style choice. These 24 words are the one
-                        // string a user copies by hand, and a proportional
-                        // face packs them so the eye loses its place mid-line.
-                        // The onboarding path at title.rs already renders
-                        // the same words in monospace; this was the surface
-                        // that had drifted. extra_letter_spacing is the
-                        // intervention the reading research actually supports
-                        // (letterform novelty is not: pooled effect g = -0.04
-                        // across 15 studies), and egui has exposed it all
-                        // along. See docs/design/typography.md.
-                        // Covered until the person shows them, every time this opens
-                        // (widgets/phrase_cover.rs, 2026-10-16: livestreams, public places).
-                        let shown = widgets::phrase_cover::words(ui, theme, "settings_phrase", &phrase);
-                        // Copy only while the words are shown (BUG-214): covered, a stray click
-                        // would put them on the clipboard, which the cover's hold prevents.
-                        if shown {
-                            ui.add_space(theme.spacing_xs);
-                            if widgets::Button::secondary(t("common.copy")).hint("settings.account.copy_phrase_hint").show(ui, theme) {
-                                ui.ctx().copy_text(phrase.clone());
-                            }
-                        }
-                    });
-            }
-
-            // ── Link a Device (v0.838) ──
-            // Standalone + discoverable. In v0.837 this QR lived INSIDE the
-            // seed-words reveal above, so it was invisible until you unlocked the
-            // seed and nobody found it. It is now its own labelled action with its
-            // OWN passphrase gate (the QR encodes your seed, so it must still be
-            // gated). A phone scans it to bring this identity onto it.
-            ui.add_space(theme.spacing_lg);
-            ui.label(RichText::new(t("settings.account.link_heading")).color(theme.text_secondary()).strong());
-            ui.add_space(theme.spacing_xs);
-            // The phone app scans it on its first screen since 2026-12-08 (gui/scan/, gap C11 (c)).
-            ui.label(RichText::new(humanity_core::i18n::t("settings.link_device_how")).color(theme.text_muted()).size(theme.font_size_small));
-            ui.add_space(theme.spacing_xs);
-            // Step G: the QR carries the seed, from which the recovery phrase follows, so while the
-            // protected setup is on it needs the PIN exactly as the phrase does (the same gate and
-            // the same flag; the web chat gates its device-link code the same way).
-            let qr_lock = crate::gui::pages::safety_protected::phrase_lock(state);
-            let qr_reveal = if let Some(lock) = &qr_lock {
-                crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
-                false
-            } else if !enc.is_empty() && !salt.is_empty() {
-                let lock = state.chat.section_locks.entry("link_device_qr".to_string()).or_default();
-                widgets::lockable_gate(ui, theme, lock, t("settings.account.link_show_gate"), |pass| {
-                    crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
-                })
-            } else {
-                let words = if state.identity.link_device_qr_show { t("settings.account.link_hide") } else { t("settings.account.link_show") };
-                if widgets::Button::secondary(words).hint("settings.account.link_toggle_hint").show(ui, theme) {
-                    state.identity.link_device_qr_show = !state.identity.link_device_qr_show;
-                    if !state.identity.link_device_qr_show { state.identity.link_device_qr = None; }
-                }
-                state.identity.link_device_qr_show
-            };
-            if qr_reveal {
-                // Encode a fragment URL (not raw JSON): a system camera then
-                // NAVIGATES to the chat page instead of searching the seed. See
-                // net::identity::device_link_url.
-                let payload = state.identity.identity_keys.as_ref()
-                    .map(|keys| keys.device_link_url(&state.profile.user_name));
-                match payload {
-                    Some(payload) => {
-                        let stale = match &state.identity.link_device_qr {
-                            Some((p, _)) => *p != payload,
-                            None => true,
-                        };
-                        if stale {
-                            state.identity.link_device_qr = build_link_qr_texture(ui.ctx(), &payload)
-                                .map(|tex| (payload.clone(), tex));
-                        }
-                        if let Some((_, tex)) = &state.identity.link_device_qr {
-                            ui.add_space(theme.spacing_xs);
-                            // The code carries the account: covered until shown, like the words.
-                            let side = tex.resolution_vec2().x;
-                            widgets::phrase_cover::code(ui, theme, "link_device_qr", side, |ui| {
-                                ui.image(egui::load::SizedTexture::from_handle(tex));
-                            });
-                            ui.add_space(theme.spacing_xs);
-                            ui.label(RichText::new(t("settings.account.link_warning")).color(theme.warning()).size(theme.font_size_small));
-                        } else {
-                            ui.label(RichText::new(t("settings.account.qr_failed")).color(theme.text_muted()).size(theme.font_size_small));
-                        }
-                    }
-                    None => {
-                        ui.label(RichText::new(t("settings.account.qr_impossible")).color(theme.text_muted()).size(theme.font_size_small));
-                    }
-                }
-            }
-
-            // ── Replace Identity (v0.842) ──
-            // Generate a fresh identity that REPLACES the current one. The
-            // "Generate New Identity" button (above) only renders when the device
-            // has NO identity yet, so once you have one -- which is everyone after
-            // first run -- there was no in-app way to ROTATE, e.g. away from a
-            // compromised/exposed key. Two-click confirm since it replaces the key.
-            ui.add_space(theme.spacing_lg);
-            ui.label(RichText::new(t("settings.account.replace_heading")).color(theme.text_secondary()).strong());
-            ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new(t("settings.account.replace_note")).color(theme.text_muted()).size(theme.font_size_small));
-            ui.add_space(theme.spacing_xs);
-            let regen_id = egui::Id::unique("regen_identity_confirm");
-            let regen_confirming = ui.ctx().data(|d| d.get_temp::<bool>(regen_id).unwrap_or(false));
-            if !regen_confirming {
-                if widgets::Button::secondary(t("settings.account.replace")).hint("settings.account.replace_hint").show(ui, theme) {
-                    ui.ctx().data_mut(|d| d.insert_temp(regen_id, true));
-                }
-            } else {
-                ui.label(RichText::new(t("settings.account.replace_confirm_note")).color(theme.warning()).size(theme.font_size_small));
-                ui.add_space(theme.spacing_xs);
-                if widgets::Button::primary(t("settings.account.replace_yes")).hint("settings.account.replace_yes_hint").show(ui, theme) {
-                    let seed = crate::net::identity::generate_new_seed();
-                    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-                    state.apply_pq_identity();
-                    state.prefs.settings.seed_phrase_visible = true;
-                    state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
-                    state.identity.passphrase_needed = true;
-                    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
-                    // Drop the cached device-link QR so it rebuilds for the NEW identity.
-                    state.identity.link_device_qr = None;
-                    state.identity.link_device_qr_show = false;
-                    ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
-                }
-                if widgets::Button::secondary(t("common.cancel")).hint("settings.account.replace_cancel_hint").show(ui, theme) {
-                    ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
-                }
-            }
-        }
-
-        ui.add_space(theme.spacing_lg);
-
-        // ── Restore from Recovery Phrase ──
-        ui.label(RichText::new(t("settings.account.restore_heading")).color(theme.text_secondary()).strong());
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("settings.account.restore_note")).color(theme.text_muted()).size(theme.font_size_small));
-        if on_device != IdentityOnDevice::None {
-            // A restore puts the phrase's identity in place of this one, locked or not.
-            ui.label(RichText::new(t("settings.restore_replaces")).color(theme.warning()).size(theme.font_size_small));
-        }
-        ui.add_space(theme.spacing_xs);
-
-        let words = if state.prefs.settings.seed_phrase_show_recover { t("settings.account.restore_cancel") } else { t("settings.account.restore_open") };
-        if widgets::Button::secondary(words).hint("settings.account.restore_toggle_hint").show(ui, theme) {
-            state.prefs.settings.seed_phrase_show_recover = !state.prefs.settings.seed_phrase_show_recover;
-            state.prefs.settings.seed_phrase_recovery_status.clear();
-        }
-
-        if state.prefs.settings.seed_phrase_show_recover {
-            ui.add_space(theme.spacing_sm);
-            ui.label(RichText::new(t("settings.account.restore_enter")).color(theme.text_secondary()).size(theme.font_size_small));
-            ui.add_space(theme.spacing_xs);
-
-            // TextEdit takes no RichText, so monospace is selected with
-            // .font(). Typing 24 recovery words is the highest-stakes text
-            // entry in the product and it belongs in a face where the
-            // letterforms separate.
-            let phrase_box = crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.prefs.settings.seed_phrase_input)
-                .font(egui::FontId::monospace(theme.font_size_small))
-                .desired_width(ui.available_width())
-                .desired_rows(3)
-                .hint_text(t("settings.account.restore_placeholder")))
-                .hint("settings.account.restore_box_hint");
-            // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
-            crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
-            // Above a phone's keyboard, and the words numbered under it (2026-11-22).
-            crate::gui::visible_area::keep_in_view(ui, &phrase_box);
-            widgets::phrase_typed::numbered(ui, theme, "settings_restore", &state.prefs.settings.seed_phrase_input);
-
-            ui.add_space(theme.spacing_sm);
-
-            if widgets::Button::primary(t("settings.account.recover")).hint("settings.account.recover_hint").show(ui, theme) {
-                let phrase = state.prefs.settings.seed_phrase_input.trim().to_string();
-                match restore_from_phrase(state, &phrase) {
-                    Ok(()) => {
-                        let key = format!(
-                            "{}…{}",
-                            humanity_core::text::prefix(&state.profile.profile_public_key, 8),
-                            humanity_core::text::suffix(&state.profile.profile_public_key, 8)
-                        );
-                        state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recovered", &[("key", &key)]);
-                        // Clear the input
-                        state.prefs.settings.seed_phrase_input.clear();
-                        state.prefs.settings.seed_phrase_show_recover = false;
-                    }
-                    Err(e) => {
-                        state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &e)]);
-                    }
-                }
-            }
-
-            if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
-                ui.add_space(theme.spacing_xs);
-                let color = if recover_failed(&state.prefs.settings.seed_phrase_recovery_status) {
-                    theme.danger()
-                } else {
-                    theme.success()
-                };
-                ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(color).size(theme.font_size_small));
-            }
+            draw_identity_keys(ui, theme, state);
         }
     });
 
+    if !crate::gui::base_identity::kept_by_base() {
+        ui.add_space(theme.spacing_md);
+        draw_identity_security(ui, theme, state);
+    }
+
     ui.add_space(theme.spacing_md);
+
+    // ── Donation addresses (admin/owner): the header carries the title, so
+    // the card no longer repeats it inside ──
+    widgets::subsection_header(ui, theme, accent, t("settings.account.donations"), "");
+    widgets::card(ui, theme, |ui| {
+        ui.label(RichText::new(t("settings.account.donations_note"))
+            .color(theme.text_muted()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_sm);
+
+        // The address list: any network, coin or link. (A Solana field and a Bitcoin field stood
+        // above it until 2026-12-15, kept for compatibility; the list already did their job.)
+
+        let mut remove_idx: Option<usize> = None;
+        let mut swap_up_idx: Option<usize> = None;
+
+        for (i, addr) in state.governance.donate_addresses.iter_mut().enumerate() {
+            let frame = egui::Frame::NONE
+                .fill(theme.bg_secondary())
+                .corner_radius(egui::CornerRadius::same(4))
+                .inner_margin(8.0);
+
+            frame.show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(format!("{}.", i + 1)).color(theme.text_muted()).size(theme.font_size_small));
+
+                    ui.vertical(|ui| {
+                        widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
+                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.network)
+                                .desired_width(150.0)
+                                .hint_text(t("settings.account.network_placeholder")))
+                                .hint("settings.account.network_hint");
+                        });
+                        widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
+                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.value)
+                                .desired_width(250.0)
+                                .hint_text(t("settings.account.value_placeholder")))
+                                .hint("settings.account.value_hint");
+                        });
+                        widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
+                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.label)
+                                .desired_width(200.0)
+                                .hint_text(t("settings.account.label_placeholder")))
+                                .hint("settings.account.label_hint");
+                        });
+                        widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
+                            donate_type_combo(ui, format!("donate_type_{}", i), &mut addr.addr_type);
+                        });
+                    });
+
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if crate::gui::widgets::touch::small_button(ui, "X").hint("settings.account.remove_hint").clicked() {
+                            remove_idx = Some(i);
+                        }
+                        if i > 0 && crate::gui::widgets::touch::small_button(ui, t("settings.account.up")).hint("settings.account.up_hint").clicked() {
+                            swap_up_idx = Some(i);
+                        }
+                    });
+                });
+            });
+            ui.add_space(theme.section_gap);
+        }
+
+        // Process removals and reordering
+        if let Some(idx) = remove_idx {
+            state.governance.donate_addresses.remove(idx);
+        }
+        if let Some(idx) = swap_up_idx {
+            state.governance.donate_addresses.swap(idx, idx - 1);
+        }
+
+        ui.add_space(theme.spacing_sm);
+
+        // Add new address form
+        ui.label(RichText::new(t("settings.account.add_address")).color(theme.text_muted()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_xs);
+        widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_network)
+                .desired_width(150.0)
+                .hint_text(t("settings.account.network_new_placeholder")))
+                .hint("settings.account.network_hint");
+        });
+        widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_value)
+                .desired_width(250.0)
+                .hint_text(t("settings.account.value_placeholder")))
+                .hint("settings.account.value_hint");
+        });
+        widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_label)
+                .desired_width(200.0)
+                .hint_text(t("settings.account.label_placeholder")))
+                .hint("settings.account.label_hint");
+        });
+        widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
+            donate_type_combo(ui, "donate_new_type", &mut state.governance.donate_new_type);
+        });
+
+        ui.add_space(theme.spacing_xs);
+        if widgets::Button::secondary(t("settings.account.add_address")).hint("settings.account.add_address_hint").show(ui, theme) && !state.governance.donate_new_network.is_empty() {
+            state.governance.donate_addresses.push(crate::gui::DonateAddress {
+                network: state.governance.donate_new_network.clone(),
+                addr_type: state.governance.donate_new_type.clone(),
+                value: state.governance.donate_new_value.clone(),
+                label: state.governance.donate_new_label.clone(),
+            });
+            state.governance.donate_new_network.clear();
+            state.governance.donate_new_value.clear();
+            state.governance.donate_new_label.clear();
+            state.governance.donate_new_type = DONATE_ADDRESS.to_string();
+        }
+
+        ui.add_space(theme.spacing_sm);
+
+        if widgets::Button::secondary(t("settings.account.save_addresses")).hint("settings.account.save_addresses_hint").show(ui, theme) {
+            state.save_settings();
+        }
+    });
+}
+
+/// The identity's keys (piece 1f step 2, 2026-12-16): the recovery phrase, making an identity,
+/// unlocking a locked one, linking a device, replacing it and restoring one from its recovery phrase.
+/// Drawn in Settings > Account where the identity is this program's own (the phone), and by the
+/// base service's Identity window on a desktop (gui/base_identity.rs), never by a desktop game.
+pub(crate) fn draw_identity_keys(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::{t, t_marked, tf};
+    use crate::gui::widgets::Hint;
+    // Full-PQ: there is no DM-key UI. The Kyber768 DM key (and the
+    // Dilithium3 identity) derive deterministically from the seed
+    // phrase below — identical on every device, nothing to copy or
+    // import. The old "ECDH public / Import JSON" panel was removed.
+
+    // Account & recovery phrase
+    ui.label(RichText::new(t("settings.account.phrase_heading")).color(theme.text_secondary()).strong());
+    ui.add_space(theme.spacing_xs);
+
+    // What is on this device decides what this section offers (BUG-213). An identity that is
+    // here but LOCKED (encrypted, its passphrase not typed since the app opened, which is how
+    // the app opens by default) used to be shown as "no identity" with Generate New Identity,
+    // whose passphrase prompt then encrypted the NEW key over the real one and saved it.
+    let on_device = identity_on_device(state);
+    if on_device == IdentityOnDevice::Locked {
+        draw_locked_identity(ui, theme, state);
+    } else if on_device == IdentityOnDevice::None {
+        // No identity on this device — let the user CREATE one. This
+        // is the primitive native was missing entirely (web had it):
+        // without it a first-time native user can never get a seed.
+        widgets::glossary_words(ui, theme, t_marked("settings.account.no_identity_note"), theme.font_size_small, theme.text_muted());
+        ui.add_space(theme.spacing_xs);
+        if widgets::Button::primary(t("settings.account.generate")).hint("settings.account.generate_hint").show(ui, theme) {
+            let seed = crate::net::identity::generate_new_seed();
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+            // Derive Dilithium+Kyber + reconnect to advertise it.
+            state.apply_pq_identity();
+            state.prefs.settings.seed_phrase_visible = true;
+            state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_below").to_string();
+            // Prompt to encrypt the new seed with a passphrase.
+            state.identity.passphrase_needed = true;
+            state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+        }
+        if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
+            ui.add_space(theme.spacing_xs);
+            ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(theme.success()).size(theme.font_size_small));
+        }
+    } else {
+        widgets::glossary_words(ui, theme, t_marked("settings.account.phrase_note"), theme.font_size_small, theme.text_muted());
+        ui.add_space(theme.spacing_xs);
+
+        // Passphrase-gated reveal (v0.356). The seed is your account's master
+        // key, so showing it now requires RE-ENTERING the vault passphrase —
+        // it can no longer be revealed from an unlocked-but-unattended screen
+        // with one click. Re-locks on Lock / restart. If no passphrase vault
+        // exists yet (a just-generated seed not encrypted yet), fall back to
+        // the plain show/hide so the user can still write down their words.
+        let enc = state.identity.encrypted_private_key.clone();
+        let salt = state.identity.key_salt.clone();
+        let iters = state.identity.key_iterations;
+        // Step G: while the protected setup is on, showing the phrase needs its PIN first,
+        // because whoever has the phrase can change the PIN (10h, "Forgot the PIN?"). The
+        // locked button and its line are the preset's words (`show_phrase`, `phrase_needs_pin`).
+        let phrase_lock = crate::gui::pages::safety_protected::phrase_lock(state);
+        let reveal = if let Some(lock) = &phrase_lock {
+            crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
+            false
+        } else if !enc.is_empty() && !salt.is_empty() {
+            let lock = state.chat.section_locks.entry("seed_phrase".to_string()).or_default();
+            widgets::lockable_gate(ui, theme, lock, t("settings.reveal_phrase"), |pass| {
+                crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
+            })
+        } else {
+            // No passphrase vault yet (a just-made identity): the box is shown, and the
+            // words in it stay covered until the person shows them (phrase_cover).
+            true
+        };
+        if reveal {
+            ui.add_space(theme.spacing_xs);
+            // Render the REAL phrase from the in-memory seed (this was
+            // previously a stub that always said "not generated yet").
+            let phrase = state.identity.identity_keys.as_ref()
+                .map(|keys| keys.recovery_phrase())
+                .unwrap_or_else(|| t("settings.account.no_phrase").to_string());
+            // Recovery-phrase box: a warm wash of the warning token (it holds the
+            // single most dangerous string in the app), derived from the token
+            // via alpha rather than a hardcoded brown.
+            let w = theme.warning();
+            egui::Frame::NONE
+                .fill(crate::gui::theme::translucent(w, 40))
+                .corner_radius(CornerRadius::same(4))
+                .inner_margin(8.0)
+                .stroke(Stroke::new(1.0_f32, theme.warning()))
+                .show(ui, |ui| {
+                    // MONOSPACE, and this is a safety requirement rather
+                    // than a style choice. These 24 words are the one
+                    // string a user copies by hand, and a proportional
+                    // face packs them so the eye loses its place mid-line.
+                    // The onboarding path at title.rs already renders
+                    // the same words in monospace; this was the surface
+                    // that had drifted. extra_letter_spacing is the
+                    // intervention the reading research actually supports
+                    // (letterform novelty is not: pooled effect g = -0.04
+                    // across 15 studies), and egui has exposed it all
+                    // along. See docs/design/typography.md.
+                    // Covered until the person shows them, every time this opens
+                    // (widgets/phrase_cover.rs, 2026-10-16: livestreams, public places).
+                    let shown = widgets::phrase_cover::words(ui, theme, "settings_phrase", &phrase);
+                    // Copy only while the words are shown (BUG-214): covered, a stray click
+                    // would put them on the clipboard, which the cover's hold prevents.
+                    if shown {
+                        ui.add_space(theme.spacing_xs);
+                        if widgets::Button::secondary(t("common.copy")).hint("settings.account.copy_phrase_hint").show(ui, theme) {
+                            ui.ctx().copy_text(phrase.clone());
+                        }
+                    }
+                });
+        }
+
+        // ── Link a Device (v0.838) ──
+        // Standalone + discoverable. In v0.837 this QR lived INSIDE the
+        // seed-words reveal above, so it was invisible until you unlocked the
+        // seed and nobody found it. It is now its own labelled action with its
+        // OWN passphrase gate (the QR encodes your seed, so it must still be
+        // gated). A phone scans it to bring this identity onto it.
+        ui.add_space(theme.spacing_lg);
+        ui.label(RichText::new(t("settings.account.link_heading")).color(theme.text_secondary()).strong());
+        ui.add_space(theme.spacing_xs);
+        // The phone app scans it on its first screen since 2026-12-08 (gui/scan/, gap C11 (c)).
+        ui.label(RichText::new(humanity_core::i18n::t("settings.link_device_how")).color(theme.text_muted()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_xs);
+        // Step G: the QR carries the seed, from which the recovery phrase follows, so while the
+        // protected setup is on it needs the PIN exactly as the phrase does (the same gate and
+        // the same flag; the web chat gates its device-link code the same way).
+        let qr_lock = crate::gui::pages::safety_protected::phrase_lock(state);
+        let qr_reveal = if let Some(lock) = &qr_lock {
+            crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
+            false
+        } else if !enc.is_empty() && !salt.is_empty() {
+            let lock = state.chat.section_locks.entry("link_device_qr".to_string()).or_default();
+            widgets::lockable_gate(ui, theme, lock, t("settings.account.link_show_gate"), |pass| {
+                crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
+            })
+        } else {
+            let words = if state.identity.link_device_qr_show { t("settings.account.link_hide") } else { t("settings.account.link_show") };
+            if widgets::Button::secondary(words).hint("settings.account.link_toggle_hint").show(ui, theme) {
+                state.identity.link_device_qr_show = !state.identity.link_device_qr_show;
+                if !state.identity.link_device_qr_show { state.identity.link_device_qr = None; }
+            }
+            state.identity.link_device_qr_show
+        };
+        if qr_reveal {
+            // Encode a fragment URL (not raw JSON): a system camera then
+            // NAVIGATES to the chat page instead of searching the seed. See
+            // net::identity::device_link_url.
+            let payload = state.identity.identity_keys.as_ref()
+                .map(|keys| keys.device_link_url(&state.profile.user_name));
+            match payload {
+                Some(payload) => {
+                    let stale = match &state.identity.link_device_qr {
+                        Some((p, _)) => *p != payload,
+                        None => true,
+                    };
+                    if stale {
+                        state.identity.link_device_qr = build_link_qr_texture(ui.ctx(), &payload)
+                            .map(|tex| (payload.clone(), tex));
+                    }
+                    if let Some((_, tex)) = &state.identity.link_device_qr {
+                        ui.add_space(theme.spacing_xs);
+                        // The code carries the account: covered until shown, like the words.
+                        let side = tex.resolution_vec2().x;
+                        widgets::phrase_cover::code(ui, theme, "link_device_qr", side, |ui| {
+                            ui.image(egui::load::SizedTexture::from_handle(tex));
+                        });
+                        ui.add_space(theme.spacing_xs);
+                        ui.label(RichText::new(t("settings.account.link_warning")).color(theme.warning()).size(theme.font_size_small));
+                    } else {
+                        ui.label(RichText::new(t("settings.account.qr_failed")).color(theme.text_muted()).size(theme.font_size_small));
+                    }
+                }
+                None => {
+                    ui.label(RichText::new(t("settings.account.qr_impossible")).color(theme.text_muted()).size(theme.font_size_small));
+                }
+            }
+        }
+
+        // ── Replace Identity (v0.842) ──
+        // Generate a fresh identity that REPLACES the current one. The
+        // "Generate New Identity" button (above) only renders when the device
+        // has NO identity yet, so once you have one -- which is everyone after
+        // first run -- there was no in-app way to ROTATE, e.g. away from a
+        // compromised/exposed key. Two-click confirm since it replaces the key.
+        ui.add_space(theme.spacing_lg);
+        ui.label(RichText::new(t("settings.account.replace_heading")).color(theme.text_secondary()).strong());
+        ui.add_space(theme.spacing_xs);
+        ui.label(RichText::new(t("settings.account.replace_note")).color(theme.text_muted()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_xs);
+        let regen_id = egui::Id::unique("regen_identity_confirm");
+        let regen_confirming = ui.ctx().data(|d| d.get_temp::<bool>(regen_id).unwrap_or(false));
+        if !regen_confirming {
+            if widgets::Button::secondary(t("settings.account.replace")).hint("settings.account.replace_hint").show(ui, theme) {
+                ui.ctx().data_mut(|d| d.insert_temp(regen_id, true));
+            }
+        } else {
+            ui.label(RichText::new(t("settings.account.replace_confirm_note")).color(theme.warning()).size(theme.font_size_small));
+            ui.add_space(theme.spacing_xs);
+            if widgets::Button::primary(t("settings.account.replace_yes")).hint("settings.account.replace_yes_hint").show(ui, theme) {
+                let seed = crate::net::identity::generate_new_seed();
+                state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+                state.apply_pq_identity();
+                state.prefs.settings.seed_phrase_visible = true;
+                state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
+                state.identity.passphrase_needed = true;
+                state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+                // Drop the cached device-link QR so it rebuilds for the NEW identity.
+                state.identity.link_device_qr = None;
+                state.identity.link_device_qr_show = false;
+                ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
+            }
+            if widgets::Button::secondary(t("common.cancel")).hint("settings.account.replace_cancel_hint").show(ui, theme) {
+                ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
+            }
+        }
+    }
+
+    ui.add_space(theme.spacing_lg);
+
+    // ── Restore from Recovery Phrase ──
+    ui.label(RichText::new(t("settings.account.restore_heading")).color(theme.text_secondary()).strong());
+    ui.add_space(theme.spacing_xs);
+    ui.label(RichText::new(t("settings.account.restore_note")).color(theme.text_muted()).size(theme.font_size_small));
+    if on_device != IdentityOnDevice::None {
+        // A restore puts the phrase's identity in place of this one, locked or not.
+        ui.label(RichText::new(t("settings.restore_replaces")).color(theme.warning()).size(theme.font_size_small));
+    }
+    ui.add_space(theme.spacing_xs);
+
+    let words = if state.prefs.settings.seed_phrase_show_recover { t("settings.account.restore_cancel") } else { t("settings.account.restore_open") };
+    if widgets::Button::secondary(words).hint("settings.account.restore_toggle_hint").show(ui, theme) {
+        state.prefs.settings.seed_phrase_show_recover = !state.prefs.settings.seed_phrase_show_recover;
+        state.prefs.settings.seed_phrase_recovery_status.clear();
+    }
+
+    if state.prefs.settings.seed_phrase_show_recover {
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("settings.account.restore_enter")).color(theme.text_secondary()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_xs);
+
+        // TextEdit takes no RichText, so monospace is selected with
+        // .font(). Typing 24 recovery words is the highest-stakes text
+        // entry in the product and it belongs in a face where the
+        // letterforms separate.
+        let phrase_box = crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.prefs.settings.seed_phrase_input)
+            .font(egui::FontId::monospace(theme.font_size_small))
+            .desired_width(ui.available_width())
+            .desired_rows(3)
+            .hint_text(t("settings.account.restore_placeholder")))
+            .hint("settings.account.restore_box_hint");
+        // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
+        crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
+        // Above a phone's keyboard, and the words numbered under it (2026-11-22).
+        crate::gui::visible_area::keep_in_view(ui, &phrase_box);
+        widgets::phrase_typed::numbered(ui, theme, "settings_restore", &state.prefs.settings.seed_phrase_input);
+
+        ui.add_space(theme.spacing_sm);
+
+        if widgets::Button::primary(t("settings.account.recover")).hint("settings.account.recover_hint").show(ui, theme) {
+            let phrase = state.prefs.settings.seed_phrase_input.trim().to_string();
+            match restore_from_phrase(state, &phrase) {
+                Ok(()) => {
+                    let key = format!(
+                        "{}…{}",
+                        humanity_core::text::prefix(&state.profile.profile_public_key, 8),
+                        humanity_core::text::suffix(&state.profile.profile_public_key, 8)
+                    );
+                    state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recovered", &[("key", &key)]);
+                    // Clear the input
+                    state.prefs.settings.seed_phrase_input.clear();
+                    state.prefs.settings.seed_phrase_show_recover = false;
+                }
+                Err(e) => {
+                    state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &e)]);
+                }
+            }
+        }
+
+        if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
+            ui.add_space(theme.spacing_xs);
+            let color = if recover_failed(&state.prefs.settings.seed_phrase_recovery_status) {
+                theme.danger()
+            } else {
+                theme.success()
+            };
+            ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(color).size(theme.font_size_small));
+        }
+    }
+}
+
+/// How the identity is protected and unlocks, and recovery through trusted people (piece 1f step 2):
+/// drawn wherever [`draw_identity_keys`] is.
+pub(crate) fn draw_identity_security(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::{t, t_marked};
+    use crate::gui::widgets::Hint;
+    let accent = section_accent(SettingsCategory::Account, theme);
 
     // ── Security: how the key is protected at rest and at launch ──
     widgets::subsection_header(ui, theme, accent, t("settings.account.security"), "");
@@ -1394,125 +1539,6 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // ── Recovery through trusted people (2026-10-20): the Platform tab's Recovery page, moved
     // here beside the recovery phrase when that tab was retired (settings/recovery.rs) ──
     recovery::draw(ui, theme, state, accent);
-
-    ui.add_space(theme.spacing_md);
-
-    // ── Donation addresses (admin/owner): the header carries the title, so
-    // the card no longer repeats it inside ──
-    widgets::subsection_header(ui, theme, accent, t("settings.account.donations"), "");
-    widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("settings.account.donations_note"))
-            .color(theme.text_muted()).size(theme.font_size_small));
-        ui.add_space(theme.spacing_sm);
-
-        // The address list: any network, coin or link. (A Solana field and a Bitcoin field stood
-        // above it until 2026-12-15, kept for compatibility; the list already did their job.)
-
-        let mut remove_idx: Option<usize> = None;
-        let mut swap_up_idx: Option<usize> = None;
-
-        for (i, addr) in state.governance.donate_addresses.iter_mut().enumerate() {
-            let frame = egui::Frame::NONE
-                .fill(theme.bg_secondary())
-                .corner_radius(egui::CornerRadius::same(4))
-                .inner_margin(8.0);
-
-            frame.show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("{}.", i + 1)).color(theme.text_muted()).size(theme.font_size_small));
-
-                    ui.vertical(|ui| {
-                        widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
-                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.network)
-                                .desired_width(150.0)
-                                .hint_text(t("settings.account.network_placeholder")))
-                                .hint("settings.account.network_hint");
-                        });
-                        widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
-                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.value)
-                                .desired_width(250.0)
-                                .hint_text(t("settings.account.value_placeholder")))
-                                .hint("settings.account.value_hint");
-                        });
-                        widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
-                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.label)
-                                .desired_width(200.0)
-                                .hint_text(t("settings.account.label_placeholder")))
-                                .hint("settings.account.label_hint");
-                        });
-                        widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
-                            donate_type_combo(ui, format!("donate_type_{}", i), &mut addr.addr_type);
-                        });
-                    });
-
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if crate::gui::widgets::touch::small_button(ui, "X").hint("settings.account.remove_hint").clicked() {
-                            remove_idx = Some(i);
-                        }
-                        if i > 0 && crate::gui::widgets::touch::small_button(ui, t("settings.account.up")).hint("settings.account.up_hint").clicked() {
-                            swap_up_idx = Some(i);
-                        }
-                    });
-                });
-            });
-            ui.add_space(theme.section_gap);
-        }
-
-        // Process removals and reordering
-        if let Some(idx) = remove_idx {
-            state.governance.donate_addresses.remove(idx);
-        }
-        if let Some(idx) = swap_up_idx {
-            state.governance.donate_addresses.swap(idx, idx - 1);
-        }
-
-        ui.add_space(theme.spacing_sm);
-
-        // Add new address form
-        ui.label(RichText::new(t("settings.account.add_address")).color(theme.text_muted()).size(theme.font_size_small));
-        ui.add_space(theme.spacing_xs);
-        widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_network)
-                .desired_width(150.0)
-                .hint_text(t("settings.account.network_new_placeholder")))
-                .hint("settings.account.network_hint");
-        });
-        widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_value)
-                .desired_width(250.0)
-                .hint_text(t("settings.account.value_placeholder")))
-                .hint("settings.account.value_hint");
-        });
-        widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_label)
-                .desired_width(200.0)
-                .hint_text(t("settings.account.label_placeholder")))
-                .hint("settings.account.label_hint");
-        });
-        widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
-            donate_type_combo(ui, "donate_new_type", &mut state.governance.donate_new_type);
-        });
-
-        ui.add_space(theme.spacing_xs);
-        if widgets::Button::secondary(t("settings.account.add_address")).hint("settings.account.add_address_hint").show(ui, theme) && !state.governance.donate_new_network.is_empty() {
-            state.governance.donate_addresses.push(crate::gui::DonateAddress {
-                network: state.governance.donate_new_network.clone(),
-                addr_type: state.governance.donate_new_type.clone(),
-                value: state.governance.donate_new_value.clone(),
-                label: state.governance.donate_new_label.clone(),
-            });
-            state.governance.donate_new_network.clear();
-            state.governance.donate_new_value.clear();
-            state.governance.donate_new_label.clear();
-            state.governance.donate_new_type = DONATE_ADDRESS.to_string();
-        }
-
-        ui.add_space(theme.spacing_sm);
-
-        if widgets::Button::secondary(t("settings.account.save_addresses")).hint("settings.account.save_addresses_hint").show(ui, theme) {
-            state.save_settings();
-        }
-    });
 }
 
 /// A donation address's kind as config.json saves it (`DonateAddress::addr_type`): an address to

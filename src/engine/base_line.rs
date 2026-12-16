@@ -70,8 +70,10 @@ const RESTARTS: u32 = 3;
 static SEND_ALL: AtomicBool = AtomicBool::new(false);
 
 /// Open the line, on a thread of its own, if a base service runs for this person and folder. Once,
-/// at the game's start; returns at once.
+/// at the game's start; returns at once. From here on the identity's own pages are the base
+/// service's, in its Identity window (piece 1f step 2, gui/base_identity.rs).
 pub(crate) fn start() {
+    crate::gui::base_identity::keep_in_base();
     let spawned = std::thread::Builder::new().name("base-line".into()).spawn(run);
     if let Err(e) = spawned {
         log::warn!("[BaseLine] the line's thread could not start ({e}): a second launch cannot bring this game forward");
@@ -288,6 +290,9 @@ pub(crate) fn pump(state: &mut EngineState) {
                 log::info!("[BaseLine] the person quit HumanityOS: saving and closing");
                 state.gui_state.shell.quit_requested = true;
             }
+            // An identity action in the base service's Identity window wrote identity.json (piece 1f
+            // step 2): take the identity from the file as the start does.
+            FromBase::IdentityChanged => crate::config::take_identity(&mut state.gui_state),
             other => log::warn!("[BaseLine] the base service asked something this game does not know: {other:?}"),
         }
     }

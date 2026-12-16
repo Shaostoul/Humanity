@@ -6419,6 +6419,7 @@ window.HOS_I18N_EN = {
     "tray_unlock": "Unlock your identity",
     "window_bugs": "Bugs - HumanityOS",
     "window_chat": "Chat - HumanityOS",
+    "window_identity": "Your identity - HumanityOS",
     "window_unlock": "Unlock - HumanityOS"
   },
   "bugs": {
@@ -10803,6 +10804,15 @@ window.HOS_I18N_EN = {
     "camera_item_hint": "Shows what this camera post sees.",
     "show_other": "It shows something else now ({{source}}). Choose a page or a camera to change it.",
     "close_hint": "Closes this panel. Your changes are kept; Save home in the build menu writes them to your home file."
+  },
+  "identity": {
+    "create_or_restore": "Make or restore your identity",
+    "create_or_restore_hint": "Opens the Identity window, where you make a new identity or bring back the one you have from its recovery phrase or from another device of yours.",
+    "kept_note": "Your [[identity]] is kept apart from the game: its secret key, your [[recovery phrase]] and how it unlocks are in a window of their own, which only HumanityOS draws. No game, mod or page beside the world ever sees them.",
+    "open": "Open your identity",
+    "open_failed": "The Identity window did not open: {reason}",
+    "open_hint": "Opens the Identity window, where you see your recovery phrase, link another device, replace or restore your identity, choose how it unlocks and set up recovery through people you trust.",
+    "window_intro": "This window holds your [[identity]], the secret key that is you on every server. HumanityOS shows it here, apart from the game, so your [[recovery phrase]] is typed and shown only in this window."
   },
   "identity_restore": {
     "body": "This device has no identity open, but a copy of one was kept here on {{date}}. Restore it to use it again: it stays locked until you type its passphrase, as always. Or start fresh with a new identity or your recovery phrase.",

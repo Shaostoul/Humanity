@@ -114,8 +114,9 @@ use winit::window::WindowId;
 /// This program's version: both ends of the pipe must be the same file (`humanity_protocol::pipe`).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// The pages a tool window can draw at rung 0.
-pub const TOOL_PAGES: &[&str] = &["chat"];
+/// The pages a program may ask a tool window of (`ToBase::Open`): the Chat window (rung 0) and the
+/// Identity window, which the game's buttons open (piece 1f step 2, gui/base_identity.rs).
+pub const TOOL_PAGES: &[&str] = &["chat", crate::gui::base_identity::PAGE];
 
 /// How long a pipe request waits for the event loop to open a window before it answers.
 const OPEN_WAIT: Duration = Duration::from_secs(30);
@@ -312,6 +313,7 @@ pub fn run_background(for_game: bool, person: bool) -> i32 {
         quitting: false,
         crashes: 0,
         crash_log: None,
+        identity_saves: crate::config::identity_file::saves(),
     };
     if let Err(e) = event_loop.run_app(&mut app) {
         log::error!("[Base] the event loop ended with an error: {e}");
@@ -393,7 +395,7 @@ fn handle(request: ToBase, peer: &Peer, held: &unlock::Held, proxy: &EventLoopPr
         ),
         ToBase::Open { page, show } => {
             if !TOOL_PAGES.contains(&page.as_str()) {
-                return FromBase::Refused { why: format!("no tool window draws \"{page}\" yet (rung 0 has {TOOL_PAGES:?})") };
+                return FromBase::Refused { why: format!("no tool window draws \"{page}\" (the pages: {TOOL_PAGES:?})") };
             }
             let (reply, answer) = mpsc::channel();
             if proxy.send_event(BaseEvent::Open { page, show, reply }).is_err() {
@@ -551,6 +553,9 @@ struct BaseApp {
     crashes: u8,
     /// The log that says why the last crash happened.
     crash_log: Option<std::path::PathBuf>,
+    /// How many times this program had written identity.json when the game was last told
+    /// (`identity_file::saves`; piece 1f step 2).
+    identity_saves: u64,
 }
 
 /// A wake is on its way to the loop, so the next is not sent until the loop has run (piece 1d).
@@ -730,6 +735,16 @@ impl BaseApp {
         if let Some(keys) = found {
             let id = self.windows[i].id();
             self.hold(keys, Some(id), "unlocked in a window");
+        }
+        // An identity action in a window wrote identity.json (the Identity window, piece 1f step 2; an
+        // unlock's silent upgrade): the game takes the identity from the file as its start would.
+        let saves = crate::config::identity_file::saves();
+        if saves != self.identity_saves {
+            self.identity_saves = saves;
+            if let Some(g) = &self.game {
+                log::info!("[Base] the identity's file was written in a window: the game (process {}) takes it", g.pid);
+                let _ = g.tx.send(FromBase::IdentityChanged);
+            }
         }
         if self.windows[i].finished() {
             let w = self.windows.remove(i);

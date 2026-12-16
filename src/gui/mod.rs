@@ -63,6 +63,9 @@ pub mod text_input;
 /// new phone (2026-12-08, the village pilot's gaps C6 (b) and C11 (c)).
 #[cfg(feature = "native")]
 pub mod scan;
+/// On a desktop the identity's own pages are the base service's Identity window (base-service.md, piece 1f step 2).
+#[cfg(feature = "native")]
+pub mod base_identity;
 /// Settings > Graphics > Furniture detail's levels, memory and hardware notice (2026-11-09).
 #[cfg(feature = "native")]
 pub mod furniture_detail;

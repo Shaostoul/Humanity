@@ -59,7 +59,7 @@ const STOP_WAIT: Duration = Duration::from_secs(10);
 pub fn play(show: Show) -> Result<u32, String> {
     // The right to bring a window forward belongs to the program a person just started: hand it on
     // to whichever program will draw the game (the base service, then the game it starts).
-    allow_foreground();
+    crate::net::local_pipe::allow_foreground();
     let addr = address().map_err(|e| format!("the pipe's address could not be made: {e}"))?;
     let mut client = match Client::reach(&addr, VERSION) {
         Ok(Reached::Welcome(c)) => c,
@@ -114,25 +114,6 @@ fn start_and_reach(addr: &crate::net::local_pipe::Address, show: Show) -> Result
             Ok(Reached::Welcome(c) | Reached::OtherVersion { client: c, .. }) => return Ok(c),
             Err(e) if e.kind() == io::ErrorKind::NotFound && Instant::now() < until => std::thread::sleep(Duration::from_millis(50)),
             Err(e) => return Err(format!("the base service did not answer: {e}")),
-        }
-    }
-}
-
-/// Windows: let any program bring a window forward until the person next presses a key or clicks
-/// (`AllowSetForegroundWindow(ASFW_ANY)`). Only a program that may itself take the foreground (one a
-/// person just started) can grant it; for any other the call does nothing, so a script's launch hands
-/// on nothing it did not have.
-fn allow_foreground() {
-    #[cfg(windows)]
-    {
-        #[link(name = "user32")]
-        extern "system" {
-            fn AllowSetForegroundWindow(process_id: u32) -> i32;
-        }
-        const ASFW_ANY: u32 = u32::MAX;
-        // SAFETY: a plain call with a constant; it only changes who may set the foreground window.
-        unsafe {
-            AllowSetForegroundWindow(ASFW_ANY);
         }
     }
 }
