@@ -1,5 +1,14 @@
 # Security & Privacy Architecture (Draft v0.1)
 
+**Checked against the code 2026-12-16:** a draft of goals; for what is built, read
+[cryptography.md](cryptography.md). Two goals here are not met yet, and the code says so: forward
+secrecy for direct messages is built but not wired (every DM is still sealed-sender v2; "DM sessions
+v3" in that table), and there are no hardware-backed keys on the desktop (a passphrase vault,
+optionally remembered by the OS keychain; the Android key store on phones). Calls go through the
+relay's call forwarder by default, so nobody sees another's address; a person may choose Direct, and
+two Direct people then talk device to device
+([../admin/call-forwarder.md](../admin/call-forwarder.md), "Direct calls").
+
 ## 1. Security Goals
 
 - Confidentiality of user communications
