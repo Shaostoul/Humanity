@@ -30,6 +30,18 @@ any other way. Why: v0.1589.9 and v0.1589.10 were tagged around the release skil
 on his PC, and he kept launching the build from before both, 174 files behind (operator: "What can
 we do to prevent this desync from happening?").
 
+**A push is not a release: `just ship` neither bumps nor tags (2026-12-15).** The hole the guard
+above could not see: `ship` bumped the patch version and its `_commit` recipe then ran `git tag`
+and pushed the tag inside a `node -e`, where the tool guard never looks. Every patch release from
+v0.1589.1 to v0.1589.10 was made that way, four days of them, none through `just tag`. Now the
+version moves only in a release (this file's steps, the release skill, `just release`) and only
+`just tag` (`scripts/tag-release.js`) makes the tag. `scripts/tests/release-door.test.js` reads the
+Justfile, `scripts/`, `tools/` and the workflows and fails on any other tag maker (`git tag <name>`,
+a tag push, `gh release create`; the asset releases it names are allowed). Why no bump either: a
+bump without a release only makes the version drift, an exe naming a version GitHub never had;
+the web stays fresh without one (scripts and styles are network-first since BUG-331) and the deploy
+restarts the relay by what changed, never by the version.
+
 ## Component updates
 
 **Keep components current, deliberately (operator, 2026-10-23).** `rust-toolchain.toml` pins one Rust for the PC, GitHub and both servers; `just brief`'s UPDATES row says when Rust, rustup or crates have updates and never applies them. Judge the release notes, update in a quiet window, servers first: docs/SOP.md "Keeping components up to date".

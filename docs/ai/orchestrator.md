@@ -207,12 +207,12 @@ shared file wholesale while another session's hunks are in it.
 `bundle-web` copies the WORKING tree's `web/` into `app/web/` and `_stage-generated` stages all of
 `app/web`, so another session's uncommitted `web/` edits (their words in `web/shared/i18n-en.js`)
 ride into your commit. When a shared file's hunks were staged by hand, run ship's steps by hand
-too: `node scripts/bump-version.js patch --changed-list <f>` (stage exactly that list), `just
-bundle-web`, `git add -- app/web`, then put each such bundled file back to its staged source
-(`git show :web/shared/i18n-en.js | git hash-object -w --stdin`, then `git update-index
---cacheinfo 100644,<hash>,app/web/shared/i18n-en.js`) and that file's sha256 and size in
-`app/web/manifest.json`; then `git commit -F`, `git push origin main`, and tag the version read
-back from `Cargo.toml`. A `checkout-index` scratch tree is not a git checkout: there
+too: `just theme`, `just bundle-web`, `git add -- app/web`, then put each such bundled file back
+to its staged source (`git show :web/shared/i18n-en.js | git hash-object -w --stdin`, then `git
+update-index --cacheinfo 100644,<hash>,app/web/shared/i18n-en.js`) and that file's sha256 and size
+in `app/web/manifest.json`; then `git commit -F` and `git push origin main`. No bump and no tag
+(2026-12-15): a push is not a release, and only the release skill's `just tag` makes one
+(`docs/ai/release.md`). A `checkout-index` scratch tree is not a git checkout: there
 `dxc-dlls.test.js`, `release-files.test.js` and `web-root-retired.test.js` fail for that reason
 alone (run them in the real checkout), and a cargo run from inside `C:\Humanity` still finds the
 build slot's `.cargo\config.toml` (with `CARGO_TARGET_DIR=C:\Humanity\target` the dependencies are
@@ -235,18 +235,17 @@ through it.
 
 **Landing your OWN worktree branch when the shared checkout has uncommitted edits in some of its
 files (2026-12-12, the hot reload: en.json, FEATURES.md, i18n-en.js and the Library index open in
-another session).** Skip the hand-staging above: make the whole release commit in the worktree,
-which is main plus your work and nothing else. Rebase on `origin/main`, run `node
-scripts/bump-version.js patch --changed-list <scratch file>` (in a worktree `.git` is a file, so
-not `.git/HUMANITY_BUMPED`), `just theme`, `just bundle-web`, `git add -A` (allowed in your own
-worktree), `git commit -F`. Then in `C:\Humanity`, with nothing staged and HEAD equal to that
+another session).** Skip the hand-staging above: make the whole commit in the worktree, which is
+main plus your work and nothing else. Rebase on `origin/main`, run `just theme`, `just bundle-web`,
+`git add -A` (allowed in your own worktree), `git commit -F` (no bump: since 2026-12-15 only a
+release moves the version). Then in `C:\Humanity`, with nothing staged and HEAD equal to that
 commit's parent: `git reset <commit>` fast-forwards main and the index and leaves the working tree
 alone; `git checkout -- <path>` writes each of your files nobody has open (`rm` the ones it
 deletes); each file another session has open gets `git merge-file -p <their copy> <base> <yours>`
 (feed it LF, give the result back their line endings); a generated one is regenerated instead
 (`node scripts/build-library.js` for the search index). Prove it before pushing: each open file's
 `git diff` +/- lines equal what they were before, and `git write-tree` equals the commit's tree.
-Then `git push origin main` and `just tag`. The bundle and its manifest come from a clean tree, so
+Then `git push origin main`; a release is the release skill's (`just tag`), never this push. The bundle and its manifest come from a clean tree, so
 nothing of theirs rides along, and the branch tip IS main, so no ledger line is needed.
 
 **A merge conflict in a GENERATED file is resolved by regenerating it, never by

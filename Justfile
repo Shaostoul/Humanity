@@ -51,13 +51,23 @@ bump kind="patch":
 # DEPLOY — getting code to production
 # ══════════════════════════════════════════════════════════════════════════════
 
-# THE ONE COMMAND: bump + regen theme + bundle web + commit + push. The push deploys itself:
+# THE ONE COMMAND: regen theme + bundle web + commit + push. The push deploys itself:
 # .github/workflows/deploy.yml builds the relay on GitHub, swaps it in and restarts only when
 # needed. Until 2026-10-30 this also ran `just sync`, which rebuilt the relay ON the VPS (10 to 11
 # minutes on its two cores) and restarted it, on top of the deploy the push had already started.
+#
+# A push is not a release (2026-12-15). Until then ship bumped the patch version and `_commit`
+# tagged it, so every ship cut a release: v0.1589.1 to v0.1589.10 were all made that way in four
+# days, none through `just tag`, so none was delivered to the operator's PC first and he kept
+# launching a build 174 files behind (operator: "What can we do to prevent this desync from
+# happening?"). Now the version moves only in a release (the release skill, `just release`), and
+# only `just tag` (scripts/tag-release.js) makes the tag; scripts/tests/release-door.test.js
+# refuses any other tag maker. A bump without a release would only make the version drift: the exe
+# would name a version GitHub never had. The web needs no bump to stay fresh: scripts and styles
+# are network-first in sw.js since BUG-331 (2026-11-20), and the deploy restarts the relay by what
+# changed, never by the version.
 ship msg="chore: update":
     @if git diff --cached --quiet; then just _nothing-staged; exit 1; fi
-    @node scripts/bump-version.js patch --changed-list .git/HUMANITY_BUMPED
     @just theme
     @just bundle-web
     @just _stage-generated
@@ -65,18 +75,13 @@ ship msg="chore: update":
     @echo "→ Pushed. GitHub deploys it to the VPS (just ci shows the run; just sync only if that deploy cannot run)."
     -@node scripts/check-delivery.js --warn
 
-# Internal: stage the files `ship` itself generates (version stamps, theme CSS,
-# the bundled app/web tree). These are ship's own output, so they belong in the
-# commit, but they must be added by NAME rather than by `git add -A`, which
-# would also sweep in whatever the other sessions have open.
+# Internal: stage the files `ship` itself generates (theme CSS, the bundled app/web tree). These
+# are ship's own output, so they belong in the commit, but they must be added by NAME rather than
+# by `git add -A`, which would also sweep in whatever the other sessions have open.
 #
-# The version stamps come from the bump's own list of what it changed (.git/HUMANITY_BUMPED,
-# 2026-12-10): the fixed list below had fallen behind the bump, which also stamps Cargo.lock,
-# the pages whose ?v= moved and the script-version table, so v0.1589.3 shipped without them
-# and every session staged them by hand. The fixed list stays for the theme and the bundle.
+# No version stamps since 2026-12-15: ship no longer bumps (see `ship`), so staging Cargo.toml or
+# the web stamps here would only sweep another session's pending release bump into this commit.
 _stage-generated:
-    -@if [ -f .git/HUMANITY_BUMPED ]; then git add --pathspec-from-file=.git/HUMANITY_BUMPED; rm -f .git/HUMANITY_BUMPED; fi
-    -@git add -- Cargo.toml web/shared/sw.js web/pages/settings-app.js web/pages/ops.html web/shared/shell.js web/pages/download.html 2>/dev/null
     -@git add -- web/shared/theme.css web/shared/theme-presets.js 2>/dev/null
     -@git add -- app/web 2>/dev/null
 
@@ -205,9 +210,11 @@ deploy msg="chore: update":
 # mirror at git.united-humanity.us is a PULL mirror since 2026-09-29: it fetches
 # from GitHub every 8 hours by itself and refuses pushes, so nothing here pushes
 # to it (the old push-with-errors-ignored let it sit dead for eight weeks;
-# `just brief`'s MIRROR row shows its last sync). Tags trigger the Build Desktop
-# App workflow on GitHub, which produces the platform binaries linked from
-# download.html.
+# `just brief`'s MIRROR row shows its last sync). It makes no tag (2026-12-15): a
+# v* tag starts the Build Desktop App workflow, which is a release, and only
+# `just tag` makes one, after delivering the build to the operator's PC. Until
+# then the last line here tagged every new Cargo.toml version, so each `just ship`
+# cut a release around that step (see `ship`).
 _commit msg:
     @if git diff --cached --quiet; then just _nothing-staged; exit 1; fi
     @node scripts/lanes.js --check-staged
@@ -216,7 +223,6 @@ _commit msg:
     git diff --cached --quiet || git commit -F .git/COMMIT_HUMANITY_MSG
     @rm -f .git/COMMIT_HUMANITY_MSG
     git push origin main
-    @node -e "const fs=require('fs'),{execSync}=require('child_process');const v=fs.readFileSync('Cargo.toml','utf8').match(/^version = \"(.+)\"/m)[1];const tag='v'+v;try{execSync('git rev-parse '+tag,{stdio:'ignore'});console.log('Tag '+tag+' already exists');}catch(e){try{execSync('git tag '+tag,{stdio:'inherit'});execSync('git push origin '+tag,{stdio:'inherit'});console.log('Tagged and pushed '+tag+' to origin (the forge mirror pulls it)');}catch(err){console.warn('Tag failed: '+err.message);}}"
 
 # Full-PQ cutover: WIPE the live relay DB to a fresh schema (backs up
 # first; everyone re-onboards from seed). Guarded — must pass `yes`:

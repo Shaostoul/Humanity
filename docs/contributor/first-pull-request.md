@@ -189,10 +189,12 @@ just ship "Notes: give the New button a plain-language hint"
 
 - `just mine <paths>` runs `git add -- <paths>`, prints everything staged, and warns when the staged
   set spans three or more lanes (the signature of an accidental sweep).
-- `just ship "msg"` refuses when nothing is staged. Otherwise it bumps the patch version
-  (`scripts/bump-version.js`), regenerates the theme CSS, rebuilds the bundled `app/web/` copy, stages
-  those generated files by name, commits with `git commit -F`, **pushes to main, which deploys**, and
-  tags the new version. It is for sessions entitled to push to main. A dispatched agent does not ship,
+- `just ship "msg"` refuses when nothing is staged. Otherwise it regenerates the theme CSS, rebuilds
+  the bundled `app/web/` copy, stages those generated files by name, commits with `git commit -F` and
+  **pushes to main, which deploys**. A push is not a release: since 2026-12-15 `ship` neither bumps the
+  version nor tags it. Only the release skill bumps, and only `just tag` makes the tag, after the
+  release build is delivered ([docs/ai/release.md](../ai/release.md)). It is for sessions entitled to
+  push to main. A dispatched agent does not ship,
   commit or bump the version: it stages its own files with `just mine` and hands its report back.
 - **Never** `git add -A`, `git add .`, `git commit -a`, or `just ship-all` (which stages the whole tree,
   correct only when you are truly alone). On 2026-07-30 a blanket add swept another session's work into
