@@ -215,6 +215,37 @@
       "search": "mix oral rehydration solution from packet make of salts into the drink that replaces water and lost to diarrhoea give it anyone caring for child or an adult with who has ors wash your hands soap clean read how much does say measure exactly drinking jug empty whole stir until powder dissolved write down time you mixed keeps 24 hours then by spoon baby ask health worker about zinc tablets keep giving stops feeding them breast milk included throw away any left after wrote fresh if is still needed are not sure went in measuring our reading they vomit wait 10 minutes start again more slowly spoonful every vomiting see cup sachet purified"
     },
     {
+      "id": "report_a_bug",
+      "file": "humanityos/report_a_bug.json",
+      "title": "Report a bug",
+      "summary": "Tell the people building HumanityOS about something that went wrong, in a report they can read and act on.",
+      "category": "humanityos_start",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 5,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-16",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 8,
+      "hash": "79469155cecc4d612fe52e429fa98ed23a73295040154b647455639eaadef37d",
+      "search": "report bug tell the people building humanityos about something that went wrong in they can read and act on anyone using desktop app who found does not work as it should you need to be connected server is kept there open bugs under dev top menu reports this form if your problem already send again title write short summary of description say what were doing expected happened instead choose severity category from their lists press submit page saved with number show saw take screenshot post chat report's 12 says required or fill one names failed nothing changes check are shows then still fails note words after project's github issues"
+    },
+    {
       "id": "restore_save_snapshot",
       "file": "humanityos/restore_save_snapshot.json",
       "title": "Restore a save snapshot",
@@ -244,6 +275,37 @@
       "steps": 7,
       "hash": "bbf525b3716a5040264cdca0b3acbc53c3ab64f28fcace4f06983e53b7aaa8a1",
       "search": "restore save snapshot put your game home back the way it was at an earlier and keep you replace in case change mind anyone playing humanityos desktop app whose went wrong bad trade something lost spoiled by bug open settings data find snapshots under want to one is using called with its slot name after copy from time date how long ago size press beside says current kept as first this if not cancel yes does line list begin restored waiting enter world loads then no yet there nothing for next play until saves or now of last saved begins changed before read reason report make sense again picking can be undone only character loaded turn off"
+    },
+    {
+      "id": "restore_from_recovery_phrase",
+      "file": "humanityos/restore_from_recovery_phrase.json",
+      "title": "Restore your account from its recovery phrase",
+      "summary": "Put your HumanityOS account on this computer from the 24 words you wrote down, and lock it with a passphrase so it stays.",
+      "category": "humanityos_account",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 10,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "caution",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-16",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 8,
+      "hash": "14e51bb2bae5dfef6c5f73b01bff4b14826cdb3a0ebb0cb90ed643a0a10fa36c",
+      "search": "restore your account from its recovery phrase put humanityos on this computer the 24 words you wrote down and lock it with passphrase so stays anyone who has word wants in desktop app new after reinstalling or coming website another device find private moment nobody watching nothing streaming recording sharing screen open settings look under if line warns that restoring replaces identity have written identity's own do no longer need warning yes press type into box order space between each recover does say recovered start end of key encrypt again confirm then still first write current how to back up come says error expected names an unknown not add check numbered against paper fix one differs cannot be empty passphrases match both boxes notebook"
     },
     {
       "id": "test_jar_seals",
@@ -329,7 +391,7 @@
     }
   },
   "counts": {
-    "written": 9,
-    "planned": 48
+    "written": 11,
+    "planned": 46
   }
 }

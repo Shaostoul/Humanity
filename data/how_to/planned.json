@@ -41,8 +41,6 @@
     { "id": "back_up_phone_photos", "title": "Back up the photos on your phone", "summary": "Keep a copy of your photos somewhere other than the phone.", "category": "computers_backups" },
     { "id": "turn_on_automatic_updates", "title": "Turn on automatic updates", "summary": "Let your computer and phone fix their own security holes.", "category": "computers_safe_online" },
     { "id": "spot_a_scam_message", "title": "Spot a scam message", "summary": "The signs of a message trying to trick you, and what to do with one.", "category": "computers_safe_online" },
-    { "id": "restore_from_recovery_phrase", "title": "Restore your account from its recovery phrase", "summary": "Bring your HumanityOS account onto a new device with your 24 words.", "category": "humanityos_account" },
-    { "id": "report_a_bug", "title": "Report a bug", "summary": "Tell the HumanityOS developers what went wrong, with what they need to fix it.", "category": "humanityos_start" },
     { "id": "host_a_server_on_this_pc", "title": "Host a server on this PC", "summary": "Run a HumanityOS server on your own computer for your family or friends.", "category": "humanityos_server", "audience": "server_owner" },
     { "id": "back_up_your_server", "title": "Back up your server", "summary": "Keep a copy of your server's data, and the keys it cannot work without.", "category": "humanityos_server", "audience": "server_owner" },
     { "id": "move_your_server", "title": "Move your server to a new machine", "summary": "Move a server's data and its keys to another computer without losing anyone.", "category": "humanityos_server", "audience": "server_owner" },
