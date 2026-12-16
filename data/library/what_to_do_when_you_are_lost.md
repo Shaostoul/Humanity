@@ -735,6 +735,11 @@ facts are used here and the wording is not.
 
 ### Inside this project
 
+*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
+frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
+where each piece lives now.*
+
 - The death screen and Respawn button: `src/gui/pages/hud.rs`. The Home
   Station Track switch (`src/gui/pages/maps/body_list.rs`, on by default in
   `src/gui/mod.rs`) and its ring and distance label, shown only beyond a

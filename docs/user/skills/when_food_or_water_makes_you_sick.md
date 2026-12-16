@@ -965,6 +965,11 @@ were read on 5 October 2026.
 
 ### Inside this project
 
+*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
+frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
+where each piece lives now.*
+
 - Food Poisoning, its causes and effects, the Hydration bar and the
   Drink button: `crates/humanity-systems/src/food.rs`, `data/food_system.ron`,
   `data/status_effects.csv`; the water it takes, its course in each

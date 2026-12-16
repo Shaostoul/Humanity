@@ -515,8 +515,11 @@ practising and several things that are not what they look like.
   ignored, so at high speed gears the steps go silent.
 - **Walking speed is not yours.** On a planet's surface you walk at 5
   metres a second at the normal speed gear (the "Gear: x1" beside the
-  altitude on screen). That is 18 km/h, four and a half times the Army's
-  4 km/h marching rate (arithmetic). If you have raised the speed in dev
+  altitude on screen) in the default walking pace, Simplified. That is
+  18 km/h, four and a half times the Army's 4 km/h marching rate
+  (arithmetic). Settings > Gameplay > Walking pace offers Brisk (2 metres
+  a second walking) and Realistic (1.4, a person in no hurry, about 5
+  km/h, close to that marching rate). If you have raised the speed in dev
   fly mode, with the mouse wheel while flying or with the Dev page's
   slider, walking with fly mode off keeps that speed up to fifty times
   faster (the Dev page's 1x button sets it back). Hiking boots add 5
@@ -663,6 +666,11 @@ October 2026.
 
 ### Inside this project
 
+*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
+frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
+where each piece lives now.*
+
 - The session's start in the home aboard the ship in orbit
   (`data/world/spawn.ron`); the Dev page's travel and Land on surface
   buttons, which turn fly mode on, and F9 and the Fly mode box, which
@@ -676,7 +684,7 @@ October 2026.
   descent count as airborne (`GROUNDED_REACH_M` in `crates/humanity-systems/src/surface_move.rs`,
   `SURFACE_SETTLE_RATE` in `src/engine/frame_lock.rs`); the footstep
   sounds: `data/sounds.toml`. The walking
-  speed (5 metres a second, `CameraController::new` in `src/lib.rs`), the
+  speed (5 metres a second in the default Simplified pace; each pace's rows are in `data/game.csv`, read by `src/engine/walk_pace.rs`), the
   speed gear taken from the dev fly speed, which the mouse wheel changes
   only in dev fly mode (`src/lib.rs`, `src/gui/pages/dev.rs`), and its
   x50 cap while walking with fly mode off (`SURFACE_SPEED_MULT_MAX` in
