@@ -15,16 +15,21 @@
 //! (`config::take_settings`). If the base service goes away, the game writes config.json itself again,
 //! starting with one whole save of its settings, so a change sent and never written is not lost.
 //!
-//! WHO GETS ONE. Any game that finds a base service at its own data folder's address: the one the
-//! base service started. A game started with `--play` by a rig, in its sandbox, finds none there and
-//! runs on its own, as the whole app did before the split. The client insists the base service is
-//! this very program (`local_pipe::Client::connect`), and the base service gives the line only to the
-//! game it started.
+//! EVERY GAME HAS ONE (piece 1f step 1, 2026-12-16). A game the base service started connects back to
+//! it. A game that finds none at its own data folder's address (a rig's `--play` in its sandbox, `just
+//! launch-bg`, the dev tools' `game_boot`, `--play` from a shell) starts one for itself
+//! (`--background --for-game`, `local_pipe::start_base`: the same exe, folder and environment, told how
+//! this game was launched) and connects to it; a base service with no game takes the first game that
+//! asks for the line as its own, and ends when it ends. If the base service goes away while the game
+//! runs, the game starts another (at most [`RESTARTS`] times in a run) and sends it the whole of its
+//! settings, which the one that went away may not have written. Only when none can be started or
+//! reached does the game run on its own, writing config.json itself. From step 3 the game needs the
+//! base service for every signature, which is why this comes first. The client insists the base
+//! service is this very program (`local_pipe::Client::connect`), and the base service gives the line
+//! to one game at a time.
 //!
 //! EVENT-DRIVEN. The line's thread sleeps in the pipe's read; an answer queues for the frame and wakes
-//! the event loop (`event_loop::wake`), so a game idle or hidden hears it at once. When the base
-//! service ends, the line ends too and the game carries on alone (at this piece it still holds its key
-//! and its connections itself; from piece 1f it needs the base service).
+//! the event loop (`event_loop::wake`), so a game idle or hidden hears it at once.
 //!
 //! The base service's own code (src/base/) is never named here: the crate plan keeps the game from
 //! reaching it, so this talks only the pipe's messages (`humanity_protocol::pipe`) through the network
@@ -53,6 +58,17 @@ static SAVE_HERE: AtomicBool = AtomicBool::new(false);
 /// How long a save that waits for the disk waits for the base service before writing it here.
 const SAVE_WAIT: Duration = Duration::from_secs(10);
 
+/// How long a base service this game started may take to claim the pipe (it does within its first
+/// second; a machine busy with a build is slower, as the short commands allow for).
+const START_WAIT: Duration = Duration::from_secs(20);
+
+/// How many times a run starts a base service again after one went away: one that keeps dying at once
+/// must not be started forever, so after these the game runs on its own.
+const RESTARTS: u32 = 3;
+
+/// A base service was reached that has not had this game's settings: the frame sends it all of them.
+static SEND_ALL: AtomicBool = AtomicBool::new(false);
+
 /// Open the line, on a thread of its own, if a base service runs for this person and folder. Once,
 /// at the game's start; returns at once.
 pub(crate) fn start() {
@@ -72,42 +88,87 @@ fn run() {
             return;
         }
     };
-    let mut client = match Client::connect(&addr, VERSION) {
-        Ok(c) => c,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            log::info!("[BaseLine] no base service for this folder: this game runs on its own (a rig, or --play by itself)");
-            return;
-        }
-        Err(e) => {
-            log::warn!("[BaseLine] the base service could not be reached ({e}): this game runs on its own");
-            return;
-        }
-    };
-    log::info!("[BaseLine] connected to the base service (process {})", client.base_pid);
-    // The settings go to the base service from now on, whether or not this game gets the line (one
-    // started by `--play` beside a base service it did not start still must not write the file too).
-    match Client::connect(&addr, VERSION).and_then(Sender::start) {
-        Ok(sender) => crate::config::route_settings_saves(Some(sender), "the base service is the one writer of config.json"),
-        Err(e) => log::warn!("[BaseLine] the settings' connection could not open ({e}): this game writes config.json itself"),
-    }
-    let pid = std::process::id();
+    let mut restarts = 0;
     loop {
-        match client.ask(&ToBase::GameEvents { pid }) {
-            Ok(FromBase::Refused { why }) => {
+        let Some(mut client) = reach_or_start(&addr) else {
+            if restarts > 0 {
+                gone("no base service could be started again");
+            }
+            return;
+        };
+        log::info!("[BaseLine] connected to the base service (process {})", client.base_pid);
+        // The settings go to the base service from now on, whether or not this game gets the line (a
+        // game refused it, beside another, still must not write the file too).
+        match Client::connect(&addr, VERSION).and_then(Sender::start) {
+            Ok(sender) => {
+                crate::config::route_settings_saves(Some(sender), "the base service is the one writer of config.json");
+                if restarts > 0 {
+                    SEND_ALL.store(true, Ordering::SeqCst);
+                    crate::engine::event_loop::wake();
+                }
+            }
+            Err(e) => log::warn!("[BaseLine] the settings' connection could not open ({e}): this game writes config.json itself"),
+        }
+        match line(&mut client) {
+            Ok(why) => {
                 log::info!("[BaseLine] the line ended: {why}");
                 return;
             }
-            Ok(asked) => {
+            Err(e) if restarts < RESTARTS => {
+                restarts += 1;
+                log::warn!("[BaseLine] the base service went away ({e}): starting it again for this game ({restarts} of {RESTARTS} in this run)");
+            }
+            Err(e) => {
+                log::warn!("[BaseLine] the base service went away ({e}), for the {}th time in this run: this game carries on alone", RESTARTS + 1);
+                gone("the base service went away");
+                return;
+            }
+        }
+    }
+}
+
+/// Connect to this folder's base service, starting one for this game when none runs. None when none
+/// can be started or reached: the game runs on its own.
+fn reach_or_start(addr: &local_pipe::Address) -> Option<Client> {
+    match Client::connect(addr, VERSION) {
+        Ok(c) => return Some(c),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => {
+            log::warn!("[BaseLine] the base service could not be reached ({e}): this game runs on its own");
+            return None;
+        }
+    }
+    let show = crate::engine::launch_focus::launch_show();
+    match local_pipe::start_base(&["--background", "--for-game"], show) {
+        Ok(pid) => log::info!("[BaseLine] no base service for this folder: started one for this game (process {pid}, {show:?})"),
+        Err(e) => {
+            log::warn!("[BaseLine] no base service for this folder, and none could be started ({e}): this game runs on its own");
+            return None;
+        }
+    }
+    match Client::wait_for(addr, VERSION, START_WAIT) {
+        Ok(c) => Some(c),
+        Err(e) => {
+            log::warn!("[BaseLine] the base service this game started did not answer ({e}): this game runs on its own");
+            None
+        }
+    }
+}
+
+/// Wait on the line for what the base service asks, queueing each for the frame. `Ok` with the base
+/// service's reason when it ends the line on purpose (another game holds it); `Err` when the base
+/// service went away.
+fn line(client: &mut Client) -> std::io::Result<String> {
+    let pid = std::process::id();
+    loop {
+        match client.ask(&ToBase::GameEvents { pid })? {
+            FromBase::Refused { why } => return Ok(why),
+            asked => {
                 if let Ok(mut q) = ASKED.lock() {
                     q.push(asked);
                 }
                 WAITING.store(true, Ordering::SeqCst);
                 crate::engine::event_loop::wake();
-            }
-            Err(e) => {
-                log::info!("[BaseLine] the base service went away ({e}): this game carries on alone");
-                gone("the base service went away");
-                return;
             }
         }
     }
@@ -202,6 +263,11 @@ impl crate::config::SettingsWriter for Sender {
 pub(crate) fn pump(state: &mut EngineState) {
     if SAVE_HERE.swap(false, Ordering::SeqCst) {
         log::info!("[BaseLine] saving the whole of the settings here, as the base service is gone");
+        state.gui_state.save_settings_soon();
+    }
+    if SEND_ALL.swap(false, Ordering::SeqCst) {
+        log::info!("[BaseLine] sending the whole of the settings to the base service started again");
+        state.gui_state.prefs.settings_known.forget();
         state.gui_state.save_settings_soon();
     }
     if !WAITING.swap(false, Ordering::SeqCst) {

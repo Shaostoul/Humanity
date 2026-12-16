@@ -351,6 +351,10 @@ unchecked twin. Tests: `embed_verdict_covers_every_status_and_shared_hosts`,
 `every_shipped_site_gets_the_verdict_its_record_states`, and the refusal
 tests in `web_view.rs` and `screens/web.rs`.
 
+Every further way to bring more of the web into the app, cheapest first (forms without JavaScript,
+readers for feeds and the fediverse, Servo, a real browser as a window inside HumanityOS):
+[humanityos-linux.md](humanityos-linux.md) section 4.1 (2026-12-16).
+
 Still wanted:
 
 - From the old kiosk design: input from a VR controller ray, distance-based

@@ -42,9 +42,13 @@ with the session, needs no game, and never boots one by itself.
 the freshness gate, a wait for other games and rigs, the machine-wide boot lock, a portable
 sandbox in `.probe-rig/mcp/`, background and silent, never taking focus. It enters the world,
 parks at a vantage (default `home-overview-noon`) and leaves the game up. One to a few
-minutes. `game_close` closes it; so does the bridge exiting, and so does 20 minutes with no
-game tool call (`HUMANITY_MCP_IDLE_MIN`), so a forgotten game never holds the one GPU that
-every other agent's rig waits for.
+minutes. `game_close` closes it; so does the bridge exiting, and so does 20 minutes in which no
+bridge booted or used it (`HUMANITY_MCP_IDLE_MIN`), so a forgotten game never holds the one GPU
+that every other agent's rig waits for. Every Claude session runs its own bridge over the same rig
+folder, so the idle time is the game's, read from files every bridge sees: the game's own writing
+of `mcp_endpoint.json` (its boot) and `mcp_last_call.txt` beside it, which each bridge writes on
+every game tool call. (Until 2026-12-16 each bridge counted from its own last call, so an idle
+session closed a game another session had booted seconds before: "camera: null".)
 
 **By hand**, any rig boot with `HUMANITY_DEV_MCP=1` in its environment starts the endpoint
 (for example `HUMANITY_DEV_MCP=1 node scripts/probe-sweep.js --only home-clock-noon

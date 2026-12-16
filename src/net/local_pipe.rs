@@ -158,6 +158,41 @@ impl Client {
     pub fn answer(&mut self) -> io::Result<FromBase> {
         pipe::read_frame(&mut self.stream)
     }
+
+    /// [`Client::connect`] to a base service just started, once it has claimed the pipe. There is no
+    /// system event for "a pipe of this name now exists", so this asks again every 50 ms, for at most
+    /// `within`; a base service claims the pipe within its first second. (Two programs that each start
+    /// one at once meet the first: the second finds the name taken and ends.)
+    pub fn wait_for(addr: &Address, version: &str, within: std::time::Duration) -> io::Result<Client> {
+        let until = std::time::Instant::now() + within;
+        loop {
+            match Self::connect(addr, version) {
+                Err(e) if e.kind() == io::ErrorKind::NotFound && std::time::Instant::now() < until => std::thread::sleep(std::time::Duration::from_millis(50)),
+                other => return other,
+            }
+        }
+    }
+}
+
+/// Start a base service: this same program with `args` (`--background` and its flags), detached from
+/// the program starting it, which may be a short command or the game (piece 1f step 1: a game that
+/// finds none starts one for itself). Its process id. It is told how the launch was made (`show`, as
+/// the game is told, `LAUNCH_SHOW_ENV`): its parent would otherwise decide that, and a base service a
+/// script started shows nothing on the screen (no notice, no click served; piece 1d). It inherits
+/// the starter's environment, so a rig's sandbox folder (`HUMANITY_DATA_DIR`) and switches go with it.
+pub fn start_base(args: &[&str], show: pipe::Show) -> io::Result<u32> {
+    let exe = std::env::current_exe()?;
+    let mut cmd = std::process::Command::new(exe);
+    cmd.args(args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    cmd.env(pipe::LAUNCH_SHOW_ENV, pipe::launch_show_value(show));
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: no console, and it outlives the program that
+        // started it and any Ctrl+C sent to that one's console.
+        cmd.creation_flags(0x0000_0008 | 0x0000_0200);
+    }
+    Ok(cmd.spawn()?.id())
 }
 
 pub use platform::{check_peer, Stream};

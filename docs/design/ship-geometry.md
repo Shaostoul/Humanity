@@ -233,6 +233,10 @@ edit on screen in under 250 ms.
    rungs.
 6. **Kits at scale, far fields.** Cluster levels of detail, impostors, the other drums.
 
+The generator that writes these recipes for every size of ship from one short order, with the
+colour-coded zone view and the side-by-side lineup, is planned in [ship-generator.md](ship-generator.md)
+(2026-12-16); its 3D rungs ride on these.
+
 Each rung is a piece of the final system; none is a stand-in to be thrown away.
 
 ## 10. Risks

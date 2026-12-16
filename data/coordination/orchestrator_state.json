@@ -272,6 +272,21 @@
         "A changed web script needs a new ?v= on every page that loads it, then node scripts/record-script-versions.js (30dbc4ca1, fixed 30e72bc74).",
         "Under frequent pushes CI's native lib tests job never finishes (cancelled on six main runs in a row, 2026-12-16): check the first quiet run, not only the three fast jobs."
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "decision": "PLAN, procedural ship generation (docs/design/ship-generator.md). The operator: \"Let's plan for the orchestrator a procedural ship generation with ribbing and other support structure, housing, roads, elevators, hangars, etc. at the different sizes. It'd be cool to see simple side by side comparisons. We can just simply color code things so what's what is easy to tell at super long distances.\" The plan: an order file per size (data/ship/orders/) goes into a ship_gen module in humanity-ship, which writes a plan of named parts with zone kinds, then ship-geometry's recipes. Structure follows the grid's paths (hoop ribs every 48 m, stringers every four cells), so no rib crosses a home. Five orders: sector car, Drum 1 train, colony 10k, 100k (rings 2,465 x 2,958 m) and 1M (7,765 x 9,318 m). The zone colours are data (zone_kinds.ron), Okabe and Ito hues, hex to be read from their figure at rung 0. The lineup is a Maps page view, Compare ships, not a new page. Rung 0 (the generator, the tests that pin the master plan's numbers, and a 2-D lineup) needs no renderer and can be dispatched; rungs 1 to 5 ride on ship-geometry.md's rungs.",
+      "why": "He asked for a plan the orchestrator can dispatch, at the sizes of master plan 3.17 to 3.19 and the 100k and 1M sizes computed the same day. A chat sketch of the lineup was shown first. Not ranked above the communication-app items: game work waits until he picks it."
+    },
+    {
+      "date": "2026-12-16",
+      "decision": "PROPOSAL, master plan 3.20: colony modules of 100,000 (rings 2,465 x 2,958 m, 0.60 rpm, pair 6.0 km) and 1,000,000 (7,765 x 9,318 m, 0.34 rpm, pair 18.7 km); why rings stay about 1.2 radii long (skin per floor 1 + R/L; a 10 km ring works as a 1.2R drum of about 206,000 homes or as a roofed band); and the hull material. Hull (Proposal, question 21 extended): S690QL-class steel for the 1 km ring; past about 2.5 km carbon fibre composite; if metal at 2.5 km, maraging steel only with a molybdenum source (asteroid metal holds 7.2 ppm Mo: the 100,000 hull in C-250 would need refining about 7.7 trillion t of metal), else Ti-6Al-4V; no metal at 7.8 km. Research E-hull-materials.md (30 findings, read 2026-12-16; quotes spot-checked against the saved sources) and hull-materials.js filed in docs/reference/research/2026-12-15-ship-sizing/.",
+      "why": "He asked how big a 100,000 and a 1,000,000 module would be, why the drums are as long as they are wide, how thick the floor and shell would be, and what alloy the shell should be. Questions 17 to 20 are still not to be re-asked before he starts the work via the orchestrator."
+    },
+    {
+      "date": "2026-12-16",
+      "decision": "OPERATOR DECISION (master plan 1.10): \"After the reset on Thursday I'll prompt the orchestrator to build the procedural ships of each size. We'll default the player home onto the 1million colony ship so it looks as grand as possible.\" Also OPEN, his words: \"At the larger sizes I'm open to not having the flat caps but instead domes or whatever over the ring somewhat close to the surface. Maybe like a glass dome with ribbing for functionality and strength? Like transporting repair crews. I figure a single smooth sheet of whatever glass isn't a good idea.\" Done: ship-generator.md rungs reordered so the 1,000,000 ring is built first in 3D (rung 1 shell, rung 2 floor and the player's home on it via data/homes/starts.ron, rung 3 the far side overhead, then members, then hubs and the locomotive); PRIORITIES notes the build starts after the 2026-12-17 reset at his prompt. The glass roof is being researched (scan F) and sized as master plan 3.21.",
+      "why": "He set the build's start and the player's default home for the look (\"so it looks as grand as possible\"). The colony module rides in the fleet's train as a car (3.19.4), so the story holds; Drum 1 stays in the plan."
     }
   ],
   "active_scopes_to_avoid": [

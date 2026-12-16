@@ -394,42 +394,15 @@ fn connect_or_start(show: Show) -> io::Result<Client> {
         other => return other,
     }
     start_base(&["--background"], show)?;
-    wait_for_base(&addr)
+    Client::wait_for(&addr, VERSION, START_WAIT)
 }
 
-/// Start a base service (this same program with `args`), detached from this short program. It is
-/// told how this launch was made (`show`, as the game is told, `LAUNCH_SHOW_ENV`): its parent is this
-/// short program, which would read as a script's launch, and a base service a script started shows
-/// nothing on the screen (no notice, no click served; piece 1d).
+/// Start a base service (this same program with `args`), detached from this short program, told how
+/// this launch was made (`crate::net::local_pipe::start_base`), and say so.
 fn start_base(args: &[&str], show: Show) -> io::Result<()> {
-    let exe = std::env::current_exe()?;
-    let mut cmd = std::process::Command::new(exe);
-    cmd.args(args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
-    cmd.env(humanity_protocol::pipe::LAUNCH_SHOW_ENV, humanity_protocol::pipe::launch_show_value(show));
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: no console, and it outlives this short program
-        // and any Ctrl+C sent to its console.
-        cmd.creation_flags(0x0000_0008 | 0x0000_0200);
-    }
-    let child = cmd.spawn()?;
-    println!("started the base service (process {})", child.id());
+    let pid = crate::net::local_pipe::start_base(args, show)?;
+    println!("started the base service (process {pid})");
     Ok(())
-}
-
-/// Wait for a base service just started to claim the pipe, and connect. There is no system event for
-/// "a pipe of this name now exists", so this asks again every 50 ms, for at most START_WAIT; the base
-/// service claims the pipe within its first second. (Two launches at once each start one; the second
-/// finds the name taken and ends, and both launches meet the first.)
-fn wait_for_base(addr: &crate::net::local_pipe::Address) -> io::Result<Client> {
-    let until = Instant::now() + START_WAIT;
-    loop {
-        match Client::connect(addr, VERSION) {
-            Err(e) if e.kind() == io::ErrorKind::NotFound && Instant::now() < until => std::thread::sleep(Duration::from_millis(50)),
-            other => return other,
-        }
-    }
 }
 
 fn ms(t: Instant) -> f64 {

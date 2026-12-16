@@ -26,8 +26,8 @@
 // freshness gate, the machine guard, the machine-wide boot lock, a portable sandbox whose server
 // is on this computer, background and silent, never taking focus); it waits its turn behind other
 // games and rigs; at most one game, and a rig is refused while this bridge's game is up. A game
-// this bridge booted is closed when the bridge exits and after HUMANITY_MCP_IDLE_MIN minutes
-// (default 20) with no game tool call, so it never sits on the GPU. No tool sends a message,
+// this bridge booted is closed when the bridge exits, and a rig's game after HUMANITY_MCP_IDLE_MIN
+// minutes (default 20) in which no bridge booted or used it (lastUse), so it never sits on the GPU. No tool sends a message,
 // signs, spends, changes the identity or reaches a server (the game refuses those verbs itself).
 //
 // stdout carries only protocol messages, one per line; everything else goes to stderr.
@@ -125,6 +125,41 @@ function idleCloseDue({ ours, idleMin, now, lastCall, booting }) {
 /** The game this bridge process booted (game_boot), closed when the bridge exits. */
 let bootedPid = null;
 
+// IDLE IS THE GAME'S, NOT ONE BRIDGE'S (2026-12-16). Every Claude session runs its own bridge, and
+// every bridge looks at the same rig folder, so the game one session booted is a game in "its" rig
+// to every other. The idle close used to count from this bridge's own last call alone: to a session
+// idle for 20 minutes, a game another session had booted seconds before already looked 20 minutes
+// idle, and its next minute's check closed it mid-boot (the sweep's vantage park never answered,
+// "camera: null"; base service piece 1f's first rig boot, 2026-12-16). So the idle time counts from
+// the last use any bridge can see: the game's own writing of its endpoint (its boot) and a stamp
+// every bridge writes beside it on each game tool call (noteUse).
+
+/** The stamp beside an endpoint file that every bridge writes on each call to that game. */
+const lastCallFile = (e) => path.join(path.dirname(e.file), "mcp_last_call.txt");
+
+/** Stamp the game behind endpoint `e` as used now, for every bridge's idle close. Never throws. */
+function noteUse(e) {
+  try {
+    fs.writeFileSync(lastCallFile(e), new Date().toISOString());
+  } catch {}
+}
+
+/**
+ * When the game behind endpoint `e` was last booted or used, by this bridge (`own`, its last game
+ * tool call or boot) or by any other: the endpoint file's writing (the game's boot) and the shared
+ * stamp (noteUse), whichever is latest. Milliseconds since the epoch.
+ */
+function lastUse(e, own) {
+  let t = Number(own) || 0;
+  for (const f of [e && e.file, e && e.file ? lastCallFile(e) : null]) {
+    if (!f) continue;
+    try {
+      t = Math.max(t, fs.statSync(f).mtimeMs);
+    } catch {}
+  }
+  return t;
+}
+
 /** Call one of the game's tools over its endpoint. Resolves to a CallToolResult. */
 async function callGame(name, args, { signal } = {}) {
   const e = findEndpoint();
@@ -136,6 +171,7 @@ async function callGame(name, args, { signal } = {}) {
   }
   if (e.ok !== true) return P.toolError(`The game (pid ${e.pid}) did not start its MCP endpoint: ${e.refused || "no reason given"}`);
   lastGameCall = Date.now();
+  noteUse(e); // every bridge's idle close counts from this too (lastUse)
   const timeoutS = Number(args && args.timeout_s) > 0 ? Number(args.timeout_s) : 0;
   const body = {
     jsonrpc: "2.0",
@@ -293,6 +329,7 @@ async function gameBoot(args, ctx) {
   if (e && e.ok === true) {
     bootedPid = e.pid;
     lastGameCall = Date.now();
+    noteUse(e);
     const meaning = r.code === 0 ? "its vantage captured" : `its vantage reported exit ${r.code}; the game is up regardless`;
     return P.textResult(
       `The game is up: pid ${e.pid}, v${e.version}, endpoint ${e.url}, folder ${e.game_dir} (${meaning}). ` +
@@ -371,12 +408,12 @@ async function gameClose() {
   return P.textResult(`Game pid ${e.pid} ${how}.`, { pid: e.pid, how });
 }
 
-// Close a game this bridge's rig booted once nobody has used it for IDLE_MIN minutes: a game
+// Close a rig's game once no bridge has booted or used it for IDLE_MIN minutes (lastUse): a game
 // left up holds the one GPU, and every other agent's rig waits behind it. Started by main().
 function startIdleClose() {
   const t = setInterval(async () => {
     const e = findEndpoint();
-    if (!idleCloseDue({ ours: isOurs(e), idleMin: IDLE_MIN, now: Date.now(), lastCall: lastGameCall, booting })) return;
+    if (!idleCloseDue({ ours: isOurs(e), idleMin: IDLE_MIN, now: Date.now(), lastCall: lastUse(e, lastGameCall), booting })) return;
     log(`closing the game (pid ${e.pid}): no game tool call for ${IDLE_MIN} min`);
     await closePid(e.pid, `idle ${IDLE_MIN} min`);
   }, 60000);
@@ -704,7 +741,8 @@ function main() {
   });
   rl.on("close", async () => {
     // The client is gone: close the game this bridge booted, so it does not sit on the GPU. A game
-    // another bridge booted in the same rig (two sessions) is left to that bridge and the idle close.
+    // another bridge booted in the same rig (two sessions) is left to that bridge, and to the idle
+    // close once no bridge has used it for IDLE_MIN minutes (lastUse).
     if (bootedPid && pidAlive(bootedPid)) {
       log(`closing the game (pid ${bootedPid}): the client closed the session`);
       await closePid(bootedPid, "session ended");
@@ -716,4 +754,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { bootCommand, idleCloseDue, isOurs, isWatched, listRigs, makeHost, findEndpoint, endpointCandidates, RIG, DEFAULT_VANTAGE, playJournal, playMarks, playJournalDir };
+module.exports = { bootCommand, idleCloseDue, isOurs, lastUse, isWatched, listRigs, makeHost, findEndpoint, endpointCandidates, RIG, DEFAULT_VANTAGE, playJournal, playMarks, playJournalDir };

@@ -211,8 +211,9 @@ function spawnGame(exe, args, opts = {}) {
   // THE GAME ITSELF, NOT A PLAIN LAUNCH (2026-12-15, docs/design/base-service.md rung 1 piece 1a): a
   // plain launch of HumanityOS hands the game to the person's base service and ends at once, so a rig
   // would watch a launcher exit and the game appear under another process. A rig starts the game
-  // itself, `--play`, in its sandbox, where no base service runs (the game runs on its own, holding
-  // its key, as the whole app did before the split). A mode the caller named is left as asked.
+  // itself, `--play`, in its sandbox; since piece 1f step 1 (2026-12-16) that game starts a base
+  // service for itself there (src/engine/base_line.rs), which ends once the game has ended. A mode
+  // the caller named is left as asked.
   // `opts.plainLaunch`: the one exception, a rig that checks the plain launch itself (measure-footprint
   // --launch); it calls expectExit() at once, since the launcher ends by design.
   // LAST, not first: the game reads it anywhere, and a test's stand-in (node under the game's name,

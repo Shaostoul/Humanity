@@ -210,6 +210,9 @@ world follows with its own lighter settings.
    the 3D world must say plainly that this computer cannot run it and open on the app pages, as the
    phone does (the hardware-notice rule). Until then a Pi runs the server and the website in its own
    browser.
+5. **HumanityOS as the whole screen of a Linux computer** (a "HumanityOS" choice on the sign-in
+   screen, then an installer image, then HumanityOS as the compositor; never a distribution of its
+   own): [humanityos-linux.md](humanityos-linux.md), planned 2026-12-16.
 
 ### Android (the operator's phone first)
 
