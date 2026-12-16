@@ -111,19 +111,19 @@ fn only_this_program_may_sign_hold_the_line_or_write_the_settings() {
     }
 }
 
-/// The game's line: only the game this base service started gets it; it waits for what the base
-/// service asks, in order, and ends when the base service drops the game. Another game asking is
-/// named to the event loop (piece 1d: the connections close while it runs), but only when it is the
-/// process asking.
+/// The game's line: only this base service's game gets it; it waits for what the base service asks,
+/// in order, and ends when the base service drops the game. Another game asking is named to the event
+/// loop (piece 1d: the connections close while it runs), but only when it is the process asking.
 #[test]
 fn the_game_line_is_the_started_games_alone() {
     let shared: Shared = Arc::new(Mutex::new(GameSlot::default()));
     let game = Peer { pid: 40, same_program: true };
     let named = std::cell::RefCell::new(Vec::new());
     let other = |pid: u32| named.borrow_mut().push(pid);
-    let game_events = |pid: u32, peer: &Peer, shared: &Shared| game_events(pid, peer, shared, &other);
-    assert!(matches!(game_events(40, &game, &shared), FromBase::Refused { .. }), "no game started yet");
-    assert_eq!(*named.borrow(), vec![40], "a game this base service did not start is named");
+    // The event loop declines to take it (a game of its own came first, in the meantime).
+    let game_events = |pid: u32, peer: &Peer, shared: &Shared| game_events(pid, peer, shared, &other, &|_| false);
+    assert!(matches!(game_events(40, &game, &shared), FromBase::Refused { .. }), "not taken");
+    assert_eq!(*named.borrow(), vec![40], "a game this base service did not take is named");
 
     let (tx, rx) = mpsc::channel();
     {
@@ -140,6 +140,46 @@ fn the_game_line_is_the_started_games_alone() {
     assert_eq!(game_events(40, &game, &shared), FromBase::Focus);
     drop(tx); // the game ended: the event loop drops its sender
     assert!(matches!(game_events(40, &game, &shared), FromBase::Refused { .. }), "the line ends with the game");
+}
+
+/// Piece 1f step 1: a base service with no game takes the first game that asks for the line (one
+/// started by `--play`, which started this base service for itself), and only a game that is the
+/// process asking; while it has one, another is refused and named, never taken. Seen red on
+/// 2026-12-16 with `game_events` refusing every game it did not start, as before this step.
+#[test]
+fn a_base_service_with_no_game_takes_the_first_that_asks() {
+    let shared: Shared = Arc::new(Mutex::new(GameSlot::default()));
+    let (tx, rx) = mpsc::channel();
+    let rx = Arc::new(Mutex::new(rx));
+    let asked = std::cell::RefCell::new(Vec::new());
+    let named = std::cell::RefCell::new(Vec::new());
+    // What the event loop's adopt_game does to the slot.
+    let adopt = |pid: u32| {
+        asked.borrow_mut().push(pid);
+        let mut slot = shared.lock().unwrap();
+        if slot.pid.is_some() {
+            return false;
+        }
+        slot.pid = Some(pid);
+        slot.events = Some(rx.clone());
+        true
+    };
+    let other = |pid: u32| named.borrow_mut().push(pid);
+    let ask = |pid: u32, by: u32| game_events(pid, &Peer { pid: by, same_program: true }, &shared, &other, &adopt);
+
+    assert!(matches!(ask(50, 51), FromBase::Refused { .. }), "a process naming another's pid is not taken");
+    assert!(asked.borrow().is_empty(), "nor offered to the event loop");
+    tx.send(FromBase::Focus).unwrap();
+    assert_eq!(ask(50, 50), FromBase::Focus, "the first game that asks, as itself, gets the line");
+    assert_eq!(*asked.borrow(), vec![50]);
+    assert_eq!(shared.lock().unwrap().pid, Some(50));
+
+    assert!(matches!(ask(60, 60), FromBase::Refused { .. }), "a second game is refused while the first runs");
+    assert_eq!(*asked.borrow(), vec![50], "and never offered: the slot is taken");
+    assert_eq!(*named.borrow(), vec![60], "it is named, so the connections stay closed while it runs");
+
+    tx.send(FromBase::Focus).unwrap();
+    assert_eq!(ask(50, 50), FromBase::Focus, "the taken game keeps its line");
 }
 
 /// A stop is answered and ends the conversation: nothing after it is read, and the caller is told to

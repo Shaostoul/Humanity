@@ -16,7 +16,7 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 42,925 lines in 81 files, 7,127 of them in 25 test files.
+- **Size:** 42,949 lines in 81 files, 7,127 of them in 25 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 57.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 96, protocol 78.
 - **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 672, engine 74, base 12.
@@ -47,7 +47,7 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::protected::ProtectedAction` | 12 | gui 12 |
 | `net::reach::Refusal` | 12 | gui 12 |
 
-And 242 more items, 477 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 243 more items, 477 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules

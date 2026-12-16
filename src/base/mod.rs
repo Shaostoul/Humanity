@@ -37,7 +37,8 @@
 //!   Stay connected is on (piece 1d); one started by `--background` alone keeps running.
 //! - Who may ask what (`humanity_protocol::pipe`, the module notes): Play, Stop and Ping any of the
 //!   person's programs, another version included; the pipe check and the game's line only this very
-//!   program file, and the line only from the game this base service started.
+//!   program file, and the line only from this base service's game (since piece 1f step 1, below,
+//!   the one it started or the one it took).
 //!
 //! RUNG 1, PIECE 1b (2026-12-15): the one writer of config.json (settings.rs). The game started by
 //! this base service sends what it changed as a merge patch (`ToBase::Settings`, this very program
@@ -75,6 +76,14 @@
 //! game started with `--simplest`: engine/low_impact.rs lays the lowest graphics over this run only,
 //! never saved) and Report this crash (the Bugs page in a window of its own, its Send my log panel
 //! open). Where no icon shows, the base service says so in its log and ends with the game.
+//!
+//! EVERY GAME HAS ONE (piece 1f step 1, 2026-12-16). A game started by `--play` (a rig, `just
+//! launch-bg`, the dev tools, a shell) that finds no base service at its folder's address starts one
+//! for itself (`--background --for-game`, src/engine/base_line.rs) and asks for the line; a base
+//! service with no game takes the first game that asks as its own (`BaseApp::adopt_game`),
+//! watching its process (`wait_for_exit`, which reads its exit code on Windows; elsewhere the system
+//! gives none for a process this one did not start, so there its end never counts as a crash), and
+//! ends with it as with a game it started. A second game asking while one runs is refused, as before.
 //!
 //! WHAT IT DOES NOT DO YET, so nobody relies on it: no calls, no notices of its own while the game
 //! runs, and no signing for other programs beyond the pipe check; the game holds its own key until
@@ -138,8 +147,14 @@ pub enum BaseEvent {
     Close { page: String, reply: mpsc::Sender<FromBase> },
     /// Start the game, or bring it forward (`ToBase::Play`); the answer goes back on `reply`.
     Play { show: Show, reply: mpsc::Sender<FromBase> },
-    /// The game's process ended, with its exit code when it had one.
-    GameEnded { pid: u32, code: Option<i32> },
+    /// The game's process ended, with its exit code when it had one. `known`: false when this system
+    /// cannot read the exit code of a process this base service did not start (an adopted game off
+    /// Windows), so its end says nothing about a crash.
+    GameEnded { pid: u32, code: Option<i32>, known: bool },
+    /// A game this base service did not start asks for the line while it has none (piece 1f step 1: a
+    /// game started by `--play`, which started this base service for itself): take it as the game
+    /// (`true` on `reply`), or not, when a game came first.
+    Adopt { pid: u32, reply: mpsc::Sender<bool> },
     /// The settings changed (written by the one writer, piece 1b): every tool window but the one that
     /// made the change takes it.
     SettingsChanged { patch: serde_json::Value, from: settings::MadeBy },
@@ -364,9 +379,18 @@ fn handle(request: ToBase, peer: &Peer, held: &unlock::Held, proxy: &EventLoopPr
             }
             answer.recv_timeout(OPEN_WAIT).unwrap_or_else(|_| FromBase::Refused { why: "the game did not start in time".into() })
         }
-        ToBase::GameEvents { pid } => game_events(pid, peer, shared, &|other| {
-            let _ = proxy.send_event(BaseEvent::OtherGame { pid: other });
-        }),
+        ToBase::GameEvents { pid } => game_events(
+            pid,
+            peer,
+            shared,
+            &|other| {
+                let _ = proxy.send_event(BaseEvent::OtherGame { pid: other });
+            },
+            &|game| {
+                let (reply, answer) = mpsc::channel();
+                proxy.send_event(BaseEvent::Adopt { pid: game, reply }).is_ok() && answer.recv_timeout(OPEN_WAIT).unwrap_or(false)
+            },
+        ),
         ToBase::Open { page, show } => {
             if !TOOL_PAGES.contains(&page.as_str()) {
                 return FromBase::Refused { why: format!("no tool window draws \"{page}\" yet (rung 0 has {TOOL_PAGES:?})") };
@@ -431,22 +455,28 @@ fn not_allowed(request: &ToBase, peer: &Peer) -> Option<FromBase> {
 }
 
 /// The game's line (`humanity_protocol::pipe`, the module notes): wait for the next thing asked of
-/// the game. Only for this very program (checked by [`not_allowed`]), and only for the game this base
-/// service started. Another game asking (started with `--play` beside this base service) is refused
-/// the line, and named to `other_game` (the event loop then closes its connections until that game
-/// ends, piece 1d).
-fn game_events(pid: u32, peer: &Peer, shared: &Shared, other_game: &dyn Fn(u32)) -> FromBase {
-    let events = match shared.lock() {
-        Ok(slot) if slot.pid == Some(pid) && (peer.pid == pid || peer.pid == 0) => slot.events.clone(),
-        _ => None,
+/// the game. Only for this very program (checked by [`not_allowed`]), and only for this base service's
+/// game: the one it started, or, while it has none, the first game that asks (`adopt`, piece 1f step
+/// 1: a game started by `--play`, by a rig or a shell, starts a base service for itself and asks).
+/// Another game asking while one runs is refused the line, and named to `other_game` (the event loop
+/// then closes its connections until that game ends, piece 1d).
+fn game_events(pid: u32, peer: &Peer, shared: &Shared, other_game: &dyn Fn(u32), adopt: &dyn Fn(u32) -> bool) -> FromBase {
+    // Only a game that is the process asking (the system named it) is taken or named: anything else
+    // could not be watched for its end.
+    let asker = peer.pid == pid && pid != 0;
+    let mine = |slot: &GameSlot| if slot.pid == Some(pid) && (peer.pid == pid || peer.pid == 0) { slot.events.clone() } else { None };
+    let (mut events, free) = match shared.lock() {
+        Ok(slot) => (mine(&slot), slot.pid.is_none()),
+        Err(_) => (None, false),
     };
+    if events.is_none() && free && asker && adopt(pid) {
+        events = shared.lock().ok().and_then(|slot| mine(&slot));
+    }
     let Some(events) = events else {
-        // Only a game that is the process asking (the system named it) counts: anything else could
-        // not be watched for its end.
-        if peer.pid == pid && pid != 0 {
+        if asker {
             other_game(pid);
         }
-        return FromBase::Refused { why: format!("process {pid} is not the game this base service started") };
+        return FromBase::Refused { why: format!("process {pid} is not this base service's game (another game holds the line)") };
     };
     // Waits here until the event loop sends something, or drops the line when the game ends.
     let next = events.lock().ok().and_then(|rx| rx.recv().ok());
@@ -565,7 +595,7 @@ impl BaseApp {
         let proxy = self.proxy.clone();
         let waited = std::thread::Builder::new().name("base-game-wait".into()).spawn(move || {
             let code = child.wait().ok().and_then(|s| s.code());
-            let _ = proxy.send_event(BaseEvent::GameEnded { pid, code });
+            let _ = proxy.send_event(BaseEvent::GameEnded { pid, code, known: true });
         });
         if let Err(e) = waited {
             log::error!("[Base] the thread watching the game could not start ({e}): its end will not be noticed");
@@ -574,8 +604,37 @@ impl BaseApp {
         FromBase::Playing { pid, started: true }
     }
 
+    /// A game this base service did not start asks for the line (piece 1f step 1): with no game of its
+    /// own, it takes this one as its game, as if it had started it (the connections close, the line
+    /// opens, and a thread waits for its process to end), and a base service started for the game
+    /// stops waiting for a Play. False when a game came first.
+    fn adopt_game(&mut self, pid: u32) -> bool {
+        if self.game.is_some() {
+            return false;
+        }
+        self.play_by = None;
+        self.close_links("a game started by itself runs, and keeps the connections while it runs");
+        let (tx, rx) = mpsc::channel();
+        if let Ok(mut slot) = self.shared.lock() {
+            slot.pid = Some(pid);
+            slot.events = Some(Arc::new(Mutex::new(rx)));
+            slot.line = Some(tx.clone());
+        }
+        self.game = Some(Game { pid, started: std::time::SystemTime::now(), tx });
+        let proxy = self.proxy.clone();
+        let waited = std::thread::Builder::new().name("base-game-wait".into()).spawn(move || {
+            let code = wait_for_exit(pid);
+            let _ = proxy.send_event(BaseEvent::GameEnded { pid, code, known: cfg!(windows) });
+        });
+        if let Err(e) = waited {
+            log::error!("[Base] the thread watching the game could not start ({e}): its end will not be noticed");
+        }
+        log::info!("[Base] took the game started by itself (process {pid}) as this base service's game");
+        true
+    }
+
     /// The game's process ended.
-    fn game_ended(&mut self, event_loop: &ActiveEventLoop, pid: u32, code: Option<i32>) {
+    fn game_ended(&mut self, event_loop: &ActiveEventLoop, pid: u32, code: Option<i32>, known: bool) {
         let Some(game) = self.game.take().filter(|g| g.pid == pid) else {
             return;
         };
@@ -585,6 +644,7 @@ impl BaseApp {
             *slot = GameSlot::default();
         }
         let how = match code {
+            _ if !known => None,
             Some(0) => None,
             Some(c) => Some(format!("with exit code {c}")),
             None => Some("with no exit code (ended by the system or a signal)".to_string()),
@@ -592,7 +652,7 @@ impl BaseApp {
         match how {
             None => {
                 self.crashes = 0;
-                log::info!("[Base] the game (process {pid}) ended");
+                log::info!("[Base] the game (process {pid}) ended{}", if known { "" } else { " (this system cannot read the exit code of a game this base service did not start)" });
             }
             Some(how) => {
                 self.crashes = self.crashes.saturating_add(1);
@@ -933,21 +993,26 @@ pub fn notifications_after(now: &crate::notifications::LocalSettings, patch: &se
     Some(serde_json::from_value(whole["notifications"].take()).unwrap_or_default())
 }
 
-/// Wait for process `pid` (not a child of this one) to end. Windows: the process's own handle, waited
-/// on with no polling. Elsewhere: whether it still exists, every few seconds (a non-child process has
-/// no handle to wait on); a process already gone returns at once.
-fn wait_for_exit(pid: u32) {
+/// Wait for process `pid` (not a child of this one) to end, and give its exit code where the system
+/// lets this process read it. Windows: the process's own handle, waited on with no polling, then its
+/// exit code. Elsewhere: whether it still exists, every few seconds (a non-child process has no handle
+/// to wait on), and no exit code; a process already gone returns at once.
+fn wait_for_exit(pid: u32) -> Option<i32> {
     #[cfg(windows)]
     {
         use windows::Win32::Foundation::{CloseHandle, WAIT_FAILED};
-        use windows::Win32::System::Threading::{OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE};
+        use windows::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, WaitForSingleObject, INFINITE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE};
         // SAFETY: plain calls; the handle is closed once, below, and only when it was opened.
         unsafe {
-            let Ok(h) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) else { return };
+            let Ok(h) = OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return None };
             if WaitForSingleObject(h, INFINITE) == WAIT_FAILED {
                 log::warn!("[Base] waiting for process {pid} failed: taken as ended");
             }
+            let mut code = 0u32;
+            let read = GetExitCodeProcess(h, &mut code).is_ok();
             let _ = CloseHandle(h);
+            // The exit code as the process's own: a panic's 101, a forced end's 1, a clean 0.
+            read.then_some(code as i32)
         }
     }
     #[cfg(unix)]
@@ -956,6 +1021,8 @@ fn wait_for_exit(pid: u32) {
         while unsafe { libc::kill(pid as libc::pid_t, 0) } == 0 {
             std::thread::sleep(Duration::from_secs(3));
         }
+        // A process this one did not start leaves it no exit code to read.
+        None
     }
 }
 
@@ -1062,7 +1129,10 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                 // A game that could not start leaves a base service started for it with nothing to do.
                 self.end_if_done(event_loop);
             }
-            BaseEvent::GameEnded { pid, code } => self.game_ended(event_loop, pid, code),
+            BaseEvent::GameEnded { pid, code, known } => self.game_ended(event_loop, pid, code, known),
+            BaseEvent::Adopt { pid, reply } => {
+                let _ = reply.send(self.adopt_game(pid));
+            }
             BaseEvent::SettingsChanged { patch, from } => {
                 for w in &mut self.windows {
                     if from != settings::MadeBy::Window(w.origin()) {

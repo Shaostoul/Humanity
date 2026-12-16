@@ -89,8 +89,13 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name LIK
 
 A base service a plain launch started (`--background --for-game`) ends by itself when its game
 ends. **Every rig, `just launch-bg` and the MCP's `game_boot` start the game itself with `--play`**
-(`scripts/lib/game-launch.js` `spawnGame` adds it), in their sandbox where no base service runs, so a
-rig's game holds its own key and connections as the whole app did before the split.
+(`scripts/lib/game-launch.js` `spawnGame` adds it), in their sandbox. **Since base service piece 1f
+step 1 (2026-12-16) that game starts a base service for itself** (`--background --for-game`, the same
+exe, sandbox folder and environment; src/engine/base_line.rs), which takes it as its game and ends
+by itself once the game has ended: one more HumanityOS.exe in the rig's process list, no game on the
+graphics card, never an icon unless the rig sets `HUMANITY_TRAY=1`, its log `logs/base.log` beside
+`game.log`. A rig that ends its game by force with the process tree (`taskkill /T /F`) ends both;
+one that ends only the game's process leaves the base service to notice and end within a second.
 
 ## The operator's share of his PC
 

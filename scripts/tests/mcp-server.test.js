@@ -252,6 +252,39 @@ test("the idle close never closes a game while it boots, and counts from the las
   assert.strictEqual(idleCloseDue({ ...base, idleMin: 0 }), false, "0 turns the idle close off");
 });
 
+test("a game another bridge booted or used is not idle to this one", () => {
+  // 2026-12-16: every session runs its own bridge over the same rig folder. A bridge idle for 20
+  // minutes counted from its own last call alone, so a game another session had booted 11 s before
+  // was closed by its next minute's check mid-boot ("camera: null"). The idle time is the game's:
+  // the endpoint's writing (its boot) and the stamp every bridge writes on each call.
+  const { idleCloseDue, lastUse } = require("../mcp-server.js");
+  const min = 60000;
+  const dir = fs.mkdtempSync(path.join(tmp, "idle-"));
+  const file = path.join(dir, "mcp_endpoint.json");
+  fs.writeFileSync(file, "{}");
+  const e = { ok: true, pid: 1, file };
+  const now = Date.now();
+  const ownCall = now - 50 * min; // this bridge's last game call: long ago
+  const booted = now - 11000; // another bridge's game wrote its endpoint 11 s ago
+  fs.utimesSync(file, booted / 1000, booted / 1000);
+  const due = (lastCall) => idleCloseDue({ ours: true, idleMin: 20, now, lastCall, booting: 0 });
+  assert.strictEqual(due(lastUse(e, ownCall)), false, "a game booted 11 s ago by another bridge is not idle");
+  // Booted long ago, used 5 min ago by another bridge (its stamp beside the endpoint): kept.
+  const old = now - 60 * min;
+  fs.utimesSync(file, old / 1000, old / 1000);
+  const stamp = path.join(dir, "mcp_last_call.txt");
+  fs.writeFileSync(stamp, "x");
+  fs.utimesSync(stamp, (now - 5 * min) / 1000, (now - 5 * min) / 1000);
+  assert.strictEqual(due(lastUse(e, ownCall)), false, "used 5 min ago by another bridge: kept");
+  // Nobody has booted or used it for an hour: closed, whoever booted it.
+  fs.utimesSync(stamp, old / 1000, old / 1000);
+  assert.strictEqual(due(lastUse(e, ownCall)), true, "an hour unused by every bridge: closed");
+  // This bridge's own recent call still counts.
+  assert.strictEqual(due(lastUse(e, now - 2 * min)), false, "this bridge's own call 2 min ago: kept");
+  // An endpoint with no file to read falls back to this bridge's own call.
+  assert.strictEqual(lastUse({ ok: true, pid: 1 }, ownCall), ownCall);
+});
+
 test("the dev tools read the tree: vantages, rigs, journal and priorities", async () => {
   const b = startBridge(path.join(tmp, "none.json"));
   try {

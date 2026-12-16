@@ -652,7 +652,8 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      `game-crash.log`, with everything that reads them. The guards count games, not program names: a
      base service and the short commands that talk to it are no game on the graphics card. Every rig,
      `just launch-bg` and the dev tools' `game_boot` start the game directly with `--play`, in their
-     sandbox with no base service, until piece 1f needs one. The game still holds the key here.
+     sandbox with no base service, until piece 1f needs one (since 1f step 1, 2026-12-16, that game
+     starts one for itself there). The game still holds the key here.
 
      **1a, built 2026-12-15** (checked against the code that day). The plain launch is `src/main.rs`
      and `src/base/cli.rs` `play`; the base service starts the game in `src/base/mod.rs` `spawn_game`
@@ -1057,6 +1058,42 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
         and the refusal of step 3 is unit-tested), a chat message and a direct message signed through
         the base service reach a second person on a throwaway relay, a weighty signature waits for its
         confirmation, and `measure-footprint` measures the line's cost.
+
+     **1f step 1, built 2026-12-16** (checked against the code that day). The game's side is
+     `src/engine/base_line.rs` `run`: `reach_or_start` connects to the folder's address and, told no
+     base service runs there, starts one with `net::local_pipe::start_base(["--background",
+     "--for-game"], launch_show())` (the same exe, current folder and environment, detached; it shows
+     as the game does, so a hidden script boot starts a hidden base service) and waits up to
+     `START_WAIT` (20 s) for it to answer (`Client::wait_for`, which the shell commands' start uses
+     too). The base service's side is `src/base/mod.rs` `game_events`: a game that asks for the line
+     while the base service has none is offered to the event loop (`BaseEvent::Adopt`), which takes
+     it (`BaseApp::adopt_game`: the slot, the start time, a thread waiting on its process,
+     `wait_for_exit`) only when the process asking is the one it names (the pipe's peer), never a
+     process another program names; a second game is refused and named, as before. A base service
+     started for a game ends once that game has ended and no tool window is open, like a plain
+     launch's. If the line drops while the game runs, the game starts or finds another, up to
+     `RESTARTS` (3) times in a run, and sends it the whole of its settings (`SettingsKnown::forget`,
+     one whole save), so nothing set meanwhile is lost; after that it runs on its own. Decisions:
+     1. *The exit code of a game taken this way* is read from its process on Windows (`OpenProcess`
+        for SYNCHRONIZE and QUERY_LIMITED_INFORMATION, then `GetExitCodeProcess`), so a crash is
+        offered for it as for a game the base service started. On Linux and macOS a process that is
+        not one's own child gives no exit code: the base service looks every 3 s whether it still
+        runs and says its end's cause is unknown (`known: false`, no crash offer).
+     2. *A launch never fails to open the game* (1a) still holds: a game for which no base service
+        can be started runs on its own and writes config.json itself, through the code the phone
+        needs anyway (it runs none). The plan's "no fallback kept" is the rigs' own path, which went:
+        a rig's game is now an ordinary game with a base service.
+     3. *The rigs needed no change*: `--play` stays their switch, the guards already count
+        `--background` as no game, and the rigs' `taskkill /T /F` ends both programs.
+     Proof: `base::tests::a_base_service_with_no_game_takes_the_first_that_asks` (seen red with the
+     adoption turned off); `just verify-runtime` PASS 3 of 3 vantages, its game starting a hidden base
+     service and taken by it 18 ms after; and one sandboxed `--play` boot whose base service was ended
+     by force: the game saw it 4 ms later, started another, was connected 115 ms after and sent it
+     every setting, and when the game closed normally that base service ended 0.23 s after. The first
+     rig boot found a fault in the dev tools instead: every Claude session's bridge
+     (`scripts/mcp-server.js`) watches the same rig folder and counted a game's idleness from its own
+     last call, so an idle session closed a game another session had booted seconds before ("camera:
+     null"); the idle time is now the game's, read from files every bridge sees (docs/ai/mcp.md).
    - **1g. Calls in the base service, and the proof.** Calls and push-to-talk move into the base
      service; the rig of item 9 above ends the game abruptly and checks that the tray, a chat window
      and a call carry on; `measure-footprint` measures the base service, a tool window and the game.

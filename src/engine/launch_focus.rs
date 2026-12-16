@@ -104,6 +104,23 @@ pub fn launch_in_background() -> bool {
     })
 }
 
+/// How this program was launched, for a window it asks another program to open: a person's launch
+/// brings it forward, a script's never takes the focus, and a developer's rig hides it from the screen
+/// (as for the game's own window, [`launch_in_background`] and engine/rig_window.rs). A short command
+/// passes it to the base service it reaches or starts, and a game to the base service it starts for
+/// itself (base service piece 1f step 1), since the base service's own parent would decide it wrong.
+#[cfg(not(target_os = "android"))]
+pub fn launch_show() -> humanity_protocol::pipe::Show {
+    use humanity_protocol::pipe::Show;
+    if !launch_in_background() {
+        Show::Focus
+    } else if crate::engine::rig_window::hide_from_screen() {
+        Show::Hidden
+    } else {
+        Show::Behind
+    }
+}
+
 /// True when the launcher ASKED for a quiet boot: HUMANITY_NO_FOCUS in the environment, or the
 /// no_focus.txt marker beside the exe (a rig sandbox). Only a developer's script does either (every
 /// rig through scripts/lib/game-launch.js spawnGame, and `just launch-bg`), so it is also the

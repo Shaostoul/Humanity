@@ -2617,6 +2617,13 @@ impl SettingsKnown {
         patch
     }
 
+    /// Forget what config.json held, so the next save sends every key: the game reached a base service
+    /// it had not sent its settings to (base service piece 1f step 1: one started again after the last
+    /// went away, perhaps with changes it never wrote).
+    pub fn forget(&self) {
+        *self.known.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+
     /// A change made elsewhere, taken: what is known follows it, so the next save does not send it back
     /// (nor undo it).
     fn took(&self, patch: &serde_json::Value) {

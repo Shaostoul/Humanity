@@ -1521,9 +1521,11 @@ base service applies each change to the file as it is on disk (a Notepad edit, a
 knows and the other program's changes all stay), one at a time and in order, and passes it on to
 the game and every other window, which take it as their start would (the Settings page's own apply
 follows), keeping their own unsaved changes and a mute of this session. A game the base service
-did not start sends its settings too; a game with no base service (a rig, the phone) writes the
-file itself, as before, and so does a game whose base service went away, starting with one whole
-save. The protected setup's own file stays the game's to write; a tool window now loads it, so the
+did not start sends its settings too. Since piece 1f step 1 (2026-12-16) every desktop game has a
+base service: a game started by `--play` (a rig, `just launch-bg`) that finds none starts one for
+itself, and starts another if one goes away, sending it the whole of its settings; only a game for
+which none can be started, and the phone, which runs none, write the file themselves.
+The protected setup's own file stays the game's to write; a tool window now loads it, so the
 Chat window keeps to the lock.
 - Native: `crates/humanity-core/src/merge_patch.rs` (RFC 7396 apply and diff), `src/config.rs`
   (the store's patches, `route_settings_saves`, `take_settings`, `write_settings_patch`, the apply

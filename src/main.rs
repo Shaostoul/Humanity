@@ -240,21 +240,12 @@ fn main() {
     }
 }
 
-/// How this launch was made, for the window it asks for: a person's launch brings it forward, a
-/// script's never takes the focus, and a developer's rig hides it from the screen
-/// (engine/launch_focus.rs and engine/rig_window.rs decide, as for the game's own window). Read here,
-/// in the short program a person or a script started, because its parent is the one that tells them
-/// apart; the base service passes it on to the game it starts.
+/// How this launch was made, for the window it asks for (engine/launch_focus.rs). Read in the short
+/// program a person or a script started, because its parent is the one that tells them apart; the
+/// base service passes it on to the game it starts.
 #[cfg(all(feature = "native", not(target_os = "android")))]
 fn launch_show() -> humanity_protocol::pipe::Show {
-    use humanity_protocol::pipe::Show;
-    if !humanity_engine::engine::launch_focus::launch_in_background() {
-        Show::Focus
-    } else if humanity_engine::engine::rig_window::hide_from_screen() {
-        Show::Hidden
-    } else {
-        Show::Behind
-    }
+    humanity_engine::engine::launch_focus::launch_show()
 }
 
 /// Current version from Cargo.toml at compile time
