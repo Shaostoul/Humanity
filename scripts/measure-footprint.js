@@ -214,6 +214,7 @@ async function sample(pid, label) {
 function start() {
   const game = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), [], {
     fresh: FRESH,
+    gameplay: { server_url: rigRelay },
     rigName: "measure-footprint",
     log,
     cwd: RIG,
@@ -328,6 +329,10 @@ const KEPT_KEY = "measure_footprint_kept";
 /** The rig's throwaway key, seeded as a key from before passphrases (which opens without asking, as
  *  "Remember on this device" does); --launch puts it back after the game's first save took it out. */
 let SANDBOX_KEY = null;
+/** The rig's throwaway relay while --connections runs one, named as the server in every launch
+ *  (rig-gameplay.test.js holds a rig that runs a relay to that); null pins the launch helper's dead
+ *  address, as the other modes want. */
+let rigRelay = null;
 function seedSandboxIdentity() {
   const cfgPath = path.join(RIG, "config.json");
   let cfg = {};
@@ -397,6 +402,7 @@ async function mainBase() {
   try {
     base = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), ["--background"], {
       fresh: FRESH,
+      gameplay: { server_url: rigRelay },
       rigName: "measure-footprint",
       log,
       cwd: RIG,
@@ -492,13 +498,12 @@ async function until(test, ms) {
 }
 /** One plain launch of the rig's copy (spawnGame, so the boot lock, the sandbox and the ledger apply),
  *  waited for: its exit code and how long it ran. */
-/** A plain launch, as a double-click makes one. `gameplay`: what the launch helper pins into the
- *  sandbox's config.json besides its defaults (a rig with a throwaway relay names it as server_url,
- *  or the helper pins its dead address in its place). */
-async function plainLaunch(gameplay) {
+/** A plain launch, as a double-click makes one, pointed at the rig's relay when one runs. */
+async function plainLaunch() {
   const t0 = Date.now();
   const l = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), [], {
     fresh: FRESH,
+    gameplay: { server_url: rigRelay },
     rigName: "measure-footprint",
     log,
     cwd: RIG,
@@ -509,7 +514,6 @@ async function plainLaunch(gameplay) {
     env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_TRAY: "1", HUMANITY_TRAY_CLICKS: "" },
     lowImpact: BOOT_PLAN.lowImpact,
     plainLaunch: true,
-    ...(gameplay ? { gameplay } : {}),
   });
   l.expectExit(); // a plain launch ends by design: no hand-off hunt
   l.child.unref();
@@ -722,6 +726,7 @@ async function mainConnections() {
     });
     if (!relay.health) throw new Error(`the throwaway relay never answered /health: ${relay.logText().slice(-400)}`);
     step("relay", { url: relay.httpUrl, pid: relay.pid });
+    rigRelay = relay.httpUrl;
     const cfgPath = path.join(RIG, "config.json");
     const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
     cfg.server_url = relay.httpUrl;
@@ -741,7 +746,7 @@ async function mainConnections() {
       env: { ...process.env, HUMANITY_NO_FOCUS: "1" },
       lowImpact: BOOT_PLAN.lowImpact,
       // The rig's own server (the launch helper pins its dead address otherwise).
-      gameplay: { server_url: relay.httpUrl },
+      gameplay: { server_url: rigRelay },
     });
     base.child.unref();
     const t0 = Date.now();
@@ -787,7 +792,7 @@ async function mainConnections() {
     // 6. The game starts (a plain launch through this base service): the connections close; the game
     // closes: they open again.
     const opensBefore = count(/\[Base\] the connections open/);
-    const launch = await plainLaunch({ server_url: relay.httpUrl });
+    const launch = await plainLaunch();
     if (launch.code !== 0) throw new Error(`the plain launch exited ${launch.code}`);
     if (!(await until(() => rigProcesses().game.length === 1, 30000))) throw new Error("no game started from the plain launch");
     const [game] = rigProcesses().game;
