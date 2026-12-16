@@ -10,18 +10,24 @@
 //   node archive-build.js --from-release [vX.Y.Z]
 //                                     — no compile: fast-forward this checkout, then archive the
 //                                       release's own build for this platform (the newest release
-//                                       when no tag is given), downloaded with gh
+//                                       when no tag is given), downloaded over plain HTTPS
+//   node archive-build.js --from-release --when-idle
+//                                     — the same, as the Windows PC's hourly task runs it: only when
+//                                       the release is newer than the operator's copy and no game
+//                                       runs from this folder; it never closes anything
 //
 // Off Windows too since 2026-12-09 (docs/ai/linux-dev-box.md): when development runs on the
 // Linux laptop, `just deliver` there archives the laptop's own build the same way, and the
 // Windows PC, which no longer compiles, takes each release's Windows exe with --from-release
-// (`just deliver-release`), which the tag's Build Desktop workflow uploads.
+// (`just deliver-release`), which the tag's Build Desktop workflow uploads. Since 2026-12-15 the
+// PC's hourly task (`just install-release-pickup`) does that by itself, with --when-idle.
 
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { execSync, execFileSync, spawn } = require("child_process");
+const { execSync, execFileSync, spawn, spawnSync } = require("child_process");
 const PLAT = require("./lib/platform.js");
+const PICKUP = require("./lib/release-pickup.js");
 
 const IS_WINDOWS = process.platform === "win32";
 // Repo root — exe lives next to data/ so no duplication
@@ -221,7 +227,11 @@ function signArchive(dest) {
   }
 }
 
-function archive({ src = path.join(BINDIR, "target", "release", EXE), ver = getVersion(), head = null } = {}) {
+// keepRunning (the PC's hourly task, --when-idle): nothing is stopped. The versioned copy is a new
+// file, and refreshStable renames a stable copy that is in use aside, so a base service running
+// from it keeps going on the old file until it next starts. killRunning's Stop-Process -Force would
+// end a running program without letting it save.
+function archive({ src = path.join(BINDIR, "target", "release", EXE), ver = getVersion(), head = null, keepRunning = false } = {}) {
   const dest = path.join(BINDIR, `v${ver}_${EXE}`);
 
   if (!fs.existsSync(src)) {
@@ -231,7 +241,7 @@ function archive({ src = path.join(BINDIR, "target", "release", EXE), ver = getV
     process.exit(1);
   }
 
-  killRunning();
+  if (!keepRunning) killRunning();
   fs.copyFileSync(src, dest);
   if (!IS_WINDOWS) fs.chmodSync(dest, 0o755);
 
@@ -283,55 +293,101 @@ function stableVersion() {
 // docs/ai/linux-dev-box.md). The checkout is fast-forwarded first so data/ is at least the
 // release's (the program reads the data/ beside it); a checkout that cannot fast-forward is
 // left alone, never reset, and nothing is delivered.
-function fromRelease(tagArg) {
-  if (tagArg && !/^v\d+\.\d+\.\d+$/.test(tagArg)) {
-    console.error(`archive-build: ${JSON.stringify(tagArg)} is not a release tag like v0.1589.0`);
-    process.exit(2);
-  }
+//
+// Plain public HTTPS since 2026-12-15, not gh (scripts/lib/release-pickup.js): no sign-in, so the
+// PC's hidden hourly task can run it too. whenIdle is that task: it first asks whether the newest
+// release is newer than the operator's copy and whether a game runs from this folder, and does
+// nothing (one line in the log) unless the answer is "newer, and no game". It asks BEFORE it
+// pulls, so an hour with nothing new never touches git, and a running game never has its data/
+// changed under it (the app reloads data files while it runs). It never closes a program.
+async function fromRelease(tagArg, whenIdle = false) {
+  const say = (line) => {
+    console.log(line);
+    if (whenIdle) PICKUP.appendLog(line);
+  };
+  const fail = (line, code = 1) => {
+    console.error(`archive-build: ${line}`);
+    if (whenIdle) PICKUP.appendLog(`not delivered: ${line}`);
+    process.exit(code);
+  };
+  if (tagArg && !/^v\d+\.\d+\.\d+$/.test(tagArg)) fail(`${JSON.stringify(tagArg)} is not a release tag like v0.1589.0`, 2);
+  let origin = "";
   try {
-    execSync("git pull --ff-only", { cwd: BINDIR, stdio: "inherit" });
+    origin = execFileSync("git", ["config", "--get", "remote.origin.url"], { cwd: BINDIR, encoding: "utf8" }).trim();
   } catch (e) {
-    console.error("archive-build: this checkout could not fast-forward (git's words are above). Nothing was delivered.");
-    process.exit(1);
+    /* no origin: said below */
   }
+  const repo = PICKUP.githubRepo(origin);
+  if (!repo) fail(`this checkout's origin (${origin || "none"}) is not a GitHub repository, so there is no release to take.`);
   let tag = tagArg;
   if (!tag) {
     try {
-      tag = execFileSync("gh", ["release", "view", "--json", "tagName", "--jq", ".tagName"], { cwd: BINDIR, encoding: "utf8" }).trim();
+      tag = await PICKUP.newestReleaseTag(repo);
     } catch (e) {
-      console.error("archive-build: could not ask GitHub for the newest release (is gh installed and signed in? gh auth status).");
-      process.exit(1);
+      fail(`could not ask GitHub for the newest release: ${e.message}`);
     }
   }
-  if (!/^v\d+\.\d+\.\d+$/.test(tag)) {
-    console.error(`archive-build: ${JSON.stringify(tag)} is not a release tag like v0.1589.0`);
-    process.exit(2);
-  }
   const ver = tag.slice(1);
-  let head = null;
-  try {
-    head = execSync(`git rev-parse --short "${tag}^{commit}"`, { cwd: BINDIR, encoding: "utf8" }).trim();
-  } catch (e) {
-    /* the tag is not fetched here; the stamp falls back to HEAD */
-  }
-  if (stableVersion() === ver) {
+  const have = stableVersion();
+  if (whenIdle) {
+    const list = PLAT.listProcesses();
+    const games = PICKUP.runningGames(list, BINDIR);
+    const decision = PICKUP.pickupDecision({ have, want: ver, games, listed: list.length > 0 });
+    const waiting = {
+      same: `Up to date: ${EXE} is already ${tag}.`,
+      "newer-here": `Up to date: ${EXE} is v${have}, newer than the newest release ${tag}; left as it is.`,
+      unknown: `${tag} is waiting: the list of running programs could not be read, so whether a game runs is unknown. The next run tries again.`,
+      "game-running": `${tag} is waiting: a HumanityOS game is running from this folder (pid ${games.map((g) => g.pid).join(", ")}). Nothing was closed; the next run tries again.`,
+    }[decision];
+    if (waiting) {
+      say(waiting);
+      return null;
+    }
+  } else if (have === ver) {
     console.log(`Already delivered: ${EXE} is ${tag}.`);
     return path.join(BINDIR, `v${ver}_${EXE}`);
   }
+  // Ten minutes at most: a network that hangs must not hold the hourly task (or a person) forever.
+  const pull = spawnSync("git", ["pull", "--ff-only"], { cwd: BINDIR, encoding: "utf8", timeout: 10 * 60 * 1000 });
+  if (!whenIdle) process.stdout.write((pull.stdout || "") + (pull.stderr || ""));
+  if (pull.status !== 0) {
+    // git's own reason is its "fatal:" or "error:" line; the lines after it are advice.
+    const lines = String(pull.stderr || pull.stdout || "").trim().split(/\r?\n/);
+    const why = pull.error ? pull.error.message : (lines.find((l) => /^(fatal|error):/.test(l)) || lines.pop() || "no reason given").replace(/^(fatal|error):\s*/, "");
+    fail(`this checkout could not fast-forward (git: ${why}). Nothing was delivered.`);
+  }
+  let head = null;
+  try {
+    head = execSync(`git rev-parse --short "${tag}^{commit}"`, { cwd: BINDIR, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch (e) {
+    /* the tag is not fetched here; the stamp falls back to HEAD */
+  }
   const asset = releaseAsset();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hos-release-"));
+  const clean = () => fs.rmSync(tmp, { recursive: true, force: true });
+  let got = false;
   try {
-    try {
-      execFileSync("gh", ["release", "download", tag, "--pattern", asset, "--dir", tmp], { cwd: BINDIR, stdio: "inherit" });
-    } catch (e) {
-      fs.rmSync(tmp, { recursive: true, force: true }); // process.exit skips the finally below
-      console.error(`archive-build: ${tag} has no ${asset} yet. The tag's Build Desktop run uploads it once it finishes (gh run list --workflow build-desktop.yml); try again then.`);
-      process.exit(1);
+    got = await PICKUP.downloadAsset({ repo, tag, asset, file: path.join(tmp, asset) });
+  } catch (e) {
+    clean(); // process.exit skips any finally
+    fail(`could not download ${asset} from ${tag}: ${e.message}`);
+  }
+  if (!got) {
+    clean();
+    const later = `${tag} has no ${asset} yet. The tag's Build Desktop run uploads it once it finishes (gh run list --workflow build-desktop.yml)`;
+    if (whenIdle) {
+      say(`${later}; the next run tries again.`);
+      return null;
     }
-    console.log(`Downloaded ${asset} from ${tag}`);
-    return archive({ src: path.join(tmp, asset), ver, head });
+    fail(`${later}; try again then.`);
+  }
+  try {
+    say(`Downloaded ${asset} from ${tag}`);
+    const dest = archive({ src: path.join(tmp, asset), ver, head, keepRunning: whenIdle });
+    if (whenIdle) PICKUP.appendLog(`delivered ${tag} (the copy was ${have ? "v" + have : "of no known version"})`);
+    return dest;
   } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    clean();
   }
 }
 
@@ -357,7 +413,7 @@ function launch(exePath) {
 // and archiving kills any running HumanityOS so it can overwrite the exe, so a
 // typo like `--help` used to shut the game down and silently re-archive.
 const args = process.argv.slice(2);
-const KNOWN = new Set(["--launch", "--launch-only", "--from-release"]);
+const KNOWN = new Set(["--launch", "--launch-only", "--from-release", "--when-idle"]);
 // --from-release may take one tag after it.
 const fromAt = args.indexOf("--from-release");
 const releaseTag = fromAt >= 0 && args[fromAt + 1] && !args[fromAt + 1].startsWith("--") ? args[fromAt + 1] : null;
@@ -365,15 +421,23 @@ const unknown = args.filter((a, i) => !KNOWN.has(a) && !(releaseTag && i === fro
 if (unknown.length) {
   console.error(`archive-build: unknown argument(s): ${unknown.join(" ")}`);
   console.error("");
-  console.error("usage: node scripts/archive-build.js [--launch | --launch-only | --from-release [vX.Y.Z]]");
+  console.error("usage: node scripts/archive-build.js [--launch | --launch-only | --from-release [vX.Y.Z] [--when-idle]]");
   console.error("  (no flag)      archive target/release -> v<version>_HumanityOS.exe, refresh HumanityOS.exe");
   console.error("  --from-release fast-forward, then archive a release's own build (the newest without a tag); no compile");
+  console.error("  --when-idle    with --from-release: only if newer than the operator's copy and no game runs; closes nothing");
   console.error("  --launch       archive, then launch the build just archived");
   console.error("  --launch-only  launch the newest archive, building and archiving nothing");
   process.exit(2);
 }
+if (args.includes("--when-idle") && fromAt < 0) {
+  console.error("archive-build: --when-idle goes with --from-release (the PC's hourly task: --from-release --when-idle)");
+  process.exit(2);
+}
 if (fromAt >= 0) {
-  fromRelease(releaseTag);
+  fromRelease(releaseTag, args.includes("--when-idle")).catch((e) => {
+    console.error(`archive-build: ${e.message}`);
+    process.exit(1);
+  });
 } else if (args.includes("--launch-only")) {
   launch();
 } else if (args.includes("--launch")) {

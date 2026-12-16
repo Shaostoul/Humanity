@@ -179,15 +179,20 @@ try {
 try {
   const s = fs.statfsSync(path.parse(root).root);
   const pct = Math.round((1 - s.bavail / s.blocks) * 100);
-  let guard = 'guard never ran here: just install-disk-guard';
-  const last = path.join(process.env.LOCALAPPDATA || '', 'HumanityOS', 'disk-guard-last.json');
+  // Where the guard schedules from: Task Scheduler on Windows, the laptop's crontab elsewhere
+  // (scripts/linux-dev-box-setup.sh, step 12). The summary's folder is the guard's own
+  // (pc-disk-guard.js STATE_DIR): with no LOCALAPPDATA, ~/AppData/Local, the scripts' convention.
+  // Until 2026-12-15 this fell back to '' and so never found the summary off Windows.
+  const install = process.platform === 'win32' ? 'just install-disk-guard' : 'bash scripts/linux-dev-box-setup.sh (step 12)';
+  let guard = `guard never ran here: ${install}`;
+  const last = path.join(process.env.LOCALAPPDATA || path.join(require('os').homedir(), 'AppData', 'Local'), 'HumanityOS', 'disk-guard-last.json');
   if (fs.existsSync(last)) {
     const g = JSON.parse(fs.readFileSync(last, 'utf8'));
     const hours = Math.round((Date.now() - Date.parse(g.at)) / 3600000);
     guard = `guard ran ${hours} h ago` + (g.skipped ? ` (${g.skipped})` : g.actions.length ? ` (${g.actions.length} cleared)` : ' (nothing to do)') +
-      (hours > 3 ? ' -- is the task installed? just install-disk-guard' : '');
+      (hours > 3 ? ` -- is it scheduled? ${install}` : '');
   }
-  L.push(`DISK:     C: ${pct}% used, ${Math.round(s.bavail * s.bsize / 1e9)} GB free; ${guard}`);
+  L.push(`DISK:     ${process.platform === 'win32' ? 'C:' : 'disk'} ${pct}% used, ${Math.round(s.bavail * s.bsize / 1e9)} GB free; ${guard}`);
 } catch { /* statfs unavailable */ }
 // Newer Rust, rustup or crates than we build with (scripts/check-updates.js, 2026-10-23). It only
 // reports; the session reads the release notes and decides (docs/SOP.md "Keeping components up to date").

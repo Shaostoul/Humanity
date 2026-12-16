@@ -92,8 +92,9 @@ say "2. System packages (build tools, the libraries the app links, SSH, tmux)"
 # libasound2-dev, libudev-dev: the two the desktop build itself needs (as in CI's build-desktop.yml).
 # libfontconfig1-dev: the font lookup crate links it. vulkan-tools: vulkaninfo, to see the GPU.
 # openssh-server: so the Claude app on the Windows PC can work here. tmux: keeps a session alive.
+# cron: runs the build-output guard every hour (step 12); Mint has it already.
 PACKAGES=(build-essential pkg-config cmake clang git curl ca-certificates unzip tmux openssh-server
-          libasound2-dev libudev-dev libfontconfig1-dev vulkan-tools)
+          cron libasound2-dev libudev-dev libfontconfig1-dev vulkan-tools)
 MISSING=()
 for p in "${PACKAGES[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || MISSING+=("$p"); done
 if [ ${#MISSING[@]} -gt 0 ]; then
@@ -193,6 +194,23 @@ if ! have claude && [ ! -x "$HOME/.local/bin/claude" ]; then
   curl -fsSL https://claude.ai/install.sh | bash
 fi
 note "$("$HOME/.local/bin/claude" --version 2>/dev/null || claude --version 2>/dev/null || echo 'installed; open a new terminal to use it')"
+
+# ── 12. The build-output guard, every hour ─────────────────────────────────────────────────────
+say "12. The build-output guard (every hour: cargo never deletes its old build folders)"
+# The Windows PC runs scripts/pc-disk-guard.js every hour from Task Scheduler; this is the laptop's
+# twin, one line in your own crontab (2026-12-15). Each worktree's target/ folder is 8 to 10 GB and
+# nothing else ever deletes one. The guard deletes build output only (old builds, the target/ of a
+# worktree nobody built in for 48 hours, more once the disk passes 75% and 85%), never source, saves
+# or git data, and past its first step it waits while cargo, rustc or HumanityOS runs. --drive makes
+# it measure the disk the repo is on. Undo: crontab -e, delete the line.
+GUARD_LINE="17 * * * * cd \"$REPO_DIR\" && node scripts/pc-disk-guard.js --drive \"$REPO_DIR\" >/dev/null 2>&1"
+# (grep without -q, as in step 4; no crontab yet makes crontab -l fail, which lands in the else.)
+if crontab -l 2>/dev/null | grep -F 'scripts/pc-disk-guard.js' >/dev/null; then
+  note "Already in your crontab."
+else
+  { crontab -l 2>/dev/null || true; printf '%s\n' "$GUARD_LINE"; } | crontab -
+  note "Added to your crontab: 17 minutes past every hour. Its log: ~/AppData/Local/HumanityOS/disk-guard.log"
+fi
 
 # ── What is left, and only you can do it ───────────────────────────────────────────────────────
 say "Done. What is left is yours (signing in is never done for you):"

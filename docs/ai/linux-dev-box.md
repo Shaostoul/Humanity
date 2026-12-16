@@ -107,13 +107,36 @@ server key, added to the servers' allowed keys, is the operator's call: secrets 
    It prints what the computer has first (`--check` stops there), then installs the build tools and
    the two libraries the desktop build links (as CI does), turns on the SSH server, keeps the laptop
    awake with the lid closed while it is plugged in, clones the repo to `~/Humanity`, installs Rust
-   at the version `rust-toolchain.toml` pins, Node 24, the GitHub CLI, `just` and Claude Code, and
-   builds the build slot. Each step skips what is done, so it can run again. It never signs in to
-   anything.
+   at the version `rust-toolchain.toml` pins, Node 24, the GitHub CLI, `just` and Claude Code,
+   builds the build slot, and puts the build-output guard in your crontab (every hour, as the PC's
+   Task Scheduler runs it: each worktree's `target/` is 8 to 10 GB and nothing else deletes one).
+   Each step skips what is done, so it can run again. It never signs in to anything.
 3. **The sign-ins it leaves for the operator:** `gh auth login` then `gh auth setup-git`; `claude`
    then `/login`; `git config --global user.name` and `user.email` if git does not know them.
 4. **On the Windows PC:** the key and alias above, then the SSH environment in the Claude app, then
    the memory's synced folder (above).
+
+## Before the switch
+
+What has to happen before the laptop takes the work over, beyond the setup above (2026-12-15):
+
+1. **Finish or park what runs on the PC.** Every session and agent working on the PC merges or
+   parks its work first (`docs/ai/orchestrator.md`, the session-end duties). On 2026-12-15 the PC
+   held 257 worktrees.
+2. **Put the parked branches on GitHub.** The laptop clones from GitHub, so a branch that exists only
+   on the PC does not exist for it. Parked work lives in `park/*` branches: `git branch --list
+   'park/*'` lists them (on 2026-12-15: `park/org-rung-6a` and seven `park/rescued-*`), and
+   `git push origin park/<name>` puts one there. Pushing a branch other than `main` deploys and
+   builds nothing (every workflow runs on `main` or a `v` tag), but it does make that work
+   public, so the operator says yes first.
+3. **The downloads, on the laptop.** What the app downloads when asked (the star catalogues, the
+   Milky Way glow, the furniture model, garment texture and instrument packs: about 1.4 GB in
+   `data/` on the PC) is kept per computer and is not in git. Download them in the laptop's app
+   (Settings > Graphics and the update line offer them), or copy those `data/` folders over.
+   Without them the laptop's rigs show plain boxes where the PC shows the models.
+4. **The PC's release pickup.** `just install-release-pickup` on the PC (one UAC prompt), so it
+   takes each release by itself from then on (below, "Delivering to the Windows PC once it no
+   longer compiles").
 
 A laptop that stays plugged in all the time wears its battery: if its firmware (BIOS) offers a charge
 limit, set one, and a battery that has started to swell must come out.
@@ -126,7 +149,7 @@ limit, set one, and a battery that has started to swell must come out.
 | Rigs, `just launch-bg`, `just verify-runtime`, the MCP game tools | laptop's GTX 1080, Vulkan | Proves boot, world entry and behaviour. A rig's window cannot be hidden on Linux, so it shows on the laptop's screen |
 | How a scene looks and frame-time floors | the Windows PC, now and then | The laptop's picture comes from Vulkan on an 8 GB 2016 card, not DirectX 12 on the RTX 4070 he plays on; DXC is Windows only |
 | Releases | laptop, with the release skill | The tag's Build Desktop workflow builds the Windows exe on GitHub |
-| His Windows exe | the Windows PC: `just deliver-release` | No compile: below |
+| His Windows exe | the Windows PC, by itself: the hourly release pickup | No compile, never closes his game: below |
 | Deploy | a push, GitHub Actions | Unchanged |
 
 The laptop is slower than the PC at compiling (an older laptop processor against the i7-8700K), so
@@ -148,12 +171,30 @@ CLAUDE.md's "one screen, one GPU, his share" rules protect the Windows PC he pla
 
 ### Delivering to the Windows PC once it no longer compiles
 
-`just deliver-release` (on the PC) fast-forwards the checkout, so `data/` is at least the release's,
-downloads the newest release's `HumanityOS-windows-x64.exe` with `gh` (a tag as the argument picks
-another), and archives it exactly as `just deliver` archives a local build: `v<version>_HumanityOS.exe`,
-the taskbar's `HumanityOS.exe`, its build stamp. It says so when the tag's Build Desktop run has not
-uploaded the exe yet, and it never resets a checkout that cannot fast-forward. The operator runs it,
-or asks a local Windows session in the Claude app to; it is a download, not a compile.
+While the PC compiled, `just tag` put each release into the copy he launches before it made the
+tag. Once the laptop cuts the releases, that copy changes only when something delivers to the PC,
+and a delivery that waits for someone to remember it is what left him 174 files behind on
+2026-12-12 (operator: "What can we do to prevent this desync from happening?"). So the PC fetches
+each release by itself (2026-12-15):
+
+- **The task:** "HumanityOS Release Pickup", installed by `just install-release-pickup` (one UAC
+  prompt; `scripts/install-pc-release-pickup.ps1`). Every hour, hidden, it runs
+  `node scripts/archive-build.js --from-release --when-idle`.
+- **What one run does:** it asks GitHub for the newest release's tag. It stops there, with one line in
+  `%LOCALAPPDATA%\HumanityOS\release-pickup.log`, when his copy already is that release or newer
+  (a build delivered since), or when a HumanityOS game runs from the checkout (the base service,
+  `--background`, does not count). Otherwise it fast-forwards the checkout, so `data/` is at least
+  the release's, downloads the tag's `HumanityOS-windows-x64.exe` and archives it as `just deliver`
+  archives a local build: `v<version>_HumanityOS.exe`, the taskbar's `HumanityOS.exe`, its build
+  stamp. A release whose Build Desktop run has not uploaded the exe yet is taken by a later run.
+- **What it never does:** close a program (it waits for the next run instead, and a base service
+  running from the old copy keeps going until it next starts), compile, reset a checkout that cannot
+  fast-forward, or sign in anywhere: it uses GitHub's public HTTPS, which a hidden task can reach.
+- **By hand:** `just deliver-release` does the same at once, and takes a tag as the argument for a
+  particular release, older ones included. It closes a running copy first, as `just deliver` does.
+
+The decisions and the two requests are `scripts/lib/release-pickup.js`, tested in
+`scripts/tests/release-pickup.test.js`.
 
 On the laptop, `just deliver` works as on Windows (archive-build.js is cross-platform since
 2026-12-09): `~/Humanity/v<version>_HumanityOS` and the stable `~/Humanity/HumanityOS`.

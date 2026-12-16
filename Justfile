@@ -327,6 +327,15 @@ disk-guard *args:
 install-disk-guard:
     powershell -NoProfile -Command "Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File \"{{justfile_directory()}}\scripts\install-pc-disk-guard.ps1\"'"
 
+# The Windows PC takes each new release by itself (2026-12-15; docs/ai/linux-dev-box.md, "Delivering
+# to the Windows PC"): every hour, `archive-build.js --from-release --when-idle` fetches the newest
+# release's exe when it is newer than the copy you launch and no HumanityOS game runs from this
+# folder. It never closes a program and never compiles. Install it when development moves to the
+# laptop. Log: %LOCALAPPDATA%\HumanityOS\release-pickup.log.
+# Install (or replace) the hourly, silent "HumanityOS Release Pickup" task. One UAC prompt.
+install-release-pickup:
+    powershell -NoProfile -Command "Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File \"{{justfile_directory()}}\scripts\install-pc-release-pickup.ps1\"'"
+
 # The PC share guard (2026-10-22, operator: "1 CPU core ... to whatever I want to do on my PC"):
 # development builds, test programs and rig copies of HumanityOS run at below-normal priority and
 # off the last physical CPU core, which stays the operator's. `just share-guard` runs it here
@@ -1367,9 +1376,10 @@ deliver:
 
 # For the Windows PC once development runs on the Linux laptop (docs/ai/linux-dev-box.md,
 # 2026-12-09): fast-forward this checkout, then archive a release's own build for this computer (the
-# newest release, or the tag given), downloaded from GitHub with gh. The tag's Build Desktop workflow
-# uploads HumanityOS-windows-x64.exe; this puts it where the launch recipe and the taskbar shortcut
-# look. A checkout that cannot fast-forward is left alone.
+# newest release, or the tag given), downloaded from GitHub over plain HTTPS (no sign-in, since
+# 2026-12-15). The tag's Build Desktop workflow uploads HumanityOS-windows-x64.exe; this puts it where
+# the launch recipe and the taskbar shortcut look. A checkout that cannot fast-forward is left alone.
+# The PC's hourly task does this by itself once installed: just install-release-pickup.
 #
 # Deliver a release's own build with no compile (fast-forward, download, archive)
 deliver-release tag="":
