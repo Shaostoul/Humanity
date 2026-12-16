@@ -276,7 +276,16 @@ only from Claude Code's file-history snapshots, one not at all. So, when a hand 
 first `git hash-object -w` every locally modified file (each stays recoverable from the object
 store); pin the target by commit id and never fetch between plan and run; refuse, never check out,
 any file in the diff that has local edits and is not in the proven merge list; and treat a
-"Permission denied" write as a reader holding the file: retry it, never skip it.
+"Permission denied" write as a reader holding the file: retry it, never skip it. Staged work is
+another session's too: `git reset` in any form (`--keep` included) unstages every hunk another
+session staged, so check `git diff --cached --stat` first, prefer `git merge --ff-only` (it keeps the
+index), and tell the owner of anything it unstaged. A push built by hand
+(`git push origin $N:refs/heads/main`) checks first that `$N` is a 40-character commit id: an empty
+`$N` makes it `git push origin :refs/heads/main`, a request to DELETE main (2026-12-16: a failed
+`commit-tree` left it empty, and only GitHub refusing to delete the default branch stopped it).
+And a commit built from a copy of a file taken earlier puts back what others changed since: build
+each file from `origin/main`'s own copy at the moment of the commit (on 2026-12-15 one commit
+reverted this paragraph's previous sentence that way).
 
 ## 9. Standing permissions (operator, 2026-11-07)
 
