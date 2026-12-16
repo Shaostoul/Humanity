@@ -179,5 +179,5 @@ all of these.
 5. Snapshot test added; `just snapshot <name>` output looks right.
 6. Theme tokens only; new tokens wired into Settings.
 7. Web mirror shipped or its absence documented.
-8. `cargo check --features relay --no-default-features` still green (GUI modules are
+8. `node scripts/warnings-ratchet.js relay` still green (GUI modules are
    native-gated; an ungated import once broke deploys for 25 releases).

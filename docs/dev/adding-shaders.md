@@ -205,7 +205,7 @@ pipeline, bind-group or shader change:
    `PANIC`. A boot that reaches the menu is not the bar: v0.1029 to v0.1038 booted clean and
    panicked on world entry. For a visual check at one spot, the probe rig:
    `node scripts/probe-sweep.js --only <vantage> --exe target/release/HumanityOS.exe`.
-3. `cargo check --features relay --no-default-features` (the relay build must never regress from a
+3. `node scripts/warnings-ratchet.js relay` (the relay build must never regress from a
    native-side change).
 
 How the rigs share the machine, and when they wait: [docs/ai/game-boots.md](../ai/game-boots.md).

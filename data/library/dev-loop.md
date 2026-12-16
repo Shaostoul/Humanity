@@ -58,7 +58,7 @@ the first run after a Rust change compiles first.
 | You changed | Run | Roughly | A pass looks like |
 |---|---|---|---|
 | Any Rust, while editing | `just check` (`cargo check --features native`) | 14 s after a one-line edit, about 82 s cold (2026-11-02) | cargo's `Finished` line, no `error` |
-| Any Rust, the server's feature set | `cargo check --features relay --no-default-features` | about 21 s after a touch for the fuller form in `just verify-relay-compiles` (2026-10-24) | `Finished`, no `error` |
+| Any Rust, the server's feature set | `node scripts/warnings-ratchet.js relay` (also `just verify-relay-compiles`) | about 21 s after a touch (2026-10-24) | `Finished`, no `error` |
 | One area's tests | `just test-lib <filter>`, or `just test-lib --crate humanity-core` | test build 42 s after a one-line edit, cold 227 s (2026-11-02); the run itself seconds | one mark per test, then a summary with no failures |
 | GUI strings, colours, pages, anything a lint guards | `just lints` | 3.9 s warm, 7.4 s cold (2026-10-23, when there were 19 lints; 45 now) | `>> lint ok: <name>` for every lint, no `LINT FAILED` |
 | Anything under `data/` | `just validate-data` | about 0.2 s once built (the Justfile's figure) | the how-to and menu checks print `ok` and `current`, then the filtered tests pass |
@@ -112,8 +112,11 @@ More on all of this, and on the shared PC's build slot: [../ai/builds.md](https:
 
 It ends with `OK: verify passed` and a reminder that nothing booted the app.
 
-**The relay check on its own.** `cargo check --features relay --no-default-features` is the one to
-remember. CI builds and deploys the server with that feature set, and a new module that touches the
+**The relay check on its own.** `node scripts/warnings-ratchet.js relay` is the one to
+remember: it runs `cargo check --workspace --features relay --no-default-features --lib --bins --tests`
+with warnings counted against a budget of zero. The plain `cargo check --features relay
+--no-default-features` skips the crates' tests, and on 2026-12-15 it passed an error that then
+failed CI (checked against `scripts/warnings-ratchet.js` on 2026-12-16). CI builds and deploys the server with that feature set, and a new module that touches the
 GUI, the renderer or save state without a `#[cfg(feature = "native")]` gate breaks it while the
 desktop build stays green (it kept the server's deploy red for 25 releases, v0.381 to v0.414). `just
 verify` covers it; run it by hand when you only ran `just check`. A new source file must also be

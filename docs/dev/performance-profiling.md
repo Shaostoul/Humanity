@@ -1,5 +1,8 @@
 # Performance Profiling and Debug Instrumentation
 
+**Checked against the code 2026-12-16:** the overlay keys and the camera request's fields
+(`src/engine/ipc.rs`). The frame-cost tables below carry their own dates.
+
 The permanent dev rigs for measuring the running game: overlays, the debug
 file protocol, the portable probe, and the log lines that matter. Per the
 forever-development rule (CLAUDE.md), none of this is launch-day fat, it is
@@ -7,8 +10,10 @@ load-bearing infrastructure. Findings from specific profiling sessions live
 in dated notes (e.g. `docs/dev/performance-findings-2026-07-20.md`, written
 in a parallel session as of this doc's creation).
 
-## In-app overlays (verified in `src/lib.rs`, v0.482)
+## In-app overlays (keys in `data/keybinds.toml`, handled in `src/engine/frame_keys.rs`; checked 2026-12-16)
 
+- The keys are rebindable in `data/keybinds.toml` (`perf_overlay`, `network_overlay`,
+  `system_overlay`, `save_bookmark`); the defaults:
 - **F2** - performance overlay: fps + a 120-frame frame-time ring buffer
   sparkline (the same buffer `screenshot_done.json` averages, so on-screen
   and scripted measurements agree).
@@ -34,7 +39,7 @@ person's own game, the operator's included, ignores the files and says so once i
 | Drop this | What happens | Answer |
 |-----------|--------------|--------|
 | `debug/screenshot_request.json` (any content, or `{"width":3840,"height":2160}` for hi-res) | Captures the current viewport to `debug/screenshot_N.png` (N monotonic per session; hi-res renders one offscreen frame, no HUD) | `debug/screenshot_done.json`: `{"ok":true,"path":...}` **plus `fps` and `frame_ms_avg`** (mean of the 120-frame ring buffer), which is what makes A/B perf measurement a file drop |
-| `debug/camera_request.json` | Places the camera: `{"body":"earth","lat":...,"lon":...,"altitude_m":...}`, or `{"view":"Oahu Coast"}` (named entries in `data/scenic_views.ron`), or `{"bookmark":"bm-N"}` (F6 bookmarks), plus `{"aim":"sun"}` to face the sun from any vantage | `debug/camera_done.json` |
+| `debug/camera_request.json` | Places the camera: `{"body":"earth","lat":...,"lon":...,"altitude_km":...}`, or `{"view":"Oahu Coast"}` (named entries in `data/scenic_views.ron`), or `{"bookmark":"bm-N"}` (F6 bookmarks), plus `{"aim":"sun"}` (or `{"aim":"<body id>"}`) to face the Sun or that body from any vantage | `debug/camera_done.json` |
 | `debug/showcase_request.json` | Frames a named subject (e.g. `{"tower":"nutrition"}`) so a follow-up screenshot captures it; also drives staged time-of-day | `debug/showcase_done.json` |
 | `debug/autopilot_request.json` | Drives an instance into a world with zero human input (v0.793), e.g. `{"server_url":""}` for the OFFLINE world. Guard: refuses to run against a real installed identity, run it in a portable scratch install only | `debug/autopilot_done.json` |
 | `debug/screen_request.json` | Drives an in-world wall screen's page (hover / click / scroll / text / find / link / snapshot / wait_ready) through the same event API the look ray uses; see `docs/design/in-world-screens.md`, "Dev IPC" | `debug/screen_done.json` |
@@ -295,7 +300,7 @@ the exe). The panic hook always writes the cause to game.log/game-crash.log, rea
 them FIRST on any boot failure. The launch before this one is `game.prev.log`
 beside them (each start moves game.log there first, `src/log_files.rs`).
 
-- **`[ChunkDiag]`** (`src/lib.rs`) - the terrain streaming heartbeat: draw
+- **`[ChunkDiag]`** (`src/engine/frame_sky_body.rs`) - the terrain streaming heartbeat: draw
   count, max depth, budget saturation, build requests, cache size, resident
   tiles, altitude, refused-split telemetry, hot counters
   (vis-empty/budget/missing/split), max leaf error, and a depth histogram.
@@ -310,8 +315,8 @@ beside them (each start moves game.log there first, `src/log_files.rs`).
 - **`[NearTree] recompute (<reason>)`** - DEBUG level since 2026-09-18 (it
   was an info line firing every frame while parked). The reason is one of
   `moved`, `depth changed`, `density changed`, with the before/after values
-  and the seconds since the last harvest; the gate is
-  `terrain::near_tree_gate` (movement eager, the two change terms limited to
+  and the seconds since the last harvest (`src/engine/frame_near_trees.rs`); the gate is
+  `humanity_terrain::near_tree_gate` (movement eager, the two change terms limited to
   one harvest per 0.25 s). If a parked camera still logs this several times
   a second, the reason says which input is oscillating.
 - Boot cost: `debug/boot_timing.json` records startup phase timings (the

@@ -1,5 +1,8 @@
 # 01-VISION
 
+**Checked against the code 2026-12-16:** the workspace members in the root `Cargo.toml`, the
+shared systems in `crates/humanity-systems/src/` and `scripts/crate-layers.json`.
+
 ## Mission
 
 End poverty and unite humanity, by giving every person (and every AI) free tools to
@@ -23,8 +26,9 @@ in v0.197.0; see docs/design/two-realities.md for the model that replaced it.
 
 ## Design doctrine
 
-- **Shared foundations, ten crates by layer.** The code is one Cargo workspace whose crates
-  follow the dependency layers (`docs/design/crate-split.md`, decided 2026-10-30: the core at
+- **Shared foundations, crates by layer.** The code is one Cargo workspace (the root package
+  and nine crates; the AI engine in `crates/humanity-ai-engine` is a separate program outside
+  it, so no app build pulls a model runtime in) whose crates follow the dependency layers (`docs/design/crate-split.md`, decided 2026-10-30: the core at
   the bottom, the engine on top; the plan is `scripts/crate-layers.json`). The core and the
   protocol are crates of their own since 2026-11-01; the rest of `src/` is cut rung by rung.
   Feature flags (`native`, `relay`, `wasm`) decide what's compiled in. Domain logic (math,

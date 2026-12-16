@@ -4,8 +4,12 @@ This is the first executable backbone for Humanity's "teach everything" trajecto
 
 Principle: start with high-impact self-sustainability modules, then expand breadth and fidelity.
 
-> **"Module" = a feature/content domain inside the single `src/` crate (a systems
-> module or a `data/` domain), not a separate Cargo crate.** See `00-START-HERE.md`.
+> **"Module" = a feature or content domain (a systems module or a `data/` domain), not
+> a Cargo crate.** The code is a Cargo workspace today: the root package in `src/` and the
+> crates under `crates/` (the root `Cargo.toml`'s `[workspace] members`, each with a card in
+> [../crates/README.md](../crates/README.md)). A domain below may live in either. See
+> `00-START-HERE.md`. **Checked against the code 2026-12-16:** the three data files named
+> here exist; this page is the 12-module plan as first written, not a status list.
 > Many of these already exist in some form, water/electrical/plumbing basics map to
 > `data/food_system.ron`, `electrical.ron`, `hvac.ron`; check `docs/STATUS.md` and
 > `docs/FEATURES.md` before assuming a listed module below is unbuilt.

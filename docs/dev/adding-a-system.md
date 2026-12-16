@@ -222,8 +222,9 @@ server (`--features relay --no-default-features`) with it off.
   `#[cfg(feature = "native")]` where it is declared. An ungated native module kept the deploy red
   for 25 releases.
 - **Check both:** `cargo check --features native` and
-  `cargo check --features relay --no-default-features` (or `just verify-relay-compiles`, the same
-  check with warnings counted against a budget of zero).
+  `node scripts/warnings-ratchet.js relay` (or `just verify-relay-compiles`, which runs it): the relay feature set with the
+  crates' tests included and warnings counted against a budget of zero. The plain
+  `cargo check --features relay --no-default-features` skips the crates' tests.
 
 ## Step 10. Test it, and see each test fail first
 

@@ -216,7 +216,7 @@ instead.
 
 ```bash
 cargo check --features native
-cargo check --features relay --no-default-features   # config is native-only, but run it before any Rust push
+node scripts/warnings-ratchet.js relay              # config is native-only, but run it before any Rust push
 just test-lib survives_a_restart
 just lints                                           # the two settings lints, i18n_lint, the theme lints
 just snapshot settings_full                          # the whole page as a picture; needs a GPU
