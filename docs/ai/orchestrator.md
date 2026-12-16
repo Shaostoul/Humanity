@@ -276,7 +276,10 @@ only from Claude Code's file-history snapshots, one not at all. So, when a hand 
 first `git hash-object -w` every locally modified file (each stays recoverable from the object
 store); pin the target by commit id and never fetch between plan and run; refuse, never check out,
 any file in the diff that has local edits and is not in the proven merge list; and treat a
-"Permission denied" write as a reader holding the file: retry it, never skip it.
+"Permission denied" write as a reader holding the file: retry it, never skip it. Staged work is
+another session's too: `git reset` in any form (`--keep` included) unstages every hunk another
+session staged, so check `git diff --cached --stat` first, prefer `git merge --ff-only` (it keeps the
+index), and tell the owner of anything it unstaged.
 
 ## 9. Standing permissions (operator, 2026-11-07)
 
