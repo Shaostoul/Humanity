@@ -80,6 +80,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Downloadable packs: optional content the person chooses to fetch](downloadable-packs.md)
 - [Platforms: HumanityOS on every device](platforms.md)
 - [The base service: HumanityOS running light in the background, tools opened from the tray (planned, 2026-12-13)](base-service.md)
+- [HumanityOS Linux: HumanityOS as the whole screen of a computer, never a distribution of its own (planned, 2026-12-16)](humanityos-linux.md)
 - [Developing on macOS and Linux: what the dev tooling needs (feasibility, 2026-11-16)](cross-platform-dev.md)
 - [system_inventory.md](system_inventory.md)
 - [Multi-agent workflow](multi-agent-workflow.md)

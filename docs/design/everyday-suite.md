@@ -352,7 +352,8 @@ The rungs:
 4. **Slides and OpenDocument text**: our own .pptx writer and .odt and .odp crates.
 
 All along, LibreOffice stays on the Apps page for anything the app cannot do yet. Tag: Today for all
-four rungs.
+four rungs. How hard each rung is, and printing beside it, for HumanityOS as the whole screen of a
+Linux computer: [humanityos-linux.md](humanityos-linux.md), sections 4.3 and 4.4 (2026-12-16).
 
 ### 4.3 Editing together over the federated servers
 
