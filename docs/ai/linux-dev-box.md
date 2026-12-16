@@ -113,7 +113,10 @@ server key, added to the servers' allowed keys, is the operator's call: secrets 
    Each step skips what is done, so it can run again. It never signs in to anything.
 3. **The sign-ins it leaves for the operator:** `gh auth login` then `gh auth setup-git`; `claude`
    then `/login`; `git config --global user.name` and `user.email` if git does not know them.
-4. **On the Windows PC:** the key and alias above, then the SSH environment in the Claude app, then
+4. **`just doctor`** on the laptop (since 2026-12-16): one line per thing development needs
+   (toolchains, sign-ins, the build slot, the disk guard, the graphics driver, downloaded game files,
+   Claude's memory), with the fix under each one that is missing. It changes nothing.
+5. **On the Windows PC:** the key and alias above, then the SSH environment in the Claude app, then
    the memory's synced folder (above).
 
 ## Before the switch
@@ -122,7 +125,11 @@ What has to happen before the laptop takes the work over, beyond the setup above
 
 1. **Finish or park what runs on the PC.** Every session and agent working on the PC merges or
    parks its work first (`docs/ai/orchestrator.md`, the session-end duties). On 2026-12-15 the PC
-   held 257 worktrees.
+   held 257 worktrees. `just local-work` lists what GitHub does not have (`just brief` prints its
+   one line as ONLY HERE): named branches, agent branches the landed ledger does not prove merged,
+   unpushed commits, stashes, uncommitted files. Most agent branches it lists were squash-merged
+   without a ledger line: `just merged-branches backfill --write` proves and records those (slow,
+   about 8 s a branch), and what is left after it is real work to merge, park or drop.
 2. **Put the parked branches on GitHub.** The laptop clones from GitHub, so a branch that exists only
    on the PC does not exist for it. Parked work lives in `park/*` branches: `git branch --list
    'park/*'` lists them (on 2026-12-15: `park/org-rung-6a` and seven `park/rescued-*`), and

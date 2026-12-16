@@ -155,10 +155,9 @@ just install-hooks
 
 This installs a pre-commit and a pre-push hook (`scripts/install-git-hooks.js`) that run the checks
 CI would otherwise fail on: a garbled-encoding check, a guard against a whole-crate reformat, the
-server build, and the lints. The setup script installs them for you. **Known problem (found
-2026-12-11):** the hook's first check still treats `crates/` as a deleted folder (it predates the
-2026-11-01 crate split) and refuses any commit that touches it. Until it is fixed,
-`git commit --no-verify` gets past it for such a commit.
+server build, and the lints. The setup script installs them for you. (A first check that refused every commit touching `crates/` was fixed on 2026-12-16;
+rerun `just install-hooks` if you installed them before.) `just doctor` then says whether this
+computer has everything else development needs.
 
 ## What works on Linux, and what does not yet
 

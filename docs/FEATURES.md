@@ -7442,6 +7442,26 @@ restart.
 
 ## Developer Tooling
 
+### `just doctor`, and the work only on this computer (2026-12-16)
+`just doctor` (`scripts/doctor.js`, `scripts/lib/doctor-checks.js`) answers "is this computer ready
+to develop HumanityOS?" in one read-only run: one line per check, the fix under each one that needs
+it, exit 1 when anything is MISSING. It checks the git identity, Rust at the pinned version, Node 24,
+just, gh installed and signed in (by exit code: no token, email or key is ever printed), GitHub
+reachable, Claude Code, the build slot, the git hooks, the disk guard scheduled and recent (Task
+Scheduler, or the laptop's crontab), the share guard running (Windows), free disk, memory, the
+graphics driver (a GTX 10 card on NVIDIA's 590 Linux series is MISSING), the optional game downloads,
+Claude's memory folder, the server and laptop SSH aliases, and the work only here. Its first run found
+the PC's share guard had not run since 2026-10-25. `just local-work` (`scripts/local-work.js`,
+`scripts/lib/local-work.js`) lists what the checkout holds that GitHub does not: branches with commits
+no remote ref reaches (one `git rev-list --branches --not --remotes=origin`) that the landed ledger
+does not prove merged, named and agent branches apart; unpushed main commits; stashes; uncommitted
+files (`--worktrees`: every worktree). It takes about 2 s, and `just brief` prints its one line as
+ONLY HERE; the content proof (5 to 14 s a branch) stays with `just merged-branches backfill --write`.
+Same day: the pre-commit hook no longer refuses every commit touching `crates/` (its dead-path check
+predated the 2026-11-01 crate split).
+- Scripts: `scripts/doctor.js`, `scripts/lib/doctor-checks.js`, `scripts/local-work.js`, `scripts/lib/local-work.js`, `scripts/brief.js` (ONLY HERE), `scripts/install-git-hooks.js`, `Justfile` (`doctor`, `local-work`)
+- Tests: `scripts/tests/doctor.test.js`, `scripts/tests/local-work.test.js`, `scripts/tests/install-git-hooks.test.js`
+
 ### A worktree cleanup that sees squash merges, and the ledger of landed branches (2026-11-20)
 `just clean-worktrees` (`scripts/clean-worktrees.js`, replacing `clean-worktrees.sh`) removes an
 agent worktree only when its branch has LANDED: its tip is in main's history, the ledger

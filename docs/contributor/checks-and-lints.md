@@ -22,6 +22,7 @@ never ran; it is kept as a record. Which check to run for which change, and how 
 | Size ratchets | per-file counts that may only go down | inside `just lints`, `just rig-tests` and the library tests | the lint or test that holds the budget |
 | Runtime checks | boot the real game and judge what happens | `just verify-runtime` and the other `verify-*` recipes | each recipe |
 | Git hooks | a pre-commit and a pre-push gate on your own machine | `just install-hooks` installs them | they run on `git commit` / `git push` |
+| The machine check | whether this computer has what development needs: toolchains, sign-ins, the build slot, the guards, the graphics driver, game downloads, work GitHub lacks | `just doctor` (read-only; exits 1 when something is missing) | `just local-work` for the work GitHub lacks |
 | The tool guard | refuses dangerous commands before an AI session runs them | wired in `.claude/settings.json` | `node --test scripts/tests/tool-guard.test.js` |
 | CI | GitHub Actions on every push and pull request | automatic | the Actions tab |
 
@@ -228,7 +229,7 @@ green.
 `just install-hooks` runs `node scripts/install-git-hooks.js`, which writes two git hooks into the
 repository's hooks folder (worktrees share it):
 
-- **pre-commit:** refuses staged paths under `native/src/`, `server/src/` or `crates/`, refuses text
+- **pre-commit:** refuses staged paths under `native/src/` or `server/src/` (folders gone since v0.90.0), refuses text
   garbled by a PowerShell round trip (`check-encoding.js --staged`), refuses more than 40 staged `.rs`
   files at once (the shape of an accidental `cargo fmt`), runs `cargo check --features relay
   --no-default-features`, and runs seven lints (`emdash_lint`, `theme_token_lint`,
@@ -239,11 +240,10 @@ repository's hooks folder (worktrees share it):
 
 `git commit --no-verify` bypasses them in a real emergency; CI is the backstop either way.
 
-**Known problem (2026-12-11):** the pre-commit hook's first check still treats `crates/` as a dead path
-from before v0.90.0, but since the crate split (2026-11-01) `crates/` holds real workspace members. With
-the hooks installed, any commit that stages a file under `crates/` is refused. The hooks are not
-installed in the shared checkout today. Until `scripts/install-git-hooks.js` is fixed, either do not
-install them or expect to bypass that one check for commits touching `crates/`.
+**Fixed 2026-12-16:** the first check also listed `crates/` as a dead path, but since the crate split
+(2026-11-01) `crates/` holds the workspace members, so every commit touching a crate was refused (found
+2026-12-11). Reinstall the hooks (`just install-hooks`) wherever they were installed before the fix.
+`just doctor` says whether they are installed on a computer.
 
 `scripts/install-hooks.js` (no "git" in the name) is something else: it installs Claude Code hooks.
 

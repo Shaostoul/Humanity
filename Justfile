@@ -293,6 +293,19 @@ status:
 brief:
     @node scripts/brief.js
 
+# Is this computer ready to develop HumanityOS? Toolchains, sign-ins, the build slot, the disk and
+# share guards, the graphics driver, downloaded game files, Claude's memory, work only here
+# (2026-12-16; scripts/lib/doctor-checks.js). Read-only; exits 1 when anything is MISSING. Run it
+# on a new computer (the Linux laptop first) and whenever the machine seems off.
+doctor *args:
+    @node scripts/doctor.js {{args}}
+
+# What in this checkout GitHub does not have: branches the landed ledger does not prove merged,
+# unpushed main commits, stashes, uncommitted files (2026-12-16). Read-only. --worktrees checks
+# every worktree too; `just brief` prints the one-line form as its ONLY HERE row.
+local-work *args:
+    @node scripts/local-work.js {{args}}
+
 # Each server's files outside its checkout (scripts/server-files.txt: the backup script in
 # /usr/local/bin, the timers' units, the follower) against the repo's copies, read over ssh and
 # changing nothing; `just brief` prints the same as its SCRIPTS row (BUG-252, 2026-11-06).

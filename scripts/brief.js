@@ -194,6 +194,16 @@ try {
   }
   L.push(`DISK:     ${process.platform === 'win32' ? 'C:' : 'disk'} ${pct}% used, ${Math.round(s.bavail * s.bsize / 1e9)} GB free; ${guard}`);
 } catch { /* statfs unavailable */ }
+// Work only in this checkout (scripts/lib/local-work.js, 2026-12-16): branches GitHub lacks that
+// the landed ledger does not prove merged, unpushed main commits, stashes. Another computer cloning
+// from GitHub (the Linux laptop) would not have them. About 2 s; the slow content proof is
+// `just merged-branches backfill --write`, which `just local-work` explains.
+try {
+  const W = require('./lib/local-work');
+  L.push('ONLY HERE: ' + W.summaryLine(W.snapshot(root)));
+} catch {
+  L.push('ONLY HERE: could not check (run: just local-work)');
+}
 // Newer Rust, rustup or crates than we build with (scripts/check-updates.js, 2026-10-23). It only
 // reports; the session reads the release notes and decides (docs/SOP.md "Keeping components up to date").
 try {

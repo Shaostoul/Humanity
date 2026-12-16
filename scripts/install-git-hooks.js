@@ -42,10 +42,12 @@ if (!fs.existsSync(hooksDir)) {
 
 const preCommit = `#!/usr/bin/env bash
 # Auto-installed by: node scripts/install-git-hooks.js (just install-hooks)
-# 1. Stale-worktree dead paths (context rot): the unified binary deleted these.
-if git diff --cached --name-only | grep -qE '^(native/src|server/src|crates)/'; then
-  echo "x Staged edits under native/src | server/src | crates/ -- those paths are GONE."
-  echo "  An AI agent likely found a stale worktree. Run: just clean-worktrees, redo vs src/."
+# 1. Stale-worktree dead paths (context rot): the unified binary deleted these. crates/ is NOT
+#    one: since the crate split (2026-11-01) it holds the workspace members, and listing it here
+#    refused every commit that touched a crate (fixed 2026-12-16).
+if git diff --cached --name-only | grep -qE '^(native/src|server/src)/'; then
+  echo "x Staged edits under native/src or server/src -- those paths are GONE."
+  echo "  An AI agent likely worked in a stale worktree: redo the work against src/ and crates/."
   exit 1
 fi
 # 1b. Text garbled by a PowerShell round trip (Get-Content/Set-Content, > or Out-File):
