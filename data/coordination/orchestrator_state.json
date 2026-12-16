@@ -2490,6 +2490,15 @@
         "A law helper copying the rule's definition excuses the rule's flaw: state law clauses from the operator's words.",
         "A freeze used as a cost bound is a rule and needs the same laws."
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "decision": "OPERATOR DECISION, organisations started alone (supersedes the handover part of the earlier \"Same view, plain warning\" choice): an organisation cannot be handed over while any page of its record was vouched for by its writer alone (a sole-witness page: its base less its writer is empty; for page 1 the base is the co-founders who ACCEPTED). A founder who started alone keeps running it; to hand it on he starts it again with co-founders and invites its members. Asked \"How can we fix the problem properly?\", I explained the root cause (one person alone vouches for the start; nothing in the signed records tells his second version from the real one, and he can invent supporters) and recommended this; he answered: \"Yes, let's do that.. It's simple enough that it shouldn't be a problem. Yes a little extra effort but, not a terrible amount.\" Round 6 builder redirected: the refusal in both twins and both apps (a disabled handover with the reason and a \"Start again with co-founders\" button prefilling the founding form and inviting every current member), DELETE the rules for a handed-over sole witness (left-out writers, rule E with its heads filter and witness search, K2), a state-law clause from his words computed independently, the frozen scenarios moved to the refusal (co-founded variants keep testing D1 to D5, fixA, D2'), the critic's inner-stop rule at depth 2 (needed for honest nested crash forks), the cost bound, simple true words. The critic's inner-stop design: scratchpad critic-6a/r7-nested-design.md.",
+      "why": "Six critic rounds of damage-control rules each opened a new seam because the cause (a sole witness who can hand over) stayed. Every attack needed a founder who had already handed over; an owner who never handed over gains nothing by rewriting, since he can remove anyone openly. Removing the cause deletes rules instead of adding them (KISS), at the cost of a restart for a solo founder who wants to hand on.",
+      "lessons": [
+        "When critic rounds keep finding new seams around one condition, stop patching and ask whether the condition itself can be removed; I should have proposed this rounds earlier.",
+        "The only in-record anchor is the founding object (its id commits its contents): any witness named later can be matched by invented supporters."
+      ]
     }
   ],
   "active_scopes_to_avoid": [
