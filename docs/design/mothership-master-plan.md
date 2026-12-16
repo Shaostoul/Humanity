@@ -299,7 +299,7 @@ about."
   proposes 13 m clear with the hull moving out to 270 m, and homes on a grid whose cells are each one
   plot, one lift and one column of the deck. Those sizes are proposals.
 
-### 1.8 Decided 2026-12-15: every home at full power, heat as the price, and parts that work
+### 1.8 Decided 2026-12-15: every home at full power, heat as the price, parts that work, layers of backup
 
 These are his answers on the one-person homestead's power in the Realistic mode. The detail is in
 item 4 of minimum-home.md section 16; that edit is on the parked rung 2 branch,
@@ -339,14 +339,38 @@ item 4 of minimum-home.md section 16; that edit is on the parked rung 2 branch,
     door release.
   - This builds on 1.6's "physically accurate" direction. The greeble rows of
     ship-superstructure.md (engines, radiators, comm masts) become rows of working parts.
-- **Players carry the resilience, not ties between sectors.** I proposed tying neighbouring
-  sections together, so that losing one reactor would not black out its homes. He answered: "I
-  guess we'd encourage players to provide their own power in different ways. Also gives those 500
-  players something to protect/upgrade/repair."
-  - The tie was not taken up.
-  - Players are encouraged to add their own power in different ways. The homestead already has a
-    4 kWh battery bank.
-  - The sector's reactor is the 500 players' shared thing to protect, upgrade and repair.
+- **Layers of backup: a mesh of reactors, generation on top, and players' own power.**
+  - I proposed tying neighbouring sections together, so that losing one reactor would not black
+    out its homes. His first answer: "I guess we'd encourage players to provide their own power in
+    different ways. Also gives those 500 players something to protect/upgrade/repair."
+  - Later the same day he brought the tie back: "We could still have your idea. Multiple layers of
+    backups. The mesh of reactors are static and reliable power sources. Player homes could be
+    erratic. On top of the reactors we also have the solar panel windows and other forms of
+    generating electricity. Like it'd be cool if one of our reactor types was just a bunch of
+    stirling engines that run with the only fuel being temperature difference between sections of
+    the ship."
+  - **Layer 1, the reactor mesh.** The sector reactors are tied into a mesh: static and reliable.
+    When one is lost, its neighbours carry its homes.
+  - **Layer 2, generation on top.** Solar panel windows and other ways of generating electricity.
+  - **Layer 3, players' own power at home.** It is erratic, and players build it themselves. The
+    homestead's 4 kWh battery bank is the first piece. The sector's reactor stays the 500 players'
+    shared thing to protect, upgrade and repair.
+  - **Reactor types are data.** One type is a bank of Stirling engines whose only fuel is the
+    temperature difference between sections of the ship.
+  - **Physics to design against (my notes, not his decisions):**
+    - **Solar windows make net power only from a real sun outside the hull.** The sunline is the
+      spine's electric lamps (3.2). A panel under it only takes back part of the lamps' own power,
+      and every watt it takes is light the crops do not get. Between the stars there is no sun to
+      harvest, so solar works only while the ship is near a star.
+    - **A Stirling engine turns a temperature difference into work.** Its efficiency is at most
+      1 - Tc/Th (the Carnot limit, temperatures in kelvin). For two rooms 10 C apart (283 K and
+      293 K) that is about 3.4%.
+    - **The large temperature difference aboard is the reactors' hot loop against the
+      radiators.** The Stirling bank fits there, getting more electricity out of heat that is on its
+      way out anyway.
+    - **It makes no energy of its own.** The difference exists only because the reactors, the
+      sunline and the people make heat and the radiators reject it. That makes the Stirling bank
+      part of the heat mechanic above: the colder the radiators run, the more it makes.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
