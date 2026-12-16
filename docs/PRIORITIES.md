@@ -100,11 +100,18 @@ same day: "Let's not worry about a release until the work is done").
 The game items below are PAUSED, not dropped.
 
 PARKED 2026-12-15: minimum home rung 2 (the one-person homestead, minimum-home.md section 15) on
-refs/heads/home-data-model (239133084, based on main 41c662387), three WIP commits, unchecked; the
+refs/heads/home-data-model (333c92f42, based on main 41c662387), four WIP commits, unchecked; the
 toolsmith's and the docs agent's commits and the engine agents' src/engine test edits are UNREVIEWED.
-The branch's .claude/handoff/home-data-model-rung2.md has the resume steps. Open question for the
-operator: what powers the homestead in the Realistic mode (it makes nothing and uses 24.9 kWh/day; the
-ship's lines feed it in the default mode). The journal entry of 2026-12-15 has the detail.
+The branch's .claude/handoff/home-data-model-rung2.md has the resume steps. The Realistic mode's power
+was DECIDED by the operator the same day: a nuclear reactor per section (one per drum or per N
+homesteads), sized for every home at full load; building it is part of rung 2 on resume. The journal
+entries of 2026-12-15 have the detail.
+
+NEW 2026-12-15 (operator): design HEAT as a ship mechanic. Every home can run at full power, and the
+price is the ship's heat; heat capacity and dissipation (radiators) are parts players build, upgrade and
+repair, modelled on the mothership, and every visible part should work (a panel opens onto a real
+manual door release). His words and what is not designed yet: mothership-master-plan.md 1.8. Game work,
+so it waits with the items below until the operator picks it; it pairs with rung 2's reactor sections.
 
 
 Strict rank. Take the top item that is not marked CLAIMED. Everything below

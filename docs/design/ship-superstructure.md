@@ -157,7 +157,10 @@ A generated shell around the zone cluster so the exterior reads as a vessel:
 - v1: an extruded data-driven profile (nose / mid / engine silhouette scaled
   to the cluster's bounding volume) rendered as hull-material geometry
   around the zones, with cutouts where glass roofs need starlight. Greeble
-  blocks (engines, radiators, comm masts) as data rows.
+  blocks (engines, radiators, comm masts) as data rows. Since 2026-12-15 each
+  of these is meant to be a working part, not decoration: a radiator rejects
+  heat, and a panel opens onto the mechanism it marks
+  (mothership-master-plan.md 1.8).
 - The fibonacci spiral aesthetic (the original homestead vision) can be one
   hull profile among several; profiles are data files.
 - Purely visual: no collision change outside, interiors unchanged.
