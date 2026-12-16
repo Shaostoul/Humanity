@@ -39,4 +39,6 @@ not the current design: for how the engine works today, start from the current d
   "Space is not scarce for real assets" (CLAUDE.md): its "avoid large unique 4K texture sets" no
   longer holds.
 - `performance_targets.md` and `streaming_bundle_format.md`: early notes on frame-rate targets and
-  update bundles, not checked against the code in this pass.
+  update bundles. Each now opens with what exists instead (checked 2026-12-16): the sweeps' perf
+  floors and the Performance page; the updater, data-folder updates, the offline web copy and the
+  downloadable packs.
