@@ -1541,6 +1541,33 @@ game holds a key of its own, outside this lock. A phone runs no base service and
   `--base-selftest` (locked, the pipe check signs nothing)
 - Design: `docs/design/base-service.md`, section 8, rung 1, "1c, built"
 
+### The base service keeps the servers connected and notifies (base service rung 1 piece 1d, 2026-12-15)
+With "Stay connected while HumanityOS is closed" on (Settings, Notifications: the phone's own switch,
+now on a desktop too, off by default), HumanityOS keeps running quietly after it is closed, with the
+person's servers connected, and direct messages and mentions still arrive as the operating system's
+notices, with their sound on the Notifications volume. The same rule decides as in the game (the
+person's own switches from their server, quiet hours, mutes, the burst guard), and a click on a notice
+opens the Chat window on that conversation. The Chat window draws those same connections whenever it
+is open. Only one program keeps the connections at a time: the base service lets them go the moment it
+starts the game (or a game it did not start says it runs), and connects again when that game ends.
+Each connection wakes the program only when something arrives (no 5 ms polling any more, in the game
+too: an idle link wakes ten times a second instead of 200), so the base service sleeps between
+messages, checking at most every 15 seconds. A base service a script started (a rig) shows and plays
+nothing: it logs each notice by kind. Calls ring only while the game is open until piece 1g.
+- Native: `src/base/links.rs` (the connections on a page state of their own),
+  `src/base/notices.rs` (the rule, the notice, the sound device opened and closed),
+  `src/base/mod.rs` (`links_wanted`, `follow_links`, `run_links`, `clicked`, `other_game`),
+  `src/base/tool_window.rs` (the Chat window draws the connections; its own state never dials),
+  `src/gui/connections.rs` (`auto_connect`, `backoff_tick`, `keep_connections`,
+  `next_connection_due`), `src/net/ws_client.rs` (`set_waker`, `wake`, the wait on the outgoing queue),
+  `src/engine/notify_act.rs` (the game's own act, split from `engine/notify.rs`),
+  `src/gui/pages/settings/notifications.rs` (the desktop's Stay connected row)
+- Proof: `node scripts/measure-footprint.js --connections` (a throwaway relay, a scripted second
+  person's mention and contact request, the game taking the connections over and giving them back):
+  measured 2026-12-15, 28 MB and no processor while connected and idle, each notice within seconds,
+  the connections run 21 times a minute while busy and never on a tick
+- Design: `docs/design/base-service.md`, section 8, rung 1, "1d in steps" and "1d, built"
+
 ### A click on a notice opens its conversation; the in-world banner and the taskbar flash (rung 2 part 2, 2026-10-31)
 A click on the operating system's notice opens its conversation (and the window) through the
 in-app list's own path. Each notice carries a token naming nothing (this run's id and a number,
@@ -3925,7 +3952,7 @@ frame, nothing kept); answering keeps it in the sealed `.answers` file and queue
 whose occurrence I answered Going or Maybe to, ring at the time chosen; an organisation's card has a Remind me row
 under its answers (No reminder and each choice; kept on this device only, in the sealed `.mine` file as
 `org_remind`; until one is picked, `org_remind_default` in `data/calendar/event_form.json`, an hour). The look
-runs once a minute from the notice pump (`src/engine/reminders.rs`, every frame's `engine::notify::pump`, so the
+runs once a minute from the notice pump (`src/engine/reminders.rs`, every frame's `engine::notify_act::pump`, so the
 tray's hidden tick too), whichever page is open; a reminder is a notice of kind `event_reminder`, scope `device`
 (only Mute everything and quiet hours stop it; its sound in Settings > Notifications > Sounds; a click opens the
 Calendar on that day). Each occurrence rings once: what rang is kept in the `.mine` file (`rang`, forgotten a day

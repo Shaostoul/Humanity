@@ -970,61 +970,6 @@ pub(crate) fn reload_planet_defs(state: &mut EngineState) {
     install_planet_defs(state, bakes);
 }
 
-
-pub(crate) fn chat_history_pump(state: &mut EngineState) {
-    if !state.gui_state.chat.history_fetched
-        && state.gui_state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected())
-        && !state.gui_state.servers.server_url.is_empty()
-        && state.gui_state.chat.history_rx.is_none()
-    {
-        state.gui_state.chat.history_fetched = true;
-        let base_url = state.gui_state.servers.server_url.trim_end_matches('/').to_string();
-        let Some(channel) = crate::gui::pages::chat::room_history::history_channel(&state.gui_state) else {
-            return; // history_fetched stays true; nothing to ask the server for here
-        };
-        // Signed as this member: a channel not open to Anyone is served only so (net/chat_read.rs).
-        let keys = state.gui_state.identity.identity_keys.clone();
-        let key = state.gui_state.profile.profile_public_key.clone();
-        let (tx, rx) = std::sync::mpsc::channel();
-        state.gui_state.chat.history_rx = Some(rx);
-        std::thread::spawn(move || {
-            let agent = crate::net::http::config()
-                .timeout_connect(Some(std::time::Duration::from_secs(4)))
-                .timeout_global(Some(std::time::Duration::from_secs(8)))
-                .build()
-                .new_agent();
-            // Its newest lines, reactions and pins (gui/pages/chat/room_history.rs, BUG-466 (1)).
-            let result = crate::gui::pages::chat::room_history::read_room(&agent, &base_url, keys.as_ref(), &key, &channel);
-            let _ = tx.send((channel, result));
-        });
-    }
-    // Drain the background fetch (non-blocking; at most one in flight
-    // thanks to the history_rx.is_none() gate above).
-    let drained = match state.gui_state.chat.history_rx.as_ref().map(|rx| rx.try_recv()) {
-        Some(Ok(pair)) => {
-            state.gui_state.chat.history_rx = None;
-            Some(pair)
-        }
-        Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => {
-            state.gui_state.chat.history_rx = None;
-            None
-        }
-        _ => None,
-    };
-    if let Some((channel, result)) = drained {
-        match result {
-            // Merged into what is shown: each line once, in its place, edits, reactions and pins
-            // taken, a gap longer than one read marked (gui/pages/chat/room_history.rs).
-            Ok(body) => crate::gui::pages::chat::room_history::take_room(&mut state.gui_state, &channel, &body),
-            Err(e) => log::warn!("Failed to fetch message history: {}", e),
-        }
-    }
-    // Reset history_fetched when not connected so a NEW connection re-fetches.
-    if state.gui_state.chat.ws_client.as_ref().map_or(true, |c| !c.is_connected()) {
-        state.gui_state.chat.history_fetched = false;
-    }
-}
-
 #[cfg(test)]
 mod tests {
     /// THE SERVER IS NEVER ASKED FOR A PRIVATE CONVERSATION'S HISTORY (2026-10-10): a DM, a P2P

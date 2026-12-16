@@ -349,7 +349,7 @@ pub(crate) fn finished(state: &mut GuiState, channel: &str, rec: Recording, reac
 pub(crate) fn voice_job(state: &mut GuiState, channel: &str, bytes: Vec<u8>) -> Option<attach_send::AttachJob> {
     let to = Destination::of(channel);
     let Some(token) = attach_send::upload_token_here(state) else {
-        state.calls.voice_notes.say(channel, attach_send::NOT_SIGNED_IN_YET.to_string(), true);
+        state.calls.voice_notes.say(channel, attach_send::not_signed_in_yet().to_string(), true);
         return None;
     };
     Some(attach_send::AttachJob {

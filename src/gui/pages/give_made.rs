@@ -353,7 +353,7 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
         // The card's own sentence says it was not sent and why.
         Next::GiveUp(r) => with_panel(|p| {
             p.sending = None;
-            p.note = r.text(&to.name);
+            p.note = crate::engine::key_cards::refusal_words(r, &to.name);
         }),
         Next::Send => match crate::gui::pages::chat::attach_send::send_dm_to(state, &to.key, &marker) {
             Ok(()) => {
@@ -475,7 +475,7 @@ fn send(state: &mut GuiState, view: &View) {
     }
     // The recovery-phrase guard on everything typed (the person's own phrase, four words in order).
     if crate::engine::warnings::guard_stops(state, &[&given.title, &given.about, &given.name, &file_name]) {
-        return refuse(crate::net::warnings::GUARD_LINE.to_string());
+        return refuse(crate::net::warnings::guard_line().to_string());
     }
     crate::engine::key_cards::want(state, &to.key, false);
     match crate::gui::pages::chat::attach_send::start_give(state, &file_name, bytes, given) {

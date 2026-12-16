@@ -3170,19 +3170,13 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             use crate::net::voice::VoiceTransmitMode;
             for m in VoiceTransmitMode::ALL {
                 let selected = state.calls.voice_transmit_mode == m;
-                let tip = match m {
-                    VoiceTransmitMode::OpenMic => "settings.audio.transmit_open_mic_hint",
-                    VoiceTransmitMode::PushToTalk => "settings.audio.transmit_push_to_talk_hint",
-                    VoiceTransmitMode::VoiceActivated => "settings.audio.transmit_voice_activated_hint",
-                    VoiceTransmitMode::PushToMute => "settings.audio.transmit_push_to_mute_hint",
-                };
-                if ui.selectable_label(selected, m.label()).hint(tip).clicked() && !selected {
+                if ui.selectable_label(selected, t(m.label_key())).hint(m.hint_key()).clicked() && !selected {
                     state.calls.voice_transmit_mode = m;
                     state.prefs.settings_dirty = true;
                 }
             }
         });
-        widgets::setting_hint(ui, theme, hint, state.calls.voice_transmit_mode.hint());
+        widgets::setting_hint(ui, theme, hint, t(state.calls.voice_transmit_mode.hint_key()));
 
         // Push key binding (push-to-talk / push-to-mute only): the keymap's push_to_talk, armed
         // here as on the Controls page (the raw winit handler takes the key, so it can bind
@@ -3364,7 +3358,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         widgets::setting_hint(ui, theme, hint, t("settings.gameplay.play_mode_desc"));
         for mode in crate::config::PlayMode::ALL {
             let selected = state.prefs.settings.play_mode == mode;
-            if ui.radio(selected, RichText::new(mode.label()).color(theme.text_primary())).clicked()
+            if ui.radio(selected, RichText::new(t(mode.label_key())).color(theme.text_primary())).clicked()
                 && !selected
             {
                 state.prefs.settings.play_mode = mode;
@@ -3378,7 +3372,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
                     mode.allows(crate::config::Capability::FreeResources);
                 state.prefs.settings_dirty = true; // persists play_mode to config.json
             }
-            widgets::setting_hint(ui, theme, hint, mode.hint());
+            widgets::setting_hint(ui, theme, hint, t(mode.hint_key()));
         }
         // Multiplayer honesty note (task #50; ship homes increment 5,
         // 2026-10-05): in a shared world the ship is the server's, so even the
@@ -3424,7 +3418,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         ui.horizontal(|ui| {
             for mode in crate::config::HudVitals::ALL {
                 let selected = state.prefs.settings.hud_vitals == mode;
-                if ui.radio(selected, RichText::new(mode.label()).color(theme.text_primary())).hint("settings.gameplay.hud_vitals_desc").clicked()
+                if ui.radio(selected, RichText::new(t(mode.label_key())).color(theme.text_primary())).hint("settings.gameplay.hud_vitals_desc").clicked()
                     && !selected
                 {
                     state.prefs.settings.hud_vitals = mode;

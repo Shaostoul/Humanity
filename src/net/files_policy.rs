@@ -15,6 +15,7 @@
 
 use std::collections::BTreeMap;
 
+use humanity_core::i18n::{t, tf};
 use serde::{Deserialize, Serialize};
 
 /// Accept files from: Nobody / Friends / Anyone I talk to.
@@ -49,12 +50,12 @@ impl AcceptFrom {
         Self::ALL.into_iter().find(|a| a.word() == word)
     }
 
-    /// What the setting shows.
+    /// What the setting shows, in the person's language (data/i18n/en.json).
     pub fn label(self) -> &'static str {
         match self {
-            AcceptFrom::Nobody => "Nobody",
-            AcceptFrom::Friends => "Friends",
-            AcceptFrom::Anyone => "Anyone I talk to",
+            AcceptFrom::Nobody => t("files_policy.accept_from.nobody"),
+            AcceptFrom::Friends => t("files_policy.accept_from.friends"),
+            AcceptFrom::Anyone => t("files_policy.accept_from.anyone"),
         }
     }
 }
@@ -230,7 +231,9 @@ pub fn accept_step(mine: &FilesInMessages, seen_key: &str, server_word: &str, st
 
 /// The words when the protected setup will not send a file that could not be checked (the web's
 /// rule: the setup's promise is that location is always removed, so not even to a DM).
-pub const PROTECTED_UNCHECKED: &str = "This file could not be read all the way through, so where it was taken may still be in it. The protected setup does not send such a file.";
+pub fn protected_unchecked() -> &'static str {
+    t("files_policy.protected_unchecked")
+}
 
 /// Whether a file from someone is fetched without asking: always our own; otherwise as the
 /// setting says, `friend` being whether they are a friend (the pictures rule's own test).
@@ -252,8 +255,8 @@ pub fn shows_picture(show: ShowPictures, protected: bool, own: bool, friend: boo
 /// The card for a file this setting did not accept, word for word as the design gives it.
 pub fn not_accepted_line(sender: &str, from: AcceptFrom) -> String {
     match from {
-        AcceptFrom::Friends => format!("{sender} sent a file. You accept files only from friends. Accept this one?"),
-        AcceptFrom::Nobody | AcceptFrom::Anyone => format!("{sender} sent a file. You do not accept files in messages. Accept this one?"),
+        AcceptFrom::Friends => tf("files_policy.not_accepted_friends", &[("sender", &sender)]),
+        AcceptFrom::Nobody | AcceptFrom::Anyone => tf("files_policy.not_accepted_nobody", &[("sender", &sender)]),
     }
 }
 
@@ -264,35 +267,45 @@ pub fn sender_line(name: &str, word: &str, friend: bool) -> Option<String> {
     match AcceptFrom::from_word(word)? {
         AcceptFrom::Anyone => None,
         AcceptFrom::Friends if friend => None,
-        AcceptFrom::Friends => Some(format!("{name} accepts files only from friends. Their app will ask them before it downloads this one.")),
-        AcceptFrom::Nobody => Some(format!("{name} does not accept files in messages. Their app will ask them before it downloads this one.")),
+        AcceptFrom::Friends => Some(tf("files_policy.sender_friends_only", &[("name", &name)])),
+        AcceptFrom::Nobody => Some(tf("files_policy.sender_nobody", &[("name", &name)])),
     }
 }
 
 /// The line a recipient sees under a file whose sender sent it unchecked (answer 5).
-pub const UNCHECKED_LINE: &str = "The sender's app could not check this file for hidden location.";
+pub fn unchecked_line() -> &'static str {
+    t("files_policy.unchecked_line")
+}
 
 /// The question in a private conversation when a file could not be checked (answer 5).
-pub const SEND_ANYWAY: &str = "This file could not be read all the way through, so where it was taken may still be in it. Send it anyway?";
-
-/// Why such a file is not sent to a public place: the server would refuse it too, and only keeping
-/// everything by choice sends it.
-pub const NOT_SENT_PUBLIC: &str = "This file could not be read all the way through, so where it was taken may still be in it. It is not sent to a public place: the server would refuse it too. To send it exactly as it is, turn off \"Remove location and camera details\".";
+pub fn send_anyway() -> &'static str {
+    t("files_policy.send_anyway")
+}
 
 /// The switch's words.
-pub const SWITCH_LABEL: &str = "Remove location and camera details";
+pub fn switch_label() -> &'static str {
+    t("files_policy.switch_label")
+}
 
 /// What the attach step says under the switch while the protected setup is on.
-pub const PROTECTED_ALWAYS: &str = "The protected setup always removes location and camera details.";
+pub fn protected_always() -> &'static str {
+    t("files_policy.protected_always")
+}
 
 /// While the file is being looked at.
-pub const CHECKING: &str = "Checking the file for hidden details...";
+pub fn checking() -> &'static str {
+    t("files_policy.checking")
+}
 
 /// When the person keeps everything and something was found.
-pub const KEPT_AS_IS: &str = "It goes exactly as it is, with these details in it.";
+pub fn kept_as_is() -> &'static str {
+    t("files_policy.kept_as_is")
+}
 
 /// What a paste says while sending files is off in private conversations.
-pub const ATTACH_OFF: &str = "Sending files is off in private conversations (Settings > Privacy > Files in messages).";
+pub fn attach_off() -> &'static str {
+    t("files_policy.attach_off")
+}
 
 #[cfg(test)]
 #[path = "files_policy_tests.rs"]

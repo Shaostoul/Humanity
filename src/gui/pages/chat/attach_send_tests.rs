@@ -194,7 +194,7 @@ fn a_file_name_holding_the_recovery_phrase_is_not_sent() {
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         let name = format!("backup {} {} {} {} {}.txt", words[2], words[3], words[4], words[5], words[6]);
         assert!(attach_job(&mut gs, &name, b"x".to_vec()).is_none(), "{channel}: a name holding the phrase is not sent");
-        assert!(gs.shell.pending_notices.iter().any(|n| n == crate::net::warnings::GUARD_LINE), "{channel}: the guard's line");
+        assert!(gs.shell.pending_notices.iter().any(|n| n == crate::net::warnings::guard_line()), "{channel}: the guard's line");
         assert!(attach_job(&mut gs, "holiday.txt", b"x".to_vec()).is_some(), "{channel}: an ordinary name goes");
     }
 }
@@ -382,7 +382,7 @@ fn every_upload_carries_this_connections_token_for_this_server() {
     gs.servers.server_url = "https://other.example".into();
     assert_eq!(upload_token_here(&gs), None, "on another server the token does not count");
     assert!(attach_job(&mut gs, "note.txt", b"hello".to_vec()).is_none(), "so nothing is sent there");
-    assert_eq!(gs.chat.ws_status, NOT_SIGNED_IN_YET, "and the person is told why");
+    assert_eq!(gs.chat.ws_status, not_signed_in_yet(), "and the person is told why");
 }
 
 /// NO UPLOAD TOKEN IN WHAT A FAILED UPLOAD SAYS (the 2026-10-11 review of the Media page): an

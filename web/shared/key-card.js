@@ -186,8 +186,8 @@
   }
 
   /**
-   * Why nothing was sealed to someone, in the words both apps show (the relay's
-   * `Refusal::text`): kind 'no_card', 'fetching' or 'changed'.
+   * Why nothing was sealed to someone, in the words both apps show (the desktop app's
+   * `key_card.refusal.*` in data/i18n/en.json): kind 'no_card', 'fetching' or 'changed'.
    */
   function refusalText(kind, name) {
     if (kind === 'changed') {

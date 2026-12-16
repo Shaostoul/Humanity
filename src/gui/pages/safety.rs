@@ -240,7 +240,7 @@ fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, acce
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         // The two lines above the list (10c-ii): when the ticks count, then which rows use them now.
-        widgets::body_hint(ui, theme, crate::net::reach::CHOSEN_TICKS_NOTE);
+        widgets::body_hint(ui, theme, crate::net::reach::chosen_ticks_note());
         widgets::body_hint(ui, theme, &crate::net::reach::chosen_in_use_line(&shown));
         ui.add_space(theme.spacing_xs);
         if friends.is_empty() {

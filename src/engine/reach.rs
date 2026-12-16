@@ -25,8 +25,9 @@ pub(crate) const REACH_ANSWER_WAIT: std::time::Duration = std::time::Duration::f
 
 /// What a sender sees in their conversation when the person's gate refused a message (10c,
 /// word for word). The same for everyone refused, so it never singles anyone out (4.7).
-pub(crate) const REFUSED_SENTENCE: &str =
-    "This person only accepts messages from people they know. You can send a contact request: they will see only your name.";
+pub(crate) fn refused_sentence() -> &'static str {
+    humanity_core::i18n::t("chat.reach.refused")
+}
 
 /// The relay's step B frames, from the message pump: `reach_settings` and `reach_refused`.
 pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) {
@@ -349,7 +350,7 @@ pub(crate) fn contact_request_puts(gs: &GuiState, peer: &str) -> Result<(serde_j
     }
     // Step F's recovery-phrase guard: a request carries our name, so a name holding the phrase stops it.
     if crate::engine::warnings::holds_own_phrase(gs, &[&gs.profile.user_name]) {
-        return Err(crate::net::warnings::GUARD_LINE.into());
+        return Err(crate::net::warnings::guard_line().into());
     }
     let (pass, sent) = crate::engine::dm::mint_pass(gs, peer, &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY)
         .ok_or("The request could not be made yet: this server's identity is not known. Try again in a moment.")?;

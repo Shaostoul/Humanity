@@ -9,8 +9,10 @@ holds the local pipe's server (`base/pipe_server.rs`), the tool windows (`base/t
 alone on the pages-only GPU), the short commands that reach it (`base/cli.rs`: the plain launch's
 `play`, `--open`, `--close`, `--unlock`, `--lock`, `--base-stop`, `--base-check`) and its start
 (`base/mod.rs`), which since piece 1a starts the game (`spawn_game`, `HumanityOS --play`) and keeps a
-line to it, since piece 1b writes config.json (`base/settings.rs`), and since piece 1c holds the
-unlocked identity and locks it (`base/unlock.rs`). It is a crate of its own, and a sibling of the game
+line to it, since piece 1b writes config.json (`base/settings.rs`), since piece 1c holds the
+unlocked identity and locks it (`base/unlock.rs`), and since piece 1d keeps the person's servers
+connected while no game runs (`base/links.rs`) and shows their notices (`base/notices.rs`). It is a
+crate of its own, and a sibling of the game
 rather than under it, because from rung 1 it is the only code that loads the person's key: the
 game's crates may not use it, so nothing running inside the game can reach the key.
 
@@ -19,12 +21,12 @@ game's crates may not use it, so nothing running inside the game can reach the k
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `all(feature = "native", not(target_os = "android"))`: `base/`
-- **Size:** 2,539 lines in 7 files, 179 of them in 1 test files.
+- **Size:** 3,237 lines in 9 files, 215 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
-- **May use** (the plan): core, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 23, net 10, core 7, protocol 7, renderer 2.
+- **May use** (the plan): core, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 46, core 15, net 12, protocol 9, renderer 2.
 - **May be used by** (the plan): app. **Used today by:** app 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 13 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 15 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-engine base::
@@ -65,6 +67,15 @@ All 2 items shown.
 - The pipe check signs a domain-separated hash of both sides' nonces (`Signing::PipeCheck`,
   `hum/base-pipe-check/v1`), so it can never be turned into a chat, request or object signature
   (docs/reference/cryptography.md).
+- Only one program on the computer keeps the person's server connections (piece 1d): both would
+  write the same per-server message stores, so the base service lets its connections go before it
+  starts a game (or when a game it did not start asks for the game's line) and opens them again,
+  from config.json, once that game's process has ended. Its page state for them is lent to the Chat
+  window for each event and frame (one owner); a window drawing its own state never dials. They run
+  only while the identity is unlocked and Stay connected is on or a Chat window is open
+  (`links_wanted`), woken by what arrives and by their own timers, never on a tick. A base service a
+  script started (`launch_show()` is not Focus) shows no notice, plays no sound and takes no clicks:
+  it logs each notice instead.
 - It never takes focus unless the asking program says so (`Show::Focus`); a rig's windows open hidden
   (CLAUDE.md, the operator's machine). The game it starts gets the launch's choice in
   `HUMANITY_LAUNCH_SHOW`, never `HUMANITY_TAKE_FOCUS` (removed from the game's environment).
@@ -91,15 +102,24 @@ All 2 items shown.
   launch starts no second game; `--lock` wipes the key, `--unlock` opens it again, and a one-minute
   lock-after time chosen in the game locks it by itself (piece 1c); closing the game ends the base
   service started for it.
+- `node scripts/measure-footprint.js --connections`: piece 1d's proof. A throwaway relay on loopback,
+  Stay connected on: the base service signs in by itself, logs a notice for a scripted second
+  person's mention and for its contact request (a sealed direct message), lets its connections go
+  when a plain launch starts the game (saying how many times they ran), and connects again once the
+  game has ended. `just test-lib --crate humanity-engine base:: ws_client put_pacer` covers the rule,
+  the settings change, the wake and the pace.
 - `just test-lib settings_patch` (the store's half: what a save sends, taking a change) and
   `just test-lib base::settings` (the writer: in order, on the file as it is, passed on);
   `just test-lib base::unlock` (a lock leaves no copy of the key, the form asked, the lock-after time).
 
 ## Open work
 
-- Rung 1 (base-service.md, section 8), pieces 1d to 1g: the messages duty, the tray and Settings
-  (with the tray's Unlock and Lock), the game without the key (until then the game holds a key of its
-  own, outside the base service's lock), calls and the proof.
+- Rung 1 (base-service.md, section 8), pieces 1e to 1g: the tray and Settings (with the tray's Unlock
+  and Lock), the game without the key (until then the game holds a key of its own, outside the base
+  service's lock, and keeps its own connections), calls and the proof. Until 1g a call that rings
+  while no game runs makes no notice.
+- A click on a notice reaches whichever program registered the notice activator last: while a base
+  service and a game both run, the game's (until piece 1f, when the game holds no connections).
 - A game that reaches the base service but is not the one it started (`--play` beside a running
   base service) sends its settings to it but has no line, so it does not take the others' changes.
 - The peer check on macOS and the BSDs (`getpeereid` gives the account, not the process, so

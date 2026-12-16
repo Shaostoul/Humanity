@@ -108,8 +108,8 @@ pub(crate) fn creator_found(gs: &mut GuiState, group_id: &str, creator: Option<S
 /// The sealed DM to the creator for the open dialog: the creator's key and the `dm_put`, flagged
 /// `group_report`, sealed to them alone (no self-copy). Err is the sentence the dialog shows.
 pub(crate) fn creator_put(gs: &GuiState, d: &ReportDialog) -> Result<(String, Value), String> {
-    let g = d.group.as_ref().ok_or(gr::CREATOR_UNKNOWN)?;
-    let creator = g.creator.clone().ok_or(gr::CREATOR_UNKNOWN)?;
+    let g = d.group.as_ref().ok_or_else(gr::creator_unknown)?;
+    let creator = g.creator.clone().ok_or_else(gr::creator_unknown)?;
     let fields = gr::Report {
         group_id: g.id.clone(),
         group_name: g.name.clone(),
@@ -123,11 +123,11 @@ pub(crate) fn creator_put(gs: &GuiState, d: &ReportDialog) -> Result<(String, Va
         return Err(DraftProblem::Locked.sentence().to_string());
     }
     if !gs.identity.peer_kyber_keys.contains_key(&creator) {
-        return Err(gr::CANNOT_SEAL.to_string());
+        return Err(gr::cannot_seal().to_string());
     }
     // The same signed, sealed v2 DM a control message is (engine/dm.rs `control_puts`), so it
     // carries the creator's pass when I hold one. Its self-copy is not sent.
-    let (mut put, _self_copy) = crate::engine::dm::control_puts(gs, &creator, &text, None).ok_or(gr::CANNOT_SEAL)?;
+    let (mut put, _self_copy) = crate::engine::dm::control_puts(gs, &creator, &text, None).ok_or_else(gr::cannot_seal)?;
     put["group_report"] = Value::Bool(true);
     Ok((creator, put))
 }
@@ -149,7 +149,7 @@ pub(crate) fn prepare(gs: &GuiState, ts: u64) -> Result<Outgoing, String> {
     let d = gs.chat.reports.dialog.as_ref().ok_or(DraftProblem::NoTarget.sentence())?;
     let dest = match &d.group {
         None => Dest::Admins,
-        Some(g) => g.destination(&gs.profile.profile_public_key, &d.target).ok_or(gr::STILL_FINDING)?,
+        Some(g) => g.destination(&gs.profile.profile_public_key, &d.target).ok_or_else(gr::still_finding)?,
     };
     let to_creator = if dest.to_creator() { Some(creator_put(gs, d)?) } else { None };
     let (to_admins, block) = if dest.to_admins() {
@@ -164,7 +164,7 @@ pub(crate) fn prepare(gs: &GuiState, ts: u64) -> Result<Outgoing, String> {
 /// A report to the creator went out: said once, and its time kept so a refusal can be told apart.
 pub(crate) fn note_sent(gs: &mut GuiState, creator: &str) {
     gs.chat.reports.group.sent.insert(creator.to_ascii_lowercase(), Instant::now());
-    gs.shell.pending_notices.push(gr::SENT_LINE.to_string());
+    gs.shell.pending_notices.push(gr::sent_line().to_string());
 }
 
 /// A `reach_refused` for a message to `to`: when a report went to them within the last minute,
@@ -177,7 +177,7 @@ pub(crate) fn refused(gs: &mut GuiState, to: &str) -> bool {
         _ => return false,
     }
     gs.chat.reports.group.sent.remove(&to);
-    gs.shell.pending_notices.push(gr::REFUSED_LINE.to_string());
+    gs.shell.pending_notices.push(gr::refused_line().to_string());
     true
 }
 

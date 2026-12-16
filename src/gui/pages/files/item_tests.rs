@@ -615,13 +615,13 @@ fn view_in_3d_is_on_glb_and_stl_files_and_fetches_the_files_own_address() {
     let mut state = page_on(&base, answer_of(vec![item.clone()]), TOKEN);
     crate::gui::pages::files::item_view::open(&mut state, &item);
     let out = settled(&ctx, &theme, &mut state);
-    assert_eq!(every_exact(&out, crate::gui::model_view::VIEW_IN_3D).len(), 2, "on the .glb and the .stl, not the .blend");
+    assert_eq!(every_exact(&out, crate::gui::model_view::view_in_3d()).len(), 2, "on the .glb and the .stl, not the .blend");
     let fetched = |seen: &Arc<Mutex<Vec<String>>>, what: &str| seen.lock().unwrap().iter().any(|r| r.contains(what));
     assert!(!fetched(&seen, "part.glb") && !fetched(&seen, "part.stl"), "nothing fetched before the press");
 
     // Pressed on the .stl: the page's lower buttons take headless clicks reliably (the upper rows'
     // can miss one, the known oddity noted in item_view.rs draw_actions).
-    click_top(&ctx, &theme, &mut state, crate::gui::model_view::VIEW_IN_3D);
+    click_top(&ctx, &theme, &mut state, crate::gui::model_view::view_in_3d());
     let viewer = state.tools.files.open.as_ref().and_then(|o| o.viewer.as_ref()).expect("the viewer opens");
     assert_eq!(viewer.name, "part.stl");
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -632,8 +632,8 @@ fn view_in_3d_is_on_glb_and_stl_files_and_fetches_the_files_own_address() {
     }
     assert!(!fetched(&seen, "/api/files/download"), "never the counting route: {:?}", seen.lock().unwrap());
     let out = settled(&ctx, &theme, &mut state);
-    assert!(shows(&out, crate::gui::model_view::CLOSE), "the view in the cover's place, with Close");
-    click_top(&ctx, &theme, &mut state, crate::gui::model_view::CLOSE);
+    assert!(shows(&out, crate::gui::model_view::close_label()), "the view in the cover's place, with Close");
+    click_top(&ctx, &theme, &mut state, crate::gui::model_view::close_label());
     assert!(state.tools.files.open.as_ref().is_some_and(|o| o.viewer.is_none()), "Close the 3D view closes it");
 }
 

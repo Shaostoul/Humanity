@@ -1053,14 +1053,25 @@ impl IngameChatMode {
         IngameChatMode::Options,
     ];
 
-    /// Compact tab label. Options is "..." on purpose: it reads as "more"
-    /// and keeps the row narrow (the panel is only ~470 px wide).
-    pub fn label(self) -> &'static str {
+    /// The compact tab label's key in data/i18n/en.json. Options is "..." on
+    /// purpose: it reads as "more" and keeps the row narrow (the panel is only
+    /// ~470 px wide).
+    pub fn label_key(self) -> &'static str {
         match self {
-            IngameChatMode::Channels => "Chat",
-            IngameChatMode::Dms => "DMs",
-            IngameChatMode::Groups => "Groups",
-            IngameChatMode::Options => "...",
+            IngameChatMode::Channels => "chat.page.mode_channels",
+            IngameChatMode::Dms => "chat.page.mode_dms",
+            IngameChatMode::Groups => "chat.page.mode_groups",
+            IngameChatMode::Options => "chat.page.mode_options",
+        }
+    }
+
+    /// The tab's plain-language hint (a key in data/i18n/en.json).
+    pub fn hint_key(self) -> &'static str {
+        match self {
+            IngameChatMode::Channels => "chat.page.mode_channels_hint",
+            IngameChatMode::Dms => "chat.page.mode_dms_hint",
+            IngameChatMode::Groups => "chat.page.mode_groups_hint",
+            IngameChatMode::Options => "chat.page.mode_options_hint",
         }
     }
 

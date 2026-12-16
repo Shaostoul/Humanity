@@ -28,7 +28,7 @@
 use super::*;
 use crate::net::group_report::{self as gr, Dest, GroupTarget};
 use crate::net::outside_help;
-use crate::net::report::{ReportContext, FILES_NOT_INCLUDED, MAX_EVIDENCE_ITEMS, MAX_NOTE_CHARS, REASONS_FILE};
+use crate::net::report::{files_not_included, ReportContext, MAX_EVIDENCE_ITEMS, MAX_NOTE_CHARS, REASONS_FILE};
 use humanity_core::i18n::{t, tf, tn};
 
 /// What a Report button says when hovered, by key (rows.rs's message menu reads it too).
@@ -151,7 +151,7 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
                 }
                 Some(ReportContext::Group) if d.fixed.is_none() => {
                     widgets::subsection_label(ui, theme, t("chat.report_dialog.the_message"));
-                    widgets::body_hint(ui, theme, &tf("chat.report_dialog.goes_without", &[("files", &FILES_NOT_INCLUDED)]));
+                    widgets::body_hint(ui, theme, &tf("chat.report_dialog.goes_without", &[("files", &files_not_included())]));
                 }
                 Some(ReportContext::Group) => {
                     widgets::subsection_label(ui, theme, t("chat.report_dialog.the_message"));
@@ -164,7 +164,7 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
                         widgets::body_hint(ui, theme, t("chat.report_dialog.group_not_proven"));
                     }
                     if dest.is_some_and(Dest::to_creator) {
-                        widgets::body_hint(ui, theme, gr::CREATOR_CHECKS);
+                        widgets::body_hint(ui, theme, gr::creator_checks());
                     }
                 }
                 _ => widgets::body_hint(ui, theme, t("chat.report_dialog.no_messages_attached")),
@@ -210,7 +210,7 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
             // While the creator is being found, its line (net/group_report.rs) says why Send waits.
             let send_button = widgets::Button::danger(t("chat.report_dialog.send")).disabled(!ready);
             let send_button = if finding {
-                send_button.tooltip(gr::FINDING_CREATOR)
+                send_button.tooltip(gr::finding_creator())
             } else if ready {
                 send_button.hint(REPORT_HINT)
             } else {
@@ -248,10 +248,10 @@ fn destination(d: &crate::net::report::ReportDialog, me: &str) -> Option<Dest> {
 /// engine/group_report.rs `pump`, so the dialog repaints until then).
 fn draw_send_to(ui: &mut egui::Ui, theme: &Theme, g: &mut GroupTarget, me: &str, target: &str) {
     ui.add_space(theme.spacing_sm);
-    widgets::subsection_label(ui, theme, gr::SEND_TO);
+    widgets::subsection_label(ui, theme, gr::send_to());
     let c = g.choices(me, target);
     if c.finding {
-        widgets::body_hint(ui, theme, gr::FINDING_CREATOR);
+        widgets::body_hint(ui, theme, gr::finding_creator());
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
         return;
     }
@@ -268,7 +268,7 @@ fn draw_send_to(ui: &mut egui::Ui, theme: &Theme, g: &mut GroupTarget, me: &str,
     }
     if pick.is_some_and(Dest::to_creator) {
         ui.add_space(theme.spacing_xs);
-        widgets::alert(ui, theme, widgets::AlertKind::Info, gr::CREATOR_SEES);
+        widgets::alert(ui, theme, widgets::AlertKind::Info, gr::creator_sees());
     }
 }
 
@@ -287,7 +287,7 @@ fn remember_country(state: &mut GuiState, code: &str) {
 fn draw_outside_help(ui: &mut egui::Ui, theme: &Theme, v: &outside_help::HelpView, country: &mut String) -> bool {
     let before = country.clone();
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(outside_help::TITLE).size(theme.font_size_body).color(theme.text_primary()).strong());
+        ui.label(RichText::new(outside_help::title()).size(theme.font_size_body).color(theme.text_primary()).strong());
         ui.horizontal(|ui| {
             ui.label(RichText::new(t("chat.report_dialog.country")).color(theme.text_secondary()));
             egui::ComboBox::from_id_salt("report_outside_help_country").selected_text(v.name.as_str()).show_ui(ui, |ui| {
@@ -310,7 +310,7 @@ fn draw_outside_help(ui: &mut egui::Ui, theme: &Theme, v: &outside_help::HelpVie
             ui.add_space(theme.spacing_xs);
             let size = if v.child_small { theme.font_size_small } else { theme.font_size_body };
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(outside_help::CHILD_LEAD).size(size).color(theme.text_secondary()));
+                ui.label(RichText::new(outside_help::child_lead()).size(size).color(theme.text_secondary()));
                 let text = RichText::new(child.name.as_str()).size(size).color(theme.accent());
                 // Opens in the browser. On hover: the INHOPE directory's own name when it stands
                 // in for a country's body, otherwise the address, so the person sees where it goes.
@@ -332,7 +332,7 @@ fn draw_outside_help(ui: &mut egui::Ui, theme: &Theme, v: &outside_help::HelpVie
 fn draw_dm_picker(ui: &mut egui::Ui, theme: &Theme, candidates: &mut [crate::net::report::DmCandidate]) {
     widgets::subsection_label(ui, theme, t("chat.report_dialog.messages_to_include"));
     widgets::body_hint(ui, theme, &tf("chat.report_dialog.tick_messages", &[("max", &MAX_EVIDENCE_ITEMS)]));
-    widgets::body_hint(ui, theme, FILES_NOT_INCLUDED);
+    widgets::body_hint(ui, theme, files_not_included());
     if candidates.is_empty() {
         widgets::body_hint(ui, theme, t("chat.report_dialog.no_candidates"));
         return;

@@ -41,7 +41,8 @@ use serde_json::Value;
 
 use super::api_v2::P2pGroupInfo;
 use super::dm_pq::DmInner;
-use super::report::{carries_file, FILES_NOT_INCLUDED, MAX_NOTE_CHARS};
+use super::report::{carries_file, files_not_included, MAX_NOTE_CHARS};
+use humanity_core::i18n::{t, tf, tn};
 
 /// The marker a report's text starts with. Must match the web client.
 pub const MARKER: &str = "[[hum:group-report:v1]]";
@@ -56,76 +57,114 @@ pub const REFUSAL_WINDOW: Duration = Duration::from_secs(60);
 /// time as one, so a time past it is not one the web would accept either.
 const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 
-// ── Words (web/shared/group-report.js, word for word) ────────────────────────────────────────
+// ── Words (data/i18n/en.json `group_report.*`; the English is web/shared/group-report.js's, word
+// for word) ──────────────────────────────────────────────────────────────────────────────────
 
-pub const SEND_TO: &str = "Send this report to";
+pub fn send_to() -> &'static str {
+    t("group_report.send_to")
+}
 /// The two cases 10j names where only the admins remain, and the web's third: the creator could
 /// not be found out here (the group's own record did not load, or its signature did not check).
-pub const YOU_CREATED: &str = "You created this group: remove them from the group's member list.";
-pub const THEY_CREATED: &str = "The person you are reporting created this group, so this goes to the server's admins.";
-pub const CREATOR_UNKNOWN: &str = "Who created this group could not be found out here, so this goes to the server's admins.";
-pub const FINDING_CREATOR: &str = "Finding out who created this group...";
+pub fn you_created() -> &'static str {
+    t("group_report.you_created")
+}
+pub fn they_created() -> &'static str {
+    t("group_report.they_created")
+}
+pub fn creator_unknown() -> &'static str {
+    t("group_report.creator_unknown")
+}
+pub fn finding_creator() -> &'static str {
+    t("group_report.finding_creator")
+}
 /// Said before sending whenever the creator is chosen (10j).
-pub const CREATOR_SEES: &str = "The group's creator will see that you sent this.";
+pub fn creator_sees() -> &'static str {
+    t("group_report.creator_sees")
+}
 /// Under the group message, when the creator is chosen (beside step D's not-proven line, which
 /// stays for the admins).
-pub const CREATOR_CHECKS: &str = "The group's creator can check these words against their own copy of the group.";
-pub const SENT_LINE: &str = "Report sent to the group's creator.";
-pub const REFUSED_LINE: &str =
-    "Your report did not reach the group's creator: this server did not let it through. You can send it to this server's admins instead.";
-pub const STILL_FINDING: &str = "Still finding out who created this group. Try again in a moment.";
-pub const CANNOT_SEAL: &str = "The group's creator has no key card here that this app could check, so the report cannot be sealed for them yet. Try again later, or send it to this server's admins.";
+pub fn creator_checks() -> &'static str {
+    t("group_report.creator_checks")
+}
+pub fn sent_line() -> &'static str {
+    t("group_report.sent")
+}
+pub fn refused_line() -> &'static str {
+    t("group_report.refused")
+}
+pub fn still_finding() -> &'static str {
+    t("group_report.still_finding")
+}
+pub fn cannot_seal() -> &'static str {
+    t("group_report.cannot_seal")
+}
 
 // The creator's side: Settings > Safety.
-pub const TITLE: &str = "Reports about your groups";
-pub const HELP: &str = "Members of a group you created can report one of its messages to you. Each report names who sent it. Reports stay on this device until you dismiss them, and are never sent to any server.";
-pub const NONE: &str = "No reports about your groups.";
-pub const NOT_FOUND: &str = "Not found in your copy";
-pub const ACTION_REMOVE: &str = "Remove them from the group";
-pub const ACTION_BLOCK: &str = "Block them";
-pub const ACTION_DISMISS: &str = "Dismiss";
-pub const REMOVED: &str = "Removed from the group.";
-pub const NOT_IN_GROUP: &str = "They are not in the group now.";
-pub const BLOCKED: &str = "You have blocked them.";
-pub const NO_ITEMS: &str = "No messages were included.";
+pub fn title() -> &'static str {
+    t("group_report.title")
+}
+pub fn help() -> &'static str {
+    t("group_report.help")
+}
+pub fn none_yet() -> &'static str {
+    t("group_report.none")
+}
+pub fn not_found() -> &'static str {
+    t("group_report.not_found")
+}
+pub fn action_remove() -> &'static str {
+    t("group_report.remove")
+}
+pub fn action_block() -> &'static str {
+    t("group_report.block")
+}
+pub fn action_dismiss() -> &'static str {
+    t("group_report.dismiss")
+}
+pub fn removed() -> &'static str {
+    t("group_report.removed")
+}
+pub fn not_in_group() -> &'static str {
+    t("group_report.not_in_group")
+}
+pub fn blocked() -> &'static str {
+    t("group_report.blocked")
+}
+pub fn no_items() -> &'static str {
+    t("group_report.no_items")
+}
 
 /// The badge on an item found in the creator's copy (10j).
 pub fn found_badge(name: &str) -> String {
-    format!("Found in your copy of the group, signed by {name}")
+    tf("group_report.found_badge", &[("name", &name)])
 }
 
 /// The line the creator is shown when a report arrives.
 pub fn arrived_line(reporter: &str, target: &str, group: &str) -> String {
-    format!("{reporter} sent you a report about {target} in {group}. It is in Safety, under Reports about your groups.")
+    tf("group_report.arrived", &[("reporter", &reporter), ("target", &target), ("group", &group)])
 }
 
 /// The count on the group in the group list: what hovering it says.
 pub fn count_title(n: usize) -> String {
-    if n == 1 {
-        "1 report about this group. See Reports about your groups in Safety.".to_string()
-    } else {
-        format!("{n} reports about this group. See Reports about your groups in Safety.")
-    }
+    tn("group_report.count", i64::try_from(n).unwrap_or(i64::MAX), &[])
 }
 
 /// The confirmation before a removal (it cannot be undone: they need a new invite ticket).
 pub fn remove_confirm(name: &str, group: &str) -> String {
-    format!("Remove {name} from \"{group}\"? They can come back only with a new invite ticket.")
+    tf("group_report.remove_confirm", &[("name", &name), ("group", &group)])
 }
 
 /// After a removal went through.
 pub fn removed_line(name: &str, group: &str) -> String {
-    format!("{name} was removed from {group}.")
+    tf("group_report.removed_line", &[("name", &name), ("group", &group)])
 }
 
 /// The dialog's first line when the report goes to the creator (10j's "As built"): None for the
 /// admins alone, whose line the dialog keeps as step D wrote it.
 pub fn lead_line(dest: Option<Dest>, name: &str) -> Option<String> {
     match dest {
-        Some(Dest::Creator) => Some(format!("This goes to the group's creator. {name} is not told who reported them.")),
-        Some(Dest::Both) => Some(format!(
-            "This goes to the group's creator and to this server's admins and moderators. {name} is not told who reported them."
-        )),
+        Some(Dest::Creator) => Some(tf("group_report.lead_creator", &[("name", &name)])),
+        Some(Dest::Both) => Some(tf("group_report.lead_both", &[("name", &name)])),
         _ => None,
     }
 }
@@ -145,9 +184,9 @@ impl Dest {
 
     pub fn label(self) -> &'static str {
         match self {
-            Dest::Creator => "The group's creator",
-            Dest::Admins => "This server's admins",
-            Dest::Both => "Both",
+            Dest::Creator => t("group_report.dest.creator"),
+            Dest::Admins => t("group_report.dest.admins"),
+            Dest::Both => t("group_report.dest.both"),
         }
     }
 
@@ -175,15 +214,15 @@ pub struct Choices {
 /// found (None when it could not be found out).
 pub fn choices(me: &str, target: &str, creator: Option<&str>, finding: bool) -> Choices {
     if finding {
-        return Choices { choices: Vec::new(), chosen: None, line: Some(FINDING_CREATOR), finding: true };
+        return Choices { choices: Vec::new(), chosen: None, line: Some(finding_creator()), finding: true };
     }
     let admins_only = |line| Choices { choices: vec![Dest::Admins], chosen: Some(Dest::Admins), line: Some(line), finding: false };
-    let Some(creator) = creator.and_then(key_norm) else { return admins_only(CREATOR_UNKNOWN) };
+    let Some(creator) = creator.and_then(key_norm) else { return admins_only(creator_unknown()) };
     if same_key(&creator, me) {
-        return admins_only(YOU_CREATED);
+        return admins_only(you_created());
     }
     if same_key(&creator, target) {
-        return admins_only(THEY_CREATED);
+        return admins_only(they_created());
     }
     Choices { choices: Dest::ALL.to_vec(), chosen: Some(Dest::Creator), line: None, finding: false }
 }
@@ -316,20 +355,20 @@ pub struct Report {
 /// what the web builds for the same fields (the shared fixture holds both to it). Err is the
 /// sentence the dialog shows, the web's words.
 pub fn build_text(f: &Report) -> Result<String, &'static str> {
-    let group_id = id_norm(&f.group_id).ok_or("This group is not known here.")?;
-    let target = key_norm(&f.target).ok_or("This person cannot be reported from here: their key is not known.")?;
+    let group_id = id_norm(&f.group_id).ok_or_else(|| t("group_report.error.unknown_group"))?;
+    let target = key_norm(&f.target).ok_or_else(|| t("group_report.error.unknown_target"))?;
     if !reason_ok(&f.reason) {
-        return Err("Choose a reason first.");
+        return Err(t("report.problem.no_reason"));
     }
     if f.items.len() > MAX_ITEMS {
-        return Err("At most 20 messages can be included. Untick some.");
+        return Err(t("group_report.error.too_many_items"));
     }
     let mut items = Vec::with_capacity(f.items.len());
     for it in &f.items {
         if carries_file(&it.text) {
-            return Err(FILES_NOT_INCLUDED);
+            return Err(files_not_included());
         }
-        let it = item(&it.id, &it.from, it.ts, &it.text).ok_or("A group message is not named.")?;
+        let it = item(&it.id, &it.from, it.ts, &it.text).ok_or_else(|| t("group_report.error.item_not_named"))?;
         items.push(format!(
             "{{\"id\":{},\"from\":{},\"ts\":{},\"text\":{}}}",
             json_str(&it.id),
@@ -340,7 +379,7 @@ pub fn build_text(f: &Report) -> Result<String, &'static str> {
     }
     let note = note_norm(&f.note);
     if carries_file(&note) {
-        return Err(FILES_NOT_INCLUDED);
+        return Err(files_not_included());
     }
     let text = format!(
         "{MARKER}{{\"group_id\":{},\"group_name\":{},\"target\":{},\"reason\":{},\"note\":{},\"items\":[{}]}}",
@@ -352,7 +391,7 @@ pub fn build_text(f: &Report) -> Result<String, &'static str> {
         items.join(",")
     );
     if text.len() > MAX_BYTES {
-        return Err("This report is too long to send to the group's creator (16 KB at most). Shorten the note or include fewer messages.");
+        return Err(t("group_report.error.too_long"));
     }
     Ok(text)
 }
@@ -482,7 +521,7 @@ pub fn badge(item: &CheckedItem, name: &str) -> (bool, String) {
     if item.found {
         (true, found_badge(name))
     } else {
-        (false, NOT_FOUND.to_string())
+        (false, not_found().to_string())
     }
 }
 

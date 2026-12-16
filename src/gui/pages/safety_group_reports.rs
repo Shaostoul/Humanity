@@ -21,6 +21,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::GuiState;
 use crate::net::group_report::{self as gr, KeptReport};
+use humanity_core::i18n::{t, tf};
 
 /// What a click in the section asks for, applied once the section is drawn.
 enum Act {
@@ -39,12 +40,12 @@ pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     }
     // The reasons' labels come from the same file the Report dialog reads.
     crate::engine::report::ensure_reasons(state);
-    widgets::subsection_header(ui, theme, accent, gr::TITLE, gr::HELP);
+    widgets::subsection_header(ui, theme, accent, gr::title(), gr::help());
     let mut act: Option<Act> = None;
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         if reports.is_empty() {
-            widgets::body_hint(ui, theme, gr::NONE);
+            widgets::body_hint(ui, theme, gr::none_yet());
         }
         for (i, r) in reports.iter().enumerate() {
             if i > 0 {
@@ -75,15 +76,15 @@ fn draw_report(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &KeptRepor
     let reason = state.chat.reports.reasons.iter().find(|x| x.id == r.reason).map(|x| x.label.clone()).unwrap_or_else(|| r.reason.clone());
     ui.label(RichText::new(format!("{target}: {reason}")).size(theme.font_size_body).color(theme.text_primary()).strong());
     let when = crate::gui::pages::game_admin::format_ban_date(r.ts as i64);
-    widgets::body_hint(ui, theme, &format!("In {} · reported by {} · {when}", r.group_name, name(&r.from)));
+    widgets::body_hint(ui, theme, &tf("group_report.report_line", &[("group", &r.group_name), ("name", &name(&r.from)), ("when", &when)]));
     if !r.note.is_empty() {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Their note:").color(theme.text_muted()));
+            ui.label(RichText::new(t("group_report.their_note")).color(theme.text_muted()));
             ui.label(RichText::new(&r.note).color(theme.text_primary()));
         });
     }
     if r.items.is_empty() {
-        widgets::body_hint(ui, theme, gr::NO_ITEMS);
+        widgets::body_hint(ui, theme, gr::no_items());
     }
     for it in &r.items {
         let signer = if it.signer.is_empty() { &it.from } else { &it.signer };
@@ -107,34 +108,35 @@ fn draw_report(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &KeptRepor
         // The web's hold confirm: the sentence, a three-second hold, and Cancel.
         widgets::alert(ui, theme, widgets::AlertKind::Warning, &gr::remove_confirm(&target, &r.group_name));
         let hold_id = egui::Id::unique(("group_report_remove_hold", r.id.as_str()));
-        if crate::gui::pages::chat::hold_to_confirm_button(ui, theme, hold_id, "Hold to confirm", "Hold to confirm", 3.0, "Press and hold for 3 seconds.") {
+        let hold = t("group_report.hold_to_confirm");
+        if crate::gui::pages::chat::hold_to_confirm_button(ui, theme, hold_id, hold, hold, 3.0, t("group_report.hold_hint")) {
             act = Some(Act::Remove(r.id.clone()));
         }
-        if widgets::Button::secondary("Cancel").show(ui, theme) {
+        if widgets::Button::secondary(t("common.cancel")).hint("group_report.cancel_remove_hint").show(ui, theme) {
             act = Some(Act::Cancel);
         }
         ui.add_space(theme.spacing_xs);
     }
     ui.horizontal_wrapped(|ui| {
         if r.removed {
-            ui.label(RichText::new(gr::REMOVED).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(gr::removed()).size(theme.font_size_small).color(theme.text_muted()));
         } else if crate::engine::group_report::in_group(state, &r.group_id, &r.target) {
             let tip = gr::remove_confirm(&target, &r.group_name);
-            if widgets::Button::danger(gr::ACTION_REMOVE).disabled(removing).tooltip(&tip).show(ui, theme) {
+            if widgets::Button::danger(gr::action_remove()).disabled(removing).tooltip(&tip).show(ui, theme) {
                 act = Some(Act::AskRemove(r.id.clone()));
             }
         } else {
-            ui.label(RichText::new(gr::NOT_IN_GROUP).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(gr::not_in_group()).size(theme.font_size_small).color(theme.text_muted()));
         }
         if crate::engine::block::is_blocked(state, &r.target) {
-            ui.label(RichText::new(gr::BLOCKED).size(theme.font_size_small).color(theme.text_muted()));
-        } else if widgets::Button::danger(gr::ACTION_BLOCK)
-            .tooltip("Hide everything from them from now on, on every server. They are not told.")
+            ui.label(RichText::new(gr::blocked()).size(theme.font_size_small).color(theme.text_muted()));
+        } else if widgets::Button::danger(gr::action_block())
+            .hint("group_report.block_hint")
             .show(ui, theme)
         {
             act = Some(Act::Block(r.id.clone()));
         }
-        if widgets::Button::secondary(gr::ACTION_DISMISS).tooltip("Remove this report from this device. Nobody is told.").show(ui, theme) {
+        if widgets::Button::secondary(gr::action_dismiss()).hint("group_report.dismiss_hint").show(ui, theme) {
             act = Some(Act::Dismiss(r.id.clone()));
         }
     });

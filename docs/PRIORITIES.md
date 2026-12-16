@@ -88,8 +88,23 @@ same day: "Let's not worry about a release until the work is done").
    chat and announcements in the one Chat. Votes are planned in organisations.md section 8d (the operator's
    answers that day: starting alone is allowed, ballots open, `votes.cast`); rung 6a, the minute book's
    rules, is being built.
+   STATUS 2026-12-15: rung 6a is PARKED on refs/heads/park/org-rung-6a (127c562b5, the same commit as
+   refs/heads/worktree-agent-a3f9f3e6a4bf3b294; based on main 2705231cb), not landed. Rounds 1 to 5 are complete;
+   round 6 is a WIP of the operator's decision that day: an organisation cannot be handed over while any page
+   of its record was vouched for by its writer alone (a founder who started alone runs it, and starts it again
+   with co-founders to hand it on). Next step, in order: finish round 6 from the branch's
+   .claude/handoff/6a-handoff.md (red-first battery, moved scenarios' reasons, the website UI mirror, section 8d,
+   the full checks), then the rules critic attacks it (round 7), then merge; then the store rung (BUG-523) and
+   rung 6b (the page writer). The journal entry of 2026-12-15 has the detail.
 
 The game items below are PAUSED, not dropped.
+
+PARKED 2026-12-15: minimum home rung 2 (the one-person homestead, minimum-home.md section 15) on
+refs/heads/home-data-model (239133084, based on main 41c662387), three WIP commits, unchecked; the
+toolsmith's and the docs agent's commits and the engine agents' src/engine test edits are UNREVIEWED.
+The branch's .claude/handoff/home-data-model-rung2.md has the resume steps. Open question for the
+operator: what powers the homestead in the Realistic mode (it makes nothing and uses 24.9 kWh/day; the
+ship's lines feed it in the default mode). The journal entry of 2026-12-15 has the detail.
 
 
 Strict rank. Take the top item that is not marked CLAIMED. Everything below
@@ -2328,7 +2343,7 @@ it). Nothing built in the app.
 
 ---
 
-### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 and rung 1 pieces 1a to 1c built 2026-12-15)
+### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 and rung 1 pieces 1a to 1d built 2026-12-15)
 
 Operator, 2026-12-13, after his new SOLAKAKA E9 Pro mouse froze (diagnosed the same day as a fault in
 the mouse: the wheel still worked during freezes, on cable, on two USB controllers, with no vendor
@@ -2380,8 +2395,12 @@ disk, in order, and passed on to the others, which take them. **Piece 1c built 2
 built"): the base service holds the one unlocked copy of the identity, opened only the way the person
 chose (Quick PIN and Always ask by its own unlock window, `HumanityOS --unlock`), gives its tool windows
 copies, and a lock (`--lock`, or the lock-after time in Settings, Account, until sign-out or restart by
-default) drops every copy. Next: 1d to 1g (the messages duty, the tray and Project Universe, the game
-without the key, calls and the proof).
+default) drops every copy. **Piece 1d built 2026-12-15** ("1d, built"): with Stay connected on, the base
+service keeps the person's servers connected while no game runs, woken only by what arrives, and shows
+their notices, a click opening the Chat window on the conversation; one program keeps the connections
+at a time, so a game takes them over and gives them back. Measured: 28 MB and no processor while
+connected and idle, a mention and a contact request each a notice within seconds. Next: 1e to 1g (the
+tray and Project Universe, the game without the key, calls and the proof).
 Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group

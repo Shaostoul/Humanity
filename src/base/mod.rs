@@ -33,9 +33,8 @@
 //! - The game connects back as it starts (src/engine/base_line.rs) and waits on its line
 //!   (`ToBase::GameEvents`); a second launch's Play brings the running game forward through it
 //!   instead of starting another.
-//! - A base service started for the game ends when the game ends and no tool window is open; one
-//!   started by `--background` alone keeps running. Keeping it running after the game is piece 1e's
-//!   setting.
+//! - A base service started for the game ends when the game ends and no tool window is open, unless
+//!   Stay connected is on (piece 1d); one started by `--background` alone keeps running.
 //! - Who may ask what (`humanity_protocol::pipe`, the module notes): Play, Stop and Ping any of the
 //!   person's programs, another version included; the pipe check and the game's line only this very
 //!   program file, and the line only from the game this base service started.
@@ -53,11 +52,21 @@
 //! and the person's lock-after time (`lock_after_minutes`, until sign-out or restart by default),
 //! drop every copy, which wipes the key from memory.
 //!
-//! WHAT IT DOES NOT DO YET, so nobody relies on it: no tray, no duties, no connection, and no signing
-//! for other programs beyond the pipe check; the game holds its own key until piece 1f. Stopping the base service (`--base-stop`) leaves a running game running: the
+//! RUNG 1, PIECE 1d (2026-12-15): the connections (links.rs) and their notices (notices.rs). With the
+//! identity unlocked, no game running, and Stay connected on (`notifications.stay_connected`, the
+//! setting the phone already has) or a Chat window open, the base service keeps the person's servers
+//! connected with the game's own connection code, woken by what arrives rather than a tick, and
+//! notifies through THE rule; the Chat window draws those same connections. It drops them the moment
+//! it starts a game, or a game it did not start says it is running, and opens them again once that
+//! game's process has ended: one program keeps the connections at a time.
+//!
+//! WHAT IT DOES NOT DO YET, so nobody relies on it: no tray, no calls, and no signing for other
+//! programs beyond the pipe check; the game holds its own key until piece 1f. Stopping the base service (`--base-stop`) leaves a running game running: the
 //! tray's Quit, which ends both, is piece 1e's.
 
 pub mod cli;
+pub mod links;
+pub mod notices;
 pub mod pipe_server;
 pub mod settings;
 pub mod tool_window;
@@ -121,6 +130,15 @@ pub enum BaseEvent {
     Unlock { show: Show, reply: mpsc::Sender<FromBase> },
     /// Lock the identity: every copy of the key goes (`ToBase::Lock`); the answer goes back on `reply`.
     Lock { reply: mpsc::Sender<FromBase> },
+    /// A connection has something (net/ws_client.rs `wake`): the loop runs the links (piece 1d).
+    Wake,
+    /// A notice of ours was clicked (notifications::toast `take_clicks`).
+    Clicked,
+    /// A game this base service did not start says it is running (its line was asked for): the links
+    /// close until its process ends, since one program keeps the connections at a time.
+    OtherGame { pid: u32 },
+    /// That game's process ended.
+    OtherGameEnded { pid: u32 },
     /// Stop the base service.
     Stop,
 }
@@ -140,7 +158,9 @@ pub fn address() -> std::io::Result<Address> {
 /// launch started it (`--for-game`), so it ends with the game (the module notes). The exit code: 0
 /// after a stop, or when another base service already runs for this person (it keeps running); 1
 /// when it could not start.
-pub fn run_background(for_game: bool) -> i32 {
+/// `person`: a person started it, or a launch a person made (main.rs reads it with the game's own focus
+/// policy); a base service a script started shows nothing on the screen (piece 1d, notices.rs).
+pub fn run_background(for_game: bool, person: bool) -> i32 {
     crate::log_files::init(crate::log_files::BASE_LOGS);
     let started = Instant::now();
     log::info!("[Base] starting: the base service, rung 1 piece 1a{} (docs/design/base-service.md)", if for_game { ", for the game" } else { "" });
@@ -206,7 +226,21 @@ pub fn run_background(for_game: bool) -> i32 {
         unlock::Way::Nothing => log::info!("[Base] there is no identity on this computer yet: the pipe check answers Locked"),
     }
 
-    if let Err(e) = listener.serve(VERSION, handler(held.clone(), proxy.clone(), started, shared.clone(), writer)) {
+    // A connection's frame, a history read and a solved sign-in puzzle wake the loop (piece 1d): one
+    // event at a time, however many arrive before the loop runs (`WAKE_SENT`).
+    let waker = proxy.clone();
+    crate::net::ws_client::set_waker(Box::new(move || {
+        if !WAKE_SENT.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            let _ = waker.send_event(BaseEvent::Wake);
+        }
+    }));
+    let stay_connected = crate::config::AppConfig::load().notifications.stay_connected;
+
+    let stopper = proxy.clone();
+    let stop: pipe_server::Stopper = Arc::new(move || {
+        let _ = stopper.send_event(BaseEvent::Stop);
+    });
+    if let Err(e) = listener.serve(VERSION, handler(held.clone(), proxy.clone(), started, shared.clone(), writer), stop) {
         log::error!("[Base] the pipe's thread could not start: {e}");
         return 1;
     }
@@ -222,6 +256,12 @@ pub fn run_background(for_game: bool) -> i32 {
         game_priority,
         play_by: for_game.then(|| Instant::now() + PLAY_WAIT),
         for_game,
+        links: None,
+        notices: notices::Notices::new(person),
+        person,
+        stay_connected,
+        other_game: None,
+        clicks_on: false,
     };
     if let Err(e) = event_loop.run_app(&mut app) {
         log::error!("[Base] the event loop ended with an error: {e}");
@@ -289,7 +329,9 @@ fn handle(request: ToBase, peer: &Peer, held: &unlock::Held, proxy: &EventLoopPr
             }
             answer.recv_timeout(OPEN_WAIT).unwrap_or_else(|_| FromBase::Refused { why: "the game did not start in time".into() })
         }
-        ToBase::GameEvents { pid } => game_events(pid, peer, shared),
+        ToBase::GameEvents { pid } => game_events(pid, peer, shared, &|other| {
+            let _ = proxy.send_event(BaseEvent::OtherGame { pid: other });
+        }),
         ToBase::Open { page, show } => {
             if !TOOL_PAGES.contains(&page.as_str()) {
                 return FromBase::Refused { why: format!("no tool window draws \"{page}\" yet (rung 0 has {TOOL_PAGES:?})") };
@@ -307,9 +349,10 @@ fn handle(request: ToBase, peer: &Peer, held: &unlock::Held, proxy: &EventLoopPr
             }
             answer.recv_timeout(OPEN_WAIT).unwrap_or_else(|_| FromBase::Refused { why: "the window did not close in time".into() })
         }
+        // Only answered here: the event loop is told once the program has read the answer (the
+        // `Stopper` given to serve), or the base service could end before it was read.
         ToBase::Stop => {
             log::info!("[Base] asked to stop over the pipe");
-            let _ = proxy.send_event(BaseEvent::Stop);
             FromBase::Stopping
         }
         // The windows hold copies of the key, so unlocking and locking are the event loop's.
@@ -346,13 +389,20 @@ fn not_allowed(request: &ToBase, peer: &Peer) -> Option<FromBase> {
 
 /// The game's line (`humanity_protocol::pipe`, the module notes): wait for the next thing asked of
 /// the game. Only for this very program (checked by [`not_allowed`]), and only for the game this base
-/// service started.
-fn game_events(pid: u32, peer: &Peer, shared: &Shared) -> FromBase {
+/// service started. Another game asking (started with `--play` beside this base service) is refused
+/// the line, and named to `other_game` (the event loop then closes its connections until that game
+/// ends, piece 1d).
+fn game_events(pid: u32, peer: &Peer, shared: &Shared, other_game: &dyn Fn(u32)) -> FromBase {
     let events = match shared.lock() {
         Ok(slot) if slot.pid == Some(pid) && (peer.pid == pid || peer.pid == 0) => slot.events.clone(),
         _ => None,
     };
     let Some(events) = events else {
+        // Only a game that is the process asking (the system named it) counts: anything else could
+        // not be watched for its end.
+        if peer.pid == pid && pid != 0 {
+            other_game(pid);
+        }
         return FromBase::Refused { why: format!("process {pid} is not the game this base service started") };
     };
     // Waits here until the event loop sends something, or drops the line when the game ends.
@@ -402,7 +452,22 @@ struct BaseApp {
     for_game: bool,
     /// Until the first Play: when a base service started for the game gives up waiting for it.
     play_by: Option<Instant>,
+    /// The connections to the person's servers, while they run (piece 1d; [`BaseApp::links_wanted`]).
+    links: Option<links::Links>,
+    /// What the base service does with their notices.
+    notices: notices::Notices,
+    /// A person started this base service (or a launch a person made).
+    person: bool,
+    /// The person's Stay connected (`notifications.stay_connected` in config.json).
+    stay_connected: bool,
+    /// A game this base service did not start, while it runs.
+    other_game: Option<u32>,
+    /// Clicks on notices are served (set once, when the links first open in a person's base service).
+    clicks_on: bool,
 }
+
+/// A wake is on its way to the loop, so the next is not sent until the loop has run (piece 1d).
+static WAKE_SENT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 impl BaseApp {
     /// Start the game, or bring it forward (`ToBase::Play`).
@@ -415,6 +480,8 @@ impl BaseApp {
             log::info!("[Base] Play: the game (process {}) runs already{}", g.pid, if show == Show::Focus { "; brought forward" } else { "" });
             return FromBase::Playing { pid: g.pid, started: false };
         }
+        // One program keeps the connections at a time: the game dials its own (until piece 1f).
+        self.close_links("the game is starting, and keeps the connections while it runs");
         let mut child = match spawn_game(show, self.game_priority) {
             Ok(c) => c,
             Err(e) => {
@@ -478,7 +545,7 @@ impl BaseApp {
                     w.bring_forward(show);
                     return FromBase::Opened { page };
                 }
-                match tool_window::ToolWindow::open(event_loop, &page, show, None) {
+                match tool_window::ToolWindow::open(event_loop, &page, show, None, None) {
                     Ok(w) => {
                         log::info!("[Base] the unlock window asks for the {}", if form == crate::gui::PassphraseMode::PinUnlock { "PIN" } else { "passphrase" });
                         self.windows.push(w);
@@ -507,6 +574,7 @@ impl BaseApp {
     /// Lock the identity: the held copy and every window's go, so the key's memory is wiped (its
     /// holder wipes on its last drop; a pipe check signing this moment drops its copy when done).
     fn lock(&mut self, why: &str) {
+        self.close_links("the identity locked");
         let held = self.held.take();
         for w in &mut self.windows {
             w.lock();
@@ -534,11 +602,161 @@ impl BaseApp {
         }
     }
 
+    /// Whether the connections should run (piece 1d): the identity unlocked, no game running (this base
+    /// service's or another), and Stay connected on or a Chat window open.
+    fn links_wanted(&self) -> bool {
+        links_wanted(self.held.get().is_some(), self.game.is_some() || self.other_game.is_some(), self.stay_connected, self.windows.iter().any(|w| w.page == "chat"))
+    }
+
+    /// Open or close the connections as [`Self::links_wanted`] says. Opening serves clicks on notices
+    /// from then on (a person's base service only: a rig's would take the person's clicks).
+    fn follow_links(&mut self) {
+        match (self.links.is_some(), self.links_wanted()) {
+            (false, true) => {
+                let Some(keys) = self.held.get() else { return };
+                self.links = Some(links::Links::open(keys));
+                if self.person && !self.clicks_on {
+                    self.clicks_on = true;
+                    let proxy = self.proxy.clone();
+                    crate::notifications::toast::enable_clicks(Box::new(move || {
+                        let _ = proxy.send_event(BaseEvent::Clicked);
+                    }));
+                }
+                self.redraw_chat();
+            }
+            (true, false) => self.close_links(if self.stay_connected || self.windows.iter().any(|w| w.page == "chat") { "a game is running, or the identity is locked" } else { "Stay connected is off and no Chat window is open" }),
+            _ => {}
+        }
+    }
+
+    /// Close the connections (each socket at once; links.rs `Drop`), saying why.
+    fn close_links(&mut self, why: &str) {
+        if self.links.take().is_some() {
+            log::info!("[Base] the connections closed: {why}");
+            self.redraw_chat();
+        }
+    }
+
+    /// Run the connections once and act on their notices; a Chat window draws again when a server sent
+    /// something.
+    fn run_links(&mut self) {
+        let Some(links) = self.links.as_mut() else { return };
+        let (found, read) = links.pump(Instant::now());
+        let focused = self.windows.iter().any(|w| w.page == "chat" && w.focused());
+        for c in found {
+            self.notices.deliver(&mut links.gs, c, focused);
+        }
+        if read {
+            self.redraw_chat();
+        }
+    }
+
+    /// Ask every Chat window for a frame (what it draws changed under it).
+    fn redraw_chat(&self) {
+        for w in self.windows.iter().filter(|w| w.page == "chat") {
+            w.request_redraw();
+        }
+    }
+
+    /// Clicks on our notices: the Chat window comes forward, open on the clicked notice's
+    /// conversation when the connections still know its token (notifications::clicks).
+    fn clicked(&mut self, event_loop: &ActiveEventLoop) {
+        for launch in crate::notifications::toast::take_clicks() {
+            let target = self.links.as_ref().map(|l| l.gs.updates.notify.targets.resolve(&launch));
+            if let Err(why) = self.open_window(event_loop, "chat", Show::Focus) {
+                log::error!("[Base] a click on a notice: the Chat window could not open: {why}");
+                return;
+            }
+            if let (Some(crate::notifications::clicks::Click::Open(entry)), Some(links)) = (target, self.links.as_mut()) {
+                log::info!("[Base] a click opens a {} notice's conversation", entry.kind);
+                crate::gui::notice_panel::open_entry(&mut links.gs, &entry);
+                self.redraw_chat();
+            }
+        }
+    }
+
+    /// Open the window for `page`, or bring it forward, as a program asked (`ToBase::Open`) or a click.
+    fn open_window(&mut self, event_loop: &ActiveEventLoop, page: &str, show: Show) -> Result<(), String> {
+        if let Some(w) = self.windows.iter().find(|w| w.page == page) {
+            w.bring_forward(show);
+            return Ok(());
+        }
+        let shared = if page == "chat" { self.links.as_mut().map(|l| &mut l.gs) } else { None };
+        let w = tool_window::ToolWindow::open(event_loop, page, show, self.held.get(), shared)?;
+        self.windows.push(w);
+        // A Chat window wants the connections (`links_wanted`): open them now, not at the next wake.
+        self.follow_links();
+        Ok(())
+    }
+
+    /// A game this base service did not start runs (its line was asked for): the connections close,
+    /// and a thread waits for its process to end (no polling on Windows; elsewhere a check every few
+    /// seconds), then tells the loop.
+    fn other_game(&mut self, pid: u32) {
+        if self.other_game == Some(pid) || self.game.as_ref().is_some_and(|g| g.pid == pid) {
+            return;
+        }
+        self.other_game = Some(pid);
+        self.close_links(&format!("a game this base service did not start runs (process {pid}), and keeps the connections"));
+        let proxy = self.proxy.clone();
+        let waited = std::thread::Builder::new().name("base-other-game-wait".into()).spawn(move || {
+            wait_for_exit(pid);
+            let _ = proxy.send_event(BaseEvent::OtherGameEnded { pid });
+        });
+        if let Err(e) = waited {
+            log::error!("[Base] the thread watching process {pid} could not start ({e}): the connections stay closed until this base service restarts");
+        }
+    }
+
     /// A base service started for the game ends once the game has ended and no tool window is open.
     fn end_if_done(&self, event_loop: &ActiveEventLoop) {
-        if self.for_game && self.game.is_none() && self.windows.is_empty() && self.play_by.is_none() {
+        if self.for_game && self.game.is_none() && self.windows.is_empty() && self.play_by.is_none() && !self.stay_connected {
             log::info!("[Base] the game ended and no tool window is open: this base service, started for the game, ends");
             event_loop.exit();
+        }
+    }
+}
+
+/// THE RULE for the connections (piece 1d), pure: they run while the identity is `unlocked`, no game
+/// is running (`game`: one keeps its own connections, and two programs would write the same message
+/// stores), and the person keeps them on (`stay_connected`) or a Chat window is open (`chat_open`).
+pub fn links_wanted(unlocked: bool, game: bool, stay_connected: bool, chat_open: bool) -> bool {
+    unlocked && !game && (stay_connected || chat_open)
+}
+
+/// Stay connected as a settings change names it (piece 1b's merge patch, `notifications.stay_connected`):
+/// None when the change does not touch it; a value that is not true reads as off, as config.json's
+/// default is.
+pub fn stay_connected_in(patch: &serde_json::Value) -> Option<bool> {
+    let n = patch.get("notifications")?;
+    if n.is_null() {
+        return Some(false);
+    }
+    n.get("stay_connected").map(|v| v.as_bool() == Some(true))
+}
+
+/// Wait for process `pid` (not a child of this one) to end. Windows: the process's own handle, waited
+/// on with no polling. Elsewhere: whether it still exists, every few seconds (a non-child process has
+/// no handle to wait on); a process already gone returns at once.
+fn wait_for_exit(pid: u32) {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::{CloseHandle, WAIT_FAILED};
+        use windows::Win32::System::Threading::{OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE};
+        // SAFETY: plain calls; the handle is closed once, below, and only when it was opened.
+        unsafe {
+            let Ok(h) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) else { return };
+            if WaitForSingleObject(h, INFINITE) == WAIT_FAILED {
+                log::warn!("[Base] waiting for process {pid} failed: taken as ended");
+            }
+            let _ = CloseHandle(h);
+        }
+    }
+    #[cfg(unix)]
+    {
+        // SAFETY: signal 0 sends nothing; it only asks whether the process exists.
+        while unsafe { libc::kill(pid as libc::pid_t, 0) } == 0 {
+            std::thread::sleep(Duration::from_secs(3));
         }
     }
 }
@@ -601,19 +819,11 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: BaseEvent) {
         match event {
             BaseEvent::Open { page, show, reply } => {
-                let answer = if let Some(w) = self.windows.iter().find(|w| w.page == page) {
-                    w.bring_forward(show);
-                    FromBase::Opened { page }
-                } else {
-                    match tool_window::ToolWindow::open(event_loop, &page, show, self.held.get()) {
-                        Ok(w) => {
-                            self.windows.push(w);
-                            FromBase::Opened { page }
-                        }
-                        Err(why) => {
-                            log::error!("[Base] the {page} window could not open: {why}");
-                            FromBase::Refused { why }
-                        }
+                let answer = match self.open_window(event_loop, &page, show) {
+                    Ok(()) => FromBase::Opened { page },
+                    Err(why) => {
+                        log::error!("[Base] the {page} window could not open: {why}");
+                        FromBase::Refused { why }
                     }
                 };
                 let _ = reply.send(answer);
@@ -643,6 +853,14 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                         w.take_settings(&patch);
                     }
                 }
+                if let Some(links) = self.links.as_mut().filter(|_| from != settings::MadeBy::Window(links::ORIGIN)) {
+                    links.take_settings(&patch);
+                }
+                // Stay connected turned on or off (about_to_wait opens or closes the connections).
+                if let Some(on) = stay_connected_in(&patch) {
+                    self.stay_connected = on;
+                    log::info!("[Base] Stay connected is now {}", if on { "on" } else { "off" });
+                }
                 // Another lock-after time counts from the same unlock (about_to_wait locks if it passed).
                 if let Some(minutes) = unlock::minutes_in(&patch) {
                     self.lock_after.set_minutes(minutes);
@@ -661,6 +879,16 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                 self.lock("asked over the pipe");
                 let _ = reply.send(FromBase::Locked);
             }
+            // The loop runs the connections after every event (about_to_wait).
+            BaseEvent::Wake => {}
+            BaseEvent::Clicked => self.clicked(event_loop),
+            BaseEvent::OtherGame { pid } => self.other_game(pid),
+            BaseEvent::OtherGameEnded { pid } => {
+                if self.other_game == Some(pid) {
+                    self.other_game = None;
+                    log::info!("[Base] the game this base service did not start (process {pid}) ended");
+                }
+            }
             BaseEvent::Stop => event_loop.exit(),
         }
     }
@@ -678,7 +906,8 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
             self.end_if_done(event_loop);
             return;
         }
-        self.windows[i].on_window_event(event);
+        let shared = if self.windows[i].page == "chat" { self.links.as_mut().map(|l| &mut l.gs) } else { None };
+        self.windows[i].on_window_event(event, shared);
         self.after_window(event_loop, i);
     }
 
@@ -704,7 +933,15 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
             Some(left) => Some(Instant::now() + left.min(unlock::CHECK_AT_LEAST_EVERY)),
             None => None,
         };
-        let soonest = self.windows.iter().filter_map(|w| w.repaint_at()).chain(self.play_by).chain(lock_check).min();
+        // The connections (piece 1d): opened or closed as the rule says, then run once, which reads
+        // whatever woke the loop; the next wake is the soonest thing they wait for.
+        WAKE_SENT.store(false, std::sync::atomic::Ordering::SeqCst);
+        self.follow_links();
+        self.run_links();
+        let now = Instant::now();
+        self.notices.tick(now);
+        let links_due = self.links.as_mut().map(|l| l.next_wake(now));
+        let soonest = self.windows.iter().filter_map(|w| w.repaint_at()).chain(self.play_by).chain(lock_check).chain(links_due).chain(self.notices.next_wake()).min();
         event_loop.set_control_flow(match soonest {
             Some(at) => ControlFlow::WaitUntil(at),
             None => ControlFlow::Wait,
@@ -778,7 +1015,12 @@ fn selftest_steps() -> Result<Vec<String>, String> {
         ToBase::Settings { .. } => FromBase::Refused { why: "no settings are written in the selftest".into() },
         ToBase::Hello { .. } => FromBase::OtherVersion { version: VERSION.to_string(), pid: std::process::id(), game: false },
     });
-    listener.serve(VERSION, handler).map_err(|e| format!("serve: {e}"))?;
+    // The stop: a message, so the last step can see when it ran.
+    let (stopped, stop_ran) = mpsc::channel();
+    listener.serve(VERSION, handler, Arc::new(move || {
+        let _ = stopped.send(());
+    }))
+    .map_err(|e| format!("serve: {e}"))?;
 
     match local_pipe::Client::connect(&addr, "0.0.0-not-this-version") {
         Err(e) if e.kind() == std::io::ErrorKind::InvalidData => done.push("a program of another version is not welcomed".into()),
@@ -843,10 +1085,24 @@ fn selftest_steps() -> Result<Vec<String>, String> {
         FromBase::Refused { .. } => done.push("a page with no tool window is refused".into()),
         other => return Err(format!("an unknown page answered {other:?}")),
     }
-    match client.ask(&ToBase::Stop).map_err(|e| format!("stop: {e}"))? {
-        FromBase::Stopping => done.push("stop answered".into()),
+    // The stop runs only once its answer has been read (pipe_server.rs `Stopper`): the answer is left
+    // unread for 300 ms, and on Windows, where a pipe closed with an answer unread throws it away,
+    // the stop must not have run by then. A socket keeps its answer, so there the stop may run at
+    // once; the answer must still arrive. Seen red 2026-12-15 with the stop called before the flush
+    // in pipe_server.rs `serve_one`: "the stop ran before the program read its answer".
+    client.send(&ToBase::Stop).map_err(|e| format!("stop: {e}"))?;
+    let early = stop_ran.recv_timeout(Duration::from_millis(300)).is_ok();
+    if early && cfg!(windows) {
+        return Err("the stop ran before the program read its answer".into());
+    }
+    match client.answer().map_err(|e| format!("stop: {e}"))? {
+        FromBase::Stopping => {}
         other => return Err(format!("stop answered {other:?}")),
     }
+    if !early && stop_ran.recv_timeout(Duration::from_secs(5)).is_err() {
+        return Err("the stop never ran after its answer was read".into());
+    }
+    done.push(if cfg!(windows) { "stop answered, and the stop ran only once the answer was read" } else { "stop answered, and the stop ran" }.into());
     let _ = std::fs::remove_dir_all(&folder);
     // The serving thread never ends in this process, so its listener never drops: on Linux and macOS
     // the socket file is removed here, or every run would leave one in the private folder. (A Windows

@@ -286,7 +286,8 @@ during this pass. "Evidence" is how it was found to be unused; "risk" is what re
 - `src/net/`: `api_v2.rs`'s group-message helpers (`submit_group_msg_v1`,
   `fetch_and_decrypt_group_messages`, "legacy convenience wrapper") after the relay's group tables
   were retired, and `group_e2ee.rs` with them; `dm_store::forget_permits_from`;
-  `files_policy::NOT_SENT_PUBLIC` (an English sentence written in code); `sync::set_player_id`;
+  `files_policy::NOT_SENT_PUBLIC` (an English sentence written in code; removed 2026-12-15, when
+  `files_policy`'s words moved to `data/i18n/en.json` and nothing read it); `sync::set_player_id`;
   `voice::voice_session_status`.
 - The relay's tailnet and Tor setup (`audience::on_tailnet`), `host_node::running_local_name`,
   `private_files::is_private_file`.

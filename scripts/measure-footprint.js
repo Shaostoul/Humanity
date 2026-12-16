@@ -47,8 +47,19 @@
 // and the base service, started for it, must end by itself. Times each step. The game runs on the
 // rig's throwaway identity, like --base.
 //
+// THE CONNECTIONS (--connections, 2026-12-15: docs/design/base-service.md, rung 1 piece 1d, step 5).
+// A throwaway relay on loopback (scripts/lib/throwaway-relay.js) is the rig's chosen server, with
+// Stay connected on. The base service, started alone as a script starts it, must sign in to it by
+// itself (base.log's "[Base] signed in to"); its processor time is read while it sits connected;
+// a scripted second person (scripts/second-player.js) mentions it in the room and then sends it a
+// contact request (a sealed direct message), and the base service must log a notice for each (a
+// script's start shows and plays nothing). A plain launch then starts
+// the game: the base service must close its connections, and say how many times they ran (woken by
+// what arrives, so a handful a minute, never a tick); once the game is closed, the base service, kept
+// running by Stay connected, must connect and sign in again. Stay connected goes back off at the end.
+//
 // Usage:
-//   node scripts/measure-footprint.js [--base | --launch] [--exe PATH] [--settle-s N] [--sample-s N] [--no-wait]
+//   node scripts/measure-footprint.js [--base | --launch | --connections] [--exe PATH] [--settle-s N] [--sample-s N] [--no-wait]
 //                                     [--wait-min N] [--allow-other-build "<reason>"]
 // Writes .probe-rig/footprint/runs/<stamp>/manifest.json and prints a table.
 // Exit 0 = every state measured. 1 = refused (nothing booted). 2 = a state could not be reached.
@@ -63,6 +74,7 @@ const DXC = require("./lib/dxc-dlls.js");
 const { runFreshGate, requireBootCopy, bootRecord, otherBuildNotice } = require("./lib/src-fingerprint.js");
 const GL = require("./lib/game-launch.js");
 const WR = require("./lib/write-request.js");
+const TR = require("./lib/throwaway-relay.js");
 
 const RIG_NAME = "measure-footprint";
 const REPO = path.resolve(__dirname, "..");
@@ -84,6 +96,7 @@ const LOG = path.join(RIG, "logs", "game.log");
 const BASE = args.includes("--base");
 const BASE_LOG = path.join(RIG, "logs", "base.log");
 const LAUNCH = args.includes("--launch");
+const CONNECTIONS = args.includes("--connections");
 // How many pings and pipe checks the base mode times.
 const ROUNDS = 50;
 const TIMEOUT_MS = 15 * 60 * 1000;
@@ -201,6 +214,7 @@ async function sample(pid, label) {
 function start() {
   const game = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), [], {
     fresh: FRESH,
+    gameplay: { server_url: rigRelay },
     rigName: "measure-footprint",
     log,
     cwd: RIG,
@@ -315,6 +329,10 @@ const KEPT_KEY = "measure_footprint_kept";
 /** The rig's throwaway key, seeded as a key from before passphrases (which opens without asking, as
  *  "Remember on this device" does); --launch puts it back after the game's first save took it out. */
 let SANDBOX_KEY = null;
+/** The rig's throwaway relay while --connections runs one, named as the server in every launch
+ *  (rig-gameplay.test.js holds a rig that runs a relay to that); null pins the launch helper's dead
+ *  address, as the other modes want. */
+let rigRelay = null;
 function seedSandboxIdentity() {
   const cfgPath = path.join(RIG, "config.json");
   let cfg = {};
@@ -325,6 +343,12 @@ function seedSandboxIdentity() {
   delete cfg.public_key_hex;
   // A key no version of the app knows, which only a write that patches the file keeps (--launch).
   cfg[KEPT_KEY] = new Date().toISOString();
+  // Stay connected off, its default, so a base service started for the game ends with it as --launch
+  // expects, even after a --connections run that stopped before turning it back off.
+  if (cfg.notifications) cfg.notifications.stay_connected = false;
+  // No lock-after time, its default (until sign-out), so a base service keeps its key for the whole
+  // run: --launch sets one minute for its own check, and a run that stopped before the end left it.
+  cfg.lock_after_minutes = 0;
   fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
   for (const f of fs.readdirSync(RIG)) {
     if (/^identity(\.kept-\d+)?\.json$/.test(f)) fs.rmSync(path.join(RIG, f), { force: true });
@@ -378,6 +402,7 @@ async function mainBase() {
   try {
     base = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), ["--background"], {
       fresh: FRESH,
+      gameplay: { server_url: rigRelay },
       rigName: "measure-footprint",
       log,
       cwd: RIG,
@@ -473,10 +498,12 @@ async function until(test, ms) {
 }
 /** One plain launch of the rig's copy (spawnGame, so the boot lock, the sandbox and the ledger apply),
  *  waited for: its exit code and how long it ran. */
+/** A plain launch, as a double-click makes one, pointed at the rig's relay when one runs. */
 async function plainLaunch() {
   const t0 = Date.now();
   const l = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), [], {
     fresh: FRESH,
+    gameplay: { server_url: rigRelay },
     rigName: "measure-footprint",
     log,
     cwd: RIG,
@@ -646,6 +673,177 @@ async function mainLaunch() {
   process.exit(run.error ? 2 : 0);
 }
 
+// ── the base service's connections (--connections) ──────────────────────────────────────────────
+/** The name the rig's base service signs in under, and the scripted second person who mentions it. */
+const CONN_NAME = "FootprintRig";
+const MENTIONER_NAME = "TestBotMentioner"; // the TestBot prefix keeps it off the member list
+const MENTIONER_SEED = "measure-footprint-mentioner";
+async function mainConnections() {
+  setupRig();
+  seedSandboxIdentity();
+  if (fs.existsSync(BASE_LOG)) fs.truncateSync(BASE_LOG, 0);
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
+  const OUT = path.join(RUNS, `connections-${stamp}`);
+  fs.mkdirSync(OUT, { recursive: true });
+  const run = {
+    kind: `${RIG_NAME} --connections`,
+    stamp,
+    exe: EXE,
+    binary: bootRecord(FRESH, path.join(RIG, PLAT.EXE_NAME)),
+    ...(OTHER_BUILD ? { other_build: OTHER_BUILD } : {}),
+    machine: { platform: process.platform, cores: os.cpus().length, cpu: os.cpus()[0] && os.cpus()[0].model, ram_mb: Math.round(os.totalmem() / 1048576) },
+    steps: {},
+    states: [],
+    error: null,
+  };
+  const save = () => fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(run, null, 2));
+  const step = (name, value) => {
+    run.steps[name] = value;
+    log(`${name}: ${JSON.stringify(value)}`);
+  };
+  const killAll = () => {
+    const now = rigProcesses();
+    for (const p of [...now.game, ...now.base, ...now.launch]) PLAT.killTree(p.pid, { force: true });
+  };
+  let relay = null;
+  const watchdog = setTimeout(() => {
+    log(`TIMEOUT after ${TIMEOUT_MS / 60000} min`);
+    run.error = "timeout";
+    save();
+    killAll();
+    if (relay) relay.stop();
+    process.exit(2);
+  }, TIMEOUT_MS);
+  const count = (re) => (baseLogText().match(new RegExp(re.source, "g")) || []).length;
+  try {
+    if (rigProcesses().game.length || rigProcesses().base.length) throw new Error("the rig's copy is already running (a previous run left it): close it first");
+    // 1. A throwaway relay on loopback, chosen as the rig's server, with Stay connected on.
+    relay = await TR.startRelay({
+      sourceExe: EXE,
+      expectSha256: FRESH.result && FRESH.result.exe_sha256,
+      prefix: "measure-footprint-relay-",
+      config: { server_name: "measure-footprint relay" },
+    });
+    if (!relay.health) throw new Error(`the throwaway relay never answered /health: ${relay.logText().slice(-400)}`);
+    step("relay", { url: relay.httpUrl, pid: relay.pid });
+    rigRelay = relay.httpUrl;
+    const cfgPath = path.join(RIG, "config.json");
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    cfg.server_url = relay.httpUrl;
+    cfg.user_name = CONN_NAME;
+    cfg.completed_onboarding = true;
+    cfg.saved_servers = []; // the one relay, no background links to dial
+    cfg.notifications = { ...(cfg.notifications || {}), stay_connected: true };
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+    // 2. The base service alone (a script's start: it shows and plays nothing, and logs its notices).
+    const base = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), ["--background"], {
+      fresh: FRESH,
+      rigName: "measure-footprint",
+      log,
+      cwd: RIG,
+      detached: true,
+      stdio: "ignore",
+      env: { ...process.env, HUMANITY_NO_FOCUS: "1" },
+      lowImpact: BOOT_PLAN.lowImpact,
+      // The rig's own server (the launch helper pins its dead address otherwise).
+      gameplay: { server_url: rigRelay },
+    });
+    base.child.unref();
+    const t0 = Date.now();
+    if (!(await until(() => /\[Base\] signed in to /.test(baseLogText()) || /PANIC/.test(baseLogText()) || base.exited(), 60000))) throw new Error("the base service did not sign in to the relay within 60 s (base.log: looked for \"[Base] signed in to\")");
+    if (/PANIC/.test(baseLogText())) throw new Error("PANIC in the base service (see base.log)");
+    if (base.exited()) throw new Error(`the base service ended: ${base.describe()}`);
+    step("signed in after", { ms: Date.now() - t0 });
+    // 3. A second person (scripts/second-player.js) joins the room and says a line naming it. A
+    // brand-new name waits a minute before it may post in public, so it starts now and the idle
+    // sample runs meanwhile; it then takes one more line on its input, the contact request.
+    const mentioner = require("child_process").spawn(process.execPath, [path.join(__dirname, "second-player.js"), "--server", relay.url, "--name", MENTIONER_NAME, "--seed", MENTIONER_SEED, "--path", "still", "--seconds", "240", "--chat", `@${CONN_NAME} are you there?`], { cwd: REPO, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    run.mentioner = [];
+    for (const s of [mentioner.stdout, mentioner.stderr]) {
+      s.setEncoding("utf8");
+      s.on("data", (d) => run.mentioner.push(...String(d).split(/\r?\n/).filter(Boolean)));
+    }
+    const said = (re) => run.mentioner.some((l) => re.test(l));
+    try {
+      // Connected and left alone: the processor time it takes (woken by what arrives, not a tick).
+      await sleep(5000);
+      run.states.push(await sample(base.child.pid, `base service, connected, idle (${SAMPLE_S} s)`));
+      // 4. The mention: the base service's notice, logged (a script's start shows and plays nothing).
+      if (!(await until(() => said(/said in #/) || mentioner.exitCode !== null, 120000))) throw new Error("the second person said nothing in the room within 2 min");
+      if (!said(/said in #/)) throw new Error(`the second person ended before it spoke: ${run.mentioner.slice(-5).join(" | ")}`);
+      const tMention = Date.now();
+      if (!(await until(() => /\[Base\] a mention notice/.test(baseLogText()), 30000))) throw new Error("the base service logged no mention notice within 30 s of the mention (base.log: looked for \"[Base] a mention notice\")");
+      step("mention noticed after", { ms: Date.now() - tMention });
+      // 5. A direct message: a contact request, sealed to the base service's key card as the apps
+      // seal one, raises its notice (the sealed path: the mailbox opens it, the reach rule lists it).
+      // Named by its display name from the member lists the second person was sent: the relay's
+      // directory lists only people who chose to be listed, and the rig's fresh identity is not.
+      mentioner.stdin.write(`befriend @${CONN_NAME}\n`);
+      const tDm = Date.now();
+      if (!(await until(() => said(/sent contact request to|command refused/), 20000)) || said(/command refused/)) throw new Error(`the second person could not send a contact request: ${run.mentioner.slice(-3).join(" | ")}`);
+      if (!(await until(() => /\[Base\] a contact_request notice/.test(baseLogText()), 30000))) throw new Error("the base service logged no contact_request notice within 30 s of the contact request (base.log: looked for \"[Base] a contact_request notice\")");
+      step("direct message noticed after", { ms: Date.now() - tDm });
+    } finally {
+      try {
+        mentioner.stdin.write("stop\n");
+      } catch {}
+      if (!(await until(() => mentioner.exitCode !== null, 10000))) mentioner.kill();
+    }
+    // 6. The game starts (a plain launch through this base service): the connections close; the game
+    // closes: they open again.
+    const opensBefore = count(/\[Base\] the connections open/);
+    const launch = await plainLaunch();
+    if (launch.code !== 0) throw new Error(`the plain launch exited ${launch.code}`);
+    if (!(await until(() => rigProcesses().game.length === 1, 30000))) throw new Error("no game started from the plain launch");
+    const [game] = rigProcesses().game;
+    if (!(await until(() => /\[Base\] the connections closed: the game is starting/.test(baseLogText()), 15000))) throw new Error("the base service did not close its connections when it started the game");
+    const closeLine = baseLogText().match(/\[Base\] the connections close \((\d+) open\): they ran (\d+) times in ([\d.]+) s/);
+    if (!closeLine) throw new Error("base.log does not say how many times the connections ran");
+    const runs = Number(closeLine[2]);
+    const secs = Number(closeLine[3]);
+    step("connections closed for the game", { ran: runs, in_s: secs, per_minute: Number(((runs * 60) / secs).toFixed(1)) });
+    // Woken by what arrives (the sign-in's frames, the mention, the request, the second person's
+    // comings and goings) and at most one look every 15 s. A 5 ms tick would be thousands.
+    if ((runs * 60) / secs > 60) throw new Error(`the connections ran ${runs} times in ${secs} s: more than once a second on average, so something ticks`);
+    if (!(await until(() => /\[Boot\] first frame drawn/.test(logText()) || /PANIC/.test(logText()), 300000))) throw new Error("the game drew no first frame in 5 min");
+    PLAT.killTree(game.pid, { force: false, tree: false });
+    if (!(await until(() => rigProcesses().game.length === 0, 30000))) throw new Error("the game did not close within 30 s of a close");
+    if (!(await until(() => count(/\[Base\] the connections open/) > opensBefore && count(/\[Base\] signed in to /) >= 2, 60000))) throw new Error("the base service did not connect and sign in again within 60 s of the game's end");
+    step("connected again after the game", { base_still_running: rigProcesses().base.length === 1 });
+    // 7. Stop the base service.
+    const stopped = cli(["--base-stop"]);
+    if (stopped.status !== 0) log(`--base-stop exited ${stopped.status}: ${stopped.out}`);
+    base.expectExit();
+    if (!(await until(() => rigProcesses().base.length === 0, 20000))) {
+      log("still running 20 s after the stop: forcing it");
+      killAll();
+    }
+  } catch (e) {
+    log(`ERROR: ${e.message}`);
+    run.error = e.message;
+    killAll();
+  }
+  clearTimeout(watchdog);
+  if (relay) await relay.stop();
+  // Back to the default, so the other modes' base service ends with its game as they expect.
+  try {
+    const cfgPath = path.join(RIG, "config.json");
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    if (cfg.notifications) cfg.notifications.stay_connected = false;
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+  } catch {}
+  for (const [from, to] of [[BASE_LOG, "base.log"], [LOG, "game.log"]]) if (fs.existsSync(from)) fs.copyFileSync(from, path.join(OUT, to));
+  save();
+  if (OTHER_BUILD) log(otherBuildNotice(OTHER_BUILD));
+  console.log("");
+  console.log("| State | RAM held (MB) | Private (MB) | Processor (% of one core) |");
+  console.log("|---|---|---|---|");
+  for (const s of run.states) console.log(`| ${s.state} | ${s.working_set_mb} | ${s.private_mb} | ${s.cpu_pct_of_one_core} |`);
+  log(`${run.error ? "FAILED: " + run.error : "every step passed"}; evidence: ${path.relative(REPO, OUT)} (manifest.json, base.log, game.log)`);
+  process.exit(run.error ? 2 : 0);
+}
+
 if (BASE) mainBase();
 else if (LAUNCH) mainLaunch();
+else if (CONNECTIONS) mainConnections();
 else main();

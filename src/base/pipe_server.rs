@@ -15,6 +15,9 @@
 //! stop. A program of another version gets one request of the stable subset and no more
 //! (`humanity_protocol::pipe`, "Across versions"). What a request does, and whether this peer may ask
 //! it, is the caller's [`Handler`] (src/base/mod.rs), told who is asking ([`Peer`]).
+//!
+//! A STOP RUNS ONLY ONCE ITS ANSWER HAS BEEN READ ([`Stopper`], 2026-12-15): the process ending
+//! closes every pipe instance, and a Windows instance closed with an answer unread throws it away.
 
 use crate::net::local_pipe::{Address, Peer};
 use humanity_protocol::pipe::{self, FromBase, ToBase};
@@ -25,6 +28,34 @@ use std::sync::Arc;
 /// the person's asks. A hello from another version reaches it too, as [`ToBase::Hello`], and its
 /// answer should be [`FromBase::OtherVersion`] (which knows whether a game runs).
 pub type Handler = Arc<dyn Fn(ToBase, &Peer) -> FromBase + Send + Sync>;
+
+/// What the base service does once it has answered a stop with [`FromBase::Stopping`] and the program
+/// has that answer: end (src/base/mod.rs sends its event loop `BaseEvent::Stop`). The handler only
+/// answers; the stop waits for the answer to be read, because the process ending closes every pipe
+/// instance and a Windows instance closed with an answer unread throws it away. Told to stop by the
+/// handler itself, the base service ended 3 ms after it was asked, before the program read that it
+/// was stopping (`--base-stop`: "failed to fill whole buffer", found by the connections rig,
+/// 2026-12-15).
+pub type Stopper = Arc<dyn Fn() + Send + Sync>;
+
+/// How a conversation ended ([`converse`]).
+#[derive(Debug, PartialEq, Eq)]
+pub enum Ended {
+    /// The program closed the pipe, a frame was broken, or the conversation was refused.
+    Closed,
+    /// The base service answered a stop with [`FromBase::Stopping`]: the caller runs its
+    /// [`Stopper`] once the program has read that.
+    Stop,
+}
+
+/// How a conversation whose last answer was `answer` ended.
+fn ended_by(answer: &FromBase) -> Ended {
+    if *answer == FromBase::Stopping {
+        Ended::Stop
+    } else {
+        Ended::Closed
+    }
+}
 
 /// Why the address could not be claimed.
 #[derive(Debug)]
@@ -46,52 +77,54 @@ impl Listener {
     }
 
     /// Serve on a thread of its own, each connection on a thread of its own, answering with
-    /// `handler`. `version` is this program's, checked against every hello.
-    pub fn serve(self, version: &'static str, handler: Handler) -> io::Result<std::thread::JoinHandle<()>> {
-        std::thread::Builder::new().name("base-pipe".into()).spawn(move || self.0.accept_loop(version, handler))
+    /// `handler`, and calling `stop` once a stop it answered has been read. `version` is this
+    /// program's, checked against every hello.
+    pub fn serve(self, version: &'static str, handler: Handler, stop: Stopper) -> io::Result<std::thread::JoinHandle<()>> {
+        std::thread::Builder::new().name("base-pipe".into()).spawn(move || self.0.accept_loop(version, handler, stop))
     }
 }
 
 /// One connection's conversation (the module notes). Returns when the program closes the pipe, a
-/// frame is broken, or the program asked the base service to stop.
-pub fn converse<S: Read + Write>(stream: &mut S, version: &str, handler: &Handler, peer: Peer) {
+/// frame is broken, or the program asked the base service to stop, saying which ([`Ended::Stop`]
+/// when the stop was answered with `Stopping`: the caller stops once the program has read it).
+pub fn converse<S: Read + Write>(stream: &mut S, version: &str, handler: &Handler, peer: Peer) -> Ended {
     match pipe::read_frame::<_, ToBase>(stream) {
         Ok(ToBase::Hello { version: theirs }) if theirs == version => {
             if pipe::write_frame(stream, &FromBase::Welcome { version: version.to_string(), pid: std::process::id() }).is_err() {
-                return;
+                return Ended::Closed;
             }
         }
         Ok(ToBase::Hello { version: theirs }) => {
             log::info!("[Base] a program of version {theirs} connected (this base service is {version}): one request of the stable subset");
             let answer = handler(ToBase::Hello { version: theirs }, &peer);
             if pipe::write_frame(stream, &answer).is_err() {
-                return;
+                return Ended::Closed;
             }
             let answer = match pipe::read_frame::<_, ToBase>(stream) {
                 Ok(request @ (ToBase::Play { .. } | ToBase::Stop | ToBase::Ping)) => handler(request, &peer),
                 Ok(other) => FromBase::Refused { why: format!("across versions only play, stop and ping are answered, not {other:?}") },
-                Err(_) => return,
+                Err(_) => return Ended::Closed,
             };
             let _ = pipe::write_frame(stream, &answer);
-            return;
+            return ended_by(&answer);
         }
         Ok(other) => {
             log::warn!("[Base] a connection began with {other:?} instead of the hello: refused");
             let _ = pipe::write_frame(stream, &FromBase::Refused { why: "the first message must be the hello".into() });
-            return;
+            return Ended::Closed;
         }
         Err(e) => {
             log::warn!("[Base] a connection closed before its hello: {e}");
-            return;
+            return Ended::Closed;
         }
     }
     loop {
         let request = match pipe::read_frame::<_, ToBase>(stream) {
             Ok(r) => r,
-            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return, // the program closed the pipe
+            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ended::Closed, // the program closed the pipe
             Err(e) => {
                 log::warn!("[Base] a connection sent a broken frame and was closed: {e}");
-                return;
+                return Ended::Closed;
             }
         };
         if let ToBase::Hello { .. } = request {
@@ -101,7 +134,7 @@ pub fn converse<S: Read + Write>(stream: &mut S, version: &str, handler: &Handle
         let stopping = matches!(request, ToBase::Stop);
         let answer = handler(request, &peer);
         if pipe::write_frame(stream, &answer).is_err() || stopping {
-            return;
+            return ended_by(&answer);
         }
     }
 }
@@ -109,7 +142,7 @@ pub fn converse<S: Read + Write>(stream: &mut S, version: &str, handler: &Handle
 #[cfg(windows)]
 mod platform {
     //! Windows: the named pipe, created with a security descriptor that admits only this account.
-    use super::{converse, BindError, Handler};
+    use super::{converse, BindError, Ended, Handler, Stopper};
     use crate::net::local_pipe::{check_peer, current_user_sid, Address};
     use humanity_protocol::pipe::{self, FromBase};
     use std::io;
@@ -165,7 +198,7 @@ mod platform {
             }
         }
 
-        pub fn accept_loop(self, version: &'static str, handler: Handler) {
+        pub fn accept_loop(self, version: &'static str, handler: Handler, stop: Stopper) {
             let mut next = self.first;
             loop {
                 // Sleeps until a program connects. ERROR_PIPE_CONNECTED: it connected between the
@@ -180,8 +213,9 @@ mod platform {
                 let made = create(&self.name, &self.descriptor, false);
                 if connected {
                     let handler = handler.clone();
+                    let stop = stop.clone();
                     let raw = instance.0 as usize;
-                    let spawned = std::thread::Builder::new().name("base-pipe-client".into()).spawn(move || serve_one(HANDLE(raw as *mut core::ffi::c_void), version, &handler));
+                    let spawned = std::thread::Builder::new().name("base-pipe-client".into()).spawn(move || serve_one(HANDLE(raw as *mut core::ffi::c_void), version, &handler, &stop));
                     if let Err(e) = spawned {
                         log::error!("[Base] a connection's thread could not start: {e}");
                     }
@@ -204,23 +238,28 @@ mod platform {
     }
 
     /// One connected instance: check the program at the other end, then converse; the handle is
-    /// closed when the conversation ends.
-    fn serve_one(instance: HANDLE, version: &str, handler: &Handler) {
+    /// closed when the conversation ends, and a stop it answered runs once the answer is read.
+    fn serve_one(instance: HANDLE, version: &str, handler: &Handler, stop: &Stopper) {
         let mut pid = 0u32;
         let pid_ok = unsafe { GetNamedPipeClientProcessId(instance, &mut pid) }.is_ok();
         // SAFETY: the handle is this connection's own pipe instance; the file takes it and closes it.
         let mut file = unsafe { std::fs::File::from_raw_handle(instance.0) };
         let checked = if pid_ok { check_peer(pid) } else { Err("its process could not be read".to_string()) };
-        match checked {
+        let ended = match checked {
             Err(why) => {
                 log::warn!("[Base] refused a connection from process {pid}: {why}");
                 let _ = pipe::write_frame(&mut file, &FromBase::Refused { why: "only this person's programs may connect".into() });
+                Ended::Closed
             }
             Ok(peer) => converse(&mut file, version, handler, peer),
-        }
+        };
         // Wait until the program has read every answer before the handle closes (a closed instance
         // discards what is unread): FlushFileBuffers, which std calls sync_all.
         let _ = file.sync_all();
+        // Only then a stop it answered: the process ending closes this instance too (`Stopper`).
+        if ended == Ended::Stop {
+            stop();
+        }
     }
 
     fn create(name: &[u16], descriptor: &Descriptor, first: bool) -> io::Result<HANDLE> {
@@ -253,7 +292,7 @@ mod platform {
 #[cfg(unix)]
 mod platform {
     //! Linux and macOS: the socket file in the account's own folder (src/net/local_pipe.rs).
-    use super::{converse, BindError, Handler};
+    use super::{converse, BindError, Ended, Handler, Stopper};
     use crate::net::local_pipe::{check_peer, Address};
     use humanity_protocol::pipe::{self, FromBase};
     use std::io;
@@ -286,13 +325,20 @@ mod platform {
             Ok(Listener { inner, path })
         }
 
-        pub fn accept_loop(self, version: &'static str, handler: Handler) {
+        pub fn accept_loop(self, version: &'static str, handler: Handler, stop: Stopper) {
             for stream in self.inner.incoming() {
                 match stream {
                     Ok(mut stream) => {
                         let handler = handler.clone();
+                        let stop = stop.clone();
                         let spawned = std::thread::Builder::new().name("base-pipe-client".into()).spawn(move || match check_peer(&stream) {
-                            Ok(peer) => converse(&mut stream, version, &handler, peer),
+                            // What a socket's program has not read yet stays readable after the
+                            // process ends, so a stop runs once its answer is written (`Stopper`).
+                            Ok(peer) => {
+                                if converse(&mut stream, version, &handler, peer) == Ended::Stop {
+                                    stop();
+                                }
+                            }
                             Err(why) => {
                                 log::warn!("[Base] refused a connection: {why}");
                                 let _ = pipe::write_frame(&mut stream, &FromBase::Refused { why: "only this person's programs may connect".into() });

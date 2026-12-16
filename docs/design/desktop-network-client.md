@@ -77,28 +77,41 @@ The link state is honest (`LinkState`: `Connecting`, `Connected`, `Dropped`): on
 thread's `__CONNECTED__` sentinel proves Connected, only a failure or close proves Dropped. A fresh
 socket is neither, so nothing fires on a socket that never opened (the 2026-08-13 freeze).
 
+Between reads the network thread waits on its outgoing queue (`IDLE_FIRST` 5 ms, doubling while the
+link stays quiet to `IDLE_MOST` 100 ms), so a message to send leaves the moment it is queued and an
+idle link wakes ten times a second, not 200 (base service rung 1 piece 1d, 2026-12-15). Whatever the
+thread hands over also calls the waker its process set (`set_waker`, `wake`): the base service sleeps
+until then; the game reads every frame anyway.
+
 ### 2.3 Every frame
 
 `src/engine/frame_net.rs` `pump` runs once a frame, from the drawn frame in `src/lib.rs` and from
 the hidden window's slow tick (`src/engine/tray_window.rs`), so a window in the notification area
-reads and reconnects like a shown one:
+reads and reconnects like a shown one. Since base service rung 1 piece 1d (2026-12-15) every step
+but the WebRTC manager works on the page state alone, and the base service runs the same steps on
+its wakes (`src/base/links.rs`, docs/design/base-service.md). Checked against the code 2026-12-15.
 
 1. **Auto-connect** when `GuiState::may_auto_connect` allows it (`src/gui/connections.rs`: an
    unlocked identity, onboarding done, no manual Disconnect, no pending backoff, never a server
    this identity erased its account on). A locked identity never connects: it could not derive its
    sealing key and would register a keyless name.
-2. **The message pump**, `frame_ws_poll::poll_relay_messages`: `WsClient::poll_messages` drains the
-   socket, then one big `match` on each frame's `type` routes it (chat lines, `dm_new` and
-   `dm_batch` to `src/engine/mailbox.rs`, presence, roles, voice rooms, `resync`, and so on). A
-   frame prefixed `__game__:` is game traffic and goes to `engine::net_route` (section 2.5), never
-   to chat. A dead socket arms the reconnect timer.
+2. **The message pump**, `frame_net::poll_relay_messages`: first the jobs that ride the connections
+   (`GuiState::keep_connections`: the server's settings, the own profile, the paced passes and
+   organisation mail, synced folders, Calendar notes, the offline outbox, device-to-device files,
+   key cards), then `WsClient::poll_messages` drains the socket and the router
+   (`frame_ws_poll::on_frame`, on the page state) routes each frame by its `type` (chat lines,
+   `dm_new` and `dm_batch` to `src/engine/mailbox.rs`, presence, roles, voice rooms, `resync`, and
+   so on). What a frame asks beyond the page state comes back as `Deferred` work: a notice (the
+   game's act, `engine/notify_act.rs`), game traffic (a frame prefixed `__game__:`, to
+   `engine::net_route`, section 2.5, never to chat), an erased account. A dead socket arms the
+   reconnect timer.
 3. **Reconnect** with backoff (`backoff_reconnect_runs`): 0.75 s doubling to a 60 s cap
    (`RECONNECT_DELAY_INITIAL_SECS`), reset only by a real sign-in, so an outage reaches the cap in
    eight attempts. A rate-limit answer sets the delay to 65 s.
 4. **The WebRTC manager**: started once the socket is connected and the key is known; its outbound
    `webrtc_signal` frames go to the socket and its events (`ChannelOpen`, `Frame`,
    `VoiceConnected`, `VoiceFrame`, `Closed`, `RelayReady`, `RelayUnavailable`) to the app.
-5. **The chat history pump** (`net_route::chat_history_pump`): once per connection, the open
+5. **The chat history pump** (`gui/pages/chat/room_history.rs` `pump`): once per connection, the open
    room's newest lines, reactions and pins are read on a worker thread, signed as the member
    reading (`src/net/chat_read.rs`; a channel not open to Anyone is served only so).
 6. **Background servers** (`bg_connections::pump_background_connections`, section 2.4).

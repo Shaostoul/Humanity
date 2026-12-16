@@ -102,7 +102,9 @@ The constants (`time.rs:167-212`):
 - Days in a year: default 365, range 28 to 1,000 (`clamp_days_per_year`).
 - Time speed: default 1 (`REALISTIC_TIME_SPEED`), range 1 to 1,000 (`clamp_time_speed`; a NaN
   gives the default, never a frozen clock). The presets (`TIME_SPEED_PRESETS`): Realistic 1x, A
-  day an hour 24x, Simplified 72x, Garden testing 720x.
+  day an hour 24x, Simplified 72x, Garden testing 720x. The crate holds each by the key of its
+  name (`settings.time.preset.<slug>` in `data/i18n/en.json`), never the English (checked against the
+  code 2026-12-15).
 
 A day is `hours_per_day * 3600` game seconds (`seconds_per_day`). Seasons are four equal
 quarters of the year, Spring first (`Season::from_day`). `year_fraction` is the smooth annual

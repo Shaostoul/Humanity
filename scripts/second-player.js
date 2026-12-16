@@ -285,6 +285,9 @@ And in private messages (ship homes 5b), sealed and signed as the apps do:
   befriend <key>                    send that member a contact request (their identity
                     key in hex, as the member list names them), with this walker's pass for
                     them: once they accept, they send their pass and a follow back
+  befriend @<name>                  the same, to the member of that display name in the member
+                    lists this walker has been sent (one a directory lists or not: a rig's
+                    fresh identity is in no directory)
   give-permit <key> <plot id> <days>  give that member a household permit for this
                     walker's plot (90 days at most), as a sealed note carrying the pass
                     they gave this walker
@@ -588,6 +591,13 @@ async function noteKeyCards(client, msg) {
   const note = (who, at) => {
     if (typeof who === "string" && KEY_CARD.isKeyText(who) && typeof at === "number" && !client.kyber.has(who) && !client.asked.has(who)) listed.push(who);
   };
+  // The names too, for `befriend @<name>` (the last list to name someone wins).
+  const name = (who, display) => {
+    if (typeof who === "string" && KEY_CARD.isKeyText(who) && typeof display === "string" && display) client.named.set(display.toLowerCase(), who);
+  };
+  if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) name(p && p.public_key, p && p.display_name);
+  else if (msg.type === "peer_joined") name(msg.public_key, msg.display_name);
+  else if (msg.type === "full_user_list" && Array.isArray(msg.users)) for (const u of msg.users) name(u && u.public_key, u && u.name);
   if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) note(p && p.public_key, p && p.key_card_at);
   else if (msg.type === "peer_joined") note(msg.public_key, msg.key_card_at);
   else if (msg.type === "full_user_list" && Array.isArray(msg.users)) for (const u of msg.users) note(u && u.public_key, u && u.key_card_at);
@@ -620,6 +630,10 @@ function wrapSocket(ws) {
     kyber: new Map(),
     /** Members whose key card was asked for. */
     asked: new Set(),
+    /** Each member's identity key by their display name in lowercase, from the member lists this
+     *  walker was sent (`peer_list`, `peer_joined`, and `full_user_list`, which names a brand-new
+     *  member too: the other two leave one out until it may be seen), for `befriend @<name>`. */
+    named: new Map(),
     /** The key-card checks in progress (each `noteKeyCards`), so a caller can wait for them. */
     cardsChecked: Promise.resolve(),
     /** Send one JSON message (dropped quietly if the socket has closed). */
@@ -1430,10 +1444,12 @@ function parseCommand(line) {
     return { kind: "permit", plot, grantee, days };
   }
   // Private messages (ship homes 5b): a member is named by their identity key in hex, as the
-  // relay's member list names them; it is kept in lowercase, the way every app writes it.
+  // relay's member list names them; it is kept in lowercase, the way every app writes it. Or by
+  // "@" and their display name, looked up in the member lists when the command runs.
   if (verb === "befriend" && !permit) {
+    if (words.length === 2 && /^@\S+$/.test(words[1])) return { kind: "befriend", name: words[1].slice(1) };
     if (words.length !== 2 || !MEMBER_KEY_RULE.test(words[1])) {
-      throw new Error(`befriend wants "befriend <their identity key in hex>", got "${head.slice(0, 80)}${head.length > 80 ? "..." : ""}"`);
+      throw new Error(`befriend wants "befriend <their identity key in hex>" or "befriend @<their name>", got "${head.slice(0, 80)}${head.length > 80 ? "..." : ""}"`);
     }
     return { kind: "befriend", key: words[1].toLowerCase() };
   }
@@ -2255,7 +2271,9 @@ async function main() {
         const expiry = Math.floor(Date.now() / 1000) + Math.round(cmd.days * 86400);
         log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceOf(opts.server), plot: cmd.plot, grantee: cmd.grantee, expiry }))}`);
       } else if (cmd.kind === "befriend") {
-        dms.befriend(cmd.key);
+        const key = cmd.key || client.named.get(cmd.name.toLowerCase());
+        if (!key) throw new Error(`no member named ${cmd.name} in the member lists this walker was sent`);
+        dms.befriend(key);
       } else if (cmd.kind === "give-permit") {
         dms.givePermit(cmd.key, cmd.plot, cmd.days);
       } else if (cmd.kind === "home") {

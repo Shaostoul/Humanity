@@ -20,7 +20,7 @@ pub(super) fn draw_refusal_notice(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             if refusal == crate::net::reach::Refusal::NotTakingRequests {
-                ui.label(RichText::new(crate::net::reach::NOT_TAKING_REQUESTS).size(theme.font_size_body).color(theme.text_primary()));
+                ui.label(RichText::new(crate::net::reach::not_taking_requests()).size(theme.font_size_body).color(theme.text_primary()));
             } else if refusal == crate::net::reach::Refusal::VoiceRefused {
                 // Their voice-message setting said no (2026-12-08): nothing to send them instead of
                 // it but typed words, which their message setting decides on its own.
@@ -32,7 +32,7 @@ pub(super) fn draw_refusal_notice(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                         .color(theme.text_primary()),
                 );
             } else {
-                ui.label(RichText::new(crate::engine::reach::REFUSED_SENTENCE).size(theme.font_size_body).color(theme.text_primary()));
+                ui.label(RichText::new(crate::engine::reach::refused_sentence()).size(theme.font_size_body).color(theme.text_primary()));
                 ui.add_space(theme.spacing_xs);
                 send = widgets::Button::primary(humanity_core::i18n::t("chat.reach.send_request"))
                     .hint("chat.reach.send_request_hint")

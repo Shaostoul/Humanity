@@ -439,7 +439,7 @@ pub(crate) fn send(state: &mut GuiState, key: &str, name: &str, text: String, da
         return Err(t("send_log.busy").to_string());
     }
     if crate::engine::warnings::guard_stops(state, &[&text]) {
-        return Err(crate::net::warnings::GUARD_LINE.to_string());
+        return Err(crate::net::warnings::guard_line().to_string());
     }
     if crate::gui::pages::chat::attach_send::send_bytes_to_dm(state, key, name, &file_name(date), text.into_bytes()) {
         Ok(())

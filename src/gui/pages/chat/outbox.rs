@@ -83,6 +83,21 @@ fn connected(gs: &GuiState) -> bool {
     gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected())
 }
 
+/// When [`pump`] next has room-line work that only time brings: the line on its way counted as
+/// unanswered, or the relay's gap before the next waiting line. None while no line waits. For a
+/// program that sleeps between events (the base service, piece 1d); an echo or a reconnect is a
+/// frame, which wakes it anyway.
+pub(crate) fn next_due(gs: &GuiState) -> Option<Instant> {
+    let o = &gs.chat.chat_outbox;
+    if let Some((_, at)) = o.line_out.as_ref() {
+        return Some(*at + std::time::Duration::from_millis(super::line_limit::UNCONFIRMED_AFTER_MS));
+    }
+    if o.lines.is_empty() {
+        return None;
+    }
+    o.next_line_at
+}
+
 /// The server a room line goes to, in one form whatever wrote it (`https://host`, `wss://host/ws`):
 /// the one the socket dials, else the address in Settings (2026-11-30 review: the address field
 /// can hold one being typed).

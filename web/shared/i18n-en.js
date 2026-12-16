@@ -196,6 +196,8 @@ window.HOS_I18N_EN = {
     "delete": "Delete",
     "edit": "Edit",
     "search": "Search",
+    "list_and": "{{rest}} and {{last}}",
+    "list_separator": ", ",
     "loading": "Loading...",
     "error": "Something went wrong",
     "confirm": "Confirm",
@@ -515,8 +517,10 @@ window.HOS_I18N_EN = {
     "level_read_hint": "Who can read this channel. Anyone: everyone, even without signing up; visitors see only what is posted after you choose it. Members: people with a name on this server. Verified: verified members, moderators and admins.",
     "level_post_hint": "Who can post in this channel. Nobody can post where they cannot read.",
     "key_change": {
+      "accept": "Accept the new key",
       "accept_hint": "Lock what you send them with their new key from now on. Do it once you are sure the new key is really theirs.",
-      "accepted": "Their new key is accepted."
+      "accepted": "Their new key is accepted.",
+      "notice": "{{name}}'s encryption key changed. This happens when someone resets their keys. If you did not expect it, check with {{name}} in person or on a call you trust before you accept. Until you do, nothing is sent to them."
     },
     "left_panel": {
       "add_server_hint": "Opens a form to add another server to this list, by its web address.",
@@ -622,9 +626,12 @@ window.HOS_I18N_EN = {
         "other": "The last {{n}} files you chose were not sent, because you left the conversation they were for."
       },
       "left_before_upload": "The file was not sent, because you left the conversation before it finished uploading.",
+      "not_checked": "it could not be read all the way through, so where it was taken may still be in it.",
+      "not_checked_public": "it could not be read all the way through, so where it was taken may still be in it, and a public place does not take such a file.",
       "not_kept": "this device could not keep the message",
       "not_sent": "The file was not sent: {{error}}",
       "not_sent_unreadable": "The file was not sent: {{file}} could not be read ({{error}}).",
+      "not_signed_in_yet": "The file was not sent: this server has not finished signing you in yet. Try again in a moment.",
       "over_limit_bytes": "the file is {{bytes}} bytes, over the {{limit}} limit",
       "server_refused": "the server refused it ({{code}}).",
       "this_conversation": "this conversation",
@@ -766,9 +773,13 @@ window.HOS_I18N_EN = {
       "hud_feed": "Show chat feed in world (bottom-left)",
       "hud_feed_hint": "Shows the latest messages at the bottom left of the screen while you play, to read without opening this panel. You cannot reply there.",
       "lock_width_hint": "Lock panel width: keeps this panel as wide as it is now, so a drag on its edge does not change it.",
+      "mode_channels": "Chat",
       "mode_channels_hint": "Shows this server's public rooms, to read and write in them.",
+      "mode_dms": "DMs",
       "mode_dms_hint": "Shows your private conversations with one person each. A red dot means messages you have not read.",
+      "mode_groups": "Groups",
       "mode_groups_hint": "Shows your private groups, whose messages only their members can read.",
+      "mode_options": "...",
       "mode_options_hint": "Settings for this chat panel: its height, and whether messages show on the screen while you play.",
       "offline": "offline",
       "open_full": "Open full Chat page",
@@ -890,6 +901,8 @@ window.HOS_I18N_EN = {
     },
     "quote_reply": "↩ Quote / reply",
     "reach": {
+      "not_taking_requests": "They are not taking contact requests right now, so nothing was sent.",
+      "refused": "This person only accepts messages from people they know. You can send a contact request: they will see only your name.",
       "request_sent": "Contact request sent. They will see only your name, and can accept or ignore it.",
       "requests_body": "They asked to be in contact. You see only a name.",
       "requests_section": "Requests ({{count}})",
@@ -966,6 +979,8 @@ window.HOS_I18N_EN = {
       },
       "got_it": "Got it",
       "got_it_hint": "Hide this warning under this message. Nothing is sent or reported.",
+      "guard_line": "This is your recovery phrase. Anyone who has it owns your identity and everything in it. Nobody legitimate will ever ask for it. Remove it to send the rest.",
+      "link_line": "{{name}} is not your friend. Links open only when you choose.",
       "open": "Open",
       "open_site": "Open {{site}}"
     },
@@ -1007,6 +1022,7 @@ window.HOS_I18N_EN = {
     "copy_text": "Copy text",
     "disconnect_server": "Disconnect from server",
     "disconnect_server_hint": "Stop the connection to this server. Your identity stays on your device. You can reconnect any time.",
+    "status_identity_locked": "Your identity is locked. Unlock it in Settings under Security, or restore it from your recovery phrase, to connect.",
     "sync_not_sealed": "Your notes and settings were not copied to the server. This browser could not seal them with your key, and they are never sent unsealed. They are still here on this device."
   },
   "secret_field": {
@@ -2178,9 +2194,13 @@ window.HOS_I18N_EN = {
       "threshold": "Activation threshold %",
       "threshold_desc": "How loud you must be before your mic opens. Lower = opens at a whisper but may pick up background noise; higher = needs a clearer, louder voice.",
       "transmit": "Transmit mode",
+      "transmit_open_mic": "Open mic",
       "transmit_open_mic_hint": "Your microphone is on for the whole call: everyone hears everything near you.",
+      "transmit_push_to_mute": "Push to mute",
       "transmit_push_to_mute_hint": "Your microphone is on, and goes quiet while you hold the key.",
+      "transmit_push_to_talk": "Push to talk",
       "transmit_push_to_talk_hint": "Your microphone is on only while you hold the talk key.",
+      "transmit_voice_activated": "Voice activated",
       "transmit_voice_activated_hint": "Your microphone turns on by itself when you speak louder than the threshold below.",
       "transmitting": "Transmitting",
       "ui_sounds": "Interface sounds",
@@ -2220,6 +2240,10 @@ window.HOS_I18N_EN = {
       },
       "preset_hint": "Sets the world's clock to this speed. The sun, crops, batteries and your hunger all follow it.",
       "preset_label": "{{name}} ({{speed}}x)",
+      "real_days": {
+        "one": "{{n}} day",
+        "other": "{{n}} days"
+      },
       "real_hours": {
         "one": "{{n}} hour",
         "other": "{{n}} hours"
@@ -2259,7 +2283,10 @@ window.HOS_I18N_EN = {
       "fresh_world": "Start every session from the default home",
       "fresh_world_desc": "Your own home only: a home on a server always keeps its progress. On: each launch starts your own home from the home a new player gets, and only your character (name, look, outfit) carries over. Your saved progress is kept on disk untouched and comes back when you turn this off. Off by default: your progress is kept between launches. Applies at the next launch.",
       "hud_vitals": "Survival bars on the HUD",
+      "hud_vitals_always": "Always",
       "hud_vitals_desc": "Food, water, energy, air, body temperature and waste under the health bar. \"When low\" shows each one only once it needs attention; air and body temperature show whenever they are outside the safe range.",
+      "hud_vitals_off": "Off (health only)",
+      "hud_vitals_when_low": "When low",
       "offline": "Keep growing while away",
       "offline_desc": "Your character keeps living while the game is closed, so crops grow by the time you were away, at the speed above. The garden stays watered and hunger does not drain, but a campfire keeps burning its logs. Applies the next time your home loads, and only while progress is kept (the setting above is off).",
       "pipes": "Pipe markings",
@@ -2268,7 +2295,13 @@ window.HOS_I18N_EN = {
       "pipes_simplified": "Simplified",
       "pipes_simplified_hint": "Each marked pipe shows one band, in the main colour of its group.",
       "play_mode": "Play mode",
+      "play_mode_creative": "Creative",
+      "play_mode_creative_desc": "Free building and free materials within your homestead, kept in your character's save. Pair with the Vitals drain slider below (0 pauses survival needs) if you want vitals off. No Dev tools.",
       "play_mode_desc": "Who gets which powers. Applies immediately: building scope, the Dev page, and free materials all follow the mode. When the mode is not Normal, a CREATIVE / DEV tag shows on the HUD so screenshots stay honest.",
+      "play_mode_dev": "Dev",
+      "play_mode_dev_desc": "Everything: whole-ship structural editing while you play offline, the Dev spawn and travel page, and every dev toggle. Build edits are written to the game's data files, the default home every new player starts from, instead of your save.",
+      "play_mode_normal": "Normal",
+      "play_mode_normal_desc": "Survival rules. Resources are consumed, building stays within your homestead, no cheats, and what you build in your home is kept in your character's save. The default.",
       "shared_world_note": "You are in a shared world. Its ship belongs to the server, so here even the Dev mode builds only on your own plot and edits only your home, not the ship's zones, corridors or plots: a ship changed here would no longer match the server's. Offline (Characters > Your Homes) the Dev mode edits the whole ship. The mode tag stays visible on the HUD.",
       "survival": "Survival"
     },
@@ -2838,7 +2871,6 @@ window.HOS_I18N_EN = {
     "recovery_net": {
       "answer_unreadable": "the server's answer could not be read ({{error}})",
       "error_code": "the server answered with an error ({{code}})",
-      "list_and": "{{rest}} and {{last}}",
       "mismatch": "This request does not match the code they read you, so nothing can be sent. Tell them, and do not send anything for this code.",
       "no_one_named": "No one named \"{{name}}\" is listed on this server. Check the spelling, or type your account ID.",
       "no_piece": "You do not keep a piece for the account that made this request, so there is nothing to send.",
@@ -2896,6 +2928,13 @@ window.HOS_I18N_EN = {
     "web_chat": "Use the website chat",
     "web_chat_hint": "Opens this server's chat in your browser, with nothing to install.",
     "web_chat_small": "Nothing to install. Works on any phone, iPhones too."
+  },
+  "key_card": {
+    "refusal": {
+      "changed": "Nothing was sent: {{name}}'s encryption key changed. Accept the new key in your conversation with them first.",
+      "fetching": "Nothing was sent: {{name}}'s key card is still on its way from the server. Try again in a moment.",
+      "no_card": "Nothing was sent: {{name}} has no signed key card on this server, so there is no key we can check is really theirs. It appears once they sign in with a current version of the app."
+    }
   },
   "keys": {
     "AltLeft": "Left Alt",
@@ -6355,6 +6394,7 @@ window.HOS_I18N_EN = {
     "why": "Pictures go at most {{long}} pixels on their longest side, sharp on any phone screen, so they use less data for you and for everyone who opens them."
   },
   "base": {
+    "chat_connections_elsewhere": "Not connected in this window: the game is open and keeps your connections while it runs, or your identity is locked. Chat in the game, or come back here once it is closed.",
     "window_chat": "Chat - HumanityOS",
     "window_unlock": "Unlock - HumanityOS"
   },
@@ -7700,6 +7740,23 @@ window.HOS_I18N_EN = {
     "mute_unavailable": "The choices could not be loaded. Try again in a moment."
   },
   "wip.badge_hint": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no warranty. Press it to read the warning and what it means.",
+  "world_clock": {
+    "apply": "Apply to the shared world",
+    "apply_hint": "Run the shared world's clock at this speed, for every player, from now on.",
+    "asked": "Asked the server to run the shared world at {{speed}}x.",
+    "crop_days": "{{n}} days",
+    "explain": "at {{speed}}x a day passes in {{day}}.",
+    "explain_crop": "at {{speed}}x a day passes in {{day}}, and a lettuce grows in about {{real}} instead of {{crop}}.",
+    "explain_real": "at 1x the world keeps real time: a day takes a real day.",
+    "explain_real_crop": "at 1x the world keeps real time: a day takes a real day, and a lettuce its real {{crop}}.",
+    "if_applied": "If applied: {{what}}",
+    "intro": "How fast time passes in this server's shared world, for everyone in it: the sun, crops, water tanks, batteries, the weather, and each player's hunger and thirst all follow this one clock. A player's own Time setting applies only when they play alone. A change reaches every connected game at once; the server does not restart, and the world keeps its date.",
+    "no_server": "Connect to a server to see how fast its world runs.",
+    "not_connected": "Not connected to the server.",
+    "now": "Now: {{what}}",
+    "preset_hint": "Picks this speed for the shared world. Nothing changes until you press Apply.",
+    "title": "Shared world clock"
+  },
   "world_prep": {
     "cancel": "Stay on the pages",
     "cancel_hint": "Closes this card and keeps you on the pages. The 3D world goes on getting ready in the background, and Play opens it later.",
@@ -7928,6 +7985,7 @@ window.HOS_I18N_EN = {
     "test_body": "This is how a notice from HumanityOS looks. Nothing was sent.",
     "test_shown": "A test notice was shown. If none appeared, check that notifications for HumanityOS are allowed in your computer's settings.",
     "stay_connected": "Stay connected while HumanityOS is closed",
+    "stay_connected_desktop_hint": "Keeps HumanityOS running quietly in the background after you close it, with your servers connected, so direct messages and mentions still reach you as notices. It uses a little memory and almost no processor time. While the game is open, the game keeps the connections instead. After a restart it starts again the next time you open HumanityOS. Calls ring only while HumanityOS is open, for now. Off unless you turn it on.",
     "stay_connected_hint": "Keeps HumanityOS running when you switch to another app or turn the screen off, so messages and notices still arrive. While it is on, Android shows a notification in the bar, and it uses some battery. Swiping HumanityOS away in the recent apps list closes it. Off unless you turn it on.",
     "stay_connected_refused": "Android did not let HumanityOS keep running. Turn this on again while HumanityOS is on the screen.",
     "synced_heading": "What notifies you",
@@ -10193,6 +10251,61 @@ window.HOS_I18N_EN = {
       "crafting_creative": "Creative mode: every recipe needs no materials."
     }
   },
+  "group_report": {
+    "arrived": "{{reporter}} sent you a report about {{target}} in {{group}}. It is in Safety, under Reports about your groups.",
+    "block": "Block them",
+    "block_hint": "Hide everything from them from now on, on every server. They are not told.",
+    "blocked": "You have blocked them.",
+    "cancel_remove_hint": "Keeps them in the group and closes this question.",
+    "cannot_seal": "The group's creator has no key card here that this app could check, so the report cannot be sealed for them yet. Try again later, or send it to this server's admins.",
+    "count": {
+      "one": "1 report about this group. See Reports about your groups in Safety.",
+      "other": "{{n}} reports about this group. See Reports about your groups in Safety."
+    },
+    "creator_checks": "The group's creator can check these words against their own copy of the group.",
+    "creator_sees": "The group's creator will see that you sent this.",
+    "creator_unknown": "Who created this group could not be found out here, so this goes to the server's admins.",
+    "dest": {
+      "admins": "This server's admins",
+      "both": "Both",
+      "creator": "The group's creator"
+    },
+    "dismiss": "Dismiss",
+    "dismiss_hint": "Remove this report from this device. Nobody is told.",
+    "error": {
+      "item_not_named": "A group message is not named.",
+      "too_long": "This report is too long to send to the group's creator (16 KB at most). Shorten the note or include fewer messages.",
+      "too_many_items": "At most 20 messages can be included. Untick some.",
+      "unknown_group": "This group is not known here.",
+      "unknown_target": "This person cannot be reported from here: their key is not known."
+    },
+    "finding_creator": "Finding out who created this group...",
+    "found_badge": "Found in your copy of the group, signed by {{name}}",
+    "help": "Members of a group you created can report one of its messages to you. Each report names who sent it. Reports stay on this device until you dismiss them, and are never sent to any server.",
+    "hold_hint": "Press and hold for 3 seconds.",
+    "hold_to_confirm": "Hold to confirm",
+    "lead_both": "This goes to the group's creator and to this server's admins and moderators. {{name}} is not told who reported them.",
+    "lead_creator": "This goes to the group's creator. {{name}} is not told who reported them.",
+    "no_items": "No messages were included.",
+    "none": "No reports about your groups.",
+    "not_found": "Not found in your copy",
+    "not_in_group": "They are not in the group now.",
+    "refused": "Your report did not reach the group's creator: this server did not let it through. You can send it to this server's admins instead.",
+    "remove": "Remove them from the group",
+    "remove_confirm": "Remove {{name}} from \"{{group}}\"? They can come back only with a new invite ticket.",
+    "remove_failed_no_key": "Could not remove {{name}} from {{group}}: a new group key could not be made.",
+    "remove_failed_refused": "Could not remove {{name}} from {{group}}: the server refused it.",
+    "removed": "Removed from the group.",
+    "removed_line": "{{name}} was removed from {{group}}.",
+    "report_line": "In {{group}} · reported by {{name}} · {{when}}",
+    "send_to": "Send this report to",
+    "sent": "Report sent to the group's creator.",
+    "still_finding": "Still finding out who created this group. Try again in a moment.",
+    "their_note": "Their note:",
+    "they_created": "The person you are reporting created this group, so this goes to the server's admins.",
+    "title": "Reports about your groups",
+    "you_created": "You created this group: remove them from the group's member list."
+  },
   "held": {
     "action_held_destroy": "Destroy now",
     "action_held_export": "Export",
@@ -10376,6 +10489,10 @@ window.HOS_I18N_EN = {
   },
   "model_view": {
     "help": "{{name}}: drag to turn it, scroll to zoom, right-drag or Shift-drag to move it, double-click to start over. {{triangles}} triangles.",
+    "no_graphics": "The 3D view needs the app's graphics; Download the file to see it.",
+    "view_in_3d": "View in 3D",
+    "view_tip": "Look at it here and turn it with the mouse. It is fetched from the server first ({{size}}).",
+    "close": "Close the 3D view",
     "close_hint": "Stop showing the model here. The file stays where it is."
   },
   "unavailable": {
@@ -10411,6 +10528,66 @@ window.HOS_I18N_EN = {
     "send_anyway_hint": "Sends the file exactly as it is, hidden details and all. Your app signs this choice with your own key, so nothing else can make it for you.",
     "not_sent": "The file was not sent.",
     "cannot_sign": "The file was not sent: your key is not unlocked on this device, so your choice to send it with its hidden details could not be signed."
+  },
+  "reach": {
+    "audience": {
+      "anyone": "Anyone",
+      "chosen": "People I choose",
+      "friends": "Friends",
+      "groups": "Friends and people in my groups",
+      "nobody": "Nobody"
+    },
+    "chosen_ticks_note": "These ticks count for a row set to People I choose.",
+    "chosen_ticks_unused": "Not in use now: no row is set to People I choose.",
+    "in_use": "In use now: {{rows}}.",
+    "kind": {
+      "call": "Calls",
+      "message": "Messages",
+      "trade": "Trades",
+      "voice_message": "Voice messages"
+    },
+    "meaning": {
+      "call": {
+        "anyone": "Anyone on this server can call you.",
+        "chosen": "Only the friends you tick for Call on your \"People I choose\" list can call you.",
+        "friends": "Any of your friends can call you.",
+        "groups": "Friends and people who share a group with you can call you.",
+        "nobody": "No one can call you, friends included."
+      },
+      "message": {
+        "anyone": "Anyone on this server can message you. People who are not your friends have a small daily limit.",
+        "chosen": "Only the friends you tick for Message on your \"People I choose\" list can message you. Anyone else can send a contact request that shows you only their name.",
+        "friends": "Your friends can message you. Anyone else can send a contact request with just their name.",
+        "groups": "Friends and people who share a group with you can message you. Anyone else can send a contact request.",
+        "nobody": "No one can message you here, friends included, and contact requests are turned off."
+      },
+      "trade": {
+        "anyone": "Anyone on this server can send you trade requests. People who are not your friends have a small daily limit.",
+        "chosen": "Only the friends you tick for Trade on your \"People I choose\" list can send you trade requests.",
+        "friends": "Your friends can send you trade requests.",
+        "groups": "Friends and people who share a group with you can send you trade requests.",
+        "nobody": "No one can send you trade requests."
+      },
+      "voice_message": {
+        "anyone": "Anyone on this server can send you voice messages. People who are not your friends have a small daily limit.",
+        "chosen": "Only the friends you tick for Message on your \"People I choose\" list can send you voice messages.",
+        "friends": "Your friends can send you voice messages.",
+        "groups": "Friends and people who share a group with you can send you voice messages.",
+        "nobody": "No one can send you voice messages, friends included."
+      }
+    },
+    "others": {
+      "anyone": "{{rows}} are set to Anyone, so anyone gets through for those.",
+      "chosen": "{{rows}} are set to People I choose, so the friends you tick get through for those.",
+      "friends": "{{rows}} are set to Friends, so every friend gets through for those.",
+      "groups": "{{rows}} are set to Friends and people in my groups, so every friend and everyone in your groups gets through for those.",
+      "nobody": "{{rows}} are set to Nobody, so no one gets through for those."
+    },
+    "tick": {
+      "call": "Call",
+      "message": "Message",
+      "trade": "Trade"
+    }
   },
   "realm": {
     "all_note": "Every page, in the four corners' groups, A to Z.",
@@ -10459,6 +10636,41 @@ window.HOS_I18N_EN = {
     "version": "Version",
     "version_hint": "The published version to hold back, such as v0.1575.0. Or pick one from the list beside it.",
     "working": "Signing and uploading..."
+  },
+  "report": {
+    "badge": {
+      "checked": "Checked by the server",
+      "dm": "Signature checked: sent by {{name}} to the reporter",
+      "media": "Found on this server: put on its Files page by {{name}}",
+      "not_proven": "Not proven",
+      "post": "Found on this server: posted by {{name}}"
+    },
+    "checked_does_not_prove": "A checked signature proves the person wrote exactly those words and sent them to the reporter. It does not prove when: the time is the sender's own clock. And the reporter chose which messages to include, so context may be missing.",
+    "decision": {
+      "ban": "Ban",
+      "ban_tip": "Ban their key from this server.",
+      "delete_post": "Delete post",
+      "delete_post_tip": "Delete their posts named in this report's evidence.",
+      "dismiss": "Dismiss",
+      "dismiss_tip": "Close the report with no action against them.",
+      "kick": "Kick",
+      "kick_tip": "Disconnect them now. They can come back.",
+      "mute": "Mute",
+      "mute_tip": "Stop them posting and sending direct messages here until unmuted.",
+      "warn": "Warn",
+      "warn_tip": "Send them the server's warning, a fixed sentence that names nobody."
+    },
+    "decision_sent": "Sent: {{decision}}.",
+    "files_not_included": "Messages with files cannot be included in a report.",
+    "problem": {
+      "evidence_too_large": "The ticked messages are too long to send together (64 KB at most). Untick some.",
+      "locked": "Unlock your identity to send a report: it is signed with your key.",
+      "no_reason": "Choose a reason first.",
+      "no_target": "There is no one to report here.",
+      "note_too_long": "The note is too long: 500 characters at most.",
+      "self_report": "You cannot report yourself.",
+      "too_many_items": "Too many messages ticked: 20 at most."
+    }
   },
   "room_types": {
     "respawner": {
@@ -13703,6 +13915,14 @@ window.HOS_I18N_EN = {
     "withdraw_hint": "Cancels this invitation before it is accepted.",
     "you": "you"
   },
+  "outside_help": {
+    "child_lead": "To report a child being sexually exploited or abused online:",
+    "date_line": "Numbers checked on {{date}}. If one is wrong, tell us.",
+    "emergency": "Emergency: {{number}}",
+    "find_hotline": "Find the hotline for your country",
+    "other": "Another country",
+    "title": "Help outside this server"
+  },
   "owner": {
     "cancel": "Cancel",
     "cancel_hint": "Stop this change. The server keeps everything as it was.",
@@ -13861,6 +14081,25 @@ window.HOS_I18N_EN = {
     "load_failed": "The privacy page could not be loaded just now. The same words are on GitHub:",
     "on_github": "the privacy page on GitHub",
     "on_github_hint": "Opens the privacy page in the project's public code on GitHub, in a new tab."
+  },
+  "files_policy": {
+    "accept_from": {
+      "anyone": "Anyone I talk to",
+      "friends": "Friends",
+      "nobody": "Nobody"
+    },
+    "attach_off": "Sending files is off in private conversations (Settings > Privacy > Files in messages).",
+    "checking": "Checking the file for hidden details...",
+    "kept_as_is": "It goes exactly as it is, with these details in it.",
+    "not_accepted_friends": "{{sender}} sent a file. You accept files only from friends. Accept this one?",
+    "not_accepted_nobody": "{{sender}} sent a file. You do not accept files in messages. Accept this one?",
+    "protected_always": "The protected setup always removes location and camera details.",
+    "protected_unchecked": "This file could not be read all the way through, so where it was taken may still be in it. The protected setup does not send such a file.",
+    "send_anyway": "This file could not be read all the way through, so where it was taken may still be in it. Send it anyway?",
+    "sender_friends_only": "{{name}} accepts files only from friends. Their app will ask them before it downloads this one.",
+    "sender_nobody": "{{name}} does not accept files in messages. Their app will ask them before it downloads this one.",
+    "switch_label": "Remove location and camera details",
+    "unchecked_line": "The sender's app could not check this file for hidden location."
   },
   "finishes": {
     "material": {

@@ -294,7 +294,7 @@ pub(crate) fn draw_card(ui: &mut egui::Ui, theme: &Theme, cache: &ImageCache, ca
                         }
                         if card.viewable_in_3d() {
                             let tip = crate::gui::model_view::view_tip(&cache.size_of(&card.url).map_or_else(|| t("chat.public_files.size_unknown").to_string(), super::attach_view::size_words));
-                            if widgets::Button::secondary(crate::gui::model_view::VIEW_IN_3D).size(small).tooltip(&tip).show(ui, theme) {
+                            if widgets::Button::secondary(crate::gui::model_view::view_in_3d()).size(small).tooltip(&tip).show(ui, theme) {
                                 pressed.view_3d = true;
                             }
                         }

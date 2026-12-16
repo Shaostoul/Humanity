@@ -888,6 +888,10 @@ lints:
     # nothing in the code names (rustc never warns about a pub item in a library crate, and every
     # crate of ours is one). Kept ones carry a reason in scripts/unreferenced-keep.json. About a second.
     node scripts/check-unreferenced.js
+    # The held-key lint (2026-12-15): every i18n key a Rust literal names exists in en.json, also
+    # the ones held in label_key() fns and data arrays, which tests/i18n_lint.rs does not see (it
+    # checks only keys passed straight to t()). Under half a second.
+    node scripts/check-held-i18n-keys.js
 
 # Text garbled by a PowerShell round trip (Get-Content/Set-Content, > or Out-File):
 # a byte-order mark a file did not have, UTF-16, or Windows-1252 mojibake ("the em

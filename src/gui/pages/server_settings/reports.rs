@@ -53,7 +53,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_ad
     widgets::subsection_label(ui, theme, t("server_settings.reports.title"));
     widgets::glossary_words(ui, theme, t_marked("server_settings.reports.intro"), theme.font_size_small, theme.text_muted());
     ui.add_space(theme.spacing_xs);
-    widgets::alert(ui, theme, widgets::AlertKind::Info, report::CHECKED_DOES_NOT_PROVE);
+    widgets::alert(ui, theme, widgets::AlertKind::Info, report::checked_does_not_prove());
     ui.add_space(theme.spacing_sm);
 
     if state.chat.reports.reasons.is_empty() && state.chat.reports.reasons_error.is_none() {

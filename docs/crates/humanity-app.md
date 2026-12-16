@@ -13,9 +13,9 @@ uses it, so the base service and the game stay siblings, neither under the other
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - the binary: `main.rs`
-- **Size:** 359 lines in 1 files, 0 of them in 0 test files.
+- **Size:** 362 lines in 1 files, 0 of them in 0 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 12, `relay` 3.
-- **May use** (the plan): core, protocol, ship, terrain, systems, music, animation, ai-protocol, dm, relay, net, renderer, gui, engine, base. **Uses today** (references in non-test code): engine 7, gui 6, relay 4, protocol 3, base 2.
+- **May use** (the plan): core, protocol, ship, terrain, systems, music, animation, ai-protocol, dm, relay, net, renderer, gui, engine, base. **Uses today** (references in non-test code): engine 7, gui 6, protocol 4, relay 4, base 2.
 - **May be used by** (the plan): nothing; it is the top of the stack. **Used today by:** nothing.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 0 tests.

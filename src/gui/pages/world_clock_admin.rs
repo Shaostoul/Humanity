@@ -20,7 +20,9 @@ use std::io::BufRead;
 use egui::RichText;
 
 use crate::gui::theme::Theme;
+use crate::gui::widgets::Hint;
 use crate::gui::{widgets, GuiState};
+use humanity_core::i18n::{t, t_dyn, tf, tn};
 use humanity_systems::time;
 
 /// The crop the explanation names: a fast, familiar one.
@@ -29,16 +31,8 @@ const EXAMPLE_CROP: &str = "lettuce";
 /// Draw the Shared world clock subsection (called from `game_admin::draw_section`,
 /// inside the admin-gated ADMIN section of Server Settings).
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::section_header(ui, theme, "Shared world clock");
-    widgets::body_hint(
-        ui,
-        theme,
-        "How fast time passes in this server's shared world, for everyone in it: the sun, \
-         crops, water tanks, batteries, the weather, and each player's hunger and thirst all \
-         follow this one clock. A player's own Time setting applies only when they play alone. \
-         A change reaches every connected game at once; the server does not restart, and the \
-         world keeps its date.",
-    );
+    widgets::section_header(ui, theme, t("world_clock.title"));
+    widgets::body_hint(ui, theme, t("world_clock.intro"));
     ui.add_space(theme.spacing_sm);
 
     let lettuce = example_crop_growth_days();
@@ -51,12 +45,12 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     match current {
         Some(c) => ui.label(
-            RichText::new(format!("Now: {}", explainer(c, lettuce)))
+            RichText::new(tf("world_clock.now", &[("what", &explainer(c, lettuce))]))
                 .size(theme.font_size_small)
                 .color(theme.text_primary()),
         ),
         None => ui.label(
-            RichText::new("Connect to a server to see how fast its world runs.")
+            RichText::new(t("world_clock.no_server"))
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
         ),
@@ -66,17 +60,17 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut chosen = shown_speed(state.servers.game_admin_clock_draft, current);
     let mut picked = false;
     ui.horizontal_wrapped(|ui| {
-        for (speed, name) in time::TIME_SPEED_PRESETS {
+        for (speed, key) in time::TIME_SPEED_PRESETS {
             let selected = (chosen - speed).abs() < 1e-3;
-            let label = format!("{name} ({}x)", speed_text(speed));
-            if ui.radio(selected, RichText::new(label).color(theme.text_primary())).clicked() && !selected {
+            let label = tf("settings.time.preset_label", &[("name", &t_dyn(key)), ("speed", &speed_text(speed))]);
+            if ui.radio(selected, RichText::new(label).color(theme.text_primary())).hint("world_clock.preset_hint").clicked() && !selected {
                 chosen = speed;
                 picked = true;
             }
         }
     });
     let mut slider = chosen;
-    if widgets::labeled_slider(ui, theme, "Custom speed", &mut slider, time::MIN_TIME_SPEED..=time::MAX_TIME_SPEED) {
+    if widgets::labeled_slider(ui, theme, t("settings.time.custom_speed"), &mut slider, time::MIN_TIME_SPEED..=time::MAX_TIME_SPEED) {
         chosen = time::clamp_time_speed(slider.round());
         picked = true;
     }
@@ -86,22 +80,20 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let differs = current.map_or(true, |c| (c - chosen).abs() >= 1e-3);
     if differs {
         ui.label(
-            RichText::new(format!("If applied: {}", explainer(chosen, lettuce)))
+            RichText::new(tf("world_clock.if_applied", &[("what", &explainer(chosen, lettuce))]))
                 .size(theme.font_size_small)
                 .color(theme.accent()),
         );
     }
     ui.add_space(theme.spacing_sm);
     ui.add_enabled_ui(differs, |ui| {
-        if widgets::Button::primary("Apply to the shared world")
-            .tooltip("Run the shared world's clock at this speed, for every player, from now on.")
-            .show(ui, theme)
+        if widgets::Button::primary(t("world_clock.apply")).hint("world_clock.apply_hint").show(ui, theme)
         {
             // Only a message that went out is reported as asked (the plot form's rule).
             state.servers.game_admin_status = if send_world_clock(state, chosen) {
-                format!("Asked the server to run the shared world at {}x.", speed_text(chosen))
+                tf("world_clock.asked", &[("speed", &speed_text(chosen))])
             } else {
-                "Not connected to the server.".into()
+                t("world_clock.not_connected").to_string()
             };
         }
     });
@@ -118,38 +110,41 @@ fn shown_speed(draft: Option<f32>, current: Option<f32>) -> f32 {
 /// shared world takes in real time, and how long `lettuce_days` (the example
 /// crop's growing time, in days) take. 1x says so plainly rather than "a
 /// lettuce in 45 days instead of 45 days".
+/// One whole sentence per case (`world_clock.explain*`), so a language can order it its own way.
 pub fn explainer(speed: f32, lettuce_days: Option<f64>) -> String {
     let speed = time::clamp_time_speed(speed);
-    let crop = |d: f64| format!("{} days", number_text(d));
+    // A growing time can be a fraction of a day ("0.2 days"), so it is a number, not a count.
+    let crop = |d: f64| tf("world_clock.crop_days", &[("n", &number_text(d))]);
     if (speed - time::REALISTIC_TIME_SPEED).abs() < 1e-3 {
         return match lettuce_days {
-            Some(d) => format!("at 1x the world keeps real time: a day takes a real day, and a lettuce its real {}.", crop(d)),
-            None => "at 1x the world keeps real time: a day takes a real day.".to_string(),
+            Some(d) => tf("world_clock.explain_real_crop", &[("crop", &crop(d))]),
+            None => t("world_clock.explain_real").to_string(),
         };
     }
     let day = super::settings_time::day_in_real_time(time::HOST_HOURS_PER_DAY, speed);
-    let mut s = format!("at {}x a day passes in {day}", speed_text(speed));
-    if let Some(d) = lettuce_days {
-        let real_s = d * time::EARTH_DAY_S / f64::from(speed);
-        s.push_str(&format!(", and a lettuce grows in about {} instead of {}", real_duration(real_s), crop(d)));
+    let speed_words = speed_text(speed);
+    match lettuce_days {
+        Some(d) => {
+            let real_s = d * time::EARTH_DAY_S / f64::from(speed);
+            tf("world_clock.explain_crop", &[("speed", &speed_words), ("day", &day), ("real", &real_duration(real_s)), ("crop", &crop(d))])
+        }
+        None => tf("world_clock.explain", &[("speed", &speed_words), ("day", &day)]),
     }
-    s.push('.');
-    s
 }
 
 /// A real stretch of time in the largest unit that keeps it a whole number
 /// worth saying: days from two days up, hours from two hours, minutes from 90 s.
 pub fn real_duration(secs: f64) -> String {
-    let (n, unit) = if secs >= 2.0 * time::EARTH_DAY_S {
-        (secs / time::EARTH_DAY_S, "days")
+    let (n, key) = if secs >= 2.0 * time::EARTH_DAY_S {
+        (secs / time::EARTH_DAY_S, "settings.time.real_days")
     } else if secs >= 2.0 * time::SECONDS_PER_HOUR {
-        (secs / time::SECONDS_PER_HOUR, "hours")
+        (secs / time::SECONDS_PER_HOUR, "settings.time.real_hours")
     } else if secs >= 90.0 {
-        (secs / 60.0, "minutes")
+        (secs / 60.0, "settings.time.real_minutes")
     } else {
-        (secs, "seconds")
+        (secs, "settings.time.real_seconds")
     };
-    format!("{} {unit}", n.round())
+    tn(key, n.round() as i64, &[])
 }
 
 /// A speed as people write it: 72, not 72.0; one decimal only when it has one.
@@ -287,7 +282,9 @@ mod tests {
         let value = line.split('=').nth(1).and_then(|r| r.split(';').next()).expect("a value");
         let web: f64 = value.trim().parse().expect("a number");
         assert_eq!(web, days, "web/chat/chat-game-admin.js says a lettuce takes {web} days, data/plants.csv says {days}");
-        for (speed, name) in time::TIME_SPEED_PRESETS {
+        for (speed, key) in time::TIME_SPEED_PRESETS {
+            // The web window keeps the English names (web/chat/chat-game-admin.js CLOCK_PRESETS).
+            let name = humanity_core::i18n::t_dyn(key);
             let entry = format!("[{}, '{name}']", speed_text(speed));
             assert!(js.contains(&entry), "the web window offers {name} ({}x) too: {entry} in CLOCK_PRESETS", speed_text(speed));
         }
@@ -378,8 +375,8 @@ mod tests {
         assert_eq!(state.servers.game_admin_clock_draft, Some(24.0), "the admin's pick");
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "If applied: at 24x a day passes in 60 minutes").is_some(), "the section says what 24x means");
-        click(&ctx, &theme, &mut state, "Apply to the shared world");
-        assert_eq!(state.servers.game_admin_status, "Not connected to the server.", "with no connection the section says: {}", state.servers.game_admin_status);
+        click(&ctx, &theme, &mut state, t("world_clock.apply"));
+        assert_eq!(state.servers.game_admin_status, t("world_clock.not_connected"), "with no connection the section says: {}", state.servers.game_admin_status);
         assert_eq!(state.servers.game_admin_clock_draft, Some(24.0), "and keeps the choice");
     }
 }

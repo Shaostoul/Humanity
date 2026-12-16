@@ -147,7 +147,7 @@ pub(crate) fn remember_switch(state: &mut GuiState, remove: bool) {
 /// means where it is going. Returns what may be done.
 pub(crate) fn draw_look(ui: &mut egui::Ui, theme: &Theme, looking: &mut Looking, remove: &mut bool, protected: bool, private: bool) -> Verdict {
     if looking.poll() {
-        ui.label(RichText::new(policy::CHECKING).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(policy::checking()).size(theme.font_size_small).color(theme.text_muted()));
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
         return verdict(None, *remove, private, protected);
     }
@@ -172,19 +172,19 @@ pub(crate) fn draw_look(ui: &mut egui::Ui, theme: &Theme, looking: &mut Looking,
     let something = look.description.summary.is_some() || look.unchecked;
     if protected {
         if something {
-            ui.label(RichText::new(policy::PROTECTED_ALWAYS).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(policy::protected_always()).size(theme.font_size_small).color(theme.text_muted()));
         }
     } else if something {
-        widgets::with_hint(ui, "chat.attach_step.remove_details_hint", |ui| widgets::toggle(ui, theme, policy::SWITCH_LABEL, remove));
+        widgets::with_hint(ui, "chat.attach_step.remove_details_hint", |ui| widgets::toggle(ui, theme, policy::switch_label(), remove));
         if !*remove && look.description.summary.is_some() {
-            ui.label(RichText::new(policy::KEPT_AS_IS).size(theme.font_size_small).color(theme.warning()));
+            ui.label(RichText::new(policy::kept_as_is()).size(theme.font_size_small).color(theme.warning()));
         }
     }
     if look.unchecked && *remove {
         let (words, color) = if protected {
-            (policy::PROTECTED_UNCHECKED, theme.danger())
+            (policy::protected_unchecked(), theme.danger())
         } else if private {
-            (policy::SEND_ANYWAY, theme.warning())
+            (policy::send_anyway(), theme.warning())
         } else {
             // A public place: the question (BUG-260), "Don't send" first below.
             (keep_question(&look.description), theme.warning())

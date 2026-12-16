@@ -100,7 +100,7 @@ pub(crate) mod attach_send;
 /// A sent file's bytes kept to one copy: read on the worker, encrypted in place, streamed (round 3).
 mod attach_body;
 pub(crate) use attach_send::note_upload_limit; // the server tells each person their own upload limit (2026-10-10)
-pub(crate) use attach_send::{room_limit_here, upload_token_here, UploadLimits, NOT_SIGNED_IN_YET};
+pub(crate) use attach_send::{not_signed_in_yet, room_limit_here, upload_token_here, UploadLimits};
 /// The attach step: what is hidden in a file, the switch, Send anyway (2026-10-11). See `chat/attach_step.rs`.
 pub(crate) mod attach_step;
 pub use attach_step::FilesFlow;
@@ -896,12 +896,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                     ui.horizontal(|ui| {
                         for m in crate::gui::IngameChatMode::ALL {
                             let selected = state.shell.ingame_chat_mode == m;
-                            let resp = ui.selectable_label(selected, m.label()).hint(match m {
-                                crate::gui::IngameChatMode::Channels => "chat.page.mode_channels_hint",
-                                crate::gui::IngameChatMode::Dms => "chat.page.mode_dms_hint",
-                                crate::gui::IngameChatMode::Groups => "chat.page.mode_groups_hint",
-                                crate::gui::IngameChatMode::Options => "chat.page.mode_options_hint",
-                            });
+                            let resp = ui.selectable_label(selected, t(m.label_key())).hint(m.hint_key());
                             let has_unread = match m {
                                 crate::gui::IngameChatMode::Channels => {
                                     state.chat.chat_channels.iter().any(|c| c.unread)
@@ -2653,8 +2648,10 @@ mod ingame_chat_mode_tests {
 
     #[test]
     fn mode_labels_are_distinct_and_nonempty() {
-        let labels: Vec<&str> = IngameChatMode::ALL.iter().map(|m| m.label()).collect();
-        for l in &labels {
+        let labels: Vec<&str> = IngameChatMode::ALL.iter().map(|m| humanity_core::i18n::t(m.label_key())).collect();
+        for (m, l) in IngameChatMode::ALL.iter().zip(&labels) {
+            assert!(humanity_core::i18n::has(m.label_key()), "{m:?}'s label has its words in data/i18n/en.json");
+            assert!(humanity_core::i18n::has(m.hint_key()), "{m:?}'s hint has its words in data/i18n/en.json");
             assert!(!l.is_empty());
         }
         let unique: std::collections::HashSet<&&str> = labels.iter().collect();

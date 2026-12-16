@@ -538,7 +538,7 @@ fn start_shared_upload(state: &mut GuiState, path: std::path::PathBuf, signed_in
     match std::fs::metadata(&path).map(|m| m.len()) {
         Ok(_) if !signed_in => {
             let fs = &mut state.tools.files.shared;
-            fs.shared_status = crate::gui::pages::chat::NOT_SIGNED_IN_YET.to_string();
+            fs.shared_status = crate::gui::pages::chat::not_signed_in_yet().to_string();
             fs.shared_queue.clear();
         }
         Ok(len) if len <= upload_limit => {

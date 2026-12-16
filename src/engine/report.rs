@@ -206,7 +206,7 @@ pub(crate) fn send(gs: &mut GuiState) {
     let note = gs.chat.reports.dialog.as_ref().map(|d| d.note.clone()).unwrap_or_default();
     if crate::engine::warnings::holds_own_phrase(gs, &[&note]) {
         if let Some(d) = gs.chat.reports.dialog.as_mut() {
-            d.problem = crate::net::warnings::GUARD_LINE.to_string();
+            d.problem = crate::net::warnings::guard_line().to_string();
         }
         return;
     }
@@ -283,12 +283,12 @@ pub(crate) fn decide(gs: &mut GuiState, id: &serde_json::Value, decision: report
         return;
     };
     if crate::engine::warnings::holds_own_phrase(gs, &[note]) {
-        gs.chat.reports.status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+        gs.chat.reports.status = crate::net::warnings::guard_line().to_string(); // step F's guard
         return;
     }
     client.send(&report::decide_frame(id, decision, note.trim()));
     request_list(gs);
-    gs.chat.reports.status = format!("Sent: {}.", decision.label());
+    gs.chat.reports.status = humanity_core::i18n::tf("report.decision_sent", &[("decision", &decision.label())]);
 }
 
 /// Each test was seen red once on purpose, recorded at the test.

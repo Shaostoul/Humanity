@@ -2,7 +2,7 @@
 //! who may ask what, the game's line, the pipe check, and both halves of the pipe in one process
 //! (the same steps `HumanityOS --base-selftest` runs on Linux in CI).
 
-use super::pipe_server::{converse, Handler};
+use super::pipe_server::{converse, Ended, Handler};
 use super::*;
 use std::io::{self, Read, Write};
 
@@ -65,7 +65,7 @@ const OTHER: Peer = Peer { pid: 2, same_program: false };
 #[test]
 fn a_conversation_opens_with_a_matching_hello() {
     let mut s = Scripted::sending(&[ToBase::Hello { version: VERSION.into() }, ToBase::Ping, ToBase::Ping]);
-    converse(&mut s, VERSION, &pong_handler(), SAME);
+    assert_eq!(converse(&mut s, VERSION, &pong_handler(), SAME), Ended::Closed, "the program closed the pipe");
     let answers = s.answers();
     assert!(matches!(answers[0], FromBase::Welcome { ref version, .. } if version == VERSION), "{answers:?}");
     assert_eq!(&answers[1..], &[FromBase::Pong { pid: 1, up_ms: 2 }, FromBase::Pong { pid: 1, up_ms: 2 }]);
@@ -112,12 +112,18 @@ fn only_this_program_may_sign_hold_the_line_or_write_the_settings() {
 }
 
 /// The game's line: only the game this base service started gets it; it waits for what the base
-/// service asks, in order, and ends when the base service drops the game.
+/// service asks, in order, and ends when the base service drops the game. Another game asking is
+/// named to the event loop (piece 1d: the connections close while it runs), but only when it is the
+/// process asking.
 #[test]
 fn the_game_line_is_the_started_games_alone() {
     let shared: Shared = Arc::new(Mutex::new(GameSlot::default()));
     let game = Peer { pid: 40, same_program: true };
+    let named = std::cell::RefCell::new(Vec::new());
+    let other = |pid: u32| named.borrow_mut().push(pid);
+    let game_events = |pid: u32, peer: &Peer, shared: &Shared| game_events(pid, peer, shared, &other);
     assert!(matches!(game_events(40, &game, &shared), FromBase::Refused { .. }), "no game started yet");
+    assert_eq!(*named.borrow(), vec![40], "a game this base service did not start is named");
 
     let (tx, rx) = mpsc::channel();
     {
@@ -127,6 +133,8 @@ fn the_game_line_is_the_started_games_alone() {
     }
     assert!(matches!(game_events(41, &Peer { pid: 41, same_program: true }, &shared), FromBase::Refused { .. }), "another process is not the game");
     assert!(matches!(game_events(40, &Peer { pid: 41, same_program: true }, &shared), FromBase::Refused { .. }), "a process naming the game's pid is not the game");
+    assert!(matches!(game_events(77, &Peer { pid: 41, same_program: true }, &shared), FromBase::Refused { .. }), "a process naming another pid is refused");
+    assert_eq!(*named.borrow(), vec![40, 41], "only a game that is the process asking is named");
 
     tx.send(FromBase::Focus).unwrap();
     assert_eq!(game_events(40, &game, &shared), FromBase::Focus);
@@ -134,11 +142,15 @@ fn the_game_line_is_the_started_games_alone() {
     assert!(matches!(game_events(40, &game, &shared), FromBase::Refused { .. }), "the line ends with the game");
 }
 
-/// A stop is answered and ends the conversation: nothing after it is read.
+/// A stop is answered and ends the conversation: nothing after it is read, and the caller is told to
+/// stop (once the program has read the answer, the selftest's last step), across versions too. Seen
+/// red 2026-12-15 with the cross-version path ending as `Closed`: "a stop across versions".
 #[test]
 fn a_stop_ends_the_conversation() {
+    let mut s = Scripted::sending(&[ToBase::Hello { version: "0.0.1".into() }, ToBase::Stop]);
+    assert_eq!(converse(&mut s, VERSION, &pong_handler(), OTHER), Ended::Stop, "a stop across versions");
     let mut s = Scripted::sending(&[ToBase::Hello { version: VERSION.into() }, ToBase::Stop, ToBase::Ping]);
-    converse(&mut s, VERSION, &pong_handler(), SAME);
+    assert_eq!(converse(&mut s, VERSION, &pong_handler(), SAME), Ended::Stop, "the caller stops");
     let answers = s.answers();
     assert_eq!(answers.len(), 2, "{answers:?}");
     assert_eq!(answers[1], FromBase::Stopping);
@@ -171,6 +183,30 @@ fn the_pipe_check_signs_only_what_it_should() {
 
 /// Both halves of the real pipe in this process: the claim and the refused second claim, the
 /// version check, a ping, the pipe check verified, a refused page and a stop.
+/// THE RULE FOR THE CONNECTIONS (piece 1d): they run only with the identity unlocked and no game
+/// running, and then only while Stay connected is on or a Chat window is open.
+///
+/// Seen red 2026-12-15 with the game left out of the rule: "the connections ran beside a game".
+#[test]
+fn the_connections_run_unlocked_with_no_game_when_wanted() {
+    assert!(links_wanted(true, false, true, false), "Stay connected on, no window");
+    assert!(links_wanted(true, false, false, true), "a Chat window open, Stay connected off");
+    assert!(!links_wanted(true, false, false, false), "neither: nothing to keep them for");
+    assert!(!links_wanted(true, true, true, true), "the connections ran beside a game");
+    assert!(!links_wanted(false, false, true, true), "locked: nothing to connect with");
+}
+
+/// Stay connected as a settings change names it: untouched, on, off, and a value that is not true.
+#[test]
+fn a_settings_change_names_stay_connected() {
+    assert_eq!(stay_connected_in(&serde_json::json!({"font_size": 18})), None);
+    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": {"sound": false}})), None);
+    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": {"stay_connected": true}})), Some(true));
+    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": {"stay_connected": false}})), Some(false));
+    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": {"stay_connected": null}})), Some(false));
+    assert_eq!(stay_connected_in(&serde_json::json!({"notifications": null})), Some(false));
+}
+
 #[test]
 fn the_selftest_passes() {
     let steps = selftest_steps().unwrap_or_else(|e| panic!("the base selftest failed: {e}"));

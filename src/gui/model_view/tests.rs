@@ -281,7 +281,7 @@ fn the_viewer_fetches_reads_and_draws_and_the_mouse_turns_it() {
     let out = pass(&ctx, &theme, &mut viewer, vec![]);
     assert_eq!(callbacks(&out), 1, "the GPU draws the view");
     assert!(texts(&out).iter().any(|t| t.starts_with("cube.glb: drag to turn it") && t.ends_with("12 triangles.")), "{:?}", texts(&out));
-    assert!(texts(&out).iter().any(|t| t == NO_GRAPHICS), "the words under the view, for where nothing draws over them");
+    assert!(texts(&out).iter().any(|t| t == no_graphics()), "the words under the view, for where nothing draws over them");
 
     let start = viewer.orbit.unwrap();
     let at = egui::pos2(300.0, 150.0);
@@ -436,7 +436,7 @@ fn the_chat_3d_window_keeps_its_close_button_inside_it_at_every_size() {
         }
         let out = out.expect("four passes ran");
         let window = ctx.memory(|m| m.area_rect(egui::Id::unique("chat_model_view"))).expect("the window is drawn");
-        let (button, seen) = painted_button(&out, CLOSE).expect("Close the 3D view is drawn");
+        let (button, seen) = painted_button(&out, close_label()).expect("Close the 3D view is drawn");
         if !(inside(screen, window) && inside(window, button) && inside(seen, button)) {
             bad.push(format!("{}x{} at {percent}%: screen {screen:?}, window {window:?}, button {button:?}, seen {seen:?}", px.x, px.y));
         }

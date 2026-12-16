@@ -14,7 +14,7 @@ never ran; it is kept as a record. Which check to run for which change, and how 
 | Family | What it is | Run them all | Run one |
 |---|---|---|---|
 | Std-only lints | 46 small Rust programs in `tests/*.rs` that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
-| Node checks inside `just lints` | encoding, how-tos, crate layers, crate cards, run catalogues, unreferenced items | `just lints` | the script itself, e.g. `node scripts/check-unreferenced.js` |
+| Node checks inside `just lints` | encoding, how-tos, crate layers, crate cards, run catalogues, unreferenced items, held i18n keys | `just lints` | the script itself, e.g. `node scripts/check-unreferenced.js` |
 | Node tests | 281 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
 | Library tests | the Rust unit tests of every workspace member | `just test-lib` | `just test-lib <name piece>` |
 | The data validator | how-tos, the menu, and the library tests that read the shipped data | `just validate-data` | the three lines of the recipe, below |
@@ -131,6 +131,12 @@ After the lints, the recipe runs:
 - `node scripts/check-unreferenced.js`: no new `pub` item that nothing in the code names. Rustc never
   warns about an unused `pub` item in a library crate, and every crate here is one. Keep one on purpose
   only with a reason in `scripts/unreferenced-keep.json`.
+- `node scripts/check-held-i18n-keys.js` (2026-12-15): every string literal in `src/` and `crates/`
+  shaped like an i18n key (lower case, dotted, starting with one of `en.json`'s groups) has its words
+  in `en.json`. `i18n_lint` checks only keys passed straight to `t("..")`; this one also sees the keys
+  held in `label_key()` fns, data arrays and matches, and the ones another crate hands back. A
+  key-shaped literal that is not a key goes in the script's `NOT_KEYS` with its reason; a key built
+  at run time needs a test that walks every value with `humanity_core::i18n::has`.
 
 ## The node tests (`scripts/tests/`)
 
@@ -266,7 +272,7 @@ terminal is not guarded; the same rules apply by hand.
 
 | Workflow | When | What |
 |---|---|---|
-| `verify.yml`, job "check + lints" | every push to main and every pull request | the relay build with warnings counted (`warnings-ratchet.js relay`) and its own tests; **11** of the lints (`emdash_lint`, `theme_token_lint`, `theme_editor_coverage`, `icon_glyph_lint`, `engine_wiring_lint`, `schema_alter_order_lint`, `bind_group_entry_lint`, `admin_action_coverage`, `gpu_test_gate_lint`, `repo_root_lint`, `settings_used_lint`); encoding; doc links (must be 0 broken); the in-app Library matches its sources; the run catalogues' sources; the recovery-phrase wordlists in sync; post-quantum conformance on the website's side and two Rust crates' (`humanity-protocol`, `humanity-dm`) |
+| `verify.yml`, job "check + lints" | every push to main and every pull request | the relay build with warnings counted (`warnings-ratchet.js relay`) and its own tests; **11** of the lints (`emdash_lint`, `theme_token_lint`, `theme_editor_coverage`, `icon_glyph_lint`, `engine_wiring_lint`, `schema_alter_order_lint`, `bind_group_entry_lint`, `admin_action_coverage`, `gpu_test_gate_lint`, `repo_root_lint`, `settings_used_lint`); encoding; doc links (must be 0 broken); the in-app Library matches its sources; every i18n key in Rust code has its words; the run catalogues' sources; the recovery-phrase wordlists in sync; post-quantum conformance on the website's side and two Rust crates' (`humanity-protocol`, `humanity-dm`) |
 | `verify.yml`, job "native build + headless sim runs (Linux)" | same | `cargo build --features native` on Linux, then one game day of `--sim soak` and the storeys route through `--sim walk`, with no window and no GPU |
 | `verify.yml`, job "dev tooling (Linux)" | same | every node test, exactly as `just rig-tests` finds them |
 | `verify.yml`, job "native lib tests (Linux)" | same (a newer push cancels an older run's) | every workspace member's lib tests with the `native` features, exactly as `just test-lib` runs them (since 2026-12-12); about 13 minutes of tests after the build |

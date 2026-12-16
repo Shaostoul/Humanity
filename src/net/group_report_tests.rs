@@ -141,11 +141,11 @@ fn the_dialog_offers_the_three_with_the_creator_first_or_only_the_admins_and_say
         Choices { choices: vec![Dest::Creator, Dest::Admins, Dest::Both], chosen: Some(Dest::Creator), line: None, finding: false },
         "all three, the creator by default"
     );
-    assert_eq!(choices(&me, &them, Some(&me.to_uppercase()), false), admins_only(YOU_CREATED), "I created the group: only the admins");
-    assert_eq!(choices(&me, &creator, Some(&creator), false), admins_only(THEY_CREATED), "they created the group: only the admins");
-    assert_eq!(choices(&me, &them, None, false), admins_only(CREATOR_UNKNOWN), "the creator cannot be found out: only the admins");
+    assert_eq!(choices(&me, &them, Some(&me.to_uppercase()), false), admins_only(you_created()), "I created the group: only the admins");
+    assert_eq!(choices(&me, &creator, Some(&creator), false), admins_only(they_created()), "they created the group: only the admins");
+    assert_eq!(choices(&me, &them, None, false), admins_only(creator_unknown()), "the creator cannot be found out: only the admins");
     let finding = choices(&me, &them, None, true);
-    assert!(finding.choices.is_empty() && finding.chosen.is_none() && finding.line == Some(FINDING_CREATOR), "nothing while finding");
+    assert!(finding.choices.is_empty() && finding.chosen.is_none() && finding.line == Some(finding_creator()), "nothing while finding");
     assert!(Dest::Creator.to_creator() && Dest::Both.to_creator() && !Dest::Admins.to_creator());
     assert!(Dest::Admins.to_admins() && Dest::Both.to_admins() && !Dest::Creator.to_admins());
 
@@ -164,31 +164,32 @@ fn the_dialog_offers_the_three_with_the_creator_first_or_only_the_admins_and_say
     let spec = ten_j();
     let said = |s: &str| assert!(spec.contains(s), "10j says {s:?}");
     said(&format!(
-        "a choice \"{SEND_TO}\", with \"{}\" (default), \"{}\", and \"{}\"",
+        "a choice \"{}\", with \"{}\" (default), \"{}\", and \"{}\"",
+        send_to(),
         Dest::Creator.label(),
         Dest::Admins.label(),
         Dest::Both.label()
     ));
-    said(&format!("(\"{YOU_CREATED}\" or \"{THEY_CREATED}\")"));
-    said(&format!("\"{CREATOR_UNKNOWN}\""));
-    said(&format!("\"{FINDING_CREATOR}\""));
-    said(&format!("the dialog says so before sending: \"{CREATOR_SEES}\""));
-    said(&format!("\"{CREATOR_CHECKS}\""));
-    said(&format!("\"{SENT_LINE}\""));
-    said(&format!("\"{REFUSED_LINE}\""));
-    said(&format!("\"{}\"; anything else \"{NOT_FOUND}\"", found_badge("<name>")));
-    said(&format!("\"{TITLE}\" shows when there is a report"));
-    said(&format!("\"{HELP}\""));
-    said(&format!("\"{NONE}\""));
-    said(&format!("the actions \"{ACTION_REMOVE}\" (the existing remove path), \"{ACTION_BLOCK}\", and \"{ACTION_DISMISS}\""));
+    said(&format!("(\"{}\" or \"{}\")", you_created(), they_created()));
+    said(&format!("\"{}\"", creator_unknown()));
+    said(&format!("\"{}\"", finding_creator()));
+    said(&format!("the dialog says so before sending: \"{}\"", creator_sees()));
+    said(&format!("\"{}\"", creator_checks()));
+    said(&format!("\"{}\"", sent_line()));
+    said(&format!("\"{}\"", refused_line()));
+    said(&format!("\"{}\"; anything else \"{}\"", found_badge("<name>"), not_found()));
+    said(&format!("\"{}\" shows when there is a report", title()));
+    said(&format!("\"{}\"", help()));
+    said(&format!("\"{}\"", none_yet()));
+    said(&format!("the actions \"{}\" (the existing remove path), \"{}\", and \"{}\"", action_remove(), action_block(), action_dismiss()));
     said(&format!("\"{}\"", arrived_line("<reporter>", "<person>", "<group>")));
     said(&format!("\"{}\"", count_title(1)));
     said(&format!("\"{}\"", remove_confirm("<person>", "<group>")));
     said(&format!("(\"{}\")", RemoveError::NoKey(String::new()).sentence("<person>", "<group>")));
-    said(&format!("\"{}\" and \"{REMOVED}\"", removed_line("<person>", "<group>")));
-    said(&format!("\"{NOT_IN_GROUP}\""));
-    said(&format!("\"{BLOCKED}\""));
-    said(&format!("(or \"{NO_ITEMS}\")"));
+    said(&format!("\"{}\" and \"{}\"", removed_line("<person>", "<group>"), removed()));
+    said(&format!("\"{}\"", not_in_group()));
+    said(&format!("\"{}\"", blocked()));
+    said(&format!("(or \"{}\")", no_items()));
 }
 
 fn base() -> Report {
@@ -210,7 +211,7 @@ fn twenty_items_and_sixteen_kb_pass_and_one_more_does_not() {
     assert_eq!(parse(&text20).map(|r| r.items.len()), Some(20));
     let mut more = twenty.clone();
     more.push(an_item(21, "words 21"));
-    assert_eq!(build_text(&Report { items: more, ..base() }), Err("At most 20 messages can be included. Untick some."), "21 items are refused");
+    assert_eq!(build_text(&Report { items: more, ..base() }), Err(t("group_report.error.too_many_items")), "21 items are refused");
     let extra = format!("\"items\":[{{\"id\":\"{}\",\"from\":\"{}\",\"ts\":{},\"text\":\"w\"}},", "9".repeat(64), "cd".repeat(32), T0);
     let text21 = text20.replacen("\"items\":[", &extra, 1);
     assert_eq!(parse(&text21), None, "a received report with 21 is not read");
@@ -225,8 +226,8 @@ fn twenty_items_and_sixteen_kb_pass_and_one_more_does_not() {
     let emoji = build_text(&Report { items: vec![an_item(1, &"\u{1F600}".repeat((MAX_BYTES - overhead).div_ceil(4) + 1))], ..base() });
     assert!(emoji.is_err(), "the limit counts UTF-8 bytes");
     // What a report must name.
-    assert_eq!(build_text(&Report { group_id: "nope".into(), ..base() }), Err("This group is not known here."));
-    assert_eq!(build_text(&Report { reason: String::new(), ..base() }), Err("Choose a reason first."));
+    assert_eq!(build_text(&Report { group_id: "nope".into(), ..base() }), Err(t("group_report.error.unknown_group")));
+    assert_eq!(build_text(&Report { reason: String::new(), ..base() }), Err(t("report.problem.no_reason")));
 }
 
 /// Never a file (step D's rule): a group message with a file is no item, a builder handed one
@@ -240,8 +241,8 @@ fn a_file_is_never_an_item_never_built_and_never_read() {
     assert_eq!(item(&id, &t, T0, &format!("see {}", FILE_TEXT.replace("v1", "v2"))), None, "nor with another version of the marker");
     assert!(item(&id, &t, T0, "plain words").is_some());
     let forced = Report { items: vec![Item { id: id.clone(), from: t.clone(), ts: T0, text: FILE_TEXT.into() }], ..base() };
-    assert_eq!(build_text(&forced), Err(FILES_NOT_INCLUDED), "the builder refuses a file item put there by hand");
-    assert_eq!(build_text(&Report { note: format!("look {FILE_TEXT}"), ..base() }), Err(FILES_NOT_INCLUDED), "and a file in the note");
+    assert_eq!(build_text(&forced), Err(files_not_included()), "the builder refuses a file item put there by hand");
+    assert_eq!(build_text(&Report { note: format!("look {FILE_TEXT}"), ..base() }), Err(files_not_included()), "and a file in the note");
     let clean = build_text(&Report { items: vec![an_item(1, "PLACEHOLDER")], ..base() }).unwrap();
     assert_eq!(parse(&clean.replace("PLACEHOLDER", FILE_TEXT)), None, "a received report with a file is not read");
 }
@@ -296,7 +297,7 @@ fn the_creators_checks_against_their_own_copy() {
     );
     assert_eq!(out[0].signer, cy, "a found item names who signed it");
     assert_eq!(badge(&out[0], "Cy"), (true, "Found in your copy of the group, signed by Cy".to_string()));
-    assert_eq!(badge(&out[1], "Cy"), (false, NOT_FOUND.to_string()));
+    assert_eq!(badge(&out[1], "Cy"), (false, not_found().to_string()));
     // A server that files Ann's bytes under Cy's message id: the id is the hash of the bytes.
     let mut mislabelled = o2.clone();
     mislabelled["object_id"] = Value::from(m1.as_str());

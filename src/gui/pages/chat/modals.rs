@@ -737,7 +737,7 @@ pub(crate) fn create_p2p_group(state: &mut GuiState) {
         return;
     }
     if crate::engine::warnings::holds_own_phrase(state, &[&group_name]) {
-        state.chat.create_group_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+        state.chat.create_group_status = crate::net::warnings::guard_line().to_string(); // step F's guard
         return;
     }
     if !crate::engine::protected::allows(state, crate::net::protected::ProtectedAction::StartGroup) {

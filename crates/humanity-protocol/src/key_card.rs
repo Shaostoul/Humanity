@@ -259,8 +259,9 @@ impl Seen {
 
 // ── What a person reads ──
 
-/// Why nothing can be sealed to someone, in the words both apps show. `name` is how the app
-/// names them.
+/// Why nothing can be sealed to someone. The words both apps show are in data/i18n/en.json
+/// (`key_card.refusal.*`, each with `{{name}}` for how the app names them): this crate has no
+/// word source of its own, so it hands the app the key ([`Refusal::key`]) and the app fills it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {
     /// The server says they have no key card, or sent one that did not check out.
@@ -272,30 +273,21 @@ pub enum Refusal {
 }
 
 impl Refusal {
-    /// The sentence. Both apps hold these words (key-card.js `refusalText`); the fixture pins them.
-    pub fn text(self, name: &str) -> String {
+    /// The sentence's key in data/i18n/en.json, with `{{name}}` to fill. Both apps hold these
+    /// words (key-card.js `refusalText`); the shared fixture pins them.
+    pub fn key(self) -> &'static str {
         match self {
-            Refusal::NoCard => format!(
-                "Nothing was sent: {name} has no signed key card on this server, so there is no key we can check is really theirs. It appears once they sign in with a current version of the app."
-            ),
-            Refusal::Fetching => format!("Nothing was sent: {name}'s key card is still on its way from the server. Try again in a moment."),
-            Refusal::Changed => format!(
-                "Nothing was sent: {name}'s encryption key changed. Accept the new key in your conversation with them first."
-            ),
+            Refusal::NoCard => "key_card.refusal.no_card",
+            Refusal::Fetching => "key_card.refusal.fetching",
+            Refusal::Changed => "key_card.refusal.changed",
         }
     }
 }
 
-/// The notice an app shows in a conversation with someone whose key changed, above its "Accept
-/// the new key" button. The fixture pins it.
-pub fn change_notice(name: &str) -> String {
-    format!(
-        "{name}'s encryption key changed. This happens when someone resets their keys. If you did not expect it, check with {name} in person or on a call you trust before you accept. Until you do, nothing is sent to them."
-    )
-}
-
-/// The button under [`change_notice`].
-pub const ACCEPT_LABEL: &str = "Accept the new key";
+// The notice an app shows in a conversation with someone whose key changed, and the "Accept the
+// new key" button under it, are the chat page's words (`chat.key_change.notice` with `{{name}}`,
+// `chat.key_change.accept`), since this crate has no word source of its own (2026-12-15). The
+// shared fixture pins both.
 
 // ── A key's fingerprint (2026-11-20, the owner branch's second review, W1) ──
 //

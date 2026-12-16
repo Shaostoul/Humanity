@@ -82,6 +82,11 @@ impl SelfMail {
         self.held.push_back((due, frame));
     }
 
+    /// When the oldest copy is due (each is due no earlier than the one before it): None when empty.
+    pub fn next_due(&self) -> Option<Instant> {
+        self.held.front().map(|(due, _)| *due)
+    }
+
     /// Take every copy due at `now`, oldest first.
     pub fn due(&mut self, now: Instant) -> Vec<String> {
         let mut out = Vec::new();

@@ -348,7 +348,7 @@ fn now_ms() -> i64 {
 fn phrase_stops(state: &GuiState, payload: &ciborium::Value) -> bool {
     let stops = crate::engine::warnings::holds_own_phrase(state, &[&format!("{payload:?}")]);
     if stops {
-        with_pub(|ps| ps.error = crate::net::warnings::GUARD_LINE.to_string());
+        with_pub(|ps| ps.error = crate::net::warnings::guard_line().to_string());
     }
     stops
 }

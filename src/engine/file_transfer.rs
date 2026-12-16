@@ -423,7 +423,7 @@ fn prepare(path: &Path, name: &str, clean: bool, allow_unchecked: bool, done: &A
         match crate::net::file_clean::clean_copy(path, name, &offered_dir()) {
             Ok((Some(copy), _)) => (copy, true),
             Ok((None, c)) if c.unchecked && !allow_unchecked => {
-                return Err(crate::gui::pages::chat::attach_send::NOT_CHECKED.to_string());
+                return Err(crate::gui::pages::chat::attach_send::not_checked().to_string());
             }
             Ok((None, _)) => (path.to_path_buf(), false),
             Err(e) => return Err(format!("it could not be read ({e}).")),

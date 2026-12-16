@@ -14,141 +14,22 @@ use crate::engine::state::EngineState;
 /// the reconnect countdown and the background links' timers run on.
 pub(crate) fn pump(state: &mut EngineState, dt: f32) {
     // ── Auto-connect to server if configured AND seed unlocked ──
-    // Full-PQ guard (was the limited-mode squat bug): we must
-    // NOT auto-connect with an encrypted/locked seed. A locked
-    // identity can't derive Kyber, so a "connect" in that
-    // state registers a keyless name-squatter on the relay
-    // (Shaostoul → key-with-no-kyber), and every subsequent
-    // generate / restart bounces to a new DesktopUser_NNNN.
-    // Refuse to connect until the identity is unlocked (identity_keys)
-    // (Settings → Security → Unlock, or Recover from seed,
-    // or Generate New Identity).
-    let seed_unlocked = state.gui_state.identity.identity_keys.is_some();
-    if !seed_unlocked
-        && state.gui_state.chat.ws_client.is_none()
-        && !state.gui_state.identity.encrypted_private_key.is_empty()
-        && state.gui_state.chat.ws_status != "Identity locked — Settings → Security → Unlock (or Recover from seed) to connect"
-    {
-        // Surface the actionable reason once.
-        state.gui_state.chat.ws_status = "Identity locked — Settings → Security → Unlock (or Recover from seed) to connect".to_string();
-    }
-    // The decision, tested, lives in gui/connections.rs `may_auto_connect`: an
-    // unlocked identity, onboarding done, no Disconnect, no pending backoff, and
-    // never a server this identity erased its account on (BUG-135). It dials
-    // `dial_address`, never an address still being typed (BUG-160).
-    if state.gui_state.may_auto_connect() {
-        let address = state.gui_state.dial_address().unwrap_or_default().to_string();
-        let ws_url = crate::gui::pages::chat::derive_ws_url(&address);
-        let name = state.gui_state.profile.user_name.clone();
-        let pubkey = if state.gui_state.profile.profile_public_key.is_empty() {
-            crate::gui::pages::chat::generate_random_hex_key()
-        } else {
-            state.gui_state.profile.profile_public_key.clone()
-        };
-
-        // Full-PQ: send our key card (our Kyber768 key signed by
-        // our identity, engine/key_cards.rs) so peers can seal
-        // DMs to us and check the key is ours. It is signed on
-        // recovery/unlock; if the seed is in memory but no card
-        // was signed yet, sign it now, else connect without one
-        // (degraded: can receive once unlocked).
-        if state.gui_state.identity.own_key_card.is_empty() {
-            crate::engine::key_cards::sign_own_card(&mut state.gui_state);
-        }
-        let key_card = state.gui_state.identity.own_key_card.clone();
-
-        state.gui_state.chat.ws_client = Some(
-            crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &name, &pubkey, &key_card),
-        );
-        state.gui_state.chat.connected_server_url = address;
-        // Fresh socket: identify handshake not yet complete (v0.794).
-        state.gui_state.chat.ws_identified = false;
-        state.gui_state.chat.dm_fetch = Default::default();
-        state.gui_state.chat.ws_status = "Connecting...".to_string();
-    }
+    // On the page state (gui/connections.rs `auto_connect`, base service piece 1d), so the base
+    // service dials the same way.
+    state.gui_state.auto_connect();
 
     // ── Poll WebSocket messages from relay server ──
-    // The pump itself (every `type` the relay can send, plus
-    // the socket-died teardown that arms the countdown below)
-    // lives in engine/frame_ws_poll.rs: 1,667 lines with one
-    // job and one input. Add new message types THERE, not here
-    // (monolith ratchet, v0.1320).
-    crate::engine::frame_ws_poll::poll_relay_messages(state);
+    // The socket's frames, each routed by engine/frame_ws_poll.rs `on_frame` (every `type` the
+    // relay can send: add new message types THERE, not here, monolith ratchet v0.1320), and the
+    // socket-died teardown that arms the countdown below.
+    poll_relay_messages(state);
 
     // ── WebSocket auto-reconnect with exponential backoff ──
-    // The decision, tested, is gui/connections.rs `backoff_reconnect_runs` (BUG-160).
-    if state.gui_state.backoff_reconnect_runs() {
-        state.gui_state.chat.ws_reconnect_timer -= dt;
-        let secs_left = state.gui_state.chat.ws_reconnect_timer.ceil() as u32;
-        state.gui_state.chat.ws_status = format!("Reconnecting in {}s...", secs_left.max(1));
+    // gui/connections.rs `backoff_tick` (the decision, tested, is `backoff_reconnect_runs`, BUG-160).
+    state.gui_state.backoff_tick(dt);
 
-        if state.gui_state.chat.ws_reconnect_timer <= 0.0 {
-            // Attempt reconnect, to the dropped connection's own server
-            // (`dial_address`), never to an address still being typed.
-            let address = state.gui_state.dial_address().unwrap_or_default().to_string();
-            let ws_url = crate::gui::pages::chat::derive_ws_url(&address);
-            let name = state.gui_state.profile.user_name.clone();
-            let pubkey = if state.gui_state.profile.profile_public_key.is_empty() {
-                crate::gui::pages::chat::generate_random_hex_key()
-            } else {
-                state.gui_state.profile.profile_public_key.clone()
-            };
-            log::info!("Attempting WebSocket reconnect (attempt {})", state.gui_state.chat.ws_reconnect_attempts + 1);
-            // Full-PQ: backoff reconnect must also carry the
-            // key card, else DMs break after any drop.
-            state.gui_state.chat.ws_client = Some(
-                crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &name, &pubkey, &state.gui_state.identity.own_key_card),
-            );
-            state.gui_state.chat.connected_server_url = address;
-            // Fresh socket: identify handshake not yet complete (v0.794).
-            state.gui_state.chat.ws_identified = false;
-            state.gui_state.chat.dm_fetch = Default::default();
-            state.gui_state.chat.ws_reconnect_attempts += 1;
-            // Clear the rate-limit guard now that we are actually retrying: if this
-            // attempt is throttled again, the system handler re-arms it. (v0.544)
-            state.gui_state.chat.ws_rate_limited = false;
-            // Exponential backoff: 5s -> 10s -> 20s -> 40s -> 60s (max)
-            state.gui_state.chat.ws_reconnect_delay = (state.gui_state.chat.ws_reconnect_delay * 2.0).min(60.0);
-            state.gui_state.chat.ws_status = "Reconnecting...".to_string();
-        }
-    }
-
-    // ── Reset backoff on successful sign-in ──
-    // Only once the server has signed the socket in (`ws_identified`), never on a socket that
-    // merely opened (2026-11-29, the sixth review: a server failing every sign-in, a database
-    // fault, was redialled every 5 s). Skipped while rate-limited too (v0.544): the socket OPENS
-    // before the identify that gets throttled.
-    if !state.gui_state.chat.ws_rate_limited
-        && state.gui_state.chat.ws_identified
-        && state.gui_state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected())
-    {
-        if state.gui_state.chat.ws_reconnect_attempts > 0 {
-            log::info!("WebSocket reconnected after {} attempts", state.gui_state.chat.ws_reconnect_attempts);
-        }
-        state.gui_state.chat.ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS;
-        state.gui_state.chat.ws_reconnect_attempts = 0;
-        state.gui_state.chat.ws_reconnect_timer = 0.0;
-        // The server we are CONNECTED to is by definition a
-        // server worth keeping: make sure it is in the saved
-        // list. The operator's original home server never
-        // appeared there (only explicitly-added ones did), so
-        // switching away meant hunting for a way back
-        // (report 2026-08-14).
-        let url = state.gui_state.servers.server_url.trim_end_matches('/').to_string();
-        if !url.is_empty()
-            && !state.gui_state.chat.chat_servers.iter().any(|s| s.url == url)
-        {
-            state.gui_state.chat.chat_servers.push(crate::gui::ChatServer {
-                id: format!("srv_{}", url),
-                name: crate::gui::pages::chat::server_display_name(&url),
-                url,
-                connected: true,
-                channels: Vec::new(),
-                voice_channels: Vec::new(),
-            });
-            state.gui_state.prefs.settings_dirty = true;
-        }
-    }
+    // ── Reset backoff on successful sign-in ── (gui/connections.rs `reset_backoff_on_sign_in`)
+    state.gui_state.reset_backoff_on_sign_in();
 
     // ── Native WebRTC DataChannel P2P (increment 1) ──
     // Lazily start the manager once the WS is connected AND we
@@ -300,15 +181,128 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
         crate::engine::call_relay::pump(&mut state.gui_state);
     }
 
-    // Chat history fetch + drain (background thread, short
-    // timeouts; extracted with the 2026-08-13 freeze fix, see
-    // net_route::chat_history_pump for the whole story).
-    crate::engine::net_route::chat_history_pump(state);
+    // Chat history fetch + drain (background thread, short timeouts; extracted with the 2026-08-13
+    // freeze fix): gui/pages/chat/room_history.rs `pump`, on the page state (base service piece 1d).
+    crate::gui::pages::chat::room_history::pump(&mut state.gui_state);
 
     // Background relay connections: dial every saved server,
     // keep parked links alive, store their traffic + unread
     // (multi-connection stage 3, engine/bg_connections.rs).
-    crate::engine::bg_connections::pump_background_connections(state, dt);
+    // Their notices are delivered after the links' messages are read (on the page state alone since
+    // base service piece 1d, so the base service keeps the same links).
+    let mut notices = Vec::new();
+    crate::engine::bg_connections::pump_background_connections(&mut state.gui_state, dt, &mut notices);
+    for c in notices {
+        crate::engine::notify_act::deliver(state, c);
+    }
     // Reports about groups (10j): lookups, checks and removals run off the frame.
     crate::engine::group_report::pump(&mut state.gui_state);
+}
+
+/// Drain the relay socket for this frame and apply every message to the app.
+///
+/// Also owns the "socket died" teardown: dropping the client, tearing down the
+/// WebRTC manager that rides its signaling, re-arming the on-demand admin
+/// panels, and starting the reconnect countdown. The countdown itself still
+/// ticks in the frame loop (it needs `dt`).
+pub(crate) fn poll_relay_messages(state: &mut EngineState) {
+    // The jobs that ride the connections, the synced folders' among them (gui/connections.rs
+    // `keep_connections`: the base service runs the same list).
+    state.gui_state.keep_connections(std::time::Instant::now(), true);
+    crate::engine::notify_act::pump(state); // Settings > Notifications' test notice and sound preview, when asked
+    crate::engine::tray::pump(state); // the tray icon (made or taken down as Settings says), its clicks and the notices' clicks
+    #[cfg(not(target_os = "android"))]
+    crate::engine::base_line::pump(state); // what the base service asked of the game (a second launch: come forward)
+    // ── Poll WebSocket messages from relay server ──
+    let mut ws_dropped = false;
+    if let Some(ref mut ws) = state.gui_state.chat.ws_client {
+        let messages = ws.poll_messages();
+        // is_dropped, NOT !is_connected: a fresh spawn is
+        // CONNECTING (neither), and tearing it down here used
+        // to be impossible only because is_connected lied
+        // optimistically (see LinkState in ws_client.rs).
+        if ws.is_dropped() {
+            if !ws_dropped {
+                humanity_core::debug::push_debug("WS connection lost");
+            }
+            ws_dropped = true;
+        }
+        // Up, so the connect form is gone: an address typed into it gives way to this server's
+        // before any of its messages is filed (gui/connections.rs, BUG-160's follow-up).
+        if ws.is_connected() {
+            state.gui_state.active_socket_up();
+        }
+        for raw in messages {
+            // Network overlay (v0.482): count every received frame.
+            state.gui_state.chat.ws_msgs_in = state.gui_state.chat.ws_msgs_in.saturating_add(1);
+            // Log raw message to debug console (truncate long messages)
+            humanity_core::debug::push_debug(format!("WS <<< {}", crate::engine::frame_ws_poll::clip(&raw, 300)));
+            if let Some(val) = serde_json::from_str::<serde_json::Value>(&raw).ok().filter(|v| !crate::engine::block::screens_out(&state.gui_state, v)) { // a blocked key's post, typing, reaction, ring or offer goes no further (step C)
+                let msg_type = val.get("type").and_then(|t| t.as_str()).unwrap_or("unknown");
+                log::debug!("WS recv: type={}", msg_type);
+                // The frame itself: GuiState-level work in `on_frame` (engine/frame_ws_poll.rs), the
+                // engine's own work after it (`run_deferred`).
+                let now_time = state.egui_ctx.input(|i| i.time);
+                // The name this socket is signed in under, as the server settled it (a peer_list
+                // earlier in this batch may have just said): a profile_data about this person
+                // carries it (gui/pages/own_profile.rs `socket_name`, BUG-193).
+                let socket_name = crate::gui::pages::own_profile::socket_name(&state.gui_state);
+                let mut out = Vec::new();
+                {
+                    let reg = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
+                    let known = |id: &str| reg.map_or(true, |r| r.items.contains_key(id));
+                    crate::engine::frame_ws_poll::on_frame(&mut state.gui_state, &mut state.game_world.world, &known, &val, &socket_name, now_time, &mut out);
+                }
+                for work in out {
+                    run_deferred(state, work);
+                }
+            }
+        }
+    }
+
+    // ── Drop dead WebSocket client and start reconnect timer ──
+    // The teardown (the client, the WebRTC manager riding it, the on-demand lists asked for
+    // again, the countdown armed unless the person disconnected) is gui/connections.rs
+    // `active_socket_dropped`, where a test runs it.
+    if ws_dropped {
+        state.gui_state.active_socket_dropped();
+    }
+
+    // Self-hosted fast path (field test 4): when the active
+    // server IS the node this app hosts and that node is up,
+    // never sit out a long backoff -- "I'm obviously connected
+    // to myself". Cap the countdown at half a second so the
+    // link snaps up as soon as the local node is ready. The server
+    // is the one the countdown redials (`dial_address`), never an
+    // address still being typed in the Server field.
+    if state.gui_state.chat.ws_client.is_none()
+        && !state.gui_state.chat.ws_manually_disconnected
+        && state.gui_state.chat.ws_reconnect_timer > 0.5
+    {
+        if let Some(local) = crate::gui::pages::host_node::running_local_url() {
+            let cur = crate::gui::pages::chat::norm_server_url(state.gui_state.dial_address().unwrap_or(""));
+            if cur == crate::gui::pages::chat::norm_server_url(&local) {
+                state.gui_state.chat.ws_reconnect_timer = 0.5;
+            }
+        }
+    }
+
+    // Trades with the Trade page closed (2026-10-02): the list on every
+    // connect, confirmations the backpack no longer covers withdrawn, and a
+    // completed trade a save load undid settled again into the loaded home.
+    let reg = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
+    let known = |id: &str| reg.map_or(true, |r| r.items.contains_key(id));
+    crate::gui::pages::market_trades::tick(&mut state.gui_state, &mut state.game_world.world, known);
+}
+
+/// Do what a frame asked of the engine beyond the GUI state ([`crate::engine::frame_ws_poll::Deferred`]),
+/// right after the frame: the notice through the game's own act (engine/notify_act.rs), the game
+/// message through its router, the erased account's save and the shared world left.
+fn run_deferred(state: &mut EngineState, work: crate::engine::frame_ws_poll::Deferred) {
+    use crate::engine::frame_ws_poll::Deferred;
+    match work {
+        Deferred::Notify(c) => crate::engine::notify_act::deliver(state, c),
+        Deferred::Game(payload) => crate::engine::net_route::route_game_message(state, &payload),
+        Deferred::AccountErased(val) => crate::engine::account_erase::on_active_server(state, &val),
+    }
 }

@@ -157,13 +157,26 @@ fn fixture_now() -> Value {
         "compare": rows,
         "refusals": {
             "name": "Ann",
-            "no_card": Refusal::NoCard.text("Ann"),
-            "fetching": Refusal::Fetching.text("Ann"),
-            "changed": Refusal::Changed.text("Ann"),
-            "notice": change_notice("Ann"),
-            "accept": ACCEPT_LABEL,
+            // The words are en.json's (key_card.rs keeps no word source, 2026-12-15).
+            "no_card": en_word(Refusal::NoCard.key(), "Ann"),
+            "fetching": en_word(Refusal::Fetching.key(), "Ann"),
+            "changed": en_word(Refusal::Changed.key(), "Ann"),
+            "notice": en_word("chat.key_change.notice", "Ann"),
+            "accept": en_word("chat.key_change.accept", "Ann"),
         },
     })
+}
+
+/// A word from data/i18n/en.json with `{{name}}` set: what `humanity_core::i18n::tf` gives in
+/// English, read from the file itself. `humanity_core::i18n` is the desktop app's (behind core's
+/// `native` feature), and CI's relay check compiles these tests without it
+/// (`--workspace --features relay --no-default-features --tests`), which failed on d5ef0196f.
+fn en_word(key: &str, name: &str) -> String {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/i18n/en.json");
+    let text = std::fs::read_to_string(&path).expect("en.json is read");
+    let en: serde_json::Value = serde_json::from_str(&text).expect("en.json parses");
+    let word = key.split('.').fold(&en, |v, part| &v[part]);
+    word.as_str().unwrap_or_else(|| panic!("en.json has no word at {key}")).replace("{{name}}", name)
 }
 
 /// WRITES scripts/tests/fixtures/key-card-v1.json from fixed seeds. Run it again only when the

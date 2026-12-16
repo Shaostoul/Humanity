@@ -84,11 +84,12 @@ pub enum HudVitals {
 
 impl HudVitals {
     pub const ALL: [HudVitals; 3] = [HudVitals::Always, HudVitals::WhenLow, HudVitals::Off];
-    pub fn label(self) -> &'static str {
+    /// The words on the Settings radio (a key in data/i18n/en.json).
+    pub fn label_key(self) -> &'static str {
         match self {
-            HudVitals::Always => "Always",
-            HudVitals::WhenLow => "When low",
-            HudVitals::Off => "Off (health only)",
+            HudVitals::Always => "settings.gameplay.hud_vitals_always",
+            HudVitals::WhenLow => "settings.gameplay.hud_vitals_when_low",
+            HudVitals::Off => "settings.gameplay.hud_vitals_off",
         }
     }
 }
@@ -232,34 +233,22 @@ impl PlayMode {
         play_mode_allows(self, capability)
     }
 
-    pub fn label(self) -> &'static str {
+    /// The words on the Settings radio (a key in data/i18n/en.json).
+    pub fn label_key(self) -> &'static str {
         match self {
-            PlayMode::Normal => "Normal",
-            PlayMode::Creative => "Creative",
-            PlayMode::Dev => "Dev",
+            PlayMode::Normal => "settings.gameplay.play_mode_normal",
+            PlayMode::Creative => "settings.gameplay.play_mode_creative",
+            PlayMode::Dev => "settings.gameplay.play_mode_dev",
         }
     }
 
-    /// The honest one-line description shown under each Settings radio.
-    pub fn hint(self) -> &'static str {
+    /// The honest one-line description shown under each Settings radio (a key in
+    /// data/i18n/en.json).
+    pub fn hint_key(self) -> &'static str {
         match self {
-            PlayMode::Normal => {
-                "Survival rules. Resources are consumed, building stays within \
-                 your homestead, no cheats, and what you build in your home is \
-                 kept in your character's save. The default."
-            }
-            PlayMode::Creative => {
-                "Free building and free materials within your homestead, kept \
-                 in your character's save. Pair with the Vitals drain slider \
-                 below (0 pauses survival needs) if you want vitals off. No Dev \
-                 tools."
-            }
-            PlayMode::Dev => {
-                "Everything: whole-ship structural editing while you play \
-                 offline, the Dev spawn and travel page, and every dev toggle. \
-                 Build edits are written to the game's data files, the default \
-                 home every new player starts from, instead of your save."
-            }
+            PlayMode::Normal => "settings.gameplay.play_mode_normal_desc",
+            PlayMode::Creative => "settings.gameplay.play_mode_creative_desc",
+            PlayMode::Dev => "settings.gameplay.play_mode_dev_desc",
         }
     }
 }

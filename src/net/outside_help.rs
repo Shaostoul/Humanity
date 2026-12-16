@@ -19,6 +19,7 @@
 //! The words and rules match the web client's (`outsideHelp*` in web/shared/report.js), so both
 //! apps show the same block.
 
+use humanity_core::i18n::{t, tf};
 use serde_json::Value;
 
 /// The file, under `data/`. Built into the desktop app as `embedded_data::OUTSIDE_HELP_JSON` so an
@@ -34,15 +35,23 @@ pub const SHOWN_FOR: [&str; 2] = ["child_danger", "someone_in_danger"];
 pub const OTHER: &str = "other";
 
 /// The block's title (10e-ii).
-pub const TITLE: &str = "Help outside this server";
+pub fn title() -> &'static str {
+    t("outside_help.title")
+}
 /// The picker's last entry (10e-ii).
-pub const OTHER_LABEL: &str = "Another country";
+pub fn other_label() -> &'static str {
+    t("outside_help.other")
+}
 /// The link text when a listed country has no reporting body of its own and the INHOPE directory
 /// stands in (10e-ii); the directory's own name becomes the hover text.
-pub const FIND_HOTLINE: &str = "Find the hotline for your country";
+pub fn find_hotline() -> &'static str {
+    t("outside_help.find_hotline")
+}
 /// Said before the child line's link: what that body takes reports of, in the data file's own
 /// description of the field. The same words as the web client's.
-pub const CHILD_LEAD: &str = "To report a child being sexually exploited or abused online:";
+pub fn child_lead() -> &'static str {
+    t("outside_help.child_lead")
+}
 
 /// A named place to report, with an address that opens in the browser.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -211,7 +220,7 @@ pub fn first_country(help: &OutsideHelp, saved: &str) -> String {
 
 /// The block's last line, with the date read from the file (10e-ii, word for word).
 pub fn date_line(researched: &str) -> String {
-    format!("Numbers checked on {researched}. If one is wrong, tell us.")
+    tf("outside_help.date_line", &[("date", &researched)])
 }
 
 /// The child line's link as the block shows it.
@@ -251,7 +260,7 @@ impl HelpView {
     /// The large line: "Emergency: <number>", or for "Another country" the default's sentence.
     pub fn emergency_line(&self) -> String {
         match &self.emergency {
-            Some(n) => format!("Emergency: {n}"),
+            Some(n) => tf("outside_help.emergency", &[("number", n)]),
             None => self.emergency_text.clone(),
         }
     }
@@ -268,17 +277,17 @@ pub fn view(help: &OutsideHelp, reason: &str, code: &str) -> Option<HelpView> {
         (_, Some(own), _) => Some(ChildLine { name: own.name.clone(), url: own.url.clone(), hover: None }),
         // A listed country with no body of its own: the INHOPE directory, named for what it does,
         // with its own name on hover.
-        (Some(_), None, Some(d)) => Some(ChildLine { name: FIND_HOTLINE.to_string(), url: d.url.clone(), hover: Some(d.name.clone()) }),
+        (Some(_), None, Some(d)) => Some(ChildLine { name: find_hotline().to_string(), url: d.url.clone(), hover: Some(d.name.clone()) }),
         // "Another country" is the default entry itself, so it shows the default's own name.
         (None, None, Some(d)) => Some(ChildLine { name: d.name.clone(), url: d.url.clone(), hover: None }),
         (_, None, None) => None,
     };
     let mut choices: Vec<(String, String)> = help.countries.iter().map(|c| (c.code.clone(), c.name.clone())).collect();
-    choices.push((OTHER.to_string(), OTHER_LABEL.to_string()));
+    choices.push((OTHER.to_string(), other_label().to_string()));
     Some(HelpView {
         choices,
         code: entry.map(|c| c.code.clone()).unwrap_or_else(|| OTHER.to_string()),
-        name: entry.map(|c| c.name.clone()).unwrap_or_else(|| OTHER_LABEL.to_string()),
+        name: entry.map(|c| c.name.clone()).unwrap_or_else(|| other_label().to_string()),
         emergency: entry.map(|c| c.emergency.clone()),
         emergency_text: if entry.is_some() { String::new() } else { help.default.emergency_text.clone() },
         also: entry.map(|c| c.also.clone()).unwrap_or_default(),

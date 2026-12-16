@@ -28,6 +28,7 @@
 //! step D (no signature) or carrying a file (`carries_file`) is never offered.
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
+use humanity_core::i18n::{t, tf};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -205,15 +206,16 @@ pub enum DraftProblem {
 }
 
 impl DraftProblem {
+    /// The sentence the dialog shows, in the person's language (data/i18n/en.json).
     pub fn sentence(self) -> &'static str {
         match self {
-            DraftProblem::NoTarget => "There is no one to report here.",
-            DraftProblem::SelfReport => "You cannot report yourself.",
-            DraftProblem::NoReason => "Choose a reason first.",
-            DraftProblem::NoteTooLong => "The note is too long: 500 characters at most.",
-            DraftProblem::TooManyItems => "Too many messages ticked: 20 at most.",
-            DraftProblem::EvidenceTooLarge => "The ticked messages are too long to send together (64 KB at most). Untick some.",
-            DraftProblem::Locked => "Unlock your identity to send a report: it is signed with your key.",
+            DraftProblem::NoTarget => t("report.problem.no_target"),
+            DraftProblem::SelfReport => t("report.problem.self_report"),
+            DraftProblem::NoReason => t("report.problem.no_reason"),
+            DraftProblem::NoteTooLong => t("report.problem.note_too_long"),
+            DraftProblem::TooManyItems => t("report.problem.too_many_items"),
+            DraftProblem::EvidenceTooLarge => t("report.problem.evidence_too_large"),
+            DraftProblem::Locked => t("report.problem.locked"),
         }
     }
 }
@@ -281,7 +283,9 @@ pub struct DmCandidate {
 }
 
 /// What the dialog says about messages with files, which are never offered (`carries_file`).
-pub const FILES_NOT_INCLUDED: &str = "Messages with files cannot be included in a report.";
+pub fn files_not_included() -> &'static str {
+    t("report.files_not_included")
+}
 
 /// Does this message carry an encrypted file? Its text then holds the key that opens the file
 /// (`dm_pq::build_file_marker`), and the signature covers the whole text, so the key cannot be
@@ -366,25 +370,27 @@ impl Decision {
         }
     }
 
+    /// The decision's button (`report.decision.*` in en.json).
     pub fn label(self) -> &'static str {
         match self {
-            Decision::Dismiss => "Dismiss",
-            Decision::Warn => "Warn",
-            Decision::Mute => "Mute",
-            Decision::Kick => "Kick",
-            Decision::Ban => "Ban",
-            Decision::DeletePost => "Delete post",
+            Decision::Dismiss => t("report.decision.dismiss"),
+            Decision::Warn => t("report.decision.warn"),
+            Decision::Mute => t("report.decision.mute"),
+            Decision::Kick => t("report.decision.kick"),
+            Decision::Ban => t("report.decision.ban"),
+            Decision::DeletePost => t("report.decision.delete_post"),
         }
     }
 
+    /// What the button does, on hover.
     pub fn tip(self) -> &'static str {
         match self {
-            Decision::Dismiss => "Close the report with no action against them.",
-            Decision::Warn => "Send them the server's warning, a fixed sentence that names nobody.",
-            Decision::Mute => "Stop them posting and sending direct messages here until unmuted.",
-            Decision::Kick => "Disconnect them now. They can come back.",
-            Decision::Ban => "Ban their key from this server.",
-            Decision::DeletePost => "Delete their posts named in this report's evidence.",
+            Decision::Dismiss => t("report.decision.dismiss_tip"),
+            Decision::Warn => t("report.decision.warn_tip"),
+            Decision::Mute => t("report.decision.mute_tip"),
+            Decision::Kick => t("report.decision.kick_tip"),
+            Decision::Ban => t("report.decision.ban_tip"),
+            Decision::DeletePost => t("report.decision.delete_post_tip"),
         }
     }
 
@@ -566,18 +572,18 @@ pub fn as_millis(t: u64) -> u64 {
 /// name as the page knows it.
 pub fn badge(e: &ListedEvidence, name: &str) -> String {
     match (e.checked, e.kind.as_str()) {
-        (true, "dm") => format!("Signature checked: sent by {name} to the reporter"),
-        (true, "post") => format!("Found on this server: posted by {name}"),
-        (true, "media") => format!("Found on this server: put on its Files page by {name}"),
-        (true, _) => "Checked by the server".to_string(),
-        (false, _) => "Not proven".to_string(),
+        (true, "dm") => tf("report.badge.dm", &[("name", &name)]),
+        (true, "post") => tf("report.badge.post", &[("name", &name)]),
+        (true, "media") => tf("report.badge.media", &[("name", &name)]),
+        (true, _) => t("report.badge.checked").to_string(),
+        (false, _) => t("report.badge.not_proven").to_string(),
     }
 }
 
 /// The sentence the Reports list shows about what a checked signature does not prove (10e).
-pub const CHECKED_DOES_NOT_PROVE: &str = "A checked signature proves the person wrote exactly those words and sent them to the reporter. \
-     It does not prove when: the time is the sender's own clock. And the reporter chose which messages to include, so \
-     context may be missing.";
+pub fn checked_does_not_prove() -> &'static str {
+    t("report.checked_does_not_prove")
+}
 
 // ── State the GUI keeps ─────────────────────────────────────────────────────────────────────
 
@@ -891,16 +897,16 @@ mod tests {
         assert!(!r.is_decided() && r.decision.is_empty() && r.decided_at == 0, "nulls read as not decided");
         assert_eq!(as_millis(r.created_at), 1_791_504_000_000);
         assert_eq!(r.evidence[0].to, "", "a moderator is not sent who it was to");
-        assert_eq!(badge(&r.evidence[0], "Dana"), "Signature checked: sent by Dana to the reporter");
-        assert_eq!(badge(&r.evidence[1], "Dana"), "Not proven");
+        assert_eq!(badge(&r.evidence[0], "Dana"), tf("report.badge.dm", &[("name", &"Dana")]));
+        assert_eq!(badge(&r.evidence[1], "Dana"), t("report.badge.not_proven"));
         let r = &list[1];
         assert_eq!((r.decision.as_str(), r.decision_note.as_str(), r.decided_by_name.as_str()), ("delete_post", "gone", "Mo"));
         assert_eq!(r.reporter_name, "an erased account");
         assert!(r.is_decided() && r.has_post());
         assert_eq!(r.evidence[0].ts, 4, "a post's time is its timestamp");
-        assert_eq!(badge(&r.evidence[0], "Xan"), "Found on this server: posted by Xan");
+        assert_eq!(badge(&r.evidence[0], "Xan"), tf("report.badge.post", &[("name", &"Xan")]));
         assert_eq!(as_millis(1_791_504_000), 1_791_504_000_000, "a time in seconds is read as seconds");
-        assert_eq!(Decision::label_of("delete_post"), "Delete post");
+        assert_eq!(Decision::label_of("delete_post"), t("report.decision.delete_post"));
         let decide: Value = serde_json::from_str(&decide_frame(&list[0].id, Decision::Warn, "first time")).unwrap();
         assert_eq!((decide["type"].as_str(), decide["id"].as_u64(), decide["decision"].as_str()), (Some("report_decide"), Some(7), Some("warn")));
         assert_eq!(serde_json::from_str::<Value>(&list_frame(true)).unwrap()["state"], "decided");

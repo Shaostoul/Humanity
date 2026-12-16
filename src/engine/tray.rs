@@ -227,7 +227,7 @@ fn linux_tray_host() -> bool {
     false
 }
 
-/// Once per frame (from `frame_ws_poll::poll_relay_messages`) and once per tick while hidden: the
+/// Once per frame (from `frame_net::poll_relay_messages`) and once per tick while hidden: the
 /// icon made or taken down as Settings says, its clicks and the notices' clicks acted on, and its
 /// look brought up to date. Constant time when nothing changed.
 pub(crate) fn pump(state: &mut EngineState) {
@@ -353,10 +353,10 @@ fn poll_dev_request(state: &mut EngineState) {
                 let l = &state.gui_state.prefs.settings.notifications;
                 n::Outcome { why: n::Why::Notify, toast: l.desktop && !state.window_focused, sound: l.sound, list: true }
             } else {
-                crate::engine::notify::outcome(state, &c, now)
+                crate::engine::notify_act::outcome(state, &c, now)
             };
             let before = state.gui_state.updates.notify.targets.last_token();
-            crate::engine::notify::act_on(state, c, out, now);
+            crate::engine::notify_act::act_on(state, c, out, now);
             let token = state.gui_state.updates.notify.targets.last_token().filter(|t| Some(t) != before.as_ref());
             extra = serde_json::json!({ "why": out.why.code(), "toast": out.toast, "launch": token, "banner": state.gui_state.updates.notify.banner.is_some() });
         }

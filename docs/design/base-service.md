@@ -205,7 +205,10 @@ closed; push notifications cover it), the phone (its own service).
 - `data/base/duties.toml` (ships with the app, editable in Notepad): one table per duty with its id, the
   `en.json` keys of its name and hint, whether it needs the identity, and its stated cost. The code holds
   what a duty does; the file holds the list and its words, so the Settings rows and the tray menu are drawn
-  from data and an AI can enumerate them (the GUI-first north star).
+  from data and an AI can enumerate them (the GUI-first north star). Not built yet, and on purpose
+  (checked against the code 2026-12-15): the first duty, the messages (piece 1d), is switched by
+  Stay connected (`notifications.stay_connected`), the phone's own setting, and a list of one is
+  superfluous, so the file comes with the second duty.
 - `data/gui/navigation.json` gains one field per page, `light`: whether it can open as a tool window (every
   tool page; not the world, Title, or a page whose data needs the loaded world).
 - The person's choices (what starts at sign-in, each duty's switch, the pinned tools, the tray's left-click
@@ -800,7 +803,108 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
    - **1d. The messages, mentions and calls duty.** The base service runs the connections to the
      person's servers while no game runs (from piece 1f, always, with the game connected through it),
      event-driven (a socket's frame wakes its loop; no tick), and shows the notices; a click on one opens
-     the conversation in a Chat tool window. `data/base/duties.toml` lists the duty.
+     the conversation in a Chat tool window. Its switch is Stay connected
+     (`notifications.stay_connected`), the setting the phone already has for the same duty.
+
+     **1d in steps (planned 2026-12-15, checked against the code that day).** The code that keeps a
+     server connection and turns its messages into notices runs only inside the game's frame: every
+     entry point takes the game's whole state (`EngineState`) and sits in `src/engine/`, which the
+     base service's crate may not name (the crate plan). Its heart already works on the page state
+     alone (`frame_ws_poll::on_frame`, `mailbox`, `call_relay`, the background links' message
+     handling), so the steps relabel and narrow, never rewrite or copy:
+     1. *The connection code on the page state alone,* with no change in what the game does. The
+        notices' candidates and the rule's inputs stay in `engine/notify.rs`; what only the game does
+        with a notice (its banner, its mixer, the taskbar's flash) moves to `engine/notify_act.rs`. The
+        background links' pump (`bg_connections.rs`) hands back its notices instead of delivering
+        them. The active server's per-frame wrapper (`poll_relay_messages`) moves beside the frame's
+        network pump, leaving `frame_ws_poll.rs` the router alone, and dialing, the reconnect countdown
+        and the room history's fetch become functions on the page state. Those files count as the GUI's
+        crate in the plan (`scripts/crate-layers.json`), as the chat-safety files beside them already
+        do; at piece 1f, when the game no longer connects by itself, they move to `src/base/`.
+     2. *A socket's frame wakes its loop.* `WsClient` calls a waker its process sets once (the base
+        service's event loop; the game reads every frame anyway), and its network thread waits on its
+        outgoing queue instead of sleeping 5 ms between reads, so an idle link stops waking 200 times a
+        second while a message to send still leaves at once. The history fetch's and the sign-in
+        puzzle's threads call the same waker when they finish.
+     3. *The duty.* Its switch is Stay connected (`notifications.stay_connected` in config.json, off by
+        default), the very setting the phone keeps with a foreground service: one concept, one switch,
+        shown in Settings > Notifications on a desktop with a desktop's hint. (The plan named a
+        `data/base/duties.toml` and a `duties` field; with one duty a list is superfluous, so it comes
+        with the second duty.) The base service keeps one page state for the connections, opened with
+        the identity it holds, and runs them while the identity is unlocked, no game is running, and
+        Stay connected is on or a Chat window is open (src/base/mod.rs `links_wanted`): woken by a
+        frame, a click or its earliest timer (a redial, delayed mail to myself, the server's pace, the
+        room line's gap, a sound device to close), and at the latest every 15 seconds while connected,
+        for the jobs whose waits are their own (an answer awaited for 15 seconds, the key cards'
+        30-second sweep): four wakes a minute in place of the 200 a second every idle link cost. **Only one program on the computer keeps
+        the connections at a time:** both would write the same per-server message stores, so the base
+        service closes its connections the moment it starts a game (or a game it did not start asks
+        it for the game's line, which it refuses) and opens them again, from config.json afresh, once
+        that game's process has ended. A base service a person started keeps running after its game
+        ends while Stay connected is on. Its notices go through the same rule
+        (`notifications::decide`) with the person's synced switches, asked of the server they chose;
+        a notice's sound plays on the Notifications volume through a sound device opened for it and
+        closed a few seconds later; nothing is shown on the screen by a base service a script
+        started (a rig logs its notices instead).
+     4. *A click opens the conversation, live.* The Chat tool window draws the base service's
+        connection state (one owner: the base service lends it to the window for each event and
+        frame), so a click on a notice opens Chat on that conversation. While the connections do not
+        run, the window draws its own state, which never dials: its Connect says where the connections
+        are, where before it opened a socket nobody read.
+     5. *The proof* (`node scripts/measure-footprint.js --connections`). A throwaway relay on
+        loopback is the rig's server, with Stay connected on. The base service, started alone as a
+        script starts it, signs in by itself; a second identity (scripts/second-player.js) mentions it
+        in the room and then sends it a contact request, a direct message sealed to its key card, and
+        the base service logs a notice for each (a script's start shows and plays nothing). A plain
+        launch then starts the game: the base service closes its connections and says how many times
+        they ran (woken by frames, not on a tick); once the game has ended, it connects and signs in
+        again.
+
+     A call's ring needs the call code, which moves into the base service in piece 1g; until then a
+     ring while no game runs makes no notice, and the duty's hint says so.
+
+     **1d, built (2026-12-15, checked against the code that day).** The five steps above, as planned,
+     with these choices made while building:
+     - *One switch.* Stay connected is the duty's switch on a desktop too, in Settings, Notifications,
+       on the card for this computer, with a desktop's hint; it keeps a base service a person started
+       running after its game ends.
+     - *What wakes it.* A socket hands each frame, and its opening and dropping, to the program through
+       `ToApp`, which calls the process's waker (`ws_client::set_waker`); the base service's waker sends
+       one `BaseEvent::Wake` at a time. While a link is quiet its thread waits on the outgoing queue,
+       5 ms doubling to 100 ms, so a message to send leaves at once; in the game too, where an idle link
+       now wakes about ten times a second in place of 200. The soonest timer the connections wait for is
+       `GuiState::next_connection_due` (a redial, delayed mail to myself, the server's pace, the room
+       line's gap); the base service looks at least every 15 seconds while they run.
+     - *A script's base service* (`launch_show()` is not Focus: a rig, a boot check) shows no notice,
+       plays no sound and serves no clicks on notices; it logs each notice by kind instead
+       (`[Base] a mention notice (started by a script: logged, not shown)`). A launch that starts a base
+       service passes it its own show (`HUMANITY_LAUNCH_SHOW`), so a person's double-click makes a
+       person's base service.
+     - *Two programs and one activator.* Until piece 1f the game and the base service both register the
+       notice activator while both run, so a click reaches whichever registered last; the base service
+       closes its connections while a game runs, so it raises no notices then.
+
+     **Measured in the rig** (`node scripts/measure-footprint.js --connections`, the release build,
+     2026-12-15, evidence `.probe-rig/footprint/runs/connections-20261216-031125`):
+     - Started alone, the base service signed in to the relay by itself 0.4 and 0.6 s after it started
+       in two runs; in a third it took 26 s, the whole process slow from its first log line (1.8 s
+       for a step that took 5 ms in the others, 23 s to read its settings) while another session's
+       check of the engine crate (7.7 GB of memory, the build slot's log) ran through it and ended
+       10 s later; the base service runs below normal priority (rule 8).
+     - Connected and idle it holds 28 MB (14 MB private) and uses no processor (0% of one core over
+       10 s): the rung 0 base service's 21 MB plus 7 MB for the connections.
+     - The second person's mention became a notice within a second of the relay taking it; the
+       contact request, sealed to the base service's key card and opened by its mailbox, within 5.1 s.
+     - The connections ran 27 times in 78 s (21 a minute) through the sign-in, both notices and the
+       second person walking in the room, never on a tick; the plain launch closed them before the
+       game started, and once the game ended (16 s later) they connected and signed in again within
+       50 ms.
+     - Found by the rig: `--base-stop` got no answer ("failed to fill whole buffer"), the base service
+       having ended 3 ms after it was asked, before the program read `Stopping`: a rung 0 race, the
+       handler telling the event loop to stop before its answer was out, and a Windows pipe closed
+       with an answer unread throws it away. Fixed in the change after this piece: the handler only
+       answers, and the pipe's server stops the base service once the program has read the answer
+       (`pipe_server::Stopper`).
    - **1e. The tray, the sign-in choice, and Project Universe.** The tray icon is the base service's
      (Play Project Universe, Mute everything, Quit HumanityOS); the game shows none. "Keep HumanityOS
      running in the background" replaces "Closing the window keeps HumanityOS running in the tray", in

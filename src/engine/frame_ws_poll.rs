@@ -1,6 +1,10 @@
-//! The relay WebSocket MESSAGE PUMP: one frame's worth of "read everything the
-//! relay sent us and act on it", plus the teardown that arms the reconnect
-//! timer when the socket has died (extracted verbatim from lib.rs, v0.1320).
+//! The relay WebSocket ROUTER: every frame the active server sends, acted on (`on_frame`, one
+//! `match` arm per `type`). Its per-frame wrapper (draining the socket, the work only the game does
+//! after a frame, the teardown that arms the reconnect timer) is engine/frame_net.rs
+//! `poll_relay_messages` since base service rung 1 piece 1d (2026-12-15): what is left here works on
+//! the page state alone, so the base service routes its own connections' frames with the same arms
+//! (scripts/crate-layers.json counts this file as the GUI's crate; piece 1f moves it to src/base/).
+//! (Extracted verbatim from lib.rs, v0.1320.)
 //!
 //! WHY IT IS A MODULE and not still inline in the frame loop: at 1,667 lines
 //! it was by a wide margin the largest single thing in `window_event`, and it
@@ -12,22 +16,10 @@
 //! there are to open it, the more sessions can work in parallel without
 //! three-way merges over the frame loop.
 //!
-//! WHY IT TAKES `&mut EngineState` and not a list of named borrows (the
-//! `ensure_near_tree_models` shape): this block genuinely touches the whole
-//! app -- the GUI state, the game world, the audio mixer, the renderer, the
-//! save path -- because a relay message can change any of them. Naming the
-//! borrows here would be a list of two dozen fields that documents nothing.
-//! The near-tree helpers take named borrows for a concrete reason (the caller
-//! is holding a disjoint borrow of `planet_chunk_states` at the call site);
-//! this one has no such constraint, so the honest signature is the whole
-//! state.
-//!
-//! BEHAVIOUR: none. The body below is the previous inline block byte for byte
-//! apart from its indentation, and the call site runs it at exactly the same
-//! point in the frame, between the auto-connect attempt and the reconnect
-//! backoff countdown. The one structural change is that `ws_dropped` -- which
-//! was a frame local shared by the pump and the teardown -- is now a local of
-//! this function, because both halves moved together.
+//! WHY THE PAGE STATE AND NOT THE WHOLE APP: a frame changes the GUI state and, for a trade's
+//! wrapper, the game world (passed in); whatever else it needs done (a notice, a game message, an
+//! erased account) goes out as [`Deferred`] work for the program to do its own way, so a test drives
+//! every arm with a GuiState alone and the base service, which has no world, passes an empty one.
 
 // Who may open a direct connection, and which voice-room offers count (2026-10-09).
 #[path = "frame_ws_poll_offers.rs"]
@@ -35,119 +27,11 @@ mod offers;
 use crate::net::http::RequestExt;
 use offers::{dc_offer_reason, voice_signal_wanted};
 
-use crate::engine::state::EngineState;
-// The two sibling helpers this pump calls by bare name. In lib.rs they arrived
-// through `mod native_app`'s glob imports of `crate::engine::*`; here they are
-// named, which also documents that the pump is the only caller of either.
-use crate::engine::ipc_parse::parse_notification_prefs;
-use crate::engine::net_route::route_game_message;
+use crate::notifications::prefs::parse_notification_prefs;
 
-/// Drain the relay socket for this frame and apply every message to the app.
-///
-/// Also owns the "socket died" teardown: dropping the client, tearing down the
-/// WebRTC manager that rides its signaling, re-arming the on-demand admin
-/// panels, and starting the reconnect countdown. The countdown itself still
-/// ticks in the frame loop (it needs `dt`).
-pub(crate) fn poll_relay_messages(state: &mut EngineState) {
-    // The server's settings, asked for once on every socket whose sign-in has completed
-    // (gui/connections.rs `socket_signed_in`, `ask_server_settings_once`).
-    state.gui_state.ask_server_settings_once();
-    // This person's own profile: show the server's copy, ask for it, send a wanted save (BUG-196).
-    crate::gui::pages::own_profile::pump(&mut state.gui_state);
-    crate::engine::dm::pace_owed_passes(&mut state.gui_state, std::time::Instant::now()); // passes the sweep held back, at the server's pace
-    crate::engine::org_mail::pump(&mut state.gui_state, std::time::Instant::now()); // organisations' changes to their members, at the same pace
-    crate::engine::synced_folders::pump(&mut state.gui_state, std::time::Instant::now()); // synced folders: read on a worker, changes to my devices at the same pace
-    crate::engine::calendar_notes::pump(&mut state.gui_state); // my own events changed on the Calendar, to my other devices (rung 3b)
-    crate::gui::pages::chat::outbox::pump(&mut state.gui_state, std::time::Instant::now(), false); // messages written offline, when the connection returns
-    crate::engine::file_transfer::pump(&mut state.gui_state); // device-to-device big files: offers, connections, dialling
-    crate::engine::key_cards::pump(&mut state.gui_state); // key cards wanted: asked of the server, a batch at a time
-    crate::engine::notify::pump(state); // Settings > Notifications' test notice and sound preview, when asked
-    crate::engine::tray::pump(state); // the tray icon (made or taken down as Settings says), its clicks and the notices' clicks
-    #[cfg(not(target_os = "android"))]
-    crate::engine::base_line::pump(state); // what the base service asked of the game (a second launch: come forward)
-    // ── Poll WebSocket messages from relay server ──
-    let mut ws_dropped = false;
-    if let Some(ref mut ws) = state.gui_state.chat.ws_client {
-        let messages = ws.poll_messages();
-        // is_dropped, NOT !is_connected: a fresh spawn is
-        // CONNECTING (neither), and tearing it down here used
-        // to be impossible only because is_connected lied
-        // optimistically (see LinkState in ws_client.rs).
-        if ws.is_dropped() {
-            if !ws_dropped {
-                humanity_core::debug::push_debug("WS connection lost");
-            }
-            ws_dropped = true;
-        }
-        // Up, so the connect form is gone: an address typed into it gives way to this server's
-        // before any of its messages is filed (gui/connections.rs, BUG-160's follow-up).
-        if ws.is_connected() {
-            state.gui_state.active_socket_up();
-        }
-        for raw in messages {
-            // Network overlay (v0.482): count every received frame.
-            state.gui_state.chat.ws_msgs_in = state.gui_state.chat.ws_msgs_in.saturating_add(1);
-            // Log raw message to debug console (truncate long messages)
-            humanity_core::debug::push_debug(format!("WS <<< {}", clip(&raw, 300)));
-            if let Some(val) = serde_json::from_str::<serde_json::Value>(&raw).ok().filter(|v| !crate::engine::block::screens_out(&state.gui_state, v)) { // a blocked key's post, typing, reaction, ring or offer goes no further (step C)
-                let msg_type = val.get("type").and_then(|t| t.as_str()).unwrap_or("unknown");
-                log::debug!("WS recv: type={}", msg_type);
-                // The frame itself: GuiState-level work in `on_frame`, the engine's own work after it.
-                let now_time = state.egui_ctx.input(|i| i.time);
-                // The name this socket is signed in under, as the server settled it (a peer_list
-                // earlier in this batch may have just said): a profile_data about this person
-                // carries it (gui/pages/own_profile.rs `socket_name`, BUG-193).
-                let socket_name = crate::gui::pages::own_profile::socket_name(&state.gui_state);
-                let mut out = Vec::new();
-                {
-                    let reg = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
-                    let known = |id: &str| reg.map_or(true, |r| r.items.contains_key(id));
-                    on_frame(&mut state.gui_state, &mut state.game_world.world, &known, &val, &socket_name, now_time, &mut out);
-                }
-                for work in out {
-                    work.run(state);
-                }
-            }
-        }
-    }
-
-    // ── Drop dead WebSocket client and start reconnect timer ──
-    // The teardown (the client, the WebRTC manager riding it, the on-demand lists asked for
-    // again, the countdown armed unless the person disconnected) is gui/connections.rs
-    // `active_socket_dropped`, where a test runs it.
-    if ws_dropped {
-        state.gui_state.active_socket_dropped();
-    }
-
-    // Self-hosted fast path (field test 4): when the active
-    // server IS the node this app hosts and that node is up,
-    // never sit out a long backoff -- "I'm obviously connected
-    // to myself". Cap the countdown at half a second so the
-    // link snaps up as soon as the local node is ready. The server
-    // is the one the countdown redials (`dial_address`), never an
-    // address still being typed in the Server field.
-    if state.gui_state.chat.ws_client.is_none()
-        && !state.gui_state.chat.ws_manually_disconnected
-        && state.gui_state.chat.ws_reconnect_timer > 0.5
-    {
-        if let Some(local) = crate::gui::pages::host_node::running_local_url() {
-            let cur = crate::gui::pages::chat::norm_server_url(state.gui_state.dial_address().unwrap_or(""));
-            if cur == crate::gui::pages::chat::norm_server_url(&local) {
-                state.gui_state.chat.ws_reconnect_timer = 0.5;
-            }
-        }
-    }
-
-    // Trades with the Trade page closed (2026-10-02): the list on every
-    // connect, confirmations the backpack no longer covers withdrawn, and a
-    // completed trade a save load undid settled again into the loaded home.
-    let reg = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
-    let known = |id: &str| reg.map_or(true, |r| r.items.contains_key(id));
-    crate::gui::pages::market_trades::tick(&mut state.gui_state, &mut state.game_world.world, known);
-}
-
-/// What a frame asks of the engine beyond the GUI state: done right after [`on_frame`] returns, in
-/// the order asked (a notice, a game message, an erased account).
+/// What a frame asks of its program beyond the GUI state, in the order asked (a notice, a game
+/// message, an erased account): the game does it right after [`on_frame`] returns
+/// (engine/frame_net.rs `run_deferred`), the base service its own way (src/base/links.rs).
 pub(crate) enum Deferred {
     /// A desktop notice or sound (engine/notify.rs).
     Notify(crate::notifications::Candidate),
@@ -155,16 +39,6 @@ pub(crate) enum Deferred {
     Game(String),
     /// `account_erased` on the active server (engine/account_erase.rs).
     AccountErased(serde_json::Value),
-}
-
-impl Deferred {
-    fn run(self, state: &mut EngineState) {
-        match self {
-            Deferred::Notify(c) => crate::engine::notify::deliver(state, c),
-            Deferred::Game(payload) => route_game_message(state, &payload),
-            Deferred::AccountErased(val) => crate::engine::account_erase::on_active_server(state, &val),
-        }
-    }
 }
 
 /// ONE frame from the active relay, acted on: every `match` arm on its `type`. It touches the GUI
@@ -1644,7 +1518,7 @@ fn voice_rejoin_frame(gs: &mut crate::gui::GuiState, first_on_socket: bool) -> O
 /// boundary, with "..." when anything was cut (2026-10-02). The debug preview
 /// used to slice `&raw[..300]`, which panics, and so crashed the app, whenever
 /// byte 300 fell inside a multi-byte character (an accented name, an emoji).
-fn clip(s: &str, max: usize) -> std::borrow::Cow<'_, str> {
+pub(crate) fn clip(s: &str, max: usize) -> std::borrow::Cow<'_, str> {
     if s.len() <= max {
         return s.into();
     }
@@ -1701,7 +1575,9 @@ mod name_held_tests {
     ///
     /// Seen red 2026-11-29 with the `retry_later` arm taken out: "the server's words" failed; and
     /// with `ws_identified` taken out of frame_net.rs's reset: "the backoff resets only once signed
-    /// in" failed.
+    /// in" failed. The reset is a function on the page state since base service rung 1 piece 1d
+    /// (gui/connections.rs `reset_backoff_on_sign_in`), read there; seen red again 2026-12-15 with
+    /// `ws_identified` taken out of it.
     #[test]
     fn a_passing_fault_is_no_refusal_and_the_backoff_waits_for_sign_in() {
         let mut gs = GuiState::default();
@@ -1714,10 +1590,11 @@ mod name_held_tests {
         super::on_frame(&mut gs, &mut world, &|_: &str| true, &frame, "Mia", 0.0, &mut out);
         assert!(gs.chat.ws_status.contains("could not check your name"), "the server's words: {}", gs.chat.ws_status);
         assert!(gs.profile.user_name == "Mia" && gs.chat.ws_client.is_some() && !gs.chat.ws_manually_disconnected, "no refusal: the name kept, nothing stopped");
-        let net = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/frame_net.rs")).unwrap();
-        let reset = net.find("ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS").expect("the reset");
-        let guard = &net[net[..reset].rfind("if !state.gui_state.chat.ws_rate_limited").expect("its guard")..reset];
-        assert!(guard.contains("state.gui_state.chat.ws_identified"), "the backoff resets only once signed in");
+        let conn = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/connections.rs")).unwrap();
+        let body = &conn[conn.find("pub fn reset_backoff_on_sign_in").expect("the reset on sign-in")..];
+        let reset = body.find("ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS").expect("the reset");
+        let guard = &body[body[..reset].rfind("if !self.chat.ws_rate_limited").expect("its guard")..reset];
+        assert!(guard.contains("self.chat.ws_identified"), "the backoff resets only once signed in");
     }
 }
 

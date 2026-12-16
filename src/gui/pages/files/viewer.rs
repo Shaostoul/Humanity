@@ -88,7 +88,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
         let seen = ui.max_rect().bottom().min(ui.clip_rect().bottom());
         let room = egui::vec2(area.x, (seen - ui.cursor().top()).max(0.0));
         viewer.show_fit(ui, theme, room, f32::INFINITY, &mut |ui| {
-            pressed.close_3d |= widgets::Button::secondary(crate::gui::model_view::CLOSE).tooltip(t("model_view.close_hint")).show(ui, theme);
+            pressed.close_3d |= widgets::Button::secondary(crate::gui::model_view::close_label()).tooltip(t("model_view.close_hint")).show(ui, theme);
         });
         return;
     }
@@ -158,7 +158,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
             centred_row(ui, egui::Id::unique(("media_viewer_buttons", item.id)), |ui| {
                 if crate::gui::model_view::load::viewable(&name) {
                     let tip = crate::gui::model_view::view_tip(&api::size_words(own.size_bytes));
-                    if widgets::Button::primary(crate::gui::model_view::VIEW_IN_3D).tooltip(&tip).show(ui, theme) {
+                    if widgets::Button::primary(crate::gui::model_view::view_in_3d()).tooltip(&tip).show(ui, theme) {
                         pressed.view_3d = Some(own.clone());
                     }
                 }

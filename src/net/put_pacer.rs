@@ -83,6 +83,22 @@ impl PutPacer {
         self.tokens = (self.tokens - f64::from(puts)).max(0.0);
     }
 
+    /// When the next whole put is in the budget, while it refills: None once it is full again. A
+    /// program that sleeps between events (the base service, piece 1d) wakes then, so what waits for
+    /// the pace goes at the pace, and after a burst it stops waking once the budget is full.
+    pub fn next_put_at(&mut self, now: Instant) -> Option<Instant> {
+        self.refill(now);
+        if self.tokens + 1e-9 >= BURST {
+            return None;
+        }
+        let rate = match self.slow {
+            Some((until, rate)) if now < until => rate,
+            _ => REFILL_PER_SEC,
+        };
+        let short = 1.0 - (self.tokens + 1e-9).fract();
+        Some(now + std::time::Duration::from_secs_f64((short / rate.max(1e-6)).clamp(0.001, 3600.0)))
+    }
+
     /// How many whole puts may go out at `now` (the organisation pump packs only the notes it can
     /// send, gui/org_mail.rs `pack_step`).
     pub fn room(&mut self, now: Instant) -> u32 {
@@ -95,6 +111,26 @@ impl PutPacer {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    /// THE NEXT PUT'S TIME (base service piece 1d): none while the budget is full; after a put, when
+    /// the next whole one is back (a second at the usual pace), and none again once six are banked.
+    ///
+    /// Seen red 2026-12-15 with `next_put_at` giving the time the budget is full: "the next put
+    /// waited for the whole budget".
+    #[test]
+    fn the_next_put_is_due_when_one_more_is_back() {
+        let t0 = Instant::now();
+        let mut p = PutPacer::default();
+        assert_eq!(p.next_put_at(t0), None, "a full budget needs no wake");
+        p.spend(3, t0);
+        let next = p.next_put_at(t0).expect("a budget refilling has a next put");
+        let wait = next - t0;
+        assert!(wait > Duration::from_millis(990) && wait < Duration::from_millis(1010), "the next put waited for the whole budget: {wait:?}");
+        let half = t0 + Duration::from_millis(500);
+        let wait = p.next_put_at(half).unwrap() - half;
+        assert!(wait > Duration::from_millis(490) && wait < Duration::from_millis(510), "half a second later, half a second to go: {wait:?}");
+        assert_eq!(p.next_put_at(t0 + Duration::from_secs(3)), None, "full again after three seconds");
+    }
 
     /// The bucket itself: six at once, then one a second, never more than six banked.
     /// Seen red 2026-10-10 with `refill` adding a whole BURST each call: "six at once, no more"

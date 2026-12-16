@@ -162,7 +162,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     if state.identity.identity_keys.is_none() {
                         state.chat.ws_status = t("chat.left_panel.unlock_first").to_string();
                     } else if crate::engine::warnings::holds_own_phrase(state, &[&state.profile.user_name]) {
-                        state.chat.ws_status = crate::net::warnings::GUARD_LINE.to_string(); // step F: the name is sent at connect
+                        state.chat.ws_status = crate::net::warnings::guard_line().to_string(); // step F: the name is sent at connect
                         state.profile.user_name = crate::config::AppConfig::load().user_name; // back to the name last saved
                     } else {
                         // The server the note above was about: the field's address, or for
