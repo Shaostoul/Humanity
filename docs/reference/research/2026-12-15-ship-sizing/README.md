@@ -2,7 +2,7 @@
 
 This is the research behind
 [mothership-master-plan.md](../../../design/mothership-master-plan.md), sections 3.17 (rings,
-pairs and the train) and 3.18 (every zone and line, with numbers).
+pairs and the train), 3.18 (every zone and line, with numbers) and 3.19 (the colony module).
 
 The operator asked, on 2026-12-15:
 
@@ -20,10 +20,13 @@ The operator asked, on 2026-12-15:
 | [A-power-and-data.md](A-power-and-data.md) | 37 findings on power and data networks:<br>- medium-voltage cables and ring main units;<br>- substations and their footprints;<br>- diversity (how much a network plans per home);<br>- grid batteries and their fire spacing;<br>- DC buses;<br>- fibre networks, switches and data centres;<br>- LED efficacy and melanopic light;<br>- turf and pasture light;<br>- Stirling converters. |
 | [B-industry.md](B-industry.md) | 38 findings on industry and water:<br>- asteroid water, carbon and nitrogen;<br>- the energy to get water out of rock;<br>- water treatment aboard and on Earth;<br>- carbonyl refining and aluminium;<br>- plastics and fuels from CO2 and water;<br>- material use a person;<br>- water and fire reserves;<br>- industrial floor area. |
 | [C-spin-and-joints.md](C-spin-and-joints.md) | 35 findings on spinning parts and docking:<br>- how fast a drum may spin;<br>- the space station's rotary joints and roll rings;<br>- the largest bearings built;<br>- rotating seals and magnetic bearings (negative findings);<br>- counter-rotating pairs;<br>- the Stanford torus's and Kalpana One's shields;<br>- docking with rotating craft;<br>- all-rotating vehicles;<br>- detachable rotating modules (a negative finding). |
+| [D-colony-population.md](D-colony-population.md) | 27 findings on how many people a lasting colony needs:<br>- genetics (Smith 2014, Moore 2002 and 2003, human effective-to-census ratios);<br>- founder populations (Tristan da Cunha, the Hutterites, Pitcairn);<br>- gene banks (a negative finding);<br>- skills and industry (Salotti 2020, Metzger 2013, small populations losing skills, the US occupation count);<br>- how fast colonies grow.<br>It was written for the colony module (master plan 1.9 and 3.19). |
 | [ring-sizes.js](ring-sizes.js) | Rings of each size against the grid: homes, spin, mass, angular momentum, the push to turn one, the pair module, and the bearing loads. |
 | [ring-power.js](ring-power.js) | One ring's draw for each lighting case. It also sizes the feeders, substations, batteries, radiators and fibre network. |
 | [ring-zones.js](ring-zones.js) | Every row of `data/ship/space_program.toml` for one ring. Run it as `node ring-zones.js ../../../../data/ship/space_program.toml 496`. |
 | [r2-derive.js](r2-derive.js) | The arithmetic behind B's derived figures. |
+| [colony-module.js](colony-module.js) | The colony module's ring pair at several sizes: homes, spin, shield either way, hull wall in steel and carbon composite, spin energy, power and radiators. |
+| [colony-locomotive.js](colony-locomotive.js) | The colony locomotive: the space program's bow rows for N people on decks of a given width. Run it as `node colony-locomotive.js 15882`. |
 
 Each scan quotes its sources word for word, with the URL, the publisher, the source's own date and
 "read 2026-12-15". In the scans:

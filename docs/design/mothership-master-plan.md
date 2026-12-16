@@ -48,6 +48,9 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
     becomes three such pairs ("cars"), coupled into a train behind the bow, and any car can leave.
   - **Power:** between the stars, a ring with every home at full power draws about 40 MW, most of
     it light (3.18.1).
+  - **Colony modules** (decided 1.9; sized in 3.19, Proposal): two are left at every solar system
+    the fleet colonises. Each is a pair of 1 km rings with 15,882 homes, founded with about 10,000
+    people, plus a locomotive, with a way gate back to Earth.
 - **A billion and ten billion** (his aim, 2026-11-07; 3.16) are a FLEET, not one ship: 2 million
   and 20 million sectors, in about 204 and 2,033 ships of 332 km, each 246 drums of 1 km radius
   and 4.9 million people. One spine for them all would be 67,500 km long and could not carry its
@@ -379,6 +382,20 @@ item 4 of minimum-home.md section 16; that edit is on the parked rung 2 branch,
     - **It makes no energy of its own.** The difference exists only because the reactors, the
       sunline and the people make heat and the radiators reject it. That makes the Stirling bank
       part of the heat mechanic above: the colder the radiators run, the more it makes.
+
+### 1.9 Decided 2026-12-15: the colony module, two to every solar system
+
+His answer to 3.17.5's train of cars:
+
+> "Let's plan for one "colony module" to be self-sufficient, comfortably. Then we could drop two
+> off at every solar system to colonize. They setup to become a permanent colony with a way gate
+> back to Earth. How big would the twice rings and the locomotive be to fit that many people?"
+
+- **One colony module is self-sufficient on its own, comfortably.**
+- **Two are dropped off at every solar system** the fleet colonises.
+- **They become a permanent colony** with a way gate back to Earth.
+
+The sizing is 3.19. The way gate is a game fiction, like the jump (3.14), and the game says so.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -1331,6 +1348,9 @@ that long-term genetic health needs (the sizes research's colony module). So a g
 to settle takes at least 3 to 10 cars and a locomotive of its own: a small train, which is also
 what tows the city in his reference.
 
+*Since 1.9, the same day:* the colony module is one pair of 1 km rings with its own locomotive (3.19), not a
+train of sector cars.
+
 **Recommended:**
 - The first mothership is Drum 1 as three cars (2,976 people), with the bow and the stern.
 - It grows car by car.
@@ -1589,6 +1609,155 @@ space program's rows):
 The underside's spare room, nearly all of it, is the ship's warehouse, vehicle bays and shelter
 space.
 
+
+### 3.19 The colony module: a pair of 1 km rings and a locomotive (2026-12-15)
+
+**What it has to be** (1.9):
+- self-sufficient on its own, comfortably, genetically and in skills;
+- able to leave the fleet and stay as a permanent colony;
+- one of two left in every solar system the fleet colonises.
+
+#### 3.19.1 How many people
+
+The research is [D-colony-population.md](../reference/research/2026-12-15-ship-sizing/D-colony-population.md)
+(D below). It asks three questions.
+
+**Genetics: how many keep a population healthy for good?**
+
+| Source | Figure | What it assumes |
+|---|---|---|
+| Frankham, Bradshaw and Brook 2014 (the sizes research, section 10) | an effective population of at least 1,000 keeps the ability to adapt | wildlife genetics |
+| Human effective-to-census ratio, 0.60 to 0.66 measured, "Humans generally exhibit higher values (0.3–0.9)" (D, F6) | so 1,500 to 3,300 people (D, F7, derived) | an unmanaged population |
+| Smith 2014, for a 150-year voyage: "anywhere from roughly 14,000 to 44,000 people", with 40,000 "safe" (D, F1) | 14,000 to 44,000 | "at least one severe population catastrophe" and no gene bank; in a later comment signed with his name he calls 10,000 "closer to reality" and 18,000 "ideal" (D, F2, a blog comment) |
+| Moore 2002: 150 to 180 (D, F3) | 150 to 180 | strict pairing rules; a later simulation found such a crew arrives at about a third of its size, 20% of it inbred (D, F4) |
+
+Real small founder groups show the cost of starting small (D, F8 to F10):
+- **Tristan da Cunha:** 28 founders, and 36% of islanders asthmatic.
+- **The Hutterites:** fewer than 90 ancestors, and more than 28 recessive diseases.
+
+**A gene bank helps, but no source read puts a number on how many people it saves** (D, F11, a
+negative finding). The plan carries one as insurance, not as a reason to send fewer people.
+
+**Skills and industry: how many keep an economy running?**
+- **Pre-modern survival:** Salotti's 110 is the figure for survival with no computers or robots,
+  and half of everyone's time then goes to raising children, health and culture (D, F12 to F14).
+- **A modern economy:** it has 867 detailed occupations in the US classification (D, F21). Small
+  isolated peoples lose skills: the Polar Inuit lost the kayak and the bow when a plague killed
+  everyone who knew them (D, F19).
+- **O'Neill** put an economic space colony at "greater than 10,000" people (as cited by Metzger
+  and others 2013, D, F15). Metzger argues robots close most of the loop, with chip-making the
+  hardest part.
+- **No published estimate gives the population a full modern economy needs without trade** (D, a
+  negative finding).
+
+**Growth: how fast a colony fills.** Years to grow by half again (x1.6), derived from D, F27:
+
+| Growth a year | Years |
+|---|---|
+| The Hutterites' 4.15% in 1950, near the human maximum | 11 |
+| 2% | 23 |
+| 1% | 46 |
+
+A population that grows fast from a small start stays genetically small (D, F6). So a colony starts
+with enough people, rather than counting on growth.
+
+**Recommended, Proposal:**
+- **Found each module with about 10,000 people,** the figure Smith calls "closer to reality" and O'Neill's
+  threshold for an economic colony.
+- **That fills about two thirds of its 15,882 homes** (3.19.2), so it has room to grow for a
+  generation or two. Children live with their parents until they claim plots of their own.
+- **Alone,** a module clears the genetic floor of 1,500 to 3,300 several times over.
+- **Two in a system, about 20,000 people,** sit inside Smith's 14,000 to 44,000, and the way gate
+  adds Earth.
+
+#### 3.19.2 The rings: the bulk drum, one pair
+
+**The ring is the 1 km drum** (3.16), held to 1.2 radii long so it keeps the same margin for spin
+stability as the sector ring (3.17.1). One drum size then serves both the fleet's bulk and every
+colony, which keeps the design simple.
+
+| | One ring | The pair |
+|---|---|---|
+| Radius x length | 1,000 x 1,200 m | two rings, a 60 m hub and two 10 m gaps: 2,480 m long, 2.04 km across at the hull |
+| Spin | 0.95 rpm, inside NASA's 1975 "<= 1 rpm" (C, F1) | the two rings spin opposite ways |
+| Homes on the grid | 7,941 | **15,882** |
+| Drum floor | 7.54 km2 | 15.1 km2 |
+| Sideways push walking at 1.4 m/s | 2.8% of g, half the sector ring's | |
+| Hull speed | 101 m/s | |
+
+All derived with the 2026-12-15 sizing scripts.
+
+**For comparison, a pair at exactly 1 rpm** (895 x 1,074 m) holds 12,904 homes. That is still a
+comfortable colony, but it is a third drum size.
+
+**Mass** (derived):
+- **Floor, soil and contents:** about 30 million t a ring.
+- **Shield, at 10 t/m2 for 5 mSv a year (1.5):**
+  - on each spinning ring (question 18): 142 million t a ring, 17,900 t a person;
+  - on a still shell around the pair: 227 million t, 14,300 t a person, about 20% less.
+- **The hull wall,** from the drum-limits finding's rim formula at a working strength of half the
+  material's strength:
+
+  | Hull material | Shield on a still shell | Shield on the ring |
+  |---|---|---|
+  | Steel | 4.1 t/m2 | 7.0 t/m2 |
+  | Carbon composite | 0.18 t/m2 | 0.30 t/m2 |
+
+  At this radius a steel hull carrying its shield is heavy. A composite hull makes the difference
+  small.
+- **Spin energy:** about 42 GWh a ring bare, and about 240 GWh with its shield, so spin-up takes
+  weeks of the colony's own reactors.
+
+**Power for the pair** (derived from 3.18.1's per-home figures):
+
+| Case | Every home at full power | Average |
+|---|---|---|
+| Near its star, sunlight piped in (where a colony lives) | 365 MW | 32 MW |
+| The mirrors lost: the gardens under lamps, everything else dark except daylight-level light | 883 MW | |
+| Everything under lamps (case A) | 1,268 MW | 602 MW |
+
+- **Recommended, Proposal: size the reactors for the middle row, about 900 MW.** That means about
+  17 RITM-200N-class units or 12 NuScale modules (the sizes research, 8.2). Food then always
+  grows, even if the mirrors fail.
+- **Radiators** for that case: about 5.5 km2 of fin (derived, 6.2 m2 a kW).
+
+#### 3.19.3 The locomotive
+
+It holds everything that does not spin:
+- **Bays, halls and parking:** the space program's bow rows for 15,882 people (3.12), with its
+  allowances of 1.4 for circulation and 10% for structure:
+
+  | What | Bare | With allowances |
+  |---|---|---|
+  | The bridge, the Arrivals hall, 8 shuttle bays, 4 ferry bays, 2 freighter bays, 2 heavy-lift bays, 8 mech bays and 32 drone bays | 50,400 m2 | 77,600 m2 |
+  | 795 parking spots for private craft (one for every 20 people, 1.5's decision 5) | 159,000 m2 | 244,900 m2 |
+
+  On decks 15 m apart in a cylinder **200 m across**, that is about 15 decks: **about 220 m long**
+  (derived; the bow's own model, 3.12). The parking is three quarters of it.
+- **The works,** which is 3.18.7's works car carried along. It processes rock for water at 87,000 to
+  159,000 t a year, with 2.2 to 4.3 MW of heat. It also refines metal, makes plastics from CO2 and
+  water, and builds the colony's next rings. Its floor area has no source yet.
+- **The drive,** for manoeuvring along the axis (3.14). Its size has no source yet.
+- **The way gate's core,** carried, with the gate built on arrival from local rock by the works.
+  Its size is a game choice, because the gate is fiction.
+
+**The whole module is about 3 km long and 2 km across:** the locomotive (220 m of decks, plus the
+works and the drive), the 2,480 m pair, and the radiators standing off the rings.
+
+#### 3.19.4 Two to a solar system
+
+**Two modules in one system are one population.** People move freely between them by shuttle, so
+for genetics they count together: 31,764 homes in all.
+
+**Each is the other's lifeboat.** A module has 950 m2 of drum floor a person, so the people of a
+failed module can double up in the other until it is repaired.
+
+**The way gate adds Earth's gene flow and trade.** Each module is still planned to stand alone,
+because a gate can fail.
+
+**How the fleet carries them:** two colony modules ride in the mothership's train as cars, each
+behind its own locomotive. At the new system they uncouple, and the fleet jumps on. The fleet
+needs two modules for every system it means to colonise, built as the fleet grows.
 
 ## 4. From one player to an MMO server (infinite-of-x)
 
@@ -1931,7 +2100,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **Drum 1 is three cars** (2,976 homes, 1,980 m) between the bow and the stern, and it grows
       car by car.
     - **The bulk drum stays the 1 km drum** (3.16).
-    - **A colony that leaves** takes at least 3 to 10 cars and a locomotive of its own.
+    - **A colony that leaves** is a colony module: one pair of 1 km rings and its locomotive
+      (1.9, 3.19; question 21).
 18. **The shield on each spinning ring, or on a still shell?** (new, 2026-12-15). OPEN, and it
     reverses part of 1.5's decision 8 ("on a non-spinning outer shell"), which you approved on
     2026-11-13. *Recommendation:* on each spinning ring, with its reactor and radiators, the way
@@ -1952,6 +2122,13 @@ settled, one marked OPEN keeps its recommendation until he answers.
 20. **Where bulk rock is processed** (new, 2026-12-15). OPEN. *Recommendation:* never inside a ring.
     A still, mostly automated works car in the train, or a processing ship alongside, turns rock
     into water, metal and carbon, and presses its tailings into shield blocks (3.18.7).
+21. **The colony module's size** (new, 2026-12-15, after 1.9). OPEN. *Recommendation* (3.19):
+    - **The rings:** one pair of 1 km rings, 1,200 m long, holding 15,882 homes.
+    - **The founders:** about 10,000, so the homes are two thirds full with room to grow.
+    - **The reactors:** about 900 MW, so food grows even if the mirrors fail.
+    - **The locomotive:** 200 m across, with about 220 m of bays and parking, plus the works and the
+      drive.
+    - **Two to a system:** about 20,000 people with the way gate.
 
 ## 8. Sources
 
@@ -1996,6 +2173,7 @@ Added for the sizing of 2026-12-15 (3.17 and 3.18):
 - A, power and data;
 - B, industry and processing;
 - C, spin, bearings and detachable drums;
+- D, how many people a colony needs;
 - the scripts behind every derived figure.
 
 The same day's home-grid scans are in [home-grid.md](home-grid.md).
