@@ -2,7 +2,8 @@
 
 This is the research behind
 [mothership-master-plan.md](../../../design/mothership-master-plan.md), sections 3.17 (rings,
-pairs and the train), 3.18 (every zone and line, with numbers) and 3.19 (the colony module).
+pairs and the train), 3.18 (every zone and line, with numbers), 3.19 (the colony module) and 3.20
+(modules of 100,000 and 1,000,000, the shape of a ring, and the hull's material; added 2026-12-16).
 
 The operator asked, on 2026-12-15:
 
@@ -21,6 +22,7 @@ The operator asked, on 2026-12-15:
 | [B-industry.md](B-industry.md) | 38 findings on industry and water:<br>- asteroid water, carbon and nitrogen;<br>- the energy to get water out of rock;<br>- water treatment aboard and on Earth;<br>- carbonyl refining and aluminium;<br>- plastics and fuels from CO2 and water;<br>- material use a person;<br>- water and fire reserves;<br>- industrial floor area. |
 | [C-spin-and-joints.md](C-spin-and-joints.md) | 35 findings on spinning parts and docking:<br>- how fast a drum may spin;<br>- the space station's rotary joints and roll rings;<br>- the largest bearings built;<br>- rotating seals and magnetic bearings (negative findings);<br>- counter-rotating pairs;<br>- the Stanford torus's and Kalpana One's shields;<br>- docking with rotating craft;<br>- all-rotating vehicles;<br>- detachable rotating modules (a negative finding). |
 | [D-colony-population.md](D-colony-population.md) | 27 findings on how many people a lasting colony needs:<br>- genetics (Smith 2014, Moore 2002 and 2003, human effective-to-census ratios);<br>- founder populations (Tristan da Cunha, the Hutterites, Pitcairn);<br>- gene banks (a negative finding);<br>- skills and industry (Salotti 2020, Metzger 2013, small populations losing skills, the US occupation count);<br>- how fast colonies grow.<br>It was written for the colony module (master plan 1.9 and 3.19). |
+| [E-hull-materials.md](E-hull-materials.md) | 30 findings on what the hull is made of (read 2026-12-16):<br>- maraging steels, their strength and their catches (stress cracking in humid air, the 260-inch case's failure, the ageing bake, cobalt);<br>- titanium alloy, aluminium 2219, 2195 and 7075, stainless and high-strength steel;<br>- what SP-413, O'Neill, MIT 1976, Kalpana One and the space station chose;<br>- asteroid metal as alloy feedstock (molybdenum is the gap);<br>- making titanium, aluminium and carbon fibre off Earth, and basalt fibre composite. |
 | [ring-sizes.js](ring-sizes.js) | Rings of each size against the grid: homes, spin, mass, angular momentum, the push to turn one, the pair module, and the bearing loads. |
 | [ring-power.js](ring-power.js) | One ring's draw for each lighting case. It also sizes the feeders, substations, batteries, radiators and fibre network. |
 | [ring-zones.js](ring-zones.js) | Every row of `data/ship/space_program.toml` for one ring. Run it as `node ring-zones.js ../../../../data/ship/space_program.toml 496`. |
@@ -29,6 +31,7 @@ The operator asked, on 2026-12-15:
 | [colony-locomotive.js](colony-locomotive.js) | The colony locomotive: the space program's bow rows for N people on decks of a given width. Run it as `node colony-locomotive.js 15882`. |
 | [colony-any-size.js](colony-any-size.js) | A colony ring of N homes (added 2026-12-16): its size and spin, the air and its pressure at the axis, hull walls in steel, aramid and carbon composite, shield, spin energy, power, radiators and the works. Run it as `node colony-any-size.js 50000` for the 100,000 module or `500000` for the 1,000,000 module. |
 | [ring-shapes.js](ring-shapes.js) | Why a drum is about as long as its radius (added 2026-12-16): shield and air per square metre of floor for drums, roofed bands and tubes holding 50,000 homes, and where steel stops holding itself. |
+| [hull-materials.js](hull-materials.js) | The hull wall in each material of E at the three colony sizes, with the shield still or on the ring, and what the 100,000 module's hull would weigh (added 2026-12-16). |
 | [zone-view-distances.js](zone-view-distances.js) | How far away each part of a ship still reads as its own colour on a 2,560-pixel, 60 degree view (added 2026-12-16, for [ship-generator.md](../../../design/ship-generator.md)). |
 
 Each scan quotes its sources word for word, with the URL, the publisher, the source's own date and

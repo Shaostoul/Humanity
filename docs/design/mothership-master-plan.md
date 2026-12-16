@@ -50,7 +50,8 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
     it light (3.18.1).
   - **Colony modules** (decided 1.9; sized in 3.19, Proposal): two are left at every solar system
     the fleet colonises. Each is a pair of 1 km rings with 15,882 homes, founded with about 10,000
-    people, plus a locomotive, with a way gate back to Earth.
+    people, plus a locomotive, with a way gate back to Earth. Modules of 100,000 and 1,000,000, why
+    the rings are about as long as they are wide, and what the hull is made of at each size: 3.20.
 - **A billion and ten billion** (his aim, 2026-11-07; 3.16) are a FLEET, not one ship: 2 million
   and 20 million sectors, in about 204 and 2,033 ships of 332 km, each 246 drums of 1 km radius
   and 4.9 million people. One spine for them all would be 67,500 km long and could not carry its
@@ -1759,6 +1760,228 @@ because a gate can fail.
 behind its own locomotive. At the new system they uncouple, and the fleet jumps on. The fleet
 needs two modules for every system it means to colonise, built as the fleet grows.
 
+### 3.20 Colony modules of 100,000 and 1,000,000, and what the hull is made of (2026-12-16)
+
+His three questions, 2026-12-16:
+
+> "What if we size the colony module for 100,000 people? 50k per drum. How big would things be
+> then? How thick would the ring floor/shell be? What would be the proper metal alloy to use for
+> the shell/super structure?"
+
+> "Why are the drums equal in radius/length? Why not more drastic rings with like a 10km diameter?"
+
+> "What if we move each colony module up to 1 million homes? 500k per ring"
+
+Everything here is **derived**, unless a source is named, with these scripts from
+[the sizing research](../reference/research/2026-12-15-ship-sizing/README.md):
+- `colony-any-size.js` (the rings);
+- `ring-shapes.js` (the shapes);
+- `hull-materials.js` (the walls);
+- `colony-locomotive.js` (the locomotive).
+
+The materials research is
+[E-hull-materials.md](../reference/research/2026-12-15-ship-sizing/E-hull-materials.md) (E
+below). The generator that draws all three sizes side by side in zone colours is planned in
+[ship-generator.md](ship-generator.md).
+
+#### 3.20.1 Three sizes side by side
+
+Every ring is held to 1.2 radii long (3.17.1) on the homestead grid, at 950 m2 of drum floor a
+person.
+
+| | 10,000 (3.19) | 100,000 | 1,000,000 |
+|---|---|---|---|
+| A ring, radius x length | 1,000 x 1,200 m | 2,465 x 2,958 m | 7,765 x 9,318 m |
+| Homes a ring | 7,941 | 50,000 | 500,395 |
+| Spin, and one turn | 0.95 rpm, 63 s | 0.60 rpm, 100 s | 0.34 rpm, 3 min |
+| Hull speed | 101 m/s | 157 m/s | 277 m/s |
+| Sideways push walking at 1.4 m/s | 2.8% of g | 1.8% of g | 1.0% of g |
+| Air pressure at the axis, against the floor's | 94% | 86% | 63% |
+| Air a person | 565 t | 1,290 t | 3,460 t |
+| The pair: length, and across at the hull | 2.5 km, 2.04 km | 6.0 km, 4.97 km | 18.7 km, 15.57 km |
+| Drum floor, one ring | 7.5 km2 | 45.8 km2 | 455 km2 |
+| Floor, soil and contents, the module | 0.06 billion t | 0.36 billion t | 3.6 billion t |
+| Water shield on the rings, and a person's share | 0.28 billion t, 17,900 t | 1.7 billion t, 17,000 t | 16.7 billion t, 16,700 t |
+| The same on a still shell | 0.23 billion t, 14,300 t | 1.33 billion t, 13,300 t | 13.0 billion t, 13,000 t |
+| Spin-up of both rings with shields, at the all-on power near the star | 1.8 months | 4.2 months | 12.9 months |
+| Power, every home on, near the star | 0.37 GW | 2.3 GW | 23 GW |
+| Power, average near the star | 0.03 GW | 0.2 GW | 2.0 GW |
+| Power, food under lamps if the mirrors fail | 0.88 GW, 12 NuScale-size modules | 5.6 GW, 73 | 55.6 GW, 723 |
+| Radiators for that case | 5.5 km2 | 34 km2 | 345 km2 |
+| Rock a year, for water alone | 87,000 to 159,000 t | 0.55 to 1.0 million t | 5.5 to 10 million t |
+| The locomotive | 200 m across, about 220 m long | 300 m across and about 594 m long, or 500 m and about 214 m | 1 km across and about 534 m long, or the craft berth in the end caps |
+
+**What changes as the ring grows:**
+- **The spin gets gentler.** The 1,000,000 ring pushes a walker sideways a third as hard as the
+  10,000 ring. All three sizes are inside NASA's 1975 limit of 1 rpm (3.17.1).
+- **The air gets tall.** At the 1,000,000 ring's axis, 7.8 km above the floor, the pressure is 63%
+  of the floor's, like the air on a high mountain (derived for air at 15 C throughout). Air that
+  deep could make clouds and weather of its own. Nobody here has modelled that; it is a question
+  for the weather work, not a finding.
+- **The shield a person hardly changes:** about 17,000 t at every size. A drum held to the same
+  shape keeps the same ratio of skin to floor, and the floor a person is fixed.
+- **Power, heat and the works grow with the people.**
+- **The hull grows faster than the people** (3.20.3).
+- **The locomotive outgrows its shape.** At 1,000,000 the parking for 50,000 private craft is
+  15.4 km2 of decks with allowances. Either the locomotive is 1 km across, or the craft berth in the
+  rings' end caps, 15.5 km across.
+
+**What the bigger modules buy:**
+- **Genetics:** 10,000 founders already pass the tests of 3.19.1 at their low end. 100,000 is 2.5
+  times Smith's "safe" 40,000 (D, F1). Two modules in a system make 200,000.
+- **Skills:** this is the real gain. The division of labour is limited by the size of the market
+  (D, F20), and small isolated populations have lost technology (D, F19). So a town of 100,000
+  can keep far more of a modern economy's 867 occupations (D, F21) alive than one of 10,000.
+- **1,000,000** is the population of a small country. The figure is also the one Mars plans name,
+  which D, F17 calls a plan figure, not an economic analysis.
+
+#### 3.20.2 How thick the floor and the shell are
+
+**The stack, outward from the grass** (home-grid.md section 7). It is the same at every size,
+because the floor is at 1 g in every ring:
+
+| Layer | Thickness | Mass a m2 |
+|---|---|---|
+| The deck: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses with every main line in them | 5 m | about 4.0 t with the homes on it (the sizes research, section 6) |
+| The underside, clear | 13 m | air, and what is stored there |
+| The floor zone: an inner bottom over the hull's frames, with tanks | 2 m | |
+| **The hull** | **depends on the material and the size (3.20.3)** | |
+| The shield, if it rides on the ring (question 18) | about 10 m of water, or 10.9 m of ice | 10 t |
+
+**So from the grass to the outside of the shield is about 31 m, plus the hull.**
+- **The deck does not grow with the ring.** It carries soil and homes at 1 g, whatever the radius.
+- **The hull does.** Its wall carries everything pressing outward (the air, the floor and the
+  shield) and also its own spinning weight. That weight grows with the radius until the wall
+  can hold only itself: the drum-limits finding's widest drum.
+
+#### 3.20.3 The hull, and which alloy
+
+**At these sizes the wall's own weight is the problem.** A spinning wall pulls on itself with a
+stress of its density times g times the radius (E's table):
+- **Steel:** 79 MPa at the 1 km ring, 191 MPa at 2.5 km, 599 MPa at 7.8 km.
+- **Against its strength:** a good structural steel works at about 350 MPa.
+
+**The wall in each material, with the shield on the ring** (`hull-materials.js`). Working stress
+is NASA-STD-5001B's habitable-module factors, the lesser of yield / 1.65 and ultimate / 2.0, as E
+applies them. The load is the air and about 4.0 t/m2 of floor, plus the shield's 10 t/m2. With the
+shield on a still shell instead, every wall is about 60% of these.
+
+| Material (source) | Widest drum, holding only itself | 10,000 (1 km) | 100,000 (2.5 km) | 1,000,000 (7.8 km) |
+|---|---|---|---|---|
+| Maraging steel C-250, typical (E, F1) | 11.4 km | 30 cm, 2.4 t/m2 | 84 cm, 6.7 t/m2 | 6.5 m, 52 t/m2 |
+| Maraging steel T-250, cobalt-free, typical (E, F4) | 12.1 km | 28 cm, 2.2 t/m2 | 78 cm, 6.3 t/m2 | 5.5 m, 44 t/m2 |
+| Titanium alloy Ti-6Al-4V, minimum (E, F9) | 10.2 km | 60 cm, 2.7 t/m2 | 1.7 m, 7.8 t/m2 | 17.4 m, 78 t/m2 |
+| Aluminium-lithium 2195-T8, minimum, thin plate only (E, F11) | 10.7 km | 95 cm, 2.6 t/m2 | 2.7 m, 7.4 t/m2 | 24.1 m, 65 t/m2 |
+| Aluminium 2219-T87, minimum (E, F10) | 7.6 km | 1.3 m, 3.7 t/m2 | 4.1 m, 11.7 t/m2 | cannot hold itself |
+| High-strength steel S690QL, 100 to 200 mm (F-structure F2) | 4.6 km | 88 cm, 6.9 t/m2 | 3.6 m, 28.4 t/m2 | cannot hold itself |
+| Basalt fibre composite, along the fibres only (E, F30) | 32 km | 38 cm, 0.8 t/m2 | 98 cm, 2.0 t/m2 | 3.7 m, 7.7 t/m2 |
+| Aramid fibre composite (drum-limits F4) | 63 km | 30 cm, 0.4 t/m2 | 74 cm, 1.0 t/m2 | 2.6 m, 3.4 t/m2 |
+| Carbon fibre composite, T700S (drum-limits F5) | 83 km | 19 cm, 0.3 t/m2 | 48 cm, 0.7 t/m2 | 1.6 m, 2.5 t/m2 |
+
+**Reading the table:**
+- **Mass a square metre is what matters,** not thickness. The three best metals (maraging,
+  titanium alloy and aluminium-lithium) all land near 6 to 8 t/m2 at 2.5 km. Plain high-strength
+  steel is four times that, and composites a tenth.
+- **The values are typical or minimum figures, not design allowables,** which would be lower
+  (E, open question 5).
+- **No real plate is this thick.** The welded 260-inch rocket case was 18.5 mm (E, F8). A real hull
+  is a stiffened shell of many plates, or plates and cables, which the structural solver sizes
+  (ship-geometry.md section 5). Kalpana One adds "Cables passing completely through the interior"
+  to "reduce hull material strength requirements" (E, F19).
+- **The 100,000 module's hull would weigh** (shield on the rings, with the end caps treated like
+  the wall):
+  - maraging steel about 1.1 billion t; titanium alloy 1.3; aluminium-lithium 1.25;
+  - S690QL steel 4.8;
+  - carbon composite 0.13, aramid 0.17, basalt 0.34.
+  - For scale, the module's shield is 1.7 billion t and its floor 0.36.
+
+**What real and studied habitats chose** (E):
+- **SP-413's Stanford torus:** aluminium, a 2.1 cm skin (F16). It would have preferred titanium,
+  and chose aluminium "only because information concerning titanium processing is somewhat less
+  definite" (F15).
+- **O'Neill (1974):** steel cables at a 150,000 psi working stress, for a 3.2 km radius (F17).
+- **MIT (1976):** steel, AISI 4130, because aluminium needed 10 to 15 times the thickness (F18).
+- **Kalpana One (2007):** names no alloy at all (F19, a negative finding).
+- **The space station's US, European and Japanese modules:** 2219-T87 aluminium, 3 to 5 mm walls
+  on a grid of ribs (F20).
+
+**Each material's catch** (E):
+- **Maraging steel,** the strongest weldable metal family here (typical yield 1,420 to 2,344 MPa,
+  F1):
+  - every grade cracks under stress in humid air, and high humidity did more harm than salt water
+    (F6). This hull would sit beside farms and a water shield;
+  - the welded 260-inch case burst at 56% of its proof pressure, from defects under weld repairs
+    (F8);
+  - it needs an ageing bake at 480 to 510 C after welding (F2). Nobody has done that at a drum's
+    size (E, open question 2);
+  - **molybdenum** (derived from F22): iron asteroids hold 7.2 ppm. The 100,000 module's hull in
+    C-250 holds about 55 million t of molybdenum. Getting that from asteroid metal means refining
+    about 7.7 trillion t of it, 6,700 times the hull's own mass (T-250's 3%: about 4,200 times). So a
+    maraging hull needs molybdenum from a richer source, or a grade without it (E, open question 1).
+    Nickel and cobalt are no problem: asteroid metal has plenty (F24).
+- **Titanium alloy:** there is no titanium in asteroid metal (F23). It comes from silicates and
+  oxides such as lunar ilmenite (F15). The newer FFC-Cambridge electrolysis takes 17 to 33 kWh a kg,
+  against about 50 for today's Kroll process (F27).
+- **Aluminium-lithium:**
+  - registered only as plate up to 0.499 in on the page read (F11);
+  - asteroids hold about 1% aluminium, so its source is the Moon's highlands, as in SP-413 (F28);
+  - the lithium supply was not searched.
+- **High-strength steel:** carbonyl refining turns asteroid iron-nickel into pure iron and nickel
+  to mix as wanted (F26). But at 2.5 km it is four times the best metals' mass, and past 4.6 km it
+  cannot hold itself.
+- **Carbon fibre:** 148 kWh a kg of fibre on site (F29), from a precursor that is about 26%
+  nitrogen, which asteroids hold little of.
+- **Basalt fibre:** 1,310 MPa along the fibres, only 49.8 MPa across them (F30). So a real layup,
+  with fibres running both ways, is weaker than the table's row.
+
+**Recommended** (Proposal; question 21):
+- **The 1 km ring (10,000): high-strength steel of the S690QL class.** It is 6.9 t/m2 with the
+  shield on, its bulk is the iron and nickel that asteroid metal holds, and it is the
+  best-understood way to build.
+- **Past about 2.5 km: a fibre composite hull, carbon first.** It is 0.7 t/m2 at 2.5 km and
+  2.5 t/m2 at 7.8 km. The metals are 6 to 12 t/m2 at 2.5 km and 44 to 78 t/m2 at 7.8 km, and each
+  light metal's key ingredient (molybdenum, titanium, lithium) is missing from asteroid metal. The
+  composite's costs are energy and nitrogen.
+- **If the 2.5 km hull must be metal:**
+  - **Maraging steel** is the lightest metal, but only with a molybdenum source, dry air on every
+    surface of it, and every weld inspected.
+  - **Otherwise titanium alloy,** which SP-413 would have chosen if its refining had been proven.
+- **No metal at 7.8 km.** The best is 44 t/m2 with the shield on; two of the table's metals cannot
+  hold themselves there at all.
+- **The ribs and frames are of the same material as the wall they stiffen.** The station machines
+  its ribs into its 2219 wall as one grid (F20).
+- **In the game the material is a field of the ship's order** (ship-generator.md section 3). Every
+  material can be tried, and one past its limit is refused with the reason.
+
+#### 3.20.4 Why the drums are about as long as they are wide
+
+**A drum wraps its floor and its two end caps.** Shield and hull cover both:
+- **For a drum of radius R and length L,** that is 1 + R/L square metres of skin for every square
+  metre of floor.
+- **A long drum is cheapest,** but a free drum longer than about 1.3 radii tumbles (3.17.1).
+- **So about 1.2 radii is the cheapest shape that spins stably.**
+
+**For the same floor as 50,000 homes,** 47.5 km2 (`ring-shapes.js`):
+
+| Shape | Skin a m2 of floor | Air a m2 of floor | Spin |
+|---|---|---|---|
+| Drum 2,465 m in radius, 3,067 m long (1.24 radii) | 1.80 m2 | 1.48 t | 0.60 rpm |
+| Drum 3,500 m, 2,160 m long (0.62 radii) | 2.62 m2 | 2.10 t | 0.51 rpm |
+| Drum 5,000 m (10 km across), 1,512 m long (0.30 radii) | 4.31 m2 | 3.00 t | 0.42 rpm |
+| Drum 10,000 m, 756 m long (0.08 radii) | 14.2 m2 | 6.00 t | 0.30 rpm |
+| Roofed band, 5,000 m radius, 1,512 m wide, its roof 100 m up | 2.13 m2 | 0.12 t | 0.42 rpm |
+| Tubes side by side, the floor across each one | 3.14 m2 or more | | |
+
+**So a 10 km ring is fine in two forms:**
+- **A drum 1.2 radii long:** 10 km across and 6 km long, holding about 206,000 homes a ring
+  (derived on the grid). Its hull must be a composite: steel's own spinning weight there is 386 MPa,
+  more than it can work at. Carbon is 0.92 t/m2 with a still shield and 1.56 t/m2 with it on.
+- **A roofed band,** like a torus with a flat floor: about as much skin as the stable drum and a
+  twelfth of its air, but a low sky instead of the far side overhead.
+
+**A 10 km ring holding only 50,000 is a short, wide drum.** Its two end caps make up most of its
+skin, so it costs 2.4 times the shield of the stable drum for the same floor.
+
 ## 4. From one player to an MMO server (infinite-of-x)
 
 Everything above is rows, not code (Proposal for the shapes):
@@ -2129,6 +2352,14 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **The locomotive:** 200 m across, with about 220 m of bays and parking, plus the works and the
       drive.
     - **Two to a system:** about 20,000 people with the way gate.
+    - *Since 2026-12-16 (3.20), for larger modules:*
+      - **Sizes:** a module of 100,000 is two rings 4.9 km across; one of 1,000,000 is two rings
+        15.5 km across. Both are rungs of the same design, not a new one.
+      - **Shape:** every ring stays about 1.2 radii long, the cheapest shape that spins stably. A
+        roofed band is the other way to a 10 km span.
+      - **Hull:** high-strength steel for the 1 km ring. Past about 2.5 km, carbon fibre
+        composite. If that hull must be metal, maraging steel with a molybdenum source, or else
+        titanium alloy. No metal at 7.8 km.
 
 ## 8. Sources
 
