@@ -41,7 +41,7 @@ browsers fetch the new copy. It lists every file it changed in `target/release-b
 ```bash
 node scripts/bundle-web.js                        # refreshes app/web, the desktop's offline copy
 CARGO_BUILD_JOBS=4 cargo build --features native --release
-cargo check --features relay --no-default-features  # the deploy feature set; also settles Cargo.lock
+node scripts/warnings-ratchet.js relay            # CI's relay check (the deploy feature set, every crate's tests); also settles Cargo.lock
 ```
 
 ## 3. Checks (on the release exe)

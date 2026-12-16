@@ -54,7 +54,7 @@ their files. A shared file holding both: the hunk-selective recipe in
 
 ## 4. Verify on main, only what the change touches
 
-- Rust: `cargo check --features native` and `cargo check --features relay --no-default-features`.
+- Rust: `cargo check --features native` and `node scripts/warnings-ratchet.js relay` (CI's relay check, the crates' tests included; the plain relay `cargo check` missed a test-only E0433 on 2026-12-15).
 - Its tests: `just test-lib <filter>`; relay changes: `just verify-relay`.
 - `just lints`; `just rig-tests` if scripts changed; `just validate-data` if data changed.
 - Any doc changed: `node scripts/check-library-fresh.js` (it is in `just preflight`, NOT in `just
