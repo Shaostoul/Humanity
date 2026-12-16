@@ -1,5 +1,11 @@
 # Market bulk importer
 
+**Checked against the code 2026-12-16:** `scripts/import-offerings.mjs` and its flags
+(`--seed-hex`, `--seed-file`, `--dry-run`, `--allow-sample-data`), the sample files, the two
+schemas, settlement `"directory"` as the only mode (`crates/humanity-protocol/src/market_payloads.rs`),
+the 30-day default `ttl_days` (1 to 365) and the desktop's Market > Directory "+ Publish" are as
+this page says.
+
 > One-at-a-time publishing needs no terminal at all: the native app's
 > Market > Directory > "+ Publish" creates your shop and offerings in-app
 > (v0.1143), signed with the same identity, validated by the same rules.

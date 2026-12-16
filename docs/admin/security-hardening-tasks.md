@@ -6,6 +6,14 @@ low-to-medium priority (the high and critical findings are already fixed in code
 the release notes for v0.417 to v0.426 and the cryptography/audit notes in CLAUDE.md).
 Do them when convenient; none blocks day-to-day use.
 
+**Checked against the code 2026-12-16.** Item 1's reasoning changed: since 2026-10-22 the relay
+limits every HTTP route per address itself (`src/relay/ip_limit.rs`), and `POST /api/send` is its
+`bot` class (a burst of 20, then 60 a minute, with a growing wait for an address that keeps on), so
+a self-hosted relay without nginx zones is covered too. The repo's `scripts/nginx/humanity.conf`
+still has no `send_limit` zone; the live servers' edge limit is recorded only below. Item 2 names
+`.github/workflows/deploy.yml` and `build-desktop.yml`, which still run as described; whether the
+GitHub settings were applied was not checked from here.
+
 ---
 
 ## 1. Rate-limit `/api/send` at the nginx edge (low priority) — DONE 2026-06-13

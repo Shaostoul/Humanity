@@ -1,5 +1,12 @@
 # Snapshot+Delta Recovery Strategy (Desync-Resilient)
 
+**Checked against the code 2026-12-16: a plan; only its first step exists.** The relay is the one
+authority over the shared world (`src/relay/handlers/game_state.rs`): clients send intents and the
+relay broadcasts the result. A player who joins gets a full snapshot of the world (`snapshot`), the
+world itself is saved as one snapshot row, and a player who drops is re-seeded from their saved
+progress when they come back. There are no tick-numbered snapshots kept for rewind, no delta stream,
+no state-hash checks and no resume tokens yet: a rejoin is a full resync.
+
 Goal: keep multiplayer sessions recoverable under unreliable internet with minimal hard-disconnect penalties.
 
 ## Core principles

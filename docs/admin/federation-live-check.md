@@ -1,5 +1,10 @@
 # Federation: the live check on two linked servers
 
+**Checked against the code 2026-12-16:** the automated test it mirrors
+(`src/relay/handlers/federation_phase3_tests.rs`), the federation row's `link` object with its
+`flow`, `sending` and `bans` (`src/relay/handlers/federation_log.rs` `peer_view`), the shared-room
+ban message quoted in step 6, and the `/ban` and `/unban` commands are as this page says.
+
 Written 2026-10-22 for the operator's pair, united-humanity.us (called A below) and public.guide
 (B), which already share #global and #announcements. It runs on the live servers the same check
 the automated Phase 3 test runs on two relays on one machine
