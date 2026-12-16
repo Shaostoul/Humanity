@@ -1874,6 +1874,15 @@
           ]
         },
         {
+          "title": "Install on Linux",
+          "src": "docs/user/install-linux.md",
+          "tags": [
+            "beginner",
+            "guide",
+            "contributor"
+          ]
+        },
+        {
           "title": "Onboarding Walkthrough",
           "src": "docs/user/ONBOARDING.md",
           "tags": [

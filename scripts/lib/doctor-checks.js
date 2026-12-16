@@ -20,7 +20,7 @@
 
 const path = require('path');
 
-const MIN_NODE = 24; // scripts/linux-dev-box-setup.sh installs Node 24; the dev tools use its APIs
+const MIN_NODE = 24; // scripts/install-linux.sh installs Node 24; the dev tools use its APIs
 const DISK_WARN_GB = 150; // the setup script's own warning: each worktree's target/ is 8 to 10 GB
 const DISK_MISSING_GB = 40; // under this a release build can fail part way
 const MEM_WARN_GB = 16; // under this the build slot runs compiles one at a time
@@ -73,7 +73,7 @@ function rust(sys) {
 function node(sys) {
   const major = Number(String(sys.nodeVersion).replace(/^v/, '').split('.')[0]);
   if (major >= MIN_NODE) return result('Node.js', 'ok', sys.nodeVersion);
-  return result('Node.js', 'warn', `${sys.nodeVersion}; the dev tools are written for ${MIN_NODE} or newer`, `install Node.js ${MIN_NODE} (scripts/linux-dev-box-setup.sh does it on Linux)`);
+  return result('Node.js', 'warn', `${sys.nodeVersion}; the dev tools are written for ${MIN_NODE} or newer`, `install Node.js ${MIN_NODE} (scripts/install-linux.sh --develop does it on Linux)`);
 }
 
 function just(sys) {
@@ -101,7 +101,10 @@ function claudeCode(sys) {
   if (ran(r)) return result('Claude Code', 'ok', firstLine(r.stdout));
   // On Windows the Claude desktop app carries its own copy, so a missing command is normal there.
   if (sys.platform === 'win32') return result('Claude Code', 'info', 'no `claude` command (the desktop app carries its own)');
-  return result('Claude Code', 'warn', 'no `claude` command: a session started here (in tmux, for the phone) needs it', 'curl -fsSL https://claude.ai/install.sh | bash');
+  // A note, not a warning (2026-12-16): AI is optional, never required (CLAUDE.md), and every
+  // contributor's computer is checked here, not only the project's own laptop, where a session
+  // started in tmux needs it (scripts/install-linux.sh --dev-box installs it).
+  return result('Claude Code', 'info', 'no `claude` command (optional: nothing here needs AI; a Claude session started on this computer would)', 'curl -fsSL https://claude.ai/install.sh | bash');
 }
 
 function buildSlot(sys) {
@@ -120,7 +123,7 @@ function gitHooks(sys) {
 }
 
 function diskGuard(sys) {
-  const fix = sys.platform === 'win32' ? 'just install-disk-guard (one UAC prompt)' : 'bash scripts/linux-dev-box-setup.sh (it schedules the guard)';
+  const fix = sys.platform === 'win32' ? 'just install-disk-guard (one UAC prompt)' : 'bash scripts/install-linux.sh --develop (it schedules the guard)';
   let scheduled;
   if (sys.platform === 'win32') scheduled = ran(sys.run('schtasks', ['/query', '/tn', 'HumanityOS Dev Disk Guard']));
   else {
@@ -214,6 +217,11 @@ function gameDownloads(sys) {
 function claudeMemory(sys) {
   const dir = claudeMemoryDir(sys.home, sys.repo);
   if (sys.exists(path.join(dir, 'MEMORY.md'))) return result('Claude memory', 'ok', `here (${dir})`);
+  // Without Claude Code here (and no desktop app, which only Windows and macOS have) there is no
+  // session to start without it: a note, as Claude Code's own line is (2026-12-16).
+  if (sys.platform !== 'win32' && !ran(sys.run('claude', ['--version']))) {
+    return result('Claude memory', 'info', `not here, and no Claude Code to use it (${dir})`);
+  }
   return result('Claude memory', 'warn', `not here yet: sessions on this computer start without what Claude has learned (${dir})`, 'the "Claude memory" synced folder (docs/ai/linux-dev-box.md, "Claude\'s memory moves with it")');
 }
 

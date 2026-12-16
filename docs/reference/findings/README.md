@@ -956,3 +956,15 @@ what we will say about it.
   (Planetary Motion, free GPL software) but may be abandoned after the rename. Abroad, registration
   decides (EU Article 6). Being free does not exempt the game. Apple, Google, Epic and Meta stores
   were not searched directly. Not legal advice.
+- [`2026-12-16-consoles-handhelds-and-chromebooks.md`](2026-12-16-consoles-handhelds-and-chromebooks.md),
+  what HumanityOS can run on beyond PCs and phones, and why not. The Steam Deck and other AMD
+  SteamOS devices should run the Linux download from Desktop Mode (a read-only system image, a
+  writable home), and Valve documents adding any program to Game Mode; SteamOS's C library against
+  the 2.35 floor is unchecked, and the ARM64 Steam Frame translates x86-64 through FEX. A Steam
+  listing costs 100 USD per product with identity, tax and bank checks; Valve calls copyleft
+  licences "problematic" beside its SDK and bars crypto-exchange apps. Xbox: no route for our
+  download (Developer Mode runs your own UWP builds on up to three consoles, for testing). PS5: no
+  route found. Switch: Nintendo's NDA programme only, and Switch 2 access is closed. Chromebooks:
+  the Linux download runs on Intel and AMD models without graphics acceleration (Google supports
+  none for Linux apps), not on ARM models; the APK installs over ADB. Every limit found is a
+  platform holder's rule or design; no source names a law or a patent. Not legal advice.

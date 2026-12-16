@@ -180,10 +180,10 @@ try {
   const s = fs.statfsSync(path.parse(root).root);
   const pct = Math.round((1 - s.bavail / s.blocks) * 100);
   // Where the guard schedules from: Task Scheduler on Windows, the laptop's crontab elsewhere
-  // (scripts/linux-dev-box-setup.sh, step 12). The summary's folder is the guard's own
+  // (scripts/install-linux.sh --develop, step 7). The summary's folder is the guard's own
   // (pc-disk-guard.js STATE_DIR): with no LOCALAPPDATA, ~/AppData/Local, the scripts' convention.
   // Until 2026-12-15 this fell back to '' and so never found the summary off Windows.
-  const install = process.platform === 'win32' ? 'just install-disk-guard' : 'bash scripts/linux-dev-box-setup.sh (step 12)';
+  const install = process.platform === 'win32' ? 'just install-disk-guard' : 'bash scripts/install-linux.sh --develop (step 7)';
   let guard = `guard never ran here: ${install}`;
   const last = path.join(process.env.LOCALAPPDATA || path.join(require('os').homedir(), 'AppData', 'Local'), 'HumanityOS', 'disk-guard-last.json');
   if (fs.existsSync(last)) {

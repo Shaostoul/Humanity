@@ -1990,6 +1990,15 @@
           ]
         },
         {
+          "title": "Install on Linux",
+          "file": "install-linux.md",
+          "tags": [
+            "beginner",
+            "guide",
+            "contributor"
+          ]
+        },
+        {
           "title": "Onboarding Walkthrough",
           "file": "ONBOARDING.md",
           "tags": [

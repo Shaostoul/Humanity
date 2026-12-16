@@ -83,6 +83,10 @@ done
 for f in robots.txt sitemap.xml; do
   [ -f "$SRC/web/$f" ] && cp "$SRC/web/$f" "$DST/$f"
 done
+# The one-line Linux setup (2026-12-16, docs/user/install-linux.md): the guide's line downloads
+# https://united-humanity.us/install-linux.sh, so the site serves the repo's own copy, current with
+# every deploy. nginx's `location /` serves it as a file.
+[ -f "$SRC/scripts/install-linux.sh" ] && cp "$SRC/scripts/install-linux.sh" "$DST/install-linux.sh"
 
 # The homepage IS pages/index.html; the loop above already placed it at the
 # root. Assert rather than assume - a 404 landing page is the whole reason

@@ -1,0 +1,91 @@
+name: Linux install from scratch
+
+# Runs scripts/install-linux.sh, the one-line Linux setup the beginner guide uses
+# (docs/user/install-linux.md), on a FRESH system and checks what it left (2026-12-16). GitHub's own
+# Ubuntu image is not fresh (it ships Rust, Node, git and the build tools already), so the run happens
+# inside the plain ubuntu:24.04 image, the base of Linux Mint 22: nothing installed but the base
+# system, as on a computer Linux was just put on. The script refuses root, so it runs as an ordinary
+# account with sudo, the way a person's first account is.
+#
+# Only when the script or this file changes, or by hand: each run downloads the game (about 630 MB)
+# from the project's own server and the code (about 1.1 GB) from GitHub.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - scripts/install-linux.sh
+      - .github/workflows/install-linux.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    name: shellcheck (warnings and errors)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      # GitHub's Ubuntu image carries shellcheck.
+      - run: shellcheck --severity=warning scripts/install-linux.sh
+
+  fresh-ubuntu:
+    name: play and develop, on a fresh Ubuntu 24.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container: ubuntu:24.04
+    steps:
+      - name: A person's first account (sudo, no password prompt in CI)
+        run: |
+          apt-get update
+          apt-get install -y sudo wget ca-certificates
+          useradd -m -s /bin/bash person
+          echo 'person ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/person
+
+      - uses: actions/checkout@v4
+
+      - name: Run the installer, as the guide does (develop, which includes play)
+        run: |
+          install -o person -m 644 scripts/install-linux.sh /home/person/install-linux.sh
+          su - person -c 'bash ~/install-linux.sh --develop --yes'
+
+      - name: Check what it left
+        shell: bash
+        run: |
+          su - person -c 'bash -s' <<'EOF'
+          set -euo pipefail
+          fail() { echo "FAILED: $*"; exit 1; }
+          . "$HOME/.cargo/env"
+          prog="$HOME/Games/HumanityOS/HumanityOS-linux-x64"
+          [ -x "$prog" ] || fail "no game program at $prog"
+          [ -d "$HOME/Games/HumanityOS/data" ] || fail "the game has no data folder beside it"
+          grep -q '^v[0-9]' "$HOME/Games/HumanityOS/.installed-release" || fail "no release recorded"
+          menu="$HOME/.local/share/applications/humanityos.desktop"
+          grep -qx "Exec=\"$prog\"" "$menu" || fail "the menu entry does not start the game: $(cat "$menu")"
+          [ -s "$HOME/.local/share/icons/hicolor/512x512/apps/humanityos.png" ] || fail "no menu icon"
+          if ldd "$prog" | grep 'not found'; then fail "the game lacks a library"; fi
+          pinned="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' "$HOME/Humanity/rust-toolchain.toml")"
+          rustc -V | grep -q "rustc $pinned" || fail "rustc is $(rustc -V), the code pins $pinned"
+          node -p 'process.versions.node.split(".")[0] >= 24' | grep -qx true || fail "node is $(node -v)"
+          just --version
+          gh --version | head -n 1
+          crontab -l | grep -q 'scripts/pc-disk-guard.js' || fail "the build-folder guard is not scheduled"
+          [ -f "$HOME/Humanity/.cargo/config.toml" ] || fail "the build slot is not installed"
+          [ -s "$HOME/humanityos-install.log" ] || fail "no install log"
+          echo "Everything the guide promises is there."
+          EOF
+
+      - name: Run it again (safe to run again; the game is already the newest)
+        run: |
+          su - person -c 'bash ~/install-linux.sh --develop --yes' | tee second-run.txt
+          grep -q 'Already installed' second-run.txt
+          grep -q 'Already at' second-run.txt
+
+      - name: Uninstall keeps the person's data and the code
+        run: |
+          su - person -c 'mkdir -p ~/.local/share/HumanityOS && touch ~/.local/share/HumanityOS/keep-me'
+          su - person -c 'bash ~/install-linux.sh --uninstall'
+          su - person -c 'test ! -e ~/Games/HumanityOS && test ! -e ~/.local/share/applications/humanityos.desktop'
+          su - person -c 'test -e ~/.local/share/HumanityOS/keep-me && test -d ~/Humanity/.git'

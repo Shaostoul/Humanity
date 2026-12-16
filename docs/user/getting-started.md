@@ -62,6 +62,26 @@ Wherever you are:
 
 Live site: [united-humanity.us](https://united-humanity.us)
 
+### Guides for each device
+
+Every install guide assumes you have never done it before. Where something cannot run, the row
+says why, and whose rule it is. Every limit below is a platform holder's rule (the company that
+makes the device or runs its store), not a law, so each could change. The research behind the
+rows for the Steam Deck, Chromebooks and consoles, with its sources:
+[the 2026-12-16 finding](../reference/findings/2026-12-16-consoles-handhelds-and-chromebooks.md).
+
+| Device | To use HumanityOS | To develop it |
+|---|---|---|
+| Any web browser | Open [united-humanity.us](https://united-humanity.us). On a phone you can add it to the home screen | |
+| Windows 10 or newer | [The download page](https://united-humanity.us/download), Windows: a zip to extract, then open the program inside it | [Setting up Windows](../contributor/setup-windows.md) |
+| macOS 12 or newer | The download page, Apple Silicon or Intel. The first time, right-click the app and choose Open | No guide yet: a note at the end of [Setting up Linux](../contributor/setup-linux.md) |
+| Linux, on a 64-bit Intel or AMD computer | [Install on Linux](install-linux.md): from a Windows PC to playing, ending in one line to paste | The same guide, answering 2. By hand: [Setting up Linux](../contributor/setup-linux.md) |
+| Android phones | The download page, "Install the phone app": from the site, not Google Play, and still in testing. The 3D world is on computers only for now | No guide yet |
+| iPhone and iPad | The website, added to the home screen. Apple lets apps onto these devices only through its paid developer program (a platform holder's rule) | |
+| Steam Deck | Switch to Desktop Mode, then follow Part 6 of [Install on Linux](install-linux.md), answering 1. Then Steam's "Add a Non-Steam Game" puts it in Game Mode. It should run; it has not been tried on a Deck yet | |
+| Chromebook | The website: Chrome there runs it. On an Intel or AMD Chromebook, Linux (off by default, in Settings) runs the app's pages, but Google supports no graphics acceleration for Linux apps, so the 3D world cannot run (a platform holder's design). ARM Chromebooks: the website | |
+| Xbox, PlayStation, Nintendo Switch | No app: each console runs only software its maker approves through its own developer program (a platform holder's rule). Whether the website works in Xbox's browser has not been tried | |
+
 ## How do you start?
 
 1. **Open it.** Visit [united-humanity.us](https://united-humanity.us) in a browser, or

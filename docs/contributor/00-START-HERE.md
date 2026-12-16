@@ -38,7 +38,8 @@ To get from nothing to a merged change, follow these in order. Each says what yo
 every step and what to do when it goes wrong.
 
 1. [setup-windows.md](setup-windows.md) or [setup-linux.md](setup-linux.md): the tools, the code
-   and the one-time setup (macOS: a note at the end of the Linux guide).
+   and the one-time setup (macOS: a note at the end of the Linux guide). On Linux one line does all
+   of it: [../user/install-linux.md](../user/install-linux.md), Part 6, answering 2.
 2. [first-build-and-run.md](first-build-and-run.md): the first build, running the app in a sandbox,
    its log, and a local server and website.
 3. [dev-loop.md](dev-loop.md): which check to run for which change.

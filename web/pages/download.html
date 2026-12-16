@@ -137,6 +137,8 @@
     .platform-card .name { font-weight: 700; font-size: 0.95rem; margin-bottom: 2px; }
     .platform-card .arch { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 6px; }
     .platform-card .detail { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px; }
+    /* The one-line Linux setup (2026-12-16): one click selects all of it, so it copies whole. */
+    .platform-card code.one-line { display: block; margin: 6px 0; padding: 6px 8px; background: var(--bg); border-radius: var(--radius-sm); font-size: 0.74rem; color: var(--text); user-select: all; word-break: break-all; text-align: left; }
     .platform-card .card-btn {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 6px 14px; border-radius: var(--radius); font-size: 0.78rem;
@@ -399,7 +401,12 @@
         <div class="icon ico"><svg viewBox="0 0 48 48" fill="currentColor" stroke="none"><path d="M24,4c-4.4,0-8,4.5-8,10c0,3,1,5.6,2.5,7.5C16,23.5,12,28,12,33c0,2,0.5,4,2,5.5c-1.5,0.8-2,2-2,3.5c0,1.1,2,2,5,2h14c3,0,5-0.9,5-2c0-1.5-0.5-2.7-2-3.5C35.5,37,36,35,36,33c0-5-4-9.5-6.5-11.5C31,19.6,32,17,32,14C32,8.5,28.4,4,24,4z M21,13a2,2 0 1,1 0,0.1 M27,13a2,2 0 1,1 0,0.1"/></svg></div>
         <div class="name">Linux</div>
         <div class="arch">x64 · HumanityOS-linux-x64.zip</div>
-        <div class="detail">Built on Ubuntu 22.04 for x86_64, so it runs on glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+). Alpine and other musl systems need a build from source. Right-click the zip, Extract Here, then run the HumanityOS file inside.</div>
+        <div class="detail">Built on Ubuntu 22.04 for x86_64, so it runs on glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+). Alpine and other musl systems need a build from source. Right-click the zip, Extract Here, then run the HumanityOS-linux-x64 file inside.</div>
+        <div class="detail">
+          <span data-i18n="download.linux_one_line_intro">New to Linux, or want it all set up for you? Open the Terminal, paste this line and press Enter. It puts the game in your menu and, if you choose, everything for developing it.</span>
+          <code class="one-line" data-i18n="download.linux_one_line">wget -qO install-linux.sh https://united-humanity.us/install-linux.sh &amp;&amp; bash install-linux.sh</code>
+          <a href="/library#install-linux" data-i18n="download.linux_guide_link" data-i18n-tip="download.linux_guide_link_hint" data-tip-desc="Opens the guide in the Library: every step from a Windows PC to playing HumanityOS on Linux, written for people who have never used Linux.">The step-by-step guide, from Windows to playing</a>
+        </div>
         <a href="https://github.com/Shaostoul/Humanity/releases/tag/v0.1589.11" class="card-btn" target="_blank">Download</a>
       </div>
       <div class="platform-card" id="card-android">

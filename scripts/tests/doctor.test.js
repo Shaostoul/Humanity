@@ -150,6 +150,15 @@ test("Claude's memory folder is named the way Claude Code names it", () => {
   assert.strictEqual(levelOf(sys, 'Claude memory'), 'warn');
 });
 
+// AI is optional, never required (CLAUDE.md): a contributor's Linux computer without Claude Code is
+// not "to look at", only noted, and so is the memory folder it has no use for (2026-12-16).
+test('no Claude Code on Linux is a note, and so is its memory folder', () => {
+  const sys = fakeSys({ answers: { 'claude --version': { status: null, stderr: 'spawn claude ENOENT' } } });
+  sys.exists = (p) => !norm(p).includes('/.claude/');
+  assert.strictEqual(levelOf(sys, 'Claude Code'), 'info');
+  assert.strictEqual(levelOf(sys, 'Claude memory'), 'info');
+});
+
 test('missing game downloads are named, as a note', () => {
   const r = byName(D.runAll(fakeSys({ dirs: { '/r/data/models/packs': [] } })), 'Game downloads');
   assert.strictEqual(r.level, 'info');

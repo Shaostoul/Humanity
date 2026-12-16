@@ -11,6 +11,11 @@ you want to actually own your data while you do it.
   HumanityOS is, why it exists, and how to begin in a few minutes.
 - **[ONBOARDING.md](ONBOARDING.md)** the fuller story: the two layers (the platform and
   the game), the Humanity Accord, and where the project stands.
+- **[install-linux.md](install-linux.md)** Linux from nothing: from a Windows PC to playing
+  HumanityOS, for someone who has never used Linux, with one line that installs the game (and,
+  if you choose, everything for developing it). Every install guide here assumes no prior
+  experience, and one guide serves everyone (operator, 2026-12-16: "assume the person has zero
+  Linux experience prior to setup, just to ensure we help everyone with the same guide").
 
 ## What you can do today
 

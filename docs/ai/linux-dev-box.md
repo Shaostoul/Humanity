@@ -72,7 +72,7 @@ read 2026-12-10). HumanityOS keeps the two the same with a **synced folder**
    `C:\Users\<you>\.claude\projects\C--Humanity\memory`, then Sync this folder.
 3. On the laptop, the same section offers "Claude memory": type
    `/home/<user>/.claude/projects/-home-<user>-Humanity/memory` (the checkout's path with `/` as `-`;
-   the setup script prints it) and Keep it here. Every file comes over within a minute or two of both
+   the install script's --dev-box prints it) and Keep it here. Every file comes over within a minute or two of both
    apps being connected.
 
 Each computer needs HumanityOS open now and then to catch up (the laptop opens it at sign-in). When
@@ -99,18 +99,20 @@ server key, added to the servers' allowed keys, is the operator's call: secrets 
    apply, restart. NVIDIA's 580 series is the last that supports the GTX 10 cards (Pascal): its UNIX
    graphics deprecation schedule says so, and the 590 series dropped them (sources at the end). Newer kernels may eventually need care with a driver series that no longer
    moves; Mint keeps 580 in its sources.
-2. **The setup script**, in a terminal on the laptop:
+2. **The install script**, in a terminal on the laptop: the one line of the beginner guide
+   ([../user/install-linux.md](../user/install-linux.md), Part 6) with `--dev-box` added
+   (2026-12-16: one script and one guide for everyone; it replaced `scripts/linux-dev-box-setup.sh`):
    ```
-   curl -fsSLO https://raw.githubusercontent.com/Shaostoul/Humanity/main/scripts/linux-dev-box-setup.sh
-   bash linux-dev-box-setup.sh
+   wget -qO install-linux.sh https://united-humanity.us/install-linux.sh && bash install-linux.sh --dev-box
    ```
    It prints what the computer has first (`--check` stops there), then installs the build tools and
    the two libraries the desktop build links (as CI does), turns on the SSH server, keeps the laptop
-   awake with the lid closed while it is plugged in, clones the repo to `~/Humanity`, installs Rust
-   at the version `rust-toolchain.toml` pins, Node 24, the GitHub CLI, `just` and Claude Code,
-   builds the build slot, and puts the build-output guard in your crontab (every hour, as the PC's
-   Task Scheduler runs it: each worktree's `target/` is 8 to 10 GB and nothing else deletes one).
-   Each step skips what is done, so it can run again. It never signs in to anything.
+   awake with the lid closed while it is plugged in, installs the released game in the menu, clones
+   the repo to `~/Humanity`, installs Rust at the version `rust-toolchain.toml` pins, Node 24, the
+   GitHub CLI, `just` and Claude Code, builds the build slot, and puts the build-output guard in your
+   crontab (every hour, as the PC's Task Scheduler runs it: each worktree's `target/` is 8 to 10 GB
+   and nothing else deletes one). It ends with `just doctor`. Each step skips what is done, so it can
+   run again. It never signs in to anything.
 3. **The sign-ins it leaves for the operator:** `gh auth login` then `gh auth setup-git`; `claude`
    then `/login`; `git config --global user.name` and `user.email` if git does not know them.
 4. **`just doctor`** on the laptop (since 2026-12-16): one line per thing development needs
@@ -160,7 +162,7 @@ limit, set one, and a battery that has started to swell must come out.
 | Deploy | a push, GitHub Actions | Unchanged |
 
 The laptop is slower than the PC at compiling (an older laptop processor against the i7-8700K), so
-the build slot queues more and parallel waves are narrower; the first lines of the setup script say
+the build slot queues more and parallel waves are narrower; the first lines of the install script say
 how much memory and disk it has to work with. Every worktree builds its own `target/` (8 to 10 GB).
 
 ### What changes in the machine rules

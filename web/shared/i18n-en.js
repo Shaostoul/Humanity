@@ -9341,6 +9341,10 @@ window.HOS_I18N_EN = {
     "android_use_web": "Use the website",
     "android_use_web_hint": "Opens HumanityOS in this browser. On a phone you can add it to your home screen from the browser's menu.",
     "licence_banner": "HumanityOS is free and open source. Use it, change it, share it, sell it; a changed copy stays open for everyone.",
+    "linux_guide_link": "The step-by-step guide, from Windows to playing",
+    "linux_guide_link_hint": "Opens the guide in the Library: every step from a Windows PC to playing HumanityOS on Linux, written for people who have never used Linux.",
+    "linux_one_line": "wget -qO install-linux.sh https://united-humanity.us/install-linux.sh && bash install-linux.sh",
+    "linux_one_line_intro": "New to Linux, or want it all set up for you? Open the Terminal, paste this line and press Enter. It puts the game in your menu and, if you choose, everything for developing it.",
     "source_licence": "The code is free and open source under the [[AGPL]] 3.0 or later, the Library and docs under [[CC BY-SA]] 4.0, and the data under [[CC0]]. Clone, build, verify:"
   },
   "drop_files": {

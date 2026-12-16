@@ -1,6 +1,6 @@
 # Setting up a Linux computer to build HumanityOS
 
-**Checked against the code 2026-12-11.** Step 1 of the contributor path
+**Checked against the code 2026-12-16** (the one-step way: `scripts/install-linux.sh`). Step 1 of the contributor path
 ([README.md](README.md)) for Linux, with a short note on macOS at the end: the tools, the code and
 the one-time setup. Next: [first-build-and-run.md](first-build-and-run.md). On Windows, read
 [setup-windows.md](setup-windows.md) instead.
@@ -28,15 +28,19 @@ copy of the code, and the build slot that makes compiles take turns for memory.
   Administration > Driver Manager); AMD and Intel graphics use the Mesa driver the distribution
   ships (on Ubuntu, the package `mesa-vulkan-drivers`).
 
-### About `scripts/linux-dev-box-setup.sh`
+### The one-step way: `scripts/install-linux.sh`
 
-The repository has a setup script for Linux, but it sets up **the operator's development laptop**
-([../ai/linux-dev-box.md](../ai/linux-dev-box.md)), not a contributor's computer. Besides the tools
-below it turns on an SSH server, keeps a laptop awake with its lid closed on mains power, and
-installs the GitHub CLI and Claude Code. Do not run it whole unless you want all of that. Two safe
-uses: read it as a reference (every step below comes from it), and run
-`bash scripts/linux-dev-box-setup.sh --check`, which only prints what your computer has (processor,
-memory, free disk, the NVIDIA driver, the Vulkan device) and changes nothing.
+One script does every step below for you (2026-12-16): `bash scripts/install-linux.sh --develop`,
+or, before you have the code, the one line of the beginner guide
+[../user/install-linux.md](../user/install-linux.md), which starts on a Windows PC with no Linux
+experience at all and answers 2 at the script's question. Besides steps 1 to 7 it installs the
+released game in your menu, the GitHub CLI and the hourly build-folder guard, asks before installing
+Claude Code (optional, never required), and ends with `just doctor`. It skips whatever is already
+done, so it can run again, and `bash scripts/install-linux.sh --check` only prints what your
+computer has (processor, memory, free disk, the graphics driver, the Vulkan device) and changes
+nothing. It knows `apt` only; this page is how to do each step by hand, on any distribution, and
+why each one is there. The script's `--dev-box` adds the operator's development laptop (an SSH
+server, awake with the lid closed on mains power): [../ai/linux-dev-box.md](../ai/linux-dev-box.md).
 
 ## Step 1. Install the system packages
 
@@ -46,7 +50,8 @@ sudo apt-get install -y build-essential pkg-config cmake clang git curl ca-certi
   libasound2-dev libudev-dev libfontconfig1-dev vulkan-tools
 ```
 
-This is the setup script's list without its SSH and tmux packages. The script's comments say why:
+This is the install script's development list (`scripts/install-linux.sh`, step 3), less what it adds for the
+game and the guard (Vulkan's loader, the Mesa drivers, `pciutils`, `cron`). Its comments say why:
 `build-essential`, `pkg-config`, `cmake` and `clang` are the compilers and the C parts of some
 crates (SQLite is compiled into the app: `rusqlite` with its `bundled` feature in `Cargo.toml`);
 `libasound2-dev` (sound) and `libudev-dev` (devices) are the two libraries the desktop build itself
@@ -61,7 +66,7 @@ graphics card under `deviceName`. If it finds no device, the app cannot draw unt
 
 rustup is Rust's installer and version manager. You do not choose a Rust version: the project pins
 one in `rust-toolchain.toml` (1.100.1 on 2026-12-11), and rustup uses exactly that one whenever you
-run `cargo` inside the checkout. So install rustup with no toolchain of its own, as the setup script
+run `cargo` inside the checkout. So install rustup with no toolchain of its own, as the install script
 does:
 
 ```bash
@@ -78,7 +83,7 @@ installs the pinned version.)
 ## Step 3. Install Node.js 24
 
 The project's tools, checks and test rigs are Node scripts. Version 24 is the one CI uses for the rig
-tests and the setup script installs, from NodeSource's package source:
+tests and the install script installs, from NodeSource's package source:
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
@@ -91,7 +96,7 @@ Any other way to get Node 24 works as well.
 
 ## Step 4. Get the code and the pinned Rust
 
-Any folder works; the setup script uses `~/Humanity`.
+Any folder works; the install script uses `~/Humanity`.
 
 ```bash
 git clone https://github.com/Shaostoul/Humanity.git ~/Humanity
@@ -104,7 +109,7 @@ npm ci
 - `rustup toolchain install`, run inside the checkout, installs the version `rust-toolchain.toml`
   pins (the same command the CI builds run).
 - `rustup default ...` makes that version the default outside the checkout too, which step 5 needs
-  (the setup script does the same). The `sed` only reads the version out of `rust-toolchain.toml`.
+  (the install script does the same). The `sed` only reads the version out of `rust-toolchain.toml`.
 - `npm ci` installs the one Node package the repository uses, `sharp` (an image library, pinned in
   `package-lock.json`). Nothing in the build or the website needs it, but one of the rig tests
   `just verify` runs does (`scripts/tests/terminator-grain.test.js`).
@@ -155,7 +160,7 @@ just install-hooks
 
 This installs a pre-commit and a pre-push hook (`scripts/install-git-hooks.js`) that run the checks
 CI would otherwise fail on: a garbled-encoding check, a guard against a whole-crate reformat, the
-server build, and the lints. The setup script installs them for you. (A first check that refused every commit touching `crates/` was fixed on 2026-12-16;
+server build, and the lints. The install script installs them for you. (A first check that refused every commit touching `crates/` was fixed on 2026-12-16;
 rerun `just install-hooks` if you installed them before.) `just doctor` then says whether this
 computer has everything else development needs.
 
