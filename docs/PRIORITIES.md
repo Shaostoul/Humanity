@@ -2596,6 +2596,14 @@ load-bearing work.
 
 1. **A tooltip on every interactive element**, in plain language. Audit pages one
    at a time.
+   STATUS 2026-12-16: Chat, Settings, Construction, Server settings and Files are done (every
+   word by key, every control hinted; 0ea5cee0e, 30dbc4ca1, d5ef0196f and the commits the journal
+   lists). Left, from the budget files on main: inline words 868, unhinted controls 406 of 2,506,
+   phone faults 80. Largest next: Studio (103 words, 30 unhinted), Inventory (98, 48), Planet
+   tuner (56), Title (44, 18), Relay control (44), Cloud dev (40, 28); phone faults Maps 18,
+   Calculator 16, Apps 10, Testing 9. The website's Settings page does not mirror native yet. The
+   four corners top bar (docs/design/navigation-redesign.md section 13) is on main through
+   902b7b3d2 as an opt-in choice; its rungs 2 to 8 are planned there.
 2. **The first five minutes.** A guided tour: identity, seed backup, first
    channel, first message, status, done. The Onboarding page exists but the flow
    needs polish.
