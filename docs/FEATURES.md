@@ -7463,7 +7463,7 @@ aliases changed with it: Library to `/library` (was `/accord`), Profile to `/pro
 words, so it cannot drift.
 - Data: `data/help/topics.json` (`topics`, `pages`, `native_pages`), read with `data/gui/navigation.json` and `data/i18n/en.json`
 - Scripts: `scripts/gen-every-page.js` (`--check` in preflight and CI)
-- Tests: `scripts/tests/help-topics.test.js` (every built page has help on both apps; `NOT_WRITTEN_YET` only shrinks: `/ops`, `/widgets`, `/download`)
+- Tests: `scripts/tests/help-topics.test.js` (every built page has help on both apps; the last three, Ops, Widget Playground and Download, were written the same day, so no page is excused)
 
 ### Real/Sim Help Icon (REMOVED)
 The Real/Sim toggle was removed (operator, 2026-07-16: "do NOT bring it back";

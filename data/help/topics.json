@@ -398,6 +398,33 @@
         "The rules of this server, who moderates it, what powers they hold, and how to report a problem or appeal a decision.",
         "Each server sets its own rules on top of the Humanity Accord. If you disagree with how a server is run, you can move to another one, or start your own, and keep your identity."
       ]
+    },
+    "ops": {
+      "title": "The Ops page",
+      "body": [
+        "Ops is a website page for server owners and developers. It shows how the app is running and where each server action lives.",
+        "The Admin map lists every action a server owner can take, grouped by where you do it: in the HumanityOS app, as a chat /command, in a config file, or in the server's shell. If an action is not under the shell, you never need a terminal for it. The desktop app shows the same map in Server Settings.",
+        "System Information shows this page's version, the server it talks to, whether it is connected, your browser and screen, and when the page loaded.",
+        "The rest is for people building HumanityOS: a preview of every button state, the colour reference, and the developer commands (the just recipes) with what each one does."
+      ]
+    },
+    "widgets": {
+      "title": "The Widget Playground",
+      "body": [
+        "The Widget Playground is a website page that shows the interface's building blocks on one page, so you can try them and compare them. Nothing you press here does anything real.",
+        "It shows the press-and-hold confirm that guards actions you cannot take back, the moving rainbow border that marks the one thing that is live, the pulsing badge for something new, the four kinds of button, a greyed button that says why it cannot be used, and the on and off switch.",
+        "It also holds experiments, such as Cistercian numerals: an old monks' way of writing any number from 0 to 9999 as one sign, shown beside the same number in decimal and in binary.",
+        "People who build HumanityOS use it to check a widget before it goes into a real page."
+      ]
+    },
+    "download": {
+      "title": "The Download page",
+      "body": [
+        "The Download page gets you the free HumanityOS app. The website has the everyday pages; the app on a computer also has the 3D game and can host a server.",
+        "Choose your platform: Windows, macOS or Linux on a computer, or the phone app for Android, which you install yourself from its file (Google Play is not used). The page lists what the phone app does not have yet, such as the 3D world. On Linux, one line pasted into the Terminal sets everything up, and a guide in the Library walks you through it.",
+        "The app updates itself. The page also explains the warnings Windows and macOS show the first time, how to add the website to your home screen instead, and why the downloads come straight from the project.",
+        "The same program is a server: run it with --headless to host chat, the market or the game for others. A smaller server-only download is listed for a Raspberry Pi or a cheap rented server. The code is free and open source, and the page links to it."
+      ]
     }
   },
   "pages": {
@@ -439,6 +466,9 @@
     ],
     "/donate": [
       "donate"
+    ],
+    "/download": [
+      "download"
     ],
     "/files": [
       "files"
@@ -491,6 +521,9 @@
     "/onboarding": [
       "onboarding",
       "recovery-phrase"
+    ],
+    "/ops": [
+      "ops"
     ],
     "/orgs": [
       "orgs"
@@ -555,6 +588,9 @@
     ],
     "/websites": [
       "websites"
+    ],
+    "/widgets": [
+      "widgets"
     ],
     "/yourhome": [
       "your-home"
