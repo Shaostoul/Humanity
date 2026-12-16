@@ -107,6 +107,12 @@ was DECIDED by the operator the same day: a nuclear reactor per section (one per
 homesteads), sized for every home at full load; building it is part of rung 2 on resume. The journal
 entries of 2026-12-15 have the detail.
 
+NEW 2026-12-15 (operator): design HEAT as a ship mechanic. Every home can run at full power, and the
+price is the ship's heat; heat capacity and dissipation (radiators) are parts players build, upgrade and
+repair, modelled on the mothership, and every visible part should work (a panel opens onto a real
+manual door release). His words and what is not designed yet: mothership-master-plan.md 1.8. Game work,
+so it waits with the items below until the operator picks it; it pairs with rung 2's reactor sections.
+
 
 Strict rank. Take the top item that is not marked CLAIMED. Everything below
 TIER 0 is real work that has not been ranked against these; do not promote

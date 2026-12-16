@@ -299,6 +299,55 @@ about."
   proposes 13 m clear with the hull moving out to 270 m, and homes on a grid whose cells are each one
   plot, one lift and one column of the deck. Those sizes are proposals.
 
+### 1.8 Decided 2026-12-15: every home at full power, heat as the price, and parts that work
+
+These are his answers on the one-person homestead's power in the Realistic mode. The detail is in
+item 4 of minimum-home.md section 16; that edit is on the parked rung 2 branch,
+`refs/heads/home-data-model`, until it merges.
+
+- **A reactor per section, sized for every home at once.** His words: "I figure we could say a
+  nuclear reactor. One could be used to power X amount of homes. We could section it off so it's
+  all decentralized. Like 1 per drum or one per 500 homesteads or whatever. The exact power usage
+  is unknown. I figure we want to make sure every home could be operating at 100% with all
+  machines running, in case of catastrophe or war time."
+  - This fits the sector of 500 (3.15), whose engineering segment already holds a reactor pair
+    (3.8). Those reactors are sized so that all 500 homes can run every machine at once, with no
+    diversity factor.
+  - Rung 2 measured the one-person homestead on 2026-12-14. Its full connected load is 21.9 kW:
+    every machine at its rated draw, the work stations included. Averaged over a day it draws
+    about 1.0 kW. So a sector at full draw needs 11 MW.
+  - The closed-loop budget of 10.8 kW a person (closed-loop-test.md 6.3) is the larger figure
+    once crops are lit at that scale.
+- **Heat is the price, and it is a mechanic.** I pointed out that sizing for full draw makes the
+  radiators carry the full load too. His answer: "Then that's a mechanic we should design. We can
+  power everything at 100% but, the heat of the ship goes up. This could force emergent gameplay.
+  We'll want to consider how to increase heat capacity and dissipation rates. That way we have to
+  model them onto the mothership."
+  - In a crisis, power is never the limit; heat is. Running at full draw raises the ship's heat.
+  - Heat capacity (thermal mass, coolant stores) and dissipation become things players build,
+    upgrade and repair. Dissipation means the radiators: 67 m2 of fin per person at the stern
+    (3.3).
+  - Both are modelled on the mothership as real parts.
+  - **Not designed yet:** the heat model (where the heat goes, how fast, and what happens as it
+    rises), the upgrades, and what players see. It is a design piece of its own, realistic-first
+    (CLAUDE.md), and PRIORITIES lists it.
+- **Parts that do something, not greebles.** His words: "Greebles are cool and all but, if
+  everything actually does something purposeful then even better. A wall panel that actually opens
+  to a manual door opening mechanism or something instead of just a marked section on the wall."
+  - A visible detail on the ship is a working part wherever it can be. A radiator fin rejects
+    heat, a pipe carries a line, and a panel opens onto the mechanism it marks, such as a manual
+    door release.
+  - This builds on 1.6's "physically accurate" direction. The greeble rows of
+    ship-superstructure.md (engines, radiators, comm masts) become rows of working parts.
+- **Players carry the resilience, not ties between sectors.** I proposed tying neighbouring
+  sections together, so that losing one reactor would not black out its homes. He answered: "I
+  guess we'd encourage players to provide their own power in different ways. Also gives those 500
+  players something to protect/upgrade/repair."
+  - The tie was not taken up.
+  - Players are encouraged to add their own power in different ways. The homestead already has a
+    4 kWh battery bank.
+  - The sector's reactor is the 500 players' shared thing to protect, upgrade and repair.
+
 ## 2. Where the pieces disagree, and how this plan settles them
 
 | Conflict | The sources | This plan (Proposal unless quoted above) |
