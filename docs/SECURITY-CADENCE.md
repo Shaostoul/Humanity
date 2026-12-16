@@ -5,6 +5,8 @@
 > **Security is not a thing you ship once; it's a posture you maintain.** This file is the calendar of mandatory exercises that keep the posture honest.
 >
 > **Update rule:** every completed exercise gets a row appended to its table. Overdue exercises are visible at a glance.
+>
+> **Checked against the code 2026-12-16:** the release steps (now `docs/ai/release.md`), the restore drill (now the continuous backup's `--restore-backup`), the secrets list (the backup and erased-accounts keys added; the relay also reads `GITHUB_WEBHOOK_SECRET`), the sign-in and flood limits (`src/relay/flood.rs`) and the admin log (`src/relay/storage/admin_log.rs`, since 2026-10-22). The logs below are records and were left as written. Nothing on the servers was checked from here.
 
 ## Cadence overview
 
@@ -53,12 +55,13 @@ and the log below is kept.
 ## 2. Pre-release smoke test: every minor release (0.X.0)
 
 ### Procedure
-For every minor bump (Rust code changed), before `gh release create`:
-1. `cargo test --features native`, full native suite green.
-2. `cargo test --features relay --no-default-features`, full relay suite green.
-3. `cargo build --features native --release` (`just deliver` does this + archive).
-4. Launch the new exe, perform the **smoke checklist** below.
-5. Only THEN tag + release.
+Releases are cut once or twice a day on the batch, through the `release` skill; the steps and
+their checks are in `docs/ai/release.md` (the lib tests through `just test-lib`, never a bare
+`cargo test --lib`; `just verify`; `node scripts/warnings-ratchet.js relay`; the release build;
+`just verify-runtime` and the rigs; then `just tag`, which delivers before it tags). On top of
+those, for a release that changes how people sign in, chat or keep their identity:
+1. Launch the new exe (in the background, `just launch-bg`) and run the **smoke checklist** below.
+2. Only THEN tag and release.
 
 ### Smoke checklist (manual, ~5 min)
 - [ ] App opens, connects to relay, identifies successfully.
@@ -120,11 +123,20 @@ Until that's affordable: the quarterly independent review (item 3) is the substi
 A backup you never restore from is not a backup. Drills prove the system actually works.
 
 ### Procedure
-1. On a staging VPS (or local Linux VM): set up the same `humanity-relay` service config.
-2. Copy the most recent `/opt/Humanity/backups/relay-PREWIPE-*.db` from production.
-3. Restore: stop service → `cp backup.db data/relay.db` → start service → curl `/health`.
-4. Verify: identify with a known test seed → see expected channels + messages.
-5. Pass = all steps complete in < 10 minutes from backup-in-hand.
+The drill rehearses the real recovery, INCIDENT-PLAYBOOK.md's "Server lost, or its database gone"
+(detail: `docs/admin/continuous-backup.md`, "Restoring"):
+1. On a staging machine (a spare VPS or a local Linux VM, never a live server), install the
+   release and put copies of the server's `backup.key` and `backup-destination.secrets.json` in
+   `data/`.
+2. `HumanityOS --restore-backup data/relay.restored.db` (add `--at YYYY-MM-DDTHH:MM:SSZ` to
+   rehearse going back to a moment). It prints the time it restored to and checks integrity.
+3. Move it into place as `data/relay.db`, start the relay with `BIND_ADDRESS=127.0.0.1`, and
+   `curl` its `/health`.
+4. Verify: restore a test identity from its recovery phrase and see the expected channels and
+   messages.
+5. Also rehearse the last resort once: `scripts/decrypt-backup.sh <file.db.aes> <backup.key>` on
+   one of the half-hourly snapshots (`/opt/Humanity/backups/relay-*.db.aes`).
+6. Pass = all steps complete in under 10 minutes from backup in hand.
 
 ### Pass criteria
 - Restore completes without manual schema fixes.
@@ -140,7 +152,9 @@ A backup you never restore from is not a backup. Drills prove the system actuall
 
 ### What to rotate
 - `API_SECRET` (relay `/opt/Humanity/.env`)
-- `WEBHOOK_SECRET` (relay `.env` + GitHub repo webhook config)
+- `WEBHOOK_SECRET` (relay `.env` + GitHub repo webhook config; the relay reads `GITHUB_WEBHOOK_SECRET` first, then `WEBHOOK_SECRET`)
+- The continuous backup's destination secrets, `data/backup-destination.secrets.json`
+- Not rotated, only carried: `data/backup.key` (seals the backups; a new one cannot open the old ones) and `data/erased-accounts.key` (keys the erased-accounts list and the admin log's fingerprints). Losing either loses what it protects, so they move with `relay.db` (`docs/ai/storage.md`)
 - The VAPID key, `data/vapid_private.key` (delete it and restart the relay to make a new one; invalidates Web Push subscriptions, users re-allow)
 - SSH deploy keys (regenerate, update GitHub Secrets, remove old from `~/.ssh/authorized_keys`)
 - Forgejo admin password
@@ -204,7 +218,7 @@ quiet server can still suggest a pair.
 
 1. **Casual abuser** (script kiddie, troll). Wants to spam, harass, impersonate.
    - **Mitigations**: v0.279.0 + v0.280.0 anti-abuse gates, mute/ban/kick moderation tools, name registration (first-claim-wins), Inc3b challenge-response identity proof.
-   - **Residual risk**: distributed scripts could circumvent per-IP caps. Defense: Cloudflare or similar L7 protection (TIER 1 #1).
+   - **Residual risk**: distributed scripts could circumvent per-IP caps. Defense: an L7 filter in front of the server (not in place).
 
 2. **Network attacker** (intercepts traffic). Wants to read messages, modify them in flight.
    - **Mitigations**: TLS for all transports; DM E2EE via ML-KEM-768 + AES-GCM (server can't decrypt); identity sigs via ML-DSA-65 prevent in-flight modification.
@@ -219,12 +233,12 @@ quiet server can still suggest a pair.
    - **Residual risk**: PQC primitives are new (< decade of cryptanalysis vs decades for Ed25519/X25519). We're in the best position the industry currently knows; that's still PQC's first generation.
 
 5. **DDoS attacker** (wants to make the network unavailable).
-   - **Mitigations**: identify rate-limit, per-IP new-identity cap, Fibonacci backoff per-key, federation rate limit, max-connections cap.
-   - **Residual risk**: no L7 WAF in front. Defense: TIER 1 #1.
+   - **Mitigations**: flood defense (`src/relay/flood.rs`: sign-in attempts per connection, per-address allowances, set in Server Settings > ADMIN > Flood defense), the per-address new-identity cap (`NEW_ID_MAX_PER_IP`), Fibonacci backoff, federation rate limit, connection caps.
+   - **Residual risk**: no L7 filter in front of the server.
 
 6. **Insider** (a future moderator turns hostile, an AI agent goes rogue).
    - **Mitigations**: admin/owner protection (a mod can't action an admin), role caps enforced server-side, name-only target gates fixed v0.247.0.
-   - **Residual risk**: a malicious admin can do a lot of damage (mass-ban, delete-as-admin). Audit log review is the safety net; today there's no admin audit log. Defense: deferred but a known gap.
+   - **Residual risk**: a malicious admin can do a lot of damage (mass-ban, delete-as-admin). Audit log review is the safety net: since 2026-10-22 the admin log (`src/relay/storage/admin_log.rs`, Server Settings) records every change made through the admin action registry, when and by which admin (a keyed fingerprint, shown by name while they hold the role), the newest 2,000 rows. It does not cover the chat commands `/kick`, `/ban`, `/mute` and their undoing (`src/relay/handlers/broadcast.rs` writes no admin-log row; only `/name-release` and `/name-unhold` among the chat commands do), and anyone with access to the server can still delete the log.
 
 ### Adversaries we explicitly do NOT defend against (yet)
 
