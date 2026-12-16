@@ -3,6 +3,10 @@
 This guide is for everyone. No technical background needed. It answers the six plain
 questions, who, what, when, where, why, and how, so you can start with confidence.
 
+*Checked against the code 2026-12-16: the settings and buttons it names (Chat's People and My code,
+Settings > Account's Recovery through trusted people, Settings > Privacy's Pictures on mobile data,
+Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
+
 ---
 
 ## What is it?

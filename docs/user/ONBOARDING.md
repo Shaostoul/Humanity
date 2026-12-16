@@ -23,11 +23,13 @@ life-OS, but:
 - Federated, anyone can host a server; users keep their identity across all servers
 - Free and open source (the code under the AGPL, the Library under CC BY-SA, the data CC0), no permission required to use, fork, or deploy
 
-What's live right now (checked 2026-12-01): chat channels, end-to-end encrypted DMs,
-voice/video calls, streaming, follow system, organisations (members and roles; their
-decisions are being rebuilt after review and are not in the app yet), project boards,
-marketplace, asset library, inventory tracking, skills, maps, calendar, dashboard, and
-more, on the desktop, the website, and an Android phone app that is in testing. See
+What's live right now (checked against the menu and the code 2026-12-16): chat rooms,
+end-to-end encrypted direct messages, voice and video calls, streaming (Watch and Studio),
+friends, organisations (members and roles; their decisions are being rebuilt after review
+and are not in the app yet), tasks, the marketplace, files, the wallet, maps, notes, a
+calendar, music, the Library with its how-tos, and the game (your home, characters,
+quests, inventory, crafting), on the desktop, the website, and an Android phone app that is
+in testing. [Every Page of HumanityOS](every-page.md) lists them all. See
 **[docs/STATUS.md](../STATUS.md)** for the full, currently-accurate feature inventory
 and **[docs/ROADMAP.md](../ROADMAP.md)** for what's coming next; both are living
 documents updated every release, unlike the snapshot below.
@@ -76,7 +78,8 @@ written here would be stale within days. For a snapshot that stays accurate, rea
 
 What's solid and working: chat, DMs, voice/video, streaming, the full communication
 layer; post-quantum cryptographic identity and end-to-end encryption; federation
-(server discovery and trust tiers; carrying rooms across servers is still being built);
+(server discovery, trust tiers, and rooms shared between linked servers, live between
+united-humanity.us and public.guide since 2026-10-22);
 construction/home-building; farming and skills; inventory and marketplace.
 
 What's actively being built: check the top of **[docs/PRIORITIES.md](../PRIORITIES.md)**,

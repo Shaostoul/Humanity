@@ -3,6 +3,11 @@
 *Written 2026-10-22. This page explains one setting in plain words: how your calls and voice
 rooms connect, and who can see your network address in each choice.*
 
+*Checked against the code 2026-12-16: the three choices, where they live in each app (the desktop's
+Settings > Privacy, `src/gui/pages/settings/calls.rs`; the web chat's Settings > Safety), the
+message when a server cannot carry calls, and the protected setup's rule are as this page says.
+Signing the call setup is still not built.*
+
 ## What a network address shows
 
 Every device on the internet has a network address (an IP address). Anyone who learns it can
