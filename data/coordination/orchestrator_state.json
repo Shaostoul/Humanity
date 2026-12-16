@@ -2549,6 +2549,11 @@
         "A changed web script needs a new ?v= on every page that loads it, then node scripts/record-script-versions.js (30dbc4ca1, fixed 30e72bc74).",
         "Under frequent pushes CI's native lib tests job never finishes (cancelled on six main runs in a row, 2026-12-16): check the first quiet run, not only the three fast jobs."
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "decision": "Worktrees cleaned in two passes (operator: \"Let's work through cleaning those up.\"). Pass 1, `just clean-worktrees`: 125 landed worktrees removed and 11 branches main already holds deleted. Pass 2, the 127 it kept because their commits are not on main by content: every one was re-checked (not locked, no uncommitted change beyond .claude/settings.local.json, a detached HEAD reachable from main or a branch) and removed with `git worktree remove --force`, which never deletes a branch. 597 branches before and after, each at the same commit. Kept: the four open sessions' worktrees (affectionate-mcclintock-c31ba1 four corners, determined-mirzakhani-e4c5d0, home-data-model, agent-a9cf3d9a837045767). C: free went from 551 GB to 909 GB. About 130 worktree-agent-* branches with commits main does not hold remain as local records; which of them are abandoned is not yet triaged. Every park/* branch and those agent branches exist ONLY on this PC (pushing makes them public: the operator says yes first, docs/ai/linux-dev-box.md).",
+      "why": "A worktree's folder (checkout plus an 8 to 30 GB target/) is the cost; its branch keeps every commit for a few KB, so removing the folder and keeping the branch loses nothing. LESSON: a scan that runs plain `git status` in every worktree rewrites each index, so `clean-worktrees` then reads every worktree as active within --min-idle-hours; scan with GIT_OPTIONAL_LOCKS=0, and judge real activity by the last reflog entry (logs/HEAD), not the index file's time."
     }
   ],
   "active_scopes_to_avoid": [
