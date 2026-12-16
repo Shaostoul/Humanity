@@ -1,5 +1,11 @@
 # World-space line overlays (the "orbit path" primitive)
 
+**Status (checked against the code 2026-12-16):** built as described. `src/renderer/line.rs` has
+`LineVertex`, `push_circle`, `push_polyline` and a third helper, `push_circle_3d` (a circle around
+any normal, not only in the XZ plane); `draw_lines_onto` is in `src/renderer/overlay_draw.rs`, and
+the home's shared buffer `ring_lines` is filled in `src/engine/frame_lists_home.rs`. The AR layer
+below is still planned.
+
 > Reusable since v0.568. Lives in `src/renderer/line.rs`. The operator asked us to keep this idea
 > handy because it's "consistently useful" -- this doc is the pointer so we reach for it instead of
 > reinventing a polygon strip every time.
@@ -18,9 +24,10 @@ floating origin, so lines sit exactly where world geometry is) and the SAME reve
 the scene wrote -- but **does not write depth**. So a line is occluded by nearer solid geometry
 (the "fade behind the planet/wall" cue) while overlapping lines never fight each other.
 
-Two append helpers (both take `out: &mut Vec<LineVertex>`):
+Three append helpers (all take `out: &mut Vec<LineVertex>`):
 
 - `push_circle(out, center, radius, color, segments)` -- a horizontal circle in the XZ plane.
+- `push_circle_3d(out, center, radius, normal, color, segments)` -- a circle in the plane facing `normal`.
 - `push_polyline(out, points, color)` -- an open connected path through arbitrary 3D points.
 
 ## Why a line, not a polygon ring/strip

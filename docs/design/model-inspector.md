@@ -1,5 +1,11 @@
 # The model inspector
 
+**Status (checked against the code 2026-12-16):** rung 1 built (`src/gui/model_view/inspect.rs`,
+`scripts/inspect-model.js`, the website's `web/shared/model-inspect.js`,
+`data/models/inspect_conventions.json`), and rung 2's data half (`MachineDef::model_yaw` in
+`crates/humanity-ship/src/machines.rs`). Not built: rung 2's two buttons, rung 3's seat and turret
+preview, rung 4's Blender route (the Files page does not open a `.blend`) and rung 4b's add-on.
+
 **Asked for:** 2026-11-14, by the operator. Verbatim: "We'll want to improve our file tools so we can
 actually review collision meshes, empties, etc. of 3D models we're wanting to use. One of the issues I
 and other people kept running into with modding Space Engineers is that the only way we could check a

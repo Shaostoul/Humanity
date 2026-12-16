@@ -1,5 +1,12 @@
 # Live funding: what donations bring in against what the project costs
 
+**Status (checked against the code 2026-12-16):** rung 1 built as described: the limits in
+`src/relay/storage/funding_figures.rs` (32 rows, 80-character names, 300-character https links,
+up to $1,000,000), the guarded ALTER, the admin-only update in
+`src/relay/handlers/server_settings_update.rs`, the Donate card (`src/gui/pages/donate_figures.rs`,
+`web/pages/donate-figures.js`), the editors (`src/gui/pages/funding_admin.rs`,
+`web/chat/chat-funding-admin.js`) and the `donate.figures_*` words. Rung 2 is not built.
+
 > The operator, 2026-11-22: "As far as I'm aware the Patreon, CashApp, and GitHub Sponsors are live
 > and waiting for donations. Patreon is the only one with $20/month. Can we update the values live?
 > So people can see what current funding is at least via other things not my second job?"

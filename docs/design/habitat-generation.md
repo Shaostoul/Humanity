@@ -1,5 +1,11 @@
 # Habitat generation: spines and drums
 
+**Status (checked against the code 2026-12-16):** design. No drum exists in the code: the only
+mention is `crates/humanity-ship/src/ship_space.rs`, which sizes the ship's space so the first drum
+would fit. The generator that will build both shapes is planned in
+[ship-generator.md](ship-generator.md). Whether step 1 of the build order (the spine) has started
+was not checked.
+
 > **Operator direction, 2026-09-15.** Two generation modes are wanted, so NPC
 > inhabitants have somewhere to live aboard the mothership:
 >

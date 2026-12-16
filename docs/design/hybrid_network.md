@@ -3,6 +3,15 @@
 ## Status
 Accepted
 
+**Checked against the code 2026-12-16:** the decision stands, built this way. The relay is the
+mandatory fallback and the web's only path. Calls and voice rooms go through the relay's own call
+forwarder on one UDP port, so people in a call see only the server's address
+([../admin/call-forwarder.md](../admin/call-forwarder.md)). Account validity is not a server's to
+grant: the identity is a key on the person's device, and servers verify signatures. Revoking an
+added key is a server action (`handle_device_revoke`;
+[client_side_identity_keys.md](client_side_identity_keys.md) says what was built). The follow-up
+tasks below were not tracked to an end here.
+
 ## Context
 Humanity OS requires communication that:
 - works offline-first
