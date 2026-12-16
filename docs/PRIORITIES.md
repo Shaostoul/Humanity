@@ -99,6 +99,13 @@ same day: "Let's not worry about a release until the work is done").
 
 The game items below are PAUSED, not dropped.
 
+PARKED 2026-12-15: minimum home rung 2 (the one-person homestead, minimum-home.md section 15) on
+refs/heads/home-data-model (239133084, based on main 41c662387), three WIP commits, unchecked; the
+toolsmith's and the docs agent's commits and the engine agents' src/engine test edits are UNREVIEWED.
+The branch's .claude/handoff/home-data-model-rung2.md has the resume steps. Open question for the
+operator: what powers the homestead in the Realistic mode (it makes nothing and uses 24.9 kWh/day; the
+ship's lines feed it in the default mode). The journal entry of 2026-12-15 has the detail.
+
 
 Strict rank. Take the top item that is not marked CLAIMED. Everything below
 TIER 0 is real work that has not been ranked against these; do not promote
