@@ -85,6 +85,8 @@ impl PuzzleJob {
         let spawned = std::thread::Builder::new().name("sign-in puzzle".into()).spawn(move || {
             let answer = puzzle::solve(&p, || stop_t.load(Ordering::Relaxed), |n| parts_t.store(n, Ordering::Relaxed));
             let _ = tx.send(answer);
+            // A program that sleeps between events (the base service) polls the answer now.
+            crate::net::ws_client::wake();
         });
         if spawned.is_err() {
             log::warn!("the sign-in puzzle's thread could not start");

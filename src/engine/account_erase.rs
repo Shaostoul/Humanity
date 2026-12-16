@@ -34,14 +34,6 @@ pub(crate) fn on_active_server(state: &mut EngineState, frame: &serde_json::Valu
     log::warn!("Account erase on {server} ({outcome:?}, {when}): disconnected; it is dialed again only by the Chat page's Connect");
 }
 
-/// The receipt came on a PARKED connection (engine/bg_connections.rs): the person switched
-/// servers before it arrived. The game left that server's world at the switch
-/// (`home_plot::follow_server`), so only the link is closed and remembered.
-pub(crate) fn on_parked_server(state: &mut EngineState, ci: usize, frame: &serde_json::Value) {
-    state.gui_state.account_erased_on_parked(ci, EraseOutcome::from_receipt(frame));
-    state.gui_state.save_settings();
-}
-
 /// What the game says under the HUD when a server ADMIN erased this identity's data there (10i,
 /// the relay's `account_erased` with `by_admin: true`): 10i's words, so the person is not told
 /// they erased it themselves, then the way back, as the self-erase's sentence gives it.
@@ -109,26 +101,26 @@ mod tests {
         assert_eq!(erase_refusal(frame(None), None), Some(home_plot::ERASED), "a self-erase lost its words");
     }
 
-    /// The two sockets hand the relay's `account_erased` here. The handlers take the whole
+    /// The active socket hands the relay's `account_erased` here. The handler takes the whole
     /// `EngineState` (a renderer, an audio device, a game world), which no unit test can build,
-    /// so this reads the two dispatch lines the way tests/engine_wiring_lint.rs reads lib.rs:
-    /// deleting either one leaves the receipt unhandled on that socket and fails here.
+    /// so this reads the dispatch lines the way tests/engine_wiring_lint.rs reads lib.rs: deleting
+    /// either leaves the receipt unhandled on that socket and fails here. (A parked socket's receipt
+    /// is handled on the page state alone since base service piece 1d, and tested where it is:
+    /// engine/bg_connections.rs, `an_erase_receipt_on_a_parked_link_closes_it_and_remembers_it`.)
     ///
     /// Seen red 2026-10-04 on 825aa0af4 with both dispatch lines deleted: "the active socket does not
-    /// hand account_erased here" (the first assertion; the parked line's is the second).
+    /// hand account_erased here".
     #[test]
-    fn both_sockets_hand_the_erase_receipt_here() {
+    fn the_active_socket_hands_the_erase_receipt_here() {
         let read = |rel: &str| {
             std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join(rel))
                 .unwrap_or_else(|e| panic!("read {rel}: {e}"))
         };
         // The active socket's frame is handed on through `Deferred` (frame_ws_poll.rs `on_frame` works
-        // on the GUI state alone since 2026-11-22) and run right after the frame.
+        // on the GUI state alone since 2026-11-22) and run right after the frame (frame_net.rs).
         let active = r#"Some("account_erased") => out.push(Deferred::AccountErased(val.clone())),"#;
         let active_run = r#"Deferred::AccountErased(val) => crate::engine::account_erase::on_active_server(state, &val),"#;
-        let parked = r#"Some("account_erased") => crate::engine::account_erase::on_parked_server(state, ci, &val),"#;
-        let pump = read("src/engine/frame_ws_poll.rs");
-        assert!(pump.contains(active) && pump.contains(active_run), "the active socket does not hand account_erased here");
-        assert!(read("src/engine/bg_connections.rs").contains(parked), "a parked socket does not hand account_erased here");
+        let (router, pump) = (read("src/engine/frame_ws_poll.rs"), read("src/engine/frame_net.rs"));
+        assert!(router.contains(active) && pump.contains(active_run), "the active socket does not hand account_erased here");
     }
 }

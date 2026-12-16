@@ -26,8 +26,13 @@
 //! forms alone, which closes once its form has ended; a key a window unlocked is held by the base
 //! service for every window (src/base/mod.rs, `after_window`).
 //!
-//! NOT YET: no connection (piece 1d moves it into the base service), so the page shows Chat the way
-//! the app does before it connects.
+//! THE CONNECTIONS (rung 1 piece 1d, 2026-12-15). While the base service keeps the person's servers
+//! connected (links.rs), the Chat window draws THAT page state, lent to it for each event and frame
+//! ([`ToolWindow::on_window_event`]'s `shared`): one owner, so a message the base service took is on
+//! the page at once and a click on its notice opens its conversation here. While they do not run (a
+//! game holds them, or the identity is locked) the window draws its own state, which never dials: a
+//! socket opened on it would be read by nobody and stand beside the game's (the Connect button says
+//! why instead, [`ELSEWHERE`]).
 
 use super::unlock;
 use crate::gui::theme::{load_theme, Theme};
@@ -49,6 +54,10 @@ const FIRST_SIZE: (f64, f64) = (1000.0, 720.0);
 /// the margins around it.
 const UNLOCK_SIZE: (f64, f64) = (480.0, 520.0);
 
+/// What the Chat page says when Connect was pressed on the window's own state (the connections are
+/// not running here: a game holds them, or the identity is locked).
+const ELSEWHERE: &str = "base.chat_connections_elsewhere";
+
 pub struct ToolWindow {
     /// The page it draws (`chat`).
     pub page: String,
@@ -61,13 +70,16 @@ pub struct ToolWindow {
     state: GuiState,
     /// When the page asked to be drawn again (None: only when something happens).
     repaint_at: Option<Instant>,
+    /// The window has the keyboard focus (a notice on its open conversation is then on the screen).
+    focused: bool,
 }
 
 impl ToolWindow {
     /// Open the window for `page` with a copy of the identity the base service holds (`keys`, `None`
     /// while locked), draw its first frame while it is still hidden (so it never shows a blank or
-    /// white window), then show it as `show` says.
-    pub fn open(event_loop: &ActiveEventLoop, page: &str, show: Show, keys: Option<IdentityKeys>) -> Result<ToolWindow, String> {
+    /// white window), then show it as `show` says. `shared`: the base service's connections' page
+    /// state, drawn in place of the window's own while they run (the module notes).
+    pub fn open(event_loop: &ActiveEventLoop, page: &str, show: Show, keys: Option<IdentityKeys>, mut shared: Option<&mut GuiState>) -> Result<ToolWindow, String> {
         let t = Instant::now();
         let (title, size) = match page {
             "chat" => (humanity_core::i18n::t("base.window_chat").to_string(), FIRST_SIZE),
@@ -102,10 +114,10 @@ impl ToolWindow {
         // The protected setup, from its own file, as the game's start reads it (engine_boot.rs): the
         // chat page keeps to its lock, and a save from this window can never carry it as off.
         state.chat.protected.setup = crate::config::AppConfig::load_protected_setup();
-        let mut w = ToolWindow { page: page.to_string(), window, gpu, ctx, egui_state, renderer, theme, state, repaint_at: None };
+        let mut w = ToolWindow { page: page.to_string(), window, gpu, ctx, egui_state, renderer, theme, state, repaint_at: None, focused: show == Show::Focus };
         // Two frames before it shows: egui sizes its areas on the first and places them on the second.
-        w.draw();
-        w.draw();
+        w.draw(shared.as_deref_mut());
+        w.draw(shared);
         show_window(&w.window, show);
         log::info!("[Base] the {page} window opened in {:.0} ms ({show:?})", t.elapsed().as_secs_f64() * 1000.0);
         Ok(w)
@@ -167,6 +179,16 @@ impl ToolWindow {
         }
     }
 
+    /// The window has the keyboard focus.
+    pub fn focused(&self) -> bool {
+        self.focused
+    }
+
+    /// Ask for a frame: what it draws changed (the connections took a message, or opened or closed).
+    pub fn request_redraw(&self) {
+        self.window.request_redraw();
+    }
+
     /// When this window wants its next frame without any event (None: it does not).
     pub fn repaint_at(&self) -> Option<Instant> {
         self.repaint_at
@@ -179,13 +201,15 @@ impl ToolWindow {
         }
     }
 
-    pub fn on_window_event(&mut self, event: WindowEvent) {
+    /// One of the window's events; `shared` is the connections' page state while they run.
+    pub fn on_window_event(&mut self, event: WindowEvent, shared: Option<&mut GuiState>) {
         match &event {
             WindowEvent::RedrawRequested => {
-                self.draw();
+                self.draw(shared);
                 return;
             }
             WindowEvent::Resized(size) => self.gpu.resize(size.width.max(1), size.height.max(1)),
+            WindowEvent::Focused(f) => self.focused = *f,
             _ => {}
         }
         if self.egui_state.on_window_event(&self.window, &event).repaint {
@@ -193,17 +217,22 @@ impl ToolWindow {
         }
     }
 
-    /// One frame: the page laid out by egui, painted on the surface, and the next repaint noted.
-    fn draw(&mut self) {
+    /// One frame: the page laid out by egui, painted on the surface, and the next repaint noted. It
+    /// draws `shared` (the connections' page state) when given, else the window's own.
+    fn draw(&mut self, shared: Option<&mut GuiState>) {
         self.gpu.apply_pending_surface_config();
+        let own = shared.is_none();
+        let state = match shared {
+            Some(s) => s,
+            None => &mut self.state,
+        };
         let mut input = self.egui_state.take_egui_input(&self.window);
         // The person's Font Size, as the app applies it before every pass.
-        if crate::gui::font_size::before_frame(&self.ctx, &mut input, &mut self.state.prefs.settings.font_size, &self.state.prefs.keybinds) {
-            self.state.prefs.settings_dirty = true;
+        if crate::gui::font_size::before_frame(&self.ctx, &mut input, &mut state.prefs.settings.font_size, &state.prefs.keybinds) {
+            state.prefs.settings_dirty = true;
         }
         let page = self.page.clone();
         let theme = &self.theme;
-        let state = &mut self.state;
         let mut output = self.ctx.run_pass(input, |ctx| {
             if page == "chat" {
                 crate::gui::pages::chat::draw(ctx, theme, state);
@@ -220,8 +249,15 @@ impl ToolWindow {
         self.egui_state.handle_platform_output(&self.window, output.platform_output);
         // A setting changed in this window goes to the one writer (piece 1b), which writes it and
         // passes it on to the game and the other windows; the store sends only what changed.
-        if std::mem::take(&mut self.state.prefs.settings_dirty) {
-            self.state.save_settings_soon();
+        if std::mem::take(&mut state.prefs.settings_dirty) {
+            state.save_settings_soon();
+        }
+        // The window's own state never keeps a connection (the module notes): one the page opened
+        // (its Connect) is let go at once, and the page says where the connections are.
+        if own && state.chat.ws_client.take().is_some() {
+            log::info!("[Base] the {} window's Connect: the connections run only in the base service's own (a game holds them now, or the identity is locked)", self.page);
+            state.chat.ws_status = humanity_core::i18n::t(ELSEWHERE).to_string();
+            self.window.request_redraw();
         }
         self.repaint_at = output.viewport_output.get(&egui::ViewportId::ROOT).and_then(|v| {
             let delay = v.repaint_delay;

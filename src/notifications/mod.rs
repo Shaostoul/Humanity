@@ -20,9 +20,11 @@
 //! - [`allow`]: the always-allow list, the people whose calls and messages come through quiet
 //!   hours, and the notes to oneself that carry it between devices (rung 3).
 //! - [`game`]: game events folded, at most one notice of each kind per its interval (rung 3).
+//! - [`prefs`]: the person's synced switches as their server sends them (base service piece 1d).
 //!
-//! The engine hands a live message to it in `src/engine/notify.rs`; nothing here runs per frame
-//! except the bell reading the list's unseen count.
+//! A live message becomes a candidate in `src/engine/notify.rs`, on the page state alone, and each
+//! program acts on the rule's answer its own way (the game: `engine/notify_act.rs`; the base service:
+//! `src/base/notices.rs`); nothing here runs per frame except the bell reading the list's unseen count.
 
 pub mod allow;
 pub mod clicks;
@@ -31,6 +33,7 @@ pub mod decide;
 pub mod game;
 pub mod list;
 pub mod mutes;
+pub mod prefs;
 pub mod quiet;
 pub mod settings;
 pub mod stay_connected;

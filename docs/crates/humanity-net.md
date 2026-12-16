@@ -16,12 +16,12 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 42,685 lines in 81 files, 7,124 of them in 25 test files.
+- **Size:** 42,873 lines in 81 files, 7,124 of them in 25 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 57.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 87, protocol 78.
-- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 636, engine 111, base 10.
+- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 675, engine 74, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 401 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 404 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gui::pages::settings::recovery_net::
@@ -31,23 +31,23 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 
 | Item | References | From |
 |---|---:|---|
-| `net::keys::IdentityKeys` | 50 | gui 47, base 2, engine 1 |
-| `net::http::get` | 27 | gui 24, engine 3 |
-| `net::http::RequestExt` | 26 | gui 25, engine 1 |
+| `net::keys::IdentityKeys` | 51 | gui 47, base 3, engine 1 |
+| `net::http::get` | 27 | gui 25, engine 2 |
+| `net::http::RequestExt` | 26 | gui 26 |
 | `net::http::text` | 20 | gui 20 |
 | `net::file_risk::file_type` | 18 | gui 18 |
-| `net::dm_pq::DmInner` | 16 | gui 12, engine 4 |
+| `net::dm_pq::DmInner` | 16 | gui 16 |
 | `net::http::header` | 16 | gui 14, engine 2 |
 | `net::keys::Signing` | 16 | gui 16 |
 | `net::http::Failed` | 14 | gui 14 |
 | `net::http::post` | 14 | gui 14 |
 | `net::warnings::GUARD_LINE` | 14 | gui 13, engine 1 |
-| `net::dm_store::DmStore` | 13 | gui 9, engine 4 |
+| `net::dm_store::DmStore` | 13 | gui 13 |
 | `net::http::refusal` | 12 | gui 12 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |
 | `net::reach::Refusal` | 12 | gui 12 |
 
-And 241 more items, 477 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 243 more items, 480 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules

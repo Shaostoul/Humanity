@@ -1,8 +1,8 @@
 //! A room's history, read from the server and merged into what the open channel shows: the read a
 //! room gets when it is opened, when the app reconnects, and when the relay says this socket fell
-//! behind (`resync`, BUG-466 (1), 2026-12-08). Moved here from engine/net_route.rs
-//! `chat_history_pump`, which still runs the read on its background thread and hands the answer
-//! here ([`read_room`], [`take_room`]).
+//! behind (`resync`, BUG-466 (1), 2026-12-08). Its pump ([`pump`], moved here from engine/net_route.rs for
+//! base service piece 1d) runs the read on a background thread and hands the answer here
+//! ([`read_room`], [`take_room`]).
 //!
 //! WHY (BUG-466 (1)). The relay sends everything through one broadcast channel, and a socket that
 //! falls behind it skips to the present (relay.rs `recv_skipping_lag`), so a room line, a reaction,
@@ -37,6 +37,66 @@ pub(crate) const PAGE: usize = 50;
 /// (web/chat/chat-messages.js `loadReactionsForChannel`). Fewer back means the answer is all of
 /// them.
 pub(crate) const REACTIONS: usize = 500;
+
+/// The room's history, once per connection: asked on a worker thread with short timeouts (never
+/// blocking a frame: the 2026-08-13 freeze fix), its answer merged into what is shown when it comes,
+/// and asked again on the next connection. On the page state, so the game's frame and the base
+/// service run the same fetch (moved from engine/net_route.rs `chat_history_pump`, base service rung
+/// 1 piece 1d, 2026-12-15).
+pub(crate) fn pump(gs: &mut GuiState) {
+    if !gs.chat.history_fetched
+        && gs.chat.ws_client.as_ref().map_or(false, |c| c.is_connected())
+        && !gs.servers.server_url.is_empty()
+        && gs.chat.history_rx.is_none()
+    {
+        gs.chat.history_fetched = true;
+        let base_url = gs.servers.server_url.trim_end_matches('/').to_string();
+        let Some(channel) = history_channel(gs) else {
+            return; // history_fetched stays true; nothing to ask the server for here
+        };
+        // Signed as this member: a channel not open to Anyone is served only so (net/chat_read.rs).
+        let keys = gs.identity.identity_keys.clone();
+        let key = gs.profile.profile_public_key.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        gs.chat.history_rx = Some(rx);
+        std::thread::spawn(move || {
+            let agent = crate::net::http::config()
+                .timeout_connect(Some(std::time::Duration::from_secs(4)))
+                .timeout_global(Some(std::time::Duration::from_secs(8)))
+                .build()
+                .new_agent();
+            // Its newest lines, reactions and pins (gui/pages/chat/room_history.rs, BUG-466 (1)).
+            let result = read_room(&agent, &base_url, keys.as_ref(), &key, &channel);
+            let _ = tx.send((channel, result));
+            crate::net::ws_client::wake(); // a program that sleeps between events takes it now
+        });
+    }
+    // Drain the background fetch (non-blocking; at most one in flight
+    // thanks to the history_rx.is_none() gate above).
+    let drained = match gs.chat.history_rx.as_ref().map(|rx| rx.try_recv()) {
+        Some(Ok(pair)) => {
+            gs.chat.history_rx = None;
+            Some(pair)
+        }
+        Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => {
+            gs.chat.history_rx = None;
+            None
+        }
+        _ => None,
+    };
+    if let Some((channel, result)) = drained {
+        match result {
+            // Merged into what is shown: each line once, in its place, edits, reactions and pins
+            // taken, a gap longer than one read marked (gui/pages/chat/room_history.rs).
+            Ok(body) => take_room(gs, &channel, &body),
+            Err(e) => log::warn!("Failed to fetch message history: {}", e),
+        }
+    }
+    // Reset history_fetched when not connected so a NEW connection re-fetches.
+    if gs.chat.ws_client.as_ref().map_or(true, |c| !c.is_connected()) {
+        gs.chat.history_fetched = false;
+    }
+}
 
 /// Chat history fetch + drain, one call per frame (extracted from the
 /// lib.rs frame loop, 2026-08-13, alongside the freeze fix it carries).
@@ -76,7 +136,7 @@ const KEPT: usize = 200;
 
 /// `resync` from the relay (BUG-466 (1), the pump's arm in engine/frame_ws_poll.rs): this socket
 /// skipped frames, room lines, reactions, edits and pins among them perhaps. The open room is read
-/// again through the read it got when it was opened (net_route.rs `chat_history_pump`, which waits
+/// again through the read it got when it was opened ([`pump`], which waits
 /// for a read still on its way and then reads again). Nothing for a direct message, a group or the
 /// scratch pad, whose history lives on this device (`history_channel`).
 pub(crate) fn on_resync(gs: &mut GuiState) {

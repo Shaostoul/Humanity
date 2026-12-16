@@ -54,7 +54,10 @@ fn main() {
     {
         use humanity_engine::base;
         if args.iter().any(|a| a == "--background") {
-            std::process::exit(base::run_background(args.iter().any(|a| a == "--for-game")));
+            // Whether a person started it (or a launch a person made): a base service a script
+            // started shows nothing on the screen (piece 1d, src/base/notices.rs).
+            let person = launch_show() == humanity_protocol::pipe::Show::Focus;
+            std::process::exit(base::run_background(args.iter().any(|a| a == "--for-game"), person));
         }
         if args.iter().any(|a| a == "--base-selftest") {
             std::process::exit(base::selftest());

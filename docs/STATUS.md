@@ -480,6 +480,7 @@ is not built yet.
 | All 27 pages refactored | ✅ | Every page uses theme + universal widgets consistently (v0.90.1) |
 | ~~ECDH P-256 DM encryption~~ | ❌ | **Removed (v0.264.0).** Native DM now uses pure Kyber768/ML-KEM-768 (`src/net/dm_pq.rs`), byte-identical to web. The ECDH path and its Settings import UI were deleted in the PQ cutover |
 | PQ DM (native) | ✅ | Kyber768 dual-seal `{v:1,r,s}` envelope via `src/net/dm_pq.rs`; recipient key deterministic from seed; KAT-locked with web (v0.264.0) |
+| The base service (`HumanityOS --background`) | 🟡 rung 0, rung 1 pieces 1a to 1d (2026-12-15) | One exe, two programs: the base service (light, no world, no 3D) and the game (`--play`) beside it. A plain launch hands the game to it (1a); while it runs it alone writes `config.json` (1b) and holds the one unlocked copy of the identity (1c); with Stay connected on it keeps the person's servers connected while no game runs, woken only by what arrives, and shows their notices, a click opening the Chat window on the conversation (1d). Next: the tray and Project Universe (1e), the game without the key (1f), calls (1g). `docs/design/base-service.md`, section 8 |
 
 > **Note:** Source code lives in `src/` at the repo root (unified binary). `native/` and `server/` directories no longer exist. Binary output is `target/release/HumanityOS.exe`.
 

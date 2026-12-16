@@ -970,9 +970,10 @@ test("befriend and give-permit parse", () => {
   const key = "0123456789abcdef".repeat(244); // 3,904 hex characters, a Dilithium3 key's length
   assert.deepEqual(sp.parseCommand(`befriend ${key}`), { kind: "befriend", key });
   assert.deepEqual(sp.parseCommand(`  befriend ${key.toUpperCase()}  `), { kind: "befriend", key }, "kept in lowercase, as every app writes keys");
+  assert.deepEqual(sp.parseCommand("befriend @FootprintRig"), { kind: "befriend", name: "FootprintRig" }, "by display name, looked up when it runs");
   assert.deepEqual(sp.parseCommand(`give-permit ${key} p1 30`), { kind: "give-permit", key, plot: "p1", days: 30 });
   assert.deepEqual(sp.parseCommand(`give-permit ${key} p12 0.5`), { kind: "give-permit", key, plot: "p12", days: 0.5 });
-  for (const bad of ["befriend", "befriend abc", `befriend ${key}0`, `befriend ${key} ${key}`, `befriend did:hum:EyQ6f83mX2rGSTAXfKF6AN`, `befriend ${key.slice(0, 62)}`]) {
+  for (const bad of ["befriend", "befriend abc", "befriend @", "befriend @Ann @Bo", `befriend ${key}0`, `befriend ${key} ${key}`, `befriend did:hum:EyQ6f83mX2rGSTAXfKF6AN`, `befriend ${key.slice(0, 62)}`]) {
     assert.throws(() => sp.parseCommand(bad), /befriend wants/, bad.slice(0, 40));
   }
   for (const bad of [`give-permit ${key} plot:p1 30`, `give-permit ${key} p1`, `give-permit ${key} p1 thirty`, `give-permit p1 30`, `give-permit ${key.slice(1)} p1 30`]) {

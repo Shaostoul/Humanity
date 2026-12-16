@@ -20,7 +20,7 @@ const START_WAIT: Duration = Duration::from_secs(20);
 /// `--open <page>`: ask the base service to open a tool window, starting it if none runs. 0 when the
 /// window is open; 1 when the base service could not be reached or started; 2 when it refused.
 pub fn open(page: &str, show: Show) -> i32 {
-    let mut client = match connect_or_start() {
+    let mut client = match connect_or_start(show) {
         Ok(c) => c,
         Err(e) => {
             println!("could not reach the base service: {e}");
@@ -65,9 +65,9 @@ pub fn play(show: Show) -> Result<u32, String> {
         Ok(Reached::Welcome(c)) => c,
         Ok(Reached::OtherVersion { client, version, game }) => match other_version(client, &version, game)? {
             Some(c) => c,
-            None => start_and_reach(&addr)?,
+            None => start_and_reach(&addr, show)?,
         },
-        Err(e) if e.kind() == io::ErrorKind::NotFound => start_and_reach(&addr)?,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => start_and_reach(&addr, show)?,
         Err(e) => return Err(format!("the base service could not be reached: {e}")),
     };
     match client.ask(&ToBase::Play { show }) {
@@ -106,8 +106,8 @@ fn other_version(client: Client, theirs: &str, game: bool) -> Result<Option<Clie
 /// Start a base service for the game (`--background --for-game`: it ends with the game), and reach it.
 /// Reached as any of the person's programs, as [`play`] reaches one: two launches at once from two
 /// copies of HumanityOS each start one, and whichever claims the pipe first serves both.
-fn start_and_reach(addr: &crate::net::local_pipe::Address) -> Result<Client, String> {
-    start_base(&["--background", "--for-game"]).map_err(|e| format!("the base service could not be started: {e}"))?;
+fn start_and_reach(addr: &crate::net::local_pipe::Address, show: Show) -> Result<Client, String> {
+    start_base(&["--background", "--for-game"], show).map_err(|e| format!("the base service could not be started: {e}"))?;
     let until = Instant::now() + START_WAIT;
     loop {
         match Client::reach(addr, VERSION) {
@@ -173,7 +173,7 @@ pub fn close(page: &str) -> i32 {
 /// is unlocked or the window asks; 1 when the base service could not be reached; 2 when it refused
 /// (no identity on this computer).
 pub fn unlock(show: Show) -> i32 {
-    let mut client = match connect_or_start() {
+    let mut client = match connect_or_start(show) {
         Ok(c) => c,
         Err(e) => {
             println!("could not reach the base service: {e}");
@@ -349,22 +349,26 @@ pub fn check(rounds: usize) -> i32 {
 }
 
 /// Reach the base service, starting one (`--background`, detached) if none runs, then waiting for it
-/// to claim the pipe.
-fn connect_or_start() -> io::Result<Client> {
+/// to claim the pipe. `show`: how this launch was made, which the base service it starts inherits.
+fn connect_or_start(show: Show) -> io::Result<Client> {
     let addr = address()?;
     match Client::connect(&addr, VERSION) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
         other => return other,
     }
-    start_base(&["--background"])?;
+    start_base(&["--background"], show)?;
     wait_for_base(&addr)
 }
 
-/// Start a base service (this same program with `args`), detached from this short program.
-fn start_base(args: &[&str]) -> io::Result<()> {
+/// Start a base service (this same program with `args`), detached from this short program. It is
+/// told how this launch was made (`show`, as the game is told, `LAUNCH_SHOW_ENV`): its parent is this
+/// short program, which would read as a script's launch, and a base service a script started shows
+/// nothing on the screen (no notice, no click served; piece 1d).
+fn start_base(args: &[&str], show: Show) -> io::Result<()> {
     let exe = std::env::current_exe()?;
     let mut cmd = std::process::Command::new(exe);
     cmd.args(args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    cmd.env(humanity_protocol::pipe::LAUNCH_SHOW_ENV, humanity_protocol::pipe::launch_show_value(show));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

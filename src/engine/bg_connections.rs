@@ -16,30 +16,32 @@
 //! not parsed (the line lands, its reply banner does not); the full router
 //! rebuilds it from history if the user ever needs it.
 
-use crate::engine::state::EngineState;
 use crate::gui::GuiState;
 use crate::gui::pages::chat::norm_server_url;
 use crate::net::mailbox_fetch::Live;
 
 /// Per-frame tick: dial, drain, store, redial. `dt` drives the reconnect
-/// countdown, matching the active connection's backoff behavior.
-pub(crate) fn pump_background_connections(state: &mut EngineState, dt: f32) {
+/// countdown, matching the active connection's backoff behavior. The notices its messages raise go
+/// in `notices`, for the program to hand to THE rule its own way (the game: engine/notify_act.rs;
+/// the base service: src/base/notices.rs). On the page state alone (base service piece 1d), so the
+/// base service keeps the same links.
+pub(crate) fn pump_background_connections(gs: &mut GuiState, dt: f32, notices: &mut Vec<crate::notifications::Candidate>) {
     // Same gates as the active auto-connect: no identity, no sockets. A
     // random throwaway key would squat names on every saved server at once.
-    if !state.gui_state.shell.onboarding_complete
-        || state.gui_state.identity.identity_keys.is_none()
-        || state.gui_state.profile.profile_public_key.is_empty()
+    if !gs.shell.onboarding_complete
+        || gs.identity.identity_keys.is_none()
+        || gs.profile.profile_public_key.is_empty()
     {
         return;
     }
 
-    dial_missing_saved_servers(state);
+    dial_missing_saved_servers(gs);
 
     // Drain every background socket first (only `ws` is borrowed), then
     // handle messages one at a time so handlers are free to borrow any
-    // part of EngineState (decrypt helpers take the whole GuiState).
+    // part of the state (decrypt helpers take the whole GuiState).
     let mut inbox: Vec<(usize, String)> = Vec::new();
-    for (i, conn) in state.gui_state.chat.connections.iter_mut().enumerate() {
+    for (i, conn) in gs.chat.connections.iter_mut().enumerate() {
         if let Some(ws) = conn.ws.as_mut() {
             for m in ws.poll_messages() {
                 inbox.push((i, m));
@@ -48,13 +50,13 @@ pub(crate) fn pump_background_connections(state: &mut EngineState, dt: f32) {
         link_frame(conn, dt);
     }
     for (ci, raw) in inbox {
-        handle_bg_message(state, ci, &raw);
+        handle_bg_message(gs, ci, &raw, notices);
     }
 
-    pump_carrier_history(state);
+    pump_carrier_history(gs);
     // Each signed-in server's federation list: which of my servers a Commons room may merge.
-    crate::gui::pages::chat::pump_federation_links(&mut state.gui_state);
-    redial_dropped(state);
+    crate::gui::pages::chat::pump_federation_links(gs);
+    redial_dropped(gs);
 }
 
 /// One frame of a background link's own life once its messages are read: a dropped link's
@@ -87,11 +89,11 @@ pub(crate) fn redial_due(conn: &crate::gui::ServerConnection) -> bool {
 /// One-at-a-time REST history fetch for background carriers' federated
 /// channels: drain a finished fetch into the connection's buffer, then
 /// start the next queued channel. Same worker-thread + mpsc + short-timeout
-/// shape as net_route::chat_history_pump (never blocks the render thread).
-fn pump_carrier_history(state: &mut EngineState) {
-    let my_key = state.gui_state.profile.profile_public_key.clone();
-    let keys = state.gui_state.identity.identity_keys.clone();
-    for conn in state.gui_state.chat.connections.iter_mut() {
+/// shape as gui/pages/chat/room_history.rs `pump` (never blocks a frame).
+fn pump_carrier_history(gs: &mut GuiState) {
+    let my_key = gs.profile.profile_public_key.clone();
+    let keys = gs.identity.identity_keys.clone();
+    for conn in gs.chat.connections.iter_mut() {
         // Drain a finished fetch.
         let mut done = false;
         if let Some(rx) = conn.history_rx.as_ref() {
@@ -123,6 +125,7 @@ fn pump_carrier_history(state: &mut EngineState) {
                     let agent = crate::net::http::agent_within(std::time::Duration::from_secs(8));
                     let result = crate::net::chat_read::fetch_history(&agent, &base, keys.as_ref(), &key, &channel, 50);
                     let _ = tx.send((channel, result));
+                    crate::net::ws_client::wake(); // a program that sleeps between events takes it now
                 });
             }
         }
@@ -214,25 +217,24 @@ fn merge_history_into(conn: &mut crate::gui::ServerConnection, body: &str, my_ke
 /// Open a background connection to ONE saved server that has none yet.
 /// One dial per identify-handshake keeps a long server list from
 /// stampeding the network (and the relays' rate limits) at startup.
-fn dial_missing_saved_servers(state: &mut EngineState) {
+fn dial_missing_saved_servers(gs: &mut GuiState) {
     // None until a server is chosen this session: after a restart with no server the saved
     // servers wait for Connect (BUG-160; the decision, tested, is in gui/connections.rs).
-    if !state.gui_state.may_dial_saved_servers() {
+    if !gs.may_dial_saved_servers() {
         return;
     }
     // Exclude BOTH the connected URL and the intended one (server_url):
     // at boot the active auto-connect may not have fired yet, and dialing
     // its server here first would race it into a duplicate connection.
-    let active = norm_server_url(&state.gui_state.chat.connected_server_url);
-    let intended = norm_server_url(&state.gui_state.servers.server_url);
+    let active = norm_server_url(&gs.chat.connected_server_url);
+    let intended = norm_server_url(&gs.servers.server_url);
     let existing: std::collections::HashSet<String> =
-        state.gui_state.chat.connections.iter().map(|c| c.url.clone()).collect();
+        gs.chat.connections.iter().map(|c| c.url.clone()).collect();
     // Dial EVERY missing server in one pass (each socket handshakes on its
     // own thread), so the sidebar settles in a single wave instead of
     // servers popping in one by one -- the operator's boot-churn report.
     // Server lists are a handful of entries; no stampede to throttle.
-    let targets: Vec<String> = state
-        .gui_state
+    let targets: Vec<String> = gs
         .chat.chat_servers
         .iter()
         .map(|s| s.url.clone())
@@ -244,22 +246,22 @@ fn dial_missing_saved_servers(state: &mut EngineState) {
     if targets.is_empty() {
         return;
     }
-    let name = state.gui_state.profile.user_name.clone();
-    let pubkey = state.gui_state.profile.profile_public_key.clone();
-    let card = state.gui_state.identity.own_key_card.clone();
+    let name = gs.profile.user_name.clone();
+    let pubkey = gs.profile.profile_public_key.clone();
+    let card = gs.identity.own_key_card.clone();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     for url in targets {
         let n = norm_server_url(&url);
         if !seen.insert(n.clone()) {
             continue; // duplicate saved entry for the same server
         }
-        if let Some(closed) = erased_link(&state.gui_state, &url) {
-            state.gui_state.chat.connections.push(closed);
+        if let Some(closed) = erased_link(gs, &url) {
+            gs.chat.connections.push(closed);
             continue;
         }
         let ws_url = crate::gui::pages::chat::derive_ws_url(&url);
         log::info!("Background connect: dialing saved server {url}");
-        state.gui_state.chat.connections.push(crate::gui::ServerConnection {
+        gs.chat.connections.push(crate::gui::ServerConnection {
             url: n,
             display_url: url.trim().to_string(),
             ws: Some(crate::net::ws_client::WsClient::connect_with_key_card(
@@ -290,11 +292,11 @@ pub(crate) fn erased_link(gui: &crate::gui::GuiState, url: &str) -> Option<crate
 }
 
 /// Redial dropped background links whose backoff countdown expired.
-fn redial_dropped(state: &mut EngineState) {
-    let name = state.gui_state.profile.user_name.clone();
-    let pubkey = state.gui_state.profile.profile_public_key.clone();
-    let card = state.gui_state.identity.own_key_card.clone();
-    for conn in state.gui_state.chat.connections.iter_mut() {
+fn redial_dropped(gs: &mut GuiState) {
+    let name = gs.profile.user_name.clone();
+    let pubkey = gs.profile.profile_public_key.clone();
+    let card = gs.identity.own_key_card.clone();
+    for conn in gs.chat.connections.iter_mut() {
         if redial_due(conn) {
             let ws_url = crate::gui::pages::chat::derive_ws_url(&conn.display_url);
             log::info!(
@@ -605,26 +607,27 @@ pub(crate) fn bg_dm_batch(gs: &mut GuiState, ci: usize, val: &serde_json::Value)
     }
 }
 
-/// The compact per-message router for background connections.
-fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
+/// The compact per-message router for background connections. A notice a message raises goes in
+/// `notices`.
+fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<crate::notifications::Candidate>) {
     let Ok(val) = serde_json::from_str::<serde_json::Value>(raw) else {
         return;
     };
-    if ci >= state.gui_state.chat.connections.len() {
+    if ci >= gs.chat.connections.len() {
         return;
     }
-    state.gui_state.chat.connections[ci].msgs_in += 1;
+    gs.chat.connections[ci].msgs_in += 1;
     match val.get("type").and_then(|v| v.as_str()) {
         Some("identify_challenge") => {
             // The same sign-in proof as the active connection's (frame_ws_poll.rs), signed for the
             // address THIS connection opened (net::identity::identify_response, 2026-11-21): a server
             // that passes another server's challenge through gets a proof naming itself.
             let nonce = val.get("nonce").and_then(|v| v.as_str()).unwrap_or("");
-            let Some(keys) = state.gui_state.identity.identity_keys.as_ref() else {
+            let Some(keys) = gs.identity.identity_keys.as_ref() else {
                 return;
             };
-            if let Some(ws) = state.gui_state.chat.connections[ci].ws.as_ref() {
-                match keys.identify_response(ws.server_url(), nonce, &state.gui_state.profile.profile_public_key) {
+            if let Some(ws) = gs.chat.connections[ci].ws.as_ref() {
+                match keys.identify_response(ws.server_url(), nonce, &gs.profile.profile_public_key) {
                     // A busy server's puzzle is solved quietly here: a background connection has no card.
                     Ok(response) => ws.answer_challenge(&response, &val),
                     Err(why) => log::warn!("background connection: identify_challenge not signed: {why}"),
@@ -633,13 +636,13 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
         }
         Some("peer_list") => {
             // First post-bind message: the handshake is complete.
-            let users = parse_users(val.get("peers"), "display_name", None, state);
+            let users = parse_users(val.get("peers"), "display_name", None, gs);
             // A new sign-in: this server's own copy from before may be stale; the fresh one follows.
-            if !state.gui_state.chat.connections[ci].identified {
-                let url = state.gui_state.chat.connections[ci].url.clone();
-                state.gui_state.profile.own_profile.copies.remove(&url);
+            if !gs.chat.connections[ci].identified {
+                let url = gs.chat.connections[ci].url.clone();
+                gs.profile.own_profile.copies.remove(&url);
             }
-            let conn = &mut state.gui_state.chat.connections[ci];
+            let conn = &mut gs.chat.connections[ci];
             conn.identified = true;
             conn.status = "Connected".to_string();
             conn.reconnect_attempts = 0;
@@ -649,14 +652,14 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             log::info!("Background connect: {} identified", conn.url);
         }
         Some("full_user_list") => {
-            let users = parse_users(val.get("users"), "name", Some("online"), state);
-            state.gui_state.chat.connections[ci].users = users;
+            let users = parse_users(val.get("users"), "name", Some("online"), gs);
+            gs.chat.connections[ci].users = users;
         }
         Some("channel_list") => {
             let Some(channels) = val.get("channels").and_then(|v| v.as_array()) else {
                 return;
             };
-            let conn = &mut state.gui_state.chat.connections[ci];
+            let conn = &mut gs.chat.connections[ci];
             // Preserve unread marks across rebuilds, same as the active arm.
             let unread_ids: std::collections::HashSet<String> = conn
                 .channels
@@ -710,7 +713,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
                 // socket, so fetch this parked server's mailbox too, with a
                 // fresh ref (10o O1). The high-water mark lives in the
                 // per-server local store; its sweep waits for the last page.
-                bg_begin_fetch(&mut state.gui_state, ci);
+                bg_begin_fetch(gs, ci);
             }
         }
         Some("chat") => {
@@ -728,22 +731,22 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
                 .unwrap_or(humanity_protocol::chat_access::MAIN_CHANNEL)
                 .to_string();
             // Someone we blocked (step C): no unread dot, and nothing kept to draw.
-            if content.is_empty() || crate::engine::block::is_blocked(&state.gui_state, &sender_key) {
+            if content.is_empty() || crate::engine::block::is_blocked(gs, &sender_key) {
                 return;
             }
             // The open Commons view of this room counts as "on screen":
             // don't light unread for a conversation the user is watching.
             let room_open = crate::gui::pages::chat::commons_room_of(
-                &state.gui_state.chat.chat_active_channel,
+                &gs.chat.chat_active_channel,
             ) == Some(channel.as_str());
-            let conn = &mut state.gui_state.chat.connections[ci];
+            let conn = &mut gs.chat.connections[ci];
             // Our own echo from a session on this server before it was
             // parked: the sent-timestamps list rode along into the park.
             // A Commons line sent through this carrier is posted ("Sending..." goes, line_limit.rs).
-            if sender_key == state.gui_state.profile.profile_public_key {
+            if sender_key == gs.profile.profile_public_key {
                 crate::gui::pages::chat::line_limit::confirm(&mut conn.messages, &sender_key, ts);
             }
-            if sender_key == state.gui_state.profile.profile_public_key
+            if sender_key == gs.profile.profile_public_key
                 && conn.sent_timestamps.contains(&ts)
             {
                 return;
@@ -760,8 +763,8 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             // author, `reply_to.from`), or an ordinary line for a room set to every line; the rule
             // drops a muted server.
             let reply_from = val.get("reply_to").and_then(|r| r.get("from")).and_then(|f| f.as_str());
-            let notice = crate::engine::notify::room_line(&state.gui_state, &url, &my_name, &channel, &sender_key, &sender_name, &content, reply_from);
-            let conn = &mut state.gui_state.chat.connections[ci];
+            let notice = crate::engine::notify::room_line(gs, &url, &my_name, &channel, &sender_key, &sender_name, &content, reply_from);
+            let conn = &mut gs.chat.connections[ci];
             conn.messages.push(crate::gui::ChatMessage {
                 sender_name,
                 sender_key,
@@ -776,7 +779,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
                 conn.messages.remove(0);
             }
             if let Some(c) = notice {
-                crate::engine::notify::deliver(state, c);
+                notices.push(c);
             }
         }
         Some("federated_chat") => {
@@ -794,9 +797,9 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
                 return;
             }
             let room_open = crate::gui::pages::chat::commons_room_of(
-                &state.gui_state.chat.chat_active_channel,
+                &gs.chat.chat_active_channel,
             ) == Some(channel.as_str());
-            let conn = &mut state.gui_state.chat.connections[ci];
+            let conn = &mut gs.chat.connections[ci];
             // Same cross-carrier dedup key as the active arm.
             if conn.messages.iter().any(|m| {
                 m.origin_server == server_id && m.timestamp_ms == ts && m.content == content
@@ -812,8 +815,8 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             // signed in with here (engine/notify.rs `federated_line`).
             let (url, my_name) = (conn.url.clone(), conn.ws.as_ref().map(|w| w.user_name().to_string()).unwrap_or_default());
             let now_ms = (crate::notifications::now_secs().max(0) as u64) * 1000;
-            let notice = crate::engine::notify::federated_line(&state.gui_state, &url, &my_name, &val, now_ms);
-            let conn = &mut state.gui_state.chat.connections[ci];
+            let notice = crate::engine::notify::federated_line(gs, &url, &my_name, &val, now_ms);
+            let conn = &mut gs.chat.connections[ci];
             conn.messages.push(crate::gui::ChatMessage {
                 sender_name: format!("{} ({})", from_name, server_name),
                 sender_key: server_id.clone(),
@@ -829,36 +832,41 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
                 conn.messages.remove(0);
             }
             if let Some(c) = notice {
-                crate::engine::notify::deliver(state, c);
+                notices.push(c);
             }
         }
         // Sealed-sender DMs on a parked server: only its own fetch pages count, and a live DM moves
         // its read position only once that fetch is done (10o O1), and only to the very next
         // number; one past that fetches again (BUG-466).
         Some("dm_new") => {
-            if let Some(c) = bg_dm_new(&mut state.gui_state, ci, &val) {
-                crate::engine::notify::deliver(state, c);
+            if let Some(c) = bg_dm_new(gs, ci, &val) {
+                notices.push(c);
             }
         }
-        Some("dm_batch") => bg_dm_batch(&mut state.gui_state, ci, &val),
+        Some("dm_batch") => bg_dm_batch(gs, ci, &val),
         // That relay skipped frames this link fell behind on (BUG-466): its mailbox is fetched again.
-        Some("resync") => bg_resync(&mut state.gui_state, ci),
+        Some("resync") => bg_resync(gs, ci),
         // A task given to me on this saved server, or one of mine changed (notifications rung 3).
         Some("task_notice") => {
-            let url = state.gui_state.chat.connections[ci].url.clone();
-            if let Some(c) = crate::engine::notify::task(&state.gui_state, &url, &val) {
-                crate::engine::notify::deliver(state, c);
+            let url = gs.chat.connections[ci].url.clone();
+            if let Some(c) = crate::engine::notify::task(gs, &url, &val) {
+                notices.push(c);
             }
         }
         // Key cards asked of this link (2026-10-22): a card is good from any server, and each
         // is checked here before anything is sealed with it (engine/key_cards.rs).
-        Some("key_cards") => crate::engine::key_cards::on_key_cards_frame(&mut state.gui_state, &val),
+        Some("key_cards") => crate::engine::key_cards::on_key_cards_frame(gs, &val),
         // BUG-135: an erase confirmed after the person switched away from that server.
-        Some("account_erased") => crate::engine::account_erase::on_parked_server(state, ci, &val),
+        // The game left that server's world at the switch (`home_plot::follow_server`), so only the
+        // link is closed and remembered, and the config saved so a restart does not dial it either.
+        Some("account_erased") => {
+            gs.account_erased_on_parked(ci, crate::gui::EraseOutcome::from_receipt(&val));
+            gs.save_settings();
+        }
         // Who can reach me there (step B, 2026-10-09): kept in that server's store, where its
         // "show as a request" rule and, once it is active again, the Safety page read it.
         Some("reach_settings") => {
-            if let (Some(settings), Some(mut store)) = (crate::net::reach::ReachSettings::from_frame(&val), bg_dm_store(&state.gui_state, ci)) {
+            if let (Some(settings), Some(mut store)) = (crate::net::reach::ReachSettings::from_frame(&val), bg_dm_store(gs, ci)) {
                 store.set_reach_settings(settings);
                 store.save();
             }
@@ -866,18 +874,18 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
         // How long my lines may be there, and a Commons line of mine it refused (2026-10-24,
         // gui/pages/chat/line_limit.rs), kept under that server's address.
         Some("my_limits") => {
-            let url = state.gui_state.chat.connections[ci].url.clone();
-            crate::gui::pages::chat::line_limit::on_my_limits(&mut state.gui_state, &url, &val);
+            let url = gs.chat.connections[ci].url.clone();
+            crate::gui::pages::chat::line_limit::on_my_limits(gs, &url, &val);
         }
         Some("chat_refused") => {
-            let url = state.gui_state.chat.connections[ci].url.clone();
-            crate::gui::pages::chat::line_limit::on_refused(&mut state.gui_state, &url, &val, Some(ci));
+            let url = gs.chat.connections[ci].url.clone();
+            crate::gui::pages::chat::line_limit::on_refused(gs, &url, &val, Some(ci));
         }
         Some("name_taken") | Some("name_held") => {
             // Retrying with the same name would loop forever; stop redialing
             // and surface why. The user resolves it from the active side.
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("Name taken");
-            let conn = &mut state.gui_state.chat.connections[ci];
+            let conn = &mut gs.chat.connections[ci];
             conn.ws = None;
             conn.identified = false;
             conn.manually_disconnected = true;
@@ -887,7 +895,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
         Some("system") => {
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("");
             if msg.contains("Too many connection attempts") {
-                let conn = &mut state.gui_state.chat.connections[ci];
+                let conn = &mut gs.chat.connections[ci];
                 conn.rate_limited = true;
                 conn.reconnect_delay = 65.0;
             }
@@ -896,11 +904,11 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
         // it at once (gui/pages/own_profile.rs, BUG-196). Anyone else's is dropped. When this
         // server asks, the copy other servers keep goes back signed on this socket (BUG-191).
         Some("profile_data") => {
-            let conn = &state.gui_state.chat.connections[ci];
+            let conn = &gs.chat.connections[ci];
             let name = conn.ws.as_ref().map(|w| w.user_name().to_string()).unwrap_or_default();
             let url = conn.url.clone();
-            if let Some(signed) = crate::gui::pages::own_profile::take_own_copy(&mut state.gui_state, &url, &val, &name) {
-                if let Some(ws) = state.gui_state.chat.connections[ci].ws.as_ref() {
+            if let Some(signed) = crate::gui::pages::own_profile::take_own_copy(gs, &url, &val, &name) {
+                if let Some(ws) = gs.chat.connections[ci].ws.as_ref() {
                     ws.send(&signed);
                 }
             }
@@ -919,7 +927,7 @@ fn parse_users(
     arr: Option<&serde_json::Value>,
     name_field: &str,
     online_field: Option<&str>,
-    state: &mut EngineState,
+    gs: &mut GuiState,
 ) -> Vec<crate::gui::ChatUser> {
     let mut users = Vec::new();
     let Some(list) = arr.and_then(|v| v.as_array()) else {
@@ -931,7 +939,7 @@ fn parse_users(
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string();
-        crate::engine::key_cards::note_listed(&mut state.gui_state, &key, user.get("key_card_at").and_then(|v| v.as_u64()));
+        crate::engine::key_cards::note_listed(gs, &key, user.get("key_card_at").and_then(|v| v.as_u64()));
         let status = match online_field {
             Some(f) if !user.get(f).and_then(|v| v.as_bool()).unwrap_or(false) => {
                 "offline".to_string()
@@ -976,6 +984,33 @@ mod tests {
         assert!(closed.ws.is_none() && closed.manually_disconnected, "listed but open to the redial");
         assert_eq!(closed.url, "https://a.example");
         assert!(super::erased_link(&gui, "https://b.example").is_none(), "another saved server is not dialed");
+    }
+
+    /// BUG-135 on a parked link: the relay's erase receipt there closes the link, so the redial
+    /// skips it, and remembers the server for this identity, so a restart lists it closed too. It
+    /// raises no notice. On the page state alone since base service piece 1d (it read a dispatch
+    /// line in engine/account_erase.rs's test before).
+    ///
+    /// Seen red 2026-12-15 with the `account_erased` arm deleted: "the link was left open".
+    #[test]
+    fn an_erase_receipt_on_a_parked_link_closes_it_and_remembers_it() {
+        let mut gs = crate::gui::GuiState::default();
+        gs.profile.profile_public_key = "ab12cd34".to_string();
+        let (client, _sent) = crate::net::ws_client::WsClient::recording();
+        gs.chat.connections.push(crate::gui::ServerConnection {
+            url: "https://a.example".into(),
+            display_url: "https://a.example".into(),
+            ws: Some(client),
+            identified: true,
+            ..Default::default()
+        });
+        let mut notices = Vec::new();
+        super::handle_bg_message(&mut gs, 0, r#"{"type":"account_erased"}"#, &mut notices);
+        let link = &gs.chat.connections[0];
+        assert!(link.ws.is_none() && link.manually_disconnected, "the link was left open");
+        assert!(gs.account_erased_here("https://a.example"), "the server was not remembered");
+        assert!(!super::redial_due(link), "the redial would dial it again");
+        assert!(notices.is_empty());
     }
 
     #[test]

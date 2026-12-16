@@ -2328,7 +2328,7 @@ it). Nothing built in the app.
 
 ---
 
-### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 and rung 1 pieces 1a to 1c built 2026-12-15)
+### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 and rung 1 pieces 1a to 1d built 2026-12-15)
 
 Operator, 2026-12-13, after his new SOLAKAKA E9 Pro mouse froze (diagnosed the same day as a fault in
 the mouse: the wheel still worked during freezes, on cable, on two USB controllers, with no vendor
@@ -2380,8 +2380,12 @@ disk, in order, and passed on to the others, which take them. **Piece 1c built 2
 built"): the base service holds the one unlocked copy of the identity, opened only the way the person
 chose (Quick PIN and Always ask by its own unlock window, `HumanityOS --unlock`), gives its tool windows
 copies, and a lock (`--lock`, or the lock-after time in Settings, Account, until sign-out or restart by
-default) drops every copy. Next: 1d to 1g (the messages duty, the tray and Project Universe, the game
-without the key, calls and the proof).
+default) drops every copy. **Piece 1d built 2026-12-15** ("1d, built"): with Stay connected on, the base
+service keeps the person's servers connected while no game runs, woken only by what arrives, and shows
+their notices, a click opening the Chat window on the conversation; one program keeps the connections
+at a time, so a game takes them over and gives them back. Measured: 28 MB and no processor while
+connected and idle, a mention and a contact request each a notice within seconds. Next: 1e to 1g (the
+tray and Project Universe, the game without the key, calls and the proof).
 Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group

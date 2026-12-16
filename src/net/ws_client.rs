@@ -3,6 +3,13 @@
 //! Connects to the relay at `/ws`, sends an `identify` message, and then
 //! runs read/write pumps on a background thread. The game thread communicates
 //! via `std::sync::mpsc` channels (non-blocking).
+//!
+//! WAKING THE PROGRAM (base service rung 1 piece 1d, 2026-12-15). The game reads every connection
+//! each frame; the base service sleeps until something happens, so whatever a connection hands over
+//! (a frame, its opening or dropping) calls the waker its process set once ([`set_waker`]). Between
+//! reads the network thread waits on its outgoing queue ([`IDLE_FIRST`] to [`IDLE_MOST`]): a message
+//! to send leaves the moment it is queued, and a quiet link wakes ten times a second instead of the
+//! 200 a fixed 5 ms sleep cost every link, all day.
 
 use std::sync::mpsc;
 use std::thread;
@@ -23,6 +30,71 @@ use std::time::Duration;
 /// several rungs all land well inside the window where the server is still
 /// holding your place in the world.
 pub const RECONNECT_DELAY_INITIAL_SECS: f32 = 0.75;
+
+/// How long the network thread waits for something to send when the server sent nothing: this long
+/// after any traffic, doubling while the link stays quiet, up to [`IDLE_MOST`]. It waits on the
+/// outgoing queue, so a message to send never waits; only a message FROM the server may wait, at most
+/// `IDLE_MOST` and only after a quiet spell. (A fixed 5 ms sleep before piece 1d.)
+pub const IDLE_FIRST: Duration = Duration::from_millis(5);
+/// The longest wait between reads of a quiet link: a server's first message after a quiet spell
+/// reaches the app at most this late, and a quiet link wakes ten times a second.
+pub const IDLE_MOST: Duration = Duration::from_millis(100);
+
+/// The program's waker ([`set_waker`]): none in the game, which reads every connection each frame.
+static WAKER: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
+
+/// Wake the program whenever a connection has something for it: a frame, its opening or dropping,
+/// and (their own threads call [`wake`]) a room's history read or a sign-in puzzle solved. Set once
+/// per process by a program that sleeps until something happens (the base service's event loop,
+/// piece 1d); a second call is ignored.
+pub fn set_waker(wake: Box<dyn Fn() + Send + Sync>) {
+    let _ = WAKER.set(wake);
+}
+
+/// Call the program's waker, if it set one ([`set_waker`]): one atomic load when none is set.
+pub fn wake() {
+    if let Some(w) = WAKER.get() {
+        w();
+    }
+}
+
+/// The next wait between reads of a quiet link: doubled, at most [`IDLE_MOST`].
+fn longer_wait(idle: Duration) -> Duration {
+    (idle * 2).min(IDLE_MOST)
+}
+
+/// What waiting between reads gave ([`wait_for_send`]).
+#[derive(Debug, PartialEq)]
+enum Waited {
+    /// A message the program queued: sent first on the next turn.
+    Send(String),
+    /// `idle` passed with nothing to send: read the socket again.
+    Quiet,
+    /// The program let the client go: the send loop closes the socket.
+    LetGo,
+}
+
+/// Wait for a message to send, at most `idle`: the network thread's pause between reads of a
+/// socket that had nothing, ended at once by a message queued (so a send never waits for the pause).
+fn wait_for_send(rx: &mpsc::Receiver<String>, idle: Duration) -> Waited {
+    match rx.recv_timeout(idle) {
+        Ok(msg) => Waited::Send(msg),
+        Err(mpsc::RecvTimeoutError::Timeout) => Waited::Quiet,
+        Err(mpsc::RecvTimeoutError::Disconnected) => Waited::LetGo,
+    }
+}
+
+/// The program's end of a connection's inbound channel: whatever the network thread hands over also
+/// wakes the program ([`wake`]).
+struct ToApp(mpsc::Sender<String>);
+
+impl ToApp {
+    fn send(&self, msg: String) -> Result<(), mpsc::SendError<String>> {
+        let sent = self.0.send(msg);
+        wake();
+        sent
+    }
+}
 
 /// The link's honest lifecycle. The old model was a single `connected: bool`
 /// initialized to TRUE "optimistically", which had two real consequences
@@ -147,7 +219,7 @@ impl WsClient {
         let card_owned = key_card_json.to_string();
 
         thread::spawn(move || {
-            run_connection(url_owned, name_owned, pubkey_owned, card_owned, sign_up_again, rx_from_game, tx_to_game);
+            run_connection(url_owned, name_owned, pubkey_owned, card_owned, sign_up_again, rx_from_game, ToApp(tx_to_game));
         });
 
         // Mail to myself an earlier client of this server left waiting (a reconnect) goes out on
@@ -296,6 +368,16 @@ impl WsClient {
     #[cfg(test)]
     pub fn release_due_at(&self, now: std::time::Instant) {
         self.release_due(now);
+    }
+
+    /// When mail to myself is next due to go (BUG-259's delay), for a program that sleeps between
+    /// events (the base service, piece 1d) to wake for it. None while there is none, or while the
+    /// socket is not up and signed in: the sign-in is a frame, which wakes the program anyway.
+    pub fn next_due(&self) -> Option<std::time::Instant> {
+        if !self.is_connected() || !self.signed_in {
+            return None;
+        }
+        self.self_mail.lock().ok().and_then(|q| q.next_due())
     }
 
     /// Mail to myself still waiting.
@@ -470,7 +552,7 @@ fn run_connection(
     key_card_json: String,
     sign_up_again: bool,
     rx_from_game: mpsc::Receiver<String>,
-    tx_to_game: mpsc::Sender<String>,
+    tx_to_game: ToApp,
 ) {
     log::info!("WsClient: connecting to {}", url);
     humanity_core::debug::push_debug(format!("WS connecting to {}", url));
@@ -517,10 +599,18 @@ fn run_connection(
     // Set the underlying TCP stream to non-blocking for the read/write loop
     set_nonblocking(&mut socket);
 
+    // How long to wait for something to send when the server sent nothing (IDLE_FIRST to
+    // IDLE_MOST), and a message that came while waiting, sent first on the next turn.
+    let mut idle = IDLE_FIRST;
+    let mut queued: Option<String> = None;
     loop {
         // ── Send outbound messages ──
         loop {
-            let msg = match rx_from_game.try_recv() {
+            let next = match queued.take() {
+                Some(msg) => Ok(msg),
+                None => rx_from_game.try_recv(),
+            };
+            let msg = match next {
                 Ok(msg) => msg,
                 Err(mpsc::TryRecvError::Empty) => break,
                 // The client was let go (Disconnect, a reconnect replacing it, the app closing, or
@@ -536,6 +626,8 @@ fn run_connection(
                     return;
                 }
             };
+            // Traffic: the server is likely to answer, so the next waits start short again.
+            idle = IDLE_FIRST;
             match socket.send(tungstenite::Message::Text(msg.into())) {
                 Ok(_) => {
                     // Flush to ensure TLS actually sends the data
@@ -567,6 +659,7 @@ fn run_connection(
         // ── Receive inbound messages ──
         match socket.read() {
             Ok(tungstenite::Message::Text(text)) => {
+                idle = IDLE_FIRST;
                 if tx_to_game.send(text.to_string()).is_err() {
                     return; // game thread dropped the receiver
                 }
@@ -582,8 +675,15 @@ fn run_connection(
             Err(tungstenite::Error::Io(ref e))
                 if e.kind() == std::io::ErrorKind::WouldBlock =>
             {
-                // No data yet, sleep briefly to avoid busy-spin
-                thread::sleep(Duration::from_millis(5));
+                // Nothing from the server: wait for something to send, at most `idle`, which grows
+                // while the link stays quiet. A message queued meanwhile ends the wait at once and
+                // goes first on the next turn; the program letting the client go ends it too (the
+                // send loop then closes the socket).
+                match wait_for_send(&rx_from_game, idle) {
+                    Waited::Send(msg) => queued = Some(msg),
+                    Waited::Quiet => idle = longer_wait(idle),
+                    Waited::LetGo => {}
+                }
             }
             Err(tungstenite::Error::Protocol(
                 tungstenite::error::ProtocolError::ResetWithoutClosingHandshake,
@@ -803,6 +903,51 @@ mod tests {
             );
             std::thread::sleep(Duration::from_millis(25));
         }
+    }
+
+    /// A QUIET LINK NEVER HOLDS A SEND (base service piece 1d, 2026-12-15): the network thread's pause
+    /// between reads of a socket that had nothing is a wait on its outgoing queue, so a message queued
+    /// ends it at once, however long the pause has grown; with nothing queued it lasts its length, and
+    /// grows by doubling to IDLE_MOST; the program letting the client go ends it too.
+    ///
+    /// Seen red 2026-12-15 with the pause a plain sleep of `idle` before reading the queue: "a queued
+    /// message waited out the pause".
+    #[test]
+    fn a_quiet_link_never_holds_a_send() {
+        let (tx, rx) = mpsc::channel::<String>();
+        tx.send("hello".into()).unwrap();
+        let t = std::time::Instant::now();
+        assert_eq!(super::wait_for_send(&rx, Duration::from_secs(10)), super::Waited::Send("hello".into()));
+        assert!(t.elapsed() < Duration::from_secs(1), "a queued message waited out the pause: {:?}", t.elapsed());
+        let t = std::time::Instant::now();
+        assert_eq!(super::wait_for_send(&rx, Duration::from_millis(30)), super::Waited::Quiet);
+        assert!(t.elapsed() >= Duration::from_millis(30), "the pause ended early");
+        assert_eq!(super::longer_wait(super::IDLE_FIRST), super::IDLE_FIRST * 2);
+        assert_eq!(super::longer_wait(Duration::from_millis(80)), super::IDLE_MOST, "doubled, at most IDLE_MOST");
+        assert_eq!(super::longer_wait(super::IDLE_MOST), super::IDLE_MOST);
+        drop(tx);
+        assert_eq!(super::wait_for_send(&rx, Duration::from_secs(10)), super::Waited::LetGo);
+    }
+
+    /// WHATEVER A CONNECTION HANDS OVER WAKES THE PROGRAM (base service piece 1d): a frame, and the
+    /// opening and dropping sentinels, all go through `ToApp`, which calls the waker the process set,
+    /// so a program that sleeps between events (the base service) reads them at once.
+    ///
+    /// Seen red 2026-12-15 with `ToApp::send` not calling `wake`: "a frame did not wake the program".
+    #[test]
+    fn whatever_a_connection_hands_over_wakes_the_program() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static WOKEN: AtomicUsize = AtomicUsize::new(0);
+        super::set_waker(Box::new(|| {
+            WOKEN.fetch_add(1, Ordering::SeqCst);
+        }));
+        let (tx, rx) = mpsc::channel::<String>();
+        let to_app = super::ToApp(tx);
+        let before = WOKEN.load(Ordering::SeqCst);
+        to_app.send("{\"type\":\"chat\"}".into()).unwrap();
+        to_app.send("__DISCONNECTED__".into()).unwrap();
+        assert!(WOKEN.load(Ordering::SeqCst) >= before + 2, "a frame did not wake the program");
+        assert_eq!(rx.try_iter().count(), 2, "both reached the program");
     }
 
     /// A client let go closes its socket at once, without waiting for the server to say anything

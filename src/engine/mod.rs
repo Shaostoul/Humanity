@@ -37,9 +37,13 @@ pub mod choice;
 /// carrying this connection's own ref count, and a live DM moves the read position only once its
 /// own fetch is done.
 pub mod mailbox;
-/// Notifications (2026-10-30, docs/design/notifications.md): a live DM or mention handed to the
-/// rule with what only the engine knows (focus, what is on screen), and the sound and notice done.
+/// Notifications (2026-10-30, docs/design/notifications.md): a live DM or mention made a candidate
+/// and handed to the rule with what the page state knows (what is on screen, the burst guard). On the
+/// page state alone (base service piece 1d), so the base service asks the same rule.
 pub mod notify;
+/// What the game does with a notice the rule let through: its focus, banner, mixer and taskbar flash,
+/// the ring's repeats, the game events and Settings' test notice (split from notify, piece 1d).
+pub mod notify_act;
 /// The Calendar's reminders (organisations rung 3f, 2026-12-14, docs/design/organisations.md
 /// section 8c.4): once a minute, my own events' and the organisations' events I answered Going or
 /// Maybe to, rung through THE notification rule on this device only.

@@ -16,7 +16,7 @@
 //! rule let through is remembered (`gui/calendar_mine.rs`, sealed with my own events). Its one sound
 //! is the kind's, set in Settings > Notifications > Sounds like every kind's.
 //!
-//! WHEN. [`pump`] runs inside `engine::notify::pump`, which runs every frame AND on the tray's hidden
+//! WHEN. [`pump`] runs inside `engine::notify_act::pump`, which runs every frame AND on the tray's hidden
 //! tick (engine/tray_window.rs, through frame_net), so a window closed into the tray still reminds.
 //! It looks once a minute ([`EVERY`]); the time a reminder falls due is checked to the millisecond,
 //! so it rings within the minute. The first look reads my events' file if the Calendar has not, and
@@ -128,7 +128,7 @@ pub(crate) fn step(gs: &mut GuiState, now_ms: i64, minute: u16, focused: bool, o
 }
 
 /// Per frame and per hidden tick: once a minute, my events read if they were not, the reminders due
-/// rung ([`step`], then `engine::notify::act_on`: the list, the sound, the operating system's
+/// rung ([`step`], then `engine::notify_act::act_on`: the list, the sound, the operating system's
 /// notice), and what rang saved with my events.
 pub(crate) fn pump(state: &mut EngineState) {
     let now = std::time::Instant::now();
@@ -153,7 +153,7 @@ pub(crate) fn pump(state: &mut EngineState) {
     let now_secs = now_ms.div_euclid(1000);
     let rung = step(gs, now_ms, n::quiet::local_minute(now_secs), state.window_focused, &crate::gui::pages::calendar::zone_offset, crate::gui::pages::calendar::org_remind_default());
     for (c, outcome) in rung {
-        crate::engine::notify::act_on(state, c, outcome, now_secs);
+        crate::engine::notify_act::act_on(state, c, outcome, now_secs);
     }
     calendar_mine::save_if_changed(&mut state.gui_state);
 }

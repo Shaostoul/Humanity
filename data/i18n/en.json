@@ -1018,6 +1018,7 @@
     "copy_text": "Copy text",
     "disconnect_server": "Disconnect from server",
     "disconnect_server_hint": "Stop the connection to this server. Your identity stays on your device. You can reconnect any time.",
+    "status_identity_locked": "Your identity is locked. Unlock it in Settings under Security, or restore it from your recovery phrase, to connect.",
     "sync_not_sealed": "Your notes and settings were not copied to the server. This browser could not seal them with your key, and they are never sent unsealed. They are still here on this device."
   },
   "secret_field": {
@@ -6389,6 +6390,7 @@
     "why": "Pictures go at most {{long}} pixels on their longest side, sharp on any phone screen, so they use less data for you and for everyone who opens them."
   },
   "base": {
+    "chat_connections_elsewhere": "Not connected in this window: the game is open and keeps your connections while it runs, or your identity is locked. Chat in the game, or come back here once it is closed.",
     "window_chat": "Chat - HumanityOS",
     "window_unlock": "Unlock - HumanityOS"
   },
@@ -7979,6 +7981,7 @@
     "test_body": "This is how a notice from HumanityOS looks. Nothing was sent.",
     "test_shown": "A test notice was shown. If none appeared, check that notifications for HumanityOS are allowed in your computer's settings.",
     "stay_connected": "Stay connected while HumanityOS is closed",
+    "stay_connected_desktop_hint": "Keeps HumanityOS running quietly in the background after you close it, with your servers connected, so direct messages and mentions still reach you as notices. It uses a little memory and almost no processor time. While the game is open, the game keeps the connections instead. After a restart it starts again the next time you open HumanityOS. Calls ring only while HumanityOS is open, for now. Off unless you turn it on.",
     "stay_connected_hint": "Keeps HumanityOS running when you switch to another app or turn the screen off, so messages and notices still arrive. While it is on, Android shows a notification in the bar, and it uses some battery. Swiping HumanityOS away in the recent apps list closes it. Off unless you turn it on.",
     "stay_connected_refused": "Android did not let HumanityOS keep running. Turn this on again while HumanityOS is on the screen.",
     "synced_heading": "What notifies you",

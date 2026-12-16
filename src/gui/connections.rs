@@ -575,6 +575,212 @@ impl GuiState {
             && self.dial_address().is_some()
     }
 
+    /// Dial the server the person chose, once [`Self::may_auto_connect`] says the app may: at boot,
+    /// after an unlock, after a server switch. With the identity locked, the Chat page says why it
+    /// waits. Moved out of the game's frame (engine/frame_net.rs) for base service rung 1 piece 1d
+    /// (2026-12-15), so the base service dials the same way; called once per frame or wake.
+    pub fn auto_connect(&mut self) {
+        // ── Auto-connect to server if configured AND seed unlocked ──
+        // Full-PQ guard (was the limited-mode squat bug): we must
+        // NOT auto-connect with an encrypted, locked key. A locked
+        // identity can't derive Kyber, so a "connect" in that
+        // state registers a keyless name-squatter on the relay
+        // (Shaostoul → key-with-no-kyber), and every subsequent
+        // generate / restart bounces to a new DesktopUser_NNNN.
+        // Refuse to connect until the identity is unlocked (identity_keys):
+        // Settings, Security, Unlock, a restore from the
+        // recovery phrase, or a new identity.
+        let unlocked = self.identity.identity_keys.is_some();
+        let locked_words = humanity_core::i18n::t("chat.status_identity_locked");
+        if !unlocked
+            && self.chat.ws_client.is_none()
+            && !self.identity.encrypted_private_key.is_empty()
+            && self.chat.ws_status != locked_words
+        {
+            // Surface the actionable reason once.
+            self.chat.ws_status = locked_words.to_string();
+        }
+        // The decision, tested, lives in gui/connections.rs `may_auto_connect`: an
+        // unlocked identity, onboarding done, no Disconnect, no pending backoff, and
+        // never a server this identity erased its account on (BUG-135). It dials
+        // `dial_address`, never an address still being typed (BUG-160).
+        if self.may_auto_connect() {
+            let address = self.dial_address().unwrap_or_default().to_string();
+            let ws_url = crate::gui::pages::chat::derive_ws_url(&address);
+            let name = self.profile.user_name.clone();
+            let pubkey = if self.profile.profile_public_key.is_empty() {
+                crate::gui::pages::chat::generate_random_hex_key()
+            } else {
+                self.profile.profile_public_key.clone()
+            };
+
+            // Full-PQ: send our key card (our Kyber768 key signed by
+            // our identity, engine/key_cards.rs) so peers can seal
+            // DMs to us and check the key is ours. It is signed on
+            // recovery/unlock; if the seed is in memory but no card
+            // was signed yet, sign it now, else connect without one
+            // (degraded: can receive once unlocked).
+            if self.identity.own_key_card.is_empty() {
+                crate::engine::key_cards::sign_own_card(self);
+            }
+            let key_card = self.identity.own_key_card.clone();
+
+            self.chat.ws_client = Some(
+                crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &name, &pubkey, &key_card),
+            );
+            self.chat.connected_server_url = address;
+            // Fresh socket: identify handshake not yet complete (v0.794).
+            self.chat.ws_identified = false;
+            self.chat.dm_fetch = Default::default();
+            self.chat.ws_status = "Connecting...".to_string();
+        }
+    }
+
+    /// The backoff reconnect's countdown, `dt` seconds of it (a frame's, or the time since the base
+    /// service last woke), and the redial to the dropped connection's own server once it runs out
+    /// ([`Self::backoff_reconnect_runs`]). Moved out of the game's frame with [`Self::auto_connect`].
+    pub fn backoff_tick(&mut self, dt: f32) {
+        // ── WebSocket auto-reconnect with exponential backoff ──
+        // The decision, tested, is gui/connections.rs `backoff_reconnect_runs` (BUG-160).
+        if self.backoff_reconnect_runs() {
+            self.chat.ws_reconnect_timer -= dt;
+            let secs_left = self.chat.ws_reconnect_timer.ceil() as u32;
+            self.chat.ws_status = format!("Reconnecting in {}s...", secs_left.max(1));
+
+            if self.chat.ws_reconnect_timer <= 0.0 {
+                // Attempt reconnect, to the dropped connection's own server
+                // (`dial_address`), never to an address still being typed.
+                let address = self.dial_address().unwrap_or_default().to_string();
+                let ws_url = crate::gui::pages::chat::derive_ws_url(&address);
+                let name = self.profile.user_name.clone();
+                let pubkey = if self.profile.profile_public_key.is_empty() {
+                    crate::gui::pages::chat::generate_random_hex_key()
+                } else {
+                    self.profile.profile_public_key.clone()
+                };
+                log::info!("Attempting WebSocket reconnect (attempt {})", self.chat.ws_reconnect_attempts + 1);
+                // Full-PQ: backoff reconnect must also carry the
+                // key card, else DMs break after any drop.
+                self.chat.ws_client = Some(
+                    crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &name, &pubkey, &self.identity.own_key_card),
+                );
+                self.chat.connected_server_url = address;
+                // Fresh socket: identify handshake not yet complete (v0.794).
+                self.chat.ws_identified = false;
+                self.chat.dm_fetch = Default::default();
+                self.chat.ws_reconnect_attempts += 1;
+                // Clear the rate-limit guard now that we are actually retrying: if this
+                // attempt is throttled again, the system handler re-arms it. (v0.544)
+                self.chat.ws_rate_limited = false;
+                // Exponential backoff: 5s -> 10s -> 20s -> 40s -> 60s (max)
+                self.chat.ws_reconnect_delay = (self.chat.ws_reconnect_delay * 2.0).min(60.0);
+                self.chat.ws_status = "Reconnecting...".to_string();
+            }
+        }
+    }
+
+    /// Once the server has signed the socket in: the backoff starts over, and the server joins the
+    /// saved list. Moved out of the game's frame with [`Self::auto_connect`].
+    pub fn reset_backoff_on_sign_in(&mut self) {
+        // ── Reset backoff on successful sign-in ──
+        // Only once the server has signed the socket in (`ws_identified`), never on a socket that
+        // merely opened (2026-11-29, the sixth review: a server failing every sign-in, a database
+        // fault, was redialled every 5 s). Skipped while rate-limited too (v0.544): the socket OPENS
+        // before the identify that gets throttled.
+        if !self.chat.ws_rate_limited
+            && self.chat.ws_identified
+            && self.chat.ws_client.as_ref().map_or(false, |c| c.is_connected())
+        {
+            if self.chat.ws_reconnect_attempts > 0 {
+                log::info!("WebSocket reconnected after {} attempts", self.chat.ws_reconnect_attempts);
+            }
+            self.chat.ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS;
+            self.chat.ws_reconnect_attempts = 0;
+            self.chat.ws_reconnect_timer = 0.0;
+            // The server we are CONNECTED to is by definition a
+            // server worth keeping: make sure it is in the saved
+            // list. The operator's original home server never
+            // appeared there (only explicitly-added ones did), so
+            // switching away meant hunting for a way back
+            // (report 2026-08-14).
+            let url = self.servers.server_url.trim_end_matches('/').to_string();
+            if !url.is_empty()
+                && !self.chat.chat_servers.iter().any(|s| s.url == url)
+            {
+                self.chat.chat_servers.push(crate::gui::ChatServer {
+                    id: format!("srv_{}", url),
+                    name: crate::gui::pages::chat::server_display_name(&url),
+                    url,
+                    connected: true,
+                    channels: Vec::new(),
+                    voice_channels: Vec::new(),
+                });
+                self.prefs.settings_dirty = true;
+            }
+        }
+    }
+
+    /// The jobs that ride the connections, run once a frame by the game (engine/frame_net.rs) and on
+    /// every wake by the base service (src/base/links.rs), so both programs keep the same list
+    /// (base service rung 1 piece 1d). In order: the server's settings, asked once per signed-in
+    /// socket; this person's own profile (BUG-196); the passes the sweep held back and the
+    /// organisations' changes, at the server's pace; with `folders`, the synced folders (the game's
+    /// alone until they get a duty of their own); my own Calendar events to my other devices; messages
+    /// written offline; device-to-device files; and the key cards wanted.
+    pub fn keep_connections(&mut self, now: std::time::Instant, folders: bool) {
+        self.ask_server_settings_once();
+        crate::gui::pages::own_profile::pump(self);
+        crate::engine::dm::pace_owed_passes(self, now);
+        crate::engine::org_mail::pump(self, now);
+        if folders {
+            crate::engine::synced_folders::pump(self, now);
+        }
+        crate::engine::calendar_notes::pump(self);
+        crate::gui::pages::chat::outbox::pump(self, now, false);
+        crate::engine::file_transfer::pump(self);
+        crate::engine::key_cards::pump(self);
+    }
+
+    /// The soonest time the connections have work that only time brings, for a program that sleeps
+    /// between events (the base service, piece 1d; the game looks every frame): the active server's
+    /// reconnect countdown and each background link's, mail to myself due on any of them (BUG-259's
+    /// delay), the server's pace refilling while something waits for it, and the room line's gap
+    /// (chat/outbox.rs `next_due`). A server's frame, a finished history read and a solved sign-in
+    /// puzzle wake the program themselves (net/ws_client.rs `wake`). None when nothing waits.
+    pub fn next_connection_due(&mut self, now: std::time::Instant) -> Option<std::time::Instant> {
+        let after = |secs: f32| now + std::time::Duration::from_secs_f32(secs.clamp(0.0, 3600.0));
+        let mut soonest: Option<std::time::Instant> = None;
+        let mut take = |at: Option<std::time::Instant>| {
+            if let Some(at) = at {
+                soonest = Some(soonest.map_or(at, |s| s.min(at)));
+            }
+        };
+        // A countdown counts only while it runs (`backoff_reconnect_runs`, `link_frame`), so one that
+        // ran out without a dial (no server to dial, the links' gates shut) never wakes it in a loop.
+        match self.chat.ws_client.as_ref() {
+            Some(ws) => take(ws.next_due()),
+            None if self.backoff_reconnect_runs() => take(Some(after(self.chat.ws_reconnect_timer))),
+            None => {}
+        }
+        for conn in &self.chat.connections {
+            match conn.ws.as_ref() {
+                Some(ws) => take(ws.next_due()),
+                None if !conn.manually_disconnected && conn.reconnect_timer > 0.0 => take(Some(after(conn.reconnect_timer))),
+                None => {}
+            }
+        }
+        // The pace's next put, only while something is held back for it or a direct message waits
+        // in the outbox (the organisations' queue packs at the same pace).
+        let waiting = self.chat.pass_pacer.held
+            || self.chat.dm_store.as_ref().is_some_and(|s| !s.outbox().is_empty())
+            || self.chat.orgs_page.outbox_len() > 0;
+        if waiting {
+            take(self.chat.pass_pacer.next_put_at(now));
+        }
+        take(crate::gui::pages::chat::outbox::next_due(self));
+        soonest
+    }
+
     /// Whether the background pump may dial the saved servers by itself this frame
     /// (engine/bg_connections.rs). Not until a server is chosen this session: one was dialled
     /// (`connected_server_url`), or an address is set, not being typed, and not disconnected.
@@ -1585,24 +1791,36 @@ mod no_server_tests {
     /// ask backoff_reconnect_runs" (left: 0, right: 1). The follow-up's part, seen red with
     /// lib.rs's two dialling paths as on 347c8f77b: "the auto-connect and the backoff reconnect
     /// do not dial dial_address" (left: 0, right: 2).
+    ///
+    /// The dialling paths are functions on the page state since base service rung 1 piece 1d
+    /// (2026-12-15: `auto_connect`, `backoff_tick` here), which the game's frame and the base
+    /// service (src/base/links.rs) both call: read here, and their calls read where each runs. Seen
+    /// red 2026-12-15 with links.rs's `backoff_tick` call taken out: "the base service does not run
+    /// backoff_tick(dt);".
     #[test]
     fn the_dialling_paths_ask_these_decisions() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
-        let read = |rel: &str| std::fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"));
-        // The frame's dialling paths live in its network pump since 2026-10-31 (moved out of
-        // lib.rs so the window hidden in the tray dials and reads the same way); lib.rs is read
-        // too, so a dialling path put back there still answers to this test.
+        let read = |rel: &str| std::fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}")).replace("\r\n", "\n"); // a checkout may hold CRLF
+        let conn = read("src/gui/connections.rs");
+        let conn = &conn[..conn.find("mod park_unpark_tests").expect("the code before the tests")];
+        assert_eq!(conn.matches("if self.backoff_reconnect_runs() {").count(), 1, "the backoff reconnect does not ask backoff_reconnect_runs");
+        let dials = "let address = self.dial_address().unwrap_or_default().to_string();";
+        assert_eq!(conn.matches(dials).count(), 2, "the auto-connect and the backoff reconnect do not dial dial_address");
+        assert!(!conn.contains("derive_ws_url(&self.servers.server_url)"), "a dialling path dials the Server field as typed");
+        // The frame's network pump (since 2026-10-31; lib.rs is read too, so a dialling path put back
+        // there still answers to this test) and the base service's links run the dialling paths and
+        // hand the socket's coming up and dropping to the page state.
         let lib = humanity_terrain::planet_chunks::frame_loop_source();
-        assert_eq!(lib.matches("if state.gui_state.backoff_reconnect_runs() {").count(), 1, "the backoff reconnect does not ask backoff_reconnect_runs");
-        let dials = "let address = state.gui_state.dial_address().unwrap_or_default().to_string();";
-        assert_eq!(lib.matches(dials).count(), 2, "the auto-connect and the backoff reconnect do not dial dial_address");
-        assert!(!lib.contains("derive_ws_url(&state.gui_state.server_url)"), "a dialling path in lib.rs dials the Server field as typed");
-        let bg = read("src/engine/bg_connections.rs").replace("\r\n", "\n"); // a checkout may hold CRLF
+        let links = read("src/base/links.rs");
+        for (who, src, prefix) in [("the game's frame", lib.as_str(), "state.gui_state."), ("the base service", links.as_str(), "gs.")] {
+            for call in ["auto_connect();", "backoff_tick(dt);", "reset_backoff_on_sign_in();", "active_socket_up();", "active_socket_dropped();"] {
+                assert!(src.contains(&format!("{prefix}{call}")), "{who} does not run {call}");
+            }
+            assert!(!src.contains(&format!("derive_ws_url(&{prefix}server_url)")), "{who} dials the Server field as typed");
+        }
+        let bg = read("src/engine/bg_connections.rs");
         let dial = &bg[bg.find("fn dial_missing_saved_servers").expect("the pump's dial")..];
         let body = &dial[..dial.find("\n}\n").expect("the end of the pump's dial")];
-        assert!(body.contains("if !state.gui_state.may_dial_saved_servers() {"), "the background pump dials the saved servers without asking may_dial_saved_servers");
-        let poll = read("src/engine/frame_ws_poll.rs");
-        assert!(poll.contains("state.gui_state.active_socket_up();"), "the message pump does not drop a typed draft when the socket is up");
-        assert!(poll.contains("state.gui_state.active_socket_dropped();"), "the message pump does not run active_socket_dropped when the socket drops");
+        assert!(body.contains("if !gs.may_dial_saved_servers() {"), "the background pump dials the saved servers without asking may_dial_saved_servers");
     }
 }
