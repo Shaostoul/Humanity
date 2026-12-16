@@ -971,7 +971,7 @@ needs filling, there is no dentist, and nothing represents brushing,
 cleaning between teeth, fluoride, sealants, saliva or how often you eat
 sugar.
 
-An older medical catalogue, `data/medical.ron`, described tooth decay
+An older medical catalogue, `data/medical.ron` (removed), described tooth decay
 that led to an abscess and on to a body-wide infection, with an
 extraction and a filling as procedures, but nothing in the game ever used
 it, and it was deleted on 12 October 2026 when the game's first real

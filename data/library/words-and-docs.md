@@ -213,6 +213,17 @@ and dated session notes and superseded plans in `docs/history/`.
    and must end with `Broken: 0`. CI runs it on every push and pull request. Use relative links between
    docs (`../reference/cryptography.md`).
 
+   **File paths in backticks** (`` `src/gui/pages/files.rs` ``) are checked too, by
+   `node scripts/check-doc-paths.js` (CI, since 2026-12-16): a path that resolves to nothing fails,
+   whether the file went, was renamed or has not been made yet. Point it at the file as it is now. A
+   file you name on purpose gets a word in brackets right after it: `` `src/foo.rs` (planned) ``, or
+   (removed), (deleted), (renamed), (gone); a path right after "not " (the wrong place) passes too.
+   Run-time files that git ignores (`data/relay.db`, the keys) and records (`docs/history/`, the
+   research and findings folders, dated audits) are never flagged. Docs that already named missing
+   files are held at their count in `scripts/doc-paths-budget.json`, which only goes down:
+   `node scripts/check-doc-paths.js --list <doc>` shows them, and `--write-budget` lowers the count
+   after you fix some.
+
 2. **The in-app Library:** the app ships a copy of some documents in `data/library/` (only `data/`
    travels with the exe). Which ones is listed in `data/library/catalog.json`: the Humanity Accord in
    `docs/accord/` and many guides beside it. After editing **any** listed document, rebuild the copies

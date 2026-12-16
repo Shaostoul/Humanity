@@ -94,6 +94,11 @@ jobs:
       # 2026-12-16: docs/user/every-page.md's page list is written from data/gui/navigation.json and
       # en.json, and every built page has its help in data/help/topics.json (both apps read it; until
       # this date most pages said "Nothing is written about that page yet").
+      # 2026-12-16: a doc may not name a repo file that is not there (gone, renamed or not made
+      # yet); docs that already did are held at their count by scripts/doc-paths-budget.json.
+      - name: Docs name only files that exist
+        run: node scripts/check-doc-paths.js && node --test scripts/tests/check-doc-paths.test.js
+
       - name: The page list and every page's help match the menu
         run: node scripts/gen-every-page.js --check && node --test scripts/tests/help-topics.test.js
 

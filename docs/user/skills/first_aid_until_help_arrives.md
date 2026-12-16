@@ -1103,7 +1103,7 @@ were read on 4 October 2026 and are cited with the date they carry.
   speed, in `data/medical/falls.ron` (the sources for each height are in
   the file) and `crates/humanity-systems/src/falls.rs`; the Concussion condition in
   `data/status_effects.csv`, applied by no code.
-  (The old medical catalogue, `data/medical.ron`, and its never-run
+  (The old medical catalogue, `data/medical.ron` (removed), and its never-run
   system were deleted on 12 October 2026.) The medical items in
   `data/items.csv`, the medical recipes in `data/recipes.csv`, the
   Inventory's Use button (`src/gui/pages/inventory.rs`), and what each

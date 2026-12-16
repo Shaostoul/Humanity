@@ -1231,6 +1231,7 @@ preflight:
     node scripts/check-library-dashes.js
     node scripts/check-library-fresh.js
     node scripts/gen-every-page.js --check
+    node scripts/check-doc-paths.js
     node --test scripts/tests/help-topics.test.js
     node scripts/gen-map-pack-catalog.js --check
     node scripts/gen-third-party-notices.js --check

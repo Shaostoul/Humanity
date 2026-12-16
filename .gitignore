@@ -99,6 +99,18 @@ data/relay.db-journal
 data/owner-claim-code.txt
 data/held/
 data/backups/
+# More a relay or an installed copy writes into its data folder (2026-12-16, named by docs that
+# scripts/check-doc-paths.js reads: a path git ignores is a run-time file, never a missing one):
+# the Files page's uploads and their waiting and members-only folders, continuous backup's stream
+# and host file, the data-folder refresh stamp and a person's own data edits.
+data/uploads/
+data/uploads-resume/
+data/media-members/
+data/media-waiting/
+data/backup-stream/
+data/backup-host.json
+data/.shipped.json
+data/mods/local-edits/
 
 # ── Debug output (screenshot protocol + world snapshots; machine-local) ──
 # debug/screenshot_request.json triggers an in-game capture; the PNGs +

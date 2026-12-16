@@ -1,6 +1,6 @@
 # Constructible Objects Schema
 
-This reference defines every field used by constructible objects in `data/construction/objects.ron` and explains how the data is consumed by `source/construction/objects.rs`. Use it when authoring or reviewing new construction content so objects remain future-proof, hot-reload friendly, and compatible with upcoming systems (utilities, atmosphere, build phases).
+This reference defines every field used by constructible objects in `data/blueprints/objects.ron` and how the data was meant to be consumed. (Checked against the code 2026-12-16: the file is `data/blueprints/objects.ron`, not `data/construction/objects.ron`; it is built into the exe as a fallback copy (`crates/humanity-core/src/embedded_data.rs`), but no loader reads it yet, and `source/construction/objects.rs` never existed.) Use it when authoring or reviewing new construction content so objects remain future-proof, hot-reload friendly, and compatible with upcoming systems (utilities, atmosphere, build phases).
 
 ## Data Layout
 - Objects are grouped by category inside an `objects` map. Each entry is a tuple-style record containing the fields documented below.

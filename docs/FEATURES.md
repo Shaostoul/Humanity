@@ -566,7 +566,7 @@ pages, `web/pages/files.html` + `files-*.js`, `data/files/` (kinds, labels, lice
 `files_layout`, `files_folders`, `files_unfinished_uploads`. Not renamed: the SQLite tables and
 columns (`media_items` and the rest, kept on the live server) and the JSON fields both apps and the
 relay exchange, and the playback engine `src/media/`. `tests/terminology_lint.rs` fails on the old
-action words as quoted text. The entries below keep the names they were written with.
+action words as quoted text. The entries below keep the words they were written with; their file paths were brought up to the renamed files on 2026-12-16 (scripts/check-doc-paths.js).
 
 **Library guides open in the Library; How this page works (desktop, 2026-10-20).** In the HumanityOS
 folder, a file in `data/library/` that the Library catalogs (`app_folder::guide_of`, the slug worked
@@ -584,18 +584,18 @@ The website has the same fold on its Apps and Files pages since 2026-10-20 (`web
 + `.css`; localStorage `hos_apps_how_open`, `hos_files_how_open`; the toggle's words read from the Rust
 by `scripts/tests/apps-web.test.js` and `files-web-places.test.js`).
 
-**Website mirror (v0.1522.0):** `web/pages/media-panes.js` and `media-sound.js` give the website
+**Website mirror (v0.1522.0):** `web/pages/files-panes.js` and `media-sound.js` give the website
 the same three panes (side by side or stacked by the same rule, the split in localStorage
 `humanity_media_layout`), edit in place with the coloured parts and border and the same
 leave-with-changes questions (plus the browser's own before-unload), a sound's waveform from
 decodeAudioData with seek and an AnalyserNode spectrum (nothing of a sound fetched before Play
 here), and the Gallery; chat's framed item window holds the item and its details. Tests:
-`scripts/tests/media-web-panes.test.js` (in `just rig-tests`).
+`scripts/tests/files-web-panes.test.js` (in `just rig-tests`).
 
 **Three panes, edit in place, sounds with a waveform (desktop, 2026-10-19; design
 `docs/design/files-showcase.md` "The three panes"):** the Media tab is a list, the item to fit and its
 details, side by side on a wide window and stacked top, middle, bottom on a tall or narrow one
-(`src/gui/pages/media/panes.rs`, the widget `src/gui/widgets/panes.rs`: resizable, the split and the
+(`src/gui/pages/files/panes.rs`, the widget `src/gui/widgets/panes.rs`: resizable, the split and the
 view kept in config.json `media_layout`, a double-click on a handle puts two panes back). Left
 (`media/list.rs`): the uploads, the featured shelf, the filters (they wrap in a narrow pane:
 `filters.rs` `wrap_before`) and every item as a row, the one shown highlighted, a file's row drawn
@@ -656,14 +656,14 @@ its model clears it (`MachineDef::clears_skirting`, the desk on legs, held to th
 `a_row_that_clears_the_skirting_has_room_for_it`).
 
 **Round 5 (2026-10-12, v0.1491.0 to v0.1493.0; plan `docs/design/media-round-5-plan.md`):**
-- Relay: an item edited in place, files and a cover added and removed (`src/relay/media_edit.rs`, signed, the edit over its JSON exactly as sent); members-only moves every file; removing an item removes them all; downloads and views counted once a person a UTC day (`src/relay/media_counts.rs`, X-Real-IP, a key for members-only); `/media/<id>` served by the relay with Open Graph tags (`src/relay/media_page.rs`, routed by nginx); a licence per item (`data/files/licences.json`, `src/relay/files_licences.rs`); a keep undone only by the same or a higher role.
+- Relay: an item edited in place, files and a cover added and removed (`src/relay/files_edit.rs`, signed, the edit over its JSON exactly as sent); members-only moves every file; removing an item removes them all; downloads and views counted once a person a UTC day (`src/relay/files_counts.rs`, X-Real-IP, a key for members-only); `/media/<id>` served by the relay with Open Graph tags (`src/relay/files_page.rs`, routed by nginx); a licence per item (`data/files/licences.json`, `src/relay/files_licences.rs`); a keep undone only by the same or a higher role.
 - Native: "Media on {host}", Media and Admin tabs (the Media settings moved out of Server Settings, `media/admin.rs`), Sort, scroll paging, the shelf per category (`media/filters.rs`), the item's page (`media/item_view.rs`), Edit with the licence and its warnings, files and cover (`media/edit.rs`), counted downloads (`media/open.rs`), the hosting paragraph beside Add to Media; the server strip on the server pages (`src/gui/pages/server_strip.rs`, `GuiState::switch_to_server`).
-- Web: "Media on {host}", the Admin tab, Sort, scroll paging, the shelf per category, `/media/<id>` addresses (`web/pages/media-app.js`); the server strip (`web/shared/server-strip.js`). The website's item page and editor (lane 2A) is next.
+- Web: "Media on {host}", the Admin tab, Sort, scroll paging, the shelf per category, `/media/<id>` addresses (`web/pages/files-app.js`); the server strip (`web/shared/server-strip.js`). The website's item page and editor (lane 2A) is next.
 The pictures, videos, 3D models and files people on a server chose to show (design: `docs/design/files-showcase.md`). Nothing is on it unless its uploader put it there, nothing from a private conversation can be, and an item can be members only (only a file uploaded for Media; a file already public in a chat or Shared Files goes on as public only). Categories are the server's (admins set them, members suggest); content labels (Spoiler, Flashing lights, Graphic) hide an item until clicked; Picks (yours) and Featured (the admins'); its own storage budget, each person's share, and a meter with prune lists. Every write is Dilithium-signed with a purpose that names its target.
-- Server: `src/relay/media.rs` (routes under `/api/media`, signed purposes, the members' file route `GET /api/media/file/{id}?token=`), `src/relay/storage/media.rs` (tables `media_items`, `media_categories`, `media_category_suggestions`, `media_picks`), `POST /api/upload?media=1`, server settings `media_visibility`, `media_budget_mb`, `media_per_person_mb`
-- Native: the Media page beside Watch, `src/gui/pages/media.rs` (state for one server and one identity, jobs off the frame, `poll_upload` every frame from src/lib.rs, the page, a 409 to an action on a tile reloads and says so), `media/api.rs` (requests, signing, answers; every action names the item's file, `filename`; the members' file fetched with the token in an `X-Upload-Token` header; `/api/media/mine` for the share; `featured=1`; picks by signed POST and `picked_by_me`; Keep on the server), `media/tiles.rs` (filters, tiles, what a tile shows: protected setup, label, click-to-load for non-friends, too large to show in place, the picture; Kept badge; Pick, Remove, Feature, Keep, Report with the `media` context), `media/add.rs` (Add to Media with the server's own share count and an over-share upload stopped before it starts, Put on Media, a waiting upload's publish, the category shown is the category sent, Suggest a category), `media/resumable.rs` (the upload in pieces: hash, start, pieces, Pause and Resume, resume after a dropped connection, the 429 allowance waited out, Retry after no room at the finish, `done` when the answer was lost; the unfinished upload kept in config.json `media_unfinished_upload`), `media/uploading.rs` (the page's side: progress bar, Cancel stops the upload and the publish, the person's waiting uploads with Put it on Media and Remove, Carry on after a restart), `media/open.rs` (public picture to the image viewer; card with Download for everything else, a picture inside; video in `crate::media::VideoPlayer` without sound for now; no whole-transfer timeout; Play here's temporary copy deleted on close, at exit and at the next start; Download named by the uploader's own file name), `media/kinds.rs`; Put on Media on your own Shared Files rows (`src/gui/pages/files.rs`, its list forgotten on a server switch); Server Settings > ADMIN > Media (`src/gui/pages/server_settings/media.rs`: unsaved category edits kept until Save or Discard, the changed-underneath note, the kept line on the meter, Keep in the prune lists); Server Settings > Roles' upload limits per role (`src/gui/pages/server_settings/role_limits.rs`: Media file, private file, private held, a day, an hour, sent with every role save); the Reports page shows a reported Media item with Open the item (`src/gui/pages/server_settings/reports.rs`); the chat's private-file limit from the server (`src/gui/pages/chat/attach_send.rs` `Limits`, `private_limit_mb`) and a private file's Save streamed and decrypted a megabyte at a time (`src/gui/pages/chat/attach_view.rs` `save_file`, `src/net/dm_file_stream.rs`); no upload token in any error words (`src/gui/widgets/image_cache.rs` `hide_token`)
+- Server: `src/relay/files.rs` (routes under `/api/media`, signed purposes, the members' file route `GET /api/media/file/{id}?token=`), `src/relay/storage/files.rs` (tables `media_items`, `media_categories`, `media_category_suggestions`, `media_picks`), `POST /api/upload?media=1`, server settings `media_visibility`, `media_budget_mb`, `media_per_person_mb`
+- Native: the Media page beside Watch, `src/gui/pages/files.rs` (state for one server and one identity, jobs off the frame, `poll_upload` every frame from src/lib.rs, the page, a 409 to an action on a tile reloads and says so), `media/api.rs` (requests, signing, answers; every action names the item's file, `filename`; the members' file fetched with the token in an `X-Upload-Token` header; `/api/media/mine` for the share; `featured=1`; picks by signed POST and `picked_by_me`; Keep on the server), `media/tiles.rs` (filters, tiles, what a tile shows: protected setup, label, click-to-load for non-friends, too large to show in place, the picture; Kept badge; Pick, Remove, Feature, Keep, Report with the `media` context), `media/add.rs` (Add to Media with the server's own share count and an over-share upload stopped before it starts, Put on Media, a waiting upload's publish, the category shown is the category sent, Suggest a category), `media/resumable.rs` (the upload in pieces: hash, start, pieces, Pause and Resume, resume after a dropped connection, the 429 allowance waited out, Retry after no room at the finish, `done` when the answer was lost; the unfinished upload kept in config.json `media_unfinished_upload`), `media/uploading.rs` (the page's side: progress bar, Cancel stops the upload and the publish, the person's waiting uploads with Put it on Media and Remove, Carry on after a restart), `media/open.rs` (public picture to the image viewer; card with Download for everything else, a picture inside; video in `crate::media::VideoPlayer` without sound for now; no whole-transfer timeout; Play here's temporary copy deleted on close, at exit and at the next start; Download named by the uploader's own file name), `media/kinds.rs`; Put on Media on your own Shared Files rows (`src/gui/pages/files.rs`, its list forgotten on a server switch); Server Settings > ADMIN > Media (`src/gui/pages/server_settings/media.rs`: unsaved category edits kept until Save or Discard, the changed-underneath note, the kept line on the meter, Keep in the prune lists); Server Settings > Roles' upload limits per role (`src/gui/pages/server_settings/role_limits.rs`: Media file, private file, private held, a day, an hour, sent with every role save); the Reports page shows a reported Media item with Open the item (`src/gui/pages/server_settings/reports.rs`); the chat's private-file limit from the server (`src/gui/pages/chat/attach_send.rs` `Limits`, `private_limit_mb`) and a private file's Save streamed and decrypted a megabyte at a time (`src/gui/pages/chat/attach_view.rs` `save_file`, `src/net/dm_file_stream.rs`); no upload token in any error words (`src/gui/widgets/image_cache.rs` `hide_token`)
 - Data: `data/files/labels.json` (the content labels, read by the relay from data/files/ since 2026-10-20: until then it read data/media/ and served its built-in copy), `data/files/kinds.json` (the kinds' names and marks)
-- Tests: `src/relay/media_tests.rs`, `src/relay/storage/media_tests.rs`, `src/gui/pages/media/api_tests.rs` (each signed purpose with its target and the item's file, accepted by the relay's own check and body types), `src/gui/pages/media/page_tests.rs` (the page's states), `src/gui/pages/media/resumable_tests.rs` (the upload in pieces against a simulated relay), `src/gui/pages/media/open_tests.rs` (the transfers on loopback), `src/gui/pages/server_settings/media_tests.rs` (the admin section), `src/gui/pages/server_settings/role_limits.rs`, `src/net/dm_file_stream.rs` (the streamed decrypt against the one-shot one)
+- Tests: `src/relay/files_tests.rs`, `src/relay/storage/files_tests.rs`, `src/gui/pages/files/api_tests.rs` (each signed purpose with its target and the item's file, accepted by the relay's own check and body types), `src/gui/pages/files/page_tests.rs` (the page's states), `src/gui/pages/files/resumable_tests.rs` (the upload in pieces against a simulated relay), `src/gui/pages/files/open_tests.rs` (the transfers on loopback), `src/gui/pages/server_settings/media_tests.rs` (the admin section), `src/gui/pages/server_settings/role_limits.rs`, `src/net/dm_file_stream.rs` (the streamed decrypt against the one-shot one)
 
 ### The Readable Web (native + web, 2026-09-16)
 Open a real website INSIDE HumanityOS with no browser engine and no JavaScript: the
@@ -921,8 +921,8 @@ triangle to open it out, its type's badge, its title, "N files, SIZE", Open) and
 cover or picture (under the Media page's picture rules), who put it there, its description and every
 file with its type and size, so people know what they are downloading. The title, the picture and
 Open bring up the item's full window over the chat, with a Download per file. Native
-`src/gui/pages/media/chat_card.rs` (`item_links`, `views`, `draw_all`, `apply`, `Job::Card`),
-`media::draw_item_window`; web `web/chat/chat-media-card.js` (the Media page's item view framed over
+`src/gui/pages/files/chat_card.rs` (`item_links`, `views`, `draw_all`, `apply`, `Job::Card`),
+`media::draw_item_window`; web `web/chat/chat-files-card.js` (the Media page's item view framed over
 the chat). Media sizes now read as the website's do: KB and bytes for small files, never "0 MB".
 Snapshot: `tests/snapshots/chat_media_card.png`. With the protected setup on, a card's picture is
 left out when the person who posted the link is not a friend, whoever put the item there. Only a
@@ -969,9 +969,9 @@ as Dusk" ("On Media" with no title), a link that opens the item, from a private 
 computer only (`media_from_here.json` beside config.json, at most 5,000 rows, written when an
 upload's publish or add finishes, from the file it was picked from: `Unfinished::origin`), and only
 while the file's size and date are unchanged. Desktop only (operator, 2026-10-13: no website
-version, so every browser behaves the same). Native `src/gui/pages/media/your_folders.rs` (the tab),
-`src/gui/pages/media/from_here.rs` (the record), `src/gui/widgets/file_views.rs` (`Look::notes`,
-`Act::Note`: links beside files in all three views); tests `src/gui/pages/media/your_folders_tests.rs`;
+version, so every browser behaves the same). Native `src/gui/pages/files/your_folders.rs` (the tab),
+`src/gui/pages/files/from_here.rs` (the record), `src/gui/widgets/file_views.rs` (`Look::notes`,
+`Act::Note`: links beside files in all three views); tests `src/gui/pages/files/your_folders_tests.rs`;
 snapshot `media_your_folders`.
 **Video previews in the file picker (v0.1515.0).** The Pictures view previews a video by one of its
 frames (a tenth of the way in, at most 5 s, past a fade from black) where Windows decodes it
@@ -1068,9 +1068,9 @@ Picture files on the item (png, jpg, gif, webp) have "Use as cover" for the uplo
 there before becomes one of its files, nothing is deleted. Relay `POST /api/media/files/rename`
 (purpose `media_file_rename:{id}:{file}:{BLAKE3 of the name}`; uploader or admin; the stored file's
 ending is put back by `shown_name_for`) and `POST /api/media/files/cover` (`media_file_cover:{id}:{file}`,
-uploader only) in `src/relay/media_edit.rs`, storage `rename_media_file` / `cover_from_file` in
-`src/relay/storage/media_files.rs`; native `src/gui/pages/media/edit.rs` (`draw_files`), web
-`web/pages/media-edit.js`.
+uploader only) in `src/relay/files_edit.rs`, storage `rename_media_file` / `cover_from_file` in
+`src/relay/storage/media_files.rs`; native `src/gui/pages/files/edit.rs` (`draw_files`), web
+`web/pages/files-edit.js`.
 **Remove any file of an item, its main file too (BUG-250, 2026-11-06).** In Edit the item's main
 file ("name, main file, size") has Remove while the item has another file: the relay makes the next
 file the item's own (its card, preview and page chosen from it), and a main file that came from a
@@ -1096,7 +1096,7 @@ The windows where people attach (the picker, Add to Media, Edit, "Send a file") 
   `media/item_view.rs` + `media/open.rs` (`saved_cautions`), `ImageCache::request_size`.
 - Web: `web/shared/file-risk.js` (`HosFileRisk`), `web/chat/app.js` (`fileCardHtml`, `fillFileCards`,
   `fileCautionFill`, `fileMediaTrouble`), `chat-dms.js` (`privateFileCaution`), `chat-file-transfer.js`
-  (`ftCaution`), `web/pages/media-item.js` (`riskOf`), `web/shared/protected.js` (a card hidden whole).
+  (`ftCaution`), `web/pages/files-item.js` (`riskOf`), `web/shared/protected.js` (a card hidden whole).
 - Tests: `src/gui/pages/chat/public_files_tests.rs`, `src/net/file_risk.rs`, `upload_rules_tests.rs`
   (`the_stored_name_keeps_its_words_and_its_extension`), `scripts/tests/file-risk-web.test.js`,
   `private-files-web.test.js`, `file-transfer-chat-web.test.js`, `media-web-item.test.js`,

@@ -46,6 +46,6 @@ this fits the real storage layer.
 - `voting_integrity_constraints.md`, non-negotiable constraints on collective decision-making
 - `p2p_relay_continuity_rfc.md`, RFC: hybrid P2P + relay continuity when a relay goes down
 - `studio_mode_rfc.md`, RFC: multi-source streaming studio mode (BRB, vtuber support)
-- `constructibles.md`, schema for construction objects in `data/construction/objects.ron`
+- `constructibles.md`, schema for construction objects in `data/blueprints/objects.ron`
 - `test_vectors/`, conformance test vectors for canonical CBOR / object hashing / signing (placeholders pending a reference implementation)
 - `entities/`, `items/`, `plots/`, `resources/`, farming data schemas, verified field-for-field against the live data files (`data/entities/plants/`, `data/plots/`, etc.)
