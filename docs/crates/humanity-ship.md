@@ -24,7 +24,7 @@ shared ship's rules are the same on both sides.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 184 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 8, `test-support` 5.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 68.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 393, gui 168, relay 45, systems 29.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 393, gui 175, relay 45, systems 29.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 447 tests, and this runs exactly them, checked against every test's name:
 
@@ -39,10 +39,10 @@ just test-lib --crate humanity-ship
 | `ship_structure::ShipStructure` | 28 | engine 19, gui 4, systems 3, relay 2 |
 | `machines::MachineHome` | 21 | engine 16, gui 4, systems 1 |
 | `room_types::RoomBounds` | 18 | gui 13, engine 4, systems 1 |
-| `lock_types::LockState` | 13 | engine 8, gui 5 |
+| `lock_types::LockState` | 15 | engine 8, gui 7 |
+| `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `machines::PlacedMachine` | 13 | engine 13 |
 | `ship_structure` | 13 | engine 11, gui 1, relay 1 |
-| `machines::ConduitEnd` | 11 | gui 7, engine 4 |
 | `structure::structure_type` | 11 | engine 6, gui 4, relay 1 |
 | `door_panels::PanelPlacement` | 10 | engine 10 |
 | `home_structure::HomeStructure` | 10 | engine 9, gui 1 |
@@ -52,7 +52,7 @@ just test-lib --crate humanity-ship
 | `machines::RoomGeom` | 8 | engine 8 |
 | `ship_space::AirSpaces` | 8 | engine 8 |
 
-And 215 more items, 444 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 215 more items, 447 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

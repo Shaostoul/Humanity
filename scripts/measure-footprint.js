@@ -39,7 +39,9 @@
 // The game boots to its first frame. The game then changes a setting (the tray's `setting`), and the
 // base service, the one writer of config.json since piece 1b, must write it: base.log says so, the
 // file holds it and still holds a key no version knows (a whole-file write would drop it), and the
-// game wrote no config.json of its own. The base service and the game are sampled side by side; a
+// game wrote no config.json of its own. Then the unlock rules (piece 1c): `--lock` wipes the key and
+// the pipe check answers Locked, `--unlock` opens it again with the same identity, and a one-minute
+// lock-after time chosen in the game locks the base service by itself a minute after that unlock. The base service and the game are sampled side by side; a
 // SECOND plain launch must end too and start no second game (the base service brings the running
 // one forward instead); then the game is closed the way a person closes it (a close, not a kill),
 // and the base service, started for it, must end by itself. Times each step. The game runs on the
@@ -310,13 +312,16 @@ async function main() {
  *  path), in the rig's own config.json. Any identity file a run of the app left in the sandbox goes,
  *  or its encrypted key would win and the base service would start locked. */
 const KEPT_KEY = "measure_footprint_kept";
+/** The rig's throwaway key, seeded as a key from before passphrases (which opens without asking, as
+ *  "Remember on this device" does); --launch puts it back after the game's first save took it out. */
+let SANDBOX_KEY = null;
 function seedSandboxIdentity() {
   const cfgPath = path.join(RIG, "config.json");
   let cfg = {};
   try {
     cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
   } catch {}
-  cfg.private_key_hex = require("crypto").randomBytes(32).toString("hex");
+  cfg.private_key_hex = SANDBOX_KEY = require("crypto").randomBytes(32).toString("hex");
   delete cfg.public_key_hex;
   // A key no version of the app knows, which only a write that patches the file keeps (--launch).
   cfg[KEPT_KEY] = new Date().toISOString();
@@ -560,6 +565,48 @@ async function mainLaunch() {
     if (!after1b.notifications || after1b.notifications.desktop !== desktop) throw new Error(`config.json's notifications.desktop is ${JSON.stringify(after1b.notifications && after1b.notifications.desktop)}, expected ${desktop}`);
     if (keptBefore === undefined || after1b[KEPT_KEY] !== keptBefore) throw new Error(`config.json lost "${KEPT_KEY}": a whole-file write replaced the base service's patch`);
     if (/Saved config to/.test(gameWrote)) throw new Error("the game wrote config.json itself after it connected to the base service (game.log: Saved config to)");
+    // 2c. The unlock rules (piece 1c). The base service opened the rig's key at its start (a key from
+    // before passphrases opens without asking, as "Remember on this device" does). --lock wipes it and
+    // the pipe check then answers Locked; --unlock opens it again from the file as it is now (the rig
+    // puts the key back, as an old file would hold it: the game's first save took it out), signing with
+    // the same identity; and a lock-after time chosen in the game reaches the base service as a settings
+    // change, which then locks by itself one minute after that unlock.
+    const checkOnce = () => {
+      const r = cli(["--base-check", "1"]);
+      let json = null;
+      try {
+        json = JSON.parse(r.out.split(/\r?\n/).pop());
+      } catch {}
+      return { status: r.status, json, out: r.out };
+    };
+    const signed = checkOnce();
+    if (signed.status !== 0 || !signed.json || !signed.json.ok) throw new Error(`before the lock the pipe check was not signed (exit ${signed.status}): ${signed.out}`);
+    const tLock = Date.now();
+    const locked = cli(["--lock"]);
+    const lockMs = Date.now() - tLock;
+    if (locked.status !== 0) throw new Error(`--lock exited ${locked.status}: ${locked.out}`);
+    const whileLocked = checkOnce();
+    if (whileLocked.status !== 4 || !whileLocked.json || !whileLocked.json.locked) throw new Error(`after --lock the pipe check was not refused as locked (exit ${whileLocked.status}): ${whileLocked.out}`);
+    if (!/the identity is locked \(asked over the pipe\): the key is wiped from memory/.test(baseLogText())) throw new Error("base.log does not say the lock wiped the key");
+    const withKey = readCfg();
+    withKey.private_key_hex = SANDBOX_KEY;
+    fs.writeFileSync(cfgPath, JSON.stringify(withKey, null, 2));
+    const tUnlock = Date.now();
+    const unlocked = cli(["--unlock"]);
+    const unlockMs = Date.now() - tUnlock;
+    if (unlocked.status !== 0 || !/is unlocked/.test(unlocked.out)) throw new Error(`--unlock did not unlock (exit ${unlocked.status}): ${unlocked.out}`);
+    const again = checkOnce();
+    if (again.status !== 0 || !again.json || again.json.public_key_prefix !== signed.json.public_key_prefix) throw new Error(`after --unlock the pipe check was not signed by the same identity (exit ${again.status}): ${again.out}`);
+    step("lock and unlock", { lock_ms: lockMs, unlock_ms: unlockMs, same_identity: true });
+    const tAfter = Date.now();
+    await tray({ action: "setting", lock_after_minutes: 1 });
+    if (!(await until(() => /the lock-after time is now 1 minute\b/.test(baseLogText()), 15000))) throw new Error("the base service did not take the lock-after time the game saved");
+    if (!(await until(() => /the identity is locked \(the lock-after time the person chose has passed\)/.test(baseLogText()), 100000))) throw new Error("the base service did not lock by itself within 100 s of a one-minute lock-after time");
+    const lockedAfter = (Date.now() - tUnlock) / 1000;
+    const afterTime = checkOnce();
+    if (afterTime.status !== 4) throw new Error(`after the lock-after time the pipe check was not refused as locked (exit ${afterTime.status}): ${afterTime.out}`);
+    step("locked by itself after the unlock", { s: Number(lockedAfter.toFixed(1)), set_after_s: Number(((tAfter - tUnlock) / 1000).toFixed(1)) });
+    if (lockedAfter < 59 || lockedAfter > 75) throw new Error(`a one-minute lock-after time locked ${lockedAfter.toFixed(1)} s after the unlock`);
     await sleep(SETTLE_MS);
     run.states.push(await sample(base.pid, "base service, the game running"));
     run.states.push(await sample(game.pid, "the game, Title screen"));

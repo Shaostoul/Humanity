@@ -1129,6 +1129,12 @@ pub struct AppConfig {
     /// gui/widgets/identity_restore.rs).
     #[serde(default)]
     pub identity_restore_dismissed_ms: u64,
+    /// How long the base service keeps the identity unlocked once it is unlocked, in minutes; 0, the
+    /// default, keeps it unlocked until the person signs out of the computer or restarts it
+    /// (docs/design/base-service.md, rung 1 piece 1c; the operator's answer 4: "Default until
+    /// sign-out"). Settings, Account; read by the base service (src/base/unlock.rs).
+    #[serde(default)]
+    pub lock_after_minutes: u32,
 
     // Full-PQ: no DM keypair is persisted. Dilithium3 (identity) and
     // Kyber768 (DM) both re-derive deterministically from the BIP39 seed
@@ -1909,6 +1915,7 @@ impl AppConfig {
             pin_encrypted_seed: state.identity.pin_encrypted_seed.clone(),
             pin_salt: state.identity.pin_salt.clone(),
             identity_restore_dismissed_ms: state.identity.identity_restore_dismissed_ms,
+            lock_after_minutes: state.identity.lock_after_minutes,
             chat_connection_collapsed: state.chat.chat_connection_collapsed,
             chat_dm_collapsed: state.chat.chat_dm_collapsed,
             chat_groups_collapsed: state.chat.chat_groups_collapsed,
@@ -1944,6 +1951,23 @@ impl AppConfig {
     pub fn apply_to_gui_state(&self, state: &mut crate::gui::GuiState) {
         self.apply_settings(state);
         self.apply_start_up(state);
+        self.open_identity(state);
+        // Chat opens on the room kept for the server the app will dial (2026-11-30,
+        // pages/menu/prefs.rs), once the address and the rest above are in place.
+        crate::gui::pages::menu::prefs::restore_room(state);
+        state.prefs.settings_known.set(self);
+    }
+
+    /// As [`Self::apply_to_gui_state`], for a base service tool window (rung 1 piece 1c): the identity
+    /// is the one the base service holds, given here (`None` while it is locked), and never opened
+    /// again from the key store, so the unlocked key has one holder whose lock reaches every copy.
+    #[cfg(feature = "native")]
+    pub fn apply_held(&self, state: &mut crate::gui::GuiState, keys: Option<crate::net::keys::IdentityKeys>) {
+        self.apply_settings(state);
+        self.apply_start_up(state);
+        state.identity.identity_keys = keys;
+        state.apply_pq_identity(); // nothing while locked
+        crate::gui::pages::menu::prefs::restore_room(state);
         state.prefs.settings_known.set(self);
     }
 
@@ -2351,10 +2375,12 @@ impl AppConfig {
             value: a.value.clone(),
             label: a.label.clone(),
         }).collect();
+        state.identity.lock_after_minutes = self.lock_after_minutes;
     }
 
-    /// What only a program's start does with the loaded config: the presets taken from the settings,
-    /// the identity, and the room Chat opens on. Never run for a change made elsewhere mid-session.
+    /// What only a program's start does with the loaded config: the presets taken from the settings
+    /// and the identity's saved fields (the key opens in [`Self::open_identity`]). Never run for a
+    /// change made elsewhere mid-session.
     #[cfg(feature = "native")]
     fn apply_start_up(&self, state: &mut crate::gui::GuiState) {
         // The play mode's preset (task #50): the creative (free resources) flag from the mode --
@@ -2384,7 +2410,14 @@ impl AppConfig {
         state.identity.pin_salt = self.pin_salt.clone();
         state.identity.identity_restore_dismissed_ms = self.identity_restore_dismissed_ms;
         // Full-PQ: Kyber/Dilithium re-derive from the seed — nothing to load.
+    }
 
+    /// Open the identity at a program's start, the way the person chose it unlocks: a key from
+    /// before passphrases, or one remembered on this device, opens without asking; Quick PIN and
+    /// Always ask stay locked until the person types theirs. The base service opens it this way too
+    /// (src/base/unlock.rs), and its tool windows take the key it holds instead ([`Self::apply_held`]).
+    #[cfg(feature = "native")]
+    fn open_identity(&self, state: &mut crate::gui::GuiState) {
         // Key handling: default to limited mode (no passphrase prompt on startup).
         // Users can unlock their key later from Settings > Security.
         // This ensures zero-friction startup for new and returning users.
@@ -2460,9 +2493,6 @@ impl AppConfig {
             }
         }
         // passphrase_needed stays false — no modal on startup
-        // Chat opens on the room kept for the server the app will dial (2026-11-30,
-        // pages/menu/prefs.rs), once the address and the rest above are in place.
-        crate::gui::pages::menu::prefs::restore_room(state);
     }
 }
 

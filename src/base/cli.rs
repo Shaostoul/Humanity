@@ -1,5 +1,6 @@
 //! The base service's commands for a second launch (docs/design/base-service.md, rung 0): what
-//! `HumanityOS --open <page>`, `--close <page>`, `--base-stop` and `--base-check` do. Each is a short-lived program of
+//! `HumanityOS --open <page>`, `--close <page>`, `--base-stop`, `--base-check` and (piece 1c)
+//! `--unlock` and `--lock` do. Each is a short-lived program of
 //! the person's that reaches the running base service over the local pipe (src/net/local_pipe.rs),
 //! prints what happened and exits; a rig reads the one JSON line `--base-check` prints.
 //!
@@ -158,6 +159,73 @@ pub fn close(page: &str) -> i32 {
         Ok(other) => {
             println!("the base service answered {other:?}");
             2
+        }
+        Err(e) => {
+            println!("could not reach the base service: {e}");
+            1
+        }
+    }
+}
+
+/// `--unlock`: unlock the identity in the base service, the way the person chose (piece 1c): opened
+/// from the key store when they chose "Remember on this device", else the unlock window asks for the
+/// PIN or the passphrase. Starts the base service first when none runs, as `--open` does. 0 when it
+/// is unlocked or the window asks; 1 when the base service could not be reached; 2 when it refused
+/// (no identity on this computer).
+pub fn unlock(show: Show) -> i32 {
+    let mut client = match connect_or_start() {
+        Ok(c) => c,
+        Err(e) => {
+            println!("could not reach the base service: {e}");
+            return 1;
+        }
+    };
+    match client.ask(&ToBase::Unlock { show }) {
+        Ok(FromBase::Unlocked) => {
+            println!("the identity is unlocked in the base service (process {})", client.base_pid);
+            0
+        }
+        Ok(FromBase::Opened { .. }) => {
+            println!("the unlock window asks for the PIN or the passphrase (base service process {})", client.base_pid);
+            0
+        }
+        Ok(FromBase::Refused { why }) => {
+            println!("the base service refused: {why}");
+            2
+        }
+        Ok(other) => {
+            println!("the base service answered {other:?}");
+            2
+        }
+        Err(e) => {
+            println!("the base service did not answer: {e}");
+            1
+        }
+    }
+}
+
+/// `--lock`: lock the identity in the base service; it wipes the key from its memory (piece 1c). 0
+/// when it is locked, or no base service runs (nothing holds the key); 1 when it could not be reached.
+pub fn lock() -> i32 {
+    let addr = match address() {
+        Ok(a) => a,
+        Err(e) => {
+            println!("the pipe's address could not be made: {e}");
+            return 1;
+        }
+    };
+    match Client::connect(&addr, VERSION).and_then(|mut c| c.ask(&ToBase::Lock)) {
+        Ok(FromBase::Locked) => {
+            println!("the identity is locked: the base service wiped the key from its memory");
+            0
+        }
+        Ok(other) => {
+            println!("the base service answered {other:?}");
+            1
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            println!("no base service runs for this person and folder: nothing holds the key");
+            0
         }
         Err(e) => {
             println!("could not reach the base service: {e}");

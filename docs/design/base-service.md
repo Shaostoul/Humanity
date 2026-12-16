@@ -2,8 +2,9 @@
 
 **Status: planned 2026-12-13; the preparation in section 8 done 2026-12-14 to 12-15 (seams 1 to 3,
 preps B to E); rung 0, the skeleton, built and measured 2026-12-15 (section 8, "Rung 0, built"); rung 1 planned in
-seven pieces; piece 1a, one launch and two programs, and piece 1b, the base service as the one writer
-of config.json, built and measured the same day (section 8, "1a, built" and "1b, built").** The operator, 2026-12-13: "Sounds like a good idea,
+seven pieces; piece 1a, one launch and two programs, piece 1b, the base service as the one writer
+of config.json, and piece 1c, the unlock rules, built and measured the same day (section 8, "1a,
+built", "1b, built" and "1c, built").** The operator, 2026-12-13: "Sounds like a good idea,
 let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
 that full idea; the rungs at the end are the order to build it in. His answers of 2026-12-14 are
 recorded in section 9. The go-ahead for the preparation, 2026-12-14, quoting the code-homes plan: "I like
@@ -208,8 +209,8 @@ closed; push notifications cover it), the phone (its own service).
 - `data/gui/navigation.json` gains one field per page, `light`: whether it can open as a tool window (every
   tool page; not the world, Title, or a page whose data needs the loaded world).
 - The person's choices (what starts at sign-in, each duty's switch, the pinned tools, the tray's left-click
-  default, the lock-after time) live with the other local settings in `config.json`, readable and editable
-  by hand. Tuning numbers (pacing, retry limits) go in `duties.toml`, read again when it changes.
+  default, the lock-after time: `lock_after_minutes`, built in piece 1c) live with the other local settings
+  in `config.json`, readable and editable by hand. Tuning numbers (pacing, retry limits) go in `duties.toml`, read again when it changes.
 
 **The Settings section,** "When I sign in" (working title), in place of today's separate switches:
 
@@ -217,7 +218,9 @@ closed; push notifications cover it), the phone (its own service).
   [a tool, or the game]
 - Duties: one switch each, with what it costs
 - Tray: which tools the right-click menu offers; what a left click opens
-- Keep my identity unlocked until: sign-out or restart / a time I choose
+- Keep my identity unlocked until: sign-out or restart / a time I choose. (Built in piece 1c beside the
+  choice of how the identity unlocks, in Settings, Account, where a person looks for it; this section
+  does not repeat it.)
 
 ## 5. Interfaces
 
@@ -754,6 +757,46 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      keychain for "Remember on this device"; for Quick PIN and Always ask it starts locked, and a small
      tool window asks for the PIN or the passphrase. Locking wipes the key from memory. Unlocked until
      sign-out or restart by default, with the shorter choices offered (the operator's answer 4).
+
+     **1c, built (2026-12-15, checked against the code that day).** `src/base/unlock.rs` holds it:
+     - *One holder.* `Held` is the only unlocked copy the base service keeps: the pipe check takes a
+       copy for one signature, and every tool window gets a copy (`AppConfig::apply_held`) instead of
+       opening the key store again, as rung 0's windows did. The key's holder wipes its 32 bytes on its
+       last drop (`src/net/keys.rs`), so a lock drops them all: the held one and each window's
+       (`a_lock_leaves_no_copy_of_the_key` counts the holders).
+     - *The person's choice.* `open_by_choice` runs the app's own start-up rules
+       (`AppConfig::apply_to_gui_state`, whose key opening is now `open_identity`) on a scratch state
+       and keeps only the key: at the base service's start, and at each Unlock, from config.json as it
+       is then. "Remember on this device" (and a key from before passphrases) opens without asking.
+       Quick PIN and Always ask open the unlock window: a tool window (`unlock`, 480 by 520 points)
+       drawing the app's own forms (`passphrase_modal::draw`, the PIN form while Quick PIN's sealed copy
+       is there, else the passphrase), which closes once its form ends, unlocked or skipped. The same
+       forms draw over any tool window page that asks for them (the Chat page's own Unlock), and a key a
+       window unlocked is held for every window (`after_window` in `src/base/mod.rs`). The PIN and the
+       passphrase never cross the pipe.
+     - *Asking.* `ToBase::Unlock { show }` (`HumanityOS --unlock`) answers `Unlocked` or `Opened`
+       (`unlock`); `ToBase::Lock` (`HumanityOS --lock`) answers `Locked`. Both are answered for any
+       of the person's programs (Unlock shows a window or does what their own choice lets the device do;
+       Lock only takes away), and neither is in the stable subset. The tray's Unlock and Lock (piece 1e)
+       call the same two.
+     - *How long.* `lock_after_minutes` in config.json (0, the default: until sign-out or restart), set
+       in Settings, Account, under the choice of how the identity unlocks ("Keep my identity unlocked":
+       until I sign out or restart the computer, or for a time I choose, in minutes after the unlock).
+       It counts on the wall clock from the unlock (`LockAfter`); while one is set the event loop looks
+       at least once a minute, because a wait's timer may not count the time a computer sleeps, so a
+       computer that slept past it locks within a minute of waking. A change made in the game or a
+       window reaches the base service as piece 1b's merge patch and counts from the same unlock.
+     - *Until piece 1f* the game still holds a key of its own and unlocks it itself, so the lock and the
+       time reach the base service's copy alone; from 1f the game holds none. A phone runs no base
+       service and shows no lock-after row; the website has none either (a page cannot run while closed).
+
+     **Measured in the rig** (`node scripts/measure-footprint.js --launch`, the release build,
+     2026-12-15): `--lock` answered in 77 ms and the pipe check then answered Locked; `--unlock`
+     opened the identity again in 92 ms, signing with the same public key; a one-minute lock-after
+     time chosen in the game reached the base service as a settings change 0.2 s after that unlock,
+     and it locked by itself 60.2 s after the unlock. The base service still held 23 MB beside the
+     game at 0% processor. (The run's build predates two edits: the list of requests in two tests,
+     which the release build does not compile, and the wording of one log line.)
    - **1d. The messages, mentions and calls duty.** The base service runs the connections to the
      person's servers while no game runs (from piece 1f, always, with the game connected through it),
      event-driven (a socket's frame wakes its loop; no tick), and shows the notices; a click on one opens
@@ -897,6 +940,12 @@ later (CLAUDE.md: fix the doc in the same change):
   `src/base/settings.rs`; passing changes on, `src/base/mod.rs` (`pass_on`); the game's sender,
   `src/engine/base_line.rs`; the rule that only the base service applies a patch,
   `tests/settings_persistence_lint.rs`.
+- The unlock rules (rung 1 piece 1c): the holder, the person's choice, the form and the lock-after
+  time, `src/base/unlock.rs`; holding, locking and the unlock window's end, `src/base/mod.rs`
+  (`BaseApp::unlock`, `hold`, `lock`, `after_window`); a window's copy and the forms over a page,
+  `src/base/tool_window.rs`; the identity opened at a start, `src/config.rs` (`open_identity`,
+  `apply_held`, `lock_after_minutes`); the Settings row, `src/gui/pages/settings.rs` ("Keep my
+  identity unlocked"); `HumanityOS --unlock` and `--lock`, `src/base/cli.rs`.
 - The page dispatch and second-context drawing: [gui-architecture.md](gui-architecture.md);
   `src/gui/dispatch.rs`, `src/gui/screen_surface.rs`.
 - The tray and closing to it: [notifications.md](notifications.md), "The tray"; `src/engine/tray_window.rs`.

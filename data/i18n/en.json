@@ -2613,6 +2613,14 @@
       "generated_above": "New identity generated. WRITE DOWN the 24 words above (covered until you show them): they are the ONLY backup.",
       "generated_below": "New identity generated. WRITE DOWN the 24 words below (covered until you show them), they are the ONLY way to recover this account.",
       "identity": "Identity",
+      "keep_for_minutes": "For a time I choose",
+      "keep_for_minutes_hint": "Locks your identity by itself a number of minutes after you unlock it.",
+      "keep_minutes_hint": "How many minutes after you unlock it your identity locks again by itself. A computer that slept past it locks within a minute of waking.",
+      "keep_minutes_label": "minutes after I unlock it",
+      "keep_unlocked": "Keep my identity unlocked",
+      "keep_unlocked_note": "Once you unlock it, HumanityOS keeps your [[identity]] open in the background, so messages and other work that needs it go on while you do something else. Locked, it asks again before it can sign anything for you.",
+      "keep_until_sign_out": "Until I sign out or restart the computer",
+      "keep_until_sign_out_hint": "The default: it stays unlocked as long as HumanityOS runs, like a program you stay signed in to.",
       "key_heading": "Key Encryption",
       "key_locked": "Your [[private key]] is locked. Unlock to enable signing and wallet features.",
       "key_unlocked": "Your [[private key]] is encrypted and unlocked.",
@@ -6343,7 +6351,8 @@
     "why": "Pictures go at most {{long}} pixels on their longest side, sharp on any phone screen, so they use less data for you and for everyone who opens them."
   },
   "base": {
-    "window_chat": "Chat - HumanityOS"
+    "window_chat": "Chat - HumanityOS",
+    "window_unlock": "Unlock - HumanityOS"
   },
   "bugs": {
     "report_a_bug": "Report a Bug",

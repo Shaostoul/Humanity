@@ -109,6 +109,13 @@ impl IdentityKeys {
         Some(IdentityKeys(Arc::new(Secret(bytes))))
     }
 
+    /// How many holders share this key's memory, which is wiped when the last one drops (tests only:
+    /// the base service's lock proves it leaves none behind, src/base/unlock.rs).
+    #[cfg(test)]
+    pub(crate) fn holders(&self) -> usize {
+        Arc::strong_count(&self.0)
+    }
+
     /// A new identity from the operating system's random source.
     pub fn generate() -> IdentityKeys {
         let mut fresh = identity::generate_new_seed();

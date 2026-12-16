@@ -1520,6 +1520,27 @@ Chat window keeps to the lock.
   `tests/settings_persistence_lint.rs` (only the base service applies a patch)
 - Design: `docs/design/base-service.md`, section 8, rung 1, "1b, built"
 
+### The base service holds the identity, and locks it (base service rung 1 piece 1c, 2026-12-15)
+The base service keeps the person's identity unlocked the way they chose it unlocks, and is the only
+place that holds it: "Remember on this device" opens it without asking; Quick PIN and Always ask leave
+it locked until the person types theirs into its unlock window, a small window of the app's own PIN and
+passphrase forms that closes once it is done. Its tool windows take a copy of the one it holds instead
+of opening the key store again, and the Chat window's own Unlock opens the same forms in the window and
+unlocks every window at once. A lock drops every copy, so the key is wiped from memory: on request, or
+by itself after the time the person chose in Settings, Account ("Keep my identity unlocked": until I
+sign out or restart the computer, the default, or for a number of minutes after I unlock it), counted
+on the wall clock so a computer that slept past it locks within a minute of waking. Until piece 1f the
+game holds a key of its own, outside this lock. A phone runs no base service and shows no such row.
+- Native: `src/base/unlock.rs` (the holder, the person's choice, the form, the lock-after time),
+  `src/base/mod.rs` (`BaseApp::unlock`, `hold`, `lock`, `after_window`, the lock-after check),
+  `src/base/tool_window.rs` (a window's copy, the unlock window, the forms over a page),
+  `src/config.rs` (`open_identity`, `apply_held`, `lock_after_minutes`), `src/gui/pages/settings.rs`
+  ("Keep my identity unlocked"), `crates/humanity-protocol/src/pipe.rs` (`Unlock`, `Lock`, `Unlocked`)
+- Dev: `HumanityOS --unlock` and `--lock` (`src/base/cli.rs`); `node scripts/measure-footprint.js
+  --launch` (lock, unlock with the same identity, a one-minute lock-after time set in the game);
+  `--base-selftest` (locked, the pipe check signs nothing)
+- Design: `docs/design/base-service.md`, section 8, rung 1, "1c, built"
+
 ### A click on a notice opens its conversation; the in-world banner and the taskbar flash (rung 2 part 2, 2026-10-31)
 A click on the operating system's notice opens its conversation (and the window) through the
 in-app list's own path. Each notice carries a token naming nothing (this run's id and a number,

@@ -1353,6 +1353,40 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 }
             });
         }
+
+        // How long the base service keeps the identity unlocked once it is unlocked
+        // (docs/design/base-service.md, rung 1 piece 1c; the operator's answer 4, "Default until
+        // sign-out"), saved as config.json's `lock_after_minutes` and read by src/base/unlock.rs. A
+        // desktop's: a phone runs no base service.
+        #[cfg(not(target_os = "android"))]
+        {
+            /// The time first offered when the person picks "For a time I choose".
+            const FIRST_MINUTES: u32 = 30;
+            ui.add_space(theme.spacing_md);
+            ui.label(RichText::new(t("settings.account.keep_unlocked")).color(theme.text_secondary()).strong());
+            ui.add_space(theme.spacing_xs);
+            widgets::glossary_words(ui, theme, t_marked("settings.account.keep_unlocked_note"), theme.font_size_small, theme.text_muted());
+            ui.add_space(theme.spacing_sm);
+            let mut until_sign_out = state.identity.lock_after_minutes == 0;
+            if ui.radio_value(&mut until_sign_out, true, t("settings.account.keep_until_sign_out")).hint("settings.account.keep_until_sign_out_hint").clicked() {
+                state.identity.lock_after_minutes = 0;
+                state.prefs.settings_dirty = true;
+            }
+            if ui.radio_value(&mut until_sign_out, false, t("settings.account.keep_for_minutes")).hint("settings.account.keep_for_minutes_hint").clicked() && state.identity.lock_after_minutes == 0 {
+                state.identity.lock_after_minutes = FIRST_MINUTES;
+                state.prefs.settings_dirty = true;
+            }
+            if state.identity.lock_after_minutes > 0 {
+                ui.horizontal(|ui| {
+                    // Up to a week by dragging; config.json takes any number of minutes, which this
+                    // row shows as it is until the person drags it.
+                    if ui.add(egui::DragValue::new(&mut state.identity.lock_after_minutes).range(1..=10_080).clamp_existing_to_range(false).speed(1.0)).hint("settings.account.keep_minutes_hint").changed() {
+                        state.prefs.settings_dirty = true;
+                    }
+                    ui.label(RichText::new(t("settings.account.keep_minutes_label")).color(theme.text_secondary()));
+                });
+            }
+        }
     });
 
     ui.add_space(theme.spacing_md);

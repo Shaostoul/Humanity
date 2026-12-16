@@ -66,6 +66,9 @@ pub struct IdentityArea {
     /// The start screen's offer of a kept identity, and the newest copy Start fresh hid (widgets/identity_restore.rs).
     pub identity_restore: Option<crate::gui::widgets::identity_restore::Offer>,
     pub identity_restore_dismissed_ms: u64,
+    /// How long the base service keeps the identity unlocked, in minutes; 0: until sign-out or
+    /// restart (config.json's `lock_after_minutes`, rung 1 piece 1c).
+    pub lock_after_minutes: u32,
     /// True while the passphrase-unlock worker runs the 600k-iter PBKDF2 OFF
     /// the UI thread (v0.306.0). Drives the "Unlocking…" spinner + disables the
     /// button so the click can't re-fire. Previously the PBKDF2 ran inline on
@@ -161,6 +164,7 @@ impl Default for IdentityArea {
             unlock_alert: None,
             identity_restore: None,
             identity_restore_dismissed_ms: 0,
+            lock_after_minutes: 0,
             passphrase_unlocking: false,
             #[cfg(feature = "native")]
             passphrase_unlock_rx: None,

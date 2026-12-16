@@ -46,6 +46,17 @@
 //! and passes a change the game did not make to it on its line ([`FromBase::SettingsChanged`]). Only
 //! this very program may send settings.
 //!
+//! THE UNLOCK (piece 1c). The base service holds the person's identity unlocked, the way they chose
+//! it unlocks: "Remember on this device" opens it without asking, Quick PIN and Always ask leave it
+//! locked until the person types the PIN or the passphrase into the base service's own unlock window.
+//! [`ToBase::Unlock`] asks for that (the tray's Unlock, `HumanityOS --unlock`): answered
+//! [`FromBase::Unlocked`] when it is unlocked (opened from the key store, or already), or
+//! [`FromBase::Opened`] with the page `unlock` when the window now asks. The PIN and the passphrase are
+//! never sent over the pipe. [`ToBase::Lock`] locks it (the key is wiped from the base service's
+//! memory), answered [`FromBase::Locked`]. Both are answered for any of the person's programs: Unlock
+//! only shows a window or does what their own choice already lets the device do, and Lock only takes
+//! away.
+//!
 //! THE PIPE CHECK (rung 0's "one signed round trip"). A program sends 32 random bytes
 //! ([`ToBase::SignCheck`]); the base service adds 32 of its own and signs [`pipe_check_preimage`]:
 //! the domain `hum/base-pipe-check/v1` and the SHA-256 of both nonces in hex. Neither side chooses the
@@ -96,6 +107,11 @@ pub enum ToBase {
     /// Save the settings (piece 1b): a merge patch (RFC 7396) to config.json, made against the
     /// settings the asker last knew. Answered [`FromBase::Saved`] once the file holds it.
     Settings { patch: serde_json::Value },
+    /// Unlock the identity the way the person chose (piece 1c, the module notes); the unlock window,
+    /// when it asks, is shown as `show` says.
+    Unlock { show: Show },
+    /// Lock the identity: the base service wipes the key from its memory (piece 1c).
+    Lock,
 }
 
 /// How a tool window appears. The program that asks decides, because it knows how it was started:
@@ -155,9 +171,14 @@ pub enum FromBase {
     Closed { page: String },
     /// The base service is stopping.
     Stopping,
-    /// There is no unlocked identity: nothing was signed. The identity opens in the base service by
-    /// the person's own choice of how it unlocks, never by being asked over the pipe.
+    /// There is no unlocked identity: nothing was signed (the answer to a pipe check), or the
+    /// identity is locked now (the answer to [`ToBase::Lock`]). The identity opens in the base service
+    /// by the person's own choice of how it unlocks: the pipe can ask for the unlock window, never
+    /// carry a PIN or a passphrase.
     Locked,
+    /// The answer to [`ToBase::Unlock`]: the identity is unlocked (opened from the key store as the
+    /// person chose, or it was already).
+    Unlocked,
     /// The pipe check, signed: the base service's nonce, the identity's public key and the
     /// signature over [`pipe_check_preimage`], all in hex.
     Signed { base_nonce: String, public_key: String, signature: String },
@@ -239,6 +260,8 @@ mod tests {
             ToBase::Play { show: Show::Focus },
             ToBase::GameEvents { pid: 42 },
             ToBase::Settings { patch: serde_json::json!({"fov": 75, "volumes": {"music": null}}) },
+            ToBase::Unlock { show: Show::Focus },
+            ToBase::Lock,
             ToBase::Stop,
         ];
         let mut buf = Vec::new();
@@ -260,6 +283,7 @@ mod tests {
             FromBase::Closed { page: "chat".into() },
             FromBase::Stopping,
             FromBase::Locked,
+            FromBase::Unlocked,
             FromBase::Signed { base_nonce: "cd".repeat(32), public_key: "ef".into(), signature: "01".into() },
             FromBase::OtherVersion { version: "1.2.2".into(), pid: 7, game: true },
             FromBase::Playing { pid: 8, started: true },

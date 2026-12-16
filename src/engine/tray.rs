@@ -328,6 +328,10 @@ fn poll_dev_request(state: &mut EngineState) {
             if let Some(x) = v.get("show").and_then(|x| x.as_str()) {
                 l.show = n::Show::from_id(x);
             }
+            // The base service's lock-after time (rung 1 piece 1c), which it takes from this save.
+            if let Some(m) = v.get("lock_after_minutes").and_then(|x| x.as_u64()) {
+                state.gui_state.identity.lock_after_minutes = u32::try_from(m).unwrap_or(u32::MAX);
+            }
             save_settings(state);
         }
         "notice" => {

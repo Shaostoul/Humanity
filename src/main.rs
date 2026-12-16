@@ -46,8 +46,8 @@ fn main() {
     }
 
     // ── The base service and its commands (docs/design/base-service.md, rung 0, 2026-12-15):
-    //    `--background` runs it; `--open <page>`, `--close <page>`, `--base-stop` and `--base-check [N]` reach it over
-    //    the local pipe from a second launch; `--base-selftest` runs both halves of the pipe in this
+    //    `--background` runs it; `--open <page>`, `--close <page>`, `--unlock`, `--lock`, `--base-stop` and
+    //    `--base-check [N]` reach it over the local pipe from a second launch; `--base-selftest` runs both halves of the pipe in this
     //    one process (CI runs it on Linux). Before the hand-off to a newer exe: at rung 0 the base
     //    service is this file's own. A desktop only: a phone stays one program. ──
     #[cfg(all(feature = "native", not(target_os = "android")))]
@@ -64,6 +64,12 @@ fn main() {
         }
         if args.iter().any(|a| a == "--base-stop") {
             std::process::exit(base::cli::stop());
+        }
+        if args.iter().any(|a| a == "--unlock") {
+            std::process::exit(base::cli::unlock(launch_show()));
+        }
+        if args.iter().any(|a| a == "--lock") {
+            std::process::exit(base::cli::lock());
         }
         if let Some(i) = args.iter().position(|a| a == "--base-check") {
             let rounds = args.get(i + 1).and_then(|n| n.parse().ok()).unwrap_or(20);

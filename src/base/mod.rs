@@ -46,6 +46,13 @@
 //! file as it is on disk, in order, and passes it on to the game (on its line) and to every other
 //! window, which take it (`config::take_settings`).
 //!
+//! RUNG 1, PIECE 1c (2026-12-15): the unlock rules (unlock.rs). The base service holds the identity
+//! unlocked the way the person chose (only "Remember on this device" opens it without them), its tool
+//! windows get copies of the one key it holds, and `ToBase::Unlock` opens the unlock window for Quick
+//! PIN and Always ask: a tool window drawing the app's own PIN and passphrase forms. `ToBase::Lock`,
+//! and the person's lock-after time (`lock_after_minutes`, until sign-out or restart by default),
+//! drop every copy, which wipes the key from memory.
+//!
 //! WHAT IT DOES NOT DO YET, so nobody relies on it: no tray, no duties, no connection, and no signing
 //! for other programs beyond the pipe check; the game holds its own key until piece 1f. Stopping the base service (`--base-stop`) leaves a running game running: the
 //! tray's Quit, which ends both, is piece 1e's.
@@ -54,6 +61,7 @@ pub mod cli;
 pub mod pipe_server;
 pub mod settings;
 pub mod tool_window;
+pub mod unlock;
 
 use crate::net::keys::{IdentityKeys, Signing};
 use crate::net::local_pipe::{self, Address, Peer};
@@ -108,6 +116,11 @@ pub enum BaseEvent {
     /// The settings changed (written by the one writer, piece 1b): every tool window but the one that
     /// made the change takes it.
     SettingsChanged { patch: serde_json::Value, from: settings::MadeBy },
+    /// Unlock the identity the way the person chose (`ToBase::Unlock`, piece 1c); the answer goes back
+    /// on `reply`.
+    Unlock { show: Show, reply: mpsc::Sender<FromBase> },
+    /// Lock the identity: every copy of the key goes (`ToBase::Lock`); the answer goes back on `reply`.
+    Lock { reply: mpsc::Sender<FromBase> },
     /// Stop the base service.
     Stop,
 }
@@ -179,10 +192,21 @@ pub fn run_background(for_game: bool) -> i32 {
     };
     crate::config::route_settings_saves(Some(Arc::new(settings::InProcess(writer.clone()))), "the base service is the one writer of config.json");
 
-    // After the writer is routed, so anything the unlock saves goes through it as well.
-    let keys = unlock();
+    // After the writer is routed, so anything the unlock saves goes through it as well. The one
+    // holder of the unlocked identity (piece 1c; unlock.rs), opened the way the person chose.
+    let held = unlock::Held::default();
+    let mut lock_after = unlock::LockAfter::new(crate::config::AppConfig::load().lock_after_minutes);
+    match unlock::open_by_choice() {
+        unlock::Way::Opened(keys) => {
+            log::info!("[Base] the identity is unlocked ({}...)", humanity_core::text::prefix(&keys.public_key_hex(), 16));
+            held.set(keys);
+            lock_after.unlocked(std::time::SystemTime::now());
+        }
+        unlock::Way::Ask(form) => log::info!("[Base] the identity is locked until the person unlocks it ({form:?}): the pipe check answers Locked"),
+        unlock::Way::Nothing => log::info!("[Base] there is no identity on this computer yet: the pipe check answers Locked"),
+    }
 
-    if let Err(e) = listener.serve(VERSION, handler(keys, proxy.clone(), started, shared.clone(), writer)) {
+    if let Err(e) = listener.serve(VERSION, handler(held.clone(), proxy.clone(), started, shared.clone(), writer)) {
         log::error!("[Base] the pipe's thread could not start: {e}");
         return 1;
     }
@@ -191,6 +215,8 @@ pub fn run_background(for_game: bool) -> i32 {
     let mut app = BaseApp {
         windows: Vec::new(),
         game: None,
+        held,
+        lock_after,
         shared,
         proxy,
         game_priority,
@@ -203,22 +229,6 @@ pub fn run_background(for_game: bool) -> i32 {
     }
     log::info!("[Base] stopped after {:.1} s", started.elapsed().as_secs_f64());
     0
-}
-
-/// The identity, unlocked the way the person chose: the app's own launch rules
-/// (`AppConfig::apply_to_gui_state`), so the base service never opens it in a way the app would not.
-/// "Remember on this device" opens it from the system's key store; Quick PIN and Always ask leave it
-/// locked (the PIN and passphrase windows are rung 1's).
-fn unlock() -> Option<IdentityKeys> {
-    let config = crate::config::AppConfig::load();
-    let mut state = crate::gui::GuiState::default();
-    config.apply_to_gui_state(&mut state);
-    let keys = state.identity.identity_keys.take();
-    match &keys {
-        Some(k) => log::info!("[Base] the identity is unlocked ({}...)", humanity_core::text::prefix(&k.public_key_hex(), 16)),
-        None => log::info!("[Base] the identity is locked (or there is none): the pipe check answers Locked"),
-    }
-    keys
 }
 
 /// Where a written settings change goes (piece 1b): to the game on its line unless the game made it,
@@ -243,7 +253,7 @@ fn pass_on(proxy: EventLoopProxy<BaseEvent>, shared: Shared) -> impl Fn(settings
 
 /// The pipe's requests (the module notes), answered on each connection's thread. Windows and the game
 /// are the event loop's, so opening one is asked of it and waited for.
-fn handler(keys: Option<IdentityKeys>, proxy: EventLoopProxy<BaseEvent>, started: Instant, shared: Shared, writer: Arc<settings::Writer>) -> Handler {
+fn handler(held: unlock::Held, proxy: EventLoopProxy<BaseEvent>, started: Instant, shared: Shared, writer: Arc<settings::Writer>) -> Handler {
     Arc::new(move |request, peer| {
         if let ToBase::Settings { patch } = request {
             if let Some(refused) = not_allowed(&ToBase::Settings { patch: serde_json::Value::Null }, peer) {
@@ -256,11 +266,11 @@ fn handler(keys: Option<IdentityKeys>, proxy: EventLoopProxy<BaseEvent>, started
                 Err(why) => FromBase::Refused { why },
             };
         }
-        handle(request, peer, keys.as_ref(), &proxy, started, &shared)
+        handle(request, peer, &held, &proxy, started, &shared)
     })
 }
 
-fn handle(request: ToBase, peer: &Peer, keys: Option<&IdentityKeys>, proxy: &EventLoopProxy<BaseEvent>, started: Instant, shared: &Shared) -> FromBase {
+fn handle(request: ToBase, peer: &Peer, held: &unlock::Held, proxy: &EventLoopProxy<BaseEvent>, started: Instant, shared: &Shared) -> FromBase {
     if let Some(refused) = not_allowed(&request, peer) {
         log::warn!("[Base] refused {request:?} from process {}: another program of this person's", peer.pid);
         return refused;
@@ -269,7 +279,9 @@ fn handle(request: ToBase, peer: &Peer, keys: Option<&IdentityKeys>, proxy: &Eve
         ToBase::Ping => FromBase::Pong { pid: std::process::id(), up_ms: started.elapsed().as_millis() as u64 },
         // A hello from another version (pipe_server::converse): say ours, and whether the game runs.
         ToBase::Hello { .. } => FromBase::OtherVersion { version: VERSION.to_string(), pid: std::process::id(), game: shared.lock().map(|s| s.pid.is_some()).unwrap_or(false) },
-        ToBase::SignCheck { nonce } => sign_check(&nonce, keys),
+        // A copy of the held key for this one signature, dropped after it (a lock meanwhile wipes the
+        // key once this copy goes).
+        ToBase::SignCheck { nonce } => sign_check(&nonce, held.get().as_ref()),
         ToBase::Play { show } => {
             let (reply, answer) = mpsc::channel();
             if proxy.send_event(BaseEvent::Play { show, reply }).is_err() {
@@ -300,6 +312,21 @@ fn handle(request: ToBase, peer: &Peer, keys: Option<&IdentityKeys>, proxy: &Eve
             let _ = proxy.send_event(BaseEvent::Stop);
             FromBase::Stopping
         }
+        // The windows hold copies of the key, so unlocking and locking are the event loop's.
+        ToBase::Unlock { show } => {
+            let (reply, answer) = mpsc::channel();
+            if proxy.send_event(BaseEvent::Unlock { show, reply }).is_err() {
+                return FromBase::Refused { why: "the base service is stopping".into() };
+            }
+            answer.recv_timeout(OPEN_WAIT).unwrap_or_else(|_| FromBase::Refused { why: "the unlock did not finish in time".into() })
+        }
+        ToBase::Lock => {
+            let (reply, answer) = mpsc::channel();
+            if proxy.send_event(BaseEvent::Lock { reply }).is_err() {
+                return FromBase::Refused { why: "the base service is stopping".into() };
+            }
+            answer.recv_timeout(OPEN_WAIT).unwrap_or_else(|_| FromBase::Refused { why: "the lock did not finish in time".into() })
+        }
         // Answered by the handler, which holds the settings writer (`handler`).
         ToBase::Settings { .. } => FromBase::Refused { why: "the settings are written by the handler".into() },
     }
@@ -307,7 +334,9 @@ fn handle(request: ToBase, peer: &Peer, keys: Option<&IdentityKeys>, proxy: &Eve
 
 /// Whether `peer` may ask `request` (`humanity_protocol::pipe`, "Who may ask what"): `None` when it
 /// may. Every peer is this person's (the server half refused any other account); signing, the game's
-/// line and writing the settings are this very program's alone, and the rest is harmless.
+/// line and writing the settings are this very program's alone, and the rest is harmless (Unlock only
+/// shows the unlock window or does what the person's own choice lets the device do; Lock only takes
+/// away).
 fn not_allowed(request: &ToBase, peer: &Peer) -> Option<FromBase> {
     match request {
         ToBase::SignCheck { .. } | ToBase::GameEvents { .. } | ToBase::Settings { .. } if !peer.same_program => Some(FromBase::Refused { why: "only this very program may ask that".into() }),
@@ -361,6 +390,10 @@ struct Game {
 struct BaseApp {
     windows: Vec<tool_window::ToolWindow>,
     game: Option<Game>,
+    /// The unlocked identity's one holder (piece 1c), shared with the pipe's threads.
+    held: unlock::Held,
+    /// When it locks by itself (the person's lock-after time).
+    lock_after: unlock::LockAfter,
     shared: Shared,
     proxy: EventLoopProxy<BaseEvent>,
     /// The priority class the game is started with (the launch's own; Windows only).
@@ -425,6 +458,80 @@ impl BaseApp {
             None => log::warn!("[Base] the game (process {pid}) ended with no exit code (ended by the system or a signal)"),
         }
         self.end_if_done(event_loop);
+    }
+
+    /// Unlock the identity the way the person chose (`ToBase::Unlock`; unlock.rs): from the key store
+    /// without asking when they chose that, else the unlock window asks.
+    fn unlock(&mut self, event_loop: &ActiveEventLoop, show: Show) -> FromBase {
+        if self.held.get().is_some() {
+            return FromBase::Unlocked;
+        }
+        match unlock::open_by_choice() {
+            unlock::Way::Opened(keys) => {
+                self.hold(keys, None, "opened without asking (remembered on this device, or a key with no passphrase yet)");
+                FromBase::Unlocked
+            }
+            unlock::Way::Nothing => FromBase::Refused { why: "there is no identity on this computer to unlock".into() },
+            unlock::Way::Ask(form) => {
+                let page = unlock::UNLOCK_PAGE.to_string();
+                if let Some(w) = self.windows.iter().find(|w| w.page == page) {
+                    w.bring_forward(show);
+                    return FromBase::Opened { page };
+                }
+                match tool_window::ToolWindow::open(event_loop, &page, show, None) {
+                    Ok(w) => {
+                        log::info!("[Base] the unlock window asks for the {}", if form == crate::gui::PassphraseMode::PinUnlock { "PIN" } else { "passphrase" });
+                        self.windows.push(w);
+                        FromBase::Opened { page }
+                    }
+                    Err(why) => {
+                        log::error!("[Base] the unlock window could not open: {why}");
+                        FromBase::Refused { why }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Hold an unlocked identity: the pipe check signs with it, every tool window but `from` (the one
+    /// that unlocked it, which has it already) gets a copy, and the lock-after time starts.
+    fn hold(&mut self, keys: IdentityKeys, from: Option<WindowId>, how: &str) {
+        log::info!("[Base] the identity is unlocked ({}...): {how}", humanity_core::text::prefix(&keys.public_key_hex(), 16));
+        for w in self.windows.iter_mut().filter(|w| Some(w.id()) != from) {
+            w.take_keys(keys.clone());
+        }
+        self.held.set(keys);
+        self.lock_after.unlocked(std::time::SystemTime::now());
+    }
+
+    /// Lock the identity: the held copy and every window's go, so the key's memory is wiped (its
+    /// holder wipes on its last drop; a pipe check signing this moment drops its copy when done).
+    fn lock(&mut self, why: &str) {
+        let held = self.held.take();
+        for w in &mut self.windows {
+            w.lock();
+        }
+        self.lock_after.locked();
+        if held {
+            log::info!("[Base] the identity is locked ({why}): the key is wiped from memory");
+        }
+    }
+
+    /// After a window's event: a key it unlocked itself (its unlock form, or the Chat page's own
+    /// Unlock) is held for everyone, and an unlock window whose form has ended (unlocked or skipped)
+    /// closes.
+    fn after_window(&mut self, event_loop: &ActiveEventLoop, i: usize) {
+        let found = self.windows[i].keys().filter(|k| self.held.get().as_ref() != Some(*k)).cloned();
+        if let Some(keys) = found {
+            let id = self.windows[i].id();
+            self.hold(keys, Some(id), "unlocked in a window");
+        }
+        if self.windows[i].finished() {
+            let w = self.windows.remove(i);
+            log::info!("[Base] the {} window closed: its form ended", w.page);
+            drop(w);
+            self.end_if_done(event_loop);
+        }
     }
 
     /// A base service started for the game ends once the game has ended and no tool window is open.
@@ -498,7 +605,7 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                     w.bring_forward(show);
                     FromBase::Opened { page }
                 } else {
-                    match tool_window::ToolWindow::open(event_loop, &page, show) {
+                    match tool_window::ToolWindow::open(event_loop, &page, show, self.held.get()) {
                         Ok(w) => {
                             self.windows.push(w);
                             FromBase::Opened { page }
@@ -536,6 +643,23 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                         w.take_settings(&patch);
                     }
                 }
+                // Another lock-after time counts from the same unlock (about_to_wait locks if it passed).
+                if let Some(minutes) = unlock::minutes_in(&patch) {
+                    self.lock_after.set_minutes(minutes);
+                    log::info!("[Base] the lock-after time is now {}", match minutes {
+                        0 => "none: until sign-out or restart".to_string(),
+                        1 => "1 minute".to_string(),
+                        m => format!("{m} minutes"),
+                    });
+                }
+            }
+            BaseEvent::Unlock { show, reply } => {
+                let answer = self.unlock(event_loop, show);
+                let _ = reply.send(answer);
+            }
+            BaseEvent::Lock { reply } => {
+                self.lock("asked over the pipe");
+                let _ = reply.send(FromBase::Locked);
             }
             BaseEvent::Stop => event_loop.exit(),
         }
@@ -555,6 +679,7 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
             return;
         }
         self.windows[i].on_window_event(event);
+        self.after_window(event_loop, i);
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -569,7 +694,17 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                 return;
             }
         }
-        let soonest = self.windows.iter().filter_map(|w| w.repaint_at()).chain(self.play_by).min();
+        // The lock-after time, on the wall clock (unlock.rs): due now, it locks; else the loop looks
+        // again when it is due, and at least once a minute meanwhile.
+        let lock_check = match self.lock_after.left(std::time::SystemTime::now()) {
+            Some(left) if left.is_zero() => {
+                self.lock("the lock-after time the person chose has passed");
+                None
+            }
+            Some(left) => Some(Instant::now() + left.min(unlock::CHECK_AT_LEAST_EVERY)),
+            None => None,
+        };
+        let soonest = self.windows.iter().filter_map(|w| w.repaint_at()).chain(self.play_by).chain(lock_check).min();
         event_loop.set_control_flow(match soonest {
             Some(at) => ControlFlow::WaitUntil(at),
             None => ControlFlow::Wait,
@@ -615,9 +750,13 @@ fn selftest_steps() -> Result<Vec<String>, String> {
     }
 
     // A throwaway identity (never the person's), and a handler with no event loop: Open and Stop are
-    // answered here the way the real handler answers them, minus the window.
+    // answered here the way the real handler answers them, minus the window; Lock drops the held copy
+    // as the real one does, and Unlock holds the throwaway identity again, as "Remember on this
+    // device" would.
     let keys = IdentityKeys::generate();
     let public = keys.public_key_hex();
+    let held = unlock::Held::default();
+    held.set(keys.clone());
     let started = Instant::now();
     let handler: Handler = Arc::new(move |request, _peer| match request {
         ToBase::Open { page, .. } if !TOOL_PAGES.contains(&page.as_str()) => FromBase::Refused { why: format!("no tool window draws \"{page}\"") },
@@ -625,7 +764,15 @@ fn selftest_steps() -> Result<Vec<String>, String> {
         ToBase::Close { page } => FromBase::Closed { page },
         ToBase::Stop => FromBase::Stopping,
         ToBase::Ping => FromBase::Pong { pid: std::process::id(), up_ms: started.elapsed().as_millis() as u64 },
-        ToBase::SignCheck { nonce } => sign_check(&nonce, Some(&keys)),
+        ToBase::SignCheck { nonce } => sign_check(&nonce, held.get().as_ref()),
+        ToBase::Lock => {
+            held.take();
+            FromBase::Locked
+        }
+        ToBase::Unlock { .. } => {
+            held.set(keys.clone());
+            FromBase::Unlocked
+        }
         ToBase::Play { .. } => FromBase::Playing { pid: std::process::id(), started: false },
         ToBase::GameEvents { .. } => FromBase::Refused { why: "no game in the selftest".into() },
         ToBase::Settings { .. } => FromBase::Refused { why: "no settings are written in the selftest".into() },
@@ -675,6 +822,22 @@ fn selftest_steps() -> Result<Vec<String>, String> {
     match client.ask(&ToBase::SignCheck { nonce: "not hex".into() }).map_err(|e| format!("bad nonce: {e}"))? {
         FromBase::Refused { .. } => done.push("a malformed nonce is refused, nothing signed".into()),
         other => return Err(format!("a malformed nonce answered {other:?}")),
+    }
+    match client.ask(&ToBase::Lock).map_err(|e| format!("lock: {e}"))? {
+        FromBase::Locked => {}
+        other => return Err(format!("a lock answered {other:?}")),
+    }
+    match client.ask(&ToBase::SignCheck { nonce: hex::encode(nonce) }).map_err(|e| format!("sign check while locked: {e}"))? {
+        FromBase::Locked => done.push("locked, the pipe check signs nothing".into()),
+        other => return Err(format!("the pipe check while locked answered {other:?}")),
+    }
+    match client.ask(&ToBase::Unlock { show: Show::Hidden }).map_err(|e| format!("unlock: {e}"))? {
+        FromBase::Unlocked => {}
+        other => return Err(format!("an unlock answered {other:?}")),
+    }
+    match client.ask(&ToBase::SignCheck { nonce: hex::encode(nonce) }).map_err(|e| format!("sign check after unlock: {e}"))? {
+        FromBase::Signed { public_key, .. } if public_key == public => done.push("unlocked again, it signs with the same identity".into()),
+        other => return Err(format!("the pipe check after the unlock answered {other:?}")),
     }
     match client.ask(&ToBase::Open { page: "the_world".into(), show: Show::Hidden }).map_err(|e| format!("open: {e}"))? {
         FromBase::Refused { .. } => done.push("a page with no tool window is refused".into()),

@@ -7,8 +7,10 @@ that stays running in the tray, light, with tools opened from it, while the game
 Universe) is a second program started from it. Today (rung 0, and rung 1 piece 1a, 2026-12-15) it
 holds the local pipe's server (`base/pipe_server.rs`), the tool windows (`base/tool_window.rs`: Chat
 alone on the pages-only GPU), the short commands that reach it (`base/cli.rs`: the plain launch's
-`play`, `--open`, `--close`, `--base-stop`, `--base-check`) and its start (`base/mod.rs`), which since
-piece 1a starts the game (`spawn_game`, `HumanityOS --play`) and keeps a line to it. It is a crate of its own, and a sibling of the game
+`play`, `--open`, `--close`, `--unlock`, `--lock`, `--base-stop`, `--base-check`) and its start
+(`base/mod.rs`), which since piece 1a starts the game (`spawn_game`, `HumanityOS --play`) and keeps a
+line to it, since piece 1b writes config.json (`base/settings.rs`), and since piece 1c holds the
+unlocked identity and locks it (`base/unlock.rs`). It is a crate of its own, and a sibling of the game
 rather than under it, because from rung 1 it is the only code that loads the person's key: the
 game's crates may not use it, so nothing running inside the game can reach the key.
 
@@ -17,12 +19,12 @@ game's crates may not use it, so nothing running inside the game can reach the k
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `all(feature = "native", not(target_os = "android"))`: `base/`
-- **Size:** 2,022 lines in 6 files, 178 of them in 1 test files.
+- **Size:** 2,539 lines in 7 files, 179 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
-- **May use** (the plan): core, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 18, net 8, protocol 7, core 2, renderer 2.
+- **May use** (the plan): core, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 23, net 10, core 7, protocol 7, renderer 2.
 - **May be used by** (the plan): app. **Used today by:** app 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 9 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 13 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-engine base::
@@ -55,6 +57,11 @@ All 2 items shown.
   pipe's security allows only this account and refuses remote clients, each end checks the other
   process is this account's and this same program, and the Linux and macOS socket lives in a `0700`
   folder this account owns (base-service.md, section 2, the pipe; rule 3).
+- It holds the one unlocked copy of the identity (piece 1c, `unlock.rs` `Held`), opened only the way
+  the person chose (the app's own start-up rules, `AppConfig::open_identity`); its tool windows take
+  copies of it (`AppConfig::apply_held`), never open the key store themselves, and a lock drops every
+  copy so the key's memory is wiped. A PIN or passphrase is typed only into its own unlock window,
+  never sent over the pipe.
 - The pipe check signs a domain-separated hash of both sides' nonces (`Signing::PipeCheck`,
   `hum/base-pipe-check/v1`), so it can never be turned into a chat, request or object signature
   (docs/reference/cryptography.md).
@@ -62,7 +69,7 @@ All 2 items shown.
   (CLAUDE.md, the operator's machine). The game it starts gets the launch's choice in
   `HUMANITY_LAUNCH_SHOW`, never `HUMANITY_TAKE_FOCUS` (removed from the game's environment).
 - Who may ask what (`not_allowed`, piece 1a): any of this person's programs may ask Play, Stop, Ping,
-  Open and Close; only this same program may ask for a signature (`SignCheck`), hold the game's
+  Open, Close, Unlock and Lock; only this same program may ask for a signature (`SignCheck`), hold the game's
   line (`GameEvents`) or write the settings (`Settings`), and the line only for the game it
   started, checked by process id. Another
   version gets `OtherVersion` and one request of the stable subset (`humanity_protocol::pipe`).
@@ -81,14 +88,18 @@ All 2 items shown.
 - `node scripts/measure-footprint.js --launch`: piece 1a's proof in the rig sandbox. A plain launch
   ends, leaving one base service and one game connected back to it; the game's setting change is
   written by the base service, keeping a key a whole-file write would drop (piece 1b); a second
-  launch starts no second game; closing the game ends the base service started for it.
+  launch starts no second game; `--lock` wipes the key, `--unlock` opens it again, and a one-minute
+  lock-after time chosen in the game locks it by itself (piece 1c); closing the game ends the base
+  service started for it.
 - `just test-lib settings_patch` (the store's half: what a save sends, taking a change) and
-  `just test-lib base::settings` (the writer: in order, on the file as it is, passed on).
+  `just test-lib base::settings` (the writer: in order, on the file as it is, passed on);
+  `just test-lib base::unlock` (a lock leaves no copy of the key, the form asked, the lock-after time).
 
 ## Open work
 
-- Rung 1 (base-service.md, section 8), pieces 1c to 1g: the unlock rules, the messages duty, the
-  tray and Settings, the game without the key, calls and the proof.
+- Rung 1 (base-service.md, section 8), pieces 1d to 1g: the messages duty, the tray and Settings
+  (with the tray's Unlock and Lock), the game without the key (until then the game holds a key of its
+  own, outside the base service's lock), calls and the proof.
 - A game that reaches the base service but is not the one it started (`--play` beside a running
   base service) sends its settings to it but has no line, so it does not take the others' changes.
 - The peer check on macOS and the BSDs (`getpeereid` gives the account, not the process, so

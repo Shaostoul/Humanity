@@ -2328,7 +2328,7 @@ it). Nothing built in the app.
 
 ---
 
-### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 and rung 1 pieces 1a and 1b built 2026-12-15)
+### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 and rung 1 pieces 1a to 1c built 2026-12-15)
 
 Operator, 2026-12-13, after his new SOLAKAKA E9 Pro mouse froze (diagnosed the same day as a fault in
 the mouse: the wheel still worked during freezes, on cable, on two USB controllers, with no vendor
@@ -2376,8 +2376,12 @@ launch ends in 1.0 s, the base service beside the game holds 22 MB and no proces
 cost is unchanged, and closing the game ends its base service in 0.8 s. **Piece 1b built 2026-12-15**
 (design section 8, "1b, built"): while the base service runs it alone writes `config.json`; the game
 and the tool windows send what changed as merge patches (RFC 7396), applied to the file as it is on
-disk, in order, and passed on to the others, which take them. Next: 1c to 1g (the unlock rules, the
-messages duty, the tray and Project Universe, the game without the key, calls and the proof).
+disk, in order, and passed on to the others, which take them. **Piece 1c built 2026-12-15** ("1c,
+built"): the base service holds the one unlocked copy of the identity, opened only the way the person
+chose (Quick PIN and Always ask by its own unlock window, `HumanityOS --unlock`), gives its tool windows
+copies, and a lock (`--lock`, or the lock-after time in Settings, Account, until sign-out or restart by
+default) drops every copy. Next: 1d to 1g (the messages duty, the tray and Project Universe, the game
+without the key, calls and the proof).
 Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group

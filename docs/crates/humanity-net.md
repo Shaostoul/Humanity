@@ -16,12 +16,12 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 42,611 lines in 81 files, 7,124 of them in 25 test files.
+- **Size:** 42,685 lines in 81 files, 7,124 of them in 25 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 57.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 87, protocol 78.
-- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 635, engine 111, base 8.
+- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 636, engine 111, base 10.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 400 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 401 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gui::pages::settings::recovery_net::
@@ -31,7 +31,7 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 
 | Item | References | From |
 |---|---:|---|
-| `net::keys::IdentityKeys` | 47 | gui 46, engine 1 |
+| `net::keys::IdentityKeys` | 50 | gui 47, base 2, engine 1 |
 | `net::http::get` | 27 | gui 24, engine 3 |
 | `net::http::RequestExt` | 26 | gui 25, engine 1 |
 | `net::http::text` | 20 | gui 20 |

@@ -5670,6 +5670,19 @@ fn snapshot_settings_recovery() {
     });
 }
 
+/// Settings > Account with a passphrase-sealed identity: the unlock card, how the identity unlocks and
+/// "Keep my identity unlocked" (base service rung 1 piece 1c) with a time chosen, 30 minutes.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_settings_unlock() {
+    render_page_png("settings_unlock", 960, 2400, |ctx, theme, state| {
+        state.profile.profile_public_key = "07".repeat(1952);
+        state.identity.encrypted_private_key = "sealed".into();
+        state.identity.lock_after_minutes = 30;
+        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::draw_account_content(ui, theme, state));
+    });
+}
+
 /// Planet Tuner (v0.1120): seeded as if standing on Mars in Dev mode, so the
 /// live readout, every editor group, and the save row all render instead of
 /// the gate cards. The def is parsed from real mars.ron field values.

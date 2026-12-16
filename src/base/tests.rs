@@ -83,7 +83,7 @@ fn another_version_gets_one_request_of_the_stable_subset() {
     assert!(matches!(answers[0], FromBase::OtherVersion { game: true, .. }), "{answers:?}");
     assert_eq!(answers[1], FromBase::Playing { pid: 3, started: false });
 
-    for request in [ToBase::Open { page: "chat".into(), show: Show::Focus }, ToBase::SignCheck { nonce: "ab".repeat(32) }, ToBase::GameEvents { pid: 1 }, ToBase::Settings { patch: serde_json::json!({"fov": 70}) }] {
+    for request in [ToBase::Open { page: "chat".into(), show: Show::Focus }, ToBase::SignCheck { nonce: "ab".repeat(32) }, ToBase::GameEvents { pid: 1 }, ToBase::Settings { patch: serde_json::json!({"fov": 70}) }, ToBase::Unlock { show: Show::Focus }, ToBase::Lock] {
         let mut s = Scripted::sending(&[ToBase::Hello { version: "0.0.1".into() }, request.clone(), ToBase::Ping]);
         converse(&mut s, VERSION, &pong_handler(), SAME);
         let answers = s.answers();
@@ -97,7 +97,8 @@ fn another_version_gets_one_request_of_the_stable_subset() {
 }
 
 /// Who may ask what: signing, the game's line and writing the settings only this very program; Play,
-/// Stop, Ping, Open and Close any program of this person's. Seen red 2026-12-15 with Settings left
+/// Stop, Ping, Open, Close, Unlock and Lock any program of this person's (Unlock only shows the unlock
+/// window or does what the person's own choice lets the device do; Lock only takes away). Seen red 2026-12-15 with Settings left
 /// out of `not_allowed`: the assertion failed on the settings request "from another program".
 #[test]
 fn only_this_program_may_sign_hold_the_line_or_write_the_settings() {
@@ -105,7 +106,7 @@ fn only_this_program_may_sign_hold_the_line_or_write_the_settings() {
         assert!(matches!(not_allowed(&request, &OTHER), Some(FromBase::Refused { .. })), "{request:?} from another program");
         assert_eq!(not_allowed(&request, &SAME), None, "{request:?} from this program");
     }
-    for request in [ToBase::Ping, ToBase::Stop, ToBase::Play { show: Show::Behind }, ToBase::Open { page: "chat".into(), show: Show::Hidden }, ToBase::Close { page: "chat".into() }] {
+    for request in [ToBase::Ping, ToBase::Stop, ToBase::Play { show: Show::Behind }, ToBase::Open { page: "chat".into(), show: Show::Hidden }, ToBase::Close { page: "chat".into() }, ToBase::Unlock { show: Show::Hidden }, ToBase::Lock] {
         assert_eq!(not_allowed(&request, &OTHER), None, "{request:?} is harmless");
     }
 }

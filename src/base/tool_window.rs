@@ -19,11 +19,20 @@
 //! through the settings store, which hands it to the base service's one writer (settings.rs); a
 //! change the game or another window made comes back through [`ToolWindow::take_settings`].
 //!
+//! THE KEY (rung 1 piece 1c). A window gets a copy of the identity the base service holds (or none
+//! while it is locked), never opening the key store itself (`AppConfig::apply_held`); a lock takes the
+//! copy away ([`ToolWindow::lock`]). The app's own unlock forms are drawn over any page that asks for
+//! them (the Chat page's Unlock), and the unlock window ([`unlock::UNLOCK_PAGE`]) is a window of those
+//! forms alone, which closes once its form has ended; a key a window unlocked is held by the base
+//! service for every window (src/base/mod.rs, `after_window`).
+//!
 //! NOT YET: no connection (piece 1d moves it into the base service), so the page shows Chat the way
 //! the app does before it connects.
 
+use super::unlock;
 use crate::gui::theme::{load_theme, Theme};
 use crate::gui::GuiState;
+use crate::net::keys::IdentityKeys;
 use crate::renderer::pages_gpu::PagesGpu;
 use humanity_protocol::pipe::Show;
 use std::sync::Arc;
@@ -35,6 +44,10 @@ use winit::window::{Window, WindowId};
 /// The window's first size, in logical points: room for the chat's server rail, a channel list
 /// and the messages. The person resizes it like any window.
 const FIRST_SIZE: (f64, f64) = (1000.0, 720.0);
+
+/// The unlock window's first size: its form (400 points wide, gui/widgets/passphrase_modal.rs) and
+/// the margins around it.
+const UNLOCK_SIZE: (f64, f64) = (480.0, 520.0);
 
 pub struct ToolWindow {
     /// The page it draws (`chat`).
@@ -51,17 +64,19 @@ pub struct ToolWindow {
 }
 
 impl ToolWindow {
-    /// Open the window for `page`, draw its first frame while it is still hidden (so it never
-    /// shows a blank or white window), then show it as `show` says.
-    pub fn open(event_loop: &ActiveEventLoop, page: &str, show: Show) -> Result<ToolWindow, String> {
+    /// Open the window for `page` with a copy of the identity the base service holds (`keys`, `None`
+    /// while locked), draw its first frame while it is still hidden (so it never shows a blank or
+    /// white window), then show it as `show` says.
+    pub fn open(event_loop: &ActiveEventLoop, page: &str, show: Show, keys: Option<IdentityKeys>) -> Result<ToolWindow, String> {
         let t = Instant::now();
-        let title = match page {
-            "chat" => humanity_core::i18n::t("base.window_chat").to_string(),
-            other => other.to_string(),
+        let (title, size) = match page {
+            "chat" => (humanity_core::i18n::t("base.window_chat").to_string(), FIRST_SIZE),
+            unlock::UNLOCK_PAGE => (humanity_core::i18n::t("base.window_unlock").to_string(), UNLOCK_SIZE),
+            other => (other.to_string(), FIRST_SIZE),
         };
         let attrs = Window::default_attributes()
             .with_title(title)
-            .with_inner_size(winit::dpi::LogicalSize::new(FIRST_SIZE.0, FIRST_SIZE.1))
+            .with_inner_size(winit::dpi::LogicalSize::new(size.0, size.1))
             .with_active(show == Show::Focus)
             .with_visible(false);
         let window = Arc::new(event_loop.create_window(attrs).map_err(|e| format!("the window: {e}"))?);
@@ -78,7 +93,12 @@ impl ToolWindow {
         // Its settings saves name this window, so the base service passes them to every other
         // program and window but this one (piece 1b; src/base/settings.rs).
         state.prefs.settings_known.origin = u64::from(window.id());
-        crate::config::AppConfig::load().apply_to_gui_state(&mut state);
+        crate::config::AppConfig::load().apply_held(&mut state, keys);
+        // The unlock window is its form alone, asking the way the person chose (unlock.rs).
+        if page == unlock::UNLOCK_PAGE {
+            state.identity.passphrase_mode = unlock::form(&state).ok_or("there is no identity on this computer to unlock")?;
+            state.identity.passphrase_needed = true;
+        }
         // The protected setup, from its own file, as the game's start reads it (engine_boot.rs): the
         // chat page keeps to its lock, and a save from this window can never carry it as off.
         state.chat.protected.setup = crate::config::AppConfig::load_protected_setup();
@@ -98,6 +118,37 @@ impl ToolWindow {
     /// What this window's settings saves are named by (`SettingsKnown::origin`).
     pub fn origin(&self) -> u64 {
         u64::from(self.window.id())
+    }
+
+    /// This window's copy of the key, if it has one.
+    pub fn keys(&self) -> Option<&IdentityKeys> {
+        self.state.identity.identity_keys.as_ref()
+    }
+
+    /// Take the key the base service now holds (unlocked elsewhere), as the app takes an unlocked key.
+    pub fn take_keys(&mut self, keys: IdentityKeys) {
+        self.state.identity.identity_keys = Some(keys);
+        self.state.apply_pq_identity();
+        // A form still asking to unlock has nothing left to ask: it ends (the unlock window then
+        // closes), with what was typed into it wiped.
+        if self.state.identity.passphrase_needed && matches!(self.state.identity.passphrase_mode, crate::gui::PassphraseMode::Unlock | crate::gui::PassphraseMode::PinUnlock) {
+            self.state.identity.passphrase_needed = false;
+            humanity_core::platform::key_wrap::wipe_string(&mut self.state.identity.passphrase_input);
+            humanity_core::platform::key_wrap::wipe_string(&mut self.state.identity.pin_input);
+        }
+        self.window.request_redraw();
+    }
+
+    /// The base service locked: this window's copy of the key goes.
+    pub fn lock(&mut self) {
+        unlock::lock_state(&mut self.state);
+        self.window.request_redraw();
+    }
+
+    /// An unlock window whose form has ended (the identity unlocked, or the person chose to go on
+    /// without it): the window is done.
+    pub fn finished(&self) -> bool {
+        self.page == unlock::UNLOCK_PAGE && !self.state.identity.passphrase_needed
     }
 
     /// Take a settings change another program or window made (piece 1b), and draw it.
@@ -156,6 +207,14 @@ impl ToolWindow {
         let mut output = self.ctx.run_pass(input, |ctx| {
             if page == "chat" {
                 crate::gui::pages::chat::draw(ctx, theme, state);
+            } else if page == unlock::UNLOCK_PAGE {
+                // The unlock window: the theme's page behind the form, as the app shows it over a page.
+                ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_| {}));
+            }
+            // The app's own unlock forms, over the page that asked for them (frame_ui_run.rs draws them
+            // the same way in the app).
+            if state.identity.passphrase_needed {
+                crate::gui::widgets::passphrase_modal::draw(ctx, theme, state);
             }
         });
         self.egui_state.handle_platform_output(&self.window, output.platform_output);
