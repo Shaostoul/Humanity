@@ -139,8 +139,9 @@
           if (asset) {
             btn.href = releaseFileUrl(d.tag, asset.name);
             // A release file's own address is a direct download link: the browser downloads it.
-            // Name the size when it is the full game, so a ~380 MB download
-            // is not a surprise. (A bare exe fallback is not the full game.)
+            // Name the size when it is the full game, read from the release itself, so a download of
+            // several hundred MB is not a surprise. (The page's own text names no size since 2026-12-16:
+            // it said about 380 MB while the zip had grown to about 600.) A bare exe is not the full game.
             var full = /\.(zip|tar\.gz)$/i.test(asset.name) && asset.size;
             sub.textContent = (full ? 'Full game, ' + Math.round(asset.size / 1e6) + ' MB · ' : '') +
               'Downloads from GitHub Releases · v' + ver;
