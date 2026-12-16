@@ -88,6 +88,14 @@ same day: "Let's not worry about a release until the work is done").
    chat and announcements in the one Chat. Votes are planned in organisations.md section 8d (the operator's
    answers that day: starting alone is allowed, ballots open, `votes.cast`); rung 6a, the minute book's
    rules, is being built.
+   STATUS 2026-12-15: rung 6a is PARKED on refs/heads/park/org-rung-6a (127c562b5, the same commit as
+   refs/heads/worktree-agent-a3f9f3e6a4bf3b294; based on main 2705231cb), not landed. Rounds 1 to 5 are complete;
+   round 6 is a WIP of the operator's decision that day: an organisation cannot be handed over while any page
+   of its record was vouched for by its writer alone (a founder who started alone runs it, and starts it again
+   with co-founders to hand it on). Next step, in order: finish round 6 from the branch's
+   .claude/handoff/6a-handoff.md (red-first battery, moved scenarios' reasons, the website UI mirror, section 8d,
+   the full checks), then the rules critic attacks it (round 7), then merge; then the store rung (BUG-523) and
+   rung 6b (the page writer). The journal entry of 2026-12-15 has the detail.
 
 The game items below are PAUSED, not dropped.
 
