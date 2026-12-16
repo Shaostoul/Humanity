@@ -749,13 +749,11 @@ Semver with strict rules:
 - `0.X.Y`, Non-Rust changes only (HTML/JS/CSS/docs/config)
 - `1.0.0`, Reserved for fully functional product
 
-Automated bump script (`node scripts/bump-version.js [patch|minor|major]`) updates version locations:
-
-1. `web/shared/sw.js`, `CACHE_NAME`
-2. `web/pages/settings-app.js`, version display
-3. `web/pages/ops.html`, debug version
-4. `web/shared/shell.js`, version reference
-5. `web/activities/download.html` (removed), fallback badge
+Automated bump script (`node scripts/bump-version.js [patch|minor|major]`), run only by a release. The
+files it stamps (the root `Cargo.toml`, `Cargo.lock`'s own entries, the service worker, the Settings,
+Ops, shell and Download scripts, and every page whose script `?v=` moved) are listed in
+[../ai/release.md](../ai/release.md); `--changed-list <file>` names them exactly. Checked against the
+script on 2026-12-16.
 
 Note: the Tauri shell was dropped in favor of native egui; there is no `app/` directory or `tauri.conf.json` in the current repo.
 

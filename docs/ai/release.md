@@ -65,7 +65,7 @@ batching rule above; these are the steps of a RELEASE.
 
 **Before tagging a release, ALWAYS:**
 1. Bump version: `node scripts/bump-version.js [patch|minor]`
-   - This updates all 7 locations: `Cargo.toml`, `Cargo.lock` (its own `humanity-engine` entry, since 2026-10-12: it had lagged a version behind), `web/shared/sw.js`, `web/pages/settings-app.js`, `web/pages/ops.html`, `web/shared/shell.js`, `web/pages/download.html`. Stage all seven BY NAME in the release commit (the v0.1316.0 commit missed one because the list here was short). `web/pages/index.html` left the list on 2026-11-02: the front door that replaced the page has no proof tile to stamp.
+   - It writes the version into the root `Cargo.toml`, any crate under `crates/` that carries its own, `Cargo.lock`'s `humanity-*` entries, `web/shared/sw.js`, `web/pages/settings-app.js`, `web/pages/ops-app.js`, `web/shared/shell.js`, `web/pages/download.html` and `download-app.js`, then every page whose script `?v=` moved and the script-version table. Stage what `--changed-list <file>` writes, BY NAME, in the release commit (`just release` does): a hand-kept list is the one that bites (the v0.1316.0 commit missed a file because the list here was short, and this list still named `ops.html` after the stamp moved to `ops-app.js`). Checked against `scripts/bump-version.js` on 2026-12-16.
 2. Commit the version bump IN the same commit (not separate)
 3. Push to main
 4. Tag and release: `git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z --title "vX.Y.Z" --notes "..."`

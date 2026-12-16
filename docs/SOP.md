@@ -1,75 +1,49 @@
 # Standard Operating Procedure (SOP)
 
-Single source of truth for how HumanityOS development stays in sync across all environments.
+How HumanityOS development stays in sync across GitHub, the servers and the development machines.
+This page is the hub: each section says what to do and links the document that owns the detail.
+**Checked against the code 2026-12-16:** `scripts/bump-version.js`, the Justfile's `release`,
+`tag`, `deliver`, `sync`, `sync-web`, `status` and `logs` recipes, `.github/workflows/deploy.yml`,
+`scripts/humanity-backup-db.sh` and its timer, `src/renderer/gpu_choice.rs`, `src/gui/layers.rs`.
+Rewritten that day: the page still described a single crate with no workspace, a tag on every
+bump and a web-first UI, all long gone.
 
 ## Environments
 
-| Environment | Purpose | Path |
-|-------------|---------|------|
-| **GitHub** | Source of truth for code | github.com/Shaostoul/Humanity |
-| **VPS** | Production server + web hosting | server1.shaostoul.com (united-humanity.us) |
-| **Local PC** | Development machine | C:\Humanity |
+| Environment | Purpose | Where |
+|-------------|---------|-------|
+| **GitHub** | Source of truth for code; builds the relay and the releases | github.com/Shaostoul/Humanity |
+| **First server** | Production relay and website | server1.shaostoul.com (united-humanity.us), `ssh humanity-vps` |
+| **Second server** | The second relay of the federation | public.guide, `ssh humanity-vps2` ([admin/site-resilience.md](admin/site-resilience.md)) |
+| **Windows PC** | The operator's development machine | `C:\Humanity` |
+| **Linux laptop** | The second development machine | [ai/linux-dev-box.md](ai/linux-dev-box.md) |
 
-## Before Every Session
+## Before every session
 
-1. **Read `docs/STATUS.md`** first. It lists every built feature, what's partial, and what's next. This prevents re-researching or rebuilding existing features.
-2. **Read `docs/BUGS.md`** to know what's been fixed. Never re-fix a resolved bug.
-3. **Sync check** (MANDATORY): Run the version sync check below. If local and GitHub differ, push + tag before doing anything else.
+`just brief` is the one-shot orientation: the local version against the latest release, CI, the
+deploy, the journal and the disk. A top-level session then follows CLAUDE.md's START HERE (TIER 0 of
+`docs/PRIORITIES.md`, the journal, [ai/orchestrator.md](ai/orchestrator.md)). Before building or
+fixing anything, search `docs/FEATURES.md` and `docs/BUGS.md` (large: search them, do not read them
+whole). If the feature exists, improve it; if the bug is marked fixed, do not fix it again.
 
-## Version Sync Check (MANDATORY, every session start + before ending)
+## Versions and releases
 
-Local version must always match GitHub. Check and fix drift:
+**The rules and the steps are in [ai/release.md](ai/release.md) and the `release` skill.** In short:
 
-```bash
-# 1. Read local version from Cargo.toml
-node -p "require('fs').readFileSync('Cargo.toml','utf8').match(/^version\s*=\s*\"(.+?)\"/m)[1]"
-
-# 2. Read latest GitHub release tag
-gh release list --repo Shaostoul/Humanity --limit 1
-
-# 3. If they differ: push YOUR changes, tag, and create release.
-# NEVER `git add -A` / `git commit -a`: several Claude sessions share this one
-# checkout, and a blanket add sweeps their in-flight work into your commit
-# (it happened three times on 2026-07-30; see CLAUDE.md "Sharing this checkout").
-# Stage your own files by name, and use -F for any multi-line message (PS 5.1
-# mangles -m, see the gotchas):
-just mine <your files>            # stage exactly what you changed
-git commit -F <msgfile>
-git push origin main
-git tag v<VERSION>
-git push origin v<VERSION>
-gh release create v<VERSION> --repo Shaostoul/Humanity --title "v<VERSION>" --notes "<summary of changes>"
-```
-
-**Rules:**
-- If local version > GitHub version: push + tag + release immediately
-- If local version < GitHub version: something is wrong, investigate (local should never be behind)
-- If equal: no action needed, proceed with session
-- **At session end**: If any changes were made during the session, ensure they are pushed and GitHub matches local
-- External SSD backup planned at v1.0.0
-
-## Version Sync Protocol
-
-All version strings MUST stay in sync. Use the bump script:
-
-```bash
-node scripts/bump-version.js patch   # non-Rust changes (HTML/JS/CSS/docs)
-node scripts/bump-version.js minor   # Rust code changed (requires recompile)
-```
-
-This updates all 7 locations automatically (the front page's proof tile left the list on 2026-11-02, with the page):
-- `Cargo.toml` (root package version field)
-- `Cargo.lock` (its own `humanity-engine` entry, since 2026-10-12: it had lagged a version behind)
-- `web/shared/sw.js` (CACHE_NAME bump)
-- `web/pages/settings-app.js` (version tag)
-- `web/pages/ops.html` (debug version)
-- `web/shared/shell.js` (version string)
-- `web/pages/download.html` (fallback version badge + subtitle)
-
-> A SHORT LIST IS THE ONE THAT BITES. This list said six until 2026-09-20 and
-> the v0.1316.0 release commit missed `index.html` because of it; it said seven
-> after Cargo.lock joined on 2026-10-12. The list that cannot be wrong is
-> `scripts/bump-version.js` itself; stage every file it names BY NAME.
+- **A push is not a release** (2026-12-15). `just ship` commits and pushes; it neither bumps the
+  version nor tags. Releases are cut once or twice a day on the batch.
+- **Only a release moves the version:** the release skill or `just release`, both through
+  `node scripts/bump-version.js patch|minor`. The bump writes the version into the root
+  `Cargo.toml`, any crate that carries its own, `Cargo.lock`'s `humanity-*` entries,
+  `web/shared/sw.js`, `web/pages/settings-app.js`, `web/pages/ops-app.js`, `web/shared/shell.js`,
+  `web/pages/download.html` and `download-app.js`, then the pages whose script `?v=` moved and the
+  script-version table. A short list is the one that bites, so stage what
+  `--changed-list <file>` writes rather than any list on a page, this one included.
+- **Only `just tag` makes the tag** (`scripts/tag-release.js`). It reads the version back from the
+  committed `Cargo.toml`, delivers the build to the operator's PC first, and refuses an existing
+  tag, an uncommitted bump or a HEAD not on origin/main. Never type a tag number from memory, never
+  delete or re-tag.
+- A release stays a draft until every file is on it, then `scripts/publish-release.js` publishes it.
 
 ## Keeping components up to date (operator, 2026-10-23)
 
@@ -95,7 +69,7 @@ two; never let it fall far behind (it was 11 versions behind on 2026-10-23).
    `ssh humanity-vps "rustup toolchain install <version> --profile minimal"` and the same for
    `humanity-vps2`. Do the servers first so the next deploy never stalls on a download.
 2. Change `channel` in `rust-toolchain.toml`. The GitHub workflows install whatever it names.
-3. `cargo check --features native` and `cargo check --features relay --no-default-features`,
+3. `cargo check --features native` and `node scripts/warnings-ratchet.js relay`,
    `just lints`, the lib tests, then the next release's runtime checks; fix what the new version
    flags.
 4. Agents' worktrees pick the pin up when they merge main (one cold build each, expected).
@@ -116,177 +90,54 @@ and the website (Cargo.toml says which; done 2026-10-24, docs/reference/cryptogr
 is held to the RFC 9106 vector (crates/humanity-protocol/src/kdf.rs). Last applied: 2026-10-24, 282 crates.
 sccache, `just`, node and the other tools follow the same rule: current, deliberately.
 
-## After Every Push
+## After every push
 
-CI automatically deploys to VPS. If CI fails:
-```bash
-just sync    # force-sync VPS (fetch, reset, rebuild, rsync, restart)
-```
+A push to main deploys by itself (`.github/workflows/deploy.yml`). A GitHub runner builds the relay
+when Rust changed, the first server swaps the finished program in with one rename, lays out the web
+root, and restarts the relay only when something it runs changed (Rust, or `data/` outside
+`library/`, `coordination/` and `performance/`), then waits for `/health`. `just status` shows the
+recent commits, the deploy runs and the live site.
 
-For web-only changes (faster):
-```bash
-just sync-web   # rsync assets only, no rebuild
-```
-
-## GitHub Release Tags
-
-Create a release tag when shipping notable versions:
-```bash
-git tag v0.XX.0
-git push origin v0.XX.0
-```
-This triggers the desktop app build workflow (Windows/Mac/Linux installers).
-
-**Do NOT skip tags.** The download page pulls from GitHub Releases API. Stale tags mean users get old builds.
-
-> **Recommendation, flagged 2026-06-30, not yet an enforced rule, operator review
-> wanted:** release signing (`just sign-release`) is manual and passphrase-gated,
-> operator-only. During an autonomous loop-mode run, tags can land every 10-25
-> minutes, faster than a human can keep up with signing. This has now caused the
-> desktop auto-updater to silently freeze twice (v0.421-469, 48 releases; and again
-> through v0.637, 12+ releases), because the fail-closed updater only offers a
-> **signed** latest release. Consider tagging/releasing at coarser checkpoints
-> (end of a work session, or when a TIER 0 item in `docs/PRIORITIES.md` completes)
-> rather than on every `Cargo.toml` version bump, bump the version for internal
-> tracking every time, but only `git tag` + `gh release create` at those coarser
-> points. This reduces the signing backlog without changing the "don't skip tags,
-> don't re-tag" rule for whatever IS tagged.
-
-## Feature Tracking (STATUS.md)
-
-`docs/STATUS.md` is the feature inventory. Update it when:
-- A new feature is built (add row, mark as built)
-- A feature changes scope (update description)
-- A feature is removed (remove row)
-
-Format per feature:
-```
-| Feature Name | Status | Version | Notes |
-```
-
-Status values: Built, Partial, Planned, Removed
-
-## Bug Tracking (BUGS.md)
-
-`docs/BUGS.md` tracks all known bugs and their resolution status.
-
-Format:
-```
-### BUG-XXX: Short description
-- **Status**: Fixed / Open / Won't Fix
-- **Version Found**: v0.XX.X
-- **Version Fixed**: v0.XX.X
-- **Description**: What's wrong
-- **Fix**: What was done (if fixed)
-```
-
-**CRITICAL**: Always check BUGS.md before fixing a bug. If it's already marked Fixed, DO NOT re-fix it. Move on.
-
-## Preventing Duplicate Features
-
-Before building anything:
-1. Read `docs/STATUS.md` feature list
-2. Search the codebase: `grep -r "feature_name" src/ web/`
-3. Check the changelog: `grep -i "feature_name" CHANGELOG.md`
-
-If it exists, enhance it. Don't rebuild it.
-
-## Code Structure
-
-Single Rust crate at the repo root since v0.90.0. No workspace, no sub-crates.
-Feature flags `native`, `relay`, and `wasm` select what gets compiled in.
-
-```
-Humanity/
-  src/        Single Rust crate. Subdirs: relay/ (backend), gui/ (egui native UI),
-              renderer/ (wgpu), ecs/, systems/ (game), terrain/, ship/, physics/,
-              audio/, assets/ (loader), net/, mods/. main.rs picks --headless or
-              full desktop based on the runtime flag.
-  web/        Website frontend (HTML, JS, CSS) served by nginx.
-              chat/ (WS client), pages/ (standalone), shared/ (shell, theme).
-  data/       Hot-reloadable game and config data (CSV, TOML, RON, JSON).
-  assets/     Shared media (icons, shaders, models, textures, audio).
-  schemas/    TOML schema definitions for data files.
-  docs/       All documentation, including design specs and the Humanity Accord.
-  scripts/    Build/deploy/version tooling.
-  Cargo.toml  Single root manifest. No workspace.
-```
-
-Binary output is `target/release/HumanityOS.exe`. Run with `--headless` for VPS
-relay-only mode; default mode loads the full desktop client.
-
-**Never rename these directories without updating ALL references.** Past restructures
-(engine/ → native/ in v0.37.0, native/ eliminated and folded into src/ in v0.88.0,
-server/ + crates/ folded into src/relay/ in v0.90.0) each required updating 20+ files.
-
-## Desktop Build & Deploy (CRITICAL)
-
-### Binary name
-
-The release binary is **`target/release/HumanityOS.exe`** (defined in `[[bin]]` in Cargo.toml). There is NO `humanity-engine.exe` output. If you see one, it's a stale artifact from a previous build and MUST be ignored.
-
-### Build commands
+If the deploy fails, the fallbacks build on the server itself (slow):
 
 ```bash
-# Full release build (~3.5 min from clean, ~20s incremental)
-cargo build --release --features native
-
-# Copy to project root for easy launch
-cp target/release/HumanityOS.exe ./HumanityOS.exe
+just sync       # fetch, reset, build the relay on the VPS, lay out the web root, restart
+just sync-web   # the web root only, no build and no restart
 ```
 
-### Before copying the exe: ALWAYS kill the running process first
+## Tracking files
 
-```bash
-powershell -Command "Stop-Process -Name HumanityOS -Force -ErrorAction SilentlyContinue"
-```
+`docs/FEATURES.md` (every feature and its files), `docs/STATUS.md` (built against planned),
+`docs/BUGS.md` (every bug, fixed ones included) and `docs/PRIORITIES.md` (what is next) are updated
+in the same change as the work they describe. Follow the shape of the entries already there.
 
-Do NOT use `taskkill /F /IM` from bash (the `/F` flag gets mangled). Always use PowerShell `Stop-Process`.
+## Code structure
 
-### Target directory (build cache)
+A Cargo workspace: the root package `humanity-engine` in `src/` (the app, the server mode, the
+binary) and the crates under `crates/` (the root `Cargo.toml`'s `[workspace] members`; each has a
+card in [crates/README.md](crates/README.md)). The features `native` (the desktop app, the default),
+`relay` (the headless server) and `wasm` decide what is compiled. Where code lives:
+[ai/code-map.md](ai/code-map.md). The layout in one page: [contributor/02-ARCHITECTURE.md](contributor/02-ARCHITECTURE.md).
 
-`target/` is Cargo's build cache. It contains:
-- **Compiled dependencies** (~14GB): Every crate in the dependency tree compiled to `.rlib`/`.d` files, BOTH debug and release profiles, plus build script outputs. This is the bulk.
-- **Incremental compilation data** (~1-3GB): Intermediate artifacts Cargo keeps to speed up recompilation. Only the changed code recompiles instead of everything.
-- **Final binary** (~18MB): `HumanityOS.exe`, single binary. Run with `--headless` for relay-only mode.
-- **Build metadata**: `.fingerprint` dirs, dep-info files, examples, tests.
+The release binary is `target/release/HumanityOS.exe` (`[[bin]]` in `Cargo.toml`); `--headless` runs
+it as the relay. To get a build onto the operator's taskbar copy, `just deliver` builds, archives and
+refreshes it. To stop a running copy, `taskkill //PID <pid>` without `//F` first, so it saves, and
+forced only if it is still running about 15 seconds later (CLAUDE.md, "The operator's machine").
+Build folders, the build slot and the disk: [ai/builds.md](ai/builds.md).
 
-A clean build produces ~1.4GB. After many builds with both debug and release profiles, it balloons to 15GB+ because Cargo never garbage-collects old incremental artifacts.
+**Graphics backends** (`src/renderer/gpu_choice.rs`, `backend_passes`): Windows asks Direct3D 12
+only, because overlay DLLs that Steam and Epic inject into the Vulkan loader crashed adapter
+enumeration (`native_pages_gpu` in `src/renderer/mod.rs` says why). Elsewhere it asks Vulkan (Metal
+on Apple) first, then OpenGL in a pass of its own.
 
-**To reclaim space:** `cargo clean` deletes everything. Next build is a full rebuild (~3.5 min). Only do this when disk space matters or stale artifacts cause confusion.
+**Glyphs:** the egui font draws no emoji. Which symbols it can draw, and the lint that holds it:
+[ai/code-patterns.md](ai/code-patterns.md).
 
-**To clean just one profile:** `cargo clean --release` or `cargo clean --profile dev`.
+## Desktop first, web mirrors it
 
-### wgpu backend (DX12 vs Vulkan)
-
-The desktop app uses **DX12-only on Windows** (`src/renderer/mod.rs`). Vulkan is disabled at the backend selection level because:
-- Steam and Epic Games inject overlay DLLs into the Vulkan loader
-- wgpu unconditionally compiles Vulkan support (hardcoded in wgpu's Cargo.toml)
-- Even with `Backends::DX12`, wgpu loads `vulkan-1.dll` and enumerates Vulkan adapters
-- The overlay DLLs corrupt this enumeration, causing a segfault before our code runs
-
-The `Backends::DX12` flag tells wgpu to PREFER DX12 for the actual adapter, but does NOT prevent Vulkan DLL loading. If Steam/Epic overlays cause crashes, the only permanent fix would be disabling the `vulkan` cargo feature on `wgpu-core` (currently impossible due to cargo feature unification with wgpu's `wgc` feature).
-
-**Linux/macOS** use Vulkan and Metal respectively (no overlay issue there).
-
-### egui font limitations
-
-egui's default font (Ubuntu-Light + Hack) only supports:
-- ASCII and extended Latin characters
-- Basic symbols: arrows (U+25B6, U+25BC), geometric shapes (U+25A0, U+25A1), math operators
-- Does NOT support emoji (U+1Fxxx range): no lock, mic, speaker, gear emojis
-
-Use ASCII text or basic Unicode for UI icons. Custom icon fonts can be added via `egui::Context::fonts_mut()` in the future.
-
-## Web vs Native GUI
-
-- **Web** (web/): HTML/JS/CSS served by the server, runs in browsers
-- **Native** (src/gui/): egui immediate-mode UI, runs in the desktop app
-
-Both show the same data but are separate codebases. When adding a feature:
-- Build the web version in web/pages/
-- The native egui version is secondary (built when the desktop app needs it)
-- They connect to the same server API
+The native egui app is the source of truth for every UI pattern; the website mirrors it, and the two
+are kept in step ([design/ui-system.md](design/ui-system.md)). How to add a page on both:
+[dev/adding-ui-pages.md](dev/adding-ui-pages.md).
 
 ## Button/Action Wiring Checklist
 
@@ -294,12 +145,17 @@ Every time a UI button or context menu action is added, verify ALL of the follow
 
 1. **Click handler exists**: The `.clicked()` check (or pointer release check) is present and reachable
 2. **Action is dispatched**: The handler actually does something (sends WS message, modifies state, etc.)
-3. **Server supports it**: If the action sends a WebSocket message, confirm the server's relay.rs has a matching handler for that exact message type. Search `src/relay/relay.rs` and `src/relay/handlers/` for the message type string. If the server uses slash commands (e.g., `/kick`, `/ban`, `/deletechannel`), send as a chat message with the slash command, not a custom message type.
+3. **Server supports it**: If the action sends a WebSocket message, confirm the relay has a matching handler for that exact message type. Search `src/relay/relay.rs` and `src/relay/handlers/` for the message type string. If the server uses slash commands (e.g., `/kick`, `/ban`, `/deletechannel`), send as a chat message with the slash command, not a custom message type.
 4. **Borrow checker safe**: In egui, ensure the click handler doesn't try to mutate state that's borrowed elsewhere in the same frame. Use deferred action patterns (collect actions in Phase 1, process in Phase 2) when rendering borrows state immutably.
 5. **State updates propagate**: If the action modifies local state (e.g., removing a message), verify the UI will reflect the change on the next frame.
 6. **Edge cases**: Test with the button's target in different states (e.g., Pin vs Unpin, own message vs others', connected vs disconnected).
 7. **INTERACTABILITY (operator directive 2026-06-15, after this bug recurred on the showroom AND the construction editor):** when you add an in-world egui surface (a `SidePanel`/`Window`/overlay shown while `active_page == None`, e.g. the showroom or construction editor), the panel can RENDER but be un-clickable because the OS cursor is still grabbed for first-person look. BEFORE considering it done, verify ALL of:
-   - **No full-screen egui layer is drawn OVER it.** This was the actual recurring cause (v0.461): the HUD draws a full-screen `Area` (`hud.rs`), and a full-screen Area sits in front of an in-world `SidePanel` and eats ALL its clicks even with `Sense::hover()` (it is the topmost layer at the pointer). The HUD is now `.interactable(false)` AND skipped during the showroom + construction editor. So: mark any full-screen HUD/overlay Area `.interactable(false)`, and skip it (like the `!showroom_active && !construction_active` guard) while an in-world panel is up. This is why the showroom "worked" and the editor did not -- the HUD was already skipped for the showroom only.
+   - **No floating egui layer takes its clicks.** This was the recurring cause (v0.461): a
+     full-screen `Area` sits in front of an in-world panel and eats every click. egui gives every
+     Area a widget rect that takes the click of whatever is under it, `interactable(false)` or not
+     (BUG-316, 2026-11-15). So every floating surface picks its layer in `src/gui/layers.rs`, and
+     `tests/layer_lint.rs` refuses an `egui::Area::new`, `egui::Window::new` or `egui::Order`
+     written anywhere else ([design/ui-system.md](design/ui-system.md), the layer rule).
    - The new active-state is added to **`reconcile_cursor`** in `src/lib.rs` (its `want_free` condition). That function is the SINGLE authority for the cursor grab; do NOT call `set_cursor_grab`/`set_cursor_visible` anywhere else (three stray handlers once did, desyncing `cursor_free` so the reconciliation's transition check silently no-opped).
    - Mouse-look (`DeviceEvent::MouseMotion` -> `process_mouse_motion`) is blocked while the surface is active, or the camera spins instead of the cursor reaching the panel.
    - The panel `draw(...)` call is INSIDE the `egui_ctx.run(...)` closure (not before/after it).
@@ -312,35 +168,26 @@ Common failure patterns to avoid:
 - Adding `ui.interact()` that overlaps inner button rects (steals clicks from child widgets)
 - Forgetting to close the menu after a context menu action (`ui.close_menu()`)
 
-## Commit Standards
+## Commit standards
 
-- Rust changes: bump minor version (0.X.0)
-- Web/docs changes: bump patch version (0.X.Y)
-- Include version in commit message: `v0.40.0: Feature description`
-- Tag notable releases: `git tag v0.40.0 && git push origin v0.40.0`
+- One clear concern per commit; stage your own files by name (`just mine`), never `git add -A`.
+- Write the message in a file and commit with `git commit -F <file>`, never `-m`: PowerShell 5.1
+  re-quoting can make the commit fail silently while the commands after it still run.
+- The first line says what changed, the body says why. No version number in ordinary commits: the
+  release commit carries it.
 
-## Deploy Pipeline
+## Emergency recovery
 
-```
-Push to main
-  -> GitHub Actions CI
-    -> SSH to VPS
-      -> git pull
-      -> cargo build (if Rust changed)
-      -> rsync web files to /var/www/humanity/
-      -> restart relay service
-```
+The playbook for a live failure is [INCIDENT-PLAYBOOK.md](INCIDENT-PLAYBOOK.md).
 
-## Emergency Recovery
-
-If the VPS is broken:
 ```bash
-just sync     # nuclear option: git reset --hard, rebuild everything
-just logs     # check what went wrong
-just status   # verify git + CI + API health
+just logs        # follow the relay's log on the first server
+just log-errors  # only its errors
+just sync        # the fallback deploy above
 ```
 
-If the database is corrupted:
-- Auto-backups run every 6 hours to data/backups/
-- Keep last 5 backups
-- Restore: `cp data/backups/relay_LATEST.db data/relay.db && systemctl restart humanity-relay`
+The relay database is backed up every 30 minutes, and shortly after boot, by
+`humanity-backup-db.timer` (`scripts/humanity-backup-db.sh`, an online SQLite backup the relay stays
+up through), and continuously to sealed destinations ([admin/continuous-backup.md](admin/continuous-backup.md),
+which also says how to restore). **Never open the live `relay.db` with the `sqlite3` tool**: a
+read-only check once deleted its `-wal` and `-shm` files ([ai/storage.md](ai/storage.md)).
