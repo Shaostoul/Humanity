@@ -16,6 +16,24 @@ mock-up that drew this design's pictures (section 15) was deleted with rung 2. T
 are his are in section 16, each with a recommendation; his answers are 16.1. How the frame and
 page model works as built: [gui-architecture.md](gui-architecture.md).
 
+**The four corners (checked against the code 2026-12-16, after
+[navigation-redesign.md](navigation-redesign.md) 13.14).** Since 2026-12-14 a computer has a third
+choice of top bar beside this document's two rows and the one-row Menu bar: **Four corners**
+(`src/gui/pages/menu/prefs.rs` `TopBar::Corners`; a phone that has it saved shows its Menu bar).
+The two rows are still a computer's default when nothing is chosen (`top_bar`: `None` on a computer
+is `Rows`). The choice is made in the Menu page's last chapter and in Settings > Appearance, and
+saved as `nav_top_bar` in config.json. In the corners, `data/gui/navigation.json`'s `realms` place
+every category and item of section 3 in one of four realms: Life top left, System top right, Play
+bottom left, Society bottom right. Each realm has groups (navigation-redesign.md 13.7), and
+`src/gui/navigation.rs` refuses a file where an entry is in no group or in two. A corner opens its
+realm's table of contents on the Menu page. Beside the corners sit four bands: the clock on Life's
+slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP badge
+(`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
+`pages/play.rs` `enter_world`); and the notices bell on Society's. The corners' own design, cost
+and tests are navigation-redesign.md section 13. This document stays the design of the two rows,
+the layers and Back and Forward, which the corners keep (`src/gui/pages/menu/corners.rs`,
+`bar.rs`).
+
 It covers both apps, the desktop app first and the website mirroring it: the two menus and every
 page placed in them (section 3), how they behave under a mouse, a keyboard and a thumb (4), the
 three content layouts (5), one layer order for everything on screen (6), their sizes on his two
