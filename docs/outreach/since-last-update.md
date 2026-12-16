@@ -188,6 +188,16 @@ Each line is written the way a player would hear it; the release notes and
 - Send my log also sends the run before this one and the crash record, so it helps after a crash.
 - Every connection the app makes uses post-quantum TLS; the interface, graphics, cryptography, networking and maths libraries moved to their current versions, keeping the look you had.
 
+### v0.1590.0 (16 December 2026)
+
+- The desktop menu's four corners are finished for this round: named sections, a WIP badge on what is still being built, a clock at the end of Life's corner and a door into the world at the end of Play's.
+- HumanityOS now runs as two programs: a small base service in the background keeps you connected and brings your notices, so closing the game no longer cuts you off.
+- If the game crashes, the base service offers to start it again, start it with the simplest settings, or report the crash; you choose whether HumanityOS starts when you sign in.
+- The "Public visitors get previews only" setting is gone: it promised previews while anyone could get the full originals.
+- A file dropped into the developer request folder only works in a developer's own test sandbox.
+- Server Settings shows a refusal as a problem, not a green tick, and a Calendar change made during a save still reaches your other devices.
+- Construction, Server Settings, Files, Chat and Settings give every control a plain-language hint.
+
 ### Next release
 
 
