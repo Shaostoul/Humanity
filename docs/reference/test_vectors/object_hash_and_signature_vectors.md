@@ -1,5 +1,12 @@
 # Object Hash and Signature Test Vectors
 
+**Checked against the code 2026-12-16:** objects are signed with **Dilithium3 / ML-DSA-65**, not
+Ed25519 ([../cryptography.md](../cryptography.md), "Federation object signing"), and the vectors
+here were never generated. The vectors the code is held to are files beside the tests:
+`scripts/tests/fixtures/signed-object-canonical-v1.json` (canonical bytes and signed objects all
+three apps must read alike) and the cross-language known-answer scripts `just group-kat`,
+`just vote-kat` and `just mod-kat`.
+
 ## Purpose
 Define canonical CBOR bytes, object identifiers, and signatures for reference objects.
 

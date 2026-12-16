@@ -1,5 +1,11 @@
 # Encryption and Confidentiality
 
+**Checked against the code 2026-12-16: the algorithms below are the first specification's, not
+the code's.** Nothing in the code encrypts with XChaCha20-Poly1305 (the object format only accepts the label
+`xchacha20poly1305_v1` for opaque bytes): its symmetric cipher is AES-256-GCM, its key
+exchange Kyber768 / ML-KEM-768, its key derivation BLAKE3 `derive_key` (PBKDF2-SHA-256 for a
+passphrase, Argon2id on the server side). Read [cryptography.md](cryptography.md), the canonical table, before quoting any.
+
 ## Purpose
 Define confidentiality requirements and encryption rules for private spaces and private messaging.
 
