@@ -1,6 +1,6 @@
 # HumanityOS Linux: HumanityOS as the whole screen of a computer
 
-**Status: planned 2026-12-16, nothing built beyond step 0.** The operator, 2026-12-16, after the
+**Status: planned 2026-12-16, nothing built beyond step 0.** Asked whether to build step 1 now, the operator, 2026-12-16: "Not yet". No rung here is started until he says so. The operator, 2026-12-16, after the
 one-line Linux install was proved on a fresh Ubuntu: "Since we're technically developing our own
 file explorer, GUI and all of that... Are we essentially building our own "linux mint" but
 HumanityOS?" Then, of the plan's first sketch: "Yes, write it". His questions on that sketch,
