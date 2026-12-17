@@ -14,15 +14,17 @@ Make it easy for humans and AIs to contribute safely with minimal onboarding.
 2. Read [`02-ARCHITECTURE.md`](/library#02-architecture) and `../../CLAUDE.md`
 3. Check `docs/FEATURES.md`, don't rebuild what exists
 4. If your change shifts strategic scope, update `docs/ROADMAP.md` in the same
-   change (there is no separate ADR/`docs/decisions/` process, decisions live in
+   change (there is no separate ADR/`docs/decisions/` (removed) process, decisions live in
    `data/coordination/orchestrator_state.json`'s `recent_decisions` and, for
    session-level narrative, `docs/history/<date>.md`)
 
 ## PR/change checklist
 
 - [ ] Change is scoped to one clear concern
-- [ ] Relay build checked too: `cargo check --features relay --no-default-features`
-      (not just native, CI deploys with the relay feature set)
+- [ ] Relay build checked too: `node scripts/warnings-ratchet.js relay`, CI's own relay check
+      (it covers the crates' tests, which a plain `cargo check --features relay
+      --no-default-features` skips; CI deploys with the relay feature set). Checked 2026-12-16
+      against CLAUDE.md's Known gotchas.
 - [ ] Public APIs are documented with intent
 - [ ] Tests included (or rationale documented)
 - [ ] Docs updated for behavioral changes (`docs/FEATURES.md`, `docs/PRIORITIES.md`,

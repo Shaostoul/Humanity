@@ -1,5 +1,7 @@
 # Closing the loops, from one person to all of humanity: the test plan (2026-10-23)
 
+<!-- planned files: crates/humanity-systems/src/closed_loop/ crates/humanity-systems/src/closed_loop/data.rs -->
+
 The operator, 2026-10-22: "Let's create a test for establishing as close to 100% closed loop
 self-sustaining as possible for 1 person up to 100% of Humanity. We have two metrics that really
 matters. Earth, today, real, now. Then for the video game the main mothership housing billions of

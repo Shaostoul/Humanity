@@ -1990,6 +1990,14 @@
           ]
         },
         {
+          "title": "Every Page of HumanityOS",
+          "file": "every-page.md",
+          "tags": [
+            "beginner",
+            "guide"
+          ]
+        },
+        {
           "title": "Install on Linux",
           "file": "install-linux.md",
           "tags": [

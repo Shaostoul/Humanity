@@ -1,10 +1,12 @@
 # 06-SOURCE-OF-TRUTH-MAP
 
+<!-- planned files: crates/humanity-systems/src/orbital.rs crates/humanity-systems/src/carpentry.rs -->
+
 This file links **vision -> design docs -> implementation status** so new humans and AIs can quickly tell what is already real vs planned.
 
 **Checked against the code 2026-12-11:** corrected the "single Rust crate" claims (a workspace of
 crates by layer, [02-ARCHITECTURE](02-ARCHITECTURE.md)); replaced the `docs/design/` subfolders,
-which do not exist (the folder is flat), and `web/activities/`, which does not exist, with real
+which do not exist (the folder is flat), and `web/activities/` (removed), which does not exist, with real
 paths; the protocol crate's file list; the systems' registered and deferred counts; the update
 distribution doc, which is at `docs/design/update_distribution_architecture.md`; and the crate
 split's planned count (15 crates in `scripts/crate-layers.json`).
@@ -124,7 +126,7 @@ Most domain systems are documented in `docs/design/` AND implemented as modules 
 
 - Design sources:
   - `docs/admin/distribution-mirrors.md`, `docs/admin/torrent-infrastructure.md` and
-    `docs/design/update_distribution_architecture.md` (once under `docs/design/runtime/`)
+    `docs/design/update_distribution_architecture.md` (once under `docs/design/runtime/` (removed))
 - Implementation now:
   - The native binary, published per-platform by `.github/workflows/build-desktop.yml`,
     mirrored to the VPS release directory; the in-app updater (`src/updater/`). Tauri was

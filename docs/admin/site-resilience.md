@@ -9,6 +9,13 @@
 > and the API need a second running relay, which is the federation-repair work
 > ranked in PRIORITIES.md. These layers buy availability while that matures.
 
+**Checked against the code 2026-12-16.** Layer 1 is as described (`scripts/sync-web-root.sh`, the
+`*.github.io` banner in `web/shared/shell.js`), Layer 2 stays declined, and **Layer 3 is done**: the
+second server is public.guide, provisioned from `ops/vps/node.env.public.guide` with the same
+`scripts/provision-vps.sh`, and it shares #global and #announcements with united-humanity.us by
+federation ([federation-live-check.md](federation-live-check.md)). So the "second relay" role below
+is live, not waiting. Detection is still `.github/workflows/uptime.yml`.
+
 ## Layer 1: GitHub Pages mirror (LIVE since 2026-08-13, zero maintenance)
 
 - What: the full web frontend auto-published to https://shaostoul.github.io/

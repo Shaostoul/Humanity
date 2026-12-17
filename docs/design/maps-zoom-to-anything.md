@@ -1,5 +1,9 @@
 # Maps: zoom from the solar system to your bunk
 
+<!-- planned files: src/gui/pages/maps/search.rs crates/humanity-ship/src/route.rs scripts/fetch-body-maps.js -->
+
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 Written 2026-10-20 from a read-only survey of the Maps page, the engine pieces it can
 reuse, and how other products do a continuous zoom. The
 increments in section 6 are the build order; PRIORITIES.md ranks when.
@@ -51,7 +55,7 @@ meshes.
 
 Facts, with file and line, as of 2026-10-20.
 
-**Where it lives.** `src/gui/pages/cosmos.rs` (3,880 lines), drawn by
+**Where it lives.** then `src/gui/pages/cosmos.rs` (3,880 lines), drawn by
 `src/gui/dispatch.rs:80` as `cosmos::draw(ctx, theme, state)`: the page receives
 `GuiState` only, never `EngineState`, so it cannot see where the station or the player
 is unless the engine publishes it into `GuiState`. Its state is twenty-odd `cosmos_*`
@@ -431,7 +435,7 @@ The page is called Maps; its code is called cosmos. The standing rule (CLAUDE.md
 2026-10-19) is to rename now. `crate::cosmos` (`crates/humanity-core/src/cosmos.rs`, the Sol model) keeps its
 name: it means the model, not the page.
 
-- `src/gui/pages/cosmos.rs` becomes `src/gui/pages/maps/` (`mod.rs`, `system_view.rs`,
+- then `src/gui/pages/cosmos.rs` becomes `src/gui/pages/maps/` (`mod.rs`, `system_view.rs`,
   `galaxy_view.rs`, `planet_view.rs`, `night_sky.rs`, `sky_events.rs`, `time_bar.rs`,
   `body_list.rs`, `tests.rs`); `CosmosView` and `Cosmos3DCamera` take map names.
 - The `cosmos_*` fields leave `src/gui/mod.rs` (4,736 of its 4,800-line budget) for one

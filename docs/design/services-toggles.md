@@ -6,7 +6,9 @@
 `src/relay/storage/server_settings.rs` + `storage/mod.rs`
 (`p2p_distribution_enabled` column + migration),
 `src/gui/pages/server_settings.rs` (Services panel),
-`src/gui/mod.rs` + `src/lib.rs` (`service_state` cache + WS parse),
+`src/gui/mod.rs` + `src/lib.rs` (`service_state` cache + WS parse; checked
+2026-12-16: the WS parse now lives in `src/engine/frame_ws_poll.rs` and the
+cache is read in `src/gui/areas/servers.rs`),
 `scripts/sudoers.d/humanity-relay-services` (new),
 `.github/workflows/deploy.yml` + `Justfile` (self-install).
 

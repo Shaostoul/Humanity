@@ -1,5 +1,8 @@
 # Ingredients and labels: a real-life ingredient record, and a label reader that runs on your own device
 
+<!-- planned files: data/food/allergen_classes.json scripts/check-ingredients.js tests/fixtures/labels/
+schemas/ingredient.toml data/food/ingredients/ -->
+
 **Status (2026-11-08): PLANNED, nothing built.** The whole feature is planned here with all its
 parts (CLAUDE.md, "Plan the whole feature, build it in rungs"), then cut into rungs (section 13),
 smallest first. What the project may ship, under which terms, and what it must never claim, rests on

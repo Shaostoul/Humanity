@@ -1,5 +1,9 @@
 # The Outbox and the Inbox: post once everywhere, read every reply in one place
 
+<!-- planned files: data/social/platforms.json data/social/checks.json data/social/keep_choices.json
+web/pages/outbox.html src/gui/widgets/privacy_badge.rs data/safety/public_suffix_list.dat
+data/chat/message_timers.json src/social/ -->
+
 **Status: design 2026-11-06, changed the same day by the operator's answers (section 17.1); nothing
 built. The project's own accounts post nothing until the security work in section 14's gate is
 finished (his answer the same evening).** The whole feature is planned here with all its parts (CLAUDE.md, "Plan the whole feature,

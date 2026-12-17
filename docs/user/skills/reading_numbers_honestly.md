@@ -578,6 +578,11 @@ were read on 3 October 2026.
 
 ### Inside this project
 
+*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
+frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
+where each piece lives now.*
+
 - The harvest roll: `season_items` in `crates/humanity-systems/src/farming/picking.rs`,
   and what is kept toward the next whole item in
   `crates/humanity-systems/src/farming/basket.rs`; the yields in

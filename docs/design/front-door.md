@@ -1,12 +1,14 @@
 # The website's front door: a title screen with tools in it
 
+<!-- planned files: src/gui/widgets/update_card.rs -->
+
 **Status (2026-11-02, evening): BUILT, rungs 1 to 4 of section 10.** The operator adopted it the
 same day ("Let's do it."; on the signed look "Keep and update devlog too."; on chat "Let's exclude
 it from the front page. It's not worth the hassle."), and it is now the live front page
 (`web/pages/index.html`), in the standard 1,100 px column, with the relay's `/api/front-door`, the
 server checking a release's signatures itself (`POST /api/release-signature`), the Devlog on the
 same cards, the Library reading `?q=`, and a `robots.txt`. What was built and how is section 12;
-the prototype (`web/prototypes/front-door/`) was deleted once the page replaced it, its findings
+the prototype (`web/prototypes/front-door/` (removed)) was deleted once the page replaced it, its findings
 kept in sections 2, 3 and 7. Earlier the same day it was revised after his three answers: **no
 chat on the front page** (section 4), **a signed release's card dressed its own way** (section
 3.1), and his real screen, **2560 x 1440 on a 65-inch TV** (section 3.2). What is still his is in
@@ -310,7 +312,7 @@ question of whether channel reading becomes members-only.
 ### 4.1 Who can read #general today (found 2026-11-02)
 
 - **Anyone on the internet, without signing in.** `GET /api/messages?channel=<any channel>`
-  (`src/relay/api.rs` `get_messages`, routed in `src/relay/mod.rs` `build_router`) asks for no
+  (then `src/relay/api.rs` `get_messages`, now in `src/relay/chat_access.rs` (checked 2026-12-16), routed in `src/relay/mod.rs` `build_router`) asks for no
   key and no signature; its only limit is the per-address Read allowance (240 at once, 1,200 a
   minute, `src/relay/ip_limit.rs`). For every post it returns the poster's **full public key**
   (`from`), their display name, the words, the time to the millisecond and the message id. Checked
@@ -504,7 +506,7 @@ Still his:
 
 ## 9. The prototype (deleted once the page replaced it)
 
-`web/prototypes/front-door/` was the decision aid: a copy of this page with sample cards, a
+`web/prototypes/front-door/` (removed) was the decision aid: a copy of this page with sample cards, a
 measurement readout (`?measure=1`, the headline table of section 3) and the light theme for one
 visit (`?theme=light`), kept off the live site. It was deleted on 2026-11-02 when the real page
 took its place; its data files moved to `data/front_door/`, and what it measured is kept above

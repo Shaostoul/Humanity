@@ -1,5 +1,13 @@
 # Canonical CBOR Rules
 
+> **Checked against the code 2026-12-16:** followed. `crates/humanity-protocol/src/encoding.rs`
+> sorts map keys shorter encoding first, then by their bytes, refuses floats and tags, writes
+> definite lengths only, and since 2026-12-13 (BUG-517) reads a payload only when re-encoding it
+> gives the same bytes (`from_canonical_bytes`), which refuses every encoding listed under
+> "Prohibited encodings". Its website twin is `web/shared/canonical-cbor.js`. The conformance
+> vectors are under `scripts/tests/fixtures/`, described in
+> [cryptography.md](cryptography.md).
+
 ## Purpose
 Specify Canonical CBOR rules used by Humanity Network objects so that:
 - canonical bytes are stable

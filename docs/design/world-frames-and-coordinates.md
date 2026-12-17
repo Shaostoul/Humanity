@@ -7,7 +7,7 @@ station flies a real orbit from data (v0.881, put on the game clock with an atti
 increment 5, 2026-10-05) and build sites on planets (2026-09-27, BUG-102). There is **no general
 floating-origin rebase of the camera**: section 6. The container model of
 [cosmos-architecture.md](cosmos-architecture.md) (frames per star system and beyond) is a proposal;
-`src/renderer/floating_origin.rs` was removed.
+`src/renderer/floating_origin.rs` (removed) was removed.
 **Code:** `src/engine/frame_station.rs`, `frame_planet_walk.rs`, `frame_lock.rs`, `frame_sky_body.rs`,
 `planet_build.rs`, `frame_world_passes.rs`, `frame_house_power.rs`; `crates/humanity-ship/src/station/`
 (`mod.rs`, `orbit.rs`), `build_frames.rs`, `ship_space.rs`; `crates/humanity-core/src/dev_travel.rs`,

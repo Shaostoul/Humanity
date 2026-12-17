@@ -621,8 +621,10 @@ sheriff and a judge, meant for settlements one day (`data/governance.ron`),
 but no code in the game reads that file yet. The Governance page, where
 a group on a server writes down its own rules, is described in [Making
 an Agreement That Holds](making_an_agreement_that_holds.md). And the
-Tools page's Legal category includes a Legal Aid entry that links to
-LawHelp.org (`data/external/catalog.json`).
+Apps page's Legal category, in its Help part, includes a Legal Aid entry
+that links to LawHelp.org (`data/external/catalog.json`; the Tools page
+became part of the Apps page on 2026-10-19, checked against the code on
+2026-12-17).
 
 ## You own this when
 
@@ -860,7 +862,7 @@ facts are used here and the wording is not.
   none at the Silverdale level).
 - The law templates and civic roles in `data/governance.ron`, which no
   running code reads (`crates/humanity-systems/src/governance.rs` is never registered).
-- The Tools page's Legal category: `data/external/catalog.json`.
+- The Apps page's Legal category: `data/external/catalog.json`.
 - [Silverdale, Washington](../locale/silverdale_wa.md) (the treaty
   co-management note), [Making an Agreement That
   Holds](making_an_agreement_that_holds.md), [Handling

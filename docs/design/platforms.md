@@ -8,7 +8,7 @@
 > **Checked against the code 2026-12-11:** the status line said Android was not built; the Android
 > app is built (rungs A1 and A4, A2 in part, and the updater's rungs below, each marked BUILT with
 > its date), and `.github/workflows/build-android.yml` builds the APK, green on 2026-12-11. The three
-> `data/updates/` paths are `data/updater/` (`check_every.json`, `mirrors.json`,
+> old `data/updates/` paths are `data/updater/` (`check_every.json`, `mirrors.json`,
 > `large_download.json`; read by `src/updater.rs`). The "What our stack already supports" table
 > keeps the versions pinned on 2026-11-14 (egui is 0.38 and wgpu 30 since 2026-12-07). The facts, fees and quotations behind every line below are in
 > the dated finding
@@ -802,7 +802,7 @@ world follows with its own lighter settings.
      the whole 162.6 MiB APK instead of the 42.1 MiB update APK and the changed files (median 1 to 11
      MB), and a "no signed manifest" answer was kept for the whole run, so a manifest added later went
      unseen. Now `android/build-apk.sh` puts the release's data manifest INSIDE the update APK
-     (`assets/data-manifest.json`, the same generator from the same tag as the release asset), and
+     (`assets/data-manifest.json` (inside the APK), the same generator from the same tag as the release asset), and
      with no signed manifest the phone (data_sync.rs `Vouch::UpdateApk`) fetches the update APK FIRST,
      checked against its published checksum; asks Android's own APK verifier for its signing
      certificate and compares it, and the package name, with the installed app's
@@ -1045,7 +1045,7 @@ world follows with its own lighter settings.
      an unreadable hold before the swap included (its checked download kept).
    - *The desktop, hardened. BUILT 2026-11-29* (the critic's third and fourth looks at the batch):
      - **A hold read after the swap still wins.** The exe a swap replaced is kept beside the new one
-       (`HumanityOS.exe.old`), and the copies the new version's files replaced
+       (`HumanityOS.exe.old `), and the copies the new version's files replaced
        (`updates/replaced-<version>/`), until the next update replaces them (not only until a first
        hold read came back clear, the fourth look: a hold published later could not roll back). A hold
        that arrives while the swapped version waits to start puts the old exe back

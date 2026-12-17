@@ -1,5 +1,14 @@
 # OSM 3D Extrusion: the build plan (maps ladder rung 3, increment 2)
 
+**Status (checked against the code 2026-12-16):** built in v0.1148, with water in v0.1149
+([maps-ladder.md](maps-ladder.md), rung 3), then overtaken on 2026-11-09 by the whole-Earth maps
+([whole-earth-maps.md](whole-earth-maps.md), rung 2): installed map packs replaced the two
+hand-fetched regions, and `src/engine/map_meshes.rs` replaced the region wiring. The extrusion
+mesher this plan built is kept (`osm_region::build_region_meshes` in
+`crates/humanity-terrain/src/osm_region.rs`). This page is the plan as it was executed, kept as a
+record. Its line references into `src/lib.rs` are from before `lib.rs` was split into the frame stages
+(it is about 1,230 lines now), so they no longer point at the code.
+
 > Recon 2026-08-17, every finding cited from the actual code. Execute this
 > plan as written; re-derive nothing. Companion: docs/design/maps-ladder.md.
 

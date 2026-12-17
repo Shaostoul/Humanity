@@ -110,7 +110,7 @@ Date: 2026-10-12. Read against main at cd6cc01d3. Sources: docs/BUGS.md BUG-191,
 
 ### 1.6 The desktop
 - src/gui/pages/own_profile.rs:
-  - `OwnProfile` :49-71 (in `GuiState`, reset whole on a new identity at src/gui/mod.rs:3021);
+  - `OwnProfile` :49-71 (in `GuiState`, reset whole on a new identity at src/gui/mod.rs:768 as of 2026-12-16);
   - `names_socket` :80-83;
   - `own_copy` :88-109 (links "" read as "{}");
   - `keep_copy` :112-121;

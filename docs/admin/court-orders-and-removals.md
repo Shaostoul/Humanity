@@ -12,6 +12,12 @@ laws: [`2026-11-30-philippines-cybercrime-act-preservation.md`](../reference/fin
 When a real order arrives, talk to a lawyer before you answer it, unless it is a 24-hour removal
 notice (below), which you act on first.
 
+**Checked against the code 2026-12-16:** the table's numbers that the code sets are as it says:
+the private-message mailbox's 30 days by default (`dm_mailbox_ttl_days`), the relay's own backup
+every 6 hours keeping 5 and the hand-made ones keeping 10 (`src/relay/mod.rs`,
+`src/relay/storage/backups.rs`), and the 14-day system log a new server gets from
+`scripts/provision-vps.sh`. What the live servers hold today was not re-checked from here.
+
 ## Who decides
 
 **The person responsible for the server decides, and answers.** Admins and moderators can remove

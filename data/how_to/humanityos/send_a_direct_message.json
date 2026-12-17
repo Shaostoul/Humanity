@@ -1,0 +1,119 @@
+{
+  "id": "send_a_direct_message",
+  "title": "Send a direct message",
+  "summary": "Start a private conversation with one person, sealed so that only the two of you can read it.",
+  "for": "Anyone using the HumanityOS desktop app, connected to a server, who wants to talk with one person privately.",
+  "audience": "everyone",
+  "category": "humanityos_start",
+  "tags": ["real", "project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 2, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "needs_first": [],
+  "tools": [],
+  "steps": [
+    {
+      "id": "open_chat",
+      "kind": "go",
+      "text": "Open Chat.",
+      "page": "chat",
+      "cites": ["people"]
+    },
+    {
+      "id": "find",
+      "kind": "do",
+      "text": "Click the person's name: in the list of people on the right (Friends, then the server's Members), or on one of their messages.",
+      "detail": ["Their card opens, with their key, their links and what you can do."],
+      "cites": ["people", "card"]
+    },
+    {
+      "id": "send_dm",
+      "kind": "do",
+      "text": "Press Send DM.",
+      "why": ["The conversation is sealed on your computer to the other person's own key, so the server that carries it cannot read it: only the two of you can."],
+      "cites": ["card", "crypto"]
+    },
+    {
+      "id": "write",
+      "kind": "do",
+      "text": "Type your message in the box at the bottom (it says Message and their name) and press Enter.",
+      "cites": ["card"]
+    },
+    {
+      "id": "sent",
+      "kind": "check",
+      "text": "Does your message show in the conversation, with no notice that it was refused?",
+      "no": "refused",
+      "cites": ["reach"]
+    }
+  ],
+  "worked_if": [
+    "Your message is in the conversation, and the conversation is listed under Direct Messages on the left."
+  ],
+  "problems": [
+    {
+      "id": "refused",
+      "sign": "A notice says this person only accepts messages from people they know.",
+      "why": "Everyone chooses who can reach them. By default people you have not been in contact with need to ask first.",
+      "fix": "Press Send request beside the notice. They see only your name and choose whether to accept; once they do, send your message again.",
+      "cites": ["reach"]
+    },
+    {
+      "id": "locked",
+      "sign": "It says Your identity is locked. Unlock it to send direct messages.",
+      "why": "Sealing a message uses your key, and your identity is locked on this computer.",
+      "fix": "Open Settings, Account, and unlock your identity with your passphrase.",
+      "cites": ["card"]
+    },
+    {
+      "id": "not_listed",
+      "sign": "The person is not in the list on the right.",
+      "why": "The list shows your friends and the members of the server you are on now.",
+      "fix": "Switch to a server you share with them (click its name under Servers on the left), or ask them to show you their code, My code, under People.",
+      "cites": ["people"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "people",
+      "in_project": "src/gui/pages/chat/right_panel.rs",
+      "title": "Chat's people list: Friends and Members",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "note": "A click on a person's row opens their card (modals::open_profile); a message's name and a DM row open the same card. As the code stood on 2026-12-16."
+    },
+    {
+      "key": "card",
+      "in_project": "src/gui/pages/chat/modals.rs",
+      "title": "draw_user_modal: a person's card",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "Opens your private conversation with this person. Only the two of you can read it.",
+      "note": "Send DM adds the person to Direct Messages and opens the conversation from this device's own store; the composer reads Message {name}; a locked identity shows Your identity is locked. Unlock it to send direct messages. (data/i18n/en.json, chat.modals.send_dm, chat.composer_hint.dm, chat.page.panel_locked)."
+    },
+    {
+      "key": "reach",
+      "in_project": "src/gui/pages/chat/reach.rs",
+      "title": "Who can reach me: the refused notice and Send request",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "This person only accepts messages from people they know. You can send a contact request: they will see only your name.",
+      "note": "The notice shown where a message was refused, with Send request (chat.reach.*)."
+    },
+    {
+      "key": "crypto",
+      "in_project": "docs/reference/cryptography.md",
+      "title": "The canonical cryptography table: direct messages and key cards",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "note": "Every seal to a person uses only a key from a key card the sealing app checked itself, never a server's list."
+    }
+  ],
+  "review": { "status": "sourced", "hash": "d7aa2b2ffb6edb2ae8633ee65a14f37797983b4f5cede62579648b3476f69371", "checked": "2026-12-16", "by": "written from the code (AI)", "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-16"
+}

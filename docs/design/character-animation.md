@@ -1,5 +1,7 @@
 # Character animation: one body, from the player to a ship of crew
 
+<!-- planned files: data/characters/gaits.csv -->
+
 **Status: rungs 0 and 1 BUILT on 2026-11-08 (section 13), with the real bodies (MakeHuman, female
 and male), clips (Quaternius), the walking pace and the body sliders on 2026-11-09 (section 14);
 rung 2a, feet on the world with crouch, jump and the network's stance, BUILT on 2026-11-09 (section
@@ -992,7 +994,7 @@ ancestry, every other player sees the shape you chose, and a crew is no longer o
   are (`library::stable_unit`, FNV-1a over the slider's id from the person's seed, then SplitMix64's
   finisher), so each keeps theirs every frame and twenty people get twenty shapes. The dev crowd is
   the same kind, so the crowd vantages now measure varied shapes.
-- **The words, and why these words.** MakeHuman's own data (its CC0 `data/modifiers/` folder at
+- **The words, and why these words.** MakeHuman's own data (its CC0 upstream `data/modifiers/` folder at
   commit a8bc2d54, read 2026-11-09) labels the sliders "Muscle", "Weight", "Proportions",
   "African", "Asian" and "Caucasian", describes each ancestry as "African ethnicity of the human (the
   three ethnicity values are normalized so they sum to 100%)." and proportions as "Proportions of the

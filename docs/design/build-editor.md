@@ -315,7 +315,7 @@ re-pinned on purpose with a reason in the commit.
 - Step 3, the structural solver: **a tested spike only** (`construction/solver.rs`, v0.471, wrapped
   by `structural.rs`'s `StructuralAnalyzer`). Nothing outside those two files calls it.
 - Steps 4 to 6 (destruction, a planar wall graph, SDF hulls): **not built**. The plan's file paths
-  (`src/ship/fibonacci.rs`, `csg.rs`) predate the crate split; `csg.rs` no longer exists.
+  (old `src/ship/fibonacci.rs`, `csg.rs`) predate the crate split; `csg.rs` no longer exists.
 
 **Gaps today:**
 - **Your edited home is yours alone.** Other players see the default design on your plot

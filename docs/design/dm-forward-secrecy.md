@@ -1,5 +1,7 @@
 # Forward secrecy and disappearing messages for direct messages
 
+<!-- planned files: data/crypto/kems.json data/crypto/dm_sessions.json data/chat/message_timers.json -->
+
 **Status: design (2026-11-20); building since 2026-11-29.** Built: the conformance step (rung 0,
 section 16: today's DM pinned byte for byte on both apps) and rung 2's first increment, the key
 schedule (`crates/humanity-dm`, section 5.8, not wired). Nothing a person uses has changed yet:

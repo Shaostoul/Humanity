@@ -125,7 +125,7 @@ a guard against `MAX_OBJECTS`.
 **Where the code goes.** A new `src/renderer/sun_cascades.rs` (fitting,
 culling, the near pass with `gpu.shadow_near` and `cpu.shadow_near` timers,
 uniform packing; timers added to budget_systems.ron 99-107) and a new
-`assets/shaders/pbr/07-sun-cascades.wgsl`, inserted after 05 in
+`assets/shaders/pbr/07-sun-cascades.wgsl` (never made), inserted after 05 in
 shader_loader.rs 54. celestial.rs grows about 8 lines, lib.rs 1 line;
 renderer/mod.rs stays at or below its current count (fold
 `shadow_uniform_buffer` and `light_camera_*` into one field, the four extra

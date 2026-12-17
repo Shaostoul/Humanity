@@ -1,5 +1,7 @@
 # Play and Characters: the WHO/WHERE restructure
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 Status: SHIPPED v0.1147.0 (built 2026-08-17 exactly as proposed; all four open questions resolved per the recommendations, operator-approved). **Relaid out 2026-11-02** (the columns as shares of the window instead of 230 and 310 points, cards side by side, the server's details and each kind of home's long words folded): [top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 5, which also holds the plan for Play, Characters and Worlds and Servers pages. Section 2 describes the PRE-restructure surface, kept as the historical rationale. Originally: PROPOSAL (2026-08-16, from operator direction: "characters could go between worlds on
 different servers or saves... the characters page shows characters AND worlds... not quite
 structured right"). Each section is separable; react per section. Pairs with

@@ -1,5 +1,8 @@
 # Hardware: setting up mice, keyboards and other gear inside HumanityOS
 
+<!-- planned files: src/hardware/ data/hardware/actions.toml web/pages/settings-hardware.js
+src/gui/pages/settings/hardware.rs -->
+
 **Status: planned 2026-12-13, nothing built.** The operator, after his new mouse froze: "since I often
 change hardware, maybe every other year and constantly have to learn new software, what if we build
 device handling/customization via HumanityOS? Like instead of depending on these other softwares to

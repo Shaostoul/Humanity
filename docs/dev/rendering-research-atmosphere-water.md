@@ -3,7 +3,7 @@
 > Operator request: "Please take your time to research how other games create
 > real looking atmospheres and water effects." This doc surveys the proven
 > techniques (papers + GDC/SIGGRAPH talks, cited at the bottom), measures each
-> against what `assets/shaders/pbr_simple.wgsl` does today, and ends with a
+> against what the megashader (then `assets/shaders/pbr_simple.wgsl`, now the numbered files in `assets/shaders/pbr/`) did then, and ends with a
 > ranked increment roadmap. Companion docs: `docs/dev/adding-shaders.md` (the
 > megashader), `docs/design/ocean.md` (the ocean stages plan).
 

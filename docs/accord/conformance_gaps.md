@@ -18,7 +18,9 @@ the code. Until it closes, a reader is entitled to know.
 **Do not read a silence here as conformance.** This list contains what an audit
 has found. It is not proof that nothing else is missing.
 
-Last reviewed: 2026-12-01 (both governance gaps re-checked in the code: still open, file
+Last reviewed: 2026-12-17 (both governance gaps re-checked in the code: still open, file
+references and the trust-score weights unchanged; the contact-consent limits corrected below, since
+blocking now hides a person in the game and the block list covers every server); 2026-12-01 (both governance gaps re-checked in the code: still open, file
 references unchanged); 2026-10-09 (the contact-consent gap closed); before that 2026-09-14, from the library documentation audit recorded in
 `docs/history/2026-09-14-library-audit.md`.
 
@@ -51,8 +53,9 @@ voting and name the inputs. That is a product decision, not a bug fix.
 
 This gap is about a server's own governance votes. Decisions inside an
 organisation (a club or a council kept on its members' devices) were designed as
-one member, one vote, counted by each member's own app; that design is being
-rebuilt after a review and is not in the app yet (checked 2026-12-01).
+one member, one vote, counted by each member's own app; after a review that design
+was planned again as rung 6 of `docs/design/organisations.md` (section 8d, votes with
+the minute book), and none of it is in the app yet (checked 2026-12-17).
 
 ---
 
@@ -108,9 +111,14 @@ the pathway, and nobody could block anyone.
   to the 20 a day any stranger may send) and your app discards them unread; only
   a narrower setting makes the server refuse them.
 - A blocked person can still read your public posts, and can be in a voice room
-  you do not run. In the game, blocking does not yet hide their figure or name.
-- These settings and passes are per server for now; sharing them across
-  federated servers comes with the federation work.
+  you do not run. In the game your app no longer draws their figure or shows their
+  name (since 2026-10-10, `hides_player` in `src/engine/block.rs`), but they still
+  stand there and can see you.
+- The block list itself is yours across every server: it is kept encrypted on your
+  own devices and carried to your other devices in notes to yourself
+  (`src/net/block_list.rs`). Who can reach me and the friendship passes are still
+  kept per server; sharing them across federated servers comes with the federation
+  work.
 
 ---
 

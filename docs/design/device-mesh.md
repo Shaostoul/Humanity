@@ -1,5 +1,7 @@
 # Device Mesh: design
 
+<!-- planned files: src/gui/pages/devices.rs web/pages/devices.html -->
+
 > **Status:** design (2026-05-20). The "immediate backup" stopgap is SHIPPED (`scripts/backup-relay-from-vps.ps1` + a Windows scheduled task pulling the relay DB to the operator's PC every 6h). The full feature below is TIER 2, phased, and mostly not built.
 >
 > **Checked against the code 2026-12-11:** what is built and what is not, by phase.

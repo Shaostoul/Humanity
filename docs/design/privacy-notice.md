@@ -12,8 +12,8 @@ person who changes what is kept can see which sentence of the policy to change w
 
 **Checked against the code 2026-12-11:** every `path:line` citation in section 3 had drifted;
 each now names its file and the function, constant or table instead (line numbers move with every
-edit). Two cited files had moved (`src/relay/expiry.rs` is `src/relay/storage/expiry.rs`,
-`src/relay/backups.rs` is `src/relay/storage/backups.rs`), and two facts changed: the per-address
+edit). Two cited files had moved (the old `src/relay/expiry.rs` is `src/relay/storage/expiry.rs`,
+the old `src/relay/backups.rs` is `src/relay/storage/backups.rs`), and two facts changed: the per-address
 connection count is now `src/relay/flood.rs`'s sign-in bucket, and "Body & Measurements" is kept
 in a sealed file on the device since 2026-11-28 rather than only in memory (the policy already
 says so). The values cited were re-read and still hold.

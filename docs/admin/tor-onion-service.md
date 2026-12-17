@@ -3,6 +3,11 @@
 **Status:** optional operator infrastructure (2026-08-24). Closes the one
 privacy gap the application layer cannot: transport-level IP address exposure.
 
+**Checked against the code 2026-12-16:** `scripts/tor-onion-setup.sh` (the onion door on
+127.0.0.1:3212, `tor --verify-config`, `PUBLIC_HOSTS` and `ONION_PORT` in the relay's `.env`) and
+the relay's own door (`src/relay/onion.rs`, which refuses an `ONION_PORT` the relay already listens
+on) are as this page says.
+
 ## Why
 
 Everything above the socket is now sealed: messages are end-to-end encrypted,

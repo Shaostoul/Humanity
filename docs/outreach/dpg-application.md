@@ -94,7 +94,7 @@ robots.txt first, in a step of its own.
 | The standard's page, https://www.digitalpublicgoods.net/standard | not dated | It names the nine indicators. The requirement text in its panels loads through the site's `/api/` path, which its robots.txt disallows, so the panels were not read. |
 | The standard's text, `standard.md` in https://github.com/DPGAlliance/DPG-Standard (through GitHub's API) | Its header still says version 1.1.4, 2021-01-04; the file was last changed 2025-03-20; the changelog's latest entry is 1.1.7, 2025-06-26 | The review policy links this file as the standard every application is assessed against. All indicator quotations below are from it. |
 | The form's questions, `standard-questions.md`, same repository | last changed 2025-06-24 | The questions the form at app.digitalpublicgoods.net asks, field by field. |
-| The review policy, `docs/dpg-review-policy.md` in https://github.com/DPGAlliance/dpg-resources | last changed 2025-01-23 | Who may submit, how review works, renewal. |
+| The review policy, upstream `docs/dpg-review-policy.md` in https://github.com/DPGAlliance/dpg-resources | last changed 2025-01-23 | Who may submit, how review works, renewal. |
 | The submission guide, https://www.digitalpublicgoods.net/digital-public-goods/submission-guide; the FAQ, https://www.digitalpublicgoods.net/digital-public-goods/faqs; the eligibility tool, https://www.digitalpublicgoods.net/eligibility | not dated (footer 2026) | The evidence each indicator wants, and the steps. |
 | The DPG Wiki: "2. Open Licensing" (edited 21 October 2026), "3. Clear Ownership" and "9. Do No Harm by Design" (both edited 16 May 2025), https://github.com/DPGAlliance/dpg-resources/wiki | as stated | github.com's robots.txt was read first; it does not disallow wiki pages. |
 | The UN's goal pages, https://sdgs.un.org/goals/goal1 to goal16 (goals 1, 2, 3, 4, 6, 7 and 16) | not dated | The target texts quoted below. Read 11 seconds apart (the site asks for 10). |
@@ -286,7 +286,7 @@ dependency; if so, the open alternatives and how little has to change to use the
   DirectX 12 and on macOS through Metal, the systems' own interfaces (`src/renderer/mod.rs`).
 - The Windows DLLs are optional: the app loads `dxcompiler.dll` and `dxil.dll` only when both sit
   beside it and otherwise compiles its shaders with the compiler Windows already has, more slowly
-  (`src/renderer/mod.rs`, `dxc_dlls_beside_exe`). Linux and macOS builds never use them.
+  (`src/renderer/mod.rs`, `dxc_beside_exe`). Linux and macOS builds never use them.
 - Optional outside services, none needed to run: a Solana server and CoinGecko for the optional
   wallet; the browser makers' push services for optional notifications; an S3-compatible bucket as
   one of three backup destinations (a folder, or another HumanityOS server, are the others;

@@ -28,7 +28,7 @@ The Accord and documentation need clear, accessible language. Help us refine ide
 HumanityOS needs concept art, UI design, 3D models, and visual identity.
 
 **Developers**
-Everything compiles from one Rust crate into one binary: the desktop app (wgpu 3D renderer + egui UI) and the headless relay server (axum + tokio) are the same `HumanityOS` executable. The website is plain HTML/CSS/JS with no build step, mirroring the native app. If you can code in Rust, JavaScript, or HTML/CSS, there's work to do.
+Everything compiles from one Rust workspace (the main package and the crates cut out of it) into one program: the desktop app (wgpu 3D renderer + egui UI) and the headless relay server (axum + tokio) are the same `HumanityOS` executable. The website is plain HTML/CSS/JS with no build step, mirroring the native app. If you can code in Rust, JavaScript, or HTML/CSS, there's work to do.
 
 **Current technical needs:**
 - Game client development (Rust: rendering, simulation systems, UI pages)

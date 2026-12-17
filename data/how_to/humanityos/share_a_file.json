@@ -1,0 +1,154 @@
+{
+  "id": "share_a_file",
+  "title": "Share a file on the Files page",
+  "summary": "Put a picture, video, 3D model, sound or other file on a server's Files page, with its licence and who may see it.",
+  "for": "Anyone using the HumanityOS desktop app, connected to a server, who wants to show or share something they made.",
+  "audience": "everyone",
+  "category": "humanityos_start",
+  "tags": ["real", "project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 5, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "needs_first": ["join_a_server"],
+  "tools": [],
+  "steps": [
+    {
+      "id": "open_files",
+      "kind": "go",
+      "text": "Open Files (under Stuff in the top menu).",
+      "page": "files",
+      "cites": ["page", "menu"]
+    },
+    {
+      "id": "add",
+      "kind": "do",
+      "text": "Press Add to Files and choose the file (or several). You can also drop files onto the page.",
+      "detail": ["Above the form, the page says how much of your share of the server's space is left. A file larger than that, or than your role may send, is stopped before anything is sent."],
+      "cites": ["add"]
+    },
+    {
+      "id": "describe",
+      "kind": "do",
+      "text": "Fill in the form: a Title (optional: left empty, the file's own name is shown), a Category and a Description (optional).",
+      "cites": ["add"]
+    },
+    {
+      "id": "who",
+      "kind": "choose",
+      "text": "Under Who can see it, choose who may see it.",
+      "options": [
+        { "id": "public", "label": "Public: everyone who visits the Files page." },
+        { "id": "members", "label": "Members only: people signed in to this server." }
+      ],
+      "cites": ["add"]
+    },
+    {
+      "id": "licence",
+      "kind": "do",
+      "text": "Under Licence, choose what others may do with it.",
+      "detail": ["All rights reserved is chosen at first: people may see it here, but need your permission to copy, share or change it. The other choices, such as the Creative Commons licences, let people reuse it on the licence's terms, each described beside it."],
+      "why": ["What you upload stays yours: the licence is what you choose to allow."],
+      "cites": ["add", "licences"]
+    },
+    {
+      "id": "upload",
+      "kind": "do",
+      "text": "Press Upload and add to Files.",
+      "detail": ["The file joins the uploads in progress, with its bar, Pause and Cancel. It goes up in pieces, so a dropped connection can carry on later."],
+      "cites": ["add", "uploading"]
+    },
+    {
+      "id": "shown",
+      "kind": "check",
+      "text": "Once the bar finishes, is your file on the page, under Yours on the server's name?",
+      "no": "not_connected",
+      "cites": ["page"]
+    }
+  ],
+  "worked_if": [
+    "Your file is on the Files page with your title, category and licence, seen by the people you chose."
+  ],
+  "problems": [
+    {
+      "id": "not_connected",
+      "sign": "It says Connect to a server first (Chat page), or Files cannot be dropped here.",
+      "why": "The Files page shows, and keeps, a server's files: it needs a server you are connected to.",
+      "fix": "Connect to a server first (the how-to Join a server), then open Files again.",
+      "cites": ["page"]
+    },
+    {
+      "id": "locked",
+      "sign": "It says Unlock your identity and sign in to this server to add to its Files page.",
+      "why": "What you publish is signed with your key, so the server knows it is yours.",
+      "fix": "Open Settings, Account, unlock your identity, and make sure Chat shows you connected to the server.",
+      "cites": ["add"]
+    },
+    {
+      "id": "wrong_choice",
+      "sign": "You chose the wrong licence, title or who can see it.",
+      "why": "None of it is fixed once published.",
+      "fix": "Open the file on the Files page and press Edit: the same choices are there, and you can also remove it.",
+      "cites": ["edit"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "page",
+      "in_project": "src/gui/pages/files.rs",
+      "title": "The Files page",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "Connect to a server first (Chat page) to see its Files page.",
+      "note": "Add to Files, the places (Yours on the server, Shared on the server), and the connect and drop messages, as the code and data/i18n/en.json (files.page.*) stood on 2026-12-16."
+    },
+    {
+      "key": "menu",
+      "in_project": "data/gui/navigation.json",
+      "title": "The top menu: the Stuff category's items",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "note": "Files is an item of the Stuff category (page id files)."
+    },
+    {
+      "key": "add",
+      "in_project": "src/gui/pages/files/add.rs",
+      "title": "Putting something on the Files page",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "Upload and add to Files",
+      "note": "The picker (one or more files), the form (Title (optional), Category, Description (optional), Who can see it: Public or Members only, Licence with All rights reserved preselected), the share of the space left above it, the stop before sending a file that is too large, and Unlock your identity and sign in to this server to add to its Files page (files.add.*)."
+    },
+    {
+      "key": "licences",
+      "in_project": "data/files/licences.json",
+      "title": "The licences a file can carry",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "You keep every right: people may see it here, but need your permission to copy, share or change it.",
+      "note": "All rights reserved first, then the Creative Commons licences, each with its own line."
+    },
+    {
+      "key": "uploading",
+      "in_project": "src/gui/pages/files/uploading.rs",
+      "title": "The uploads in progress",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "note": "Each row has its bar, Pause or Resume (or Retry), and Cancel; uploads go up in pieces (files/resumable.rs)."
+    },
+    {
+      "key": "edit",
+      "in_project": "src/gui/pages/files/edit.rs",
+      "title": "Editing an item on the Files page",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "note": "Edit opens the same form in place: its words, files, cover, licence and who can see it."
+    }
+  ],
+  "review": { "status": "sourced", "hash": "625b9306d1a36109fbba7594a1b12c43cbc0292f87b8c6a822ccad32a8882794", "checked": "2026-12-16", "by": "written from the code (AI)", "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-16"
+}

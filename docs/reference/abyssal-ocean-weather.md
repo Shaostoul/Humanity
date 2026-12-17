@@ -30,8 +30,8 @@ with near-zero impedance.
 
 ## Tier 1: fills holes we have nothing for (highest value)
 
-1. **Analytic disaster height fields** (`src/ocean/OceanSampleGLSL.js`,
-   `src/weather/Director.js`). Tsunami = sech^2 soliton with the leading
+1. **Analytic disaster height fields** (upstream `src/ocean/OceanSampleGLSL.js`,
+   upstream `src/weather/Director.js`). Tsunami = sech^2 soliton with the leading
    coordinate compressed `x*(1+1.35*steep)` (asymmetric shoaling face) plus a
    drawdown trough AHEAD of the crest (the receding-sea precursor), crest-lip
    foam, and a `profile^2`-concentrated forward overhang push. Rogue wave =
@@ -49,7 +49,7 @@ with near-zero impedance.
    visuals) real water-coupled events. Foam-from-shear saturates at
    `min(k*strength, 0.62)`: already-broken water cannot get whiter.
 
-2. **Branching lightning** (`src/weather/Lightning.js`). CPU recursive midpoint
+2. **Branching lightning** (upstream `src/weather/Lightning.js`). CPU recursive midpoint
    displacement (depth <= 5, min segment 40 m, jitter decay 0.55/level), forks
    with p=0.42 below depth 3, in-cloud spider-crawl branches, and 1-4 return
    strokes with amplitude 0.62^i and flicker envelope `(1-u)^1.7*(0.75+0.25
@@ -60,7 +60,7 @@ with near-zero impedance.
    lightning anywhere (data/weather/events.ron thunderstorm event has no
    visual); this is a compact, fully portable generator.
 
-3. **Waterspout / tornado condensation funnel** (`src/weather/Waterspout.js`).
+3. **Waterspout / tornado condensation funnel** (upstream `src/weather/Waterspout.js`).
    Raymarched analytic funnel (56 steps in a proxy box bounded by one analytic
    cylinder quadratic): wall = condensation at radius of max wind with hollow
    core, spray cascade at the waterline, detail noise sampled in the ROTATING
@@ -70,7 +70,7 @@ with near-zero impedance.
    weather event currently places a core and shows a HUD warning only. This +
    the Rankine ocean vortex = a complete visible tornado/waterspout.
 
-4. **Crest spray particles** (`src/weather/Precipitation.js` Spray). GPU
+4. **Crest spray particles** (upstream `src/weather/Precipitation.js` Spray). GPU
    particle state (pos+age, vel+seed), dead texels try 3 spawn candidates per
    frame, accepting where the ocean's turbulence/breaking measure at that point
    exceeds a roll: spray is physically anchored to breaking crests. Up-kick
@@ -81,7 +81,7 @@ with near-zero impedance.
 
 ## Tier 2: upgrades to systems we already have
 
-5. **Dual-criterion foam** (`src/ocean/OceanFFT.js` ASSEMBLE_FRAG). Our FFT foam
+5. **Dual-criterion foam** (upstream `src/ocean/OceanFFT.js` ASSEMBLE_FRAG). Our FFT foam
    is Jacobian-only. Their second criterion catches SPILLING breakers the
    Jacobian misses (Jacobian only fires past self-intersection, which a
    physically scaled chop never reaches, "a gale looks glassy"): steepness
@@ -93,7 +93,7 @@ with near-zero impedance.
    after the whitecap; decay 0.12/s vs foam 0.35/s) and a spray-seed channel.
    Relevant beside `crates/humanity-terrain/src/ocean_fft.rs` foam pipeline (L350-461).
 
-6. **Backlit crest subsurface scattering** (`src/ocean/OceanMesh.js`). Our gap
+6. **Backlit crest subsurface scattering** (upstream `src/ocean/OceanMesh.js`). Our gap
    list names missing SSS explicitly. Their worked formulation: `backlit =
    heightNorm * thinness * dot(L,-V)^4 * (0.5 - 0.5*dot(L,N))^3`, scatter =
    bodyR * sun * backlit * 3.4, with the hard-won lesson that event/disaster

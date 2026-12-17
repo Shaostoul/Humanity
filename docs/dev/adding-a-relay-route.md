@@ -244,7 +244,8 @@ just verify-relay-compiles          # the server build and its tests compile, wa
 just lints                          # schema_alter_order, account_sql, relay_log_privacy, admin_action_coverage
 ```
 
-`cargo check --features relay --no-default-features` is the quick form of the second-to-last line;
+`cargo check --features relay --no-default-features` is a quicker, partial form of the second-to-last
+line (it skips the crates' tests, so run the full one before pushing);
 CI deploys exactly that feature set, so code under `src/relay/` must never reach native-only code
 (egui, the renderer, the engine). A relay run by hand binds loopback:
 `BIND_ADDRESS=127.0.0.1 HumanityOS --headless`, never 0.0.0.0 (a firewall prompt each time).

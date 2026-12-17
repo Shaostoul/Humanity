@@ -110,4 +110,4 @@ Columns in an `items.csv` row, left to right:
 - `content_class` : what kind of matter it is. Vehicles use `solid`.
 - `volume_l` : how much space it takes up, in liters.
 
-One last note: you may find a file called `schemas/vehicle.toml` in the game folder. It describes a richer, planned vehicle format (fuel, hull points, thrusters, and more) for a `data/vehicles.csv` file that does not exist yet. Ignore it for now. The three files in this guide (`kits.ron`, `items.csv`, `recipes.csv`) are the real, working way to add a vehicle today.
+One last note: you may find a file called `schemas/vehicle.toml` in the game folder. It describes a richer, planned vehicle format (fuel, hull points, thrusters, and more) for a `data/vehicles.csv` (planned) file that does not exist yet. Ignore it for now. The three files in this guide (`kits.ron`, `items.csv`, `recipes.csv`) are the real, working way to add a vehicle today.

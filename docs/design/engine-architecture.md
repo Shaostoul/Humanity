@@ -1,5 +1,7 @@
 # HumanityOS v1.0 Game Engine Architecture
 
+<!-- planned files: data/console_commands.ron -->
+
 > **A v1.0 target, not the code as built (2026-12-11):** written 2026-03 as the design target. For the engine as it is, read [02-ARCHITECTURE](../contributor/02-ARCHITECTURE.md) and [frame-loop](frame-loop.md).
 
 **Status:** Active Reference Document (design target for v1.0)
@@ -513,7 +515,7 @@ Every constructed object undergoes real-time structural analysis:
 
 - **Load paths:** Forces traced from load application through structural members to supports.
 - **Stress visualization:** Color overlay showing stress levels (green = safe, yellow = marginal, red = failure imminent).
-- **Material properties:** Each material (steel, aluminum, titanium, composite) has yield strength, elasticity, density defined in `data/items/materials.csv`.
+- **Material properties:** Each material (steel, aluminum, titanium, composite) has yield strength, elasticity, density defined in `data/materials.csv`.
 - **Failure modes:** Exceeding yield strength causes deformation. Exceeding ultimate strength causes fracture. Failure is localized, a broken beam collapses its span, not the whole structure.
 - **Safety factor display:** Shows the ratio of capacity to load for each structural member.
 
@@ -705,7 +707,7 @@ If any segment of the coolant loop is breached:
 
 Fire requires three things (fire triangle): fuel, heat, O2.
 
-- **Spread:** Fire spreads to adjacent flammable materials. Spread rate depends on material flammability (from `data/items/materials.csv`), O2 concentration, and temperature.
+- **Spread:** Fire spreads to adjacent flammable materials. Spread rate depends on material flammability (from `data/materials.csv`), O2 concentration, and temperature.
 - **O2 consumption:** Fire consumes O2 in the volume. A sealed room fire will eventually self-extinguish as O2 drops below 16%.
 - **Suppression:** Halon/CO2 fire suppression systems displace O2. Water suppression cools the fire below ignition temperature. Venting to vacuum kills fire instantly (but also kills crew).
 - **Smoke:** Fire produces smoke that reduces visibility and is toxic. Smoke flows through connected volumes following air currents.

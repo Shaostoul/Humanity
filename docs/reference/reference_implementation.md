@@ -1,5 +1,9 @@
 # Reference Implementation
 
+**Checked against the code 2026-12-16:** objects are hashed with BLAKE3, as below, but signed with
+**Dilithium3 / ML-DSA-65**, not Ed25519 ([cryptography.md](cryptography.md), "Federation object signing"; the object
+format is [../network/object_format.md](../network/object_format.md)).
+
 ## Purpose
 Define what qualifies as the normative reference implementation for:
 - Canonical CBOR encoding

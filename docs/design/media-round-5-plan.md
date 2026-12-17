@@ -27,7 +27,7 @@ The operator's asks of 2026-10-12 keep his numbers: (1) edit where it is, (2) se
   - A person counts once per UTC day per item.
   - People are told apart by a 16-byte keyed hash of their network address, or of their key for a members-only download.
   - The hash's secret lives in memory and is replaced every day. Nothing about who is written anywhere; only the number is.
-- **(9) A licence.** The choices come from `data/media/licences.json`: All rights reserved, CC BY 4.0, CC BY-SA 4.0, CC BY-NC 4.0, CC0 1.0.
+- **(9) A licence.** The choices come from `data/files/licences.json`: All rights reserved, CC BY 4.0, CC BY-SA 4.0, CC BY-NC 4.0, CC0 1.0.
   - "All rights reserved" is preselected, and is the licence of every item already published.
   - A separate opt-in, "Let HumanityOS use this in the game and in its own videos, with credit", is off by default.
   - Only the uploader changes either. Each choice is kept with the person's signature over it.
@@ -375,7 +375,7 @@ The operator's asks of 2026-10-12 keep his numbers: (1) edit where it is, (2) se
   - A regular-expression location wins over the `location /` prefix, so `/media/12` reaches the relay and `/media` stays static.
   - The guide's `/api/` location also gains `proxy_set_header X-Real-IP $remote_addr;`.
 - **The relay's route** (`relay/media_page.rs`, `GET /media/{id}`):
-  - It reads `$WEB_ROOT/media.html` when `WEB_ROOT` is set, else `web/pages/media.html` under its working folder (/opt/Humanity on both servers). It reads the file on every request (2 KB), so a web-only deploy shows at once.
+  - It reads `$WEB_ROOT/media.html` when `WEB_ROOT` is set, else `web/pages/media.html` (renamed) under its working folder (/opt/Humanity on both servers). It reads the file on every request (2 KB), so a web-only deploy shows at once.
   - With neither, it answers 503: "This server cannot find its Media page (media.html in its web root). Its operator can set WEB_ROOT."
   - It writes the tags at the marker line `<!-- media:og -->`, which Wave 0 adds to media.html's head, and replaces `<title>`.
   - It sets `Cache-Control: no-cache` and its own CSP, the static pages' one (`img-src 'self' data: blob:`, and so on). Wave 0 makes `security_headers` keep a CSP that a route set itself.
@@ -406,7 +406,7 @@ The operator's asks of 2026-10-12 keep his numbers: (1) edit where it is, (2) se
 
 ### 3.7 Licences (data, rules, and the words that wait)
 
-- **`data/media/licences.json`:**
+- **`data/files/licences.json`:**
   ```json
   {
     "_comment": "The licences an item on the Media page can carry (docs/design/media-round-5-plan.md). `line`, `cc_warning` and `project_use.line` hold the findings' exact words; a CC licence is offered only once `cc_warning` is filled, and the HumanityOS permission only once its `line` is.",
@@ -525,7 +525,7 @@ The operator's asks of 2026-10-12 keep his numbers: (1) edit where it is, (2) se
 
 ### 3.12 The shared fixture
 
-`scripts/tests/fixtures/media-round5-v1.json`, written by an `#[ignore]` relay test from fixed rows, holds:
+`scripts/tests/fixtures/files-round5-v1.json`, written by an `#[ignore]` relay test from fixed rows, holds:
 - an item in the members' view and the same item members only;
 - a list answer sorted by downloads, with its `next_cursor`;
 - the `licences` answer;

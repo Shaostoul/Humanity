@@ -1,5 +1,7 @@
 # Tiered signing: release signing and governance re-vote signing
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 Research record. The operator asked whether signing could be tiered and what
 the pros and cons of each option are. Two signing questions were live at once,
 release signing and who signs an automatically-opened re-vote, and both are the

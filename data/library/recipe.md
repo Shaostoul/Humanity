@@ -89,6 +89,6 @@ One line per column, in order:
 | `skill_level` | The minimum level of that skill, as a number. Use `0` for none. |
 | `description` | A short sentence describing what the recipe makes, with no commas. Not read by the game today: it is a note for people reading the file. |
 
-One more file worth knowing about: `schemas/recipe.toml` is the formal written specification of this format. It describes some extra fields (like byproducts and failure chance) and a `data/recipes/` folder of per-recipe files. Those are planned but not yet in the game: today, the game only reads the ten CSV columns listed above. When the schema and this guide disagree, trust this guide and the CSV header.
+One more file worth knowing about: `schemas/recipe.toml` is the formal written specification of this format. It describes some extra fields (like byproducts and failure chance) and a `data/recipes/` (planned) folder of per-recipe files. Those are planned but not yet in the game: today, the game only reads the ten CSV columns listed above. When the schema and this guide disagree, trust this guide and the CSV header.
 
 Happy crafting!

@@ -103,7 +103,7 @@ different rules:
    only question is how that blob is assembled.
 
 2. **What humans edit.** Today the blob IS the source file:
-   `assets/shaders/pbr_simple.wgsl` (~3,500 lines) carries the PBR core plus
+   the old `assets/shaders/pbr_simple.wgsl` (~3,500 lines) carries the PBR core plus
    the atmosphere, clouds (three quality tiers), ocean, sky-view hybrid,
    water shading, vegetation cards, ground textures, and shadows, because
    they all share bindings, helpers, and the material-type dispatch in

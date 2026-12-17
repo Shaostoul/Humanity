@@ -1,5 +1,7 @@
 # Navigation redesign: the Menu button, the breadcrumb, the bell and the Notifications page
 
+<!-- planned files: data/gui/breadcrumb_separators.json data/gui/vignettes.ron -->
+
 **Status (2026-11-30): rungs 1, 2 and 3 BUILT in the native app** (the data and words, the Menu
 page, the one-row top bar on a phone and by choice on a computer; section 11 says what was built and
 what the website needs to mirror it). Rungs 4 to 7 are still plan. **Section 13, the four corners on a computer: rung 1 built on

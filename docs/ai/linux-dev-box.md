@@ -101,7 +101,7 @@ server key, added to the servers' allowed keys, is the operator's call: secrets 
    moves; Mint keeps 580 in its sources.
 2. **The install script**, in a terminal on the laptop: the one line of the beginner guide
    ([../user/install-linux.md](../user/install-linux.md), Part 6) with `--dev-box` added
-   (2026-12-16: one script and one guide for everyone; it replaced `scripts/linux-dev-box-setup.sh`):
+   (2026-12-16: one script and one guide for everyone; it replaced the old `scripts/linux-dev-box-setup.sh`):
    ```
    wget -qO install-linux.sh https://united-humanity.us/install-linux.sh && bash install-linux.sh --dev-box
    ```

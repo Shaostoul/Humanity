@@ -29,8 +29,11 @@ This is the feature that makes **1x crop speed** a real choice rather than a
 punishment. At 1x, real agricultural time, the fastest crop in `plants.csv`
 takes about 4.7 hours, which nobody will sit through. With offline progression
 the wait happens while you are at work, and 1x becomes the setting for long-form
-play. The two features are designed together: see the growth multiplier in
-`crates/humanity-systems/src/farming/mod.rs` (`DEFAULT_CROP_GROWTH_SPEED`).
+play. The two features were designed together with a separate crop growth
+multiplier. Checked against the code 2026-12-16: that multiplier is gone
+(2026-09-27, decision-briefs.md Brief 6); crops now grow on the one game clock,
+and the time-speed setting is the only thing that makes them faster (the comment
+near the top of `crates/humanity-systems/src/farming/mod.rs`).
 
 It is a TOGGLE, on every mode: single player, multiplayer and MMO.
 

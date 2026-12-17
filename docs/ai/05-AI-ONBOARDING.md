@@ -1,5 +1,8 @@
 # 05-AI-ONBOARDING
 
+**Checked against the code 2026-12-16:** the workspace, `data/coordination/agent_registry.ron`
+and the relay check (CLAUDE.md, Known gotchas).
+
 This file is the minimum context a coding agent needs before touching code. It is a
 condensed pointer, not a replacement for CLAUDE.md, if anything here and CLAUDE.md
 disagree, CLAUDE.md wins.
@@ -41,7 +44,8 @@ first-class citizens.
 2. Check `docs/FEATURES.md` before proposing anything new, it may already exist.
 3. Pick one scoped change; check `data/coordination/agent_registry.ron` for ownership
    rules if the area might have another agent's active claim.
-4. Run `cargo check --features relay --no-default-features` in addition to the native
-   build before pushing any Rust change, CI deploys with the relay feature set.
+4. Run `node scripts/warnings-ratchet.js relay` (CI's own relay check, the crates' tests
+   included) in addition to the native build before pushing any Rust change: CI deploys
+   with the relay feature set.
 5. Update the relevant doc (PRIORITIES.md, FEATURES.md, or the journal) in the same
    change, not as a follow-up.

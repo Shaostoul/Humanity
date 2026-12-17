@@ -170,7 +170,7 @@ home_solo.ron and feeds live `PowerStatus {generation, consumption, balance,
 battery_wh, autonomy_hours}` (crates/humanity-systems/src/electrical.rs), shown on the Home page
 and checked by the buildability report (Power source / Energy balance / Wiring /
 Conduits / Power circuit). The house adds CIRCUITS as `MachineConnection`s with
-pinned specs from the material catalog, `data/piping/pipe_materials.ron` (`data/utilities/conduits.ron`
+pinned specs from the material catalog, `data/piping/pipe_materials.ron` (the old `data/utilities/conduits.ron`
 until 2026-11-02):
 
 | Circuit | Cable | Serves | Real-world lesson |

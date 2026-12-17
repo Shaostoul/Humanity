@@ -2,7 +2,7 @@
 
 > **What "healthy" looks like + how we'd know if it isn't.** This file is the source of truth for SLOs (service-level objectives) and the alert criteria that fire when reality diverges from them.
 >
-> **Today (2026-05-20): we have ZERO active monitoring.** If the relay goes down between deploys, nobody knows until a human notices. This file commits the targets we're aiming AT; instrumentation to actually measure them is TIER 1 #2 in PRIORITIES.md.
+> **On 2026-05-20 we had ZERO active monitoring.** Checked against the repo 2026-12-16, there is now: the on-server relay watchdog (`humanity-relay-watchdog.timer`, every 2 minutes, with self-heal), the disk guard, alerting to admin-configured channels (`scripts/humanity-alert.js`), the continuous backup's own lag alert, and an off-box check from GitHub (`.github/workflows/uptime.yml`, every 15 minutes, which emails the repo owner when it fails). Uptime as a percentage is still not measured. This file commits the targets we're aiming AT.
 >
 > **Update rule:** SLO changes get an entry in the change log at the bottom. Adjusting an SLO is a deliberate decision, not a drift.
 
@@ -88,7 +88,7 @@
 **DONE (v0.285.2–v0.286.x):** VPS-side detection + self-heal + configurable external alerting. See "Existing observability" + "Alert configuration" below.
 
 **Remaining:**
-1. **Off-box health monitor** (the other half of TIER 1 #2): a free service (UptimeRobot, BetterStack) or a check from the operator's PC hits `https://united-humanity.us/health` every ~60s and alerts on failure, covers whole-VPS-down, which the on-VPS watchdog can't. Can reuse the same `humanity-alert.js` channels.
+1. **Off-box health monitor** (the other half of TIER 1 #2): **partly done** (2026-08, after the box was null-routed for about 12 hours unnoticed): `.github/workflows/uptime.yml` checks the live site from GitHub every 15 minutes, and a failed run emails the repo owner. GitHub's schedule can run minutes late, so a finer check (a free service such as UptimeRobot or BetterStack, every ~60 s, through the same `humanity-alert.js` channels) is still open.
 2. **Log-rate alerting**: `journalctl -p err --since "1 hour ago" | wc -l` in a cron → fan out via `humanity-alert.js` if over threshold.
 3. **Cert-expiry pre-warning**: weekly cron checks `certbot certificates`, alerts if < 14 days (belt-and-suspenders on top of auto-renew).
 

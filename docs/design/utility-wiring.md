@@ -32,7 +32,7 @@ shielded industrial feeder for a lamp).
   `voltage_max`, `ohm_per_m` (for voltage drop), `diameter_mm`/`flow_max_lpm` (fluids), `shielded`,
   `grade` (Home/Commercial/Industrial), `cost_per_m`.
 - **Registry:** the size rows of the one material catalog, `data/piping/pipe_materials.ron`
-  (infinite-of-X; `data/utilities/conduits.ron` until spline routing rung 0 merged it in on
+  (infinite-of-X; the old `data/utilities/conduits.ron` until spline routing rung 0 merged it in on
   2026-11-02, every id kept; `conduit_types()` is a flat view of it). Copper 14/12/10 AWG (home), 6 AWG
   (industrial, shielded), the `sc_room_temp` superconductor upgrade target, plus two water pipes
   (Stage 2). Real NEC ampacities + resistances.

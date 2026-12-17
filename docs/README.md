@@ -16,7 +16,8 @@ This folder is organized by **who you are**. Pick the path that fits you.
 ### I want to use the app
 You are a **user**. You want to chat, organize, learn, and build, and you want it to
 just work. Go to **[user/](user/)**, start with
-**[user/getting-started.md](user/getting-started.md)**.
+**[user/getting-started.md](user/getting-started.md)**; every page of the app, what each is for and
+where it is: **[user/every-page.md](user/every-page.md)**.
 
 ### I want to mod the game
 You want to change the game without programming: rebind keys, tune numbers, restyle the app, add

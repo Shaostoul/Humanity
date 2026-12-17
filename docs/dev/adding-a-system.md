@@ -20,7 +20,7 @@ DataStore slots, registration, a walk-up action, a Settings mode and tests.
 
 Both commits predate the crate split, so `git show` names old paths. Where they are now: the
 components and the data loader moved from `src/` into `crates/humanity-core/src/` (rung 1, commit
-`91d131282`) and the system from `src/systems/` to `crates/humanity-systems/src/` (rung 2, commit
+`91d131282`) and the system from the old `src/systems/` to `crates/humanity-systems/src/` (rung 2, commit
 `63abd9039`), both on 2026-11-02; registration moved from `src/lib.rs` to `src/engine/sim_boot.rs`
 on 2026-11-15.
 
@@ -222,8 +222,9 @@ server (`--features relay --no-default-features`) with it off.
   `#[cfg(feature = "native")]` where it is declared. An ungated native module kept the deploy red
   for 25 releases.
 - **Check both:** `cargo check --features native` and
-  `cargo check --features relay --no-default-features` (or `just verify-relay-compiles`, the same
-  check with warnings counted against a budget of zero).
+  `node scripts/warnings-ratchet.js relay` (or `just verify-relay-compiles`, which runs it): the relay feature set with the
+  crates' tests included and warnings counted against a budget of zero. The plain
+  `cargo check --features relay --no-default-features` skips the crates' tests.
 
 ## Step 10. Test it, and see each test fail first
 

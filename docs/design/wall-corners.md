@@ -1,5 +1,11 @@
 # Wall corners with mismatched thickness (diagnosed, fix deferred)
 
+**Status (checked against the code 2026-12-16):** still deferred, and the diagnosis below still
+matches the code. `wall_end_miter` is in `crates/humanity-ship/src/home_structure.rs` (around line
+2496), and `corner_columns` still skips any join of fewer than three walls (`group.len() < 3`), so
+a two-wall corner gets no fill. The two miter tests named below are still there. `docs/BUGS.md` has
+no entry for this seam.
+
 > Operator bug (v0.575 launch test): two interior walls of very DIFFERENT thickness meeting at a
 > corner show a "wide seam strip where the two walls overlap that doesn't look right" + z-fighting.
 > Equal/similar thickness (granite 0.20 m both) is sharp. Tempered glass (0.012 m) + aluminum (0.04 m)
@@ -8,7 +14,7 @@
 
 ## Diagnosis (from an investigation agent, verified by hand)
 
-The miter is `wall_end_miter` (`crates/humanity-ship/src/home_structure.rs` ~622). For a wall W ending at corner `c`
+The miter is `wall_end_miter` (`crates/humanity-ship/src/home_structure.rs`). For a wall W ending at corner `c`
 next to wall B, it cuts W's two footprint edges against B's two faces and returns (left, right).
 
 For EQUAL thickness the result is the correct flush miter: left = inner-corner (W_inner ∩ B_inner),

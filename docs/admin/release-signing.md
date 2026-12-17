@@ -25,9 +25,16 @@
   signature, verifies BOTH signatures over the exact manifest bytes, then checks
   the downloaded binary's SHA-256 against the manifest. Any failure → abort.
 
-Code: [`src/release_update.rs`](../../src/release_update.rs) (sign/verify/keygen +
-tests), the verification wiring in [`src/updater.rs`](../../src/updater.rs), and the
-CLI subcommands in [`src/main.rs`](../../src/main.rs).
+Code: the verification in
+[`crates/humanity-protocol/src/release_signature.rs`](../../crates/humanity-protocol/src/release_signature.rs)
+(`verify_manifest_bytes`, `verify_release_artifact` for the updater, `check_signed_release` for the
+server), keygen and signing in [`src/release_update.rs`](../../src/release_update.rs), download and
+install in [`src/updater.rs`](../../src/updater.rs), and the CLI subcommands in
+[`src/main.rs`](../../src/main.rs).
+
+**Checked against the code 2026-12-16:** the scheme above matches the "Release signing" row of
+`docs/reference/cryptography.md` and the code; the signature check moved into the protocol crate
+(above), and the `just gen-release-key` and `just sign-release` recipes are as described below.
 
 ## One-time setup (operator)
 

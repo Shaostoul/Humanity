@@ -785,6 +785,11 @@ used here and the wording is not.
 
 ### Inside this project
 
+*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
+frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
+where each piece lives now.*
+
 - The unregistered disaster and fire systems: `crates/humanity-systems/src/disasters.rs`,
   `crates/humanity-systems/src/fire.rs`. The weather
   events and their unapplied damage: `data/weather/events.ron`,

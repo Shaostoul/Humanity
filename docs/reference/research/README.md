@@ -1,0 +1,56 @@
+# Research scans
+
+One folder per scan, named `<date>-<topic>/`: a dated comparison of tools, sources or designs,
+done before something is adopted (CLAUDE.md, "Every new tool gets compared before it is adopted").
+A scan is a record of what was read on its date, not a decision, and it is never quietly rewritten.
+Legal, licensing and terms questions go in [`../findings/`](../findings/README.md) instead, one file
+per question, and anything adopted from a scan gets its own dated finding there.
+
+This list was made on 2026-12-17 from each folder's own heading, oldest first. Add a line here when
+you add a folder.
+
+- [`2026-09-24-fire-performance/`](2026-09-24-fire-performance/README.md): Fire performance research, 2026-09-24
+- [`2026-11-08-ai-tools/`](2026-11-08-ai-tools/README.md): AI tools from one news video: what could serve HumanityOS (read 2026-11-08)
+- [`2026-11-08-asset-packs/`](2026-11-08-asset-packs/README.md): Openly licensed 3D asset sources for HumanityOS: a scan for the gaps SimReady leaves
+- [`2026-11-08-npc-brain-voice/`](2026-11-08-npc-brain-voice/README.md): Speaking NPCs and the in-app helper: open "brains" and "voices", and which carry US-government risk
+- [`2026-11-10-bc7-encoders/`](2026-11-10-bc7-encoders/README.md): BC7 texture encoders for the look's garment textures: a scan
+- [`2026-11-12-upscalers-and-anti-aliasing/`](2026-11-12-upscalers-and-anti-aliasing/README.md): Temporal anti-aliasing and upscalers for the renderer: a scan
+- [`2026-11-13-active-shielding/`](2026-11-13-active-shielding/README.md): Shielding the mothership: is there a better way than 10 t/m2 of water? (magnets included)
+- [`2026-11-13-instrument-libraries/`](2026-11-13-instrument-libraries/README.md): Free instrument libraries, and what electronic music needs from our engine (13 November 2026)
+- [`2026-11-13-mothership-sizes/`](2026-11-13-mothership-sizes/README.md): The mothership's sizes: a sourced research pass
+- [`2026-11-13-slag/`](2026-11-13-slag/README.md): Slag research notes (2026-11-13)
+- [`2026-11-14-android-build-tools/`](2026-11-14-android-build-tools/README.md): Building the Android APK: cargo-ndk, cargo-apk, xbuild (read 2026-11-14)
+- [`2026-11-14-microsoft-services/`](2026-11-14-microsoft-services/README.md): What Microsoft's services do for people, and the open alternatives (read 2026-11-14)
+- [`2026-11-14-skill-statement-review/`](2026-11-14-skill-statement-review/README.md): Skill statement review (2026-11-14)
+- [`2026-11-14-skill-systems/`](2026-11-14-skill-systems/README.md): Skill systems research (2026-11-14)
+- [`2026-11-16-oltaris-runs/`](2026-11-16-oltaris-runs/README.md): OLTARIS runs for the ship's radiation shield: the plan (2026-11-16)
+- [`2026-11-16-pqc-review/`](2026-11-16-pqc-review/README.md): A post-quantum cryptography review from a contributor (2026-11-16)
+- [`2026-11-16-score-formats/`](2026-11-16-score-formats/README.md): Score file formats: a first-pass comparison (2026-11-16, DRAFT)
+- [`2026-11-17-alternativeto/`](2026-11-17-alternativeto/README.md): Listing HumanityOS on AlternativeTo: its rules, read 2026-11-17
+- [`2026-11-17-moltbook/`](2026-11-17-moltbook/README.md): Should HumanityOS's AI join Moltbook? (2026-11-17)
+- [`2026-11-19-advisory-scans/`](2026-11-19-advisory-scans/README.md): Advisory scans in CI: the tools compared (2026-11-19)
+- [`2026-11-20-forward-secrecy/`](2026-11-20-forward-secrecy/README.md): Forward secrecy for direct messages: research (2026-11-20)
+- [`2026-11-20-midi-input/`](2026-11-20-midi-input/README.md): MIDI keyboard input: the open Rust crates (scanned 2026-11-20)
+- [`2026-11-20-xml-reader/`](2026-11-20-xml-reader/README.md): An XML reader for the MEI score player (scanned 2026-11-20)
+- [`2026-11-21-browser-engines/`](2026-11-21-browser-engines/README.md): Which web engine could make HumanityOS a full browser
+- [`2026-11-22-project-funding/`](2026-11-22-project-funding/README.md): How HumanityOS can pay for its servers and its maintainer as it grows
+- [`2026-11-27-proof-of-work/`](2026-11-27-proof-of-work/README.md): Which puzzle should a newcomer solve when the server is flooded?
+- [`2026-11-28-arm64-server-build/`](2026-11-28-arm64-server-build/README.md): Building the server for arm64 Linux: native runners or a cross build (read 2026-11-28)
+- [`2026-11-29-tor-direct-dms/`](2026-11-29-tor-direct-dms/README.md): Direct messages over Tor, peer to peer: research (2026-11-29)
+- [`2026-12-02-call-audio-quality/`](2026-12-02-call-audio-quality/README.md): Call audio quality: echo, noise, lost packets and level (researched 2026-12-02)
+- [`2026-12-06-all-scripts/`](2026-12-06-all-scripts/README.md): Every human writing system in the native app: what it takes, and the best route
+- [`2026-12-06-pq-tls/`](2026-12-06-pq-tls/README.md): Post-quantum TLS: which cryptography HumanityOS's connections should use (read 2026-12-06)
+- [`2026-12-08-calls-over-443/`](2026-12-08-calls-over-443/README.md): Calls over TCP and TLS on port 443 (researched 2026-12-08)
+- [`2026-12-08-items/`](2026-12-08-items/armor-and-shields.md): Body armor, helmets and shields: the sources and the scale (read 2026-12-08)
+- [`2026-12-08-org-round8/`](2026-12-08-org-round8/README.md): Organisations round eight: the design on paper, its reviews and its checks (2026-12-08; v14 to v16 2026-12-09; v17 2026-12-10)
+- [`2026-12-08-qr-scanning/`](2026-12-08-qr-scanning/README.md): Scanning a QR code with the phone's camera (researched 2026-12-08)
+- [`2026-12-08-sky-spectrum/`](2026-12-08-sky-spectrum/band-sources.md): The night sky in every band: whole-sky map sources (researched 2026-12-08)
+- [`2026-12-08-voice-message-encoding/`](2026-12-08-voice-message-encoding/README.md): Voice messages: which file format both apps record and play (read 2026-12-08)
+- [`2026-12-12-ship-geometry/`](2026-12-12-ship-geometry/README.md): Ship geometry at kilometre scale, without voxels (read 2026-12-12)
+- [`2026-12-13-hardware-customization/`](2026-12-13-hardware-customization/README.md): Hardware customization: the open tools for device settings, remapping, controllers, decks, webcams and monitors (researched 2026-12-13)
+- [`2026-12-14-structural-damage/`](2026-12-14-structural-damage/README.md): Damage to plates and frames, without voxels (read 2026-12-14)
+- [`2026-12-15-home-lift-and-lines/`](2026-12-15-home-lift-and-lines/README.md): The home's lift, its backup stair, and every line in its trunk (read 2026-12-15)
+- [`2026-12-15-one-person-needs/`](2026-12-15-one-person-needs/README.md): Everything one person needs, with its dimensions (2026-12-15)
+- [`2026-12-15-ship-sizing/`](2026-12-15-ship-sizing/README.md): Ship sizing for the homestead grid (research 2026-12-15)
+- [`2026-12-15-underside-height-and-deck/`](2026-12-15-underside-height-and-deck/README.md): The underside: how tall it should be, and how the floor deck above it is carried
+- [`2026-12-16-linux-session-compositors/`](2026-12-16-linux-session-compositors/README.md): Session compositors for HumanityOS on Linux (2026-12-16)

@@ -1,5 +1,9 @@
 # Private Space Key Management
 
+**Checked against the code 2026-12-16: the key agreement below is the first specification's.**
+The code uses no X25519: a group's epoch key is sealed to each member with Kyber768 / ML-KEM-768,
+then BLAKE3 and AES-256-GCM ([cryptography.md](cryptography.md), "P2P group messages").
+
 ## Purpose
 Define how encryption keys are created, distributed, stored, rotated, and revoked for private spaces and direct messages.
 

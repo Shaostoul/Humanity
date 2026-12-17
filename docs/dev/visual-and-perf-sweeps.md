@@ -1,5 +1,8 @@
 # 3D visual-regression + perf sweeps
 
+**Checked against the code 2026-12-16:** `tests/visual/vantages.json`, `scripts/probe-sweep.js`,
+`scripts/perf-report.js`, the Justfile's `probe-sweep`, `perf-sweep` and `perf-diff` recipes.
+
 The egui page snapshots (`just snapshots`, `tests/snapshots/*.png`) cover the 2D
 UI. This tooling covers the **running 3D scene** - atmosphere, ocean, terrain,
 lighting, vegetation - by driving the real game through a fixed set of vantages
@@ -34,7 +37,11 @@ and capturing a screenshot plus the live fps at each.
     # visual regression (needs an AI runner):
     Workflow({ scriptPath: ".claude/workflows/visual-sweep.js" })
 
-A sweep takes ~3-4 min (boot + warm-up + 8 vantages). Output lands in
+Without `--only`, a sweep tours **every** vantage in the file: 611 on 2026-12-16, up from the 8
+this page first described, when a sweep took 3 to 4 minutes. Most vantages were added to chase one
+problem (the `prof-*`, `cloudlum-*` and `covladder-*` families, for example), so pick the ones for
+your change with `--only` rather than running them all. `--ladder` runs the descent ladder in the
+same file's `ladder` entry instead of the vantage loop. Output lands in
 `.probe-rig/sweeps/<timestamp>/` (gitignored); `.probe-rig/latest-sweep.txt`
 points at the newest, which the perf report and workflow read by default.
 
@@ -50,8 +57,9 @@ points at the newest, which the perf report and workflow read by default.
 ## Adding a vantage
 
 Add an entry to `tests/visual/vantages.json`. `showcase.time` is the game clock
-(`12 + lon/15` is roughly local noon at that longitude - the sun is
-Greenwich-referenced); `sea` is 0 glassy .. 1 storm. `camera` takes the same
+(`12 - lon/15` is roughly local noon at that longitude, with east longitude positive: the
+clock is Greenwich-referenced, so the Fuji vantages at lon 138.8 use about 2.9; see the file's
+`_clock_note`); `sea` is 0 glassy .. 1 storm. `camera` takes the same
 fields `debug/camera_request.json` accepts (`body`, `lat`, `lon`,
 `altitude_km`, `look_offset_deg`, or `aim: "sun"`). Write an honest `expect`
 and list the `regressions` the vantage guards against.

@@ -564,6 +564,11 @@ web pages and documents on 4 October 2026.
 
 ### Inside this project
 
+*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
+frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
+where each piece lives now.*
+
 - Skill experience: `crates/humanity-systems/src/crafting/mod.rs` (`credit_craft`, 10
   plus 5 per recipe level), `crates/humanity-systems/src/construction/mod.rs`
   (Shelter Building for a finished structure), `crates/humanity-systems/src/farming/mod.rs`,

@@ -3,6 +3,11 @@
 > Built 2026-10-22 (PRIORITIES Tier 2 item 12). Code: `src/relay/backup_stream/`. In the app:
 > Server Settings > ADMIN > Backups (desktop) and the Backups panel on the Server settings page (web), both
 > through `POST /api/admin/backups`. Every action is in `data/admin/ops_registry.json`.
+>
+> **Checked against the code 2026-12-16:** `src/relay/backup_stream/` (the 10-second read of the
+> log, `TICK`; the seal, the destinations, the restore, the S3 and peer hosts), the
+> `POST /api/admin/backups` route, the backup actions in `data/admin/ops_registry.json` and the
+> scripts named below are as this page says.
 
 A relay keeps everything in one SQLite database. The older layers of backup (a sealed snapshot
 every 30 minutes on the VPS, every 6 hours inside the relay, a pull to the operator's PC) can lose

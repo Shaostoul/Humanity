@@ -1,0 +1,120 @@
+{
+  "id": "report_a_bug",
+  "title": "Report a bug",
+  "summary": "Tell the people building HumanityOS about something that went wrong, in a report they can read and act on.",
+  "for": "Anyone using the HumanityOS desktop app who found something that does not work as it should. You need to be connected to a server: the report is kept there.",
+  "audience": "everyone",
+  "category": "humanityos_start",
+  "tags": ["real", "project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 5, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "needs_first": [],
+  "tools": [],
+  "steps": [
+    {
+      "id": "open_bugs",
+      "kind": "go",
+      "text": "Open Bugs (under Dev in the top menu).",
+      "page": "bugs",
+      "cites": ["page", "menu"]
+    },
+    {
+      "id": "look_first",
+      "kind": "do",
+      "text": "Read Reports on this server, under the form. If your problem is already there, you need not send it again.",
+      "detail": ["Each report shows its title, how bad it is, its status (Open, In Progress, Fixed, Won't Fix or Duplicate) and its votes."],
+      "cites": ["page"]
+    },
+    {
+      "id": "title",
+      "kind": "do",
+      "text": "In Title, write a short summary of the problem.",
+      "detail": ["Name the page and what went wrong, for example: Calendar: an event saved on the 31st shows on the 1st."],
+      "cites": ["page"]
+    },
+    {
+      "id": "description",
+      "kind": "do",
+      "text": "In Description, say what you were doing, what you expected, and what happened instead.",
+      "why": ["Someone who was not there has to make the problem happen again before they can fix it, and the steps you took are how they do that."],
+      "cites": ["page"]
+    },
+    {
+      "id": "severity",
+      "kind": "do",
+      "text": "Choose a Severity and a Category from their lists.",
+      "short": false,
+      "detail": ["Severity is how badly it gets in your way; Category is the part of the app it is in."],
+      "cites": ["page"]
+    },
+    {
+      "id": "submit",
+      "kind": "do",
+      "text": "Press Submit Report.",
+      "detail": ["Everyone can read your report. Your name and key, and where you sent it from, go only to this server's admins and moderators. The app version and your system's name go with it."],
+      "cites": ["page"]
+    },
+    {
+      "id": "saved",
+      "kind": "check",
+      "text": "Does the page say Report saved on the server, with a number?",
+      "no": "not_saved",
+      "cites": ["page"]
+    },
+    {
+      "id": "picture",
+      "kind": "do",
+      "text": "To show what you saw, take a screenshot and post it in Chat with the report's number (Bug #12, say).",
+      "short": false,
+      "detail": ["A report carries words only for now. The chat's attach button sends pictures."],
+      "cites": ["page"]
+    }
+  ],
+  "worked_if": [
+    "The page said Report saved on the server, with your report's number.",
+    "Your report is in Reports on this server."
+  ],
+  "problems": [
+    {
+      "id": "title_required",
+      "sign": "It says Title is required, or Description is required.",
+      "why": "A report needs both a title and a description before it is sent.",
+      "fix": "Fill in the one it names and press Submit Report again.",
+      "cites": ["page"]
+    },
+    {
+      "id": "not_saved",
+      "sign": "It says Submit failed, or nothing changes.",
+      "why": "The report goes to the server you are connected to; if the app cannot reach it, or the server refuses the report, it is not saved. The form keeps what you wrote.",
+      "fix": "Check that you are connected to a server (Chat shows it), then press Submit Report again. If it still fails, note the words after Submit failed and report it on the project's GitHub Issues page instead.",
+      "cites": ["page"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "page",
+      "in_project": "src/gui/pages/bugs.rs",
+      "title": "The Bugs page (Bug Reporter)",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "Say what you were doing, what you expected, and what happened instead.",
+      "note": "The desktop app's own code and its words (data/i18n/en.json, bugs.*) as they stood on 2026-12-16: Title, Description, Severity, Category, Submit Report, the required-field messages, Report saved on the server (#id), Submit failed, Reports on this server and its statuses, who sees a report, and the screenshot note. The form is cleared only once the server has saved the report."
+    },
+    {
+      "key": "menu",
+      "in_project": "data/gui/navigation.json",
+      "title": "The top menu: the Dev category's items",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "note": "Bugs is an item of the Dev category, page id bugs."
+    }
+  ],
+  "review": { "status": "sourced", "hash": "79469155cecc4d612fe52e429fa98ed23a73295040154b647455639eaadef37d", "checked": "2026-12-16", "by": "written from the code (AI)", "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-16"
+}

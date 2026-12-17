@@ -1,5 +1,11 @@
 # The call forwarder and our own STUN
 
+**Checked against the code 2026-12-16:** the three files named below, every setting in the
+Settings section and the later ones (`TURN_*`, `HUMANITY_CALL_*`, `HUMANITY_TURN_TLS_DOMAIN`), the
+default port 3478 (`call_forwarder.rs` `DEFAULT_PORT`) and `scripts/provision-vps.sh`'s
+`HUMANITY_OPEN_CALL_PORT` switch are as this page says. What the live servers carry was not
+re-checked from here.
+
 Since 2026-10-09 the relay answers STUN itself and carries calls and voice rooms through
 itself, on one UDP port (3478 by default). People in a call then see only the server's
 address, never each other's, and nobody asks Google for their own address any more. The

@@ -5,7 +5,7 @@ now adds kohlrabi (quinoa already ships, `data/plants.csv:272`); data loads thro
 `load_data_or_embedded`, not `AssetManager::load_csv`; the watcher moved to
 `crates/humanity-core/src/hot_reload/` and live reloads are a short list in
 `src/engine/hot_reload_gates.rs` (most files need a restart); `just validate-data` needs a source
-checkout with cargo and Node; `data/tools/` does not exist; there are 39 schema files;
+checkout with cargo and Node; `data/tools/` (removed) does not exist; there are 39 schema files;
 `data/entities/plants/*.ron` is read by no code.
 
 HumanityOS is data-driven: game content lives in plain text files under `data/`, editable with a

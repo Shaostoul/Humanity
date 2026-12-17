@@ -161,8 +161,8 @@ min_distance_between = 50.0   # meters - don't cluster duplicates
 
 | Path | Role |
 |------|------|
-| `crates/humanity-systems/src/browser.rs` | CEF lifecycle, offscreen rendering, texture upload |
-| `src/components/kiosk.rs` | Kiosk ECS component |
-| `crates/humanity-core/src/input/browser_input.rs` | Input forwarding (mouse, keyboard, VR controller) |
+| `crates/humanity-systems/src/browser.rs` (never made) | CEF lifecycle, offscreen rendering, texture upload |
+| `src/components/kiosk.rs` (never made) | Kiosk ECS component |
+| `crates/humanity-core/src/input/browser_input.rs` (never made) | Input forwarding (mouse, keyboard, VR controller) |
 | `data/kiosks/*.toml` | Kiosk definitions (URL, domain allowlist, placement) |
-| `assets/icons/kiosks/` | Kiosk brand icons for world UI |
+| `assets/icons/kiosks/` (never made) | Kiosk brand icons for world UI |

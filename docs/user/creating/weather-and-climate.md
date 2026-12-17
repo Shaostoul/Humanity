@@ -42,7 +42,7 @@ A fourth file shapes how big a stretch of sky each kind of weather covers.
 There is no `sky` folder.
 
 In the source code, two schema files describe weather data that does not exist:
-`schemas/weather.toml` describes a `data/weather.csv` that was never made, and
+`schemas/weather.toml` describes a `data/weather.csv` (planned) that was never made, and
 `schemas/biome.toml` describes biome fields that do not match `biomes.ron`, which nothing reads.
 Do not follow them.
 

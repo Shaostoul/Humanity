@@ -1,5 +1,7 @@
 # Crowd simulation: how a mothership holds a population
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 > **Operator direction, 2026-09-15.** "If we can efficiently simulate 500 (or
 > whatever is a doable amount on our weak hardware) simple AI humans in one
 > mothership sector that live their lives and actually do stuff throughout the
@@ -162,7 +164,7 @@ Also verified (2026-09-15). These are the real work, and none of them are hinted
 "crew NPCs work" surface.
 
 - **Pathfinding: built for the dev crowd, not yet for the crew.** Both
-  `crates/humanity-systems/src/ai/flow_field.rs` and `crates/humanity-systems/src/ai/behavior.rs`
+  `crates/humanity-systems/src/ai/flow_field.rs` (removed) and `crates/humanity-systems/src/ai/behavior.rs` (removed)
   were 26-line dead stubs with zero call sites and non-existent data files (both removed
   2026-11-29, [kiss-pass.md](kiss-pass.md)). Since 2026-11-13 a navigation mesh, A* with the
   funnel and ORCA avoidance live in `crates/humanity-ship/src/crowd_nav/`, and the dev crowd

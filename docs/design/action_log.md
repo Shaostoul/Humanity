@@ -1,5 +1,9 @@
 # design/action_log.md
 
+**Status (checked against the code 2026-12-16):** not built. No `ActionLog` or action-log format
+exists in the code (no type or file of that name under `src/` or `crates/`), and no replay reads
+one. This is the format as first specified.
+
 ## Purpose
 
 Defines the canonical action log format used for deterministic replays.

@@ -16,6 +16,7 @@ object model and the farming data contracts. The specs describe designed contrac
 - [`research/2026-11-08-npc-brain-voice/`](research/2026-11-08-npc-brain-voice/README.md), open language models and voices for speaking NPCs and the in-app helper, with each publisher checked against the US Entity List and the 1260H list (a scan, not a decision).
 - [`findings/2026-11-09-model-runtime.md`](findings/2026-11-09-model-runtime.md), how the app runs AI models when the runtime must be a separate, optional download: llama.cpp, audio.cpp, ONNX Runtime, candle, burn, tract and our own wgpu compared; one separate AI engine program recommended. The plan that uses it, and the approved starting set, is [`../design/embeddable-ai.md`](../design/embeddable-ai.md).
 - [`research/2026-11-08-asset-packs/`](research/2026-11-08-asset-packs/README.md), open 3D model, texture and HDRI libraries ranked, with the items that fill the homes' gaps (stove, oven, shower, washer, water heater) and what no library has (life-support machines); a scan, not a decision.
+- [`research/`](research/README.md), every dated research scan, one folder each, listed oldest first.
 - [`findings/`](findings/README.md), dated research notes on legal, regulatory and licensing questions. One file per question, written the day the research was done and never quietly rewritten, so a later reader can tell whether the world changed or we were wrong. Read `findings/README.md` before adding one.
 
 ## Federation object model (protocol specs)
@@ -46,6 +47,6 @@ this fits the real storage layer.
 - `voting_integrity_constraints.md`, non-negotiable constraints on collective decision-making
 - `p2p_relay_continuity_rfc.md`, RFC: hybrid P2P + relay continuity when a relay goes down
 - `studio_mode_rfc.md`, RFC: multi-source streaming studio mode (BRB, vtuber support)
-- `constructibles.md`, schema for construction objects in `data/construction/objects.ron`
+- `constructibles.md`, schema for construction objects in `data/blueprints/objects.ron`
 - `test_vectors/`, conformance test vectors for canonical CBOR / object hashing / signing (placeholders pending a reference implementation)
 - `entities/`, `items/`, `plots/`, `resources/`, farming data schemas, verified field-for-field against the live data files (`data/entities/plants/`, `data/plots/`, etc.)

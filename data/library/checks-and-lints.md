@@ -231,8 +231,8 @@ repository's hooks folder (worktrees share it):
 
 - **pre-commit:** refuses staged paths under `native/src/` or `server/src/` (folders gone since v0.90.0), refuses text
   garbled by a PowerShell round trip (`check-encoding.js --staged`), refuses more than 40 staged `.rs`
-  files at once (the shape of an accidental `cargo fmt`), runs `cargo check --features relay
-  --no-default-features`, and runs seven lints (`emdash_lint`, `theme_token_lint`,
+  files at once (the shape of an accidental `cargo fmt`), runs
+  `cargo check --features relay --no-default-features`, and runs seven lints (`emdash_lint`, `theme_token_lint`,
   `theme_editor_coverage`, `icon_glyph_lint`, `engine_wiring_lint`, `schema_alter_order_lint`,
   `bind_group_entry_lint`).
 - **pre-push:** refuses while untracked `.rs`, `.ron` or `.csv` files exist, since they compile for you

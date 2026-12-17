@@ -706,7 +706,7 @@ were read on 5 October 2026.
 
 - Wounds going bad, cleaning and covering, and healing by itself:
   `data/medical/wounds.ron`, applied by `crates/humanity-systems/src/food.rs` through
-  `crates/humanity-systems/src/wounds.rs` (the old catalogue `data/medical.ron` and its
+  `crates/humanity-systems/src/wounds.rs` (the old catalogue `data/medical.ron` (removed) and its
   never-run system were deleted on 12 October 2026). The Infected Wound,
   Infection and Plague conditions, and the tag that marks them as caused
   by bacteria: `data/status_effects.csv`. The medical items and the Use button:

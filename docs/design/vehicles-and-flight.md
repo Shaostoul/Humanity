@@ -164,7 +164,7 @@ above about 0.5 g would quietly ruin the design.
 ### `schemas/vehicle.toml`
 
 A schema for a richer format (mass, acceleration, fuel, hull points, shields, thrusters, terrain
-types) in a `data/vehicles.csv` that does not exist, with Rapier physics, kira audio and GLTF
+types) in a `data/vehicles.csv` (never made) that does not exist, with Rapier physics, kira audio and GLTF
 models. Nothing loads it. The modder guide says to ignore it; treat it as a written plan, not a
 description of the game.
 

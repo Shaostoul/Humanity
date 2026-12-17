@@ -1,5 +1,7 @@
 # Respawn and revival: the field lifeline, Hardcore's costs, and magic
 
+<!-- planned files: data/world/hardcore.ron -->
+
 **Status: a design, written 2026-11-03 against main at f095b9b14. Nothing in it is built.** The
 operator asked for it: "We'll have to put together a doc specific for infinitely respawning lore
 mechanics". It collects the options for him to play with. Every recommendation is the author's (an

@@ -1,5 +1,8 @@
 # Brief: writing a Library guide
 
+**Checked against the code 2026-12-16:** the dash gate in `scripts/check-library-dashes.js`,
+`just check-library-quotes`, `data/sources/registry.json` and the Silverdale data files and counts.
+
 This is the standing brief handed to every agent that writes a document
 for the in-app Library. It exists because five content waves re-derived
 it from scratch, and because the rules in it were each paid for by a
@@ -70,9 +73,14 @@ Learned across thirty landed guides, not invented here.
 2. **If a source will not load** (403, paywall, timeout), do not cite it
    and do not paraphrase it from memory. Say so in the Sources section.
    "Uncheckable" is a publishable answer; a guess is not.
-3. **ASCII only.** No em dashes, no en dashes, no curly quotes, no
-   degree sign, no accented characters, no arrows. A build gate refuses
-   them. Write "degrees F", "minus 5", "1 to 3", and plain commas.
+3. **ASCII only, by house style.** No em dashes, no en dashes, no curly
+   quotes, no degree sign, no accented characters, no arrows. Write
+   "degrees F", "minus 5", "1 to 3", and plain commas. Only the dashes
+   have a build gate: `node scripts/check-library-dashes.js` fails a
+   paragraph with two or more dashes, or a document with more than five,
+   outside quotations and code (a ban until 2026-10-30, a budget since).
+   The other characters are this brief's rule, and the grep below
+   catches them.
 4. **Redo every piece of arithmetic you write.** A shipped guide once
    said "December alone (252 mm) exceeds April through September
    combined (294 mm)", which is false on its face and reached the
@@ -147,7 +155,7 @@ when the claim is locale-dependent, not the specific agency.
     data/locales/silverdale_wa/soil.json
     data/locales/silverdale_wa/water.json
     data/locales/silverdale_wa/tides.json
-    data/locales/silverdale_wa/species.json    122 records
+    data/locales/silverdale_wa/species.json    133 records
     data/locales/silverdale_wa/phenology.json  68 events, graded
     data/locales/silverdale_wa/hazards.json
     data/locales/silverdale_wa/terrain.json

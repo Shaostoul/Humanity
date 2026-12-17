@@ -3,6 +3,12 @@
 ## Purpose
 Define what "delete" means in an immutable-object and replication-capable system.
 
+(Checked against the code 2026-12-17 for "Hard-delete remnants" and "DM metadata and retention":
+`secure_delete`, the ten manual copies, the continuous backup's 1 to 720 hours, the mailbox's
+30-day default and `dm_purge` all hold. The later sections carry their own dates. The signed
+moderation action named under "Policy deletion" is a design, not built:
+`moderation_action_schema.md`.)
+
 ## Core constraint
 If data is replicated to independent nodes, the platform cannot guarantee global deletion.
 Deletion therefore means:
@@ -448,7 +454,7 @@ Ship homes increment 6 gave every world its own game save (docs/design/ship-home
 - **When your account on that server is erased** (by you or by an admin, finished or not), the app
   sets that server's save aside as soon as it is told: it renames the file beside itself to
   `<name>.erased-<yyyy-mm-dd>.json` (a second one the same day gets `-2`), and never deletes it
-  (`src/persistence/live_save.rs` `set_aside_erased`, called from `src/gui/connections.rs`
+  (`crates/humanity-systems/src/persistence/live_save.rs` `set_aside_erased`, called from `src/gui/connections.rs`
   `account_erased_on_server`). Your own home becomes the live save, and signing up on that server
   again (Connect under the erase note) starts a fresh save there, because the old file no longer
   has the name the game looks for. Said plainly, what stays on the device:

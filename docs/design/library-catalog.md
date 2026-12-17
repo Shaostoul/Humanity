@@ -1,5 +1,7 @@
 # The Library's catalog of things
 
+<!-- planned files: data/things/sections.csv data/things/text/ -->
+
 **Status:** rung 1 built 2026-12-08 (both apps). Rungs 2 to 7 planned below.
 **Owner files:** `data/things/` (the catalog's two data files), `src/gui/pages/library/things.rs`
 (the model), `things_view.rs` (the list in three views), `things_entry.rs` (one thing's entry),

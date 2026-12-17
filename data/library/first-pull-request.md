@@ -5,7 +5,8 @@ working from their own copy on GitHub. Part 2 is for anyone working inside the s
 operator's PC (his own sessions and the AI agents they dispatch), where several sessions edit the same
 files at once and the rules are stricter. **Checked against the repo 2026-12-11** (`LICENSING.md`,
 `CONTRIBUTING.md`, `.github/`, the Justfile's `mine`, `ship` and `_commit` recipes, the `merge-agent`
-skill).
+skill). The CI section and the Rust checks were checked again against `.github/workflows/verify.yml`
+on 2026-12-16.
 
 Before this page: [dev-loop.md](/library#dev-loop) (which checks to run) and
 [words-and-docs.md](/library#words-and-docs) (the rules for words and docs).
@@ -78,7 +79,7 @@ Follow [dev-loop.md](/library#dev-loop). The short version:
 
 | You changed | Run before pushing |
 |---|---|
-| Rust | `just verify`. At the very least `just check`, `cargo check --features relay --no-default-features`, `just test-lib <filter>` and `just lints` |
+| Rust | `just verify`. At the very least `just check`, `node scripts/warnings-ratchet.js relay` (CI's own relay check, which also builds the crates' tests), `just test-lib <filter>` and `just lints` |
 | `data/` | `just validate-data` |
 | Website JavaScript or HTML | `just rig-tests`, or the one test file for it |
 | Words on screen | `node scripts/i18n-add.js`, then the word checks in [words-and-docs.md](/library#words-and-docs) |
@@ -143,13 +144,15 @@ Then open the pull request from GitHub's "Compare & pull request" button, or wit
 Two GitHub workflows run on every pull request ([checks-and-lints.md](/library#checks-and-lints), "What CI
 runs"):
 
-- **Verify**, three jobs: the relay build with its warnings counted (any warning fails), 11 of the
+- **Verify**, four jobs: the relay build with its warnings counted (any warning fails), 11 of the
   lints, encoding, doc links, the Library's freshness and the cryptographic conformance checks; the
-  native build on Linux with two headless simulation runs; and every node test on Linux.
+  native build on Linux with two headless simulation runs; every workspace member's lib tests with the
+  native features (since 2026-12-12); and every node test on Linux.
 - **Advisories:** known security advisories in the pinned Rust and node packages.
 
-CI does **not** run the native library tests, most of the lints, or anything that boots the game. That
-is why the description should say what you ran locally: the reviewer runs what you could not.
+CI does **not** run most of the lints, the lib tests that need a GPU (they stand down without one), or
+anything that boots the game. That is why the description should say what you ran locally: the
+reviewer runs what you could not.
 
 ### 6. What review looks for
 

@@ -1,5 +1,7 @@
 # Planet terrain: from a planet file to the ground under your feet
 
+<!-- planned files: data/maps/packs.ron -->
+
 **Status (2026-12-11):** built. The chunked level-of-detail ground shipped 2026-07-11 (54 m
 triangles), the 1 m ladder with the streamed tile tier in v0.875, the one shared height formula
 on 2026-10-05 (BUG-156), the whole-Earth map packs (rung 2) and their road beds, building pads and

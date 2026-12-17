@@ -3,7 +3,7 @@
 ## What it is for
 
 What the app and the server must agree on, byte for byte. A crate of its own since rung 1 of the
-crate split (2026-11-01, `crates/humanity-protocol/`; it was `src/relay/core/`): the identity and
+crate split (2026-11-01, `crates/humanity-protocol/`; it was formerly `src/relay/core/`): the identity and
 its signatures, sealing to a person's key, canonical CBOR and the BLAKE3 ids of
 signed objects, the signed objects themselves (key cards, moderation, market payloads, profile
 copies, recovery through trusted people), the key derivations, the check that the project's

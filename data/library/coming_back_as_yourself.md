@@ -85,3 +85,5 @@ a long time.
 
 Philosophers still disagree about what makes you you. The game does not need to win that argument.
 It keeps one rule you can feel: the camera never cuts.
+
+*Checked against the game 2026-12-16: the death levels in `data/gameplay/levels.json`, the hour of play a pack stays (`data/world/death.ron`), the death screen's list of places to wake (`src/gui/wake_view.rs`) and the respawn rooms (`data/rooms.ron`).*

@@ -1,5 +1,14 @@
 # Recovery and Backups
 
+**Checked against the code 2026-12-16: the first specification; the built recovery is simpler.**
+The identity key is derived from the 24-word recovery phrase, so writing the phrase down is the
+backup and restoring from it brings back the same key on any device. A person can also be
+recovered through people they trust
+([../design/recovery-through-trusted-people.md](../design/recovery-through-trusted-people.md)).
+There is no encrypted backup artifact, no passkey or hardware key, and no "account validity
+service": servers verify signatures. What was built is in
+[../design/client_side_identity_keys.md](../design/client_side_identity_keys.md).
+
 ## Purpose
 Define encrypted backup artifacts, multi-device restore, and recovery without server-side decryption of identity keys.
 

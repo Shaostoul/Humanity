@@ -13751,7 +13751,7 @@ window.HOS_I18N_EN = {
     "invite_days_hint": "How long the invitation stays open.",
     "invite_key": "Their key",
     "invite_key_bad": "That is not a whole public key.",
-    "invite_key_hint": "The person's public key. They find it on their Identity page, with a Copy button.",
+    "invite_key_hint": "The person's public key. They find it on their Directory page (under Humanity), with a Copy button.",
     "invite_needs": "Your role does not let you invite people.",
     "invite_role": "Role",
     "invite_role_hint": "What they can do once they join. Only roles ranked below yours.",

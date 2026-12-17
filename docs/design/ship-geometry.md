@@ -1,5 +1,7 @@
 # Ship geometry: shapes as recipes, levels, real structure and real damage
 
+<!-- planned files: data/ship/drums.ron -->
+
 **Status (2026-12-14):** design; nothing of it is built. The direction comes from the operator's
 answers of 2026-12-12 and 2026-12-14 (section 1). The technique comparison behind it is
 [../reference/research/2026-12-12-ship-geometry/README.md](../reference/research/2026-12-12-ship-geometry/README.md);

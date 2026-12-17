@@ -20,7 +20,7 @@ The reason the open/closed split is clean here is that a character naturally dec
 with different owners and different forge-resistance:
 
 1. **Identity + cosmetics -- ALWAYS self-custodial, in both modes.** The owner is the user's seed-
-   derived Dilithium3/ML-DSA-65 key (`derive_pq_identity`, `src/gui/mod.rs:1898`); it is unforgeable
+   derived Dilithium3/ML-DSA-65 key (`derive_pq_identity`, `src/net/identity.rs`, checked 2026-12-16); it is unforgeable
    and never a server row. The cosmetic fields (`character_name`, `appearance`, `outfit`, `design`)
    already exist as plain fields on `WorldSave` (`crates/humanity-systems/src/persistence.rs:14-48`), explicitly decoupled
    from the chat name. The design promotes these to a new **`character_v1` signed object** built via

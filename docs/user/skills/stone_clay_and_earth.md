@@ -714,6 +714,11 @@ is updated in place. Web pages and documents were read on 4 October
 
 ### Inside this project
 
+*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
+frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
+where each piece lives now.*
+
 - The materials: `stone_raw_0`, `stone_brick_0`, `clay_raw_0`, `sand_0`,
   `gravel_0`, `cement_0` and `concrete_block_0` in `data/items.csv`.
 - Where they are found: the `stone_outcrop`, `clay_pit` and `sand_pit`

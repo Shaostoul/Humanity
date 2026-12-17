@@ -1,5 +1,9 @@
 # Local Storage Layout
 
+**Checked against the code 2026-12-16: not built as specified.** There is no `humanity_profile/`
+folder. Where the desktop keeps its files (its data folder, `portable.txt` beside the exe for
+portable mode) is in [../ai/storage.md](../ai/storage.md).
+
 ## Purpose
 Define a portable, offline-first on-disk layout suitable for:
 - desktop installs

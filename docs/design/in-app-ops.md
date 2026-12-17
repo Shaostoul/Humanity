@@ -1,5 +1,7 @@
 # In-App Ops: design
 
+<!-- planned files: scripts/humanity-ops -->
+
 > **Status:** design + living backlog (2026-05-20). Codifies the "GUI-first configurability (no-CLI-required)" non-negotiable rule from CLAUDE.md and tracks the CLI debt to pay down.
 >
 > **2026-07-24: the registry EXISTS.** `data/admin/ops_registry.json` now holds

@@ -606,7 +606,7 @@ data folder, with Clear); a card's Listen "Agree" (20 seconds, then back to what
 (2026-12-11: `mixer.rs` was removed by version 3 rung 1 on 2026-11-21; its faders, Mute and Solo
 now sit in the parts row, `src/gui/pages/music/parts.rs`, section 29.)
 
-**The mixer** (`src/gui/pages/music/mixer.rs`, on Listen beside Tune, which keeps the key, the tempo
+**The mixer** (`src/gui/pages/music/mixer.rs` (removed in v3 rung 1), on Listen beside Tune, which keeps the key, the tempo
 and the lead voices): a strip per part, side by side on a wide page (each `STRIP_W` = 64 points, a
 vertical fader named for its part, the meter beside it, Mute and Solo), a row each on a narrow one.
 **The meters** are the sound each part makes: `VoicePool` (crate `voice.rs`) squares and sums each

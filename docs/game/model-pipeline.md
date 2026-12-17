@@ -54,7 +54,7 @@ not aspiration:
 ## Where model files live
 
 - **Contributors / dev repo:** `assets/models/<domain>/<name>.glb`
-  (e.g. `assets/models/vehicles/nova_1975.glb`). `assets/` is the shared
+  (e.g. `assets/models/vehicles/NAME.glb`). `assets/` is the shared
   media tree; the repo is the source of truth.
 - **Players / mods (once wired):** the loader resolves paths against the
   game's DATA directory, which is the hot-reloadable, player-moddable tree —

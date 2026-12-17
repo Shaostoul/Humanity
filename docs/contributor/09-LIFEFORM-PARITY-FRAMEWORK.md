@@ -2,10 +2,20 @@
 
 Goal: model non-human lifeforms with comparable systemic depth to humans (organs, thoughts, feelings, skills, behavior), while remaining computationally tractable.
 
-> **Aspirational, not yet built.** This describes a future depth target, not current
-> code. It is content/design planning within the single `src/` crate (see
-> `00-START-HERE.md`), not a separate module/crate. Cross-check `docs/STATUS.md`'s
-> Game Engine table before assuming any lifeform-parity infrastructure exists today.
+> **The shared framework is not built; some of its pieces are.** This describes a future depth
+> target. There is no shared lifeform interface (no `AnatomyModel` or the like) in the code, and
+> no fidelity tiers. What exists is separate per kind of body, all in `crates/humanity-systems/src/`
+> (the code is a Cargo workspace today, not a single `src/` crate):
+>
+> - **The player's body:** vitals, wounds, illness, treatment, falls, sleep, body heat
+>   ([../design/body-and-health.md](../design/body-and-health.md)).
+> - **Farm animals:** feed, water, neglect and yields (`livestock.rs`, `animal_care.rs`;
+>   [../design/farm-animals.md](../design/farm-animals.md)).
+> - **Wild creatures:** fleeing and fighting
+>   ([../design/creatures-and-combat.md](../design/creatures-and-combat.md)).
+>
+> **Checked against the code 2026-12-16.** Cross-check those design documents before assuming
+> any other part of this page exists.
 
 ---
 

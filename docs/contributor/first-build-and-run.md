@@ -16,7 +16,8 @@ named command in the repository's `Justfile`, run as `just <name>`.
 Some recipes look like the obvious ones and are not:
 
 - **`just release` raises the version number, and nothing else does** (it runs
-  `scripts/bump-version.js`, which rewrites the version in `Cargo.toml` and five other files), and
+  `scripts/bump-version.js`, which rewrites the version in `Cargo.toml`, `Cargo.lock` and the
+  website's version stamps), and
   `just tag` makes the release. Version numbers belong to the operator's releases; a pull request
   that changes them collides with his.
 - **`just play` and `just launch` bring the app to the front and take the keyboard.** They are the

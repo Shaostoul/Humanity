@@ -1,5 +1,10 @@
 # Ship homes, plots and moving goods
 
+<!-- planned files: scripts/split-ship-home.js src/relay/storage/holdings.rs src/relay/storage/shipments.rs
+data/transit/lines.ron -->
+
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 **Status, 2026-10-03.** The operator decided the direction on 2026-10-03. Everything in this document about *how* to do it is an agent proposal. It was judged from three proposals (engineering build order, the player's view, logistics and city planning) and four read-only surveys done the same day. Nothing in this document had been built or booted when it was written.
 
 **Since then (2026-10-12):** increments 1 to 6 have been built. Section 7 says, increment by increment, where what was built differs from this plan (and links the build plans of increments 5 and 6); sections 1.1, 1.2b, 2 and 9 carry short "as built" notes where increment 6 changed them.

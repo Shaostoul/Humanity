@@ -1,5 +1,7 @@
 # HumanityOS Intro Film: Festival Entry 1 (script v2)
 
+<!-- planned files: docs/outreach/film/audio-manifest.md -->
+
 Working title: **THE SILENT STAR**
 Alternates: AGARTHA, NO WAY OUT BUT IN, FIRST FLEET, LEAVING THE LIGHT
 

@@ -1,5 +1,14 @@
 # Threat Model
 
+> **Checked against the code 2026-12-16:** the March 2026 statement of goals. The current
+> threat model, with what is built against each adversary, is the snapshot in
+> [SECURITY-CADENCE.md](../SECURITY-CADENCE.md). Of the "Mandatory mitigations" below: rate
+> limits at the relay edge are built ([flood-defense.md](../design/flood-defense.md)); private
+> group chats rotate their key when membership changes; devices can be revoked; signed moderation
+> logs are designed and not yet enforced (see [governance.md](governance.md)); there are no
+> server sessions to be short-lived, since every request is signed
+> ([cryptography.md](cryptography.md)).
+
 ## Purpose
 Enumerate realistic threats and define security goals and non-goals for longevity and simplicity.
 

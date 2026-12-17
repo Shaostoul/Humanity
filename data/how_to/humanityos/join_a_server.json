@@ -1,0 +1,120 @@
+{
+  "id": "join_a_server",
+  "title": "Join a server",
+  "summary": "Add another HumanityOS server to your list by its address and connect to it, with the same account you already have.",
+  "for": "Anyone using the HumanityOS desktop app who was given a server's address (by a friend, a group or a website) and wants to talk there. Your account works on every server: there is no sign-up.",
+  "audience": "everyone",
+  "category": "humanityos_start",
+  "tags": ["real", "project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 3, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "needs_first": [],
+  "tools": [],
+  "steps": [
+    {
+      "id": "open_chat",
+      "kind": "go",
+      "text": "Open Chat.",
+      "page": "chat",
+      "cites": ["sidebar"]
+    },
+    {
+      "id": "plus",
+      "kind": "do",
+      "text": "In the list on the left, find the Servers heading and press the + beside it (Add Server).",
+      "cites": ["sidebar"]
+    },
+    {
+      "id": "address",
+      "kind": "do",
+      "text": "In Server URL, type or paste the server's address, such as https://example.com.",
+      "detail": ["Typing just the name (example.com) is fine: https:// is added for you. Display name is optional: left empty, the server is listed by its address."],
+      "cites": ["modal"]
+    },
+    {
+      "id": "add",
+      "kind": "do",
+      "text": "Press Add.",
+      "detail": ["Nothing connects yet: the server is added to your list on the left."],
+      "cites": ["modal"]
+    },
+    {
+      "id": "connect",
+      "kind": "do",
+      "text": "Click the server's name in the list to connect to it.",
+      "why": ["You join with the identity already on this computer, signed with your own key, so the server needs no name, email or password from you."],
+      "cites": ["sidebar", "switch"]
+    },
+    {
+      "id": "connected",
+      "kind": "check",
+      "text": "Do the server's rooms appear, with the server shown as the one you are on?",
+      "no": "locked",
+      "cites": ["switch"]
+    }
+  ],
+  "worked_if": [
+    "The server is in your Servers list, and clicking it shows its rooms.",
+    "You can switch back to your other servers by clicking their names."
+  ],
+  "problems": [
+    {
+      "id": "locked",
+      "sign": "It says Unlock your identity first to connect (Settings).",
+      "why": "Connecting signs in with your key, and your identity is locked on this computer.",
+      "fix": "Open Settings, Account, unlock your identity with your passphrase, then click the server's name again. No identity on this computer yet? Make one there, or restore yours (the how-to Restore your account from its recovery phrase).",
+      "cites": ["switch"]
+    },
+    {
+      "id": "add_greyed",
+      "sign": "Add stays greyed out.",
+      "why": "The address is empty, or does not look like a web address.",
+      "fix": "Type the address the server's people gave you, such as example.com or https://example.com, without spaces.",
+      "cites": ["modal"]
+    },
+    {
+      "id": "wrong_server",
+      "sign": "You added the wrong address, or no longer want a server in your list.",
+      "why": "The list keeps every server you added.",
+      "fix": "Hold the server's name for 3 seconds to forget it. Add Server adds it back.",
+      "cites": ["sidebar"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "sidebar",
+      "in_project": "src/gui/pages/chat/left_panel.rs",
+      "title": "Chat's left list: the Servers section",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "HOLD 3 seconds to forget this server (Add Server re-adds it)",
+      "note": "The Servers heading with its count, the + that opens Add Server, the server rows whose click switches to that server, and the hold that forgets one, as the code stood on 2026-12-16 (words in data/i18n/en.json, chat.left_panel.*)."
+    },
+    {
+      "key": "modal",
+      "in_project": "src/gui/pages/chat/modals.rs",
+      "title": "draw_add_server_modal: Add Server",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "Adds this server to your list on the left. Nothing connects yet: click its name there to join it.",
+      "note": "Server URL (https:// added to a bare name with a dot and no spaces), Display name (optional, derived from the URL if blank), Add, enabled only for an http or https address."
+    },
+    {
+      "key": "switch",
+      "in_project": "src/gui/connections.rs",
+      "title": "switch_to_server",
+      "dated": "undated",
+      "read": "2026-12-16",
+      "quote": "Unlock your identity first to connect (Settings).",
+      "note": "Connecting needs an unlocked identity; it opens a connection signed with your key and your key card."
+    }
+  ],
+  "review": { "status": "sourced", "hash": "b7742f4fe485161227e9d34f5dfcd172775c754cf1242c83628f2acf03602175", "checked": "2026-12-16", "by": "written from the code (AI)", "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-16"
+}

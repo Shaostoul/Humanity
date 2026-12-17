@@ -146,7 +146,8 @@ They are in CLAUDE.md and enforced by tests; in brief:
 4. **Infinite-of-X.** No hardcoded lists of domain objects.
 5. **Dual-UI parity.** A new web pattern is ported to native, or the reason it is not is written
    down.
-6. **The relay build must compile** (`cargo check --features relay --no-default-features`).
+6. **The relay build must compile** (`node scripts/warnings-ratchet.js relay`, which also builds the crates' tests with the relay
+   feature set).
 
 ## 9. Where to go next
 

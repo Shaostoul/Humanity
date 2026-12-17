@@ -1,5 +1,12 @@
 # Door / wall LOCKS
 
+**Status (checked against the code 2026-12-16):** Stage 1 only, as described below:
+`crates/humanity-ship/src/lock_types.rs` and `data/blueprints/lock_types.ron`, `Opening.locks` and
+`Opening::is_locked` in `home_structure.rs`, `door_locks` and `door_locked_now` in
+`src/engine/home_meshes.rs`, and the lock editor on the Construction page. Stages 2 to 5 are not
+built: nothing outside `lock_types.rs` reads a lock's `interaction` or defeat methods yet, so E
+still unlocks every lock. The four forks below are still open.
+
 > Stage 1 shipped v0.570. A data-driven lock system generalizing a door's single `locked: bool` into
 > a list of typed locks, building on the v0.567 control panel. This doc is the staged plan + the open
 > design forks so later stages build the right thing.
@@ -59,6 +66,5 @@
 
 - The lock indicators reuse the energy-door `energy_locked_mat` (red) / `energy_open_mat` (green)
   materials. When the lighting system's emissive-as-light pass lands, these glowing indicators should
-  be harvested as light sources from the SAME emissive param, not a parallel flag (see
-  `docs/design/line-overlays.md` is unrelated; the lighting plan lives in the grounding workflow output).
+  be harvested as light sources from the SAME emissive param, not a parallel flag.
 - Locks extend the v0.567 control-panel walk-up + E-handler; they did NOT fork a second interaction loop.

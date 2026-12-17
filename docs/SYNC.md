@@ -1,94 +1,62 @@
-# Sync Checklist
+# Sync checklist
 
-Everything that must stay in sync when making changes. Run through this before every push.
+What has to change together when you change one thing. Run through the part that fits before you
+push. Each line links the guide that walks the whole change through.
 
-## Version Strings (automated)
+**Checked against the code 2026-12-16** and rewritten that day: the old list had a hand-edited
+navigation in `shell.js`, a `CHANGELOG.md` entry on every change, and new systems registered in
+`src/lib.rs`, all of which have changed.
 
-Run `node scripts/bump-version.js patch|minor|major` to update all 6 active locations:
-- [ ] `Cargo.toml` version (root)
-- [ ] `web/shared/sw.js` CACHE_NAME
-- [ ] `web/pages/settings-app.js` version tag
-- [ ] `web/pages/ops.html` debug version
-- [ ] `web/shared/shell.js` version string
-- [ ] `web/pages/download.html` version badge
+## The version
 
-(The old `web/activities/download.html` fork was deleted v0.698.3; the script
-no longer touches it. Don't add new stamp locations without also updating the
-script.)
+Only a release moves the version, never an ordinary push: [SOP.md](SOP.md), "Versions and releases",
+and [ai/release.md](ai/release.md). An already-bumped, uncommitted `Cargo.toml` is a release in
+progress: do not bump again.
 
-## Documentation (manual)
+## The tracking docs, in the same change
 
-After adding features:
-- [ ] `docs/FEATURES.md` -- add feature with file paths
-- [ ] `docs/STATUS.md` -- update feature count and status
-- [ ] `docs/BUGS.md` -- add any bugs found/fixed
-- [ ] `CHANGELOG.md` -- add version entry
-- [ ] `CLAUDE.md` -- update if architecture or key patterns changed
+- [ ] A new or changed feature: `docs/FEATURES.md` (with its files) and `docs/STATUS.md`.
+- [ ] A bug found or fixed: `docs/BUGS.md` (a fixed bug stays listed, so nobody fixes it twice).
+- [ ] A system works differently: its design document (through [design/README.md](design/README.md)),
+      with a dated "Checked against the code" line.
+- [ ] A page added or removed: `docs/PAGES.md`, and the page's help topic in `data/help/topics.json`.
+- [ ] Strategic scope changed: `docs/ROADMAP.md`, then `node scripts/roadmap-to-json.js`.
+- [ ] A document the in-app Library ships: `node scripts/build-library.js`, and commit the copies.
+- [ ] Per-release notes go in the GitHub release, not a changelog file (`CHANGELOG.md` stopped at
+      v0.43.0 and says so).
 
-After fixing bugs:
-- [ ] `docs/BUGS.md` -- mark as Fixed with version number
-- [ ] `CHANGELOG.md` -- mention fix in version entry
+## Code sync points
 
-## Code Sync Points
+| When you add | Walkthrough | What must move with it |
+|---|---|---|
+| A page | [dev/adding-ui-pages.md](dev/adding-ui-pages.md) | the native page and its dispatch, the menu entry in `data/gui/navigation.json` (the website's menu is generated from it by `scripts/gen-navigation.js`), every word by key in `data/i18n/en.json`, the web mirror |
+| A relay route | [dev/adding-a-relay-route.md](dev/adding-a-relay-route.md) | the handler, the route in `src/relay/mod.rs`, its storage, the admin action registry when it is an admin route |
+| A simulation system | [dev/adding-a-system.md](dev/adding-a-system.md) | the system in `crates/humanity-systems/src/`, its registration in the engine, its data file and tests |
+| A setting | [dev/adding-a-setting.md](dev/adding-a-setting.md) | the config field, the Settings control, its words and hint |
+| Game data | [dev/adding-game-data.md](dev/adding-game-data.md) | the data file, its schema in `schemas/`, `just validate-data` |
+| A lint | [dev/adding-a-lint.md](dev/adding-a-lint.md) | the test in `tests/`, its place in `just lints` (and in CI's list once it runs on Linux) |
 
-When adding a new web page:
-- [ ] Create `web/pages/PAGE.html` + `web/pages/PAGE-app.js`
-- [ ] Use absolute script path: `src="/pages/PAGE-app.js"`
-- [ ] Load shell.js with `data-active=PAGE`
-- [ ] Add URL detection in `web/shared/shell.js` if adding to nav
-- [ ] Add to nav group (red/green/blue) in shell.js if user-facing
-- [ ] Add to mobile drawer in shell.js
-- [ ] Add to `docs/FEATURES.md`
+When a data shape is shared by the website and the desktop app, check that both read the same
+field names, and that the relay's answers are what both clients expect.
 
-When adding a new API endpoint:
-- [ ] Add handler in `src/relay/api.rs` (or a new `src/relay/api_v2_*.rs` for `/api/v2/` endpoints)
-- [ ] Wire route in `src/relay/mod.rs` (`router()`)
-- [ ] Add storage module in `src/relay/storage/` if needed
-- [ ] Add `mod NAME;` to `src/relay/storage/mod.rs`
-- [ ] Run `cargo check --features relay --no-default-features`
-- [ ] Nothing to copy into `CLAUDE.md`: `src/relay/mod.rs` is the route list (CLAUDE.md says to grep it)
+## Before the push
 
-When adding a new game system:
-- [ ] Create in `crates/humanity-systems/src/NAME/mod.rs`
-- [ ] Add `pub mod NAME;` to `crates/humanity-systems/src/lib.rs`
-- [ ] Register in engine loop (`src/lib.rs` resumed())
-- [ ] Add data files to `data/` if needed
-- [ ] Run `cargo check` for both native and WASM targets
-- [ ] Add to `docs/FEATURES.md`
+- [ ] The checks for what you changed: [contributor/dev-loop.md](contributor/dev-loop.md). For Rust,
+      `just verify` and `node scripts/warnings-ratchet.js relay`, CI's own relay check.
+- [ ] New `.rs`, `.ron` or `.csv` files staged by name: CI's fresh checkout does not have them.
+- [ ] `git log origin/main..HEAD` lists only your own commits.
 
-When adding a new egui page:
-- [ ] Create in `src/gui/pages/NAME.rs`
-- [ ] Add to `src/gui/pages/mod.rs`
-- [ ] Add `GuiPage::NAME` variant to `src/gui/mod.rs`
-- [ ] Add draw call in engine loop match statement
+## After the push
 
-When modifying shared data structures:
-- [ ] Check both web (JS) and native (Rust) use the same field names
-- [ ] Check API responses match what both clients expect
+- [ ] The deploy ran: `just status` (the push deploys itself; the fallbacks are in [SOP.md](SOP.md)).
 
-## Environments
+## When you rename or move a folder
 
-After pushing to main:
-- [ ] CI auto-deploys web files to VPS
-- [ ] CI auto-rebuilds server binary on VPS (if Rust changed)
-- [ ] Verify with `just status` or check CI run
+Rename what a person sees everywhere in the same change, code and docs included (CLAUDE.md, the
+names rule). Then:
 
-After creating a release tag:
-- [ ] CI builds desktop binaries (Windows/Mac/Linux)
-- [ ] Download page auto-detects new version
-- [ ] Desktop auto-updater detects new version
-
-## Files That Reference Paths
-
-If renaming directories, update ALL of these:
-- [ ] `src/relay/api.rs` (asset/web manifest paths)
-- [ ] `Justfile` (sync recipes)
-- [ ] `scripts/bundle-web.js`
-- [ ] `scripts/generate-asset-manifest.js`
-- [ ] `.github/workflows/deploy.yml`
-- [ ] `.github/workflows/deploy-pages.yml`
-- [ ] `.github/workflows/build-desktop.yml`
-- [ ] `CLAUDE.md` only if a path it names as a rule moved (its file map lists constraints, not locations; `docs/ai/code-map.md` regenerates itself)
-- [ ] `docs/FEATURES.md` (all file paths)
-- [ ] `CONTRIBUTING.md` (project structure)
-- [ ] `docs/SOP.md` (code structure)
+- [ ] `node scripts/check-doc-links.js` at 0 broken.
+- [ ] The scripts and workflows that name paths: `scripts/bundle-web.js`,
+      `scripts/generate-asset-manifest.js`, `scripts/sync-web-root.sh`, the Justfile, and
+      `.github/workflows/deploy.yml`, `deploy-pages.yml` and `build-desktop.yml`.
+- [ ] The code map regenerated: `just code-map` (`docs/ai/code-map.md`).

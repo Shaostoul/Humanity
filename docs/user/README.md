@@ -9,6 +9,8 @@ you want to actually own your data while you do it.
 
 - **[getting-started.md](getting-started.md)** the plain-language quickstart: what
   HumanityOS is, why it exists, and how to begin in a few minutes.
+- **[every-page.md](every-page.md)** every page of the app: what each is for, and whether it is
+  in the desktop app, on the website or both.
 - **[ONBOARDING.md](ONBOARDING.md)** the fuller story: the two layers (the platform and
   the game), the Humanity Accord, and where the project stands.
 - **[install-linux.md](install-linux.md)** Linux from nothing: from a Windows PC to playing

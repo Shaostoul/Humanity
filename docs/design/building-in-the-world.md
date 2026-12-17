@@ -294,7 +294,7 @@ ship layouts) belong to the home's structure and the B editor, not to this loop:
   `processes.md` still say materials are not deducted (they have been since v0.746) and that an
   unknown blueprint is silently dropped (it is refused with a reason); `states.md` still says
   rotation is always identity (quarter turns since 2026-09-27); README names a
-  `data/blueprints/home_structure.ron` that does not exist. This document describes the loop as
+  `data/blueprints/home_structure.ron` (removed) that does not exist. This document describes the loop as
   built.
 
 ## 7. What is next

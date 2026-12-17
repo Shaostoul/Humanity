@@ -1,5 +1,7 @@
 # Gravity and movement: one vector, many sources
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 > **Operator direction, 2026-09-15.** "The most common state of the fleet is
 > going to be in the perpetually forward motion going between stars so it makes
 > sense the spine has gravity. We could even introduce G changes based on the
@@ -248,7 +250,7 @@ own read.
 `crates/humanity-ship/src/station/orbit.rs` is closed-form Keplerian kinematics evaluated from the
 clock, with no forces, no mass and no integration. `PropulsionDef` existed as a
 type (`systems/vehicles/propulsion.rs:9`), referenced by nothing, citing a
-`data/propulsion.csv` that does not exist (removed 2026-11-29, [kiss-pass.md](kiss-pass.md)). So the burn state has to be AUTHORED
+`data/propulsion.csv` (never made) that does not exist (removed 2026-11-29, [kiss-pass.md](kiss-pass.md)). So the burn state has to be AUTHORED
 (a ship flight-plan with thrust over time) before any of the consequences above
 have an input. That is the first piece of work in this arc, and it is the one
 with no existing foundation at all.

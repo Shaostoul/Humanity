@@ -2,7 +2,7 @@
 
 **Checked against the code 2026-12-11:** the 2026-07-20 "the game plays no sound" half described
 the state before sounds were wired (v0.960) and is replaced by "Add a sound effect today"; its dead
-paths (`audio/spatial.rs`, `src/assets/watcher.rs`, `assets/audio/ui/click.ogg`) are gone; the
+paths (`audio/spatial.rs`, `src/assets/watcher.rs` (gone), `assets/audio/ui/click.ogg` (gone)) are gone; the
 music half gained the `FmOps` instrument kind and the newer music folders.
 
 How audio works in HumanityOS today, and how to add a sound or music. Written for contributors, the
@@ -105,7 +105,7 @@ mixer or its sliders.
    instance started by a script opens no audio device until a person clicks into its window
    (BUG-097), so a rig never makes a sound: what a rig or a test can prove is the amplitude, through
    `AudioManager::without_device()`; hearing it in the game is a person's check. Also
-   `cargo check --features relay --no-default-features` (audio is gated `native`).
+   `node scripts/warnings-ratchet.js relay` (audio is gated `native`).
 
 **Reload.** The engine's catalog is read at boot, so a new or changed entry needs a restart. With
 the Dev page's "Turn off all reuse" on, the mixer reads the catalog, the levels and each file again

@@ -7,8 +7,9 @@ repo. The operator, 2026-10-30: "Sounds like something we gotta do."
 Some are Cargo packages of their own, members of the workspace the root `Cargo.toml` declares:
 `crates/humanity-core/` and `crates/humanity-protocol/` since rung 1 of the split (2026-11-01),
 `crates/humanity-ship/`, `crates/humanity-terrain/` and `crates/humanity-systems/` since rung 2
-(2026-11-02), and the music, animation and AI-protocol crates since (the root's `[workspace]
-members` is the list). One, `crates/humanity-ai-engine/` (2026-11-09, the AI engine program), has a
+(2026-11-02), and the music, animation, AI-protocol and direct-message (`humanity-dm`) crates
+since (the root's `[workspace] members` is the list: nine crates beside the root package,
+checked 2026-12-16). One, `crates/humanity-ai-engine/` (2026-11-09, the AI engine program), has a
 workspace of its own on purpose (`"workspace": "own"` in the plan): the app never depends on it, and
 it builds only through `just ai-engine`. The rest are still parts of the root package, `src/`, and
 `scripts/crate-layers.json` says which crate each part will go to (a cut crate gives its `dir`

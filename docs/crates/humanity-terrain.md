@@ -1,5 +1,7 @@
 # humanity-terrain
 
+<!-- planned files: data/maps/packs.ron -->
+
 **Checked against the code 2026-12-11:** Open work listed road beds and building pads as not yet
 built; they were built 2026-11-09 (`map_beds.rs`, commit 490fd3891). The 54 m triangle limit inside
 a map pack is now only past 100 m of the camera (rung 2b's `DeepTiles`), and the downloader's first

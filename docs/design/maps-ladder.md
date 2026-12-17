@@ -69,7 +69,8 @@ in the 3D world.
   extruded from footprints with 2.5 m below-grade skirts, planet-fixed so
   they ride Earth's spin. Shared parser/projection/mesher in
   crates/humanity-terrain/src/osm_region.rs (build plan: docs/design/osm-extrusion-plan.md);
-  live wiring in src/engine/region_meshes.rs (progressive main-thread
+  live wiring in src/engine/region_meshes.rs (removed 2026-11-09: src/engine/map_meshes.rs and the
+  whole-Earth map packs replaced it, docs/design/whole-earth-maps.md) (progressive main-thread
   elevation grid + background mesh worker, 40 km build / 60 km draw).
   Regions shipped: Seattle Center + Silverdale WA (the operator's town).
 - **Water increment SHIPPED v0.1149** (operator field report: Dyes Inlet

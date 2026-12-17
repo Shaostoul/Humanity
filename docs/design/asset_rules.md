@@ -1,7 +1,7 @@
 # Asset Rules
 
-**Checked against the code 2026-12-11:** the canonical tree (`assets/ui/`, `assets/art/`,
-`assets/docs_media/`), the `website/assets/` folder and the ".opus" audio preference described
+**Checked against the code 2026-12-11:** the canonical tree (`assets/ui/` (never made), `assets/art/` (never made),
+`assets/docs_media/` (never made)), the `website/assets/` folder and the ".opus" audio preference described
 folders and a format the repo never had; they are replaced below by the tree as it is, and the
 naming rule is marked as the rule for new files only.
 

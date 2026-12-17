@@ -1087,6 +1087,11 @@ were read on 4 October 2026 and are cited with the date they carry.
 
 ### Inside this project
 
+*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
+frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
+where each piece lives now.*
+
 - The death screen and Respawn button: `src/gui/pages/hud.rs`; the Death
   setting's two modes: `data/world/death.ron` and
   `crates/humanity-systems/src/death_pack.rs`. The First Aid ability and the fantasy
@@ -1103,7 +1108,7 @@ were read on 4 October 2026 and are cited with the date they carry.
   speed, in `data/medical/falls.ron` (the sources for each height are in
   the file) and `crates/humanity-systems/src/falls.rs`; the Concussion condition in
   `data/status_effects.csv`, applied by no code.
-  (The old medical catalogue, `data/medical.ron`, and its never-run
+  (The old medical catalogue, `data/medical.ron` (removed), and its never-run
   system were deleted on 12 October 2026.) The medical items in
   `data/items.csv`, the medical recipes in `data/recipes.csv`, the
   Inventory's Use button (`src/gui/pages/inventory.rs`), and what each

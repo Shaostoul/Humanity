@@ -1,15 +1,22 @@
 # Model tiering: using Sonnet and Opus alongside Fable
 
+<!-- planned files: data/dictionary/ -->
+
 Status: ACTIVE PLAN, 2026-07-28 (operator directive: "I don't really want
 to waste Fable usage on trivial things that could easily be handled by
 Sonnet or Opus... make use of 100% of our usage instead of 100% of Fable
 and very little of any of the others." Fable is capped at 50% of total
 usage; the other 50% is Opus/Sonnet only and has NEVER been exhausted.)
 
+**Checked against the code 2026-12-16** (the plan itself is unchanged): `src/lib.rs` is now
+about 1,230 lines, engine init and the frame's dispatcher, with the frame's work in
+`src/engine/frame_<stage>.rs`; the curated glossary has 505 terms, not 201; the full dictionary
+(`data/dictionary/`) is not built yet; `data/i18n/` holds five languages.
+
 ## The division of labor
 
 The operator's worry is real: smaller models can damage the complex core
-(the 17k-line lib.rs, the megashader, the relay, anything cryptographic).
+(the frame loop, the megashader, the relay, anything cryptographic).
 The answer is not "never use them", it is HARD SCOPE WALLS. The tiers:
 
 | Tier | Use for | Never for |
@@ -45,8 +52,8 @@ gracefully by design).
      (~155k senses, permissive license) as the conservative start.
    - Architecture (Fable, one increment): `data/dictionary/` sharded by
      first letter (a.json .. z.json), lazy-loaded by the Library
-     Dictionary tab on first search of that letter; the current 201-term
-     glossary.json stays the curated HumanityOS layer that WINS on
+     Dictionary tab on first search of that letter; the current
+     glossary.json (505 terms on 2026-12-16) stays the curated HumanityOS layer that WINS on
      collision. Native first, web mirrors.
    - Population (Sonnet, many sessions): the conversion script, shard
      hygiene (strip markup, keep sense + part-of-speech + example),

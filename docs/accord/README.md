@@ -132,6 +132,31 @@ Governance exists to coordinate, not dominate.
 
 ---
 
+### The other documents in this folder
+
+The seven above are the core. These apply them to particular areas (listed 2026-12-17;
+this list only points to them and changes none of their words):
+
+- **`communication_and_association.md`**: the rules for communication systems, such as who can
+  contact whom and how a person closes a contact pathway.
+- **`conflict_resolution.md`**: how people address conflict without domination or routine violence.
+- **`consent_and_control.md`**: how authority is granted, exercised, limited and revoked.
+- **`curriculum.md`**: how people acquire, keep and apply knowledge and skill over time.
+- **`glossary.md`**: the shared meanings of the Accord's key terms.
+- **`harm_and_responsibility.md`**: harm, responsibility and unacceptable conduct.
+- **`human_needs.md`**: what people require to live with dignity, stability and agency.
+- **`knowledge_sources.md`**: how people identify, evaluate and revise knowledge.
+- **`minimum_transparency_checklist.md`**: the minimum a system must meet before it claims
+  alignment with the Accord.
+- **`safety_and_responsibility.md`**: the obligations that keep harm to a minimum.
+- **`scope_boundaries.md`**: telling reality, models, speculation and fiction apart.
+- **`transparency_guarantees.md`**: what keeps systems observable, understandable and accountable.
+- **`user_safety_overview.md`**: a short overview of user safety.
+- **`conformance_gaps.md`**: where the software does not yet do what the Accord requires, with the
+  file that shows it. It is a record of defects, not part of the Accord's rules.
+
+---
+
 ## Relationship to Other Layers
 
 - **Design documents** translate Accord principles into enforceable system constraints.

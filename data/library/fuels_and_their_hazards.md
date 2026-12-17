@@ -765,6 +765,11 @@ October 2026.
 
 ### Inside this project
 
+*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
+frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
+where each piece lives now.*
+
 - The Refine Crude Oil and Make Fuel Drum recipes (`data/recipes.csv`); the
   fuel refinery and the backup generator, their drums and the
   generator's 1.8 kW and 1.125 litres an hour (`data/machines/home.ron`);

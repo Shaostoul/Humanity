@@ -1,5 +1,14 @@
 # Performance Targets
 
+> **Status (checked against the code 2026-12-16):** an early note, kept as the record. What exists
+> instead: each sweep vantage carries an advisory `perf_floor_fps` and `just perf-sweep` flags any
+> vantage below its floor ([visual-and-perf-sweeps.md](../dev/visual-and-perf-sweeps.md)); frame
+> costs are measured on the overlays and the Performance page ([performance-profiling.md](../dev/performance-profiling.md));
+> each graphics setting states its own cost on the screen ([graphics-settings.md](../design/graphics-settings.md));
+> the simplified modes and the "say plainly when hardware cannot run something" rule (CLAUDE.md)
+> replace the hardware classes below. There is no CI performance suite and no official minimum
+> specification yet.
+
 ## Target Hardware Classes
 - Class A (Ultra Low): older iGPU / low VRAM
 - Class B (Mainstream): mid desktop/laptop GPU

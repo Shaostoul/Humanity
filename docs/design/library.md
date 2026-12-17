@@ -36,7 +36,7 @@ consume the thing**:
 | Tab | What it is | Interaction | Source today |
 |-----|-----------|-------------|--------------|
 | **Files** | Content hosted *on the federation* | download **in**, upload, pin | NEW (this doc) |
-| **Software** | Curated open-source apps | opens the project's site | `tools.rs` / `data/tools/catalog.json` |
+| **Software** | Curated open-source apps | opens the project's site | `tools.rs` / `data/external/catalog.json` |
 | **Web** | Curated websites + knowledge | opens browser (in-app browser later) | `browser.rs` + `resources.rs` |
 
 That *hosted-here vs. pointer-out* line is the tab boundary, so each tab gets

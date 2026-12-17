@@ -1,5 +1,7 @@
 # Foliage wind driven by the real weather
 
+**Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
+
 Status: **BUILT, both halves.** The shader half landed 2026-07-31; today it is the function
 `wind_displace` (`assets/shaders/pbr/00-bindings-vertex.wgsl` ~:1408), shared by every swaying
 material (types 19 to 23), with a verbatim copy in `assets/shaders/shadow_atlas_sway.wgsl` ~:59

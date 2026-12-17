@@ -1,59 +1,82 @@
 # Ecosystem Release Checklist
 
-A literal tick-list for every feature/fix release, to prevent drift across GitHub, VPS,
-desktop app, and docs. This is the checkbox companion to the procedures already documented
-in `docs/SOP.md` (version sync, deploy pipeline) and `docs/INCIDENT-PLAYBOOK.md` (failure
-recipes), read those for the "how", use this list to confirm the "did I do every step".
+A literal tick-list for a change on its way out, to prevent drift across GitHub, the servers, the
+desktop app and the docs. It is the checkbox companion to the procedures, not a second copy of
+them: `docs/ai/release.md` and the `release` skill for a release, `docs/ai/orchestrator.md` for
+merging and pushing, `docs/INCIDENT-PLAYBOOK.md` for failures. Read those for the "how"; use this
+list to confirm the "did I do every step".
+
+**Checked against the code 2026-12-17** (`Justfile`, `.github/workflows/deploy.yml` and
+`build-desktop.yml`, `src/relay/storage/backups.rs`, `scripts/humanity-backup-db.sh`,
+`docs/ai/release.md`). Rewritten that day: the old list bumped the version in every change's
+commit, tagged with `git tag`, said the VPS compiled the relay and that CI built no Windows exe, and
+restored from a plain `data/backups/relay_LATEST.db`. None of that is true any more.
+
+**A push is not a release.** Pushing to `main` deploys the server; it does not bump the version
+or tag (since 2026-12-15, `docs/ai/release.md`). Releases are cut once or twice a day on the batch.
 
 ## 0) Scope and intent
-- [ ] Feature/fix is defined in 1-2 sentences.
+- [ ] The feature or fix is defined in one or two sentences.
 - [ ] Impacted surfaces are listed:
-  - [ ] Relay/backend (`src/relay/`)
-  - [ ] Web chat (`web/chat/`, mirrored at `/var/www/humanity/chat/` on the VPS)
-  - [ ] Desktop app (if affected)
-  - [ ] Website/landing/docs
+  - [ ] Relay (`src/relay/`, and the crates it links)
+  - [ ] Web (`web/`, laid out into `/var/www/humanity/` on the servers by `scripts/sync-web-root.sh`)
+  - [ ] Desktop app and phone app (if affected)
+  - [ ] Docs and the in-app Library (`data/library/`)
 
-## 1) Local implementation (repo)
+## 1) Local checks (repo)
 - [ ] Code changes completed.
-- [ ] Local validation run: `cargo check --features relay --no-default-features` (server build) AND `cargo check --features native` (desktop build), see the "Known gotchas" entry in `CLAUDE.md` about why the relay check specifically cannot be skipped.
-- [ ] Sensitive files check passed (no keys/tokens/secrets in tracked files).
+- [ ] `just verify` (native and relay checks with zero warnings, lib tests, the lints) and
+      `node scripts/warnings-ratchet.js relay`, CI's own relay check (`CLAUDE.md`, Known gotchas).
+- [ ] After relay or shared code: `just verify-relay`. After renderer, shader or startup work:
+      `just verify-runtime`. After data edits: `just validate-data`.
+- [ ] After a Library document changed: `node scripts/build-library.js`, with the copies committed.
+- [ ] No keys, tokens or secrets in tracked files.
 
-## 2) Version + git hygiene (see `docs/SOP.md` "Version Sync Protocol" for the full procedure)
-- [ ] Version bumped with `node scripts/bump-version.js [patch|minor]`.
-- [ ] Version bump committed in the SAME commit as the change (not separate).
-- [ ] Commit created with a clear message; multi-line messages use `git commit -F <file>`, never `-m` (PowerShell mangles them, see `CLAUDE.md` gotchas).
-- [ ] Pushed to `origin/main`.
-- [ ] Commit SHA recorded in release notes.
+## 2) Commit and push (`docs/ai/orchestrator.md`, section 8, for a shared checkout)
+- [ ] Your own files staged by name (`just mine <paths>`), never `git add -A`.
+- [ ] Multi-line messages with `git commit -F <file>`, never `-m` (`CLAUDE.md`, Known gotchas).
+- [ ] `git log origin/main..HEAD` lists only your own commits; `just ship "message"` commits what you
+      staged and pushes (it refuses otherwise).
 
-## 3) Deploy (automatic via CI, `just sync` if CI fails)
-- [ ] Push to `main` triggers `.github/workflows/deploy.yml` (SSH to VPS, `cargo build --release --features relay --no-default-features`, rsync web assets, `systemctl restart humanity-relay`).
-- [ ] If CI is red: `just sync` (force-fetch, reset, rebuild, rsync, restart).
-- [ ] Service health verified: `just status` or `curl https://united-humanity.us/health`.
+## 3) Deploy (automatic on every push to `main`)
+- [ ] `.github/workflows/deploy.yml` ran: a GitHub runner builds the relay when Rust changed (never
+      the VPS), the VPS updates its checkout, installs the server files and lays out the web root,
+      swaps the new program in, and restarts the relay only when something it runs changed.
+- [ ] If the deploy is red: `just sync` is the fallback deploy; `just sync-web` lays out the web
+      root alone.
+- [ ] Health checked: `just status` (commits, CI runs and the live API) or `just vps-health`.
 
-## 4) Web runtime sync (anti-drift)
-- [ ] Runtime file matches repo file for chat client JS:
-  - Repo: `/opt/Humanity/web/chat/app.js`
-  - Runtime: `/var/www/humanity/chat/app.js`
-- [ ] Browser hard refresh tested.
+## 4) Functional verification
+- [ ] The change works on the website, hard-refreshed.
+- [ ] The change works in the desktop app where it applies.
+- [ ] Nearby features checked for regressions.
 
-## 5) Functional verification
-- [ ] Feature works in web chat.
-- [ ] Feature works in native desktop binary (if applicable), run `just deliver` (CI does not build Windows).
-- [ ] Regression check for nearby features completed.
+## 5) Docs
+- [ ] The design document of each system changed is brought up to date, with a dated "Checked
+      against the code" line (`CLAUDE.md`, Router).
+- [ ] User-facing docs updated (commands, what people see, limits).
+- [ ] `docs/STATUS.md`, `docs/FEATURES.md` and `docs/BUGS.md` updated where scope changed or a bug
+      was fixed.
 
-## 6) Docs + comms
-- [ ] `docs/STATUS.md` and `docs/FEATURES.md` updated if scope changed.
-- [ ] `docs/BUGS.md` updated if a bug was fixed.
-- [ ] User-facing docs updated (commands/UX/limits).
+## 6) A release (only when cutting one: `docs/ai/release.md` and the `release` skill)
+- [ ] The version moves only here (`just release`, or the skill's steps), never in an ordinary
+      change's commit.
+- [ ] The tag is made only by `just tag` (`scripts/tag-release.js`): it delivers the build to the
+      operator's PC first and refuses otherwise; the tool guard refuses any other tag maker.
+- [ ] `build-desktop.yml` builds the Windows and Linux programs from the tag and attaches them.
+- [ ] `gh release list` shows the right release as "Latest".
 
-## 7) Release + signing (only for tagged releases, see `docs/SOP.md` "GitHub Release Tags")
-- [ ] `git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z ...`
-- [ ] Operator signs the release: `just sign-release vX.Y.Z` (operator-only, needs the passphrase, see `docs/admin/release-signing.md`). Unsigned releases are invisible to the desktop auto-updater.
-- [ ] `gh release list` checked afterward to confirm the correct release holds "Latest" (a mistagged push can steal it).
+## 7) Rollback readiness (`docs/INCIDENT-PLAYBOOK.md` has the recipes)
+- [ ] A recent backup exists in the server's `backups/` folder. Every routine backup is sealed: the
+      relay's own six-hourly copies (`.db.enc`, the newest 5 kept) and the VPS's 30-minute script
+      (`.db.aes`, the newest 15 kept); `scripts/decrypt-backup.sh` opens either with the server's
+      `data/backup.key`.
+- [ ] The restore is known: the relay restores the newest healthy backup by itself when the
+      database is damaged; a lost server is restored from the continuous backup
+      (`HumanityOS --restore-backup`, `docs/admin/continuous-backup.md`). Never swap a file under
+      a running relay.
 
-## 8) Rollback readiness (see `docs/INCIDENT-PLAYBOOK.md` for the full recipe)
-- [ ] A recent DB backup exists (`data/backups/`, auto-rotated, keep last 5).
-- [ ] Restore command known: `cp data/backups/relay_LATEST.db data/relay.db && systemctl restart humanity-relay`.
-
-## 9) Release done
-- [ ] Final status recorded: SHA, deploy status, test results, known caveats, in `data/coordination/orchestrator_state.json` per the session-end convention in `CLAUDE.md`.
+## 8) Done
+- [ ] What shipped, its checks and any caveats are recorded in the journal,
+      `data/coordination/orchestrator_state.json`, by the session that owns it
+      (`docs/ai/orchestrator.md`).

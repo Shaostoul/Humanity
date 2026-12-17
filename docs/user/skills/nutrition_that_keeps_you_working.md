@@ -1129,7 +1129,7 @@ rate, and one that is starving does not heal at all
 (`data/medical/wounds.ron`): a nod to how much going short slows wound
 healing in life. There is no malnutrition as a condition of its own, no
 recovery from it, and nothing about which nutrients you ate. (An older
-medical catalogue, `data/medical.ron`, described a `malnutrition`
+medical catalogue, `data/medical.ron` (removed), described a `malnutrition`
 condition and a `nutrition_therapy` procedure of bread and dried meat,
 but nothing in the game ever used it, and it was deleted on 12 October
 2026.)

@@ -44,7 +44,7 @@ developer's Files page, so one page now does three jobs:
 `files::draw` (src/gui/pages/files.rs:939) is the page's entry, reached through
 `GuiPage::Files` in `src/gui/dispatch.rs`; the navigation entry is `files` in
 `data/gui/navigation.json` (in the `stuff` category). Its state is `FilesState`
-(files.rs:276), kept as `GuiState.tools.files` (src/gui/mod.rs:1269).
+(files.rs:276), kept as `GuiState.tools.files` (`FilesState`, declared in `src/gui/areas/tools.rs`, checked 2026-12-16).
 
 The left pane starts with the PLACES (`Place`, files.rs:252; drawn by `files/places.rs`), grouped in
 the launcher's colours because the operator asked for "R for private, B for servers" (2026-11-03).

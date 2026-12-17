@@ -21,7 +21,7 @@ Every source file under `src/` and `web/` has a line in **`docs/ai/code-map.md`*
 | `src/gui/pages/where_you_live.rs` | "Choose where you live"; web mirror `web/chat/chat-home.js` |
 | `web/shared/shell.js` | The nav-injection IIFE, loaded near the top of every page, before the page's own scripts |
 | `data/star_systems/sol.json` | The 70 celestial bodies. `data/solar_system/` is only 3 planet RONs (earth, mars, sun) |
-| `data/external/` | The external catalog (software + help services), one file for the Tools page on both clients; replaced `data/tools/` + `data/resources/` 2026-07-30 |
+| `data/external/` | The external catalog (software + help services), one file for the Tools page on both clients; replaced `data/tools/` (removed) + `data/resources/` 2026-07-30 |
 | other `data/` | `data/chemistry/` (elements, alloys, compounds, gases, toxins), `data/glossary.json` (the glossary overlay's terms), `data/i18n/` (en, es, fr, ja, zh) |
 
 ## Script load order (web/chat/)
@@ -83,7 +83,7 @@ The purpose names what the request acts on (`media_pick:{id}`, `push_unsubscribe
 method and a BLAKE3 hash of any body: `api::method_purpose`), so a
 signature for one target is no use for another. `pqSignChatMessage` / `pq_sign_chat` are for chat
 messages alone, and refuse a text that begins with a signing domain line (`hum/<name>/v<n>` then a
-newline), which the relay refuses too. The twins are held to `scripts/tests/fixtures/signed-request-v1.json`;
+newline), which the relay refuses too. The twins are held to `scripts/tests/fixtures/signed-request-v2.json`;
 a new route gets a line in `src/relay/signed_request_tests.rs` (chat signature refused, real request
 accepted, the same request again refused).
 **The key, time and signature ride in a JSON body, never the query string** (BUG-518, 2026-12-11):

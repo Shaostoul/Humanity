@@ -1874,6 +1874,14 @@
           ]
         },
         {
+          "title": "Every Page of HumanityOS",
+          "src": "docs/user/every-page.md",
+          "tags": [
+            "beginner",
+            "guide"
+          ]
+        },
+        {
           "title": "Install on Linux",
           "src": "docs/user/install-linux.md",
           "tags": [

@@ -4,9 +4,9 @@ Complete inventory of every feature, where it lives, and what it does. Updated 2
 
 > The header said "v0.607.x" until 2026-09-20, which made this file look far more
 > stale than it is - it does cover the in-world screens and `src/media`. Some
-> individual PATHS in it are dead, though: `assets/shaders/pbr_simple.wgsl` (the
+> individual PATHS in it are dead, though: `assets/shaders/pbr_simple.wgsl` (removed; the
 > shader is eleven numbered files under `assets/shaders/pbr/`), the Resources
-> page (retired 2026-07-30 into `data/external/`), `web/activities/`, and a
+> page (retired 2026-07-30 into `data/external/`), `web/activities/` (removed), and a
 > handful of deleted `src/gui/pages/` and `crates/humanity-systems/src/` files. Check a path
 > exists before acting on it.
 
@@ -30,7 +30,7 @@ Each feature lists:
 
 ### Post-Quantum Crypto Core
 ML-DSA-65 (Dilithium3) + ML-KEM-768 (Kyber768) + Argon2id + BLAKE3.
-- Native: `crates/humanity-protocol/src/pq_crypto.rs`, `crates/humanity-protocol/src/kdf.rs`, `crates/humanity-protocol/src/canonical.rs`, `crates/humanity-protocol/src/object.rs`
+- Native: `crates/humanity-protocol/src/pq_crypto.rs`, `crates/humanity-protocol/src/kdf.rs`, `crates/humanity-protocol/src/encoding.rs` (canonical encoding), `crates/humanity-protocol/src/object.rs`
 - Tests: 14 PQ + 7 KDF + 5 object roundtrip
 - Cargo deps: `ml-dsa = 0.1.0-rc.8`, `ml-kem = 0.3.0-rc.2` (with `getrandom` feature), `argon2 = 0.6.0-rc.8`
 
@@ -247,7 +247,7 @@ room IS the text channel, keyed by the channel's own string id (the relay
 validates the channel's `voice_enabled` flag, not a separate voice_channels
 table), so clicking a channel's mic joins THAT channel. Web and native join by
 the same channel id and are interoperable.
-- Web: `web/chat/chat-voice.js`, `web/chat/chat-voice-rooms.js`
+- Web: `web/chat/chat-voice-rooms.js` (the 2,663-line `web/chat/chat-voice.js` (removed) went in v0.705.1)
 - Server: `src/relay/handlers/msg_handlers.rs` (voice_room join/leave + roster), `src/relay/handlers/broadcast.rs` (voice_room_signal relay)
 
 **P2P group voice** (native, v0.642.0): native's group-channel voice icon was
@@ -534,7 +534,7 @@ Original filename is preserved for display (stored name is timestamp-mangled).
 Removal (v0.709): signed `POST /api/uploads/delete` — the uploader can remove their
 own file; an admin can remove any (Dilithium-signed "delete_upload" request).
 - Server: `src/relay/api.rs` (`GET /api/uploads`, `share` query param on upload, `POST /api/uploads/delete`), `src/relay/storage/uploads.rs` (`list_shared_uploads`, `delete_shared_upload`, FIFO exemption + tests), schema `user_uploads` (+`shared`, `original_name`, `size_bytes`)
-- Web: `web/pages/shared-files.html` (browse/search/download), `web/chat/chat-messages.js` (auto-share on attach)
+- Web: the Files page's shared place, `web/pages/files-shared.js` (browse/search/download; `web/pages/shared-files.html` (removed) 2026-10-20), `web/chat/chat-messages.js` (auto-share on attach)
 - Native (v0.710): the Files page's "Shared files" place since 2026-10-19 (the developer's Files page's top half until then): list (auto-load + Refresh), Upload via the in-app file browser (share=1), Remove (own files, or any as admin), Put on the Files page; a file chosen shows in the middle as the chat shows a public file. `src/gui/pages/files/shared_files.rs`. Web: the Shared files place, `web/pages/files-shared.js` (the Shared Files page until then). Since 2026-11-03 its green twin "Your shared files" is the same place with only the rows shared with your key (`shared_files.rs` `draw_list_mine`, `rows_of`; web `createSharedPlace({ mine })`, ids `sfm-*`).
 
 ### Files Page, formerly the Media Page (relay 2026-10-11, native page increment 2 and round 2 2026-10-11)
@@ -566,7 +566,7 @@ pages, `web/pages/files.html` + `files-*.js`, `data/files/` (kinds, labels, lice
 `files_layout`, `files_folders`, `files_unfinished_uploads`. Not renamed: the SQLite tables and
 columns (`media_items` and the rest, kept on the live server) and the JSON fields both apps and the
 relay exchange, and the playback engine `src/media/`. `tests/terminology_lint.rs` fails on the old
-action words as quoted text. The entries below keep the names they were written with.
+action words as quoted text. The entries below keep the words they were written with; their file paths were brought up to the renamed files on 2026-12-16 (scripts/check-doc-paths.js).
 
 **Library guides open in the Library; How this page works (desktop, 2026-10-20).** In the HumanityOS
 folder, a file in `data/library/` that the Library catalogs (`app_folder::guide_of`, the slug worked
@@ -584,18 +584,18 @@ The website has the same fold on its Apps and Files pages since 2026-10-20 (`web
 + `.css`; localStorage `hos_apps_how_open`, `hos_files_how_open`; the toggle's words read from the Rust
 by `scripts/tests/apps-web.test.js` and `files-web-places.test.js`).
 
-**Website mirror (v0.1522.0):** `web/pages/media-panes.js` and `media-sound.js` give the website
+**Website mirror (v0.1522.0):** `web/pages/files-panes.js` and `media-sound.js` give the website
 the same three panes (side by side or stacked by the same rule, the split in localStorage
 `humanity_media_layout`), edit in place with the coloured parts and border and the same
 leave-with-changes questions (plus the browser's own before-unload), a sound's waveform from
 decodeAudioData with seek and an AnalyserNode spectrum (nothing of a sound fetched before Play
 here), and the Gallery; chat's framed item window holds the item and its details. Tests:
-`scripts/tests/media-web-panes.test.js` (in `just rig-tests`).
+`scripts/tests/files-web-panes.test.js` (in `just rig-tests`).
 
 **Three panes, edit in place, sounds with a waveform (desktop, 2026-10-19; design
 `docs/design/files-showcase.md` "The three panes"):** the Media tab is a list, the item to fit and its
 details, side by side on a wide window and stacked top, middle, bottom on a tall or narrow one
-(`src/gui/pages/media/panes.rs`, the widget `src/gui/widgets/panes.rs`: resizable, the split and the
+(`src/gui/pages/files/panes.rs`, the widget `src/gui/widgets/panes.rs`: resizable, the split and the
 view kept in config.json `media_layout`, a double-click on a handle puts two panes back). Left
 (`media/list.rs`): the uploads, the featured shelf, the filters (they wrap in a narrow pane:
 `filters.rs` `wrap_before`) and every item as a row, the one shown highlighted, a file's row drawn
@@ -656,14 +656,14 @@ its model clears it (`MachineDef::clears_skirting`, the desk on legs, held to th
 `a_row_that_clears_the_skirting_has_room_for_it`).
 
 **Round 5 (2026-10-12, v0.1491.0 to v0.1493.0; plan `docs/design/media-round-5-plan.md`):**
-- Relay: an item edited in place, files and a cover added and removed (`src/relay/media_edit.rs`, signed, the edit over its JSON exactly as sent); members-only moves every file; removing an item removes them all; downloads and views counted once a person a UTC day (`src/relay/media_counts.rs`, X-Real-IP, a key for members-only); `/media/<id>` served by the relay with Open Graph tags (`src/relay/media_page.rs`, routed by nginx); a licence per item (`data/files/licences.json`, `src/relay/files_licences.rs`); a keep undone only by the same or a higher role.
+- Relay: an item edited in place, files and a cover added and removed (`src/relay/files_edit.rs`, signed, the edit over its JSON exactly as sent); members-only moves every file; removing an item removes them all; downloads and views counted once a person a UTC day (`src/relay/files_counts.rs`, X-Real-IP, a key for members-only); `/media/<id>` served by the relay with Open Graph tags (`src/relay/files_page.rs`, routed by nginx); a licence per item (`data/files/licences.json`, `src/relay/files_licences.rs`); a keep undone only by the same or a higher role.
 - Native: "Media on {host}", Media and Admin tabs (the Media settings moved out of Server Settings, `media/admin.rs`), Sort, scroll paging, the shelf per category (`media/filters.rs`), the item's page (`media/item_view.rs`), Edit with the licence and its warnings, files and cover (`media/edit.rs`), counted downloads (`media/open.rs`), the hosting paragraph beside Add to Media; the server strip on the server pages (`src/gui/pages/server_strip.rs`, `GuiState::switch_to_server`).
-- Web: "Media on {host}", the Admin tab, Sort, scroll paging, the shelf per category, `/media/<id>` addresses (`web/pages/media-app.js`); the server strip (`web/shared/server-strip.js`). The website's item page and editor (lane 2A) is next.
+- Web: "Media on {host}", the Admin tab, Sort, scroll paging, the shelf per category, `/media/<id>` addresses (`web/pages/files-app.js`); the server strip (`web/shared/server-strip.js`). The website's item page and editor (lane 2A) is next.
 The pictures, videos, 3D models and files people on a server chose to show (design: `docs/design/files-showcase.md`). Nothing is on it unless its uploader put it there, nothing from a private conversation can be, and an item can be members only (only a file uploaded for Media; a file already public in a chat or Shared Files goes on as public only). Categories are the server's (admins set them, members suggest); content labels (Spoiler, Flashing lights, Graphic) hide an item until clicked; Picks (yours) and Featured (the admins'); its own storage budget, each person's share, and a meter with prune lists. Every write is Dilithium-signed with a purpose that names its target.
-- Server: `src/relay/media.rs` (routes under `/api/media`, signed purposes, the members' file route `GET /api/media/file/{id}?token=`), `src/relay/storage/media.rs` (tables `media_items`, `media_categories`, `media_category_suggestions`, `media_picks`), `POST /api/upload?media=1`, server settings `media_visibility`, `media_budget_mb`, `media_per_person_mb`
-- Native: the Media page beside Watch, `src/gui/pages/media.rs` (state for one server and one identity, jobs off the frame, `poll_upload` every frame from src/lib.rs, the page, a 409 to an action on a tile reloads and says so), `media/api.rs` (requests, signing, answers; every action names the item's file, `filename`; the members' file fetched with the token in an `X-Upload-Token` header; `/api/media/mine` for the share; `featured=1`; picks by signed POST and `picked_by_me`; Keep on the server), `media/tiles.rs` (filters, tiles, what a tile shows: protected setup, label, click-to-load for non-friends, too large to show in place, the picture; Kept badge; Pick, Remove, Feature, Keep, Report with the `media` context), `media/add.rs` (Add to Media with the server's own share count and an over-share upload stopped before it starts, Put on Media, a waiting upload's publish, the category shown is the category sent, Suggest a category), `media/resumable.rs` (the upload in pieces: hash, start, pieces, Pause and Resume, resume after a dropped connection, the 429 allowance waited out, Retry after no room at the finish, `done` when the answer was lost; the unfinished upload kept in config.json `media_unfinished_upload`), `media/uploading.rs` (the page's side: progress bar, Cancel stops the upload and the publish, the person's waiting uploads with Put it on Media and Remove, Carry on after a restart), `media/open.rs` (public picture to the image viewer; card with Download for everything else, a picture inside; video in `crate::media::VideoPlayer` without sound for now; no whole-transfer timeout; Play here's temporary copy deleted on close, at exit and at the next start; Download named by the uploader's own file name), `media/kinds.rs`; Put on Media on your own Shared Files rows (`src/gui/pages/files.rs`, its list forgotten on a server switch); Server Settings > ADMIN > Media (`src/gui/pages/server_settings/media.rs`: unsaved category edits kept until Save or Discard, the changed-underneath note, the kept line on the meter, Keep in the prune lists); Server Settings > Roles' upload limits per role (`src/gui/pages/server_settings/role_limits.rs`: Media file, private file, private held, a day, an hour, sent with every role save); the Reports page shows a reported Media item with Open the item (`src/gui/pages/server_settings/reports.rs`); the chat's private-file limit from the server (`src/gui/pages/chat/attach_send.rs` `Limits`, `private_limit_mb`) and a private file's Save streamed and decrypted a megabyte at a time (`src/gui/pages/chat/attach_view.rs` `save_file`, `src/net/dm_file_stream.rs`); no upload token in any error words (`src/gui/widgets/image_cache.rs` `hide_token`)
+- Server: `src/relay/files.rs` (routes under `/api/media`, signed purposes, the members' file route `GET /api/media/file/{id}?token=`), `src/relay/storage/files.rs` (tables `media_items`, `media_categories`, `media_category_suggestions`, `media_picks`), `POST /api/upload?media=1`, server settings `media_visibility`, `media_budget_mb`, `media_per_person_mb`
+- Native: the Media page beside Watch, `src/gui/pages/files.rs` (state for one server and one identity, jobs off the frame, `poll_upload` every frame from src/lib.rs, the page, a 409 to an action on a tile reloads and says so), `media/api.rs` (requests, signing, answers; every action names the item's file, `filename`; the members' file fetched with the token in an `X-Upload-Token` header; `/api/media/mine` for the share; `featured=1`; picks by signed POST and `picked_by_me`; Keep on the server), `media/tiles.rs` (filters, tiles, what a tile shows: protected setup, label, click-to-load for non-friends, too large to show in place, the picture; Kept badge; Pick, Remove, Feature, Keep, Report with the `media` context), `media/add.rs` (Add to Media with the server's own share count and an over-share upload stopped before it starts, Put on Media, a waiting upload's publish, the category shown is the category sent, Suggest a category), `media/resumable.rs` (the upload in pieces: hash, start, pieces, Pause and Resume, resume after a dropped connection, the 429 allowance waited out, Retry after no room at the finish, `done` when the answer was lost; the unfinished upload kept in config.json `media_unfinished_upload`), `media/uploading.rs` (the page's side: progress bar, Cancel stops the upload and the publish, the person's waiting uploads with Put it on Media and Remove, Carry on after a restart), `media/open.rs` (public picture to the image viewer; card with Download for everything else, a picture inside; video in `crate::media::VideoPlayer` without sound for now; no whole-transfer timeout; Play here's temporary copy deleted on close, at exit and at the next start; Download named by the uploader's own file name), `media/kinds.rs`; Put on Media on your own Shared Files rows (`src/gui/pages/files.rs`, its list forgotten on a server switch); Server Settings > ADMIN > Media (now `src/gui/pages/files/admin.rs`: unsaved category edits kept until Save or Discard, the changed-underneath note, the kept line on the meter, Keep in the prune lists); Server Settings > Roles' upload limits per role (`src/gui/pages/server_settings/role_limits.rs`: Media file, private file, private held, a day, an hour, sent with every role save); the Reports page shows a reported Media item with Open the item (`src/gui/pages/server_settings/reports.rs`); the chat's private-file limit from the server (`src/gui/pages/chat/attach_send.rs` `Limits`, `private_limit_mb`) and a private file's Save streamed and decrypted a megabyte at a time (`src/gui/pages/chat/attach_view.rs` `save_file`, `src/net/dm_file_stream.rs`); no upload token in any error words (`src/gui/widgets/image_cache.rs` `hide_token`)
 - Data: `data/files/labels.json` (the content labels, read by the relay from data/files/ since 2026-10-20: until then it read data/media/ and served its built-in copy), `data/files/kinds.json` (the kinds' names and marks)
-- Tests: `src/relay/media_tests.rs`, `src/relay/storage/media_tests.rs`, `src/gui/pages/media/api_tests.rs` (each signed purpose with its target and the item's file, accepted by the relay's own check and body types), `src/gui/pages/media/page_tests.rs` (the page's states), `src/gui/pages/media/resumable_tests.rs` (the upload in pieces against a simulated relay), `src/gui/pages/media/open_tests.rs` (the transfers on loopback), `src/gui/pages/server_settings/media_tests.rs` (the admin section), `src/gui/pages/server_settings/role_limits.rs`, `src/net/dm_file_stream.rs` (the streamed decrypt against the one-shot one)
+- Tests: `src/relay/files_tests.rs`, `src/relay/storage/files_tests.rs`, `src/gui/pages/files/api_tests.rs` (each signed purpose with its target and the item's file, accepted by the relay's own check and body types), `src/gui/pages/files/page_tests.rs` (the page's states), `src/gui/pages/files/resumable_tests.rs` (the upload in pieces against a simulated relay), `src/gui/pages/files/open_tests.rs` (the transfers on loopback), `src/gui/pages/files/admin_tests.rs` (the admin section), `src/gui/pages/server_settings/role_limits.rs`, `src/net/dm_file_stream.rs` (the streamed decrypt against the one-shot one)
 
 ### The Readable Web (native + web, 2026-09-16)
 Open a real website INSIDE HumanityOS with no browser engine and no JavaScript: the
@@ -682,7 +682,7 @@ and any affiliate tag with its mandatory disclosure. Design: `docs/design/readab
 - Native: `src/web_reader/` (mod.rs model + limits, dom.rs arena TreeSink, parse.rs readability + blocks, fetch.rs gate + capped fetch), `src/gui/widgets/web_view.rs` (the view), `src/gui/pages/websites.rs` (cards + view), `src/gui/pages/settings.rs` (Privacy toggle), `src/config.rs` (`readable_web`)
 - Web: `web/pages/websites.html` (mirror: same cards from the same file, opens in a new window)
 - Data: `data/web/sites.json` (schema `schemas/web_sites.toml`), `data/web/readability.json` (schema `schemas/web_readability.toml`)
-- Checks: `scripts/check-web-sites.js` (preflight), `tests/page_parity_lint.rs` (both clients read `web/sites.json`), fixtures `tests/fixtures/web/`
+- Checks: `scripts/check-web-sites.js` (preflight), `tests/page_parity_lint.rs` (both clients read `data/web/sites.json`), fixtures `tests/fixtures/web/`
 - Cargo deps: `html5ever = =0.40.1` (native-only), `url` (now native too)
 
 ### The Readable Web on a Wall + the screens rig (native, in-world screens rung 6 integration, 2026-09-16)
@@ -921,8 +921,8 @@ triangle to open it out, its type's badge, its title, "N files, SIZE", Open) and
 cover or picture (under the Media page's picture rules), who put it there, its description and every
 file with its type and size, so people know what they are downloading. The title, the picture and
 Open bring up the item's full window over the chat, with a Download per file. Native
-`src/gui/pages/media/chat_card.rs` (`item_links`, `views`, `draw_all`, `apply`, `Job::Card`),
-`media::draw_item_window`; web `web/chat/chat-media-card.js` (the Media page's item view framed over
+`src/gui/pages/files/chat_card.rs` (`item_links`, `views`, `draw_all`, `apply`, `Job::Card`),
+`media::draw_item_window`; web `web/chat/chat-files-card.js` (the Media page's item view framed over
 the chat). Media sizes now read as the website's do: KB and bytes for small files, never "0 MB".
 Snapshot: `tests/snapshots/chat_media_card.png`. With the protected setup on, a card's picture is
 left out when the person who posted the link is not a friend, whoever put the item there. Only a
@@ -969,9 +969,9 @@ as Dusk" ("On Media" with no title), a link that opens the item, from a private 
 computer only (`media_from_here.json` beside config.json, at most 5,000 rows, written when an
 upload's publish or add finishes, from the file it was picked from: `Unfinished::origin`), and only
 while the file's size and date are unchanged. Desktop only (operator, 2026-10-13: no website
-version, so every browser behaves the same). Native `src/gui/pages/media/your_folders.rs` (the tab),
-`src/gui/pages/media/from_here.rs` (the record), `src/gui/widgets/file_views.rs` (`Look::notes`,
-`Act::Note`: links beside files in all three views); tests `src/gui/pages/media/your_folders_tests.rs`;
+version, so every browser behaves the same). Native `src/gui/pages/files/your_folders.rs` (the tab),
+`src/gui/pages/files/from_here.rs` (the record), `src/gui/widgets/file_views.rs` (`Look::notes`,
+`Act::Note`: links beside files in all three views); tests `src/gui/pages/files/your_folders_tests.rs`;
 snapshot `media_your_folders`.
 **Video previews in the file picker (v0.1515.0).** The Pictures view previews a video by one of its
 frames (a tenth of the way in, at most 5 s, past a fade from black) where Windows decodes it
@@ -1068,9 +1068,9 @@ Picture files on the item (png, jpg, gif, webp) have "Use as cover" for the uplo
 there before becomes one of its files, nothing is deleted. Relay `POST /api/media/files/rename`
 (purpose `media_file_rename:{id}:{file}:{BLAKE3 of the name}`; uploader or admin; the stored file's
 ending is put back by `shown_name_for`) and `POST /api/media/files/cover` (`media_file_cover:{id}:{file}`,
-uploader only) in `src/relay/media_edit.rs`, storage `rename_media_file` / `cover_from_file` in
-`src/relay/storage/media_files.rs`; native `src/gui/pages/media/edit.rs` (`draw_files`), web
-`web/pages/media-edit.js`.
+uploader only) in `src/relay/files_edit.rs`, storage `rename_media_file` / `cover_from_file` in
+`src/relay/storage/files_items.rs`; native `src/gui/pages/files/edit.rs` (`draw_files`), web
+`web/pages/files-edit.js`.
 **Remove any file of an item, its main file too (BUG-250, 2026-11-06).** In Edit the item's main
 file ("name, main file, size") has Remove while the item has another file: the relay makes the next
 file the item's own (its card, preview and page chosen from it), and a main file that came from a
@@ -1096,7 +1096,7 @@ The windows where people attach (the picker, Add to Media, Edit, "Send a file") 
   `media/item_view.rs` + `media/open.rs` (`saved_cautions`), `ImageCache::request_size`.
 - Web: `web/shared/file-risk.js` (`HosFileRisk`), `web/chat/app.js` (`fileCardHtml`, `fillFileCards`,
   `fileCautionFill`, `fileMediaTrouble`), `chat-dms.js` (`privateFileCaution`), `chat-file-transfer.js`
-  (`ftCaution`), `web/pages/media-item.js` (`riskOf`), `web/shared/protected.js` (a card hidden whole).
+  (`ftCaution`), `web/pages/files-item.js` (`riskOf`), `web/shared/protected.js` (a card hidden whole).
 - Tests: `src/gui/pages/chat/public_files_tests.rs`, `src/net/file_risk.rs`, `upload_rules_tests.rs`
   (`the_stored_name_keeps_its_words_and_its_extension`), `scripts/tests/file-risk-web.test.js`,
   `private-files-web.test.js`, `file-transfer-chat-web.test.js`, `media-web-item.test.js`,
@@ -2246,9 +2246,10 @@ Help and Services on both apps (see Apps Page above).
 - Web: `web/pages/apps.html`, `web/pages/apps-app.js`
 - Data: `data/external/catalog.json` (tools+services merged 2026-07-30)
 
-### Resources Page
-45 curated real-world resource links (education, health, housing, etc.) + in-game guides.
-- Web: `web/pages/resources.html`, `web/pages/resources-app.js`
+### Resources Page (retired 2026-07-30)
+45 curated real-world resource links (education, health, housing, etc.) + in-game guides. Retired into
+the Tools page's one catalog, `data/external/catalog.json`; `web/pages/resources.html` (removed) and
+`web/pages/resources-app.js` (removed) are gone.
 
 ### Glossary / Dictionary System
 150+ terms with definitions. Web: searchable tooltip overlay on all pages.
@@ -2358,7 +2359,7 @@ client strings as args); security-reviewed (no HIGH/MEDIUM). v0.262.16.
 
 ### Projects Page
 Project Universe timeline (Dec 2017 ICU through Jan 2026 rename to HumanityOS).
-- The standalone `web/pages/projects.html` timeline page was retired in the 2026-07-05 trim. (This is distinct from the live Projects task-CRUD system, documented separately.)
+- The standalone `web/pages/projects.html` (removed) timeline page was retired in the 2026-07-05 trim. (This is distinct from the live Projects task-CRUD system, documented separately.)
 
 ---
 
@@ -2366,7 +2367,7 @@ Project Universe timeline (Dec 2017 ICU through Jan 2026 rename to HumanityOS).
 
 ### Multi-Scale Map
 Galaxy to street level zoom on 2D canvas. Galaxy spiral, solar system, planet globe, OpenStreetMap tiles. Moon orbit fixed (v0.90.8).
-- Web: `web/pages/maps.html`, `web/activities/map.js`, `web/activities/celestial.js`
+- Web: `web/pages/maps.html`, `web/pages/maps-app.js` (`web/activities/map.js` (removed) and `web/activities/celestial.js` (removed) went in the 2026-07-05 trim)
 - Data: `data/solar-system.json`, `data/stars-catalog.json`, `data/constellations.json`
 
 ---
@@ -2948,7 +2949,7 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
   (`app_update.files_unfinished`), older staged files are dropped, and a download by itself that keeps
   failing waits longer each time, up to an hour.
 - With no signed release manifest (2026-12-04, BUG-460): the update APK carries the release's data
-  manifest (`assets/data-manifest.json`, `android/build-apk.sh` step 3c), and the phone checks the
+  manifest (`assets/data-manifest.json` (inside the APK), `android/build-apk.sh` step 3c), and the phone checks the
   update APK's signing certificate is the installed app's before it reads it
   (`UpdateInstall.java` `inspect`, `phone::inspect`, `data_sync::Vouch::UpdateApk`); every file is still
   checked against that manifest's hash, a certificate that differs is refused
@@ -3174,7 +3175,7 @@ Development can run on a Linux laptop while the Windows PC keeps the Claude app 
 - Tests: `scripts/tests/platform-sweep.test.js` (archive-build's Windows-only reason; check-delivery off the list), `scripts/tests/check-delivery.test.js`
 
 ### Linux in one line, for people who have never used Linux (2026-12-16)
-The operator: "Let's do a fresh linux install to full HOS gameplay and dev environment? Maybe a script that someone can download and does everything." One guide, the Library's Install on Linux (`docs/user/install-linux.md`), goes from a Windows PC to playing: back up, make the Linux Mint stick with Etcher, boot it, install, the first start (updates, the NVIDIA driver, a snapshot), then one line pasted into the Terminal: `wget -qO install-linux.sh https://united-humanity.us/install-linux.sh && bash install-linux.sh` (the website serves the script, copied by every deploy). It says what the computer has (processor, memory, disk, C library, graphics card, NVIDIA driver, Vulkan devices; an ARM computer is told plainly the app has no build for it), asks 1 Play or 2 Play and develop and every other question at once (git name and email, Claude Code: optional, default no), uses the password once for the system packages (waiting out a fresh system's package lock), downloads the newest release from the project's own server (newest tag with a Linux archive, checked, unpacked, the one before kept as `~/Games/HumanityOS.previous`), and adds HumanityOS to the menu with its icon. Developing adds the code in `~/Humanity`, Rust at the pinned version, Node 24, gh, just, the build slot, the hooks, the hourly build-folder guard, and `just doctor` at the end. `--play` works on any 64-bit Linux (no apt needed); `--check` only looks; `--uninstall` keeps the person's data; `--yes` takes the defaults; everything printed is kept in `~/humanityos-install.log`. The Download page's Linux card shows the line and links the guide. It replaced `scripts/linux-dev-box-setup.sh` (now `--dev-box`).
+The operator: "Let's do a fresh linux install to full HOS gameplay and dev environment? Maybe a script that someone can download and does everything." One guide, the Library's Install on Linux (`docs/user/install-linux.md`), goes from a Windows PC to playing: back up, make the Linux Mint stick with Etcher, boot it, install, the first start (updates, the NVIDIA driver, a snapshot), then one line pasted into the Terminal: `wget -qO install-linux.sh https://united-humanity.us/install-linux.sh && bash install-linux.sh` (the website serves the script, copied by every deploy). It says what the computer has (processor, memory, disk, C library, graphics card, NVIDIA driver, Vulkan devices; an ARM computer is told plainly the app has no build for it), asks 1 Play or 2 Play and develop and every other question at once (git name and email, Claude Code: optional, default no), uses the password once for the system packages (waiting out a fresh system's package lock), downloads the newest release from the project's own server (newest tag with a Linux archive, checked, unpacked, the one before kept as `~/Games/HumanityOS.previous`), and adds HumanityOS to the menu with its icon. Developing adds the code in `~/Humanity`, Rust at the pinned version, Node 24, gh, just, the build slot, the hooks, the hourly build-folder guard, and `just doctor` at the end. `--play` works on any 64-bit Linux (no apt needed); `--check` only looks; `--uninstall` keeps the person's data; `--yes` takes the defaults; everything printed is kept in `~/humanityos-install.log`. The Download page's Linux card shows the line and links the guide. It replaced the old `scripts/linux-dev-box-setup.sh` (now `--dev-box`).
 - Script: `scripts/install-linux.sh`; served by `scripts/sync-web-root.sh`
 - Web: `web/pages/download.html` (the Linux card); `data/i18n/en.json` (`download.linux_*`)
 - Docs: `docs/user/install-linux.md` (in the Library), `docs/contributor/setup-linux.md` (the one-step way), `docs/ai/linux-dev-box.md`
@@ -3280,7 +3281,7 @@ and the ECS position resolver -- see `crates/humanity-core/src/ecs/cosmos.rs`), 
 one-shot snap-to) and a "Track" button (continuous camera follow as the body
 orbits, v0.647.0).
 - Native: `src/gui/pages/maps/` (Maps increment 0, 2026-10-20: it was
-  `src/gui/pages/cosmos.rs`, 3,880 lines, carved by view): `mod.rs` (the page,
+  the old `src/gui/pages/cosmos.rs`, 3,880 lines, carved by view): `mod.rs` (the page,
   the view tabs, the shared pan and zoom canvas and footer), `system_view.rs`
   (the 3D Solar System view, its camera `MapCamera`, the reference-orbit and
   Lagrange overlays, a body's card with Focus and Track), `body_list.rs` (its two
@@ -4000,9 +4001,9 @@ A Library guide in `data/library/` opens in the Library from there (2026-10-20, 
 - Native: `src/gui/pages/files/app_folder.rs`
 - Web: `web/pages/files-folder.js`, the place "The server's data folder" (the server's data/ through `/api/data-files`, signed POSTs for the server's admins only since BUG-206), a place of `/files` shown to admins alone
 
-### Resources Page
-Resources directory in native UI.
-- Native: `src/gui/pages/resources.rs`
+### Resources Page (retired)
+Resources directory in native UI; `src/gui/pages/resources.rs` (removed) went on 2026-06-11, and its
+links live in the Tools page's catalog, `data/external/catalog.json`.
 
 ### Bugs Page
 Bug reporting/tracking.
@@ -4304,7 +4305,7 @@ for a new setting: `docs/design/graphics-settings.md`.
 - Web: none (the website draws no 3D world).
 ### PBR Shader with Emissive (v0.90.0)
 PBR material pipeline supports emissive strength via params.w.
-- Shaders: `assets/shaders/pbr_simple.wgsl`
+- Shaders: `assets/shaders/pbr/` (the megashader, split into numbered files in v0.973.0)
 
 ### 12 Procedural Materials (v0.90.0)
 Glass, ice, water, leather, crystal, rust, moss, lava + original brick, metal, wood, concrete.
@@ -4312,9 +4313,10 @@ Glass, ice, water, leather, crystal, rust, moss, lava + original brick, metal, w
 - Shaders: `assets/shaders/procedural_material.wgsl`, `assets/shaders/procedural/*.wgsl`
 - Data: `data/materials/procedural_materials.ron`
 
-### Sky Renderer
-Time-of-day colors (dawn/day/dusk/night) modified by weather.
-- Native: `src/renderer/sky.rs`
+### Sky Renderer (replaced)
+Time-of-day colors (dawn/day/dusk/night) modified by weather. The `SkyRenderer` in `src/renderer/sky.rs` (removed)
+was dead code, removed in v0.651.0; the sky is drawn by the megashader's atmosphere
+(`assets/shaders/pbr/30-atmosphere.wgsl`), described in `docs/design/atmosphere-and-sky.md`.
 
 ### Stars Renderer
 Star field rendering for space scenes.
@@ -4324,9 +4326,10 @@ Star field rendering for space scenes.
 Holographic display rendering for ship interfaces.
 - Native: `src/renderer/hologram.rs`
 
-### Multi-Scale Renderer
-Floating-origin and multi-scale rendering for planetary to galactic distances.
-- Native: `src/renderer/multi_scale.rs`, `src/renderer/floating_origin.rs`
+### Multi-Scale Renderer (stubs removed)
+Floating-origin and multi-scale rendering for planetary to galactic distances. The renderer draws
+camera-relative itself; the never-wired stubs `src/renderer/multi_scale.rs` (removed) and
+`src/renderer/floating_origin.rs` (removed) went in the 2026-11-29 KISS pass (`docs/design/kiss-pass.md`).
 
 ### Particle System (v0.90.0; state checked against the code 2026-09-25)
 Billboarded sprites, simulated on the CPU (`particles.rs`) and, for rain and snow when the GPU-particles setting is on (v0.1068), in a GPU compute pass (`particles_gpu.rs` + `particle_sim.wgsl`). `data/particles.ron` DEFINES 15 emitters (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust), but a definition only reaches the screen when code spawns it. The ones anything spawns today:
@@ -4348,7 +4351,7 @@ Half-resolution bright-pixel extraction, Gaussian blur, composite. The pass is b
 ### Sun Direction Uniform (v0.90.8)
 Data-driven sun direction passed as shader uniform instead of hardcoded in WGSL.
 - Native: `src/renderer/pipeline.rs`
-- Shaders: `assets/shaders/pbr_simple.wgsl`
+- Shaders: `assets/shaders/pbr/` (the megashader, split into numbered files in v0.973.0)
 
 ### Planet Registry (v0.90.8)
 Unified celestial body management for renderer, terrain, and maps.
@@ -4390,7 +4393,7 @@ layout or pipeline. Planet defs HOT-RELOAD (v0.764): saving a
 palette/noise/sea-level tuning shows in the sky within a frame.
 - Native: `crates/humanity-terrain/src/planet_surface.rs`, `crates/humanity-terrain/src/planet.rs`
   (`lod_level_for_pixels`), `src/renderer/mesh.rs` (`from_planet_surface`),
-  `assets/shaders/pbr_simple.wgsl` (types 12/13), sky loop in `src/lib.rs`
+  `assets/shaders/pbr/` (types 12/13), sky loop in `src/lib.rs`
 - Data: `data/planets/earth.ron`, `mars.ron`, `moon.ron` (palette + noise
   params per body; a new planet look = a new RON file)
 
@@ -4586,7 +4589,7 @@ catalogue: search, sort (title, composer, era, year, length), composer and era f
 panel (composer and years, era, year, key, length, instruments, edition, source with a link,
 typesetter, licence, tempo and its finding, credit), from the index's new fields. Rename on Your
 music.
-- Code: `src/gui/pages/music/strip.rs`, `roll.rs`, `explore.rs`, `written.rs`, `tests_v2.rs`
+- Code: `src/gui/pages/music/strip.rs` (removed in v3 rung 1), `roll.rs`, `explore.rs`, `written.rs`, `tests_v2.rs`
 - Web: the same tabs, cards and catalogue from `data/music/catalogue.json`
   (`scripts/gen-music-catalogue.js`, `scripts/lib/ron-read.js`); `scripts/tests/music-web.test.js`
 
@@ -4609,7 +4612,7 @@ through midly (the Unlicense, the operator's yes of 2026-11-20). KEYBOARD SHORTC
 arrows, L, 1 to 4, [ and ], F, /), listed under the strip, never while a text box has the keyboard.
 - Code: `crates/humanity-music/src/smf.rs` (MIDI in and out), `mei_write.rs` (the MEI writer),
   `own.rs` (the person's own pieces), `voice.rs`/`score.rs` (the meters, the seek), `tests_rung2.rs`;
-  `src/gui/pages/music/mixer.rs`, `history.rs`, `files.rs`, `keys.rs`, `tests_rung2.rs`;
+  `src/gui/pages/music/mixer.rs` (removed in v3 rung 1), `history.rs`, `files.rs`, `keys.rs`, `tests_rung2.rs`;
   `src/engine/music.rs` (the audition and its way back, the person's own pieces)
 - Web: the shortcuts (1 to 4, /), the pieces opened kept in the browser with Clear, each written
   piece's MEI file to download (MIDI says plainly it is saved from the app); `music-web.test.js`
@@ -4894,8 +4897,8 @@ the installed engine and Granite (checked byte for byte before its load, the job
 its need plus 512 MB, 4 threads on a 6-core PC) and streams Granite's answer.
 - Native: `src/ai/` (`catalog.rs`, `install.rs`, `models.rs`, `zip.rs`; `client.rs` gains
   `set_memory_cap`, `shutdown_now`, a real `load`), `src/gui/pages/settings/ai.rs`, `src/gui/pages/dev_ai.rs`
-- Engine: `crates/humanity-ai-engine/` (`build.rs`, `src/llama/` with `shim.c`, `src/real.rs`,
-  `src/text.rs`, `src/memory.rs`; `llama-src/` pins the llama.cpp source), `scripts/ai-engine.js`
+- Engine: `crates/humanity-ai-engine/` (`build.rs`, `crates/humanity-ai-engine/src/llama/` with `shim.c`,
+  `crates/humanity-ai-engine/src/real.rs`, `crates/humanity-ai-engine/src/text.rs`, `crates/humanity-ai-engine/src/memory.rs`; `llama-src/` pins the llama.cpp source), `scripts/ai-engine.js`
   (`just ai-engine build|test|check|package|measure`)
 - Data: `data/ai/catalog.ron` (generated), `data/ai/licences/` (apache-2.0.txt, llama.cpp-mit.txt),
   `data/credits.ron` (llama_cpp, llama_cpp_rs, granite_4_0_1b), `data/i18n/en.json` (`ai.card.*`,
@@ -6270,7 +6273,7 @@ carry their stages. The headless soak's routine report lists each try at a skill
 (`src/engine/sim_soak.rs` `practice_text`, `sim_routine::practice_since`). Tests: `crates/humanity-systems/src/skills/quality_tests.rs` (seen red),
 `scripts/tests/skills-practice-web.test.js`.
 
-Before rung 1: 20 skills across 5 categories, XP curves, level-up notifications. **Registered, ticks live** (`SkillSystem` is NOT in `DEFERRED_SYSTEMS` -- this "NOT registered" note was stale, corrected 2026-07-01). Note: `crates/humanity-systems/src/skills/learning.rs`'s `Skill`/`add_practice` is a SEPARATE, unused struct with its own unresolved TODO (learning-curve level thresholds) -- it has zero callers anywhere in the tree and is not what the live, registered `SkillSystem` actually uses; treat it as dead/superseded code, not a gap in the live skill system.
+Before rung 1: 20 skills across 5 categories, XP curves, level-up notifications. **Registered, ticks live** (`SkillSystem` is NOT in `DEFERRED_SYSTEMS` -- this "NOT registered" note was stale, corrected 2026-07-01). A separate, unused `Skill`/`add_practice` in `crates/humanity-systems/src/skills/learning.rs` (removed) had zero callers and is gone (checked against the code 2026-12-16: `crates/humanity-systems/src/skills/` holds `mod.rs` and `quality.rs`).
 - Native: `crates/humanity-systems/src/skills/mod.rs`, `crates/humanity-systems/src/skills/quality.rs`, `src/engine/practice_view.rs`, `src/engine/skills_mirror.rs` (the rows the Skills section and the Crafting page read, built only on a frame that draws one of them and kept while the player's skills, the skill data and the language hold, 2026-11-21)
 - Data: `data/skills/skills.csv`, `data/skills/families.json`, `data/skills/stages.json`, `data/skills/practice.json`, `data/skills/xp_curve.json`, `data/skills/practice_quality.json`, `data/skills/guides.json`
 
@@ -6415,7 +6418,7 @@ enter/exit arms), the buy-side order flow (gated on the wallet/currency decision
 - Data: `data/vehicles/kits.ron`, `data/items.csv` (kit rows), `data/recipes.csv` (kit recipes)
 
 > The old "Navigation" and "Logistics" support-module entries were removed 2026-07-02:
-> `crates/humanity-systems/src/navigation/` and `crates/humanity-systems/src/logistics/` were deleted in the v0.674.0
+> `crates/humanity-systems/src/navigation/` (deleted) and `crates/humanity-systems/src/logistics/` (deleted) were deleted in the v0.674.0
 > dead-code sweep (zero callers). `crates/humanity-systems/src/transportation.rs` (CargoVehicle routes)
 > still exists unregistered and is the Stage 3 raw material.
 
@@ -6490,7 +6493,7 @@ pipe looks into every material's behaviour class (Rigid, Bendable, Flexible), fo
 tags, and its SIZES (outside and inside diameter, DN, minimum bend radius by method, stick length,
 mass per metre, roughness, temperature rating, and for cable the AWG, ampacity, voltage rating, ohm per
 metre, bandwidth, range, RF emission, cost per metre). The old cable registry
-(`data/utilities/conduits.ron`) merged in as size rows of their materials, every id kept, so a
+(the old `data/utilities/conduits.ron`) merged in as size rows of their materials, every id kept, so a
 connection's pinned `spec` resolves to look, behaviour and specs; WiFi is a radio link row (a data
 medium with no run). Copper Type L (drawn and annealed, CDA Table 4.1's bend radii), PEX, CPVC,
 coiled CPVC, PVC, steel, CSST, hydraulic and rubber hose, portable cord, NM-B and THHN (Southwire's
@@ -6650,7 +6653,7 @@ editor and an AI can read it; no penalty for consuming, just understanding what 
 **The day record (2026-10-22, the operator's "Do rooms not automatically calculate their volumes on
 the fly?").** The meters read the simulation: the machines' power tick (`ElectricalSystem`) records
 what every placed machine drew, an hour at a time on the game clock, as a rolling record of its last
-24 game hours (`crates/humanity-systems/src/day_energy.rs`, `DayEnergy`), its request kept apart for the hours its
+24 game hours (`crates/humanity-ship/src/machines/day_energy.rs`, `DayEnergy`), its request kept apart for the hours its
 island had shed it. Once a machine has run a whole game day the meters charge that day (what it drew
 plus what it asked for while shed: what the home needs); until then, and for a work station's idle
 draw or a battery, the data's figure (`MachineDef::average_load_watts`, the estimate). So a fan in a
@@ -6660,7 +6663,7 @@ Buildability energy balance, the grow-light meter, the Construction page's machi
 energy"), the Home page's Energy, Water and Air loops (a live "running" line, `HomeLoop::meter`) and
 the time away (`crafting::away::day_power_balance`). The pages say which figures are measured and which
 are estimated. Saved with the home (`WorldSave::machine_day_energy`); the time away adds nothing to it.
-- Native: `crates/humanity-systems/src/day_energy.rs`, `crates/humanity-systems/src/electrical.rs` (step 3b), `crates/humanity-ship/src/machines.rs` (`DayDraw`, `DaySource`, `MeterSource`, `day_draw`, `grid_day_draw`, `loop_meter_line`), `src/gui/pages/construction.rs`, `src/gui/pages/homes.rs`; tests `crates/humanity-systems/src/day_energy_tests.rs`, `farming::humidity_tests::a_room_resized_changes_its_fans_day_on_the_meter`, `farming::heat_tests::the_time_away_charges_each_machine_the_day_it_drew`
+- Native: `crates/humanity-ship/src/machines/day_energy.rs`, `crates/humanity-systems/src/electrical.rs` (step 3b), `crates/humanity-ship/src/machines.rs` (`DayDraw`, `DaySource`, `MeterSource`, `day_draw`, `grid_day_draw`, `loop_meter_line`), `src/gui/pages/construction.rs`, `src/gui/pages/homes.rs`; tests `crates/humanity-systems/src/day_energy_tests.rs`, `farming::humidity_tests::a_room_resized_changes_its_fans_day_on_the_meter`, `farming::heat_tests::the_time_away_charges_each_machine_the_day_it_drew`
 
 ### Viewport conduit-node placement + drag-a-port-to-a-node (build Phase 2, v0.629)
 The pipe GRAPH is now built in the view, not via panel dropdowns. The Conduit-nodes panel has a "Place in
@@ -7121,7 +7124,7 @@ NEC-ish copper specs (AWG, ampacity, voltage rating, ohm/m, cost/m, grade). `che
 round-trip voltage drop into Pass/Warn/Fail; `cheapest_cable_for` is the auto-picker; `awg_to_mm2` for
 display.
 - Native: `crates/humanity-core/src/utilities.rs` (`Utility`, `Port`, `ConduitType`, `ConductorMaterial`, `Grade`, `check_cable`, `cheapest_cable_for`, `conduit_types`)
-- Data: `data/piping/pipe_materials.ron`, the one material catalog (copper 14/12/10 AWG home and 6 AWG industrial shielded as sizes of the power cord, the `sc_room_temp` superconductor upgrade target, two water pipes; `data/utilities/conduits.ron` until 2026-11-02)
+- Data: `data/piping/pipe_materials.ron`, the one material catalog (copper 14/12/10 AWG home and 6 AWG industrial shielded as sizes of the power cord, the `sc_room_temp` superconductor upgrade target, two water pipes; the old `data/utilities/conduits.ron` until 2026-11-02)
 - Design: `docs/design/utility-wiring.md`
 
 ### Superconductor Bulk-Upgrade (v0.616)
@@ -7198,7 +7201,7 @@ Manhattan/service-height auto-router that runs pipes up to the ceiling and down 
 
 ### Solar System Database
 70+ celestial bodies with orbital parameters, physical properties, and RON planet definitions.
-- Data: `data/solar_system/bodies.json`, `data/solar_system/earth.ron`, `data/solar_system/mars.ron`, `data/solar_system/sun.ron`
+- Data: `data/star_systems/sol.json` (71 bodies; `data/solar_system/bodies.json` (moved) in v0.199.0), `data/solar_system/earth.ron`, `data/solar_system/mars.ron`, `data/solar_system/sun.ron`
 
 ### Materials Database
 125 materials with properties and categories (26 added 2026-12-08 for the kitchen, weapons and armor sets and for the item rows that named materials the table lacked; sources in docs/reference/research/2026-12-08-items/materials.md).
@@ -7241,9 +7244,11 @@ real numbers, the designer for every input and a phone, budgets, two modes, fift
 99 creatures with behaviors, stats, habitats, and loot tables.
 - Data: `data/creatures.csv`
 
-### Spells Database (v0.90.0)
-149 spells across multiple schools of magic with mana costs, cooldowns, and effects.
-- Data: `data/spells.csv`
+### Abilities Database (v0.90.0 as spells; renamed v0.753)
+Castable spells, tech abilities and powers (159 rows on 2026-12-16) with mana costs, cooldowns and
+effects; `data/spells.csv` (renamed) became abilities in v0.753, when first aid, cauterize and repair
+became castable.
+- Data: `data/abilities.csv`
 
 ### Structures Database (v0.90.0)
 163 structures for construction with material costs and placement rules.
@@ -7282,7 +7287,7 @@ Well Fed no longer heals. Both modes are Settings > Gameplay > Illness and injur
 The HUD shows a row per wound and illness with what helps; the Inventory's Status
 section says how each passes. Wounds are status effects, so the save keeps them.
 MedicalSystem, its `MedicalConditions` component and the never-read
-`data/medical.ron` were deleted.
+`data/medical.ron` (deleted) were deleted.
 - Code: `crates/humanity-systems/src/wounds.rs` (data and rules), applied in `crates/humanity-systems/src/food.rs`'s
   body pass; injuries from `crates/humanity-systems/src/combat/mod.rs` and `crates/humanity-systems/src/fire.rs`;
   tests `crates/humanity-systems/src/wounds_tests.rs`
@@ -7378,7 +7383,7 @@ Wiring" above. The old `plumbing.ron`/`WaterFixture` scaffold was removed when P
 
 ### Real-World Systems (v0.90.0)
 Data definitions for social and biological simulation. **⚠️ The consuming systems are scaffolds, NOT registered, they never tick (see the lint); data exists but isn't consumed at runtime.**
-- Data: `data/governance.ron`, `data/psychology.ron`, `data/food_system.ron`, `data/economy.ron`, `data/creative_arts.ron`, `data/aging_fitness.ron` (`data/medical.ron` was deleted 2026-10-12: see "Wounds and healing")
+- Data: `data/governance.ron`, `data/psychology.ron`, `data/food_system.ron`, `data/economy.ron`, `data/creative_arts.ron`, `data/aging_fitness.ron` (`data/medical.ron` (deleted) was deleted 2026-10-12: see "Wounds and healing")
 
 ### Science Systems (v0.90.0)
 Data definitions for natural science simulation. **⚠️ The consuming systems are scaffolds, NOT registered, they never tick (see the lint); data exists but isn't consumed at runtime.**
@@ -7442,6 +7447,23 @@ name is not the route), keys from `data/keymaps.ron` on native and
 - Native: `src/gui/pages/keymap.rs` (`draw_help_toggle` + `draw`), `src/gui/widgets/help_modal.rs` (`topics_for_page`), `src/gui/pages/escape_menu.rs` (reserves the nav corner), `src/lib.rs` (per-frame draw + Esc precedence)
 - Web: `initHelpPanel` in `web/shared/shell.js` (`#hos-help-toggle` / `#hos-help-panel`)
 - Snapshots: `tests/snapshots/help_button_closed.png`, `help_panel_open.png`, `help_f1_world.png`, `help_f1_prose_page.png`
+
+### Every page has its help, and the user's page list (2026-12-16)
+Until this date 13 of about 45 pages had a help topic and the rest showed "Nothing is written about
+that page yet" in the Menu's Help chapter and the website's help panel. Every built page in the menu
+now has one (38 new topics), and four that no longer matched the app were rewritten: Getting started
+named the removed Real/Sim concept, Groups and servers said group messages move only when members are
+online together (every group message goes through a server since 2026-10-09), Recovery phrase said
+the words are made from the key (the keys are worked out from the words) and promised message
+history from the phrase, and the Accord pointed at "the docs" instead of the Library. The desktop's
+aliases changed with it: Library to `/library` (was `/accord`), Profile to `/profile` (was
+`/identity`), Quests to its own `/quests` (was `/onboarding`, whose chains moved to Tasks), and
+`Homes` to `/home`, `BugReport` to `/bugs`. The user's map of the app, `docs/user/every-page.md`
+(in the Library as Every Page of HumanityOS), has its page list written from the menu's data and
+words, so it cannot drift.
+- Data: `data/help/topics.json` (`topics`, `pages`, `native_pages`), read with `data/gui/navigation.json` and `data/i18n/en.json`
+- Scripts: `scripts/gen-every-page.js` (`--check` in preflight and CI)
+- Tests: `scripts/tests/help-topics.test.js` (every built page has help on both apps; the last three, Ops, Widget Playground and Download, were written the same day, so no page is excused)
 
 ### Real/Sim Help Icon (REMOVED)
 The Real/Sim toggle was removed (operator, 2026-07-16: "do NOT bring it back";
@@ -7834,7 +7856,7 @@ are HumanityOS tools on the Apps page, its Recovery is in Settings > Account.
 - Native: `src/gui/pages/dev_tab.rs` (`SECTIONS`, `GuiPage::Dev`, page id "dev"); tests in
   `dev_tab_tests.rs` (the Dev row lists the six and nothing else, no side list; the top menu says Dev, never Platform)
 - Web: `web/pages/dev.html` (the Dev Workbench) carries the same list; the top menu's
-  Dev tab opens it; `web/pages/platform.html` retired (removed from the live site by
+  Dev tab opens it; `web/pages/platform.html` (removed) retired (removed from the live site by
   `scripts/sync-web-root.sh`)
 
 ### Dev > Claude: what Claude is doing (2026-10-22)

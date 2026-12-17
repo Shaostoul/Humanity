@@ -5,6 +5,8 @@
 > This is intentionally human-readable. The git history is the technical truth; this is the human-context wrapper around it.
 >
 > **Update rule:** quarterly, or on any personnel/infrastructure change.
+>
+> **Checked against the repo 2026-12-16:** the deploy pipeline (`.github/workflows/deploy.yml`, `build-desktop.yml`), the workspace, the Forgejo mirror's direction, the torrent seeder and the second server were corrected; nothing on the servers was checked from here.
 
 ## Project identity
 
@@ -12,14 +14,15 @@
 - **License**: open source. See repo root.
 - **Started**: January 2019 as "Project Universe", renamed to HumanityOS January 2026.
 - **Founder + sole maintainer (2026)**: Shaostoul.
-- **AI collaborator**: Claude (Anthropic). Multiple sessions per week; outputs in repo as commits with `Co-Authored-By: Claude Opus 4.7` trailer.
+- **AI collaborator**: Claude (Anthropic). Multiple sessions per week; outputs in repo as commits with a `Co-Authored-By: Claude ...` trailer naming the model.
 
 ## Source of truth
 
 - **Repository**: https://github.com/Shaostoul/Humanity (canonical, deploy source)
 - **Mirror**: https://git.united-humanity.us/shaostoul/humanity (Forgejo, self-hosted on VPS)
 - **Web**: https://united-humanity.us (chat, marketing, docs)
-- **Releases**: https://github.com/Shaostoul/Humanity/releases + https://united-humanity.us/releases/ + BitTorrent (50 swarms)
+- **Releases**: https://github.com/Shaostoul/Humanity/releases + https://united-humanity.us/releases/ (BitTorrent seeding is built but not serving: no transmission on the rebuilt server, `docs/admin/torrent-infrastructure.md`)
+- **Second server**: public.guide (`humanity-vps2`), the federation's second relay (`docs/admin/site-resilience.md`)
 
 ## Infrastructure
 
@@ -30,7 +33,7 @@
   - `humanity-relay.service` (systemd), the Rust relay running `HumanityOS --headless`
   - `nginx`, reverse proxy, TLS termination (Let's Encrypt via certbot)
   - `forgejo`, self-hosted git mirror (port 3000, behind nginx)
-  - `transmission-daemon`, BitTorrent seeder for release binaries + data
+  - (`transmission-daemon` is not installed since the August 2026 rebuild; `regen-releases-manifest` skips seeding without it)
   - `humanity-disk-guard.timer`, periodic disk-pressure cleanup (rotates `backups/`)
 - **Key paths**:
   - `/opt/Humanity/`, repo working tree (CI git-resets here on every deploy)
@@ -67,24 +70,24 @@ Secrets live in `/opt/Humanity/.env` on the VPS, mode 600, owned by the relay us
 - **GitHub**: `Shaostoul` org. Required for releases, CI deploy SSH, GH_TOKEN env on dev machines.
 - **GitHub Actions**: configured in `.github/workflows/`. Deploys to VPS via SSH keys stored as GitHub Secrets.
 - **Patreon**: $20/mo Patreon account, low-priority income.
-- **Solana wallet**: receives donations. Address in `data/donations/addresses.json` or similar (not embedded here; operator maintains).
+- **Solana wallet**: receives donations. Its address is in the server's funding settings (`data/server-config.json`, `funding`), which the operator maintains.
 - **Cloud LLM / Claude**: Anthropic API key on operator's dev machine. Cost is a real constraint (see `feedback_financial_context.md` in MEMORY).
 
 ### CI / deploy pipeline
 1. `git push origin main` → GitHub Actions
 2. `build-desktop.yml`: builds Windows/Linux/macOS binaries (Rust + tar.gz + raw exe), uploads to release assets
-3. `deploy-to-vps.yml`: SSHes to humanity-vps, `git fetch + reset --hard origin/main`, `cargo build --release --features relay --no-default-features`, rsyncs `web/`, restarts `humanity-relay.service`, optionally posts to `#announcements` via Deploy Bot.
-4. `build-desktop.yml`'s `mirror-to-vps` job: has the VPS pull the release's files from GitHub into `/var/www/humanity/releases/<tag>/` with `humanity-mirror-release` (each checked against GitHub's SHA-256; it was an scp push until BUG-288, 2026-11-09), which then runs `regen-releases-manifest` to seed new torrents + update `manifest.json`. Rerun by hand: `ssh humanity-vps "humanity-mirror-release <tag>"`.
+3. `deploy.yml` ("Deploy to VPS"): a GitHub runner builds the relay when Rust changed; the VPS updates its checkout, swaps the finished program in with one rename, lays out the web root, and restarts `humanity-relay.service` only when something it runs changed, then waits for `/health`. It posts nothing to `#announcements` (operator, 2026-10-09).
+4. `build-desktop.yml`'s `mirror-to-vps` job: has the VPS pull the release's files from GitHub into `/var/www/humanity/releases/<tag>/` with `humanity-mirror-release` (each checked against GitHub's SHA-256; it was an scp push until BUG-288, 2026-11-09), which then runs `regen-releases-manifest` to update `manifest.json` (and to seed torrents, once transmission is back). Rerun by hand: `ssh humanity-vps "humanity-mirror-release <tag>"`.
 
-If CI is wedged: `just sync` from local force-pulls + rebuilds on VPS. See `Justfile`.
+If CI is wedged: `just sync` from local force-pulls + rebuilds on VPS. See `Justfile` and `docs/SOP.md`.
 
-If GitHub vanishes: deploy continues from Forgejo (`git push forge main` already happens). The release-asset mirror at `https://united-humanity.us/releases/` is independent of GitHub.
+If GitHub vanishes: Forgejo at `git.united-humanity.us` holds a copy, but it is a PULL mirror of GitHub (every 8 hours), not a deploy source, and nothing pushes to it since 2026-09-29 (`docs/admin/forgejo-setup.md`); deploying from it would need a new pipeline. The release-asset mirror at `https://united-humanity.us/releases/` is independent of GitHub.
 
 ## Architectural decisions worth knowing
 
 The full reasoning lives in `data/coordination/orchestrator_state.json` `recent_decisions`. The high-leverage ones a successor should know:
 
-1. **Single Rust crate, feature flags.** No workspace. `native`, `relay`, `wasm` features control what's built. Pre-v0.90 had `server/`, `native/`, `crates/`, gone, do not recreate.
+1. **One Cargo workspace, feature flags.** The root package in `src/` and the crates cut out of it under `crates/` (`docs/crates/README.md`, `docs/design/crate-split.md`); `native`, `relay`, `wasm` features control what's built. Pre-v0.90's `server/` and `native/` are gone; do not recreate them.
 2. **Identity = Dilithium3 (ML-DSA-65) post-quantum.** Ed25519 is now ONLY the Solana wallet, its key derived from the identity seed under its own label (2026-11-19), and one half of the hybrid release signature (a separate key). DMs = pure Kyber768. See CLAUDE.md "Cryptography" section.
 3. **No home server.** Profiles are signed objects gossiped between federated servers. Any server can cache; latest timestamp wins.
 4. **Data-driven everything.** Anything that can exist more than once is a data file (CSV/TOML/RON/JSON in `data/`), not Rust code. See `docs/design/infinite-of-x.md`.
@@ -111,7 +114,7 @@ Onboarding path:
 3. Read `docs/SOP.md` for the version-bump / deploy ritual
 4. Read `docs/design/ui-system.md` + `docs/design/infinite-of-x.md` before touching UI or data
 5. `just --list` for the dev commands
-6. `cargo test --features native` + `cargo test --features relay --no-default-features` should both pass on a fresh checkout
+6. `just verify` (both builds, the lib tests through `just test-lib`, the lints) and `just verify-relay` should both pass on a fresh checkout (`docs/contributor/dev-loop.md`)
 7. First task: pick from TIER 1 or TIER 3 of `docs/PRIORITIES.md`; nothing in TIER 0 is contributor-safe (operator-attended).
 
 ### AI session (Claude or other AI continuing this work)
@@ -123,7 +126,7 @@ Operator's income cap is ~$1k/mo (see MEMORY `project_financial_context.md`). Cl
 - The VPS bill (modest; ~$15-25/mo) is the only hard recurring cost.
 - Domain renewals (~$15/yr).
 - Letting either lapse = network goes dark.
-- BitTorrent seeders + Forgejo mirror would survive a temporary VPS outage but only if seeds exist on other devices.
+- The GitHub releases and any copies people keep would survive a temporary VPS outage, and the second server (public.guide) keeps a relay running; the Forgejo mirror lives on the same VPS and would not (BitTorrent would help only once seeding is back and seeds exist on other devices).
 
 ## "If I disappeared tomorrow" checklist for the operator to fill in
 

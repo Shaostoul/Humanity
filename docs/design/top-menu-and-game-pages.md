@@ -1,5 +1,7 @@
 # The top menu, the game buttons, and the Humanity page as the overview
 
+<!-- planned files: data/overview/tiles.json -->
+
 **SUPERSEDED in part (2026-11-02, later the same day): section 4's options are overtaken by the
 double top menu, [navigation.md](navigation.md)**, the operator's own direction ("The more we
 develop the more I think the going to a single top menu might've been a mistake."). That design

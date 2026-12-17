@@ -1,5 +1,13 @@
 # Keys and Sessions
 
+**Checked against the code 2026-12-16: this is the first specification, and the code differs.**
+What the code uses is in [cryptography.md](cryptography.md), the canonical table: the identity key is **Dilithium3 /
+ML-DSA-65**, derived from the 24-word recovery phrase, not Ed25519. There are no server-issued
+session tokens: every identity-keyed request carries its own signature, naming the server, fresh
+and used once, and a WebSocket is bound by signing the server's challenge. An added device key can
+be listed, labelled and revoked on a server. What was built of this page is in
+[../design/client_side_identity_keys.md](../design/client_side_identity_keys.md).
+
 ## Purpose
 Define identity keys, device enrollment, sessions, and recovery without server-side private key decryption.
 

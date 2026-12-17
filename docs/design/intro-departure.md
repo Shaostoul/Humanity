@@ -1,5 +1,7 @@
 # The departure: watching the strike from Mount Rainier, then the journey to the Kintsugi
 
+<!-- planned files: data/intro/departure.ron data/intro/ascent.ron data/ship/arrivals.ron data/world/impacts.ron -->
+
 **Status: a design, written 2026-12-08, reworked 2026-12-09 around the operator's answer on the
 story, against main at 389c6cf3c, then corrected the same day after an independent review against
 the impact paper's 2013 errata, then reworked again the same day around his answers on naming

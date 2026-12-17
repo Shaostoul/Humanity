@@ -3,6 +3,17 @@
 ## Status
 Accepted
 
+**Checked against the code 2026-12-16:** the decision stands, built this way. The relay is the
+mandatory fallback and the web's only path. Calls and voice rooms go through the relay's own call
+forwarder on one UDP port by default (Private), so people in a call see only the server's address;
+a person who chooses Direct also offers their own address, and two Direct people talk device to
+device ([../admin/call-forwarder.md](../admin/call-forwarder.md), "Direct calls"): the ladder
+above, with the relay first for privacy. Account validity is not a server's to
+grant: the identity is a key on the person's device, and servers verify signatures. Revoking an
+added key is a server action (`handle_device_revoke`;
+[client_side_identity_keys.md](client_side_identity_keys.md) says what was built). The follow-up
+tasks below were not tracked to an end here.
+
 ## Context
 Humanity OS requires communication that:
 - works offline-first
