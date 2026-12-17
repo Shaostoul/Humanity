@@ -1,7 +1,8 @@
 # Install HumanityOS on Linux, starting from nothing
 
 **Checked against the code 2026-12-16** (`scripts/install-linux.sh`, and Linux Mint's own
-installation guide as read that day). This guide is for people who have never used Linux. It
+installation guide as read that day; checked again against the script on main later that day:
+its questions, flags, folders, log file, messages and sizes match this page). This guide is for people who have never used Linux. It
 starts on a Windows PC and ends with HumanityOS in your menu. If you choose, it also sets you up to
 build and change HumanityOS yourself. The same guide and the same one line serve everyone,
 the project's own developers included.
@@ -127,8 +128,9 @@ What it does, in order:
 1. Says what your computer has: the processor, memory, free disk and graphics. It warns you if
    something will not work, such as a missing graphics driver.
 2. Asks its questions, all at once, so you can leave it running.
-3. Installs the system packages the game needs, plus the development tools if you chose them.
-   This is the only part that uses your password.
+3. Installs the system packages the game needs, plus the development tools if you chose them
+   (among them Node.js 24 and the GitHub CLI, `gh`). This is the only part that uses your
+   password.
 4. Downloads the newest HumanityOS (about 630 MB) from the project's own server and installs it in
    a folder named `Games/HumanityOS` in your Home folder. Then it adds HumanityOS to your menu.
 5. To develop, it also downloads the code into a folder named `Humanity` in your Home folder.

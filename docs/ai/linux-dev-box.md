@@ -1,5 +1,11 @@
 # The Linux development laptop (2026-12-09)
 
+**Checked against the code 2026-12-16** (after `scripts/install-linux.sh` replaced
+`scripts/linux-dev-box-setup.sh`): the `--dev-box` steps in "Setting the laptop up" against the
+script; the sign-in switch against `src/gui/pages/settings/start_at_sign_in.rs`; the next rungs
+against [humanityos-linux.md](../design/humanityos-linux.md). Not run from here: the script on a
+real laptop, the SSH environment, and the synced memory folder.
+
 **Who reads this:** the operator setting up the laptop, and any session that runs on it (its
 environment line says `Platform: linux`) or decides where work runs.
 
@@ -106,12 +112,15 @@ server key, added to the servers' allowed keys, is the operator's call: secrets 
    wget -qO install-linux.sh https://united-humanity.us/install-linux.sh && bash install-linux.sh --dev-box
    ```
    It prints what the computer has first (`--check` stops there), then installs the build tools and
-   the two libraries the desktop build links (as CI does), turns on the SSH server, keeps the laptop
-   awake with the lid closed while it is plugged in, installs the released game in the menu, clones
+   the two libraries the desktop build links (as CI does), turns on the SSH server (and installs
+   tmux, for Remote Control below), keeps the laptop awake with the lid closed while it is plugged
+   in (Cinnamon's lid setting, and logind's `HandleLidSwitchExternalPower=ignore` for when nobody is
+   signed in), installs the released game in the menu, clones
    the repo to `~/Humanity`, installs Rust at the version `rust-toolchain.toml` pins, Node 24, the
    GitHub CLI, `just` and Claude Code, builds the build slot, and puts the build-output guard in your
    crontab (every hour, as the PC's Task Scheduler runs it: each worktree's `target/` is 8 to 10 GB
-   and nothing else deletes one). It ends with `just doctor`. Each step skips what is done, so it can
+   and nothing else deletes one). It prints the folder for Claude's memory (below), then ends with
+   `just doctor`. Everything it prints is also in `~/humanityos-install.log`. Each step skips what is done, so it can
    run again. It never signs in to anything.
 3. **The sign-ins it leaves for the operator:** `gh auth login` then `gh auth setup-git`; `claude`
    then `/login`; `git config --global user.name` and `user.email` if git does not know them.
@@ -233,14 +242,16 @@ whatever is configured." The first rung is built (2026-12-09):
 No web twin: a web page cannot add itself to a computer's start-up list (the browser's own rule), so
 the switch is the desktop app's alone.
 
-### The next rungs (planned, not built, not yet on the public roadmap)
+### The next rungs (planned, not built)
 
-2. **A HumanityOS session on the login screen:** a choice beside Cinnamon that runs only HumanityOS,
-   full screen, with no desktop behind it (an X session file in `/usr/share/xsessions`). Before it is
-   usable on its own, the app has to cover what a desktop gives: Wi-Fi, sound, brightness, battery,
-   power off and restart, displays, and a way back to the normal desktop.
-3. **An installable image:** a Debian-based system whose session is HumanityOS, to give an old or
-   donated computer a second life as a HumanityOS machine.
+These moved into their own plan on 2026-12-16, [humanityos-linux.md](../design/humanityos-linux.md)
+("HumanityOS as the whole screen of a computer"; no distribution of our own). Its step 1 is a
+"HumanityOS" session on the sign-in screen, run inside the labwc compositor rather than as an X
+session file, with a way back to the normal desktop. Step 2 is an installer image, only when a
+deployment needs it and after a legal finding. Step 3 is a compositor of our own. The operator
+answered "Not yet" to starting step 1 (2026-12-16), so no rung there starts until he says so.
+Before such a session is usable on its own, the app has to cover what a desktop gives: Wi-Fi,
+sound, brightness, battery, power off and restart, displays.
 
 ## Sources
 
