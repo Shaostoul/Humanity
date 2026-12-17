@@ -115,7 +115,11 @@ function main() {
   const check = process.argv.includes('--check');
   const nav = JSON.parse(fs.readFileSync(NAV_PATH, 'utf8'));
   const en = JSON.parse(fs.readFileSync(EN_PATH, 'utf8'));
-  const doc = fs.readFileSync(DOC_PATH, 'utf8');
+  // Compared and built with LF line ends: a Windows checkout (core.autocrlf) holds the doc with CRLF,
+  // which is the same text to git, and a write keeps the file's own line ends (2026-12-16).
+  const raw = fs.readFileSync(DOC_PATH, 'utf8');
+  const crlf = raw.includes('\r\n');
+  const doc = raw.replace(/\r\n/g, '\n');
   const a = doc.indexOf(BEGIN);
   const b = doc.indexOf(END);
   if (a < 0 || b < a) {
@@ -131,7 +135,7 @@ function main() {
     console.log('gen-every-page: docs/user/every-page.md matches the menu');
     return;
   }
-  if (next !== doc) fs.writeFileSync(DOC_PATH, next);
+  if (next !== doc) fs.writeFileSync(DOC_PATH, crlf ? next.replace(/\n/g, '\r\n') : next);
   console.log('gen-every-page: wrote the page list in docs/user/every-page.md');
 }
 

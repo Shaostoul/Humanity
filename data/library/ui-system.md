@@ -437,6 +437,10 @@ To add a help button next to any UI element:
 5. **Create web page:** `web/pages/<name>.html` using the generated `theme.css`, sharing copy and structure with the native page. Its script lives in a file (`web/pages/<name>-app.js`), never in a `<script>` block, and its controls say what they do with `data-on-click="..."`, never `onclick` (next section).
 6. **Put it in the menu through the data file, never by editing shell.js:** add an entry to its category in `data/gui/navigation.json` (its `page`, the `page_id` from step 3; its `label` and `hint` keys; its `icon`; its `web` address), then run `node scripts/gen-navigation.js`, which rewrites the generated block in `web/shared/shell.js` (a hand edit there is overwritten and fails `scripts/tests/navigation-web.test.js`). The desktop reads the same file. Add its help topics to the `pages` map in `data/help/topics.json`, and register it in `docs/PAGES.md`.
 7. **Add to the component registry** if it introduces any new shared widget.
+8. **Write its help and list it (CI, since 2026-12-16):** give the page at least one topic in
+   `data/help/topics.json` (`scripts/tests/help-topics.test.js` fails on a built page without one, on
+   either app), then run `node scripts/gen-every-page.js`, which rewrites the page list in
+   `docs/user/every-page.md` from `navigation.json` (CI's `--check` fails on a stale list).
 
 The whole flow, with the frame and the history it hangs on: [gui-architecture.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/gui-architecture.md), "Adding a page, step by step".
 
