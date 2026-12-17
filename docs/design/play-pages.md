@@ -4,6 +4,15 @@ Status: PLAN (2026-12-15). Nothing here is built yet but the door on Play's band
 ([navigation-redesign.md](navigation-redesign.md) 13.14), which goes straight into the world. Each
 rung below is one increment, checked and committed on its own.
 
+**Checked against the code 2026-12-16:** section 2 ("Today") and the code this plan builds on still
+hold on main. Play's groups in `data/gui/navigation.json` are Doing (Crafting, Inventory, Quests),
+Start (Play, Characters, Servers, Worlds) and Your place (Ship status, Your home). Worlds and Servers
+are marked `"new": true` with no desktop page, and Characters opens the picker in the world
+(`section: picker`). The door calls `pages/play.rs` `enter_world`. `cheats.rs`, `gameplay_levels.rs`,
+`showroom.rs`, `frame_look_env.rs`, `PlayMode` and `Capability` (`src/config.rs`), `WorldSave`
+(`persistence.rs`), `player_swing` (`combat/mod.rs`) and `saves/offline_home.json`
+(`src/save_load.rs`) are all where this page says. None of rungs P1 to P6 is built.
+
 **Code it builds on:** `src/gui/pages/play.rs` (the Play hub, `enter_world`),
 `src/gui/pages/showroom.rs` (the character picker in the world: WHO, WHERE, the look editor),
 `src/gui/pages/cheats.rs` (the Cheats page and its gate), `src/gui/gameplay_levels.rs` and
