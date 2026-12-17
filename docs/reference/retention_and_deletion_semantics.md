@@ -3,6 +3,12 @@
 ## Purpose
 Define what "delete" means in an immutable-object and replication-capable system.
 
+(Checked against the code 2026-12-17 for "Hard-delete remnants" and "DM metadata and retention":
+`secure_delete`, the ten manual copies, the continuous backup's 1 to 720 hours, the mailbox's
+30-day default and `dm_purge` all hold. The later sections carry their own dates. The signed
+moderation action named under "Policy deletion" is a design, not built:
+`moderation_action_schema.md`.)
+
 ## Core constraint
 If data is replicated to independent nodes, the platform cannot guarantee global deletion.
 Deletion therefore means:

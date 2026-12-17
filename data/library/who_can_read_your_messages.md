@@ -1,6 +1,7 @@
 # Who can read your private messages? HumanityOS and 13 other platforms, compared
 
-*As of 6 November 2026; HumanityOS's own lines checked again against its code on 1 December 2026.*
+*As of 6 November 2026; HumanityOS's own lines checked again against its code on 1 December 2026,
+and on 17 December 2026 (the first-meeting line brought up to date for My code).*
 
 When you send a private message, two questions matter more than any promise in a privacy policy.
 Who, besides the person you wrote to, can read it? And when a court or the police ask for it, what
@@ -126,8 +127,11 @@ A privacy page that hides its own limits is just marketing, so here are ours.
   because every message carries your signature, they can prove you wrote it.
 - **Your own device.** Anyone holding your unlocked device, or with harmful software on it, can read
   what you can read. Protect your device and put a passphrase on your key.
-- **The first time you meet someone.** The app trusts a person's key the first time it sees it and
-  warns you if it ever changes, but a way to compare keys in person is not built yet.
+- **The first time you meet someone online.** The app trusts a person's key the first time it sees
+  it and warns you if it ever changes. Meeting in person, you can scan their **My code** (Chat,
+  People) instead: the app checks that the key the server gives back is the one the code was made
+  from, so a server cannot swap in another (since 30 November 2026). There is no side-by-side check
+  of keys for someone you have only met online yet.
 - **Notifications in a web browser.** If you turn them on, your browser maker's notification service
   sees when a notice arrives and how big it is, never the words.
 - **Public is public.** A post in a public channel is public, like anywhere else, and once it has been

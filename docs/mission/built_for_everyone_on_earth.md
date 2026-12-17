@@ -9,6 +9,7 @@ without any company in the middle and without any one computer carrying everyone
 
 This page explains how that is possible, in plain words.
 Some of it works today and some is still being built.
+(The parts that work today checked against the code on 2026-12-17.)
 The technical version says which, part by part:
 [eight-billion.md](../design/eight-billion.md).
 
@@ -112,6 +113,12 @@ HumanityOS is designed the other way round:
 Your network address stays private by default:
 strangers' transfers go through a server rather than straight to your computer.
 
+What works today: private files in messages are sealed on your device before they leave it,
+and a big file can go straight from one of your devices to the other's in checked pieces,
+through the server's forwarder, while both are online.
+Sharing a file among a group's members as one copy,
+and people passing on what they watched, are still being built.
+
 ---
 
 ## Fair Shares When It Gets Busy
@@ -127,6 +134,11 @@ Nobody can crowd anyone else out.
 The server is a mailbox, not an archive.
 Your files live on your own devices,
 and a server holds them only while they travel.
+
+What works today: each server's limits are fixed amounts the person who runs it sets for each role,
+and shares that grow and shrink with how busy the server is are still being built.
+Private messages wait on a server only as long as it keeps its mailbox,
+but a picture or video you publish on the Files page stays there until it is removed.
 
 ---
 

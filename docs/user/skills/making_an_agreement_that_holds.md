@@ -473,9 +473,13 @@ month" can be checked by anyone who walks into the kitchen.
 
 ## How HumanityOS and the game model it
 
+(Checked against the code on 2026-12-17: trades with other players are on the Market page since
+27 November 2026, `src/gui/pages/market_trades.rs`.)
+
 **In the game, trades with other players are a small, strict
-agreement.** When you are connected to a server, the Trade page lets
-you send another player a trade request, with an optional short
+agreement.** When you are connected to a server, the Market page lets
+you send another player a trade request (Trade with someone, or Make an
+offer on their listing), with an optional short
 message. Once they accept, each of you lists items from your own
 backpack. Any change to either side's offer clears both confirmations,
 so nobody can agree to one offer and receive another; you can confirm
@@ -510,7 +514,7 @@ between launches; goods you traded start over, and the game remembers
 which trades it has already settled so that none is handed over twice.
 
 What the game does not model: there are no loans, no shared ownership,
-no written contracts between players beyond the Trade page's offer,
+no written contracts between players beyond a trade's offer,
 and no way for an agreement to be broken and disputed. The Trading and
 Leadership skills, which this topic belongs to, appear in the skill
 list, but nothing a player does in the game earns either of them

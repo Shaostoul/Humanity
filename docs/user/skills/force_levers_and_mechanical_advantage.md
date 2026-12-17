@@ -553,8 +553,10 @@ The game models gravity and mass, and not much else in this guide.
   carries a surface gravity in its data file (`data/planets/`: Earth
   9.81 metres per second per second, Mars 3.72, the Moon 1.62, Pluto
   0.62), and walking, jumping and falling on its surface use it. The
-  Moon's 1.62 is the value NASA gives. The Cosmos page shows each body's
-  surface gravity in metres per second per second and in g, and the F2
+  Moon's 1.62 is the value NASA gives. The Maps page's list of bodies shows
+  each body's surface gravity in metres per second per second and in g
+  (`src/gui/pages/maps/body_list.rs`; the Cosmos page became part of Maps
+  in v0.1145, checked against the code on 2026-12-17), and the F2
   performance overlay shows the gravity acting on you while you are on a
   surface.
 - **The game counts mass, and the carrying limit follows gravity.**

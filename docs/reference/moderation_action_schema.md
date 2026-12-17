@@ -1,5 +1,12 @@
 # Moderation Action Schema
 
+> **Status (checked against the code 2026-12-17): a design for later, not built.** No code makes or
+> reads a `moderation_action` object. Moderation today is the relay's own: chat commands such as
+> `/kick`, `/ban` and `/mute` (`handle_mod_command` in `src/relay/handlers/broadcast.rs`), bans
+> shared with linked servers in the federation log (`fed_bans` and `fed_mod`, see
+> `docs/reference/cryptography.md`), and the admin log (`src/relay/storage/admin_log.rs`), which
+> those three commands do not write to yet (GitHub issue #5).
+
 ## Purpose
 Define the canonical moderation action payloads used by:
 - space governance and rule enforcement

@@ -204,6 +204,9 @@ what we will say about it.
   "Contributions are deductible" (ruling April 2026), matching its own site;
   deducting still depends on the donor (Publication 526). A gift to the
   maintainer directly is not deductible.
+- [`2026-10-04-portable-unvented-heaters-washington.md`](2026-10-04-portable-unvented-heaters-
+  washington.md), whether a Washington household may heat with a portable kerosene or propane heater
+  indoors, read from the state's fire code as adopted. (Listed 2026-12-17 from its own title.)
 - [`2026-10-09-outside-help-lines.md`](2026-10-09-outside-help-lines.md),
   where the report dialog sends someone outside the app when a child, or
   anyone, is in danger: the emergency number and the official body for
@@ -356,6 +359,12 @@ what we will say about it.
   2026, and a new nested line could be read more broadly (the finding reads it
   as about circulars). JPL's small-body API gives only a citation request, and
   Lowell's astorb was down. Two open points, one message to the MPC settles both.
+- [`2026-10-25-open-source-ecology.md`](2026-10-25-open-source-ecology.md), whether HumanityOS may
+  use Open Source Ecology's machine blueprints and documentation, and how. (Listed 2026-12-17 from
+  its own title.)
+- [`2026-10-25-licence-options.md`](2026-10-25-licence-options.md), HumanityOS's licence: public
+  domain, copyleft for the code and the Library, or a middle way. Written for the community vote the
+  operator asked for that day. (Listed 2026-12-17 from its own title.)
 - [`2026-10-30-quest-chain-facts-review.md`](2026-10-30-quest-chain-facts-review.md),
   the refutation pass over the 61 survival facts in `docs/design/quest-chains.md` section 3 (water,
   food, warmth, air, hygiene, first aid, sleep), each re-read against its primary source (CDC, EPA,
@@ -451,6 +460,9 @@ what we will say about it.
   Green space of 0.5 to 1 ha within 300 m (WHO 2017), the 3-30-300 rule, WHO crowding and
   accessibility recommendations (2018) and air quality levels (2021). The basis for the master
   plan's crew-health rules.
+- [`2026-11-06-steel-pan-and-deep-drums.md`](2026-11-06-steel-pan-and-deep-drums.md), which
+  recordings of a steel pan and deep drums could ship in the free instrument library. (Listed
+  2026-12-17 from its own title.)
 - [`2026-11-07-take-two-discord-subpoena.md`](2026-11-07-take-two-discord-subpoena.md),
   what the Grand Theft Auto VI leak subpoenas of August 2026 asked Discord and Microsoft for, read
   from the court filings (S.D.N.Y. 1:26-mc-422 and 1:26-mc-421) and the companies' own posts. Take-Two
@@ -610,6 +622,9 @@ what we will say about it.
   domain; Wikidata CC0. Two compliance gaps still open in the code: the ODbL offer is not in the
   release archive, and the in-world credit hides in the construction editor and showroom. One source
   recommended per layer. The basis for `docs/design/whole-earth-maps.md`.
+- [`2026-11-08-character-assets.md`](2026-11-08-character-assets.md), the character body and clips:
+  which files, under which licence, and where SOMA's joint names come from (character animation rung
+  1). (Listed 2026-12-17 from its own title.)
 - [`2026-11-09-model-runtime.md`](2026-11-09-model-runtime.md),
   how the app runs AI models when the runtime itself must be a separate, optional download. Compares
   llama.cpp and ggml (MIT; ggml joined Hugging Face on 20 February 2026), audio.cpp (Apache 2.0;
@@ -799,6 +814,9 @@ what we will say about it.
   17 December 1817 (columns 873 and 874, the Bavarian State Library's copy on the Internet Archive),
   which the score player already plays (216 quarter notes a minute in 2/4); the oboe's Adagio
   cadenza has no mark of his, so its 60 quarter notes a minute is our own choice.
+- [`2026-11-20-orchestra-broadcast-rights.md`](2026-11-20-orchestra-broadcast-rights.md), orchestral
+  music in the game: which recordings are free, and what streaming a live orchestra would need.
+  (Listed 2026-12-17 from its own title.)
 - [`2026-11-21-dxc-redistribution.md`](2026-11-21-dxc-redistribution.md),
   the Windows download's `dxcompiler.dll` and `dxil.dll`: a NEGATIVE finding for the copies shipped so
   far (the Windows SDK's tools-folder copies, not on the SDK's REDIST.TXT list; even listed copies
@@ -915,6 +933,8 @@ what we will say about it.
   today, uploaded files aside. Consumer health data laws (Nevada quoted) count receiving vital
   signs as collecting; no health detail reaches a server today. The FTC's own sites refused
   automated reading. Not legal advice.
+- [`2026-12-05-emoji-fallback-font.md`](2026-12-05-emoji-fallback-font.md), which one-colour emoji
+  font should fill the gaps the emoji pack's pictures leave. (Listed 2026-12-17 from its own title.)
 - [`2026-12-07-noto-fonts-every-script.md`](2026-12-07-noto-fonts-every-script.md),
   whether the desktop app may ship one Regular file of each of the 206 non-CJK Noto families: yes.
   The repository's licence file and every font's own licence field are the SIL Open Font License
@@ -930,6 +950,34 @@ what we will say about it.
   distribution to reproduce their notices "in the documentation", so `LICENSES.md` does. Not the
   LSTM model (ICU4X calls it "a machine learning model"; no AI model ships in the app), and not egui
   PR #8836's copy of the same lists (4.36 MB of text, longest match, unmerged). Not legal advice.
+- [`2026-12-08-sky-survey-teams.md`](2026-12-08-sky-survey-teams.md), what the sky maps published by
+  survey teams allow (HI4PI, H-alpha, CO, radio, X-ray, gamma). (Listed 2026-12-17 from its own
+  title.)
+- [`2026-12-08-sky-star-parameters.md`](2026-12-08-sky-star-parameters.md), what data draws a star
+  as it really looks, under what licence, and which stars have been seen as discs. (Listed
+  2026-12-17 from its own title.)
+- [`2026-12-08-sky-nasa-archives.md`](2026-12-08-sky-nasa-archives.md), whether the project may ship
+  whole-sky maps from NASA's archives (LAMBDA, HEASARC, IRSA, MAST, Fermi), and on what terms.
+  (Listed 2026-12-17 from its own title.)
+- [`2026-12-08-sky-jaxa-akari.md`](2026-12-08-sky-jaxa-akari.md), whether the project may ship
+  AKARI's far-infrared all-sky maps, and on what terms. (Listed 2026-12-17 from its own title.)
+- [`2026-12-08-sky-image-publishers.md`](2026-12-08-sky-image-publishers.md), whether HumanityOS may
+  use the space agencies' element-filter pictures of famous objects, and their raw data. (Listed
+  2026-12-17 from its own title.)
+- [`2026-12-08-sky-esa-archives.md`](2026-12-08-sky-esa-archives.md), whether the project may ship
+  Planck, INTEGRAL and other ESA whole-sky maps, and on what terms. (Listed 2026-12-17 from its own
+  title.)
+- [`2026-12-08-sky-deep-sky-catalogues.md`](2026-12-08-sky-deep-sky-catalogues.md), which openly
+  licensed catalogue of famous sky objects HumanityOS can ship. (Listed 2026-12-17 from its own
+  title.)
+- [`2026-12-08-sky-cultures.md`](2026-12-08-sky-cultures.md), which cultures' constellations
+  HumanityOS may show, under what terms, and with what care. (Listed 2026-12-17 from its own title.)
+- [`2026-12-08-sky-constellation-data-provenance.md`](2026-12-08-sky-constellation-data-
+  provenance.md), where the project's two constellation files came from, and under what licence.
+  (Listed 2026-12-17 from its own title.)
+- [`2026-12-11-contributions-outside-pull-requests.md`](2026-12-11-contributions-outside-pull-
+  requests.md), what records a contributor's agreement when work arrives outside a pull request,
+  such as through the app. (Listed 2026-12-17 from its own title.)
 - [`2026-12-13-device-settings-formats.md`](2026-12-13-device-settings-formats.md),
   whether HumanityOS may learn a mouse or keyboard maker's private settings format (from its public
   WebHID page's JavaScript, from USB traffic of its Windows app, or from other open projects), write
@@ -945,6 +993,9 @@ what we will say about it.
   no open licence lets files be relabelled CC0, so device files are written from facts. Encryption is
   a hard stop (1201, Chamberlain against MDY). The EU product liability directive leaves out
   non-commercial free software (open whether that covers HumanityOS). Not legal advice.
+- [`2026-12-13-noto-sans-cjk.md`](2026-12-13-noto-sans-cjk.md), whether the desktop app may ship
+  Noto Sans CJK, so it draws Chinese, Japanese and Korean itself. (Listed 2026-12-17 from its own
+  title.)
 - [`2026-12-14-project-universe-game-title.md`](2026-12-14-project-universe-game-title.md),
   whether the game inside HumanityOS may be titled "Project Universe" without colliding with
   someone else's rights. Probably yes: no live registration or application for PROJECT UNIVERSE in

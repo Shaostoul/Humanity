@@ -396,6 +396,9 @@ You have more honey than the household needs and want to sell some.
 
 ## How the game models it
 
+(Checked against the code on 2026-12-17: trades with other players are on the Market page since
+27 November 2026, `src/gui/pages/market_trades.rs`.)
+
 The game has two ways to trade, and both teach something.
 
 - **The trading post.** Your home has a trading post, a machine you
@@ -429,7 +432,9 @@ The game has two ways to trade, and both teach something.
   rule in `crates/humanity-systems/src/economy/parts.rs`. Condition is part of value, in
   the game as in life.
 - **Trades with other players.** When you are connected to a server,
-  the Trade page lets you trade items directly with another player.
+  the Market page lets you trade items directly with another player:
+  Make an offer on someone's listing, or Trade with someone you know
+  (until 27 November 2026 this was a page of its own, called Trade).
   One of you proposes a trade and the other accepts; each side then
   lists items from their own backpack. Any change to either side's
   offer clears both confirmations, so nobody can agree to one offer and
@@ -441,7 +446,7 @@ The game has two ways to trade, and both teach something.
   old it was (`src/gui/pages/market_trades.rs`). The server
   records the trade, but it does not hold the goods; the check that
   you still carry what you offered is the guard.
-- **What the Trade page does not show you.** It lists the other
+- **What a trade does not show you.** It lists the other
   player's offer by name and count only, not the wear or grade that
   will arrive with it. So in the game, as in life, ask before you
   confirm.

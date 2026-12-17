@@ -8,6 +8,12 @@ collective decision-making under the Humanity Framework.
 Voting is treated as a safety-critical function.
 Failure of voting integrity constitutes civilizational harm.
 
+> **Where the software stands (checked against the code 2026-12-17):** a server's governance votes
+> do not meet guarantees 1 to 3 yet. Each vote is weighted by the voter's trust score rather than
+> counted once, and it is a public signed object naming the voter. Both gaps, with the files that
+> show them, are recorded in `docs/accord/conformance_gaps.md`. This note records the difference
+> and changes none of the constraints below.
+
 ---
 
 ## Core Principle
