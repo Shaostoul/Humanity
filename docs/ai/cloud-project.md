@@ -38,7 +38,7 @@ Verbatim: "Allow both".
 - **A check you write:** prove it fails on a planted error before it ships, and make it pass on a
   Windows checkout too, where git gives every text file CRLF line ends (compare text with LF: on
   2026-12-16 `gen-every-page.js --check` failed on the PC over line ends alone). When it flags
-  something that is not wrong (a code comment's `tools/list` read as a path), fix the check, not
+  something that is not wrong (a code comment's MCP method name tools/list read as a path), fix the check, not
   the code.
 
 ## What a cloud thread cannot do
