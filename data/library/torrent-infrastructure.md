@@ -9,11 +9,20 @@
 > `magnet` fields, and the `.torrent` sibling of a release archive
 > returns 404 while the archive itself returns 200. So the two
 > bandwidth-friendly fetch methods described below do not currently
-> exist, and HTTPS is the only working path. Either the seeding half of
-> `regen-releases-manifest` needs restoring on the VPS, or this document
-> and `distribution-mirrors.md` step 4 should stop claiming the layer is
-> live. Do not point a user at a magnet from here until the manifest
-> carries one again.
+> exist, and HTTPS is the only working path. Do not point a user at a
+> magnet from here until the manifest carries one again.
+>
+> **Decision 2026-12-17: keep the seeder and restore it, not retire it.**
+> The operator, verbatim: "I want to keep torrent seeding. It'll be useful
+> later when millions of people are using it." So the torrent layer stays
+> in the design, and this page stays the description of what the VPS runs
+> once seeding is back. Restoring it is work for a session with server
+> access (tracked in GitHub issue #6): put transmission back in
+> `scripts/provision-vps.sh` with its RPC bound to `127.0.0.1:9091` and
+> peer port 51413 open, install it on the server, and check that the next
+> `regen-releases-manifest` run writes magnet fields and `.torrent`
+> siblings. Then update this status block and `distribution-mirrors.md`
+> step 4 to say the layer is serving.
 >
 > **Checked against the code 2026-12-16: why it is not serving.** `scripts/provision-vps.sh`, which
 > built today's servers after the August 2026 rebuild, does not install transmission (its header
