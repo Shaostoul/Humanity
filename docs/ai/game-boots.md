@@ -246,6 +246,12 @@ the last day per worktree and per rig, with the repeats.
 
 ## No tray icon from a script's boot (2026-10-31; the base service's since 2026-12-15)
 
+> **Checked against the code 2026-12-16** (after base service pieces 1e and 1f step 1): the tray's
+> line ids (`src/notifications/tray.rs`), `HUMANITY_TRAY` (`src/base/tray.rs`), the notice-click
+> guard (`src/engine/notice_clicks.rs` `serves_clicks`) and its dev door's actions, and the base
+> service a rig's `--play` game starts for itself (`src/engine/base_line.rs`, `--background
+> --for-game`). Not run from here: the rigs themselves (`just verify-tray`).
+
 The tray icon is the base service's since base service piece 1e (`src/base/tray.rs`);
 the game makes none and never hides (its close button quits). A base service a script
 started makes no notification-area icon: a force-closed process leaves its icon

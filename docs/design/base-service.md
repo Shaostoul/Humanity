@@ -6,7 +6,15 @@
 preps B to E); rung 0, the skeleton, built and measured 2026-12-15 (section 8, "Rung 0, built"); rung 1 planned in
 seven pieces; piece 1a, one launch and two programs, piece 1b, the base service as the one writer
 of config.json, and piece 1c, the unlock rules, built and measured the same day (section 8, "1a,
-built", "1b, built" and "1c, built").** The operator, 2026-12-13: "Sounds like a good idea,
+built", "1b, built" and "1c, built"); piece 1d, the messages duty, built the same day; piece 1e, the
+tray in the base service, the sign-in choice, crash offers and the name Project Universe, built
+2026-12-15 and proven 2026-12-16; piece 1f step 1, every game has a base service, built and proven
+2026-12-16. Step 2 of 1f (the Identity window) is parked, compiled but unverified, on the branch
+`park/base-service-1f-step2`; steps 3 to 7 of 1f and piece 1g are not built.** Checked against the
+code 2026-12-16: the status above, and every file, function, constant and test named in sections
+"1e" and "1f step 1" (`src/base/`, `src/engine/base_line.rs`, `src/net/local_pipe.rs`,
+`src/engine/notice_clicks.rs`, `src/engine/event_loop.rs`, `notifications::tray`); the measurements
+quoted there are the builder's and were not re-run. The operator, 2026-12-13: "Sounds like a good idea,
 let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
 that full idea; the rungs at the end are the order to build it in. His answers of 2026-12-14 are
 recorded in section 9. The go-ahead for the preparation, 2026-12-14, quoting the code-homes plan: "I like
@@ -709,7 +717,10 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      (RFC 7396) between what it last sent and its settings now, so a change made elsewhere meanwhile
      (the tray's Mute) is never undone by a whole-file write; the base service applies it, writes the
      file in order and tells the game and every tool window, which take the change. A game started with
-     `--play` alone (a rig) writes its own, as today, until piece 1f.
+     `--play` alone (a rig) writes its own, as today, until piece 1f. (Since 1f step 1, 2026-12-16,
+     such a game starts a base service for itself and its settings go through it; only a game for
+     which no base service can be started still writes config.json itself, checked against
+     `src/engine/base_line.rs` that day.)
 
      **1b, built 2026-12-15** (checked against the code that day). The merge patch is
      `crates/humanity-core/src/merge_patch.rs` (`apply` and `diff`, every example of the RFC's

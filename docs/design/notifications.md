@@ -187,8 +187,11 @@ sound is a row.
    - **Both go through THE rule:** only a notice it let through, and the cues follow from where
      the window is (`notifications/clicks.rs` `cues`, pure): the banner with the window in front
      and the HUD showing (the world, not a page, the showroom or the build editor); the flash
-     with the window behind; neither while the window is hidden in the tray (no taskbar button,
-     and the toast is the cue). The rule itself and its web twin are unchanged.
+     with the window behind; neither while the window is hidden (no taskbar button, and the toast
+     is the cue). Checked against the code 2026-12-16: since base service piece 1e the desktop game
+     never hides, so "hidden" is now a phone app off the screen (`engine/app_lifecycle.rs`) or the
+     connection-only start (`engine/connection_only.rs`); `src/notifications/clicks.rs`'s comment
+     still describes closing into the tray. The rule itself and its web twin are unchanged.
    - **The banner** (`widgets/notice_banner.rs`) is painted in the HUD's non-interactive layer
      under the compass, six seconds, fading over its last, in theme tokens. Its words are the
      notice's (`decide::words`): the title always, the message only when "What a notice shows"
@@ -562,13 +565,17 @@ is what runs now and why.
 - **Per notice:** one pure decision, one string build, one queue send, and one entry in the list
   (a fold is a scan of at most 100 entries). The toast itself costs the worker a COM call
   (Windows) or a process start (Linux, macOS), never the frame.
-- **The tray (rung 2, part 2), per frame:** two atomic loads (its events, the notices' clicks), one
-  look compare (the everything mute and the unseen count, a few integers), and the dev request
-  check every IPC handler makes. The picture, tooltip and menu are rebuilt only when the look or
-  the language changes (a 32-pixel picture, under a millisecond). The app icon is read once, when
-  the icon is made. In the world the banner adds one card's layout while it shows.
-- **Hidden in the tray:** no frame, no GPU work, no world; four ticks a second of the network pump
-  the frame already runs, and nothing else.
+- **The tray (rung 2, part 2; the base service's since piece 1e):** the base service runs no
+  frames: it sleeps until an event wakes it (a menu or icon click, a pipe request, a connection, a
+  mute running out), and on each wake brings the icon up to date in constant time when nothing
+  changed (`src/base/tray.rs` `Tray::follow`, from `src/base/mod.rs`). The picture, tooltip and menu
+  are rebuilt only when the look or the language changes (a 32-pixel picture, under a millisecond);
+  the app icon is read once, when the icon is made. The game's own share, per frame, is the
+  notices' clicks and the dev request check (`engine/notice_clicks.rs` `pump`); in the world the
+  banner adds one card's layout while it shows. Checked against the code 2026-12-16.
+- **Hidden:** since piece 1e the desktop game no longer hides into the tray (its close button quits
+  it). A phone app off the screen still draws no frame and does no GPU work, reading its sockets four
+  times a second (`engine/event_loop.rs` `TICK`).
 - **Rung 3, per frame:** one lock of the game-event list (as the sound list already has) and a
   look at the folder only when it holds something (at most 16 kinds), and one comparison for a
   ringing call. Per game event: one push onto that list, at a transition, never every tick. On the
