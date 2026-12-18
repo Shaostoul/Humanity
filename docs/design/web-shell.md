@@ -162,7 +162,9 @@ workflow and the provisioning script: `web/chat/` to `/chat/` (with deletions), 
 `/shared/`, `assets/`, each `web/pages/*.html` flattened to the root and its `*.js` under
 `/pages/`, the root files, and the TRACKED `data/*.json` files plus a few named CSVs (the Library's
 catalog of things, the skills list) so pages can fetch them. It also deletes retired pages by name,
-because the pages copy has no `--delete`.
+because the pages copy has no `--delete`. `scripts/tests/web-root-retired.test.js` fails while a
+file that left `web/pages/` or `web/shared/` has no removal line: it reads git history and, since
+BUG-547, what is deleted or renamed and not committed yet, so a run before the commit catches a move.
 
 ### 2.7 Adding a website page
 

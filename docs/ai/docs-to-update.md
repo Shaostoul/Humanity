@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, (BUG-547): the check for files left on the live site runs before the commit
+
+`scripts/tests/web-root-retired.test.js` now also counts pages and shared files deleted or moved
+and not committed yet, so moving one without a removal line in `scripts/sync-web-root.sh` fails
+the test before the commit, not only after the push. A contributor-side test; no person sees a
+difference. Out of date: nothing found in `docs/user/`, `docs/admin/`, `data/help/`,
+`docs/contributor/` or `docs/OVERVIEW.md`; delete this entry.
+
 ### 2026-12-18, (BUG-545): the website's service worker is in charge of its pages
 
 The website's service worker is one file at the site root, `/sw.js`, registered once by the shell.
