@@ -20,9 +20,9 @@
 //! either drawn by this table or explicitly listed as engine-bound.
 
 use super::pages::{
-    apps, bugs, calculator, calendar, chat, cheats, crafting, donate, governance,
-    dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, music, notes, orgs, play, profile_page, quests,
-    files, relay_control, server_settings, settings, studio, stuff, tasks, testing,
+    apps, bugs, calculator, calendar, chat, cheats, crafting, devlog, donate, governance,
+    dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, mission, music, notes, orgs, play, profile_page, quests,
+    files, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
     wallet, watch, websites, ship_status, your_home,
 };
 use super::theme::Theme;
@@ -80,6 +80,10 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Identity => identity::draw(ctx, theme, state),
         GuiPage::Governance => governance::draw(ctx, theme, state),
         GuiPage::Laws => laws::draw(ctx, theme, state),
+        GuiPage::Devlog => devlog::draw(ctx, theme, state),
+        GuiPage::Roadmap => roadmap::draw(ctx, theme, state),
+        GuiPage::Rules => rules::draw(ctx, theme, state),
+        GuiPage::Mission => mission::draw(ctx, theme, state),
         GuiPage::HowTo => how_to::draw(ctx, theme, state),
         GuiPage::Maps => maps::draw(ctx, theme, state),
         GuiPage::Testing => testing::draw(ctx, theme, state),
@@ -139,6 +143,10 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Identity => "identity",
         GuiPage::Governance => "governance",
         GuiPage::Laws => "laws",
+        GuiPage::Devlog => "devlog",
+        GuiPage::Roadmap => "roadmap",
+        GuiPage::Rules => "rules",
+        GuiPage::Mission => "mission",
         GuiPage::HowTo => "how_to",
         GuiPage::Maps => "maps",
         GuiPage::Testing => "testing",
@@ -197,6 +205,10 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Identity,
     GuiPage::Governance,
     GuiPage::Laws,
+    GuiPage::Devlog,
+    GuiPage::Roadmap,
+    GuiPage::Rules,
+    GuiPage::Mission,
     GuiPage::HowTo,
     GuiPage::Maps,
     GuiPage::Testing,

@@ -2074,8 +2074,9 @@ Admin settings UI for adding, editing, removing, and reordering donation address
 ## Civilization Dashboard
 
 ### Live Community Stats
-Aggregated population, infrastructure, economy, resources, social, activity metrics.
-- Web: `web/pages/civilization.html`, `web/pages/civilization-app.js`
+Aggregated population, infrastructure, economy, resources, social, activity metrics. Shown on the Mission
+page's Where we stand on both apps (see Mission, under Web Tools and Utilities); the website's own
+/civilization page was folded into /mission on 2026-12-17, as the desktop's was in v0.1147.
 - Server: `src/relay/storage/civilization.rs`, `src/relay/api.rs` (`GET /api/civilization`)
 
 ---
@@ -2113,7 +2114,58 @@ visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?re
 The update cards a page at a time from this server's `GET /api/releases`, signed releases marked as on the
 front door. Since 2026-11-02 it never asks GitHub's API from the visitor's browser (which sent every
 visitor's address to GitHub); each card's Release notes link opens that release's notes on GitHub.
+On both apps since 2026-12-17: the desktop's Devlog page draws the same card (its own widget) from the
+connected server, and both read the Follow line from one file.
+- Desktop: `src/gui/pages/devlog.rs` (in the Humanity row), the card `src/gui/widgets/update_card.rs`
 - Web: `web/pages/devlog.html`, `web/pages/devlog-app.js`
+- Data: `data/devlog/follow.json` (where to follow the releases; `tests/page_parity_lint.rs` holds both apps to it)
+- Tests: `src/gui/pages/devlog_tests.rs`, `src/gui/widgets/update_card.rs` (its tests), `scripts/tests/front-door-web.test.js` (11, 11b)
+
+### Roadmap (where HumanityOS is going, by theme)
+`data/roadmap.json`, written from docs/ROADMAP.md by `scripts/roadmap-to-json.js` (the list the maintainers
+build from): the newest three update cards at the top with Every update (the Devlog), how much is done, a
+filter by status, the Right now queue, each theme with its progress (its header folds it) and Recently
+shipped. On both apps since 2026-12-17: the desktop's Roadmap page reads the same file, re-read when it
+changes on disk, and the website's page took its words from en.json (`roadmap.*`), which it had written in
+English in its script until then.
+- Desktop: `src/gui/pages/roadmap.rs` (in the Humanity row)
+- Web: `web/pages/roadmap.html`, `web/pages/roadmap-app.js`
+- Data: `data/roadmap.json` (`tests/page_parity_lint.rs` holds both apps to it)
+- Tests: `src/gui/pages/roadmap_tests.rs`, `scripts/tests/front-door-web.test.js` (11c)
+
+### Mission (why HumanityOS exists, and where the work stands)
+The Mission Dashboard: the mission in a line and its two scopes (for you, for all of us), Start here, why
+it exists, early days, the five things the mission ends, three folds (why it is built this way, what it
+protects, built for every situation), how we get there, Where we stand in the connected server's live
+numbers (`GET /api/civilization`: members, online, messages, channels, projects, listings, trades, tasks
+done, and the activity lines; Refresh asks again), and Be part of it. The essay Humanity's Mission and the
+Humanity Accord open in the Library; this page holds no copy. Its own page on both apps since 2026-12-17
+(the desktop's Humanity page until then; the website's /mission forwarded to the essay, and its
+/civilization showed the numbers, both taken in).
+- Desktop: `src/gui/pages/mission.rs` (in the Humanity row)
+- Web: `web/pages/mission.html`, `web/pages/mission-app.js`
+- Tests: `src/gui/pages/mission_tests.rs`, `scripts/tests/mission-web.test.js` (the two pages' words in the same order, the same tiles from the same answer)
+
+### Rules (this server's rules, takedowns and appeals)
+The rules, who moderates and what each power does (the table of powers, from the enforcing code), the
+ladder and bans, how to report, takedowns (the log and the copyright form), legal notices (who receives
+them, from the server's own record), appeals (including a route while banned), what is not built yet, and
+how the rules change. One file for both apps since 2026-12-17: the desktop draws it, and the website's page
+is the same file written as plain HTML (a rules page must read with JavaScript off).
+- Desktop: `src/gui/pages/rules.rs` (in the Humanity row; the takedown log and form open on the Files page)
+- Web: `web/pages/rules.html` (its words written by `node scripts/gen-rules-html.js`)
+- Data: `data/rules/page.json`, its words `rules.*` in `data/i18n/en.json`
+- Tests: `src/gui/pages/rules_tests.rs`, `scripts/tests/rules-web.test.js`
+
+### The Humanity page (the row's hub)
+What the H opens: one card per page of the Humanity row (Mission, Governance, Laws, Rules, the Directory,
+Donate, the Roadmap, the Devlog, the Humanity Accord), each saying what its page is for and opening it.
+The same cards on both apps from one file since 2026-12-17; a page added to the row is one more card in
+the file (a test fails while a page of the row has none).
+- Desktop: `src/gui/pages/humanity.rs`
+- Web: `web/pages/humanity.html`, `web/pages/humanity-app.js`
+- Data: `data/humanity/cards.json` (`tests/page_parity_lint.rs` holds both apps to it)
+- Tests: `src/gui/pages/humanity_tests.rs`, `scripts/tests/mission-web.test.js` (4)
 
 ### robots.txt and the sitemap (2026-11-02)
 Search engines kept off the server's API, the uploads, the release binaries and a person's own pages,
@@ -3076,8 +3128,8 @@ the desktop's timings, and `today_row.web`, the website's single row until rung 
 TWO ROWS (rung 2, 2026-11-03): the eight categories (Humanity, Play, Chat, Life, Apps, Library, Dev,
 Settings; "Life" is a working name, the operator's to choose), Back and Forward (the app's history,
 next entry), the Aa switch, the bell and help; under it the
-category's pages, only pages that exist (Mission, People, Rules, Roadmap, Devlog, Worlds and Servers
-wait for rung 7). Resting the pointer 200 ms on another category previews its row (Settings >
+category's pages, only pages that exist (People, Worlds and Servers wait for rung 7; Mission, Rules,
+the Roadmap and the Devlog were built on the desktop 2026-12-17). Resting the pointer 200 ms on another category previews its row (Settings >
 Appearance turns it off; Escape ends it); a row that does not fit puts the rest under More, never a
 third row. Play: a press of any length opens Play's page, the game's hub (since 2026-11-11 nothing in the menu goes into the world by itself; the 800 ms press and hold was taken out). Sizes and
 category colours are theme tokens (`nav_primary_height` and siblings, `nav_cat_<id>`), each in
@@ -3906,9 +3958,10 @@ master, with a clips.md of suggested first lines, in Videos\HumanityOS clips.
   (`capture_current_frame_rgba`)
 - Script + shots: `scripts/make-clips.js`, `scripts/clips.json`
 
-### Civilization Page
-Community stats dashboard.
-- Native: `src/gui/pages/civilization.rs`
+### Mission Page
+The Mission Dashboard and the server's live numbers (the Civilization page's, folded in; the module
+`civilization.rs` was deleted 2026-12-17). See Mission, under Web Tools and Utilities.
+- Native: `src/gui/pages/mission.rs`
 
 ### Calculator Page
 Calculator in native UI. Two modes since 2026-11-13: Arithmetic (the keypad and history) and

@@ -27,6 +27,26 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, "The desktop gets Mission, Rules, Roadmap and Devlog": four desktop pages, Civilization folded into Mission
+
+The desktop app now has its own Mission, Rules, Roadmap and Devlog pages, mirroring the website's.
+Mission holds the old Humanity page's mission text and the live community numbers (the website's
+/civilization page was folded into /mission and deleted, no redirect). The **H** button's Humanity
+page is now a hub of cards, one per page of the Humanity row (Mission, Governance, Laws, Rules,
+Directory, Donate, Roadmap, Devlog, the Humanity Accord), on both apps. The Rules page's takedown
+log and copyright form open on the Files page. The Roadmap shows the newest three updates at its
+top, and the Devlog lists every release with Load older releases. The page list
+(`docs/user/every-page.md`), `docs/PAGES.md`, `docs/FEATURES.md` and the help topics for Humanity
+and Mission were updated in the commit. Still out of date:
+- `docs/user/skills/the_law_where_you_live.md` ("How HumanityOS and the game model it") says the
+  Laws section is on the Humanity page: Laws is its own page, a card on the Humanity page.
+- `docs/user/rights/unfinished_software.md` names the roadmap in the Library and on the website;
+  the desktop has a Roadmap page now too.
+- The help topics for Roadmap, Devlog and Rules (`data/help/topics.json`) are true but say only
+  the basics: what the desktop page adds (the newest updates on the Roadmap, Follow and Load older
+  releases on the Devlog, "Open the log" and "Report a copyright problem" on Rules) is unwritten.
+- The release note in `docs/outreach/since-last-update.md` for the release that ships it.
+
 ### 2026-12-17, c781a634d: certificates renew through the running nginx
 
 Every certificate on the servers now renews by certbot's webroot method through the nginx that is
@@ -70,7 +90,5 @@ The design is `docs/design/base-service.md`; check what is built against the cod
   its First Street, the 55 x 89 m homestead, and the homestead, cabin and apartment starts. The
   operator approved deleting them on 2026-12-18. Don't polish docs about the seed ship or that
   homestead. They get rewritten when this lands.
-- **Desktop pages for Mission, Rules, Roadmap and Devlog**: new pages in the desktop app. Their
-  help and the page list wait for it.
 - **Four corners**: the desktop's corner menus (the chat box, a stronger hover highlight, the
   top-left corner's buttons). Guides that describe the menus wait for it.

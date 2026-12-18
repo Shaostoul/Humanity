@@ -93,7 +93,6 @@ pub mod calculator;
 pub mod calendar;
 pub mod notes;
 pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stuff.md)
-pub mod civilization;
 pub mod wallet;
 pub mod crafting;
 /// The cooking card on the Crafting page: heat, time and doneness (cooking rung 1, 2026-11-21).
@@ -142,6 +141,17 @@ pub mod fleet_ledger;
 pub mod identity;
 pub mod governance;
 pub mod laws;
+/// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release, one update card each.
+pub mod devlog;
+/// The Roadmap (2026-12-17, navigation.md section 8): where HumanityOS is going, by theme.
+pub mod roadmap;
+/// Rules (2026-12-17, navigation.md section 9): this server's rules, takedowns and appeals.
+pub mod rules;
+/// Mission (2026-12-17, navigation.md section 8): why HumanityOS exists, and the live numbers.
+pub mod mission;
+/// Test-only: a page drawn headlessly and clicked (the Humanity row pages' tests share it).
+#[cfg(test)]
+pub(crate) mod test_clicks;
 /// How-to (docs/design/how-to.md, increment 1, 2026-10-23): step-by-step procedures, with runs.
 pub mod how_to;
 // Recovery through trusted people moved into Settings > Account with the

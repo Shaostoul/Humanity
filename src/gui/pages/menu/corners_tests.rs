@@ -218,7 +218,20 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
     click(&ctx, &mut theme, &mut state, society.center());
     assert_eq!(state.shell.nav.realm.as_deref(), Some("society"));
     settle(&ctx, &mut theme, &mut state);
-    let chat = drawn(&ctx, Id::unique(("menu_page_row", "chat"))).expect("Society lists Chat");
+    // Society's pages can run past the screen's foot (since 2026-12-17, when Mission and Rules got
+    // desktop pages, Chat's row lay below a 1440-point screen and the click landed on nothing):
+    // the wheel brings the row into view first, as a person scrolls to it.
+    let row = Id::unique(("menu_page_row", "chat"));
+    for _ in 0..20 {
+        let shown = ctx.read_response(row).expect("Society lists Chat");
+        if shown.interact_rect.height() >= shown.rect.height() - 0.5 {
+            break;
+        }
+        let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -200.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::default() };
+        frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(egui::pos2(TV.x / 2.0, TV.y / 2.0)), wheel]);
+        settle(&ctx, &mut theme, &mut state);
+    }
+    let chat = drawn(&ctx, row).expect("Society lists Chat");
     click(&ctx, &mut theme, &mut state, chat.center());
     assert_eq!(state.shell.active_page, GuiPage::Chat, "a row opens its page");
     assert!(state.back());

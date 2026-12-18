@@ -13,6 +13,12 @@ pub struct GovernanceArea {
     pub civ_stats_loaded: bool,
     pub civ_stats_rx: Option<std::sync::mpsc::Receiver<Result<GuiCivStats, String>>>,
     pub civ_status: String,
+    /// The Devlog's list while it is on screen (pages/devlog.rs, 2026-12-17).
+    pub devlog: crate::gui::pages::devlog::DevlogState,
+    /// The Roadmap's filter, folds and newest three update cards (pages/roadmap.rs, 2026-12-17).
+    pub roadmap: crate::gui::pages::roadmap::RoadmapState,
+    /// The Rules page's legal-notices answer (pages/rules.rs, 2026-12-17).
+    pub rules: crate::gui::pages::rules::RulesState,
     /// Dynamic donation addresses configured LOCALLY in Settings (persisted to
     /// AppConfig -- this is a self-hosting operator's own list).
     pub donate_addresses: Vec<DonateAddress>,
@@ -124,6 +130,9 @@ impl Default for GovernanceArea {
             civ_stats_loaded: false,
             civ_stats_rx: None,
             civ_status: String::new(),
+            devlog: Default::default(),
+            roadmap: Default::default(),
+            rules: Default::default(),
             donate_addresses: Vec::new(),
             donate_addresses_server: Vec::new(),
             donate_funding_goal: None,

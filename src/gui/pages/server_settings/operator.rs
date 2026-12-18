@@ -91,10 +91,16 @@ pub struct OperatorPanel {
 
 /// Ask `base` who runs it, on a worker thread.
 fn fetch(panel: &mut OperatorPanel, base: String) {
-    let (tx, rx) = std::sync::mpsc::channel();
-    panel.rx = Some(rx);
+    panel.rx = Some(ask(base.clone()));
     panel.view = None;
-    panel.server = base.clone();
+    panel.server = base;
+}
+
+/// Ask `base` who runs it, on a worker thread; the answer, or the words that say why there is none,
+/// arrives on the receiver. Server Settings asks it here, and the Rules page (pages/rules.rs) asks it
+/// for where legal notices go.
+pub(crate) fn ask(base: String) -> Receiver<Result<Served, String>> {
+    let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let result = (|| -> Result<Served, String> {
             let body = match crate::net::http::get(&format!("{base}/api/server-operator")).within(std::time::Duration::from_secs(15)).call() {
@@ -106,6 +112,7 @@ fn fetch(panel: &mut OperatorPanel, base: String) {
         })();
         let _ = tx.send(result);
     });
+    rx
 }
 
 /// Take in what has arrived: the route's answer, and the save's.

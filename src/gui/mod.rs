@@ -89,6 +89,7 @@ pub mod server_rules;
 /// When the 3D world is prepared (Settings > Graphics, 2026-11-20); the engine's half is engine/world_prep.rs.
 pub mod world_prep_choice;
 pub mod layers;
+pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
 pub mod wake_view; // the death screen's list of where to wake (game-setting-and-intro.md 5.6)
 /// The characters' bodies and animation as the pages see them (`GuiState.player.characters`).
 pub mod characters;
@@ -416,6 +417,22 @@ pub enum GuiPage {
     Governance,
     /// Location-aware rules + rights, nested Humanity -> locality (v0.496).
     Laws,
+    /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release of HumanityOS,
+    /// newest first, one update card each, from the connected server's /api/releases; the
+    /// website's /devlog is its twin. In the Humanity row. pages/devlog.rs.
+    Devlog,
+    /// The Roadmap (2026-12-17, navigation.md section 8): where HumanityOS is going, by theme, from
+    /// data/roadmap.json, the newest three update cards at its top; the website's /roadmap is its
+    /// twin. In the Humanity row. pages/roadmap.rs.
+    Roadmap,
+    /// Rules (2026-12-17, navigation.md section 9): this server's rules, who moderates it and what
+    /// they can do, how to report, takedowns and appeals, from data/rules/page.json; the website's
+    /// /rules is written from the same file. In the Humanity row. pages/rules.rs.
+    Rules,
+    /// Mission (2026-12-17, navigation.md section 8): why HumanityOS exists, what it protects, and
+    /// the server's live numbers (the Mission Dashboard, the Humanity page until then; it took in
+    /// the website's /civilization). The website's /mission is its twin. pages/mission.rs.
+    Mission,
     /// How-to (2026-10-23, docs/design/how-to.md): step-by-step procedures for real life and for
     /// this app, from data/how_to/, with runs kept on this device. Beside the Library in the nav.
     HowTo,
@@ -464,9 +481,9 @@ pub enum GuiPage {
     /// Cheats (2026-12-11, the category between Dev and Settings; docs/design/cheats.md): every
     /// cheat in one place, its switch and the play mode they need. pages/cheats.rs. Desktop only.
     Cheats,
-    /// Humanity — the collective / mission tab (v0.360): section_nav folds the
-    /// Community/Mission Dashboard (Civilization) + Governance, Directory
-    /// (Identity), Donate. What the H button opens, and the first-boot landing.
+    /// Humanity: what the H button opens, and the first-boot landing. The Humanity row's hub, one
+    /// card per page of the row from data/humanity/cards.json (2026-12-17; the Mission Dashboard
+    /// until then, now GuiPage::Mission). The website's /humanity is its twin. pages/humanity.rs.
     Humanity,
     /// Home — your offline homestead (v0.379): the Fibonacci homestead Design
     /// browsed as rooms + bill-of-materials + power/water demand + a self-

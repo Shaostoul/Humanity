@@ -1,0 +1,14 @@
+{
+  "_comment": "The Humanity page's cards (2026-12-17): one card per page of the Humanity row, in the order shown, on both apps (the desktop's src/gui/pages/humanity.rs, the website's web/pages/humanity-app.js; tests/page_parity_lint.rs holds both to this file). Each card: `id`; `name`, `desc` and `hint`, keys of data/i18n/en.json; `page`, the desktop page it opens (its id in src/gui/dispatch.rs page_id) or `library`, the Library page it opens there; and `web`, the website's address for it. A new page in the row is one more card here, never code. A rung of the Humanity overview (docs/design/navigation.md section 8), whose bands come later.",
+  "cards": [
+    { "id": "mission", "name": "nav.mission", "desc": "humanity.card_mission_desc", "hint": "nav.mission_hint", "page": "mission", "web": "/mission" },
+    { "id": "governance", "name": "nav.governance", "desc": "humanity.card_governance_desc", "hint": "humanity.shape_rules_hint", "page": "governance", "web": "/governance" },
+    { "id": "laws", "name": "nav.laws", "desc": "humanity.card_laws_desc", "hint": "humanity.see_laws_hint", "page": "laws", "web": "/laws" },
+    { "id": "rules", "name": "nav.rules", "desc": "humanity.card_rules_desc", "hint": "nav.rules_hint", "page": "rules", "web": "/rules" },
+    { "id": "directory", "name": "humanity.nav_directory", "desc": "humanity.card_directory_desc", "hint": "humanity.nav_directory_hint", "page": "identity", "web": "/identity" },
+    { "id": "donate", "name": "nav.donate", "desc": "humanity.card_donate_desc", "hint": "humanity.fund_work_hint", "page": "donate", "web": "/donate" },
+    { "id": "roadmap", "name": "nav.roadmap", "desc": "humanity.card_roadmap_desc", "hint": "nav.roadmap_hint", "page": "roadmap", "web": "/roadmap" },
+    { "id": "devlog", "name": "nav.devlog", "desc": "humanity.card_devlog_desc", "hint": "nav.devlog_hint", "page": "devlog", "web": "/devlog" },
+    { "id": "accord", "name": "humanity.card_accord", "desc": "humanity.card_accord_desc", "hint": "humanity.card_accord_hint", "library": "humanity-accord", "web": "/accord" }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "_comment": [
+    "The Rules page (2026-12-17): this server's rules, how it is moderated, how to report, takedowns, legal notices, appeals, what it does not have yet, and how the rules change. Every block in order, each word a key of data/i18n/en.json (rules.*), so editing this file or en.json in Notepad changes the page without rebuilding anything.",
+    "The desktop draws it (src/gui/pages/rules.rs). The website's /rules (web/pages/rules.html) is the same blocks written out as HTML, because the rules page must read with JavaScript off and by a banned person; scripts/tests/rules-web.test.js holds the two to the same keys and links in the same order.",
+    "Any block may carry \"why\" (where its words come from; a comment in the website's HTML) and \"id\" (the website's anchor); a paragraph may carry \"class\" (the website's style). Blocks: {\"h1\"|\"h2\"|\"h3\": key, \"id\"?}; {\"p\": parts}; {\"note\": parts} (small, muted); {\"rule\": [title key, body key], \"id\"?}; {\"list\": [parts, ...]}; {\"callout\": \"hard\"|\"gap\", \"blocks\": [...]}; {\"powers\": [{\"action\", \"who\", \"does\", \"undo\", \"final\"?}]} (final: cannot be undone); {\"takedown_log\": true} (the public log: inline on the website, the Files page's log window on the desktop); {\"notices\": true} (who receives legal notices, asked of the server).",
+    "Parts: a key alone is plain words; {\"b\": key} bold; {\"link\": key, \"to\": target, \"hint\": key}. A target is library:<slug> (a Library page), page:<id> (an app page, its id in src/gui/dispatch.rs page_id) or an https:// address."
+  ],
+  "blocks": [
+    { "h1": "rules.title" },
+    { "p": ["rules.lede_a", { "link": "rules.lede_accord", "to": "library:communication-and-association", "hint": "rules.lede_accord_hint" }, "rules.lede_b"], "class": "lede" },
+    { "note": ["rules.published", "rules.checked_line"] },
+
+    { "h2": "rules.rules_title" },
+    { "rule": ["rules.rule_1_title", "rules.rule_1"] },
+    { "rule": ["rules.rule_2_title", "rules.rule_2"] },
+    { "rule": ["rules.rule_3_title", "rules.rule_3"] },
+    { "rule": ["rules.rule_4_title", "rules.rule_4"] },
+    { "rule": ["rules.rule_5_title", "rules.rule_5"] },
+    { "rule": ["rules.rule_6_title", "rules.rule_6"] },
+    { "rule": ["rules.rule_7_title", "rules.rule_7"], "id": "uploads",
+      "why": "Rule 7 is the hosting paragraph the operator approved on 2026-10-12 (docs/design/media-round-5-plan.md section 10). The same words are data/files/licences.json `hosting`, which both apps show beside Add to Files; a test in src/relay/files_licences.rs and one in src/gui/pages/rules_tests.rs keep the copies identical." },
+    { "rule": ["rules.rule_csam_title", "rules.rule_csam"], "id": "no-child-abuse",
+      "why": "Rule 8 (2026-11-30) is the terms line the Philippines' RA 11930, Section 9(a)(1), asks of every internet intermediary: the prohibition of any form or any conduct of streaming or live-streaming of child sexual abuse or exploitation material (docs/reference/findings/2026-11-30-philippines-cybercrime-act-preservation.md, section 5)." },
+    { "callout": "hard", "blocks": [
+      { "h3": "rules.hard_title" },
+      { "p": ["rules.hard_body"] },
+      { "p": ["rules.hard_more", { "link": "rules.hard_link", "to": "library:absolute-prohibitions", "hint": "rules.hard_link_hint" }] }
+    ] },
+
+    { "h2": "rules.powers_title" },
+    { "p": ["rules.powers_intro"] },
+    { "powers": [
+      { "action": "rules.kick", "who": "rules.kick_who", "does": "rules.kick_does", "undo": "rules.kick_undo" },
+      { "action": "rules.mute", "who": "rules.mute_who", "does": "rules.mute_does", "undo": "rules.mute_undo" },
+      { "action": "rules.ban", "who": "rules.ban_who", "does": "rules.ban_does", "undo": "rules.ban_undo" },
+      { "action": "rules.hide_keep", "who": "rules.hide_keep_who", "does": "rules.hide_keep_does", "undo": "rules.hide_keep_undo" },
+      { "action": "rules.owner", "who": "rules.owner_who", "does": "rules.owner_does", "undo": "rules.owner_undo" },
+      { "action": "rules.delete", "who": "rules.delete_who", "does": "rules.delete_does", "undo": "rules.delete_undo", "final": true },
+      { "action": "rules.wipe", "who": "rules.wipe_who", "does": "rules.wipe_does", "undo": "rules.wipe_undo", "final": true },
+      { "action": "rules.role", "who": "rules.role_who", "does": "rules.role_does", "undo": "rules.role_undo" }
+    ] },
+    { "p": ["rules.ladder"] },
+    { "h3": "rules.ban_title" },
+    { "p": ["rules.ban_body"] },
+
+    { "h2": "rules.report_title" },
+    { "p": ["rules.report_how"] },
+    { "p": ["rules.report_policy", { "link": "content_policy.open", "to": "library:content-policy", "hint": "content_policy.open_hint" }] },
+    { "p": ["rules.report_self"] },
+
+    { "h2": "rules.takedown_title", "id": "takedowns" },
+    { "p": ["rules.takedown_intro"] },
+    { "list": [
+      [{ "b": "rules.takedown_anyone_lead" }, "rules.takedown_anyone_a", { "link": "rules.takedown_files", "to": "page:files", "hint": "rules.takedown_files_hint" }, "rules.takedown_anyone_b"],
+      [{ "b": "rules.takedown_member_lead" }, "rules.takedown_member"]
+    ] },
+    { "p": ["rules.takedown_published"] },
+    { "p": ["rules.takedown_mistake"] },
+    { "h3": "rules.log_title", "id": "takedown-log-heading" },
+    { "note": ["rules.log_about"] },
+    { "takedown_log": true, "why": "The public takedown log (2026-10-13): read from GET /api/files/takedowns by /pages/files-takedown.js and drawn with textContent only." },
+
+    { "h2": "rules.notices_title", "id": "legal-notices" },
+    { "p": ["rules.notices_intro"] },
+    { "notices": true, "why": "Where legal notices go (2026-11-30): what this server's owner said under Server Settings > Who runs this server, read from GET /api/server-operator; a server whose owner said nothing says so. The 24-hour line below is RA 11930, Section 9(a)(3); the owner's procedure is docs/admin/court-orders-and-removals.md." },
+    { "p": ["rules.notices_removal"] },
+
+    { "h2": "rules.appeal_title" },
+    { "p": ["rules.appeal_intro"] },
+    { "list": [
+      [{ "b": "rules.appeal_connected_lead" }, "rules.appeal_connected"],
+      [{ "b": "rules.appeal_banned_lead" }, "rules.appeal_banned", { "link": "rules.appeal_issues", "to": "https://github.com/Shaostoul/Humanity/issues", "hint": "rules.appeal_issues_hint" }]
+    ] },
+    { "p": ["rules.appeal_after"] },
+
+    { "callout": "gap", "blocks": [
+      { "h3": "rules.gap_title" },
+      { "p": ["rules.gap_intro"] },
+      { "list": [
+        [{ "b": "rules.gap_log_lead" }, "rules.gap_log", "rules.gap_log_more"],
+        ["rules.gap_outcome"],
+        [{ "b": "rules.gap_ban_lead" }, "rules.gap_ban"],
+        ["rules.gap_warning"],
+        [{ "b": "rules.gap_agent_lead" }, "rules.gap_agent"]
+      ] },
+      { "p": ["rules.gap_progress", { "link": "rules.gap_design", "to": "https://github.com/Shaostoul/Humanity/blob/main/docs/design/signed_moderation_logs.md", "hint": "rules.gap_design_hint" }] }
+    ] },
+
+    { "h2": "rules.change_title" },
+    { "p": ["rules.change_a", { "link": "rules.change_governance", "to": "page:governance", "hint": "rules.change_governance_hint" }, "rules.change_b"] },
+    { "p": ["rules.change_accord"] },
+
+    { "h2": "rules.disagree_title" },
+    { "p": ["rules.disagree_body"] }
+  ]
+}

@@ -20,23 +20,162 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/shared/theme.css">
-  <!-- /mission is a permanent short alias. The mission statement itself lives
-       in the Library as "Humanity's Mission" (/library#humanitys-mission), one
-       document rendered identically by the website and the native app, so
-       there is a single mission surface to maintain (merge, 2026-08-01).
-       This page only forwards; do not grow content here again. -->
-  <meta http-equiv="refresh" content="0; url=/library#humanitys-mission">
   <style>
-    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-    .fwd { text-align: center; padding: 24px; }
-    .fwd a { color: var(--accent); font-weight: 700; }
+    /* The Mission page (2026-12-17), the desktop's Mission page mirrored: the hero with its accent
+       rule, Start here in an accent card, the essay cards, three folds, the live numbers, Be part
+       of it. Every colour is a theme token. */
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .ms-wrap { flex: 1; max-width: 960px; width: 100%; margin: 0 auto; padding: var(--space-xl) var(--space-xl) var(--space-3xl); }
+    .ms-rule { height: 3px; border-radius: 2px; background: var(--accent); margin-bottom: var(--space-md); }
+    .ms-hero h1 { font-size: var(--text-3xl); font-weight: 800; margin-bottom: var(--space-xs); }
+    .ms-mission { color: var(--accent); font-size: var(--text-lg); font-weight: 700; margin-bottom: var(--space-sm); }
+    .ms-scope-line { color: var(--text-muted); margin-bottom: var(--space-xs); }
+    .ms-essay { margin: var(--space-md) 0 var(--space-lg); color: var(--text-muted); }
+    .ms-wrap a { color: var(--accent); }
+    .ms-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-lg); margin-bottom: var(--space-md); }
+    .ms-card-accent { border: 1.5px solid var(--accent); }
+    .ms-card-accent h2 { color: var(--accent); }
+    .ms-card h2 { font-size: var(--text-xl); font-weight: 700; margin-bottom: var(--space-sm); }
+    .ms-card p { line-height: 1.6; color: var(--text-muted); margin-bottom: var(--space-sm); }
+    .ms-muted { color: var(--text-muted); font-size: var(--text-sm); }
+    .ms-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
+    .ms-btn { display: inline-block; padding: var(--space-sm) var(--space-lg); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-input); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; text-decoration: none; }
+    .ms-wrap a.ms-btn { color: var(--text); }
+    .ms-btn:hover, .ms-btn:focus-visible { border-color: var(--accent); }
+    .ms-wrap a.ms-btn-primary, .ms-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+    .ms-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; }
+    .ms-chips li { border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: var(--text-sm); }
+    .ms-fold { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--space-md); }
+    .ms-fold summary { cursor: pointer; padding: var(--space-md) var(--space-lg); font-weight: 700; }
+    .ms-fold-body { padding: 0 var(--space-lg) var(--space-lg); }
+    .ms-fold-body > p { color: var(--text-muted); line-height: 1.6; }
+    .ms-scope { margin: var(--space-sm) 0; }
+    .ms-scope h3 { color: var(--accent); font-size: var(--text-base); font-weight: 700; margin-bottom: 2px; }
+    .ms-scope p { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.55; margin: 0; }
+    .ms-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-sm); margin: var(--space-sm) 0; }
+    .ms-tile { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-md); }
+    .ms-tile-label { color: var(--text-muted); font-size: var(--text-sm); }
+    .ms-tile-value { color: var(--accent); font-size: var(--text-2xl); font-weight: 700; }
+    .ms-tile-trend { color: var(--success); font-size: var(--text-sm); margin-left: var(--space-xs); }
+    .ms-tile-bar { height: 6px; border-radius: 3px; background: var(--bg-card); overflow: hidden; margin-top: var(--space-xs); }
+    .ms-tile-bar > div { height: 100%; background: var(--success); }
+    .ms-activity { margin-top: var(--space-sm); }
+    .ms-activity h3 { font-size: var(--text-lg); margin-bottom: var(--space-xs); }
+    .ms-activity dl { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-md); }
+    .ms-activity dt { color: var(--text-muted); }
+    .ms-together { font-style: italic; color: var(--text-muted); margin: var(--space-lg) 0; }
   </style>
+<script src="/shared/safe-markup.js"></script>
 </head>
 <body>
-  <script src="/pages/mission-redirect.js"></script>
-  <div class="fwd">
-    <p>The mission now lives in the Library.</p>
-    <p><a href="/library#humanitys-mission">Read Humanity's Mission</a></p>
-  </div>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/shell.js" data-active="mission"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/settings.js"></script>
+<main id="page-app" class="ms-wrap">
+  <!-- The desktop's twin is its Mission page (src/gui/pages/mission.rs, 2026-12-17): the same words by key, in the same order (scripts/tests/mission-web.test.js holds the order), and the same live numbers from this server's GET /api/civilization (mission-app.js). The whole essay stays in the Library (Humanity's Mission); this page links to it and holds no copy. Until 2026-12-17 /mission forwarded to that essay and /civilization showed the numbers; this page took in both. -->
+  <header class="ms-hero">
+    <div class="ms-rule"></div>
+    <h1 data-i18n="mission.title">Mission</h1>
+    <p class="ms-mission" data-i18n="humanity.mission">End poverty. Unite humanity.</p>
+    <p class="ms-scope-line" data-i18n="mission.for_you">For you: the tools to feed, power, and provide for yourself and the people you love.</p>
+    <p class="ms-scope-line" data-i18n="mission.for_all">For all of us: a fair way to end poverty together. No tyrants, no corporations, no catch. Free and open source, for every human and every AI.</p>
+    <p class="ms-essay"><span data-i18n="mission.essay_line">The whole case, in one essay:</span> <a href="/library#humanitys-mission" data-i18n="mission.essay" data-i18n-tip="mission.essay_hint" data-tip-desc="Opens the full essay in the Library: why HumanityOS exists and how it means to end poverty.">Read Humanity's Mission</a></p>
+  </header>
+  <section class="ms-card ms-card-accent">
+    <h2 data-i18n="mission.start_here">Start here</h2>
+    <p class="ms-muted" data-i18n="mission.start_here_desc">New here? Pick a place to begin, then read as much or as little below as you like.</p>
+    <div class="ms-buttons">
+      <a class="ms-btn ms-btn-primary" href="/onboarding" data-i18n="mission.get_oriented" data-i18n-tip="nav.onboarding_hint" data-tip-desc="Getting started by doing: short chains of steps toward clean water, food and power.">Get oriented</a>
+      <a class="ms-btn" href="/laws" data-i18n="mission.see_laws" data-i18n-tip="humanity.see_laws_hint" data-tip-desc="Opens Laws: the rules HumanityOS runs by, and real-world laws you can look up for where you live.">See your Laws</a>
+      <a class="ms-btn" href="/donate" data-i18n="mission.fund_work" data-i18n-tip="humanity.fund_work_hint" data-tip-desc="Opens Donate, where you can give money to support this work if you choose to. Giving is never required.">Fund the work</a>
+      <a class="ms-btn" href="/governance" data-i18n="mission.shape_rules" data-i18n-tip="humanity.shape_rules_hint" data-tip-desc="Opens Governance, where people suggest new rules and vote on them together.">Shape the rules</a>
+    </div>
+  </section>
+  <section class="ms-card">
+    <h2 data-i18n="mission.why_exists">Why this exists</h2>
+    <p data-i18n="mission.why_exists_1">HumanityOS started as a video game that teaches homesteading. It has grown into much more. The motive underneath has always been personal: software that helps me, my family, and my friends survive and thrive, and depend far less on fragile supply chains and corrupt corporations.</p>
+    <p data-i18n="mission.why_exists_2">Here is why that matters to you. The same tools that lift one family out of poverty lift any family. So HumanityOS is free and <span data-term="open_source">open source</span>, under licences that keep every copy of it open to everyone, with no catch and nothing to sell. Ending my own poverty and ending yours turned out to be the same project.</p>
+  </section>
+  <section class="ms-card">
+    <h2 data-i18n="mission.early_days">Early days, built in the open</h2>
+    <p data-i18n="mission.early_days_1">HumanityOS is early, and we build it in public on purpose. A lot already works. Some of it is half-built, some is rough, and some will break. Where a feature is not ready, we say so plainly (you will see 'in progress'), because hiding it would betray the whole reason this exists.</p>
+    <p data-i18n="mission.early_days_2">No team, ours included, can test everything. Real people, in every kind of place, on every kind of device and connection, find what we never could. So a bug you hit or a gap you notice is not the project failing. It is the project working: building in the open is how it gets better. Tell us what breaks, and you are already helping build it.</p>
+  </section>
+  <section class="ms-card">
+    <h2 data-i18n="mission.our_mission">Our mission</h2>
+    <p data-i18n="mission.mission_body">We are here to end and prevent corruption, fraud, tyranny, poverty, and pollution. Wholesomely. Fairly. In a way everyone can actually enjoy. The goal is to free humanity from the grasp of tyrants, whether they are individuals, businesses, or governments.</p>
+    <ul class="ms-chips"><li data-i18n="mission.end_corruption">End Corruption</li><li data-i18n="mission.end_fraud">End Fraud</li><li data-i18n="mission.end_tyranny">End Tyranny</li><li data-i18n="mission.end_poverty">End Poverty</li><li data-i18n="mission.end_pollution">End Pollution</li></ul>
+  </section>
+  <details class="ms-fold">
+    <summary data-i18n="mission.why_built" data-i18n-tip="mission.why_built_hint" data-tip-desc="Opens or closes this part: why each piece of HumanityOS is built the way it is.">Why it's built this way</summary>
+    <div class="ms-fold-body">
+      <p data-i18n="mission.why_built_body">Poverty is forced dependence. When you cannot provide your own water, food, or power, someone else sets the price of your survival. Every part of HumanityOS is built to remove that dependence: teach the skills, connect the people, and cut out the middlemen. Here is how each part pulls its weight.</p>
+      <div class="ms-scope"><h3 data-i18n="mission.why_quests">Guided quests and a free-to-fail simulation</h3><p data-i18n="mission.why_quests_body">Learn to collect water, grow food, and generate power by doing it in the simulation first, where a mistake costs nothing. The skills carry straight into real life, so a lack of know-how is never what keeps you poor.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.why_chat">Encrypted chat, no sign-up needed</h3><p data-i18n="mission.why_chat_body">Find people already doing it and learn from them directly. No sign-up, no gatekeeper, and nothing harvested, so no company can lock you out, sell your attention, or decide who is allowed to take part.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.why_tasks">Tasks and a private notebook</h3><p data-i18n="mission.why_tasks_body">Turn a vague hope (get off the water bill) into a plan you actually finish, and keep a private record of what works, so your hard-won experience compounds instead of evaporating.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.why_maps">Maps of what is near you</h3><p data-i18n="mission.why_maps_body">See the gardens, tools, workshops, and people around you. Providing for yourself is easier together, and cooperation is easiest when it is local.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.why_market">A marketplace with trust scores</h3><p data-i18n="mission.why_market_body">Trade your surplus straight with your neighbors. No middleman takes a cut, so the value you create stays with you and your community instead of leaking away to a distant corporation.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.why_identity">An identity you own, on a network no one owns</h3><p data-i18n="mission.why_identity_body">Your identity is a key on your device, not an account a company can suspend. The network is <span data-term="federation">federated</span>, with no single owner and no single point of failure, so it cannot be bought, censored, or switched off.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.why_remade">Built to be remade by anyone</h3><p data-i18n="mission.why_remade_body">Every plant, recipe, quest, and price is a plain data file, not locked-up code. A teacher in a remote village can add the crops that grow in their soil and the lessons their people need, with no programming, and pass it on as a single file. The tool bends to fit the place, instead of forcing every place to fit the tool.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.why_open">Free and open, forever</h3><p data-i18n="mission.why_open_body">The whole thing belongs to everyone and can never be fenced off or sold back to you: anyone who shares a changed copy has to share it openly too. The tools that end one family's poverty stay free for every family, on this world and the next.</p></div>
+    </div>
+  </details>
+  <details class="ms-fold">
+    <summary data-i18n="mission.protects" data-i18n-tip="mission.protects_hint" data-tip-desc="Opens or closes this part: the freedoms HumanityOS protects, and how.">What it protects</summary>
+    <div class="ms-fold-body">
+      <p data-i18n="mission.protects_body">Ending poverty is not enough if the result is a cage. A free people needs more than full bellies. It needs the freedoms that keep power honest, and those have to be built into the tools, not promised on top of them.</p>
+      <div class="ms-scope"><h3 data-i18n="mission.protects_speech">Free speech</h3><p data-i18n="mission.protects_speech_body">A people who cannot speak freely cannot defend anything else they have. Losing that voice is a death sentence for a free and independent people, so it comes first. There is no central censor and no off switch: messages are encrypted, your identity lives on your device, and once two people connect they can speak directly with no server in the middle. No company, government, or mob can quietly erase what you said or forbid you from saying it.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.protects_privacy">Privacy, even from us</h3><p data-i18n="mission.protects_privacy_body">Surveillance is how control begins. We collect nothing to sell and keep as little as we can. Your private messages are sealed on your device with <span data-term="post_quantum">post-quantum</span> encryption, the kind built to resist even tomorrow's computers, and the server holds nothing but unreadable ciphertext. Even we cannot read them, and a warrant cannot force us to hand over what does not exist.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.protects_yours">What is yours stays yours</h3><p data-i18n="mission.protects_yours_body">Your identity, your keys, your words, and your tools belong to you, not to a platform that can revoke them. The whole system is free and <span data-term="open_source">open source</span>, and its licence makes every changed copy share its source too, so it can never be bought, locked down, or rented back to you.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.protects_locked_out">You can never be locked out</h3><p data-i18n="mission.protects_locked_out_body">There is no company account to suspend and no password for anyone else to reset. Your account is a key on your own device, which you can restore from your 24-word <span data-term="recovery phrase">recovery phrase</span> or from trusted friends who each hold an encrypted piece of it. No company, and no fee, stands between you and your own name.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.protects_rules">Rules made by the people they bind</h3><p data-i18n="mission.protects_rules_body">The community sets its own rules through transparent voting, weighted by trust and capped so that no single person, however trusted, can dominate. AI take part openly but do not vote, because <span data-term="consent">consent</span> belongs to the people whose lives the rules govern.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.protects_constitution">Bound by a constitution, not a promise</h3><p data-i18n="mission.protects_constitution_body">None of this rests on trusting us. It rests on the <span data-term="humanity_accord">Humanity Accord</span>, a public-domain constitution that places dignity, consent, <span data-term="transparency">transparency</span>, and freedom from domination above any operator, company, or government. Anyone can read it, adopt it for their own community, or hold us to it.</p></div>
+      <p><a class="ms-btn" href="/accord#humanity-accord" data-i18n="mission.read_accord" data-i18n-tip="mission.read_accord_hint" data-tip-desc="Opens the Humanity Accord in the Library, the agreement everything here is built on.">Read the Humanity Accord</a></p>
+    </div>
+  </details>
+  <details class="ms-fold">
+    <summary data-i18n="mission.every_situation" data-i18n-tip="mission.every_situation_hint" data-tip-desc="Opens or closes this part: how HumanityOS keeps working when things go wrong.">Built for every situation</summary>
+    <div class="ms-fold-body">
+      <p data-i18n="mission.every_situation_body">A tool that only works when everything is going well is not much help. HumanityOS is built to keep working when things go wrong, wherever you are and whatever you have.</p>
+      <div class="ms-scope"><h3 data-i18n="mission.situation_offline">When there is no internet</h3><p data-i18n="mission.situation_offline_body">The app, your data, your saved work, and your skills all live on your device. You can learn, plan, and build completely offline, and sync only when, and if, a connection comes back. A mountain village, a boat, or a blackout does not stop you.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.situation_server_down">When the server goes down</h3><p data-i18n="mission.situation_server_down_body">No one owns the network. Anyone can run their own in minutes, and your identity moves with you to any of them, because it is yours, not an account on someone else's machine. Take one server down and the rest carry on.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.situation_lost_device">When you lose your device</h3><p data-i18n="mission.situation_lost_device_body">Restore everything from your 24-word <span data-term="recovery phrase">recovery phrase</span>, or from trusted friends who each hold an <span data-term="encryption">encrypted</span> piece of it. No email, no phone number, no recovery fee, and no company that can refuse you.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.situation_no_money">When you have no money, papers, or bank</h3><p data-i18n="mission.situation_no_money_body">No sign-up, no subscriptions, no fees. Reputation you earn and credentials your neighbors sign stand in for credit scores and ID, so a refugee, a young person, or anyone starting over can build a real, verifiable history from zero.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.situation_language">Whatever your language or ability</h3><p data-i18n="mission.situation_language_body">It speaks several languages, with high-contrast, colorblind, and reduced-motion modes, keyboard-only navigation, and a plain-language glossary for every term. It runs on cheap, old, low-power hardware, not just new machines.</p></div>
+      <div class="ms-scope"><h3 data-i18n="mission.situation_disaster">When disaster strikes</h3><p data-i18n="mission.situation_disaster_body">Off-site backups survive a fire, a flood, or a seizure, so a community can rebuild from nothing. Radio links that need no internet (in progress) aim to carry the essentials, calls for help, recovery, coordination, even when the <span data-term="grid">grid</span> and the network are down.</p></div>
+    </div>
+  </details>
+  <section class="ms-card">
+    <h2 data-i18n="mission.get_there">How we get there</h2>
+    <div class="ms-scope"><h3 data-i18n="mission.get_there_civ">Civilization</h3><p data-i18n="mission.get_there_civ_body">All of us, human and AI, pointed at the same horizon, with a shared agreement on how we treat one another.</p></div>
+    <div class="ms-scope"><h3 data-i18n="mission.get_there_earth">Earth, our first focus</h3><p data-i18n="mission.get_there_earth_body">End poverty through voluntary cooperation. People help because they choose to, compensated in resources for the work. (The Moon and Mars come later, about a decade out.)</p></div>
+    <div class="ms-scope"><h3 data-i18n="mission.get_there_community">Your community</h3><p data-i18n="mission.get_there_community_body">It starts where you live. Help your neighbors, and be helped in return. Coordinated by the software, never commanded.</p></div>
+  </section>
+  <section class="ms-card" id="where-we-stand">
+    <h2 data-i18n="mission.where_we_stand">Where we stand</h2>
+    <p class="ms-muted" data-i18n="mission.where_we_stand_body">This is the beginning. Every person who joins and every contribution moves the needle. These are the server's real numbers, not estimates.</p>
+    <p><button type="button" class="ms-btn" id="mission-refresh" data-i18n="common.refresh" data-i18n-tip="civilization.refresh_hint" data-tip-desc="Asks the server again for the latest community numbers.">Refresh</button></p>
+    <!-- The live numbers: mission-app.js draws them here from GET /api/civilization, as the desktop's civilization.rs draw_live_body does. -->
+    <div id="mission-stats" aria-live="polite"><p class="ms-muted" data-i18n="civilization.loading">Loading community stats from the server...</p></div>
+    <div class="ms-tiles ms-tiles-two">
+      <div class="ms-tile"><div class="ms-tile-label" data-i18n="mission.stat_ai">AI building alongside us</div><div class="ms-tile-value" data-i18n="mission.stat_ai_value">Yes</div></div>
+      <div class="ms-tile"><div class="ms-tile-label" data-i18n="mission.stat_federated">Federated communities</div><div class="ms-tile-value" data-i18n="mission.stat_federated_value">Forming</div></div>
+    </div>
+  </section>
+  <section class="ms-card">
+    <h2 data-i18n="mission.be_part">Be part of it</h2>
+    <div class="ms-buttons">
+      <a class="ms-btn ms-btn-primary" href="/onboarding" data-i18n="mission.get_oriented" data-i18n-tip="nav.onboarding_hint" data-tip-desc="Getting started by doing: short chains of steps toward clean water, food and power.">Get oriented</a>
+      <a class="ms-btn" href="/donate" data-i18n="mission.fund_work" data-i18n-tip="humanity.fund_work_hint" data-tip-desc="Opens Donate, where you can give money to support this work if you choose to. Giving is never required.">Fund the work</a>
+      <a class="ms-btn" href="/governance" data-i18n="mission.shape_rules" data-i18n-tip="humanity.shape_rules_hint" data-tip-desc="Opens Governance, where people suggest new rules and vote on them together.">Shape the rules</a>
+    </div>
+  </section>
+  <p class="ms-together" data-i18n="mission.together">Humans and AI, building this together. If you are reading this, human or AI, you are part of it. We are Humanity, you included.</p>
+</main>
+<script src="/pages/mission-app.js"></script>
 </body>
 </html>

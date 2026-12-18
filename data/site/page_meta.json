@@ -13,7 +13,6 @@
     { "file": "web/pages/bugs.html", "path": "/bugs", "description": "page_meta.bugs" },
     { "file": "web/pages/calculator.html", "path": "/calculator", "description": "page_meta.calculator" },
     { "file": "web/pages/calendar.html", "path": "/calendar", "description": "page_meta.calendar" },
-    { "file": "web/pages/civilization.html", "path": "/civilization", "description": "page_meta.civilization" },
     { "file": "web/pages/crafting.html", "path": "/crafting", "description": "page_meta.crafting" },
     { "file": "web/pages/dev.html", "path": "/dev", "description": "page_meta.dev" },
     { "file": "web/pages/devlog.html", "path": "/devlog", "description": "devlog.meta_description" },

@@ -2,8 +2,9 @@
 
 <!-- planned files: web/shared/history.js -->
 
-**Status (checked against the code 2026-12-11): rungs 1 to 4 and 8 built; rung 5 in part; rungs 6
-and 7 not started (section 14).** Built: the menu's words, by key (`nav.*`, `front_door.q_*` in
+**Status (checked against the code 2026-12-11; the Humanity row's pages checked 2026-12-17): rungs 1
+to 4 and 8 built; rung 5 in part; rung 6 not started; rung 7 in part, Mission, Rules, Roadmap and
+Devlog on the desktop and Mission on the website (section 14).** Built: the menu's words, by key (`nav.*`, `front_door.q_*` in
 `data/i18n/en.json`); **rung 1, the menu as data, `data/gui/navigation.json`** (2026-11-03), which
 both apps draw from; **rung 2, the double menu on the desktop** (2026-11-03; Play's press-and-hold
 was taken out on 2026-11-11, so a press on Play opens its hub); **rung 3, the one layer order**
@@ -13,7 +14,9 @@ was taken out on 2026-11-11, so a press on Play opens its hub); **rung 3, the on
 and `/menu` page came from [navigation-redesign.md](navigation-redesign.md) on 2026-12-01, drawn
 from the same file; the website's two rows and `web/shared/history.js` do not exist, so above 768
 px the website keeps its single row. **Not built:** rung 6 (`widgets::layout`, no such file) and
-rung 7's new pages (no Roadmap, Devlog, Rules, People, Servers or Worlds `GuiPage`). The throwaway
+rung 7's new pages in part: Roadmap, Devlog, Rules and Mission were built on the desktop on
+2026-12-17 (the website's Mission with them, and the Humanity page became the row's hub of cards on
+both apps); People, Servers and Worlds have no `GuiPage` yet. The throwaway
 mock-up that drew this design's pictures (section 15) was deleted with rung 2. The questions that
 are his are in section 16, each with a recommendation; his answers are 16.1. How the frame and
 page model works as built: [gui-architecture.md](gui-architecture.md).
@@ -555,9 +558,9 @@ three are new (Who, Where, and on the desktop When).
 |---|---|---|---|---|---|
 | **Who** | **People** *(new, both)* | No page lists the people on a server or who builds HumanityOS | Humanity > People | "The people here, and the people who build HumanityOS" | Chat |
 | **What** | **Apps** | Both (`apps.rs`, `/apps`) | Apps | "Every tool in HumanityOS, and the game" | The game |
-| **When** | **Roadmap** | Website only (`/roadmap`); desktop **new** | Humanity > Roadmap | "What changed lately, and what is being built next" | Devlog |
+| **When** | **Roadmap** | Both (`roadmap.rs`, `/roadmap`; the desktop's built 2026-12-17) | Humanity > Roadmap | "What changed lately, and what is being built next" | Devlog |
 | **Where** | **Servers** *(new, both)* | The chat's server list; RelayControl; no public list | Play > Servers | "The servers people meet on, and how to find more" | Maps |
-| **Why** | **Mission** | Desktop: the Humanity page's Mission Dashboard; website: `/mission` forwards to a Library essay | Humanity > Mission | "Why HumanityOS exists: to end poverty and unite humanity" | Decide together (Governance) |
+| **Why** | **Mission** | Both (`mission.rs`, `/mission`; built 2026-12-17, until then the Humanity page's Mission Dashboard and a website forwarder to the Library's essay) | Humanity > Mission | "Why HumanityOS exists: to end poverty and unite humanity" | Decide together (Governance) |
 | **How** | **How-to** | Both (`how_to.rs`, `/how-to`) | Library > How-to | "Step-by-step how-tos for real life and for this app" | The Library |
 
 **What each new page holds:**
@@ -581,16 +584,22 @@ three are new (Who, Where, and on the desktop When).
   links to (`/api/federation/servers`, which its chat already reads) and how to join one.
 - **Roadmap (When), on the desktop.** `data/roadmap.json`, the file the website's page renders
   (held together by a `page_parity_lint` pair), its tiers drawn the same way; the newest three
-  update cards at its top with "Every update", which opens the Devlog.
-- **Devlog, on the desktop.** The update cards (the front door's rung 5 widget,
-  `widgets/update_card.rs`, the signed dressing included) from the connected server's
-  `/api/releases`, a page at a time; once the release notes move onto our own site, a card opens
+  update cards at its top with "Every update", which opens the Devlog. **Built 2026-12-17**
+  (`pages/roadmap.rs`); the website's page took the same three cards and its words by key.
+- **Devlog, on the desktop.** **Built 2026-12-17** (`pages/devlog.rs`). The update cards (the
+  front door's rung 5 widget, `widgets/update_card.rs`, the signed dressing included) from the
+  connected server's `/api/releases`, a page at a time; once the release notes move onto our own site, a card opens
   its notes in the app instead of on GitHub.
 - **Mission (Why), on the website.** `/mission` becomes the desktop Mission page's mirror, every
   word by key, the Library's mission essay linked from the same manifest, and the live "Where we
   stand" numbers, which absorbs `/civilization` (the desktop merged it in v0.1147). This reverses
   the forwarder's "do not regrow" note, whose reason was a second copy of the essay; this page
-  holds no copy (question 7).
+  holds no copy (question 7). **Built 2026-12-17** on both apps: the desktop's Mission Dashboard left
+  the Humanity page for `pages/mission.rs` (with the live numbers of the old `civilization.rs`
+  folded in), the website's `mission.html` + `mission-app.js` mirror it word for word
+  (`scripts/tests/mission-web.test.js` holds the order), and `/civilization` was deleted with no
+  redirect. Until the overview's bands exist, the Humanity page is the row's hub on both apps: one
+  card per page of the row, from `data/humanity/cards.json`.
 
 **Could the six questions be the primary menu's categories? No.**
 
@@ -626,11 +635,11 @@ says where it goes and why (CLAUDE.md, "Dual-UI parity": a gap is documented, ne
 | Website page | What it is | In the new menus | Verdict |
 |---|---|---|---|
 | `/` (index) | The front door: a title screen with tools in it | The site's name at the primary row's left | One-sided by shape (a website's front page). Its parts are shared: the six question cards and the update cards are on the desktop's Humanity overview, from one file. |
-| `/roadmap` | The public roadmap | Humanity > Roadmap | **Build on the desktop** (his answer, c2). |
-| `/devlog` | Every release as a card | Humanity > Devlog | **Build on the desktop** (c2), carrying the full release notes once they move onto our site. |
-| `/rules` | This server's rules, who moderates, how to report and appeal | Humanity > Rules | **Build on the desktop**: the Accord requires a space to publish its rules before anyone takes part, and the desktop's people meet the same server. |
-| `/mission` | A forwarder to the Library's mission essay | Humanity > Mission | **Build on the website**: the desktop's Mission page's mirror (section 8). |
-| `/civilization` | The community dashboard | none | **Merge on the website** into Mission's "Where we stand" and the overview's Us band, as the desktop did in v0.1147. |
+| `/roadmap` | The public roadmap | Humanity > Roadmap | **Built on the desktop 2026-12-17** (c2): `pages/roadmap.rs`, from the same `data/roadmap.json` (a `page_parity_lint` pair), the newest three update cards at its top on both apps. |
+| `/devlog` | Every release as a card | Humanity > Devlog | **Built on the desktop 2026-12-17** (c2): `pages/devlog.rs`, the same card (`widgets/update_card.rs`) and Follow line (`data/devlog/follow.json`); it carries the full release notes once they move onto our site. |
+| `/rules` | This server's rules, who moderates, how to report and appeal | Humanity > Rules | **Built on the desktop 2026-12-17** (c2): `pages/rules.rs` draws `data/rules/page.json`, and the website's page is the same file written as plain HTML by `scripts/gen-rules-html.js` (a `page_parity_lint` pair). |
+| `/mission` | The Mission Dashboard | Humanity > Mission | **Built on the website 2026-12-17** (c2): the desktop's Mission page's mirror (section 8), a forwarder to the Library's essay until then. |
+| `/civilization` | (deleted) | none | **Merged 2026-12-17** into Mission's "Where we stand", as the desktop did in v0.1147 (the overview's Us band comes later). |
 | `/wallet-guide` | The Wallet's "?" help page | none | **Move into the help system** on both apps (a help topic and its Library page), then retire. |
 | `/onboarding` | The learn-by-doing chains as quest cards | none: Start here on the front door opens it | One-sided until the chains become how-tos (how-to.md, increment 6); the desktop shows them as the Tasks page's suggested cards. |
 | `/ops` | Operations and monitoring | Dev > Ops (the website's row) | One-sided for now; its desktop twin is the Servers page's Yours part (health, actions, the console). |
@@ -670,8 +679,8 @@ the world, Characters, Worlds, Quests, Studio, and the Dev row's Testing, Perfor
 Tuner and Journal), all by nature: no game, no saves and no broadcast in a browser. **Two parts
 are gaps** on the website: Server Settings' USER and MOD parts, and the Credits.
 
-**To build:** on the desktop, **Roadmap, Devlog and Rules**; on the website, **Mission** (and the
-Civilization merge, the Wallet guide into help, Server Settings' USER and MOD on `/server-settings`); on both,
+**To build:** on the desktop, Roadmap, Devlog and Rules, and on the website, Mission and the
+Civilization merge (all **built 2026-12-17**); the Wallet guide into help, Server Settings' USER and MOD on `/server-settings`); on both,
 **People** (with Credits and the Directory in it) and **Servers**; and Worlds on the desktop. The
 parity lint (`tests/page_parity_lint.rs`) gains a pair for each page both read: Roadmap
 (`roadmap.json`), the menu itself (`gui/navigation.json`), the destinations, People's credits.
@@ -876,9 +885,9 @@ one its page has (the world's `picker`, the Dev page's parts); and a page not bu
 never opens a desktop page, so **a row shows only pages that exist and never one under another
 page's name**. That is why the rows as drawn differ from section 3's table: the Humanity row is
 Directory (the Identity page, under the side list's word, standing where People will be),
-Governance, Laws, Donate; Mission waits because until the overview is built the Humanity page IS
-the Mission Dashboard (a Mission button would open the page Humanity opens); People, Rules,
-Roadmap, Devlog, Worlds and Servers wait for rung 7 (the Relay Control page, Servers' future Yours
+Governance, Laws, Donate, and since 2026-12-17 Mission (the Mission Dashboard left the Humanity
+page, which became the row's hub of cards), Rules, Roadmap and Devlog; People, Worlds and Servers
+wait for rung 7 (the Relay Control page, Servers' future Yours
 part, opens from the chat's sidebar as before and is in `outside`). The own-life category's word is
 "Life", a working name the operator may change (16.1). Play is a page of its own
 (`GuiPage::Play`, `src/gui/pages/play.rs`): who and where was played last and Enter the world; a

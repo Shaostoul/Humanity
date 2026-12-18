@@ -4706,6 +4706,103 @@ fn snapshot_title_tv() {
     crate::gui::pages::title::set_version_for_snapshot(None);
 }
 page_snapshot!(snapshot_humanity, "humanity", humanity, 1280, 900);
+
+/// The Mission page (2026-12-17): the hero, Start here and the first cards, with the server's numbers
+/// put in place as an answer would (no network: the address is a closed port on this computer).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_mission() {
+    render_page_png("mission", 1280, 900, |ctx, theme, state| {
+        state.servers.server_url = "http://127.0.0.1:9".into();
+        state.governance.civ_stats_loaded = true;
+        state.governance.civ_stats = Some(crate::gui::GuiCivStats::from_relay_json(&serde_json::json!({
+            "population": {"total_members": 1234, "online_now": 17, "new_this_week": 3},
+            "infrastructure": {"channels": 12, "voice_channels": 2, "projects": 7, "total_messages": 98765, "messages_today": 41},
+            "economy": {"active_listings": 5, "total_trades": 9, "total_reviews": 4},
+            "resources": {"total_tasks": 20, "tasks_completed": 15, "tasks_in_progress": 3, "tasks_open": 2},
+            "social": {"total_dms": 6},
+            "activity": {"most_active_channel": "welcome", "peak_online": 31}
+        })));
+        crate::gui::pages::mission::draw(ctx, theme, state);
+    });
+}
+
+/// The Rules page (2026-12-17): the lede, the published line and the first rules, from the
+/// data/rules/page.json that ships. No server connected, so the legal-notices line says nobody said.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_rules() {
+    render_page_png("rules", 1280, 900, |ctx, theme, state| {
+        state.servers.server_url = String::new();
+        crate::gui::pages::rules::draw(ctx, theme, state);
+    });
+}
+
+/// The Devlog (2026-12-17): six releases as the server would answer, the newest and the fourth
+/// signed (the verified colour's band and wash, the Signed mark), one headline long enough to be cut
+/// at five lines, and Load older releases under them. No network: the list is put in place as an
+/// answer would put it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_devlog() {
+    render_page_png("devlog", 1280, 900, |ctx, theme, state| {
+        state.servers.server_url = "http://127.0.0.1:9".into();
+        let titles = [
+            "the desktop gets its own Devlog, Roadmap, Rules and Mission pages",
+            "planet clouds read white in daylight",
+            "the corners of the window: Life, System, Play and Society, each with its sections, a clock and a door into the world, and every control answering the pointer and the keyboard at six window sizes from a television down to a small laptop",
+            "signed voting on local rules",
+            "the home rebuilds where you stand when its file is saved",
+            "fixes from the bug lane",
+        ];
+        let day = 86_400_000_u64;
+        let cards = titles
+            .iter()
+            .enumerate()
+            .map(|(i, t)| {
+                let version = format!("0.{}.0", 1550 - i);
+                crate::gui::widgets::update_card::Update { url: crate::relay::front_door::release_page(&version), version, title: (*t).into(), at: 1_797_292_800_000 - i as u64 * day, signed: i == 0 || i == 3 }
+            })
+            .collect();
+        state.governance.devlog = crate::gui::pages::devlog::DevlogState {
+            cards,
+            next: Some(41),
+            started: true,
+            server: "http://127.0.0.1:9".into(),
+            drawn_at: ctx.input(|i| i.time),
+            ..Default::default()
+        };
+        crate::gui::pages::devlog::draw(ctx, theme, state);
+    });
+}
+
+/// The Roadmap (2026-12-17): the newest three update cards at its top (the second signed), how much
+/// is done, the filter, Right now and the first themes, from the data/roadmap.json that ships.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap() {
+    render_page_png("roadmap", 1280, 900, |ctx, theme, state| {
+        state.servers.server_url = "http://127.0.0.1:9".into();
+        let titles = ["the desktop gets its own Devlog and Roadmap pages", "planet clouds read white in daylight", "signed voting on local rules"];
+        let day = 86_400_000_u64;
+        let cards = titles
+            .iter()
+            .enumerate()
+            .map(|(i, t)| {
+                let version = format!("0.{}.0", 1550 - i);
+                crate::gui::widgets::update_card::Update { url: crate::relay::front_door::release_page(&version), version, title: (*t).into(), at: 1_797_292_800_000 - i as u64 * day, signed: i == 1 }
+            })
+            .collect();
+        state.governance.roadmap.updates = crate::gui::pages::devlog::DevlogState {
+            cards,
+            started: true,
+            server: "http://127.0.0.1:9".into(),
+            drawn_at: ctx.input(|i| i.time),
+            ..Default::default()
+        };
+        crate::gui::pages::roadmap::draw(ctx, theme, state);
+    });
+}
 page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
 
 /// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), on the

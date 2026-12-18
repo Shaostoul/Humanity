@@ -1050,6 +1050,11 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         // Play's own page (navigation rung 2): the same triangle as going in.
         P::Play     => paint_play,
         P::Homes    => paint_house,
+        // The Humanity row's pages built on 2026-12-17, with the pictures the menu file names.
+        P::Devlog   => paint_refresh,
+        P::Roadmap  => paint_rocket,
+        P::Rules    => paint_info,
+        P::Mission  => paint_star,
         _ => return None,
     })
 }
@@ -1126,6 +1131,11 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "music" => paint_music,
         "search" => paint_search,
         "weather" => paint_weather,
+        // The Humanity row's pages the desktop built on 2026-12-17: Mission (a star), Rules (an i in
+        // a circle) and the Devlog (a turning arrow), from the website's SVGs on the same 48 grid.
+        "star" => paint_star,
+        "info" => paint_info,
+        "refresh" => paint_refresh,
         _ => return None,
     })
 }
@@ -1274,6 +1284,32 @@ pub fn paint_rocket(painter: &egui::Painter, rect: Rect, color: Color32) {
         painter.add(egui::epaint::PathShape::line(fin, s));
     }
     line48(painter, rect, color, &[(20.0, 38.0), (24.0, 44.0), (28.0, 38.0)]);
+}
+
+/// A five-pointed star, outlined: the `star` name (Mission). web/shared/icons.js's polygon.
+pub fn paint_star(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    let pts = [(24.0, 4.0), (29.0, 18.0), (44.0, 18.0), (32.0, 28.0), (36.0, 42.0), (24.0, 34.0), (12.0, 42.0), (16.0, 28.0), (4.0, 18.0), (19.0, 18.0)];
+    painter.add(egui::epaint::PathShape::closed_line(pts.iter().map(|&(x, y)| g(x, y)).collect(), stroke48(rect, color)));
+}
+
+/// An i in a circle: the `info` name (Rules). The circle, the stem, and the dot filled.
+pub fn paint_info(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    painter.circle_stroke(g(24.0, 24.0), len48(rect, 18.0), stroke48(rect, color));
+    line48(painter, rect, color, &[(24.0, 20.0), (24.0, 34.0)]);
+    painter.circle_filled(g(24.0, 14.0), len48(rect, 2.5), color);
+}
+
+/// A turning arrow, three quarters of a circle with its head at the top: the `refresh` name (the
+/// Devlog, the releases as they come). The SVG's arc from (38, 24) round to (24, 10), and the head.
+pub fn paint_refresh(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    let mut arc = Vec::new();
+    // From the right (0 degrees) clockwise on screen round through the bottom and left to the top.
+    arc48(&g, (24.0, 24.0), 14.0, 0.0, 270.0, &mut arc);
+    painter.add(egui::epaint::PathShape::line(arc, stroke48(rect, color)));
+    line48(painter, rect, color, &[(24.0, 4.0), (24.0, 10.0), (30.0, 10.0)]);
 }
 
 /// A video camera: a box with a lens funnel to its right. The `video` name (Watch).

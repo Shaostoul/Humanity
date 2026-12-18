@@ -62,10 +62,35 @@
     function start() {
       more.addEventListener('click', function () { load(); });
       say(T('devlog.loading'));
+      var follow = doc.getElementById('devlog-follow');
+      if (follow) followBar(env, follow);
       return load();
     }
 
     return { start: start, load: load, state: state };
+  }
+
+  /** The Follow line: data/devlog/follow.json, the list the desktop's Devlog reads too (one list,
+      held to both by tests/page_parity_lint.rs), each link its words and hint by key. Shown once
+      the file is read; a missing file leaves the line hidden. */
+  function followBar(env, bar) {
+    var doc = env.document;
+    return env.fetch('/data/devlog/follow.json', { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        (j.links || []).forEach(function (l) {
+          if (!l || typeof l.url !== 'string' || !/^https:\/\//.test(l.url)) return;
+          var a = doc.createElement('a');
+          a.setAttribute('href', l.url);
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener');
+          a.textContent = env.t(l.label);
+          env.hint(a, l.hint);
+          bar.appendChild(a);
+        });
+        bar.hidden = !(j.links || []).length;
+      })
+      .catch(function () { bar.hidden = true; });
   }
 
   function bootInBrowser(win) {
@@ -85,6 +110,6 @@
     else go();
   }
 
-  if (NODE) module.exports = { createDevlog: createDevlog };
+  if (NODE) module.exports = { createDevlog: createDevlog, followBar: followBar };
   else bootInBrowser(root);
 })(typeof window !== 'undefined' ? window : globalThis);

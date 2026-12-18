@@ -4,7 +4,7 @@
  * Set data-active="<key>" on the <script> tag to highlight the matching nav tab.
  * If omitted, active tab is auto-detected from the current URL.
  *
- * Valid active keys: landing, chat, tasks, map, market, settings, download, civilization
+ * Valid active keys: landing, chat, tasks, map, market, settings, download, mission
  *
  * Usage:
  *   <script src="/shared/shell.js" data-active="gear"></script>
@@ -448,7 +448,7 @@
     else if (p.startsWith('/roadmap'))   active = 'roadmap';
     else if (p.startsWith('/donate'))    active = 'donate';
     else if (p.startsWith('/crafting')) active = 'crafting';
-    else if (p.startsWith('/civilization')) active = 'civilization';
+    else if (p.startsWith('/mission'))   active = 'mission';
     // Library = everything you READ. /library is the full document tree plus the
     // dictionary; /accord is the Accord on its own public permalink. Both light
     // up the Library tab.
@@ -1700,7 +1700,8 @@
       // Organisations (2026-11-14; Guilds retired into them on 2026-11-15, and /guilds now leads here).
       mobileLink('/orgs',      'Organisations') +
       mobileLink('/donate',    'Donate') +
-      mobileLink('/civilization', 'Civilization') +
+      // Mission (2026-12-17): the Mission Dashboard, which took in the old /civilization numbers.
+      mobileLink('/mission',   'Mission') +
       mobileLink('/governance', 'Governance') +
       mobileLink('/rules',     'Rules and appeals') +
       mobileLink('/laws',      'Laws') +
@@ -1839,7 +1840,6 @@
     if (l.includes('journal')) return 'Encrypted notes and timestamped log entries.';
     if (l.includes('web')) return 'Browse curated websites and bookmarks.';
     if (l.includes('systems')) return 'Game systems and infrastructure overview.';
-    if (l.includes('civilization')) return 'The big picture: population, infrastructure, resources, and governance.';
     if (l.includes('maps')) return 'Interactive maps from local to galactic scale.';
     if (l.includes('market')) return 'Buy, sell, and trade with other users.';
     if (l.includes('wallet')) return 'Solana wallet: send, receive, swap, and stake crypto.';

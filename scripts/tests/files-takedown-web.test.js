@@ -196,7 +196,9 @@ test("the log renders without personal fields", async () => {
   // to report a copyright problem.
   const rules = fs.readFileSync(path.join(WEB, "pages", "rules.html"), "utf8");
   assert.ok(rules.includes('id="takedown-log"') && rules.includes('src="/pages/files-takedown.js'), "rules.html shows the log");
-  const section = rules.slice(rules.indexOf('id="takedowns"'), rules.indexOf("<h2>Appealing a decision</h2>"));
+  // (Since 2026-12-17 the page is written from data/rules/page.json, each heading carrying its key.)
+  const section = rules.slice(rules.indexOf('id="takedowns"'), rules.indexOf('data-i18n="rules.appeal_title"'));
+  assert.ok(section.length > 0 && rules.indexOf('data-i18n="rules.appeal_title"') > 0, "the takedowns section, then the appeals");
   assert.ok(section.includes("Report a copyright problem") && !section.includes("github.com"), "the takedowns section points to the form");
 });
 

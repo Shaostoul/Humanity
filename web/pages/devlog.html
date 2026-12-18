@@ -27,8 +27,8 @@
        shows (docs/design/front-door.md; "Keep and update devlog too", the operator, 2026-11-02).
        The list comes from THIS server (GET /api/releases), never from GitHub's API in the
        visitor's browser, so a visitor's address goes nowhere else (devlog-app.js says why).
-       Native mirror note (dual-UI parity): the desktop app's update card is the design's rung 5
-       (src/gui/widgets/update_card.rs, the Humanity overview), tracked there, not skipped. -->
+       The desktop's twin is its Devlog page (src/gui/pages/devlog.rs, 2026-12-17), with the same
+       card (src/gui/widgets/update_card.rs) and the same follow list (data/devlog/follow.json). -->
   <style>
     body { line-height: 1.6; padding-bottom: 80px; }
     .container { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
@@ -37,6 +37,7 @@
     .page-head p { color: var(--text-secondary); max-width: 640px; margin: 0 auto; }
     .follow-bar { text-align: center; margin: 14px 0 6px; font-size: 0.92rem; color: var(--text-muted); }
     .follow-bar a { color: var(--accent); margin: 0 8px; }
+    .follow-bar[hidden] { display: none; }
     .devlog-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 18px; }
     .devlog-note { text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 14px; }
     .devlog-status { text-align: center; color: var(--text-muted); padding: 32px 0; }
@@ -64,12 +65,10 @@
     <div class="container">
       <h1 data-i18n="devlog.title">Devlog</h1>
       <p data-i18n="devlog.intro">Every release, as it ships. HumanityOS is built in the open, usually several releases a day, and this page is the receipt.</p>
-      <div class="follow-bar">
+      <!-- Where to follow the releases: data/devlog/follow.json, the desktop's list too, drawn by
+           devlog-app.js followBar (the links appear once the file is read). -->
+      <div class="follow-bar" id="devlog-follow" hidden>
         <span data-i18n="devlog.follow">Follow:</span>
-        <a href="https://github.com/Shaostoul/Humanity/releases.atom" data-i18n-tip="devlog.rss_hint" data-tip-desc="The release feed, for a feed reader. It comes from GitHub, where the code lives." data-i18n="devlog.rss">RSS</a>
-        <a href="https://github.com/Shaostoul/Humanity/releases" target="_blank" rel="noopener" data-i18n-tip="devlog.github_hint" data-tip-desc="Opens the project's releases on GitHub, with the full notes of each." data-i18n="devlog.github">GitHub</a>
-        <a href="https://x.com/Shaostoul" target="_blank" rel="noopener" data-i18n-tip="devlog.x_hint" data-tip-desc="Opens the project's account on X." data-i18n="devlog.x">X</a>
-        <a href="https://discord.gg/9XxmmeQnWC" target="_blank" rel="noopener" data-i18n-tip="devlog.discord_hint" data-tip-desc="Opens the project's Discord server." data-i18n="devlog.discord">Discord</a>
       </div>
     </div>
   </header>

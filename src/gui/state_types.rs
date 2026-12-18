@@ -284,7 +284,6 @@ pub struct GuiCivStats {
     pub tasks_completed: u32,
     pub tasks_in_progress: u32,
     pub tasks_open: u32,
-    pub total_follows: u32,
     pub total_dms: u32,
     pub most_active_channel: String,
     pub peak_online: u32,
@@ -319,7 +318,6 @@ impl GuiCivStats {
             tasks_completed: n(&["resources", "tasks_completed"]),
             tasks_in_progress: n(&["resources", "tasks_in_progress"]),
             tasks_open: n(&["resources", "tasks_open"]),
-            total_follows: n(&["social", "total_follows"]),
             total_dms: n(&["social", "total_dms"]),
             most_active_channel: v
                 .get("activity")
@@ -527,7 +525,6 @@ mod listing_mapping_tests {
         assert_eq!(s.total_messages, 2375);
         assert_eq!(s.active_listings, 5);
         assert_eq!(s.tasks_completed, 21);
-        assert_eq!(s.total_follows, 8);
         assert_eq!(s.most_active_channel, "global");
         assert_eq!(s.peak_online, 4);
 

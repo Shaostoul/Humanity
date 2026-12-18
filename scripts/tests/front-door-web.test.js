@@ -22,6 +22,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
 const FD = require(path.join(WEB, "shared", "front-door.js"));
 const PAGE = require(path.join(WEB, "pages", "index-app.js"));
 const DEVLOG = require(path.join(WEB, "pages", "devlog-app.js"));
+const ROADMAP = require(path.join(WEB, "pages", "roadmap-app.js"));
 
 const data = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", rel), "utf8"));
 const EN = data("i18n/en.json");
@@ -354,6 +355,98 @@ test("11. the Devlog reads this server's /api/releases, a page at a time, and ne
   await d.start();
   await H.settle();
   assert.strictEqual(down.getElementById("devlog-status").textContent, EN.devlog.offline);
+});
+
+// Seen red 2026-12-17 in a copy of web/ whose followBar appended no link: "every link, in the file's order".
+test("11b. the Devlog's Follow line is data/devlog/follow.json, the desktop's list too, each link its words and hint by key", async () => {
+  const html = fs.readFileSync(path.join(WEB, "pages", "devlog.html"), "utf8");
+  assert.ok(html.includes('id="devlog-follow"'), "devlog.html holds the Follow line's place");
+  const file = data("devlog/follow.json");
+  assert.ok(file.links.length >= 4, "the follow list is read");
+  const doc = H.fakeDocument();
+  const bar = doc.createElement("div");
+  bar.hidden = true;
+  doc.body.appendChild(bar);
+  const net = network({});
+  await DEVLOG.followBar({ document: doc, fetch: net.fetch, t, hint }, bar);
+  await H.settle();
+  assert.deepStrictEqual(net.asked, ["/data/devlog/follow.json"]);
+  const links = bar.children.filter((e) => e.tagName === "A");
+  assert.deepStrictEqual(links.map((a) => a.getAttribute("href")), file.links.map((l) => l.url), "every link, in the file's order");
+  assert.deepStrictEqual(links.map((a) => a.textContent), file.links.map((l) => t(l.label)));
+  assert.deepStrictEqual(links.map((a) => a.getAttribute("data-hint-key")), file.links.map((l) => l.hint));
+  assert.strictEqual(bar.hidden, false, "shown once read");
+
+  const gone = H.fakeDocument();
+  const empty = gone.createElement("div");
+  await DEVLOG.followBar({ document: gone, fetch: network({ "/data/devlog/follow.json": 500 }).fetch, t, hint }, empty);
+  await H.settle();
+  assert.strictEqual(empty.hidden, true, "a file that cannot be read leaves the line hidden");
+});
+
+// ── The Roadmap ──
+
+// Seen red 2026-12-17 in a copy of web/ (HOS_WEB_DIR) whose filter buttons stored no press:
+// the filter stayed "all" (expected "next").
+test("11c. the Roadmap reads data/roadmap.json, every word by key; its filter, folds and newest three cards work", async () => {
+  const html = fs.readFileSync(path.join(WEB, "pages", "roadmap.html"), "utf8");
+  const at = (s) => html.indexOf(s);
+  assert.ok(at('src="/shared/i18n.js"') > 0 && at('src="/shared/i18n.js"') < at('src="/pages/roadmap-app.js"'), "the words load before the page");
+  assert.ok(at('src="/shared/front-door.js"') > 0 && at('href="/shared/update-card.css"') > 0, "the shared update card");
+  assert.ok(!/minigame/i.test(html), "no hand-written Proposed Minigames section");
+  assert.ok(html.includes('data-i18n="roadmap.title"') && html.includes('href="/devlog"'), "the title by key; Every update opens the Devlog");
+  const map = data("roadmap.json");
+  for (const item of map.now.concat(...map.themes.map((th) => th.items))) {
+    assert.ok(ROADMAP.STATUSES.includes(item.status), item.status + " is a status the filter knows");
+  }
+  const doc = H.fakeDocument();
+  for (const [id, tag] of [["overview-done", "div"], ["overview-fill", "div"], ["overview-total", "div"], ["rm-updates-title", "h2"], ["rm-update-list", "div"], ["filter-bar", "div"], ["tiers-container", "div"]]) {
+    const e = doc.createElement(tag);
+    e.setAttribute("id", id);
+    if (id === "rm-updates-title") e.hidden = true;
+    doc.body.appendChild(e);
+  }
+  const net = network({ "/api/releases": { releases: updates(9), next: 1 } });
+  const page = ROADMAP.createRoadmap({ document: doc, fetch: net.fetch, t, hint, icon: () => "", fd: FD, now: () => 1_792_800_000_000 });
+  await page.start();
+  await H.settle();
+  assert.deepStrictEqual(net.asked.slice().sort(), ["/api/releases?limit=3", "/data/roadmap.json"]);
+  assert.strictEqual(byClass(doc.getElementById("rm-update-list"), "update-card").length, 3, "the newest three");
+  assert.strictEqual(doc.getElementById("rm-updates-title").hidden, false, "their heading shows once they arrive");
+  assert.strictEqual(doc.getElementById("overview-done").textContent, t("roadmap.done_count", { n: map.summary.done }));
+
+  const box = doc.getElementById("tiers-container");
+  const texts = () => all(box).map((e) => e.textContent);
+  const buttons = () => doc.getElementById("filter-bar").children;
+  assert.deepStrictEqual(buttons().map((b) => b.textContent), [t("roadmap.filter_all")].concat(ROADMAP.STATUSES.map((s) => t("roadmap.status_" + s))), "the filter's words by key, in order");
+  assert.ok(buttons().every((b) => b.getAttribute("data-hint-key")), "every filter button has its hint");
+  assert.ok(texts().includes(t("roadmap.now_title")) && texts().includes(t("roadmap.recent_title")));
+  const once = (s) => map.now.concat(map.recent, ...map.themes.map((th) => th.items)).filter((i) => i.text === s).length === 1;
+  const done = map.themes.flatMap((th) => th.items).find((i) => i.status === "done" && once(i.text)).text;
+  const shows = (s) => byClass(box, "rm-text").some((e) => e.textContent.startsWith(s));
+  assert.ok(shows(done));
+  buttons().find((b) => b.getAttribute("data-filter") === "next").click();
+  assert.strictEqual(page.state.filter, "next");
+  assert.ok(!shows(done), "Next hides the done items");
+  assert.ok(!texts().includes(t("roadmap.recent_title")), "and Recently shipped");
+  buttons().find((b) => b.getAttribute("data-filter") === "all").click();
+  assert.ok(shows(done), "All shows them again");
+
+  const first = map.themes[0].items.find((i) => once(i.text)).text;
+  const header = byClass(box, "tier-header")[0];
+  assert.strictEqual(header.getAttribute("data-hint-key"), "roadmap.theme_fold_hint");
+  header.click();
+  assert.ok(!shows(first), "the header folds its theme");
+  byClass(box, "tier-header")[0].click();
+  assert.ok(shows(first), "and opens it again");
+
+  const down = H.fakeDocument();
+  const c = down.createElement("div");
+  c.setAttribute("id", "tiers-container");
+  down.body.appendChild(c);
+  await ROADMAP.createRoadmap({ document: down, fetch: network({ "/data/roadmap.json": 500, "/api/releases": 500 }).fetch, t, hint, icon: () => "", fd: FD }).start();
+  await H.settle();
+  assert.strictEqual(c.textContent, EN.roadmap.unavailable);
 });
 
 // Red first, 2026-11-02, each break made in a copy of web/ (HOS_WEB_DIR) by

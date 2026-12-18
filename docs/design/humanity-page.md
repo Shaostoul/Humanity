@@ -1,14 +1,21 @@
 # The Humanity Page: the mission of our civilization
 
 > Source: operator (Shaostoul), 2026-06-03. This is the spec for the **Humanity**
-> tab (the tab the **H** button opens). The Civilization page is being repurposed
-> into its Community/Mission Dashboard. Capture-first; build follows.
+> tab (the tab the **H** button opens), whose content became the Mission page on
+> 2026-12-17, the old Civilization page's live numbers folded in (below). Capture-first;
+> build follows.
 
 > **Copy rule (v0.363):** NO em-dashes in user-facing copy. They read as
 > machine-written and cost trust on a landing page (operator: "people see em
 > dashes and immediately leave"). Use periods, commas, or parentheses. The
-> native page (`src/gui/pages/humanity.rs`) is the canonical copy; the web
+> native page (`src/gui/pages/mission.rs`) is the canonical copy; the web
 > landing mirrors it verbatim.
+
+**Since 2026-12-17 this page is Mission** (`GuiPage::Mission`, `src/gui/pages/mission.rs`; the
+website's `/mission`, `mission.html` + `mission-app.js`, its mirror word for word): the Mission
+Dashboard left the Humanity page, which became the Humanity row's hub of cards on both apps
+(`data/humanity/cards.json`; docs/design/navigation.md section 8). Its words moved from
+`humanity.*` to `mission.*` in `data/i18n/en.json`; "the Humanity tab" below means the Mission page.
 
 **Checked against the code 2026-12-11:** the licence line (the project is no longer all CC0: AGPL
 code, CC BY-SA docs, CC0 data, per LICENSING.md, as the page's own words in `data/i18n/en.json`

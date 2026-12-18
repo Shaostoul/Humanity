@@ -223,16 +223,18 @@ fn scene_state(scene: &Scene) -> GuiState {
 /// Governance page's proposals (none, as on united-humanity.us that day), the Bugs page's list and
 /// the Market's signed directory (rows, as united-humanity.us has; its snapshot rows, kept on this
 /// thread). The Files page is seeded in its own scene (`seed_files`): its list belongs to the
-/// server the scene connects to.
+/// server the scene connects to. Since 2026-12-17 the live numbers are the Mission page's
+/// (page_mission), and the Devlog, the Roadmap and the Rules page ask too (`seed_releases_and_rules`).
 fn server_answers(s: &mut GuiState) {
     seed_civilization(s);
+    seed_releases_and_rules(s);
     s.governance.governance_fetched_for = s.servers.server_url.trim_end_matches('/').to_string();
     seed_bugs();
     crate::gui::pages::market_directory::seed_for_snapshot();
 }
 
-/// The Humanity page's live numbers (its Mission Dashboard, civilization.rs `poll_stats`) as a
-/// server answers them, so the page asks nothing (BUG-526).
+/// The Mission page's live numbers (Where we stand, mission.rs `poll_stats`) as a server answers
+/// them, so the page asks nothing (BUG-526).
 fn seed_civilization(s: &mut GuiState) {
     s.governance.civ_stats = Some(crate::gui::GuiCivStats {
         total_members: 1284,
@@ -250,12 +252,43 @@ fn seed_civilization(s: &mut GuiState) {
         tasks_completed: 141,
         tasks_in_progress: 38,
         tasks_open: 51,
-        total_follows: 0,
         total_dms: 905,
         most_active_channel: "general".into(),
         peak_online: 88,
     });
     s.governance.civ_stats_loaded = true;
+}
+
+/// The release cards the Devlog and the Roadmap's newest three show (GET /api/releases), and who
+/// receives legal notices on the Rules page (GET /api/server-operator), as a server answers them, so
+/// none of the three asks (BUG-526) and the update cards are measured on a phone: long headlines, a
+/// signed one, and Load older releases at the Devlog's end. Each is taken as this visit's (drawn a
+/// moment ago, from the scene's server), so no page asks again.
+fn seed_releases_and_rules(s: &mut GuiState) {
+    use crate::gui::pages::devlog::DevlogState;
+    use crate::gui::widgets::update_card::Update;
+    let server = s.servers.server_url.trim_end_matches('/').to_string();
+    let card = |version: &str, title: &str, signed: bool| Update {
+        version: version.into(),
+        title: title.into(),
+        url: format!("https://github.com/Shaostoul/Humanity/releases/tag/v{version}"),
+        at: 1_766_000_000_000,
+        signed,
+    };
+    let cards = vec![
+        card("0.1591.0", "The Donate page's questions open on the desktop; the HOS coin on the Donate page", true),
+        card("0.1590.0", "Getting started explains the top bar and the tray icon, and the cloud project's first changes", false),
+        card("0.1589.0", "The base service keeps the servers connected while the game is closed", true),
+    ];
+    s.governance.devlog = DevlogState { cards: cards.clone(), next: Some(1), started: true, server: server.clone(), drawn_at: f64::MIN_POSITIVE, ..Default::default() };
+    s.governance.roadmap.updates = DevlogState { cards, next: None, started: true, server, drawn_at: f64::MIN_POSITIVE, ..Default::default() };
+    let mut said = crate::gui::pages::server_settings::operator::Served::default();
+    said.operator.responsible = "River Co-op".into();
+    said.operator.contact = "notices@example.org".into();
+    let rules = &mut s.governance.rules;
+    rules.server = s.servers.server_url.clone();
+    rules.notices = Some(Ok(said));
+    rules.drawn_at = f64::MIN_POSITIVE;
 }
 
 /// The Bugs page's list as a server answers it: three reports, one of them with a long title and a

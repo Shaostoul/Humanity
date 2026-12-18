@@ -68,6 +68,8 @@ pub mod shelf;
 // Cards that use the width (2026-10-30): a grid of cards in rows that fill the window, and a card's
 // parts (a status pill, a have-of-need gauge, a fold for the long words). The Home page first.
 pub mod cards;
+// The update card (2026-12-17): one release, on the Devlog and the Roadmap (web/shared/front-door.js `updateCard`).
+pub mod update_card;
 // Table or cards (2026-10-30): the toggle any list can show itself by, and the compact table it
 // switches to. The Home page's animals and loops first.
 pub mod view_toggle;

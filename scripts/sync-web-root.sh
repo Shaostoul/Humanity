@@ -55,6 +55,10 @@ rm -f "$DST/trade.html" "$DST/pages/trade-app.js"
 # (websites.html at /websites) and Admin became Server settings (server-settings.html at
 # /server-settings); the old addresses went with no redirect (CLAUDE.md 2026-10-19).
 rm -f "$DST/web.html" "$DST/pages/web-app.js" "$DST/admin.html" "$DST/pages/admin-app.js" "$DST/pages/admin-console.js"
+# Retired 2026-12-17: the Civilization page folded into Mission (its live numbers are /mission's
+# "Where we stand", mission-app.js), and /mission stopped forwarding to the Library, so its
+# forwarder script went too; /civilization went with no redirect (CLAUDE.md 2026-10-19).
+rm -f "$DST/civilization.html" "$DST/pages/civilization-app.js" "$DST/pages/mission-redirect.js"
 # Retired 2026-07-30: three catalogs merged into data/external/catalog.json.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 
