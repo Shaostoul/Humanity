@@ -356,7 +356,7 @@
           <button id="fed-add-url-btn" type="button">Add by address</button>
         </div>
         <div class="fed-add-row">
-          <input id="fed-add-key" type="text" placeholder="the 3,904-character key from their Host Node page" autocomplete="off">
+          <input id="fed-add-key" type="text" placeholder="the key from its Server settings, Federation" data-i18n-placeholder="server_settings.federation.key_placeholder" data-i18n-tip="server_settings.federation.key_hint" autocomplete="off" data-tip-desc="Paste the other server's federation key here. Its admin finds it in Server settings, under Federation, as This server's federation key.">
           <input id="fed-add-key-name" type="text" placeholder="name (optional)" autocomplete="off">
           <button id="fed-add-key-btn" type="button">Add by key</button>
         </div>
@@ -575,7 +575,7 @@
 <!-- The action registry (2026-10-22): BLAKE3 for the signed purpose, the shared rules, the panels. -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026121101"></script>
-<script src="/pages/server-settings-console.js?v=2026121101"></script>
+<script src="/pages/server-settings-console.js?v=2026121701"></script>
 <script src="/pages/server-settings-app.js?v=2026121101"></script>
 <script src="/pages/backups-admin.js?v=2026121101"></script>
 </body>

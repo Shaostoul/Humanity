@@ -879,7 +879,7 @@ pub async fn run_relay() {
     tracing::info!("Files content labels: {}", files::labels().iter().map(|l| l.id.as_str()).collect::<Vec<_>>().join(", "));
 
     // Owner-is-admin (v0.1134): a self-hosted node grants its OWNER the
-    // admin role at startup. The in-app Host Node page sets this env var to
+    // admin role at startup. The Servers page's "Host a node on this PC" (host_node.rs) sets this env var to
     // the app identity's key before starting the node; without it, the
     // person hosting the server had no admin sections in Server Settings on
     // their own machine (operator field test 3). Never downgrades: an

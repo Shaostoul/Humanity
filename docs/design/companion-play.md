@@ -78,7 +78,7 @@ His answer, 2026-11-27: "Let's go ahead plan it."
 | Game notices | `data/notifications/notifications.json` `game_events` (`crop_ripe`, `water_low`, `short_of_air`, `hungry`, `thirsty`), `systems::push_game_event`, `notifications::game::Folder` ([notifications.md](notifications.md) section 11: "Nothing is networked: an event is this device's") | The rows and the fold the host's notices reuse |
 | The phone | [platforms.md](platforms.md) A1: the app pages run without the world's renderer, and Play's Enter button becomes a notice (`crates/humanity-core/src/platform/device.rs`); A4: Stay connected while closed (`src/notifications/stay_connected.rs`, a foreground service) | The panel already has a place on the phone, and a held connection |
 | Host a node | `src/gui/pages/host_node.rs`: the relay in this app's own process on its own thread; Who can connect (this computer, or devices on my network); a Public address; Tailscale (`ON_TAILNET`); the owner's door on 127.0.0.1 for this app's key alone (`src/relay/audience.rs`) | Single player as your own server, mostly built |
-| Your identity on the phone | Settings > Identity: a QR another device scans to bring this identity onto it (`src/gui/pages/settings.rs`) | The phone signs in as you |
+| Your identity on the phone | Settings > Account, under Identity: a QR another device scans to bring this identity onto it (`src/gui/pages/settings.rs`) | The phone signs in as you |
 | Your own mailbox, sealed | `src/net/self_mail.rs`, key cards ([key-cards.md](key-cards.md)) | A way for notices to reach your phone without opening your PC (question 5) |
 | The Play hub | `src/gui/pages/play.rs`: a card per game page with its `hub_summary` ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 7) | Where the panel's card goes |
 | The home's widgets | `src/gui/pages/home_loops.rs`, `herd.rs` (`animal_care::HerdRow`), `household.rs` on the Homes page | Reused, not rebuilt |
@@ -466,8 +466,9 @@ what you find on entering is the same, and the panel can watch it meanwhile.
    written. (Today any key that connects is joined as a member: `sign_ups.rs`, `join_as_member`.)
 3. **A QR code.** The desktop shows the node's addresses on this network (and its Tailscale address
    when it is on one) and the fingerprint of the node's own TLS certificate. The phone, which
-   already has your identity from Settings > Identity's device-link QR, scans it with "Add my own
-   server".
+   already has your identity from the device-link QR in Settings > Account, under Identity, scans it
+   with "Add my own server". (Checked against the code 2026-12-17: the identity, its device linking
+   included, is a section of Settings > Account in `src/gui/pages/settings.rs`; BUG-540.)
 4. **Encrypted and pinned.** The node serves TLS with a certificate it makes for itself, and the
    phone pins the fingerprint from the QR. No domain and no certificate authority are needed; it
    works on a home network and through a router's port forward. Plain http to a node on a network

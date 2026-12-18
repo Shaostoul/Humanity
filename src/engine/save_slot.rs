@@ -874,7 +874,8 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
                 return Err("Connect to a server in Chat first.".into());
             }
             if crate::gui::pages::where_you_live::server_slot(gui).is_none() {
-                return Err("A server keeps your home there under your identity: make one first (Settings > Identity).".into());
+                // The words' own key, which says where the identity is now (BUG-540, GitHub issue 19).
+                return Err(humanity_core::i18n::t("where_you_live.needs_identity").to_string());
             }
             gui.player.launcher_where_kind = crate::gui::LauncherWhere::Server;
             gui.player.launcher_selected_server = Some(crate::gui::pages::showroom::CONNECTED_SERVER_ID.to_string());

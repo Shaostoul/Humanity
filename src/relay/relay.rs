@@ -4846,8 +4846,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         // node behind a router has no URL to fetch, but it can
                                         // dial OUT; pinning its key here lets its inbound hello
                                         // verify, and the peering rides the socket it opens.
-                                        // The key is shown copyable on that node's Host Node
-                                        // page. url is a non-http marker so the outbound
+                                        // The key is shown copyable in that server's Server
+                                        // settings, under Federation. url is a non-http marker so the outbound
                                         // dialer skips this row (it only dials http/https).
                                         "/server-add-key" => {
                                             let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
@@ -4861,7 +4861,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                 // Dilithium3 since 2026-09-06; 64 (Ed25519) refused every current key.
                                                 let key_ok = crate::relay::handlers::federation::is_server_key(&key);
                                                 if !key_ok {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /server-add-key <server-key> [name]\nA server key is 3,904 hex characters: copy it from the other node's Host Node page (Federation key, Copy).".to_string() };
+                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /server-add-key <server-key> [name]\nA server key is 3,904 hex characters: copy it from the other server's Server settings, under Federation (This server's federation key, Copy).".to_string() };
                                                     let _ = state_clone.broadcast_tx.send(private);
                                                 } else {
                                                     let display_name = name.unwrap_or_else(|| format!("node-{}", humanity_core::text::prefix(&key, 8)));

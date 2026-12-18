@@ -3064,7 +3064,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         state.prefs.settings_dirty = true;
     }
     // What volume a new video starts at (2026-11-06; humanity_core::audio::start_volume): every
-    // video the app plays, in chat, on the Media page and on a screen in the world.
+    // video the app plays, in chat, on the Files page and on a screen in the world.
     if video_start_choices(ui, theme, hint, accent) {
         state.prefs.settings_dirty = true;
     }
