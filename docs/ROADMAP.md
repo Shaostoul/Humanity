@@ -43,7 +43,23 @@ The active queue, strict-ranked. The top item is what is being worked on next.
 Tactical, per-iteration detail lives in `docs/PRIORITIES.md` and
 `data/coordination/orchestrator_state.json`; this is the strategic summary.
 
-1. `[building]` **Planet-scale rendering realism**, the arc the project has been built
+**Since 2026-12-04 the communication app comes first** (operator: "Let's focus on the communication
+app side of things for now. Since this will be the most appealing to most people."). Item 1 below
+outranks the game items under it, which are paused where they stand until the operator changes
+the order (PRIORITIES TIER 0, "NOW"). Synced from PRIORITIES on 2026-12-18.
+
+1. `[building]` **The communication app first: calls, phones, then organizing.** Calls that
+   stopped after one or two, the website's mute, lost-audio repair and Send my log, and the fixes
+   that would stop real people on phones (whole-app updates, the hang on reopening, swipe typing and
+   emoji, notifications after a restart) all shipped in v0.1588.0; calls over TCP and TLS on port 443
+   are live on united-humanity.us since 2026-12-09. What remains of the first two steps is one
+   test session on a phone. NOW: organize and vote. Organisations rung 3 (events in the one
+   Calendar, the organisation's chat and announcements in the one Chat) was built in both apps on
+   2026-12-14; votes with the minute book (rung 6a) are being built. NEXT, in the operator's order:
+   the village server (federation between servers run by different people, private messages across
+   servers), marketplace polish, money. Detail: `docs/PRIORITIES.md` TIER 0,
+   `docs/design/organisations.md` and `docs/design/mobile-pilot.md`.
+2. `[building]` **Planet-scale rendering realism**, the arc the project has been built
    around since v0.85x. SHIPPED: chunked-LOD Earth at true 1 m scale, live NASA weather
    and seven cloud families, Gerstner oceans, a real sun shadow map, SSAO, god rays and
    triplanar ground; then the realism pass (physical atmosphere, the ocean rework with
@@ -64,7 +80,7 @@ Tactical, per-iteration detail lives in `docs/PRIORITIES.md` and
    light, and the home casting sun shadows); then the far-rung gates, the deeper cloud
    work that is merged but not yet switched on. After those, from the frame-cost arc: a
    pipeline cache, a near-tree level-of-detail ladder, and light clustering.
-2. `[building]` **In-world screens: the app's pages as touchscreens in the 3D world.**
+3. `[building]` **In-world screens: the app's pages as touchscreens in the 3D world.**
    SHIPPED (v0.1313 to v0.1325): a wall screen draws the real inventory or tasks page
    (the same page, the same data, not a picture of it) and takes look-and-click, scroll
    and typing; a screens den with six live walls (the great room's east end since
@@ -75,7 +91,7 @@ Tactical, per-iteration detail lives in `docs/PRIORITIES.md` and
    whose terms forbid it is never shown, an unreviewed one says so). NEXT: playback
    synchronised between players, and subtitles. Design in
    `docs/design/in-world-screens.md`, `readable-web.md`, `media-player.md`.
-3. `[building]` **Make the game legible and durable.** An honest assessment against the
+4. `[building]` **Make the game legible and durable.** An honest assessment against the
    code (`docs/design/playable-assessment-2026-09-19.md`) found eleven loops that close
    end to end, and that what was missing is the layer between the simulation and the
    person. Done since: what you build is saved, and crops, crafts, machines, the mining
@@ -89,20 +105,20 @@ Tactical, per-iteration detail lives in `docs/PRIORITIES.md` and
    walls on uneven ground meet the roof; and a roof on three walls keeps the wind off only
    with its open side away from the wind. Remaining: a scripted first run; a second storey,
    which needs standing on what you built; and a fire to keep warm by.
-4. `[planned]` **Populate the ship, and seat a dozen players.** Simple AI inhabitants who
+5. `[planned]` **Populate the ship, and seat a dozen players.** Simple AI inhabitants who
    live their lives in a mothership sector (aggregate population, a derived roster, an
    embodied set only for what you can see, so cost scales with what is visible rather
    than with who lives there), and co-op that seats at least a dozen. Honest gap first:
    nothing in the engine can path an agent around a wall yet, and there is no skeletal
    animation, so a crowd today would be sliding markers. Design in
    `docs/design/crowd-simulation.md` and `docs/design/game-modes.md`.
-5. `[planned]` **Multiplayer co-presence + the character selector**, paused behind the
+6. `[planned]` **Multiplayer co-presence + the character selector**, paused behind the
    graphics arc. Client wiring shipped (v0.472): two players share the VPS world, stream
    position, and see each other as avatars; pending a two-player live test. Remaining:
    nameplates, the world-snapshot prefill, and the CHARACTER LAUNCHER (self-custodial
    LOCAL vs server-authoritative SERVER characters, open / closed / hybrid). Design in
    `docs/design/characters-and-servers.md`.
-6. `[next]` **Operator-held:** sign the published releases (the desktop updater only
+7. `[next]` **Operator-held:** sign the published releases (the desktop updater only
    offers signed builds, and v0.1313 onward are unsigned), **GitHub branch + tag
    protection on `main`** (deploy auto-pushes to the live relay with no approval gate),
    and the backup-restore drill.
