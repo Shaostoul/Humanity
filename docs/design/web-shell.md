@@ -126,7 +126,7 @@ fails while the block is out of date, and runs the real shell to check the row i
 inside the old Tauri desktop shell). It sits at the site root because a worker covers only the folder
 its script is in unless the server widens that with a `Service-Worker-Allowed` header, which ours
 does not send; `scripts/sync-web-root.sh` copies it there with the other root files. Until
-2026-12-18 (BUG-545) it was `web/shared/sw.js`, covering `/shared/`, where no page is: it answered
+2026-12-18 (BUG-545) it was `web/shared/sw.js` (moved), covering `/shared/`, where no page is: it answered
 no page's requests and `navigator.serviceWorker.ready` never resolved, so the chat's Web Push
 subscription and Settings' unsubscribe never completed, and the chat registered a `/sw.js` the
 site answered with 404. Its rules, from the file:
