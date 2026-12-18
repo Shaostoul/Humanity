@@ -47,8 +47,13 @@ fn snapshot(state: &GuiState) -> Personal {
     }
 }
 
-/// Put what a file held into the state.
+/// Put what a file held into the state, and the next new note's id after the highest one read
+/// (never below the counter already reached). Counted from 1 at every start, the first new note
+/// shared id 1 with a kept note, the page opened and edited the kept note in its place, and Delete
+/// (`retain(id != ...)`) removed both (BUG-532).
 fn apply(state: &mut GuiState, p: Personal) {
+    let next = p.notes.iter().map(|n| n.id.saturating_add(1)).max().unwrap_or(1);
+    state.tools.notes_next_id = state.tools.notes_next_id.max(next);
     state.tools.notes = p
         .notes
         .into_iter()
@@ -107,6 +112,22 @@ mod tests {
         apply(&mut b, serde_json::from_str(&json).expect("the file reads back"));
         assert_eq!(b.tools.notes.len(), 1);
         assert_eq!((b.tools.notes[0].id, b.tools.notes[0].title.as_str(), b.tools.notes[0].content.as_str(), b.tools.notes[0].modified), (7, "Seeds", "Order tomato seed by March.", 1_761_300_000));
+    }
+
+    /// After a restart a new note never takes the id of a note read from the file (BUG-532): ids
+    /// were counted from 1 every start, so the first new note shared id 1 with a kept one, the page
+    /// opened and edited the kept note in its place, and Delete (`retain(id != ...)`) removed both.
+    /// Seen red 2026-12-17 without the fix: "the next new note would take id 1".
+    #[test]
+    fn a_new_note_after_a_restart_never_takes_a_kept_notes_id() {
+        let mut a = GuiState::default();
+        for id in [1, 2, 5] {
+            a.tools.notes.push(GuiNote { id, title: format!("n{id}"), content: String::new(), modified: 1 });
+        }
+        let json = serde_json::to_string_pretty(&snapshot(&a)).expect("the state saves");
+        let mut b = GuiState::default();
+        apply(&mut b, serde_json::from_str(&json).expect("the file reads back"));
+        assert!(b.tools.notes_next_id > 5, "the next new note would take id {}, which a kept note already has or could have", b.tools.notes_next_id);
     }
 
     /// A file from before 2026-12-10 still reads its notes; the Calendar's old list beside them is
