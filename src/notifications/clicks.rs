@@ -11,8 +11,9 @@
 //! - **The cues that need no sound** ([`cues`]): in the world with the window in front, a short
 //!   banner at the top of the screen (a toast may sit behind a full-screen game, and a focused
 //!   window gets no toast); with the window behind, the taskbar button flashes. Both only for what
-//!   THE rule let through, and neither while the window is hidden in the tray (there is no
-//!   taskbar button then, and the toast is the cue). The banner's words are the notice's
+//!   THE rule let through, and neither while the window is hidden (a phone app off the screen,
+//!   engine/app_lifecycle.rs, or the connection-only start, engine/connection_only.rs: there is no
+//!   window to flash then, and the system's notice is the cue). The banner's words are the notice's
 //!   (`decide::words`), so it shows the message only when "What a notice shows" does. No banner
 //!   while the window is broadcast (Studio's Go Live captures what the window paints).
 
@@ -154,7 +155,9 @@ pub fn run_id() -> &'static str {
 pub struct Window {
     /// It has the keyboard focus.
     pub focused: bool,
-    /// It is hidden in the tray (closed with "keeps running in the tray" on).
+    /// It is hidden: a phone app off the screen (engine/app_lifecycle.rs) or the connection-only
+    /// start (engine/connection_only.rs). The desktop game never hides since the base service took
+    /// the tray (piece 1e); closing it ends it.
     pub hidden: bool,
     /// The person is playing in the world (no page open over it).
     pub in_world: bool,

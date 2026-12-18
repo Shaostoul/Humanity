@@ -631,14 +631,13 @@ mod tests {
     /// server alike (federation's gossip calls this same function): a correctly signed object whose
     /// `cbor_canonical_v1` payload is not exactly the canonical encoding of what it holds, whose
     /// encoding the protocol does not define, or whose numbers pass 2^53 - 1 is refused and nothing
-    /// is stored; an encrypted payload is opaque and kept. The relay used to keep them all, so the
+    /// is stored. The relay used to keep them all, so the
     /// desktop, the website and this relay could read one signed object three ways.
     ///
     /// Red first, 2026-12-13, with put_signed_object as it was at feb0a73f5: all 8 were kept, from a
     /// submission and from a peer alike (16 lines).
     #[test]
     fn the_door_keeps_only_an_object_in_its_one_form() {
-        use humanity_protocol::object::PAYLOAD_ENCODING_ENCRYPTED;
         let db = make_test_storage();
         let kp = DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&[0x51; 32]));
         let signed = |payload: Vec<u8>, encoding: &str, created_at: u64| {
@@ -653,6 +652,7 @@ mod tests {
             ("bytes left over", signed(vec![0xa1, 0x61, b'a', 0x01, 0x00], PLAIN, 4)),
             ("no payload at all", signed(Vec::new(), PLAIN, 5)),
             ("an encoding the protocol does not define", signed(vec![0xa0], "cbor_v2", 6)),
+            ("the retired encrypted label (GitHub issue 8)", signed((0u8..40).collect(), "xchacha20poly1305_v1", 8)),
             ("a time past 2^53 - 1", signed(vec![0xa0], PLAIN, past)),
             ("a version past 2^53 - 1", ObjectBuilder::new("note_v1").created_at(7).payload_raw(vec![0xa0]).payload_schema_version(past).sign(&kp).unwrap()),
         ];
@@ -667,8 +667,6 @@ mod tests {
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
         assert_eq!(db.count_signed_objects(None).unwrap(), 0, "nothing refused was stored");
-        let sealed = signed((0u8..40).collect(), PAYLOAD_ENCODING_ENCRYPTED, 8);
-        assert!(db.put_signed_object(&sealed, None).unwrap(), "an encrypted payload is opaque bytes, kept");
         assert!(db.put_signed_object(&signed(vec![0xa1, 0x61, b'a', 0x01], PLAIN, 9), Some("peer.example")).unwrap(), "a canonical payload is kept");
     }
 

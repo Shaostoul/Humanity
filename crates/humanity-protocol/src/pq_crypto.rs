@@ -4,7 +4,8 @@
 //! - **ML-DSA-65** (a.k.a. Dilithium3, FIPS 204) for object signing
 //! - **ML-KEM-768** (a.k.a. Kyber768, FIPS 203) for key encapsulation
 //! - **Argon2id** (separate `kdf` module) for password-based KDF
-//! - **AES-256-GCM** / **XChaCha20-Poly1305** for symmetric encryption (existing modules)
+//! - **AES-256-GCM** for symmetric encryption (the DM seal, the sealed files and stores; the
+//!   whole list is docs/reference/cryptography.md)
 //!
 //! All keypairs derive deterministically from a 32/64-byte seed (in turn from BIP39).
 //! Domain separators ensure independence between Dilithium and Kyber key material:

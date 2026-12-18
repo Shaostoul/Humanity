@@ -34,11 +34,10 @@ use crate::pq_crypto::{
 /// Current protocol version.
 pub const PROTOCOL_VERSION: u64 = 1;
 
-/// Payload encoding: plaintext canonical CBOR.
+/// Payload encoding: plaintext canonical CBOR, the only one (2026-12-17: the label
+/// `xchacha20poly1305_v1`, for an object-level encryption no app ever wrote, was retired, GitHub
+/// issue 8; what is private is sealed inside a plaintext payload, as group messages are).
 pub const PAYLOAD_ENCODING_PLAINTEXT: &str = "cbor_canonical_v1";
-
-/// Payload encoding: encrypted (XChaCha20-Poly1305).
-pub const PAYLOAD_ENCODING_ENCRYPTED: &str = "xchacha20poly1305_v1";
 
 /// A signed, immutable Humanity Network object.
 ///
@@ -141,8 +140,7 @@ impl Object {
     /// `objectProblem`), so the three keep the same objects:
     /// - every number at most 2^53 - 1 ([`MAX_SAFE_INTEGER`]), the largest the website reads exactly (the
     ///   relay used to keep any u64, and store one past i64 as a negative number);
-    /// - a payload encoding the protocol defines: [`PAYLOAD_ENCODING_PLAINTEXT`], or
-    ///   [`PAYLOAD_ENCODING_ENCRYPTED`], whose bytes are opaque;
+    /// - the one payload encoding the protocol defines, [`PAYLOAD_ENCODING_PLAINTEXT`];
     /// - a `cbor_canonical_v1` payload exactly the canonical encoding of what it holds
     ///   ([`from_canonical_bytes`]): a repeated key, unsorted keys, a float or bytes left over,
     ///   which each app used to read its own way, are refused at the door.
@@ -156,7 +154,6 @@ impl Object {
         }
         match self.payload_encoding.as_str() {
             PAYLOAD_ENCODING_PLAINTEXT => from_canonical_bytes(&self.payload).map(|_| ()).map_err(|e| format!("the payload is not canonical CBOR ({e})")),
-            PAYLOAD_ENCODING_ENCRYPTED => Ok(()),
             other => Err(format!("the payload encoding {other:?} is not one the protocol defines")),
         }
     }
