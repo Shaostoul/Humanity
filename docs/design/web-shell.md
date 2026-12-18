@@ -5,7 +5,7 @@ page's menu, footer, help and warning strip; its menu block has been generated f
 `data/gui/navigation.json` since navigation rung 1 (2026-11-03), and the phone's one-row bar and
 the `/menu` page since 2026-12-01. No inline script since 2026-11-20 (the site's
 Content-Security-Policy). The offline bundle `app/web/` is built but nothing reads it (section 6).
-**Code:** `web/shared/shell.js`, `web/shared/sw.js`, `web/shared/safe-markup.js`,
+**Code:** `web/shared/shell.js`, `web/sw.js`, `web/shared/safe-markup.js`,
 `web/shared/i18n.js`, `web/shared/i18n-en.js` (generated), `web/shared/theme.css` (partly
 generated), `web/shared/icons.js`, `web/pages/*.html` and `*-app.js`, `web/chat/`.
 **Generators:** `scripts/gen-navigation.js`, `scripts/gen-i18n.js`, `scripts/i18n-web.js`,
@@ -122,23 +122,38 @@ fails while the block is out of date, and runs the real shell to check the row i
 
 ### 2.5 The service worker
 
-`web/shared/sw.js` is registered by the shell on `load` (not inside the old Tauri desktop shell).
-Its rules, from the file:
+`web/sw.js`, served at `/sw.js`, is registered by the shell on `load` and by nothing else (not
+inside the old Tauri desktop shell). It sits at the site root because a worker covers only the folder
+its script is in unless the server widens that with a `Service-Worker-Allowed` header, which ours
+does not send; `scripts/sync-web-root.sh` copies it there with the other root files. Until
+2026-12-18 (BUG-545) it was `web/shared/sw.js`, covering `/shared/`, where no page is: it answered
+no page's requests and `navigator.serviceWorker.ready` never resolved, so the chat's Web Push
+subscription and Settings' unsubscribe never completed, and the chat registered a `/sw.js` the
+site answered with 404. Its rules, from the file:
 
-- **Never intercepted:** page navigations (HTML is never cached: it changes with every deploy),
-  other sites' files, `/ws`, `/api/` and `/uploads/`, and video, audio or any range request (they
-  need 206 replies).
-- **Network first, the cached copy only when offline:** the app shell (`shell.js`, `theme.css`,
-  the manifest, the favicons), every script, style and worker, and the how-to data (`/data/how_to/`,
-  so a safety fix reaches a person on the next visit).
-- **Cache first:** other same-origin static files (images, fonts, icons).
+- **Never intercepted:** page navigations (HTML changes with every deploy), other sites' files,
+  `/ws`, `/api/` and `/uploads/`, and video, audio or any range request (they need 206 replies).
+- **Everything else from this site: the network first, always.** Scripts, styles, pictures, fonts,
+  icons, the manifest and data (the how-tos among them). The network's answer is used whenever there
+  is one; the copy kept answers only when the network fails. This is CLAUDE.md's no-caches rule:
+  while online the worker can never serve a stale file, so the copy is an offline ability, not an
+  optimization. Pictures, fonts and icons were cache-first until BUG-545 (cleared only by a version
+  bump); the worker covered no page then, so nobody met it. Nothing is stored when it installs.
+- **The reuse switch.** The website's form of the Dev page's "turn off all reuse" switch is
+  localStorage `humanity_no_reuse = "1"`. A worker cannot read localStorage, so the shell posts
+  `{type: 'reuse', off}` to it on every page load. While the switch is on the worker deletes every
+  copy and keeps nothing; it remembers the switch as an empty cache named `humanity-no-reuse`,
+  because the browser stops an idle worker and starts it again for the next request.
 - **Notifications:** shows a notice posted from a page and a WebPush from the relay, and routes a
   click (Reply, Mark Read) back to an open tab or opens the address.
 
 `CACHE_NAME` (`humanity-v<n>`) is bumped by `scripts/bump-version.js` on every version bump, and
-the `activate` step deletes every cache of another name. The offline copy is a feature: CLAUDE.md's
-no-caches rule forbids serving stale code, which the network-first branch prevents
-(`scripts/tests/sw-fresh-code-web.test.js`, BUG-331).
+the `activate` step deletes every cache of another name (the switch's mark stays). Held by
+`scripts/tests/sw-fresh-code-web.test.js` (no answer comes from the copy before the network is
+asked, for every kind of file; the switch; the pass-throughs; BUG-331 and BUG-545),
+`scripts/tests/one-service-worker-web.test.js` (one registration, at the root, copied there by the
+deploy, told the switch) and `scripts/tests/inline-script-web.test.js` (other sites, BUG-326).
+Checked against the code on 2026-12-18.
 
 ### 2.6 How the site reaches the server
 
@@ -228,7 +243,7 @@ one KISS pass.
 ## 8. Where to look
 
 - `web/shared/shell.js`: the shell; the generated block between the `GENERATED NAVIGATION` lines.
-- `web/shared/sw.js`: the service worker.
+- `web/sw.js`: the service worker, served at `/sw.js`.
 - `web/shared/safe-markup.js`: the `data-on-*` runner, `hosOn`, `hosArg`, `hosEsc`.
 - `web/shared/i18n.js`, `i18n-en.js` (generated), `glossary.js`, `icons.js`, `accessibility.js`.
 - `web/shared/theme.css` (generated block), `settings.js`, `defaults.js`.

@@ -2723,14 +2723,6 @@ if (e.key === 'Escape') {
 }
 }, true);
 
-// Skip SW in Tauri desktop, files are local, no caching needed, and
-// Tauri serves missing files as text/html (the SPA fallback).
-if ('serviceWorker' in navigator && !window.__TAURI__) {
-navigator.serviceWorker.register('/sw.js')
-  .then(reg => console.log('SW registered:', reg.scope))
-  .catch(err => console.error('SW failed:', err));
-}
-
 /* ── User Status ── */
 window.setMyStatus = function(status) {
   if (ws && ws.readyState === WebSocket.OPEN) {

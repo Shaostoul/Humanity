@@ -2,7 +2,7 @@
 
 > **Status:** plan (2026-11-14). Built today: the desktop app for Windows, Linux and macOS (CI makes
 > all four builds on every release, `.github/workflows/build-desktop.yml`) and the web app (PWA,
-> `web/shared/manifest.json` and `web/shared/sw.js`). Not built: iOS, any store listing,
+> `web/shared/manifest.json` and `web/sw.js`). Not built: iOS, any store listing,
 > any operating-system trust label.
 >
 > **Checked against the code 2026-12-11:** the status line said Android was not built; the Android

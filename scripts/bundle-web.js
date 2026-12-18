@@ -18,6 +18,9 @@ const OUT = path.join(ROOT, 'app', 'web');
 // IMPORTANT: dest paths must mirror the VPS nginx layout so nav links work in both
 // browser (nginx rewrites) and Tauri (static file serving).
 const SOURCES = [
+  // The root's own scripts: the service worker, /sw.js (2026-12-18, BUG-545: a worker covers only
+  // its folder, so it sits at the root, as sync-web-root.sh puts it on the site).
+  { src: 'web',                               dest: '',                 exts: ['.js'] },
   { src: 'web/shared',                        dest: 'shared',           exts: ['.js', '.css', '.json'] },
   { src: 'web/shared/icons',                  dest: 'shared/icons',     exts: ['.png', '.svg', '.ico'] },
   { src: 'web/chat',                          dest: 'chat',             exts: ['.html', '.js', '.css', '.ico', '.png', '.svg'] },

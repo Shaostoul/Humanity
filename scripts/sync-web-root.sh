@@ -87,6 +87,10 @@ done
 for f in robots.txt sitemap.xml; do
   [ -f "$SRC/web/$f" ] && cp "$SRC/web/$f" "$DST/$f"
 done
+# The service worker, /sw.js (2026-12-18, BUG-545): a worker covers only the folder its script sits
+# in, so it lives at the root to be in charge of every page (web/sw.js says why). nginx's
+# `location /` serves it as a file.
+cp "$SRC/web/sw.js" "$DST/sw.js"
 # The one-line Linux setup (2026-12-16, docs/user/install-linux.md): the guide's line downloads
 # https://united-humanity.us/install-linux.sh, so the site serves the repo's own copy, current with
 # every deploy. nginx's `location /` serves it as a file.

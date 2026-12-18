@@ -2768,11 +2768,20 @@
     });
   }, 0);
 
-  // ── PWA Service Worker registration (skip in Tauri, local files, no caching) ──
+  // ── The service worker (skip in Tauri, local files, no caching) ──
+  // The only registration on the site (BUG-545): /sw.js, at the root, so its scope covers every
+  // page (web/sw.js says why). Once it is in charge it is told the website's reuse switch
+  // (localStorage humanity_no_reuse = "1"), which a worker cannot read, so it keeps nothing while
+  // the switch is on.
   if ('serviceWorker' in navigator && !window.__TAURI__) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/shared/sw.js').then(function (reg) {
+      navigator.serviceWorker.register('/sw.js').then(function (reg) {
         console.log('[SW] Registered, scope:', reg.scope);
+        return navigator.serviceWorker.ready;
+      }).then(function (reg) {
+        var off = false;
+        try { off = localStorage.getItem('humanity_no_reuse') === '1'; } catch (e) { /* storage blocked: reuse stays on */ }
+        if (reg.active) reg.active.postMessage({ type: 'reuse', off: off });
       }).catch(function (e) {
         console.warn('[SW] Registration failed:', e);
       });

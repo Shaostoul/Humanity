@@ -1257,9 +1257,9 @@
     },
     {
       "path": "/chat/chat-ui.js",
-      "hash": "sha256:88899e12533f933cdb27f2c65048bef33d4b8abbc3f01d57da300ee567b1755e",
-      "size": 135884,
-      "modified": 1797602206
+      "hash": "sha256:4900da35443917470a03e7e7c197ac2d954ce3a215adef2f0a256ecb252a5a1c",
+      "size": 135533,
+      "modified": 1797619618
     },
     {
       "path": "/chat/chat-voice-calls.js",
@@ -1341,9 +1341,9 @@
     },
     {
       "path": "/chat/index.html",
-      "hash": "sha256:b3ebefe4b536fb9b2093c58c110f594357dbf1fe0e6d266bb5beec6de4bee889",
+      "hash": "sha256:55bf7165bb41bee4f6943835dc24b7a475c1bf206d7f3992da4bc4b32e608e07",
       "size": 80117,
-      "modified": 1797619237
+      "modified": 1797619632
     },
     {
       "path": "/chat/inputs.css",
@@ -2637,9 +2637,9 @@
     },
     {
       "path": "/shared/shell.js",
-      "hash": "sha256:c97c5736abe597b6edbc6b4dfa1fc2dec704215594667e50775e13e93f7a22c6",
-      "size": 219006,
-      "modified": 1797617269
+      "hash": "sha256:237b55b9995753f32a20964d59d75d308a68f622fe78b722c3114c6ce57c560d",
+      "size": 219609,
+      "modified": 1797619618
     },
     {
       "path": "/shared/ship-plan.js",
@@ -2676,12 +2676,6 @@
       "hash": "sha256:2a1207b033b74e6768828bb0e5cc6e804454d23e7ad088b7b1db5f014a0a13c9",
       "size": 13743,
       "modified": 1796934390
-    },
-    {
-      "path": "/shared/sw.js",
-      "hash": "sha256:a7b1fe0733a23e9db09f5e1e2985d3f9bb8d348198fedcef01132de8ba7280d3",
-      "size": 7204,
-      "modified": 1797602283
     },
     {
       "path": "/shared/text-find.js",
@@ -2780,6 +2774,12 @@
       "modified": 1797595187
     },
     {
+      "path": "/sw.js",
+      "hash": "sha256:cf5c36cf25df412894bc4e2810ff2ffd674cebb4b8dec2be2a595bf3ed632083",
+      "size": 8304,
+      "modified": 1797619603
+    },
+    {
       "path": "/tasks.html",
       "hash": "sha256:01c3e45395d7ec768578ae962a9ee80ac95a0a1bd966eb768be3e2fb1f6d75a3",
       "size": 67076,
@@ -2816,6 +2816,6 @@
       "modified": 1796928924
     }
   ],
-  "total_size": 20372846,
+  "total_size": 20374198,
   "file_count": 469
 }

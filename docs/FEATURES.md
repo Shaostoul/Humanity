@@ -1377,7 +1377,7 @@ Fibonacci backoff per public key to prevent spam.
 
 ### Push Subscribe/Unsubscribe
 Web Push API with VAPID keys.
-- Web: `web/shared/shell.js` (registration), `web/chat/chat-ui.js` (subscribes with the server's key, signed over the endpoint and keys; a refusal shown in plain words, `notifications.push_refused_*`), `web/pages/settings-app.js` (`unsubscribeFromPush`, signed), `web/shared/sw.js` (shows the notice)
+- Web: `web/shared/shell.js` (registers the service worker `/sw.js`, the only registration, and tells it the reuse switch; until 2026-12-18 the worker sat in `/shared/`, covered no page, and the website's subscription never completed: BUG-545), `web/chat/chat-ui.js` (subscribes with the server's key, signed over the endpoint and keys; a refusal shown in plain words, `notifications.push_refused_*`), `web/pages/settings-app.js` (`unsubscribeFromPush`, signed), `web/sw.js` (shows the notice)
 - Server: `src/relay/storage/push.rs`, `src/relay/api.rs` (`/api/vapid-public-key`), `src/relay/push_routes.rs` (subscribe and unsubscribe, signed over the endpoint, unsubscribe by the owner only), `src/relay/outbound.rs` (where a push may go: https to a public name, checked at subscribe and at every send through the guarded client's own resolver, BUG-255; the same guard serves link previews), `src/relay/push_send.rs` (the send), `src/relay/web_push.rs` (our own RFC 8291 encryption and RFC 8292 VAPID token on p256, since 2026-11-06; the key is `data/vapid_private.key`)
 
 ### Notification Preferences
@@ -1665,7 +1665,7 @@ never told to a server or to the person. Also BUG-244: the card never shows an e
 
 ### Notification Actions
 Reply and Mark Read buttons on push notifications.
-- Web: `web/shared/sw.js` (service worker)
+- Web: `web/sw.js` (the service worker, served at `/sw.js`; every file from this site network first, the copy only offline, nothing kept while the reuse switch is on: BUG-545)
 
 ---
 

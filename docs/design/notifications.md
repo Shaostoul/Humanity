@@ -15,7 +15,7 @@ notification, a control, or a platform.
 
 | Piece | Where | State before rung 1 |
 |---|---|---|
-| Web Push (VAPID) | `web/shared/shell.js`, `web/shared/sw.js`, `src/relay/storage/push.rs`, `src/relay/relay.rs` `send_push_notification` | Works. Sent for a DM and an @mention to a person with no open socket. Ignored the person's preferences entirely. |
+| Web Push (VAPID) | `web/shared/shell.js`, `web/sw.js`, `src/relay/storage/push.rs`, `src/relay/relay.rs` `send_push_notification` | Works. Sent for a DM and an @mention to a person with no open socket. Ignored the person's preferences entirely. (The server side. The website's own subscription could not complete until 2026-12-18, BUG-545: its service worker covered no page.) |
 | Synced preferences | `notification_prefs` table (`src/relay/storage/notification_prefs.rs`): DM / mentions / tasks on or off, do-not-disturb start and end | Stored and returned. Read by nothing that decides anything. |
 | Native ding | `src/engine/frame_ws_poll.rs`, `src/engine/mailbox.rs`, `src/engine/bg_connections.rs` | A sound for a DM (DM switch honoured) and for any line CONTAINING the person's name (no `@` needed), never quiet hours, never a toast. |
 | Native Settings > Notifications | `src/gui/pages/settings.rs` | The three switches and two free-text time boxes ("22:00"), words written into the code. |
@@ -219,8 +219,8 @@ sound is a row.
    - **The flash** only for a person's launch: a rig's background window never lights the
      operator's taskbar.
 5. **The website**: the browser's Notification API while a chat tab is open in the background, and
-   Web Push from the server when no tab is open (`sw.js` shows it; Reply and Mark Read already
-   exist there).
+   Web Push from the server when no tab is open (`web/sw.js` shows it; Reply and Mark Read already
+   exist there; the worker has been in charge of the pages since 2026-12-18, BUG-545).
 
 ## 4. The rule: one decision, two twins
 

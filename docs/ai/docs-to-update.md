@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, (BUG-545): the website's service worker is in charge of its pages
+
+The website's service worker is one file at the site root, `/sw.js`, registered once by the shell.
+Before, it sat in `/shared/` and covered no page, and the chat registered a `/sw.js` that did not
+exist ("SW failed" on every chat load). Now a person who has allowed notifications gets Web Push
+from the website when no tab is open: the subscription never completed before. Nothing new asks
+anyone anything (the chat still subscribes only after "Turn on" and the browser's own question).
+The worker asks the network first for every file, so a page never runs or shows yesterday's file
+while online; offline, an open page still gets what it fetched last. The design doc (web-shell.md
+2.5), the notifications design, FEATURES.md and the crypto table's Web Push row were updated in
+the commit. Out of date: nothing found in `docs/user/`, `docs/admin/`, `data/help/` or
+`docs/OVERVIEW.md` (SELF-HOSTING.md's `/api/push/*` row is still true). For the release that
+carries it, the outreach line: notifications from the website now reach you with no tab open.
+
 ### 2026-12-18, (BUG-546): the app's web bundle lists its homepage once
 
 `scripts/bundle-web.js` no longer writes a redirect to the chat over `app/web/index.html`: the
