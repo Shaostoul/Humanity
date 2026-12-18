@@ -29,7 +29,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 27,055 lines in 80 files, 1,763 of them in 8 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 59, `test-support` 15, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,261, engine 862, systems 506, net 96, renderer 88, ship 71, relay 60, animation 21, base 19, terrain 6.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,262, engine 862, systems 506, net 96, renderer 88, ship 71, relay 60, animation 21, base 19, terrain 6.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 323 tests, and this runs exactly them, checked against every test's name:
 
@@ -41,12 +41,12 @@ just test-lib --crate humanity-core
 
 | Item | References | From |
 |---|---:|---|
-| `i18n::t` | 259 | gui 238, engine 11, net 5, base 4, systems 1 |
-| `i18n` | 227 | gui 212, engine 8, net 6, renderer 1 |
+| `i18n::t` | 258 | gui 237, engine 11, net 5, base 4, systems 1 |
+| `i18n` | 228 | gui 213, engine 8, net 6, renderer 1 |
 | `hot_reload::data_store::DataStore` | 157 | systems 91, engine 62, gui 2, net 1, ship 1 |
 | `storage::data_dir` | 124 | gui 73, systems 25, engine 13, ship 5, relay 4, net 3, base 1 |
 | `reuse::enabled` | 98 | gui 41, engine 37, renderer 15, systems 3, relay 2 |
-| `i18n::tf` | 92 | gui 81, engine 5, net 4, renderer 1, ship 1 |
+| `i18n::tf` | 93 | gui 82, engine 5, net 4, renderer 1, ship 1 |
 | `text::prefix` | 90 | gui 59, relay 15, net 12, base 2, engine 1, systems 1 |
 | `debug::push_debug` | 80 | gui 45, net 25, engine 10 |
 | `ecs::components` | 79 | systems 60, engine 18, ship 1 |
