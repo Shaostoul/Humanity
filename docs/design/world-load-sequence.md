@@ -10,7 +10,7 @@ enters it (BUG-253, 2026-11-06). The world is loaded once per run: there is no u
 `world_load.rs`, `world_sim.rs`, `home_plot.rs`, `save_slot.rs`, `own_home.rs`, `home_spawn.rs`,
 `home_meshes.rs`, `frame_station.rs`; `src/engine/renderer_slot.rs`, `src/renderer/world_build.rs`;
 `src/gui/pages/play.rs`, `src/gui/history.rs`, `src/gui/world_entry.rs`.
-**Data:** `data/homes/starts.ron`, `data/blueprints/ship_structure.ron`, `data/homes/<kind>.ron`,
+**Data:** `data/homes/starts.ron`, `data/blueprints/ship_structure.ron` (removed), `data/homes/<kind>.ron`,
 `data/machines/<household>.ron`, `data/stations/home.ron`, `data/planets/<id>.ron`, the star catalog.
 **Related:** [home-and-ship-structure.md](home-and-ship-structure.md),
 [world-frames-and-coordinates.md](world-frames-and-coordinates.md), [platforms.md](platforms.md),
@@ -184,7 +184,7 @@ the next load builds the home there and a returning player's welcome only confir
 | File | Used at | Notes |
 |---|---|---|
 | `data/homes/starts.ron` | world entry and the relay | a start's `design`, `plot_kind`, `households`, `kit`, `opening`, `own_air`, `home_content` |
-| `data/blueprints/ship_structure.ron`, `data/homes/<kind>.ron` | world entry | read each world entry; no file watch (see [home-and-ship-structure.md](home-and-ship-structure.md)) |
+| `data/blueprints/ship_structure.ron` (removed), `data/homes/<kind>.ron` | world entry | read each world entry; no file watch (see [home-and-ship-structure.md](home-and-ship-structure.md)) |
 | `data/machines/<household>.ron` | world entry | the household's machines, zone-local offsets |
 | `data/stations/home.ron` | world entry | the orbit; see [world-frames-and-coordinates.md](world-frames-and-coordinates.md) |
 | `data/planets/<id>.ron` | the preparation; hot reload | a save while the game runs re-reads them and drops a stale prebuild |

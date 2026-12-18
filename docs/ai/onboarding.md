@@ -270,7 +270,7 @@ After identifying via WebSocket, send:
 
 The server responds with `game_welcome` containing your player ID and a full world snapshot (all entities, positions, components).
 
-The world is the mothership (`data/blueprints/ship_structure.ron`): its shared places are **The Commons** (with the **Mess hall** at its north end and a **Recreation room** in its south-west corner), **First Street** to its south, **Cabin Block A** (a hall of sixteen cabins with a shared **Washroom**) off the street's north end, and **The South Commons** with its own **South mess hall** halfway down the street. Each player's home stands on a plot of its own; a game names its ship and door when it joins and arrives at its own door. A join that names no ship, the usual case for an agent, has no plot and arrives at the ship's guest spot in The Commons.
+The world is the mothership (`data/blueprints/ship_structure.ron` (removed)): its shared places are **The Commons** (with the **Mess hall** at its north end and a **Recreation room** in its south-west corner), **First Street** to its south, **Cabin Block A** (a hall of sixteen cabins with a shared **Washroom**) off the street's north end, and **The South Commons** with its own **South mess hall** halfway down the street. Each player's home stands on a plot of its own; a game names its ship and door when it joins and arrives at its own door. A join that names no ship, the usual case for an agent, has no plot and arrives at the ship's guest spot in The Commons.
 
 #### A home of your own, and which kind
 

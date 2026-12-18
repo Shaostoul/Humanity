@@ -13,7 +13,7 @@ floating-origin rebase of the camera**: section 6. The container model of
 (`mod.rs`, `orbit.rs`), `build_frames.rs`, `ship_space.rs`; `crates/humanity-core/src/dev_travel.rs`,
 `cosmos.rs`; `crates/humanity-systems/src/construction/site.rs`; `src/renderer/camera.rs`.
 **Data:** `data/stations/home.ron`, `data/star_systems/sol.json`, `data/planets/<id>.ron`,
-`data/blueprints/ship_structure.ron` (the ship frame). **Related:** [docs/ai/renderer.md](../ai/renderer.md)
+`data/blueprints/ship_structure.ron` (removed; the ship frame). **Related:** [docs/ai/renderer.md](../ai/renderer.md)
 ("f32 at planet scale", the worked example), [home-and-ship-structure.md](home-and-ship-structure.md),
 [world-load-sequence.md](world-load-sequence.md), [leaving-the-ship.md](leaving-the-ship.md),
 [universe-scale.md](universe-scale.md), [gravity-and-movement.md](gravity-and-movement.md).

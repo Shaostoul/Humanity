@@ -138,7 +138,7 @@ some things itself:
 - **Movement:** the server checks every move against its own speed limit, so a faster walking speed
   in your `game.csv` cannot make you faster there than the server allows
   ([tuning-numbers.md](/library#tuning-numbers)).
-- **The ship:** if your mod changes the ship file, `data/blueprints/ship_structure.ron`, a server whose
+- **The ship:** if your mod changes the ship file, `data/blueprints/ship_structure.ron` (removed), a server whose
   ship is different refuses to let you join, as "a different ship" ([ship-and-home.md](/library#ship-and-home)).
 
 So test a mod in your own home first, and say in its README if it changes the ship.

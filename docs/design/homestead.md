@@ -1,7 +1,7 @@
 # Homestead: the fully-fledged player home
 
 **Checked against the code 2026-12-11:** where the home lives (sections 1 and 4). It is no longer a
-zone of `data/blueprints/ship_structure.ron` but its own design file, `data/homes/homestead.ron`, a
+zone of `data/blueprints/ship_structure.ron` (removed) but its own design file, `data/homes/homestead.ron`, a
 55 x 89 x 6 m box in two storeys, placed at its plot as zone "home"; how that works is in
 [home-and-ship-structure.md](home-and-ship-structure.md).
 
@@ -38,7 +38,7 @@ at the player's plot (p1 by default) as zone `"home"`, with the plot's corridor 
 `"commons"` at lat 40 ([home-and-ship-structure.md](home-and-ship-structure.md)).
 The rest of this section is the baseline as drafted on 2026-07-25, kept as written.
 
-At drafting the live home was `data/blueprints/ship_structure.ron` zone `"home"`: a fixed
+At drafting the live home was `data/blueprints/ship_structure.ron` (removed) zone `"home"`: a fixed
 55 x 89 x 3 m steel box with a glass roof (`shell_material: 1`, `roof_material: 4`),
 connected to the `"commons"` zone by one corridor at lat 40 (its mouth cuts the
 east shell near z 39..41). Inside the box:

@@ -133,7 +133,7 @@ CARTO's CDN at run time while the native Planet view reads installed region file
 | Real body positions and orbits | `crates/humanity-core/src/cosmos.rs` (`sol_bodies`, `body_world_position_3d_au`, `sample_orbit_points`), `data/star_systems/sol.json` (70 bodies) |
 | The ship's position and attitude | `station::orbit::{propagate, over_its_longitude, attitude}`, `data/stations/*.ron`, `state.station_world_pos/rot` |
 | The real Earth, Moon, Mars, Pluto | albedo bins in `data/planets/`, the celestial pass with atmosphere and clouds (`src/renderer/celestial.rs`), vantage `blue-marble-12000km` (30 fps floor) |
-| The real ship | `ShipStructure` zones, corridors and plots (`crates/humanity-ship/src/ship_structure.rs`), the hull wrap (`crates/humanity-ship/src/hull.rs`, `data/blueprints/hull_profile.ron`), rebuilt live on edits (`rebuild_hull`) |
+| The real ship | `ShipStructure` zones, corridors and plots (`crates/humanity-ship/src/ship_structure.rs`), the hull wrap (`crates/humanity-ship/src/hull.rs` (removed), `data/blueprints/hull_profile.ron` (removed)), rebuilt live on edits (`rebuild_hull`) |
 | Rendering from another camera | `render_view_onto` + `ViewPasses`, the camera's `Projection::Orthographic` (`src/renderer/camera.rs:554`) for plan views |
 | Storeys and rooms | increment 7's `FloorSlab` and `HomeStructure::storeys()`, `detect_rooms`, the `room_types` registry |
 | Places and ways through the ship | `crates/humanity-ship/src/door_points.rs`, `crates/humanity-ship/src/transit.rs`, `crates/humanity-ship/src/ship_space.rs` |

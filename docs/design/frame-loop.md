@@ -173,7 +173,7 @@ directly, as the lib tests in `frame_sim_tests.rs` do. `just sim-soak` runs a 7-
 
 The loop has no data file of its own. What it reads each frame comes from other systems' files:
 the frame-rate caps from Settings (config.json), the hot-reload gates in stage 3 from the files
-they watch (`data/planets/*.ron`, `data/plants_visual.ron`, `data/blueprints/hull_profile.ron`,
+they watch (`data/planets/*.ron`, `data/plants_visual.ron`, `data/blueprints/hull_profile.ron` (removed),
 `data/gui/navigation.json`, `data/social/sites.json`, `data/game.csv`, `data/characters/`, the key
 files; `src/engine/hot_reload_gates.rs` is the list, [hot-reload.md](hot-reload.md) the table). A modder changes what the loop does by
 changing those files; changing the order of stages is a code change under the rules in section 5.

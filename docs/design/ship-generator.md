@@ -468,7 +468,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
    - **Cost:** see section 8's zone view line.
 2. **The floor, and the player's home on the 1,000,000 ring:**
    - **Built 2026-12-18 (the operator's third goal):** the hand-made seed ship is gone on his yes
-     ("Yes, delete them"): `data/blueprints/ship_structure.ron` (mothership-1, First Street, the
+     ("Yes, delete them"): `data/blueprints/ship_structure.ron` (removed; mothership-1, First Street, the
      cabin block, the districts), both 55 x 89 m homesteads, the cabin and apartment starts, the hull
      wrap (`hull.rs`, `hull_profile.ron`, the H key). In their place:
      - **The world ship's places** (`crates/humanity-ship/src/ring_plots.rs`), made again from the

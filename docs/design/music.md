@@ -71,7 +71,7 @@ And, the same evening:
   and its purpose from `data/rooms.ron`); the zone's purpose (`ShipZone::purpose`: residence,
   commons, street, bay, agriculture, corridor); whose air a point breathes (`ship_space`). The ship's
   day follows the simulation's clock (`time::local_hour`, `solar::sun_factor`). **What it does not
-  know is where the engines are**: the shipped ship (`data/blueprints/ship_structure.ron`) has no
+  know is where the engines are**: the shipped ship (`data/blueprints/ship_structure.ron` (removed)) has no
   engine or drive space, and `data/ships/reactor.ron` describes a reactor with no position.
 - **Loudness levelling is being designed in parallel** (the 2026-11-06 loudness work: categories
   such as speech, sound effects, music and interface, each with a target loudness, measured with

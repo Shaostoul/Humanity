@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, the seed ship's files marked removed (after 1e61cea78, ship generator goal 3)
+
+Goal 3 deleted `data/blueprints/ship_structure.ron`, `hull_profile.ron`, the cabin files and the
+hull crate's `hull.rs`. Forty-odd doc lines still named them, which turned check-doc-paths red. They
+now read "(removed)", which passes the check, but the sentences round them still describe the seed
+ship. Rewrite these for people, against the generated ship (`data/ship/`, the entry for goal 3
+below says what replaced what): `docs/user/creating/furniture.md`, `room-structure.md`,
+`sharing-a-mod.md` and `ship-and-home.md`, `docs/contributor/dev-loop.md`, and
+`docs/game/humanity_one.md`. The design docs that named them are the colony ships lane's to rewrite
+with its next landing, not this queue's.
+
 ### 2026-12-18, (BUG-547): the check for files left on the live site runs before the commit
 
 `scripts/tests/web-root-retired.test.js` now also counts pages and shared files deleted or moved
@@ -94,7 +105,7 @@ BUG-543 is tagged, not before.
 ### 2026-12-18, "Your home on the generated colony ship" (ship generator goal 3, the home step)
 
 The hand-made seed ship is gone, on the operator's yes ("Yes, delete them"): mothership-1 and
-`data/blueprints/ship_structure.ron`, First Street, the 55 x 89 m homesteads, the cabin and
+`data/blueprints/ship_structure.ron` (removed), First Street, the 55 x 89 m homesteads, the cabin and
 apartment starts, the family household and the hull wrap (and its H key, Settings toggle and
 `hull_profile.ron`). Your home now stands on one cell of the generated 1,000,000-home colony
 module's floor: a one-person homestead round its lift (the house, the pillar of trunk, stair and

@@ -12,7 +12,7 @@ the readers that never move a file aside), `src/engine/home_meshes.rs` (`rebuild
 rebuild the build editor also uses), `src/engine/mcp/mod.rs` and `tools.rs` (watch mode,
 `WATCH_TOOLS`), `src/gui/pages/dev.rs` (the AI watch card), `scripts/mcp-server.js` (the bridge,
 which never closes a watched game). **Data:** `data/homes/<kind>.ron`,
-`data/blueprints/ship_structure.ron`, `data/machines/<file>.ron`, `data/machines/catalog.ron`. **Related:**
+`data/blueprints/ship_structure.ron` (removed), `data/machines/<file>.ron`, `data/machines/catalog.ron`. **Related:**
 [hot-reload.md](hot-reload.md) (rung 3 is this), [minimum-home.md](minimum-home.md) (the home being
 built), [ship-homes-and-logistics.md](ship-homes-and-logistics.md) (designs, plots, assembly),
 [../ai/mcp.md](../ai/mcp.md) (the dev MCP and its safety rules).
@@ -37,7 +37,7 @@ same loop serves a person in Notepad, the build editor (which writes the same fi
 2. Whoever builds edits `data/homes/<kind>.ron` (the structure: the box, walls, openings, stairs,
    decks), `data/machines/<file>.ron` (the household's machines and furniture, placed by type),
    `data/machines/catalog.ron` (every machine and furniture type, defined once) or
-   `data/blueprints/ship_structure.ron` (the ship the home stands in).
+   `data/blueprints/ship_structure.ron` (removed; the ship the home stands in).
 3. About 300 ms after the last save (`registry_reload::SETTLE`, so an editor that writes in pieces
    is read once, whole), the game reads the changed files and rebuilds what differs: the meshes,
    the walls you walk into, the lights, the rooms, the machines and their live entities, the doors,

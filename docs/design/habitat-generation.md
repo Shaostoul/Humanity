@@ -109,7 +109,7 @@ that list.
 **The two gaps.**
 
 - **It is single-Y-plane by construction** (`home_structure.rs:1041-1045`), and
-  every authored `Zone` in `data/blueprints/ship_structure.ron` sits at `y = 0`.
+  every authored `Zone` in `data/blueprints/ship_structure.ron` (removed) sits at `y = 0`.
   A skyscraper is the same tiler looping a Y axis.
 - **Only `residential` produces interiors.** Every other zone type routes to
   `generate_zone_filler` (`home_structure.rs:938`), which tiles solid silhouette

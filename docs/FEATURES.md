@@ -5128,12 +5128,12 @@ Every file the game's registries are read from (items, recipes, plants, skills, 
 - Copies that follow: the Crafting page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
 
 ### The home live, and AI watch: build the home by editing its files while you stand in it (hot reload rung 3, 2026-12-12)
-Saving the home's design (`data/homes/<kind>.ron`), the ship file (`data/blueprints/ship_structure.ron`) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, game.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
+Saving the home's design (`data/homes/<kind>.ron`), the ship file (`data/blueprints/ship_structure.ron` (removed)) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, game.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
 - Native: `src/engine/home_reload.rs` (+ `_tests.rs`), `crates/humanity-ship/src/ship_structure.rs` (`HomeDesign::parse`, `ShipStructure::parse_ship_file`), `src/engine/hot_reload_gates.rs`, `src/engine/verbs.rs` (`reload_data` reads the home too), `src/engine/mcp/` (watch mode, `tools::WATCH_TOOLS`), `src/gui/pages/dev.rs` (`draw_watch_card`)
 - Dev: `scripts/mcp-server.js` (never closes a watched game), the MCP tool `game_reload_data` (the home's sentence beside the registries')
 
 ### Homes on the ship: plots (increment 1a of docs/design/ship-homes-and-logistics.md, v0.1442.0)
-The ship and the home are separate files: `data/blueprints/ship_structure.ron`
+The ship and the home are separate files: `data/blueprints/ship_structure.ron` (removed)
 holds the Commons, street-1, the corridors, 13 districts and a `plots` list
 (twelve homesteads since 2026-10-04: p1 on the Commons and p2 to p12 down the
 west side of First Street, which runs 1.1 km; `default_plot`; since increment 6, 2026-10-12,
@@ -5176,7 +5176,7 @@ sentence, the household choice where it belongs, Choose, and a "What it is like"
 by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_size`,
 `the_stage_keeps_its_room_at_every_size`, `every_control_on_the_picker_answers_a_click`,
 `the_character_stands_in_the_middle_of_the_stage`).
-- Data: `data/homes/starts.ron`, `data/homes/shipped/cabin.ron` (the player's copy `data/homes/cabin.ron`), `data/machines/cabin.ron`, `data/places/cabin_seed.json`, `data/asteroids/belt.ron`, `data/blueprints/ship_structure.ron` (`cabins-1`, c1 to c16, `commons-2`), `data/blueprints/zone_types.ron`
+- Data: `data/homes/starts.ron`, `data/homes/shipped/cabin.ron` (removed; the player's copy `data/homes/cabin.ron` (removed)), `data/machines/cabin.ron` (removed), `data/places/cabin_seed.json` (removed), `data/asteroids/belt.ron`, `data/blueprints/ship_structure.ron` (removed; `cabins-1`, c1 to c16, `commons-2`), `data/blueprints/zone_types.ron`
 - Native: `crates/humanity-ship/src/starts.rs` (`Starts`, `HomeAnswer`, `refusal_words`), `src/engine/save_slot.rs` (`wanted`, `fresh_save`, `follow`, `home_for`, `on_game_message`), `crates/humanity-systems/src/persistence/live_save.rs` (`ActiveHome`, the choices waiting for a fresh save, `set_aside_erased`), `src/save_load.rs` (`apply_onto_running_world`, `starting_kit`), `crates/humanity-systems/src/persistence.rs` (`SaveSlot`, `slot_path`, `ShipPlace`, `ShipMeals`), `src/engine/home_plot.rs` (`add_join_fields`, `guest_arrival`), `src/engine/world_load.rs` (`refresh_home_content`), `crates/humanity-ship/src/ship_space.rs` (`air_spaces_for`), `src/gui/pages/where_you_live.rs`, `src/gui/pages/showroom.rs`, `src/gui/pages/settings.rs`, `src/gui/pages/homes.rs`, `src/engine/ipc.rs` (`choose_start`, `pairing`, `meal`, `water`, `home_session`)
 - Server: `src/relay/handlers/game_state.rs` (`JoinHome`, `assign_home`, `HomeAssignment::add_to_welcome`), `src/relay/handlers/home_plots.rs` (`handle_home`, `answer_home`), `src/relay/storage/plots.rs` (`claim_plot`, `held_by`, `free_of`)
 - Web: `web/chat/chat-home.js` (palette item `openWhereYouLive` in `data/commands.json`)
@@ -5199,7 +5199,7 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `room_probes::tests::an_unlit_lamp_lights_its_room_with_its_first_arrival`, `neighbour_rooms::tests::a_neighbour_s_room_is_lit_within_range_and_dark_beyond`, `neighbour_rooms::tests::a_fragment_outside_every_room_tests_each_plot_once`, `neighbour_gardens::tests::a_neighbour_s_bed_draws`, `neighbour_gardens::tests::a_design_s_soil_beds_are_its_garden`, `ship_world::tests::the_explore_quest_lists_no_passage`
 
 **A neighbour's glass is glass: their yards in the sun like your own (2026-11-14, BUG-307, docs/design/sun-cascades.md "a neighbour's roof is glass").** A neighbour's home used to be baked all opaque, its glass roof drawn as the concrete ceiling over its whole plot, house and yard, and the hull's top plating, open over every glass zone roof (your own home's among them), closed over every neighbour's plot; since the near sun view draws the homes and the hull near you into the sun's shadow map, the two put every neighbour's yard and upper rooms in shade at noon (82.6 of 255 against your own yard's 199.8). Now a neighbour's glass roof is drawn with the zones' glass roofs (the transparent ceiling pass), its glass slabs with the glass floors, and the hull is open over it, so the sun comes through as through your own; its walls, solid slabs, trim and an opaque roof (the cabin's steel, under shut plating) still cast, so each house's shadow across its own yard at a low sun stays. Showcase `{"neighbour_glass":"0"}` brings back the opaque bake and the shut plating (the red twin, same boot).
-- Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (`hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
+- Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (removed; `hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
 - Tests: `neighbours::sky_tests::a_neighbours_open_yard_sees_the_sky_as_your_own_does`, `home_structure::mesh_tests::a_neighbours_shell_keeps_its_glass`, `hull::tests::shipped_hull_profile_wraps_the_shipped_ship` (the yards gate over Row Street's open yards, `home-shadow-metrics.mjs --yards`, went with Row Street on 2026-12-11)
 
 ### The home's data model: one machine catalog, furniture apart, rows from the trunk (minimum-home rung 1, 2026-12-12)
@@ -5216,7 +5216,7 @@ room, the cabin's at its door), and a machine in the home is placed from it, so 
 the trunk. The trunk's lines have rows in `data/piping/pipe_materials.ron`: 6 inch steel for the
 water and fire main, 4 inch steel for the coolant, 500 kcmil copper at 380 A for power, each with
 its source (findings 54 and 55); the 3/4 inch copper that was called the main is a branch line.
-- Data: `data/machines/catalog.ron`, `data/machines/*.ron` (`overrides`), `data/homes/homestead.ron`, `data/homes/cabin.ron` and their shipped copies (`trunk`), `data/places/seed.json` (the kitchen, workshop and bathroom), `data/items.csv` (`toaster_0`), `data/piping/pipe_materials.ron` (`steel_sch40_4`, `steel_sch40_6`, `thhn_500_kcmil`), `docs/reference/findings/2026-11-01-pipe-and-cable-routing-rules.md` (54, 55)
+- Data: `data/machines/catalog.ron`, `data/machines/*.ron` (`overrides`), `data/homes/homestead.ron`, `data/homes/cabin.ron` (removed) and their shipped copies (`trunk`), `data/places/seed.json` (the kitchen, workshop and bathroom), `data/items.csv` (`toaster_0`), `data/piping/pipe_materials.ron` (`steel_sch40_4`, `steel_sch40_6`, `thhn_500_kcmil`), `docs/reference/findings/2026-11-01-pipe-and-cable-routing-rules.md` (54, 55)
 - Native: `crates/humanity-ship/src/machines/catalog.rs` (`MachineCatalog`, `written_defs`), `crates/humanity-ship/src/machines.rs` (`MachineHome::overrides`, `resolve_catalog`, `parse`, `override_problems`, `ZoneRect::frame`, `zone_world_pos`), `crates/humanity-ship/src/ship_structure.rs` (`HomeDesign::trunk`, `machine_frame`), `crates/humanity-core/src/embedded_data.rs` (the catalog built in), `scripts/lib/home-furniture.js` (`readCatalog`, `readTrunk`, `readShippedHome`)
 - Tests: `crates/humanity-ship/src/machines/catalog_tests.rs`, `machines::tests::a_homes_rows_are_measured_from_its_trunk`, `a_save_writes_no_catalog_and_keeps_the_overrides`, `no_household_overrides_a_type_the_ship_places`, `run_materials::tests::the_shipped_trunk_rows_carry_the_acres_design_load`, `scripts/tests/home-furniture.test.js`. Design: `docs/design/minimum-home.md` (section 15, rung 1), `docs/design/home-machines.md`
 
@@ -6957,11 +6957,11 @@ decision-briefs Brief 1) generalized it into a whole vessel:
   Dev pin: showcase `{"hull":"0"}` hides it as H does (released with "1" before every other vantage;
   the ship-first-street vantage uses it to see the homes along First Street, 2026-10-05).
 - Native: `crates/humanity-ship/src/ship_structure.rs` (zones + corridors, load/save/adopt, merged meshes),
-  `crates/humanity-ship/src/home_structure.rs` (the per-zone body incl. shell cuts), `crates/humanity-ship/src/hull.rs` (profile +
+  `crates/humanity-ship/src/home_structure.rs` (the per-zone body incl. shell cuts), `crates/humanity-ship/src/hull.rs` (removed; profile +
   loft + greebles), `crates/humanity-ship/src/wall_collision.rs` (`ship_wall_segments` + shell-cut gaps),
   `crates/humanity-ship/src/machines.rs` (per-zone clamping)
-- Data: `data/blueprints/ship_structure.ron` (the seed ship: home + Commons + gallery),
-  `data/blueprints/hull_profile.ron` (silhouette stations, margin, greebles - screenshot-tunable)
+- Data: `data/blueprints/ship_structure.ron` (removed; the seed ship: home + Commons + gallery),
+  `data/blueprints/hull_profile.ron` (removed; silhouette stations, margin, greebles - screenshot-tunable)
 
 ### Interior Walls + Wall Materials (v0.552, v0.585)
 Walls are corner-node segment chains with per-wall material, per-wall thickness (down to a 1 mm screen),
@@ -7163,7 +7163,7 @@ call site. Chosen in Settings > Gameplay > "Where you live", which replaced "Hom
 (Family / Solo, one setting per install in `AppConfig.home_variant`, now gone). Takes effect the
 next time you enter the world, not live mid-session.
 - Native: `crates/humanity-ship/src/machines.rs` (`home_ron_path`), `src/save_load.rs` (`ActiveHome`), `crates/humanity-ship/src/starts.rs` (`Starts::household`), `src/gui/pages/where_you_live.rs` (`draw_settings_section`), `src/gui/pages/settings.rs` (`draw_gameplay_content`)
-- Data: `data/machines/home_solo.ron`, `data/machines/cabin.ron`, `data/homes/starts.ron`
+- Data: `data/machines/home_solo.ron`, `data/machines/cabin.ron` (removed), `data/homes/starts.ron`
 
 ### The Home page as cards that use the width (2026-10-30)
 The operator, of the Home page: "everything is left aligned. There's a ton of unused space ... We

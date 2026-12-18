@@ -122,7 +122,7 @@ The `PhysicsBody` component (`ecs/components.rs`) is attached to nothing. rapier
 - **`data/planets/<id>.ron`** (reloads live): `gravity` and `gravity_curve`.
 - **`data/medical/falls.ron`**: the landing speeds that hurt, and how much.
 - **Walls, doors, stairs and guards** come from the home and ship structure data
-  (`data/homes/<kind>.ron`, `data/blueprints/ship_structure.ron`, the build editor's saves), not
+  (`data/homes/<kind>.ron`, `data/blueprints/ship_structure.ron` (removed), the build editor's saves), not
   from a collision file: collision is derived from the same pieces that are drawn.
 - **Not data yet:** the player radius (0.3 m), eye height (1.7 m), knee, step up, guard clearance,
   jump speed and the substep length are Rust constants in `wall_collision.rs`, `footing.rs` and
