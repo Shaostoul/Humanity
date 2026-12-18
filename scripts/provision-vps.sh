@@ -493,16 +493,6 @@ if [ -n "$TURN_TLS_DOMAIN" ] && ! grep -q "DNS:$TURN_TLS_DOMAIN\b" <<<"$(cert_na
       systemctl start nginx || true
       echo "!! certbot could not add $TURN_TLS_DOMAIN to the certificate (DNS for it not pointing here yet?)"; exit 1; }
 fi
-# RENEWAL HOOKS. The cert is issued with --standalone, so its twice-daily
-# renewal needs port 80 free - but nginx holds it, so an unhooked renewal
-# SILENTLY FAILS and the cert expires ~60 days later (found 2026-08-12: the
-# renewal was armed to fail around Oct 10). certbot runs every script in these
-# dirs for every renewal, so stop nginx before and start it after. The ~30s
-# gap happens at most twice a year and only when a cert actually renews.
-install -d /etc/letsencrypt/renewal-hooks/pre /etc/letsencrypt/renewal-hooks/post
-printf '#!/bin/sh\nsystemctl stop nginx\n'  > /etc/letsencrypt/renewal-hooks/pre/stop-nginx.sh
-printf '#!/bin/sh\nsystemctl start nginx\n' > /etc/letsencrypt/renewal-hooks/post/start-nginx.sh
-chmod +x /etc/letsencrypt/renewal-hooks/pre/stop-nginx.sh /etc/letsencrypt/renewal-hooks/post/start-nginx.sh
 # The site config includes two certbot companion files that only the
 # certbot-NGINX plugin creates; standalone certonly does not (third landmine
 # this script's first live run found). Both are public, stable content:
@@ -588,6 +578,20 @@ grep -q '^include /etc/nginx/humanity-stream.conf;' /etc/nginx/nginx.conf ||
 nginx -t
 systemctl enable --now nginx
 systemctl reload nginx
+# RENEWAL (2026-12-17). The certificate is first issued --standalone above (nginx cannot start
+# before it exists), but it RENEWS through the running nginx: --webroot, answered from
+# /var/www/letsencrypt by humanity.conf's port-80 server, and a deploy hook reloads nginx when a
+# certificate actually renews. Until 2026-12-17 the renewal stopped nginx before every attempt and
+# started it after: seconds of downtime twice a day whenever any certificate on the box was due,
+# and a webroot certificate beside it (git.united-humanity.us) could never renew, since its check
+# hit a stopped nginx ("Connection refused"). The --expand above writes standalone back into the
+# renewal file, which is why this runs after it, on every run.
+install -d /var/www/letsencrypt /etc/letsencrypt/renewal-hooks/deploy
+rm -f /etc/letsencrypt/renewal-hooks/pre/stop-nginx.sh /etc/letsencrypt/renewal-hooks/post/start-nginx.sh
+printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+grep -q '^authenticator = webroot' "/etc/letsencrypt/renewal/$DOMAIN.conf" ||
+  certbot reconfigure --cert-name "$DOMAIN" --webroot --webroot-path /var/www/letsencrypt -n
 
 # ── 12. DB restore, if a backup was delivered ────────────────────────────────
 say "database"
@@ -652,6 +656,8 @@ sleep 3; systemctl is-active --quiet fail2ban || { echo "!! fail2ban is not runn
 # backup - the rebuilt box looked healthy for days with neither (2026-08-12).
 systemctl is-active --quiet humanity-backup-db.timer || { echo "!! DB backup timer is not armed"; fail=1; }
 compgen -G "$REPO/backups/relay-*.db*" >/dev/null || { echo "!! no DB backup has ever been written"; fail=1; }
-# Renewal must be able to free port 80, or the cert expires ~60 days out.
-[ -x /etc/letsencrypt/renewal-hooks/pre/stop-nginx.sh ] || { echo "!! cert renewal has no port-80 hook - it will fail silently"; fail=1; }
+# Renewal goes through the running nginx (see RENEWAL), or the certificate expires ~60 days out.
+grep -q '^authenticator = webroot' "/etc/letsencrypt/renewal/$DOMAIN.conf" || { echo "!! the certificate does not renew through nginx (its authenticator is not webroot)"; fail=1; }
+[ ! -e /etc/letsencrypt/renewal-hooks/pre/stop-nginx.sh ] || { echo "!! a renewal hook stops nginx: downtime at every renewal attempt"; fail=1; }
+[ -x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh ] || { echo "!! no hook reloads nginx after a renewal: it would keep serving the old certificate"; fail=1; }
 [ $fail = 0 ] && say "PROVISION COMPLETE - all assertions pass" || { say "PROVISION FINISHED WITH FAILURES"; exit 1; }
