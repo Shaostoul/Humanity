@@ -73,7 +73,7 @@ Steps (all in the operator's accounts; an AI cannot and must not do these):
    Optimization defaults are fine; Caching > Configuration > enable
    **Always Online**; SSL/TLS > Edge Certificates > Always Use HTTPS on.
 5. Nothing on the VPS changes. WebSockets (/ws chat) pass through the proxy
-   automatically. Certbot HTTP-01 renewal keeps working under Full (strict).
+   automatically. Certbot HTTP-01 renewal keeps working under Full (strict): it renews by webroot through the running nginx (since 2026-12-17, `scripts/provision-vps.sh` "RENEWAL").
 6. Tell the session AI it is live; the uptime workflow's site probe then
    watches the edge, and a follow-up increment can add automated
    origin-failover to the mirror via the Cloudflare API (needs an API token

@@ -34,7 +34,7 @@ repository") and push to it directly.
 | Logs | `/var/lib/forgejo/log/` | one log per service component |
 | systemd unit | `/etc/systemd/system/forgejo.service` | `User=forgejo`, hardening flags |
 | nginx vhost | `/etc/nginx/sites-available/git.united-humanity.us` | reverse proxy `127.0.0.1:3000`, `client_max_body_size 1024m` for LFS |
-| TLS | `/etc/letsencrypt/live/git.united-humanity.us/` | Let's Encrypt by **webroot** (`/var/www/letsencrypt`, served by the port-80 block), so it renews with nginx running; the main site's certificate uses standalone |
+| TLS | `/etc/letsencrypt/live/git.united-humanity.us/` | Let's Encrypt by **webroot** (`/var/www/letsencrypt`, served by the port-80 block), so it renews with nginx running. Since 2026-12-17 the main site's certificate renews the same way (it is only first issued standalone), and a deploy hook reloads nginx after any renewal (`scripts/provision-vps.sh`, "RENEWAL"). Until then the main certificate's hooks stopped nginx before every renewal attempt, so this one failed with "Connection refused" |
 | Git | `/usr/bin/git` | Debian 13's 2.47.3 since the server's upgrade on 2026-11-27 (Debian 12's 2.39.5 before it), new enough (Forgejo needs 2.34.1 or later; Debian 11's 2.30.2 was not, which is why the first install built 2.45.2 from source) |
 
 ## What's the public surface
@@ -166,9 +166,13 @@ sudo systemctl enable --now forgejo
 # 6. nginx vhost (reverse proxy 127.0.0.1:3000, client_max_body_size 1024m for LFS)
 # bump server_names_hash_bucket_size to 128 if nginx complains about hash overflow
 
-# 7. TLS via certbot
-sudo certbot --nginx -d git.united-humanity.us \
-    --non-interactive --agree-tos --email <admin-email> --redirect
+# 7. TLS via certbot, by webroot through the running nginx. Do this BEFORE enabling the vhost of
+# step 6 (its https block names this certificate, so nginx -t fails without it): the main
+# config's default port-80 server already answers the check from /var/www/letsencrypt. It renews
+# the same way, and the deploy hook provision-vps.sh installs reloads nginx afterwards
+sudo install -d /var/www/letsencrypt
+sudo certbot certonly --webroot --webroot-path /var/www/letsencrypt -d git.united-humanity.us \
+    --non-interactive --agree-tos --email <admin-email>
 
 # 8. Browser: visit https://git.united-humanity.us
 # Complete the web installer:

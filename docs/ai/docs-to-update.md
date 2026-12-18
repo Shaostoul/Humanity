@@ -47,18 +47,6 @@ and Mission were updated in the commit. Still out of date:
   releases on the Devlog, "Open the log" and "Report a copyright problem" on Rules) is unwritten.
 - The release note in `docs/outreach/since-last-update.md` for the release that ships it.
 
-### 2026-12-17, c781a634d: certificates renew through the running nginx
-
-Every certificate on the servers now renews by certbot's webroot method through the nginx that is
-already running. A deploy hook reloads nginx after each renewal. The provisioning script still gets
-the first certificate with nginx stopped, because nginx cannot start without one, and then switches
-to webroot. Before this, renewal stopped nginx twice a day and the git mirror's certificate
-failed to renew. Update every admin guide that describes getting or renewing a certificate:
-`docs/admin/SELF-HOSTING.md`, `docs/admin/site-resilience.md`,
-`docs/admin/forgejo-setup.md`, `docs/admin/call-forwarder.md`,
-`docs/admin/torrent-infrastructure.md` and `docs/INCIDENT-PLAYBOOK.md`. Check them against
-`scripts/provision-vps.sh` and `scripts/nginx/humanity.conf`.
-
 ### 2026-12-17, bedbf3268 (v0.1591.0): the Donate page's questions, the HOS coin
 
 The Donate page's questions now open in the desktop app (BUG-529), and a new question there
