@@ -794,10 +794,9 @@ fn the_opening_walks_from_waking_up_to_the_front_door() {
 /// First Steps as `the_opening_walks_from_waking_up_to_the_front_door` does in the two-storey
 /// homestead. Until 2026-12-18 that walk was in the shipped household itself.
 ///
-/// Ignored since 2026-12-18: the Homestead's household, data/machines/home_cell.ron, places no
-/// workbench and no smelter, so First Steps' "craft a tool" and "smelt iron" cannot be done in it.
+/// Its workbench and smelter are in the home pod below deck (zone `home-pod`, since 2026-12-18);
+/// until the pod came the walk was ignored, First Steps stopping at "Craft a tool".
 #[test]
-#[ignore = "2026-12-18: data/machines/home_cell.ron has no workbench or smelter for First Steps' craft and smelt steps"]
 fn the_shipped_start_walks_its_opening_in_its_own_home() {
     let game = Game::starting_on("p1");
     assert_eq!(game.quest, opening().id, "the default start's opening is First Steps");

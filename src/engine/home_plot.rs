@@ -2515,9 +2515,15 @@ mod tests {
             let floor = Vec3::new(s.pos.0, s.pos.1 - s.size.0, s.pos.2);
             assert!((shift_of(&shifts, floor) - p1_to_p2()).length() < 1e-4, "{} (a sphere)", s.id);
         }
-        // A machine outside the home (a Commons row, the ship's) stays, and so does what
-        // grazes around it; so does an anchor at no machine at all.
-        let c = on_p1.iter().find(|m| !in_home(m)).expect("the ship has machines outside the home");
+        // The home pod's machines, 18 m under the plot (zone `home-pod`, 2026-12-18), are the
+        // household's: they go with the home to the pod under its new plot.
+        let pod: std::collections::HashSet<String> = home.all_instances().into_iter().filter(|i| i.zone == humanity_ship::ship_structure::HOME_POD_ZONE_ID).map(|i| i.id).collect();
+        let w = on_p1.iter().find(|m| pod.contains(&m.id)).expect("the home pod has machines");
+        let d = shift_of(&shifts, Vec3::new(w.pos.0, w.pos.1, w.pos.2));
+        assert!((d - p1_to_p2()).length() < 1e-4, "{} in the home pod moved by {d:?}", w.id);
+        // A machine outside the home and its pod (a Commons row, the ship's) stays, and so does
+        // what grazes around it; so does an anchor at no machine at all.
+        let c = on_p1.iter().find(|m| !in_home(m) && !pod.contains(&m.id)).expect("the ship has machines outside the home");
         assert_eq!(shift_of(&shifts, Vec3::new(c.pos.0, 0.0, c.pos.2)), Vec3::ZERO, "{} is not the home's", c.id);
         assert_eq!(shift_of(&shifts, Vec3::new(-500.0, 0.0, -500.0)), Vec3::ZERO);
     }

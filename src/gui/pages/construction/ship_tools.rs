@@ -494,8 +494,9 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
 /// another shared zone and size its corridor, pick the plot offline play uses, add one beyond another, remove one
 /// (never your own). Each plot shows whether it would still take the home design on the next
 /// load, and the save refuses a ship where one would not (`save_assembled`). Districts: add by
-/// type, move, resize, remove. Everything here is written by the Dev save to
-/// data/blueprints/ship_structure.ron. Deferred actions, so no ship borrow is held across the
+/// type, move, resize, remove. Everything here edits the running ship, which is generated from
+/// data/ship/ at every load and saved nowhere since 2026-12-18 (the CLI debt in
+/// docs/design/in-app-ops.md, the Plots row). Deferred actions, so no ship borrow is held across the
 /// egui closures.
 pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if !crate::config::ship_editing_for(state) {

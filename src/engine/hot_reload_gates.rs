@@ -3,7 +3,7 @@
 //! The file watcher and its coordinator are the core's (`humanity_core::hot_reload`: they only report
 //! which files changed). Which change rebuilds what is the engine's, because every rebuild here
 //! works on the engine's state: the planet defs and their cached meshes, the procedural plants,
-//! the showcase garden, the hull, the interior gravity. Here since the crate split's rung 0, part
+//! the showcase garden, the interior gravity. Here since the crate split's rung 0, part
 //! B (2026-10-31): `poll_and_apply` was `hot_reload::poll_and_apply`, the one place the core
 //! reached up into the engine (docs/design/crate-split.md).
 

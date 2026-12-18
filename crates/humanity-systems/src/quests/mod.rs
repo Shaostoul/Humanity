@@ -441,7 +441,8 @@ impl ShipPlaces {
         let volumes = ship
             .zones
             .iter()
-            .filter(|z| z.id != HOME_ZONE_ID)
+            // The home and its pod are the household's, no place to be sent (`ShipZone::is_home_pod`).
+            .filter(|z| z.id != HOME_ZONE_ID && !z.is_home_pod())
             .flat_map(|z| {
                 let zone_label = if z.label.is_empty() { z.id.clone() } else { z.label.clone() };
                 z.body.zones.iter().map(move |v| {
@@ -463,7 +464,7 @@ impl ShipPlaces {
         // A zone whose purpose is "corridor" (Row Street's alleys, 2026-11-13) is a way through, not a
         // place: it is not listed, and the zones it joins are joined to each other through it.
         let passage = |z: &humanity_ship::ship_structure::ShipZone| z.is_passage();
-        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && !passage(z)).map(label).collect();
+        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && !z.is_home_pod() && !passage(z)).map(label).collect();
         // Every way between two zones: a corridor, or two zones open to each other where they touch
         // (`ShipStructure::open_span_joins`), each pair once, the home left out.
         let mut links: Vec<(usize, usize)> = Vec::new();

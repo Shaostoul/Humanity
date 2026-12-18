@@ -1484,7 +1484,7 @@ sim-ladder *args:
     HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" ./target/release/{{game_exe}} --sim ladder {{args}}
 
 # The homestead entered and walked with no window and no GPU (the headless sim runner, increment 4):
-# the storeys rig's route (scripts/sim-walk-route.js writes it from the rig's plan), reported leg by
+# the cell homestead's route (scripts/sim-walk-route.js writes it, scripts/lib/cell-walk.js), reported leg by
 # leg: where the body went, the floors, the rooms, the walls met. --without-wall X,Z is the red run.
 sim-walk *args:
     @node scripts/check-fresh-exe.js --quiet

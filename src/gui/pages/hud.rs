@@ -1148,17 +1148,28 @@ pub(crate) fn lift_card(
         let oy = zone.origin_vec().y;
         let storeys = zone.body.storeys();
         let top_stop = lift.stops.last().copied().unwrap_or(0.0);
-        let top = oy + storeys[storey_index(&storeys, lift.base.y - oy + top_stop)].top;
+        // Its own body's storey the top stop is on, or, for a shaft rising into another zone (the
+        // home's lift from its pod to its house, 2026-12-18), its frame's top over the house floor.
+        let top = (oy + storeys[storey_index(&storeys, lift.base.y - oy + top_stop)].top).max(lift.base.y + lift.ty.size.1);
         if eye.y < lift.base.y - STOREY_EPS || eye.y > top {
             continue;
         }
+        // Each stop by the room at it; a lift whose stops are in different zones by each stop's zone
+        // (the home's: both its rooms are "Lift", one in the home pod and one in the house; a ship
+        // room's id is "<zone>:<room>", the home's own rooms' bare).
+        let at_stops: Vec<(&str, &str)> = lift
+            .stops
+            .iter()
+            .filter_map(|s| room_near(rooms, Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z), LIFT_STOP_ROOM_M))
+            .filter(|r| !r.display_name.is_empty())
+            .map(|r| (r.id.split_once(':').map_or(humanity_ship::ship_structure::HOME_ZONE_ID, |(z, _)| z), r.display_name.as_str()))
+            .collect();
+        let by_zone = at_stops.iter().any(|(z, _)| Some(z) != at_stops.first().map(|(z0, _)| z0));
         let mut stops: Vec<String> = Vec::new();
-        for s in &lift.stops {
-            let at = Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z);
-            if let Some(r) = room_near(rooms, at, LIFT_STOP_ROOM_M).filter(|r| !r.display_name.is_empty()) {
-                if !stops.contains(&r.display_name) {
-                    stops.push(r.display_name.clone());
-                }
+        for (zone, room) in &at_stops {
+            let name = if by_zone { humanity_ship::room_types::zone_words(zone, "") } else { room.to_string() };
+            if !stops.contains(&name) {
+                stops.push(name);
             }
         }
         let rides = lift.stops.len() > 1;
@@ -2337,6 +2348,45 @@ mod room_card_tests {
         assert_eq!(c.actions, vec!["Space up a floor".to_string(), "Left Shift down a floor".to_string()], "what a rider presses");
         assert_eq!(name(31.0, 4.7, 28.5).as_deref(), Some("Lift lobby"), "stepped off at the top");
         assert_eq!(name(31.0, 6.5, 26.0), None, "over the roof");
+    }
+
+    /// THE HOME'S LIFT IS NAMED AT BOTH ITS STOPS, EACH STOP BY ITS ZONE (2026-12-18): on the
+    /// shipped ship with the home on p1, the lift stands in the home pod 18 m down and stops in the
+    /// house, so its own body's storey ends at the pod's 3 m ceiling; in the car at the house the
+    /// card still names it, and its stops read by their zones, since both their rooms are "Lift".
+    ///
+    /// Seen red 2026-12-18 with the card's own-storey top and its stops named by their rooms: "Stops:
+    /// Lift, Warm greenhouse" (the house's stop is nearest the warm greenhouse, the pod's is its
+    /// lift room); the house half holds the frame's top.
+    #[test]
+    fn the_home_lift_is_named_at_both_its_stops() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship on p1");
+        let rooms: Vec<RoomBounds> = ship
+            .generate_meshes()
+            .room_info
+            .into_iter()
+            .map(|r| RoomBounds {
+                id: r.id.clone(),
+                min: r.center - r.dimensions * 0.5,
+                max: r.center + r.dimensions * 0.5,
+                display_name: r.label.clone(),
+                purpose: String::new(),
+                actions: Vec::new(),
+                action_pages: Vec::new(),
+                access: String::new(),
+                fill: None,
+            })
+            .collect();
+        let lift = humanity_ship::lifts::lifts(&ship).into_iter().find(|l| l.key.0 == "pod-p1").expect("p1's pod lift");
+        let keys = humanity_core::input::bindings::Keybinds::default();
+        let card = |up: f32| super::room_card_at(&rooms, Some(&ship), &keys, lift.base + Vec3::new(0.0, up, 0.0));
+        let pod = card(1.7).expect("in the car at the pod");
+        let house = card(18.0 + 1.7).expect("in the car at the house");
+        for c in [&pod, &house] {
+            assert_eq!(c.display_name, "Home lift");
+            assert_eq!(c.purpose, "Stops: Home pod, your home", "where the home's lift stops");
+        }
     }
 }
 

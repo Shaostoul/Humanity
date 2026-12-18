@@ -27,6 +27,52 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, "The home pod and its lift" (ship generator goal 3, the furnishing)
+
+Under every plot of the ring the ship now builds a home pod: an 8 x 8 x 3 m concrete room 18 m down
+on the underside's floor (`data/ship/home_pod.ron`, zone `pod-<plot>`). The one under your home is
+furnished from `data/machines/home_cell.ron` (zone `home-pod`): the workshop along its fore wall
+(workbench, smelter, electronics bench, mushroom cabinet), the battery and the CO2 scrubber on its
+west wall, the greywater recycler and the composter beside the lift's shaft, the cistern in a corner
+of its own and the stores (the Barn, where the household's stock is filed). Your home's own lift
+stands in it: call it from the landing beside the house (its car starts at the bottom, 18 seconds
+away), step in, Shift rides down 18 m, Space rides up, at 1 m/s (`home_lift` in
+`data/blueprints/structure_types.ron`, whose new `speed_m_s` field sets a lift's speed). The HUD names
+it "Home lift" with its stops "Home pod, your home". First Steps can be walked to its end at home
+again, so the release note's "stops at Craft a tool" line from the goal 3 entry is void. The Maps
+page has a third level, Basement 1, the pods', and each level's plan draws only the bodies standing
+on it (the pods are not on the ground, the houses not on Basement 1). The pod's roller door onto the
+freight lane stays shut until the underside can be walked. The pod and its machines are the household's
+(saved in its own file, on its own battery, on the Home page); the shared world, the crew and the
+way-finding leave the pods out, as they leave the homes out. The Barn's shelves hold 48 of the
+household's crates where you can see them (the goal 3 world drew none: its stores had no racks), and
+the lift's landing doors stay shut while the car is on the other floor. A body standing in a
+doorway over the pod no longer drops onto the pod's ceiling: a zone's own deck now floors its
+whole footprint but for a lift's shaft. The headless walk (CI's "Headless walk" and `just
+verify`) walks the cell homestead now (`scripts/lib/cell-walk.js`, 11 legs, the lift to the pod
+and back); the storeys rig stays parked. The table's chair is pushed in and the home's spawn sits
+just inside the front door, so the way in is clear.
+
+The design docs (home-grid.md, ship-generator.md section 9, minimum-home.md, home-machines.md
+section 2.9, movement-aboard.md section 2.2, headless-sim-runner.md, and the thirteen that still
+described the hand-made seed ship), `docs/ai/onboarding.md`, `docs/FEATURES.md`
+and the crate cards were updated in the commit. Still out of date:
+- **`docs/user/creating/ship-and-home.md`**: add the home pod: `data/ship/home_pod.ron` (its header
+  says what each part is and where every size comes from; `at` is the pod's corner from its plot's
+  corner), and that a household's rows with `zone: "home-pod"` furnish the pod under its home,
+  measured from the pod's corner.
+- **`docs/user/creating/`'s structures guide** (if one lists `structure_types.ron` fields): the new
+  optional `speed_m_s` of an Elevator, metres a second (the game's default 1.5 when left out).
+- **Any modder guide that lists `data/blueprints/zone_filler.ron`'s fields**: the new optional
+  `narrow`, the smaller unit a zone too small for the filler's own footprint gets, tiled from the
+  zone's far corner (its header says how); the storage filler's is a home's shelving.
+- **`data/help/topics.json`** and any guide that says the home has no workbench, smelter or stores:
+  they are in the home pod, down the lift.
+- **The glossary**: "home pod" (the room under your plot where the home's machines and stores
+  are, reached by your lift) is new.
+- **The release note**: the home pod with its machines and stores, the lift that rides 18 m, Maps'
+  Basement 1; First Steps finishes at home.
+
 ### 2026-12-18, (BUG-548): the ship no longer flies away from someone who steps or flies outside it
 
 The ship's own frame now reaches past its hull (`data/stations/home.ron` `local_frame`; the design
@@ -54,8 +100,8 @@ now read "(removed)", which passes the check, but the sentences round them still
 ship. Rewrite these for people, against the generated ship (`data/ship/`, the entry for goal 3
 below says what replaced what): `docs/user/creating/furniture.md`, `room-structure.md`,
 `sharing-a-mod.md` and `ship-and-home.md`, `docs/contributor/dev-loop.md`, and
-`docs/game/humanity_one.md`. The design docs that named them are the colony ships lane's to rewrite
-with its next landing, not this queue's.
+`docs/game/humanity_one.md`. The design docs that named them, and `docs/ai/onboarding.md`'s world
+and starts (First Street, the cabins), were rewritten with the home pod's landing, not this queue's.
 
 ### 2026-12-18, (BUG-547): the check for files left on the live site runs before the commit
 
@@ -64,6 +110,7 @@ and not committed yet, so moving one without a removal line in `scripts/sync-web
 the test before the commit, not only after the push. A contributor-side test; no person sees a
 difference. Out of date: nothing found in `docs/user/`, `docs/admin/`, `data/help/`,
 `docs/contributor/` or `docs/OVERVIEW.md`; delete this entry.
+
 
 ### 2026-12-18, (BUG-545): the website's service worker is in charge of its pages
 

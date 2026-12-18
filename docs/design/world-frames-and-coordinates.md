@@ -13,8 +13,11 @@ floating-origin rebase of the camera**: section 6. The container model of
 `planet_build.rs`, `frame_world_passes.rs`, `frame_house_power.rs`; `crates/humanity-ship/src/station/`
 (`mod.rs`, `orbit.rs`), `build_frames.rs`, `ship_space.rs`; `crates/humanity-core/src/dev_travel.rs`,
 `cosmos.rs`; `crates/humanity-systems/src/construction/site.rs`; `src/renderer/camera.rs`.
+
+**Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
+
 **Data:** `data/stations/home.ron`, `data/star_systems/sol.json`, `data/planets/<id>.ron`,
-`data/blueprints/ship_structure.ron` (removed; the ship frame). **Related:** [docs/ai/renderer.md](../ai/renderer.md)
+`data/ship/drums.ron` (the ship frame: its `home_at`). **Related:** [docs/ai/renderer.md](../ai/renderer.md)
 ("f32 at planet scale", the worked example), [home-and-ship-structure.md](home-and-ship-structure.md),
 [world-load-sequence.md](world-load-sequence.md), [leaving-the-ship.md](leaving-the-ship.md),
 [universe-scale.md](universe-scale.md), [gravity-and-movement.md](gravity-and-movement.md).

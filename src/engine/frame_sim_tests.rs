@@ -36,13 +36,12 @@ fn get(obs: &sim_soak::Obs, id: &str) -> f64 {
 /// the batteries 16000 -> 16000). `sim_home::enter` now steps into the world as the game's
 /// showroom_confirm does.
 ///
-/// Ignored since 2026-12-18: the shipped one-person homestead (data/machines/home_cell.ron) has no
-/// battery, which waits for its home pod below deck (minimum-home.md section 5's square F); seen so
-/// on 2026-12-18: "no reading of power.battery_wh". Its crops grow all day since its garden array's
-/// irrigation went in that day (343,200 s of the 4 crops' 345,600; before it they died of thirst:
-/// "the 4 crops grew 143470.28948344072 s between them in a day").
+/// Seen red 2026-12-18 on the shipped one-person homestead (data/machines/home_cell.ron) before its
+/// home pod below deck brought its battery (home-grid.md section 3): "no reading of
+/// power.battery_wh". Its crops grow all day since its garden array's irrigation went in that day
+/// (343,200 s of the 4 crops' 345,600; before it they died of thirst: "the 4 crops grew
+/// 143470.28948344072 s between them in a day").
 #[test]
-#[ignore = "2026-12-18: the shipped one-person homestead has no battery until its home pod below deck"]
 fn a_game_day_passes_with_no_gpu() {
     let tol = tolerances();
     let mut home = sim_home::enter(&data_dir(), scratch_saves("day"));
@@ -492,15 +491,19 @@ fn the_routine_soak_in_a_process_of_its_own() {
 /// moved, "the person died playing the survival quests: Some((2316599.97, \"starvation\"))" (the
 /// 24 L reward filled the backpack, so food from storage no longer fitted).
 ///
-/// Ignored since 2026-12-18: the shipped one-person homestead (data/machines/home_cell.ron) has no
-/// stores, makers or nutrient tanks until its home pod below deck (home-grid.md section 3), so its
-/// crops have no fertilizer (each capped at health 55, and no lettuce is picked), there is no Barn
-/// to store in, and First Steps cannot be crafted or smelted through (no workbench or smelter);
-/// seen so on 2026-12-18 after its irrigation went in: "the soak finished [10 quests] of the
-/// survival quests; under way [\"gs_first_steps\", \"food_grow\"]; crops 4 (grown 70.0 days each on
-/// average, health 55)". Before the irrigation the crops died of thirst inside a day (health 0).
+/// Ignored since 2026-12-18 (BUG-549): on the shipped one-person homestead (data/machines/
+/// home_cell.ron) Grow Your Own does not finish in 70 days. Its lettuce is sown from the kit on day 1
+/// (the acre's showcase garden, sown at the start and well on, went with the seed ship), and pests
+/// eat it down from health 100 to 48 by day 70 (traced 2026-12-18: the pest ceiling binds from day
+/// 12; its nutrients stay sufficient and its air at 92 or more), so it grows at half speed and is not
+/// ripe; this routine has no pest control act. The home pod (home-grid.md section 3) brought the
+/// Barn (the Store act works again) and the workbench and smelter. Seen so 2026-12-18 with the pod:
+/// "the soak finished [10 quests] of the survival quests; under way [\"gs_first_steps\",
+/// \"food_grow\"]; crops 4 (grown 70.0 days each on average, health 55)". (First Steps is not one
+/// of the survival quests: it has no `starts`.) Before the irrigation went in the crops died of
+/// thirst inside a day (health 0).
 #[test]
-#[ignore = "2026-12-18: the shipped one-person homestead has no stores, makers or nutrient tanks until its home pod below deck, so food_grow and gs_first_steps cannot finish"]
+#[ignore = "2026-12-18 (BUG-549): on the one-person homestead pests eat the lettuce sown on day 1 to health 48, so Grow Your Own does not finish in 70 days; the routine has no pest control"]
 fn the_survival_chains_finish_in_the_soak() {
     let tol = tolerances();
     let routine = sim_routine::Routine::load(&data_dir(), "survival_week").expect("data/sim/routines/survival_week.ron");

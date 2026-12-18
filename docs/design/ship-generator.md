@@ -498,6 +498,16 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        section 6). Its household is `data/machines/home_cell.ron`: the furniture, the respawn pod by the
        lift, the greenhouses' beds and towers, and the ship's water main and 400 V feed where they
        come up the trunk (`trunk_water`, `trunk_power` in the catalog). One start.
+     - **The home pod and the lift** (the same day, the end of goal 3): a pod under every plot,
+       18 m down on the underside's floor (`data/ship/home_pod.ron`, `ring_plots::HomePod`, zone
+       `pod-<plot>` after the shared places and the streets), the one under the home furnished by its
+       household (zone `home-pod`): the workbench, smelter, electronics bench, mushroom cabinet,
+       battery, CO2 scrubber, cistern, greywater recycler, composter and the stores, so First Steps
+       is walked to its end in the home. The lift (`home_lift`, 1.0 m/s, home-grid.md section 4)
+       stands in the pod and rises 18 m in a concrete shaft to the house; its stops are its own
+       body's floors and those of every zone its shaft rises into (`lifts::stops_through`), and the
+       footing lets the car carry its rider through the house's lift-room floor
+       (`Footing::shaft_over`). The Maps page gains Basement 1, the pods' level.
      - **The zone view** draws the world ship always, round the home, in its materials; Z steps
        your ship alone, every size beside it (the row now starts past the world ship's hull), and
        the cuts. The glass is see-through (`looks.ron`'s `alpha`), and in the materials look the
@@ -507,7 +517,11 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        rows wait for a mirrored design); twelve plots, as the seed ship had; the generator's files
        are built into the exe (`embedded_data.rs`), so an install that unpacks only those copies
        still has its ship and its home.
-   - Still to build: the underside's lanes and walking down the pillar; walking the whole 9.3 km
+   - Still to build: the underside's floor and lanes as places to walk (the pod's roller door stays
+     shut), the spiral stair down the pillar, the opening over each lift's shaft in the deck and the house's floor (the car rides through
+     both, and a landing's gate bars it while the car is away, but both are drawn whole: the shell cuts
+     only the end caps' discs so far, and a cylinder's cut is the same clipping in its own (x, arc)
+     frame); walking the whole 9.3 km
      floor in f64 frames (the floor is flat under each zone today, fine near the lowest point;
      CLAUDE.md's planet-scale rule); the odd rows and the cells further round; coloured cells and
      other homes beyond the camera.

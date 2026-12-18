@@ -124,8 +124,9 @@ impl<'a> Footing<'a> {
     ///    slab's top, a stair tread, ramp, deck or platform (`structure::walk_surface`), an
     ///    elevator's moving car, or the top of a finished built piece aboard (the aboard twin of
     ///    `planet_build::built_floor_radius`). Descending is always allowed: a lower surface simply
-    ///    is the floor. With no room over the point (a doorway's cells belong to no room) the
-    ///    highest such surface is the floor.
+    ///    is the floor. A zone's own deck counts as a room's floor across the zone's footprint, but
+    ///    where a lift's shaft passes up through it (2026-12-18: a doorway's cells belong to no room,
+    ///    and over the home pod the rooms there were the pod's, 18 m down).
     pub fn floor_under(&self, at: Vec3, step_from: f32) -> Option<f32> {
         self.floor_rising(at, step_from, STEP_UP_M)
     }
@@ -148,8 +149,16 @@ impl<'a> Footing<'a> {
         let feet = at.y - EYE_HEIGHT_M;
         let mut highest: Option<f32> = None;
         let mut lowest: Option<f32> = None;
+        let shaft = self.shaft_over(at);
         for r in self.rooms.iter().filter(|r| at.x >= r.min.x && at.x <= r.max.x && at.z >= r.min.z && at.z <= r.max.z) {
             if self.is_upper_room(r) {
+                continue;
+            }
+            // A room whose floor a lift's shaft passes up through, over the car's footprint, has no
+            // floor there: the shaft is open, and its car is the floor (part 2). The house's lift
+            // room over the home pod's lift, 18 m up (2026-12-18): its floor held a rider at the
+            // landing while the car went down without them.
+            if shaft.is_some_and(|(lo, hi)| r.min.y > lo + STOREY_EPS && r.min.y <= hi + STOREY_EPS) {
                 continue;
             }
             let f = r.min.y;
@@ -158,6 +167,28 @@ impl<'a> Footing<'a> {
             }
             if lowest.is_none_or(|l| f < l) {
                 lowest = Some(f);
+            }
+        }
+        // A ZONE'S OWN DECK floors its whole footprint (2026-12-18): a doorway's cells belong to no
+        // room, and where a zone stands over another (the house over its home pod, 18 m down) the
+        // rooms over the point in a doorway were only the lower zone's, so a body standing there
+        // dropped onto the pod's ceiling. The deck counts as a room's floor does, open only where a
+        // lift's shaft passes up through it (the car is the floor there, as for the rooms above).
+        if let Some(ship) = self.ship {
+            for (zi, zone) in ship.zones.iter().enumerate() {
+                let (ox, f, oz) = zone.origin;
+                if ship.is_away_home(zi) || at.x < ox || at.x > ox + zone.body.width || at.z < oz || at.z > oz + zone.body.depth {
+                    continue;
+                }
+                if shaft.is_some_and(|(lo, hi)| f > lo + STOREY_EPS && f <= hi + STOREY_EPS) {
+                    continue;
+                }
+                if f <= feet + rise && highest.is_none_or(|h| f > h) {
+                    highest = Some(f);
+                }
+                if lowest.is_none_or(|l| f < l) {
+                    lowest = Some(f);
+                }
             }
         }
         let mut floor = highest.or(lowest);
@@ -235,6 +266,26 @@ impl<'a> Footing<'a> {
                 let axis = Vec3::new(yaw.sin(), 0.0, yaw.cos());
                 let centre = Vec3::new(wpos.0, 0.0, wpos.2).dot(axis) + centre_lz;
                 return Some((axis, centre, tread));
+            }
+        }
+        None
+    }
+
+    /// The world heights (its foot, its frame's top) of the elevator shaft whose car's footprint
+    /// holds the point `at`, if one does: a floor between them is no floor there (`floor_rising`).
+    fn shaft_over(&self, at: Vec3) -> Option<(f32, f32)> {
+        let ship = self.ship?;
+        for (zi, zone) in ship.zones.iter().enumerate() {
+            if ship.is_away_home(zi) {
+                continue;
+            }
+            let o = zone.origin;
+            for ps in &zone.body.structures {
+                let Some(ty) = structure::structure_type(&ps.type_id).filter(|t| t.kind == StructureKind::Elevator) else { continue };
+                let wpos = (ps.pos.0 + o.0, ps.pos.1 + o.1, ps.pos.2 + o.2);
+                if structure::in_footprint(ty, wpos, ps.rot_deg.to_radians(), at.x, at.z) {
+                    return Some((wpos.1, wpos.1 + ty.size.1));
+                }
             }
         }
         None
@@ -353,7 +404,8 @@ fn to_world(pos: Vec3, yaw: f32, lx: f32, lz: f32) -> (f32, f32) {
 }
 
 /// One frame of every elevator aboard (lib.rs, before the footing): each car runs toward the stop
-/// it is heading for at [`ELEVATOR_SPEED_M_S`], and is sent somewhere by the one body there is.
+/// it is heading for at its type's speed (`StructureType::speed_m_s`, else
+/// [`ELEVATOR_SPEED_M_S`]), and is sent somewhere by the one body there is.
 /// `feet`: where the body's feet are (world metres). `press`: the elevator's keys this frame
 /// (`CameraController::take_lift_press`): +1 for Space, -1 for Shift, 0 for neither.
 ///
@@ -394,7 +446,7 @@ pub fn elevator_tick(ship: &ShipStructure, cars: &mut ElevatorCars, feet: Vec3, 
                 }
             }
         }
-        let step = ELEVATOR_SPEED_M_S * dt.max(0.0);
+        let step = lift.ty.speed_m_s.unwrap_or(ELEVATOR_SPEED_M_S) * dt.max(0.0);
         *e = (y + (target - y).clamp(-step, step), target, riding);
         // A car with nowhere to go (one stop, a home of one storey) leaves Space a jump.
         rides |= riding && lift.stops.len() > 1;
@@ -443,13 +495,13 @@ pub fn elevator_gates(ship: &ShipStructure, cars: &ElevatorCars) -> Vec<WallSegm
 
 /// Whether the landing door at the world point `at` may open (plan decision 9, for the door
 /// animation, `systems::door_anim`, lane G's): Some(true) when `at` (a door panel's bottom middle)
-/// is at an elevator's landing, on a side of its shaft (within 0.3 m of the footprint's edge and
-/// within [`LANDING_M`] of a stop's floor) and the car is at that stop; Some(false) there with the
+/// is at an elevator's landing, on a side of its shaft (within `lifts::LANDING_DOOR_REACH_M` of
+/// the footprint's edge and within [`LANDING_M`] of a stop's floor) and the car is at that stop; Some(false) there with the
 /// car elsewhere; None for a door at no landing. The collision is shut by `elevator_gates`
 /// whatever the door does; this is so the door is not seen to open onto an empty shaft.
 pub fn lift_landing_open(ship: &ShipStructure, cars: &ElevatorCars, at: Vec3) -> Option<bool> {
     for lift in lifts(ship) {
-        if !lift.reaches(at.x, at.z, 0.3) {
+        if !lift.reaches(at.x, at.z, humanity_ship::lifts::LANDING_DOOR_REACH_M) {
             continue;
         }
         let Some(&s) = lift.stops.iter().find(|&&s| (at.y - (lift.base.y + s)).abs() < LANDING_M) else { continue };
@@ -1402,6 +1454,111 @@ mod storey_tests {
         ctl.apply_action(A::MoveForward, true);
         frames(&mut ctl, &mut cam, &mut w, 20, "walking onto the called car");
         assert!(cam.position.x > 9.6 && (feet(&ctl, &cam) - 3.0).abs() < 1e-3, "onto the called car: {:?}, feet {}", cam.position, feet(&ctl, &cam));
+    }
+
+    /// THE HOME'S LIFT RIDES FROM THE HOUSE DOWN TO ITS POD AND BACK (2026-12-18, home-grid.md
+    /// sections 3 and 4), on the shipped ship with the home on p1. The lift stands in the home pod
+    /// under the plot, a zone of its own 18 m down, and stops at the pod's floor and the house's
+    /// (`lifts::stops_through`). Called from in front of the house's shaft door with its car at the
+    /// bottom, the car comes up at 1 m/s; the body walks onto it, Shift takes it down to the pod, it
+    /// walks out into the pod's workshop, back on, and Space takes it up to the house. Nothing on
+    /// the way is a fall.
+    ///
+    /// Seen red 2026-12-18 before `Footing::shaft_over`: the house's lift room's floor, a room on
+    /// the home's ground and over the car's footprint, held the rider at the landing while the car
+    /// went down without them, and came back up to the body it had left: "Shift on the car left it
+    /// at 18".
+    #[test]
+    fn the_home_lift_rides_from_the_house_down_to_its_pod_and_back() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1");
+        let mut w = Aboard::of(ship);
+        let lift = lifts(&w.ship).into_iter().find(|l| l.key == ("pod-p1".to_string(), "lift".to_string())).expect("p1's pod has its lift");
+        assert_eq!(lift.stops, vec![0.0, 18.0], "the lift stops at the pod's floor and the house's");
+        let (base, house) = (lift.base, lift.base.y + 18.0);
+        let car = |w: &Aboard| car_of(&w.cars, "pod-p1", "lift").map_or(0.0, |e| e.0);
+        let on_car = |cam: &Camera| structure::in_footprint(lift.ty, (base.x, base.y, base.z), lift.yaw, cam.position.x, cam.position.z);
+        let ride = 18 * 60 + 60; // 18 m at 1 m/s, and a second over
+        // Called from the house's landing, in front of the shaft's door.
+        let (mut ctl, mut cam) = body_at(Vec3::new(base.x, house + EYE, base.z - 2.1));
+        frames(&mut ctl, &mut cam, &mut w, ride, "waiting at the house's landing");
+        assert!((car(&w) - 18.0).abs() < 1e-4, "a body waiting at the house's landing left the car at {}", car(&w));
+        cam.yaw = SOUTH;
+        ctl.apply_action(A::MoveForward, true);
+        frames(&mut ctl, &mut cam, &mut w, 90, "walking onto the car at the house");
+        ctl.apply_action(A::MoveForward, false);
+        assert!(on_car(&cam) && (feet(&ctl, &cam) - house).abs() < 1e-3, "onto the car at the house: {:?}, feet {}", cam.position, feet(&ctl, &cam));
+        // Down to the pod.
+        ctl.apply_action(A::Sprint, true);
+        frames(&mut ctl, &mut cam, &mut w, 1, "riding down");
+        ctl.apply_action(A::Sprint, false);
+        frames(&mut ctl, &mut cam, &mut w, ride, "riding down");
+        assert!(car(&w).abs() < 1e-4, "Shift on the car left it at {}", car(&w));
+        assert!((feet(&ctl, &cam) - base.y).abs() < 1e-3, "Shift on the car left the feet at {}", feet(&ctl, &cam) - base.y);
+        // Out into the pod's workshop, and back on.
+        cam.yaw = NORTH;
+        ctl.apply_action(A::MoveForward, true);
+        frames(&mut ctl, &mut cam, &mut w, 90, "walking out into the pod");
+        ctl.apply_action(A::MoveForward, false);
+        assert!(cam.position.z < base.z - 1.7 && (feet(&ctl, &cam) - base.y).abs() < 1e-3, "out into the pod: {:?}, feet {}", cam.position, feet(&ctl, &cam));
+        cam.yaw = SOUTH;
+        ctl.apply_action(A::MoveForward, true);
+        frames(&mut ctl, &mut cam, &mut w, 90, "walking back onto the car in the pod");
+        ctl.apply_action(A::MoveForward, false);
+        assert!(on_car(&cam), "back on the car in the pod: {:?}", cam.position);
+        // Up to the house.
+        ctl.apply_action(A::Jump, true);
+        frames(&mut ctl, &mut cam, &mut w, 1, "riding up");
+        ctl.apply_action(A::Jump, false);
+        frames(&mut ctl, &mut cam, &mut w, ride, "riding up");
+        assert!((car(&w) - 18.0).abs() < 1e-4, "Space on the car left it at {}", car(&w));
+        assert!((feet(&ctl, &cam) - house).abs() < 1e-3, "Space on the car left the feet at {}", feet(&ctl, &cam) - house);
+    }
+
+    /// A BODY STANDING IN A DOORWAY STANDS ON ITS OWN DECK, NOT ON THE POD UNDER IT (2026-12-18).
+    /// A doorway's cells belong to no room, so the rooms over the point there are the ones under
+    /// it: in the house over the home pod, the pod's own rooms 18 m down and its ceiling slabs at
+    /// -15. Every door in the house and in p1's pod, on the shipped ship with the home on p1: a
+    /// body put in the middle of its opening and left standing four seconds keeps its feet on the
+    /// floor of the zone the door is in. A zone's own deck floors its whole footprint but for a
+    /// lift's shaft (`Footing::floor_rising`).
+    ///
+    /// Seen red 2026-12-18 before the zones' decks were counted: "home: the door at (4.05, 21.00)
+    /// left the feet at -15.000 after 4 s standing in it, its zone's floor 0" (the hens' door; the
+    /// headless walk showed it first, in four doorways over the pod).
+    #[test]
+    fn a_body_standing_in_a_doorway_stays_on_its_own_deck() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1");
+        let mut doors = Vec::new();
+        for zone in ship.zones.iter().filter(|z| z.id == "home" || z.id == "pod-p1") {
+            let o = zone.origin;
+            for w in &zone.body.walls {
+                let (dx, dz) = (w.b.0 - w.a.0, w.b.1 - w.a.1);
+                let len = (dx * dx + dz * dz).sqrt();
+                for op in w.openings.iter().filter(|op| op.kind == humanity_ship::home_structure::OpeningKind::Door) {
+                    let t = (op.at + op.width * 0.5) / len;
+                    doors.push((zone.id.clone(), Vec3::new(o.0 + w.a.0 + dx * t, o.1 + w.base, o.2 + w.a.1 + dz * t)));
+                }
+            }
+        }
+        assert!(doors.iter().filter(|(z, _)| z == "home").count() >= 5, "found only {} doors in the house", doors.len());
+        assert!(doors.iter().any(|(z, _)| z == "pod-p1"), "found no door in p1's pod");
+        for (zone, at) in doors {
+            let mut w = Aboard::of(ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1"));
+            let (mut ctl, mut cam) = body_at(Vec3::new(at.x, at.y + EYE, at.z));
+            for _ in 0..240 {
+                live_frame(&mut ctl, &mut cam, DT, &mut w);
+            }
+            let f = feet(&ctl, &cam);
+            assert!(
+                (f - at.y).abs() < 1e-3,
+                "{zone}: the door at ({:.2}, {:.2}) left the feet at {f:.3} after 4 s standing in it, its zone's floor {}",
+                at.x,
+                at.z,
+                at.y
+            );
+        }
     }
 
     /// A LANDING WITH THE CAR AWAY DOES NOT LET A BODY WALK INTO THE SHAFT (plan decision 9). At

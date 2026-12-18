@@ -3948,6 +3948,90 @@
       "settle_s": 10
     },
     {
+      "id": "home-pod-workshop",
+      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (4, -18, 20) in the home's metres.",
+      "desc": "The home pod under the homestead, 18 m down, from the west end of its workshop at eye height, looking east along the fore wall, at 12:00 station time.",
+      "expect": "A concrete room lit by its ceiling panels: along the left-hand (fore) wall the workbench, the smelter, the electronics bench and the mushroom cabinet; the lift's concrete shaft on the right with its 1.3 m door; the shut roller door in the far wall. The battery and the CO2 scrubber stand behind the viewer's left shoulder. Placeholder boxes are fine; nothing floats or stands in a wall.",
+      "regressions": [
+        "the home pod's machines stand on its floor against its walls",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "5.5,-16.4,22.3,1.25,-0.15",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "home-pod-stores",
+      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (4, -18, 20) in the home's metres.",
+      "desc": "The home pod's stores from between the trunk's shaft and the lift's, looking south at the far wall, at 12:00 station time.",
+      "expect": "Ahead, along the far wall, the stores (the Barn) with the household's stock; on the right, in its corner, the cistern, a tall blue cylinder; on the left the lift shaft's concrete corner. Placeholder boxes are fine.",
+      "regressions": [
+        "the home pod's stores and cistern stand on its floor",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "7.0,-16.4,24.6,3.1416,-0.2",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "home-lift-shaft",
+      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (4, -18, 20) in the home's metres.",
+      "desc": "Standing in the home lift's car at the bottom, in the home pod, looking straight up the 18 m shaft to the house, at 12:00 station time.",
+      "expect": "The lift's concrete shaft walls rising on all four sides from the car, its frame posts in the corners running up them, unbroken to where the deck's underside closes the shaft 13 m up. (The deck's opening over each shaft is not cut yet: the ship shell cuts only the end caps' discs so far, docs/design/ship-generator.md, still to build. When it is, the house's lift room shows at the top and this text changes.)",
+      "regressions": [
+        "the lift's shaft is walled the whole way",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "9.28,-16.4,24.445,0,1.35",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 8
+    },
+    {
+      "id": "home-lift-landing",
+      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (4, -18, 20) in the home's metres.",
+      "desc": "The home lift's landing in the warm greenhouse, 2.7 m in front of the shaft, at 12:00 station time. The car starts in the pod 18 m down (it comes when called, 18 seconds at 1 m/s; a vantage's flying body may not call it, so the view holds what stands either way).",
+      "expect": "The lift's concrete shaft rising out of the floor beside the house, its opening on this side barred by the landing's gate while the car is away below; the greenhouse's glass and beds round it. No hole in the floor beside the shaft.",
+      "regressions": [
+        "the home lift's landing has its shaft and gate",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "9.28,1.6,21.7,3.1416,-0.1",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 8
+    },
+    {
       "id": "home-workshop-noon",
       "parked": "Staged in the 55 x 89 m acre's workshop, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's crafting and storage go below deck (minimum-home.md), not built yet: re-staging waits for the underside's workshop.",
       "desc": "The homestead's workshop at eye height, looking north-west at the two workbenches and the electronics bench, at 12:00 station time.",

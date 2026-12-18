@@ -271,6 +271,8 @@ function readStructureTypes(text) {
       shape: (body.match(/\bshape\s*:\s*(\w+)/) || [])[1],
       size: size ? size[1].split(",").map((v) => Number(v.trim())) : null,
       steps: Number((body.match(/\bsteps\s*:\s*(\d+)/) || [])[1] || 0),
+      // An Elevator's own speed, metres a second (`speed_m_s: Some(1.0)`, 2026-12-18), else null.
+      speed_m_s: Number((body.match(/\bspeed_m_s\s*:\s*Some\(\s*([\d.]+)\s*\)/) || [])[1]) || null,
     };
   });
   return out;

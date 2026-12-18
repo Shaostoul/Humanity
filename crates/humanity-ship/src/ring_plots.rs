@@ -50,6 +50,42 @@ use crate::home_structure::HomeStructure;
 use crate::ship_gen::{self, GenData, GenRules, ShipPlan};
 use crate::ship_structure::{HomeDesign, Plot, PlotDoor, ShipCorridor, ShipStructure, ShipZone};
 
+/// The home pod's file (`HomePod`), relative to the data dir.
+pub const HOME_POD_FILE: &str = "ship/home_pod.ron";
+
+/// What a pod zone is (`ShipZone::purpose`).
+const POD_PURPOSE: &str = "home_pod";
+
+/// THE HOME POD (2026-12-18, docs/design/home-grid.md section 3): the room at the foot of every
+/// cell's core on the underside's floor, where the cell's machines and stores stand and its lift
+/// lands. The ship builds one under every plot (zone `pod_zone_id`); the household living on the
+/// plot furnishes it (its rows name `HOME_POD_ZONE_ID`). Read from data/ship/home_pod.ron.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HomePod {
+    /// Where the pod's corner stands from its plot's corner, metres (y: 18 m down).
+    pub at: (f32, f32, f32),
+    pub body: HomeStructure,
+}
+
+impl HomePod {
+    pub fn load(data_dir: &Path) -> Result<Self, String> {
+        let path = data_dir.join(HOME_POD_FILE);
+        let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        ron::from_str(&text).map_err(|e| format!("{HOME_POD_FILE}: {e}"))
+    }
+}
+
+/// The id of the pod under plot `plot`: `pod-<plot>`.
+pub fn pod_zone_id(plot: &str) -> String {
+    format!("pod-{plot}")
+}
+
+/// The plot a pod zone stands under, from its id (`pod_zone_id`); None for every other zone.
+pub fn pod_plot(id: &str) -> Option<&str> {
+    id.strip_prefix("pod-")
+}
+
 /// The kind of home a plot here takes (`Plot::kind`, the design file `data/homes/<kind>.ron`).
 pub const PLOT_KIND: &str = "homestead";
 
@@ -121,14 +157,16 @@ pub fn world_ship(data_dir: &Path) -> Result<ShipStructure, String> {
     // the relay make the same plots, and the same ship hash.
     let design = HomeDesign::built_in(PLOT_KIND).ok_or_else(|| format!("no {PLOT_KIND} home design is built in"))?;
     let shared = SharedPlaces::load(data_dir)?;
-    of_plan(&plan, &drums, &data.rules, design.door, &shared)
+    let pod = HomePod::load(data_dir)?;
+    of_plan(&plan, &drums, &data.rules, design.door, &shared, &pod)
 }
 
 /// The places on `plan`'s first ring, standing where drums.ron puts the ship (its first plot's
 /// corner at `home_at`): `shared`'s places on their pairs, PLOTS plots on the pairs nearest halfway
 /// that are left (p1 the nearest), each plot door meeting the design door point `door` (home-local
-/// x, z: on the design's x = 0 wall, which faces the street), the streets and the spine.
-pub fn of_plan(plan: &ShipPlan, drums: &Drums, rules: &GenRules, door: (f32, f32), shared: &SharedPlaces) -> Result<ShipStructure, String> {
+/// x, z: on the design's x = 0 wall, which faces the street), the streets and the spine; and
+/// `pod`, the home pod, under every plot.
+pub fn of_plan(plan: &ShipPlan, drums: &Drums, rules: &GenRules, door: (f32, f32), shared: &SharedPlaces, pod: &HomePod) -> Result<ShipStructure, String> {
     let mut ship = layout(plan, Drums::ring_at_origin(plan), rules, door, shared)?;
     // Move everything by the same step so p1's corner lands on home_at exactly (in f32: p1's own
     // numbers minus themselves are 0), the step `frame` moves the drawn ship by.
@@ -146,6 +184,21 @@ pub fn of_plan(plan: &ShipPlan, drums: &Drums, rules: &GenRules, door: (f32, f32
         p.origin = mv(p.origin);
         p.door.lat = mv_z(p.door.lat);
     }
+    // A home pod under every plot, on the underside's floor (home-grid.md section 3), after the
+    // shared places and the streets, so a guest still arrives in the first shared place.
+    let pods: Vec<ShipZone> = ship
+        .plots
+        .iter()
+        .map(|p| ShipZone {
+            id: pod_zone_id(&p.id),
+            // The words a person reads are the key `ship_zones.home_pod` (`room_types::zone_words`).
+            label: "Home pod".to_string(),
+            purpose: POD_PURPOSE.to_string(),
+            origin: (p.origin.0 + pod.at.0, p.origin.1 + pod.at.1, p.origin.2 + pod.at.2),
+            body: pod.body.clone(),
+        })
+        .collect();
+    ship.zones.extend(pods);
     ship.validate()?;
     Ok(ship)
 }
@@ -304,7 +357,7 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
 /// places' and every order (the home design aside). A test that runs on a data folder of its own
 /// copies them there with `copy_world_ship_files`.
 pub fn world_ship_files(data_dir: &Path) -> Vec<String> {
-    let mut files: Vec<String> = [crate::drums::DRUMS_FILE, ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, SHARED_PLACES_FILE]
+    let mut files: Vec<String> = [crate::drums::DRUMS_FILE, ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, SHARED_PLACES_FILE, HOME_POD_FILE]
         .iter()
         .map(|s| s.to_string())
         .collect();
@@ -392,10 +445,127 @@ mod tests {
             let over = p.origin.1 - path_top;
             assert!(over >= 0.0 && over < 0.12, "plot {} floats {over} m over the path at the lowest point", p.id);
         }
-        for z in &ship.zones {
+        for z in ship.zones.iter().filter(|z| pod_plot(&z.id).is_none()) {
             let over = z.origin.1 - path_top;
             assert!(over >= 0.0 && over < 0.4, "{} floats {over} m over the path at the lowest point", z.id);
         }
+        // The pods stand on the underside's floor, as its freight lanes do (their top PATH_DEPTH_M
+        // over it), the deck and the underside's height under the grass (gen_rules.ron).
+        let lane_top = path_top - (data.rules.stack.deck_m + data.rules.stack.underside_m) as f32;
+        for z in ship.zones.iter().filter(|z| pod_plot(&z.id).is_some()) {
+            let over = z.origin.1 - lane_top;
+            assert!(over >= 0.0 && over < 0.12, "{} floats {over} m over the underside's floor at the lowest point", z.id);
+        }
+    }
+
+    /// A HOME POD UNDER EVERY PLOT (2026-12-18, home-grid.md section 3): zone `pod-<plot>`, 18 m
+    /// under its plot at the pod file's corner, its lift straight under the lift's shaft of the
+    /// home the plot takes, so the lift rises into it; the pods come after the shared places and
+    /// the streets (a guest still arrives in the first shared place). Assembled on p1, the home
+    /// pod is p1's (`HOME_POD_ZONE_ID`), its lift stops at the pod's floor and the house's, and a
+    /// neighbour's pod, with no home of the ship over it, has one stop.
+    ///
+    /// Seen red 2026-12-18 with the pods built and left out of the ship (`of_plan` not adding
+    /// them): "pods" (no pod zone at all).
+    #[test]
+    fn every_plot_has_its_home_pod_under_it() {
+        let ship = world_ship(&data_dir()).expect("the world ship's places");
+        let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
+        let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
+        let house_shaft = design.body.zones.iter().find(|z| z.id == "room-lift").expect("the homestead's lift room");
+        let pod_lift = pod.body.structures.iter().find(|s| s.id == "lift").expect("the pod's lift");
+        let first_pod = ship.zones.iter().position(|z| pod_plot(&z.id).is_some()).expect("pods");
+        assert!(ship.zones[..first_pod].iter().all(|z| pod_plot(&z.id).is_none()), "the pods come last");
+        for p in &ship.plots {
+            let z = ship.zones.iter().find(|z| z.id == pod_zone_id(&p.id)).unwrap_or_else(|| panic!("{} has its pod", p.id));
+            assert_eq!(pod_plot(&z.id), Some(p.id.as_str()));
+            let want = (p.origin.0 + pod.at.0, p.origin.1 + pod.at.1, p.origin.2 + pod.at.2);
+            assert_eq!(z.origin, want, "{}'s pod stands at the pod file's corner under it", p.id);
+            assert!((pod.at.1 + 18.0).abs() < 1e-6, "the pod is 18 m down");
+            // The pod's lift, from the plot's corner, is in the house's lift room: centred across
+            // it, and inside it along its depth (no body fits beside it at either end, below).
+            let (lx, lz) = (pod.at.0 + pod_lift.pos.0, pod.at.2 + pod_lift.pos.2);
+            let (cx, cz) = (house_shaft.origin.0 + house_shaft.size.0 / 2.0, house_shaft.origin.2 + house_shaft.size.2 / 2.0);
+            assert!((lx - cx).abs() < 0.02 && (lz - cz).abs() < house_shaft.size.2 / 2.0, "{}'s lift at ({lx}, {lz}) is under the house's shaft at ({cx}, {cz})", p.id);
+        }
+        let on_p1 = ShipStructure::load_and_assemble_shipped(&data_dir(), Some("p1")).expect("the ship with the home on p1");
+        let home_pod = on_p1.home_pod_index().map(|i| on_p1.zones[i].id.clone());
+        assert_eq!(home_pod.as_deref(), Some("pod-p1"), "the home's pod is p1's");
+        let rects = on_p1.zone_rects();
+        let alias = rects.iter().find(|r| r.id == crate::ship_structure::HOME_POD_ZONE_ID).expect("the home pod's alias rect");
+        assert_eq!(alias.origin, on_p1.zones[on_p1.home_pod_index().unwrap()].origin, "the alias is p1's pod");
+        let lifts = crate::lifts::lifts(&on_p1);
+        let stops = |zone: &str| lifts.iter().find(|l| l.key.0 == zone).map(|l| l.stops.clone()).unwrap_or_else(|| panic!("{zone}'s lift"));
+        assert_eq!(stops("pod-p1"), vec![0.0, 18.0], "the home's lift stops at its pod and its house");
+        assert_eq!(stops("pod-p2"), vec![0.0], "a neighbour's pod, with no home of the ship over it, has one stop");
+        // Each landing door, the pod's and the house's, is near enough the car to be its landing's
+        // (`LANDING_DOOR_REACH_M`), shut while the car is on another floor (engine footing.rs
+        // `lift_landing_open`). Seen red 2026-12-18 with the reach at 0.3 m and the car in the
+        // middle of its shaft: "home: the shaft's door at (9.28, 22.9) is a landing, the car behind
+        // it" (the house's door slid open onto the empty shaft with the car 18 m down). And the
+        // walls at the car's two ends, in the house and in the pod, stand nearer it than a body's
+        // radius, so nobody stands in the shaft off the car (the car has no walls of its own; the
+        // frame's posts close its sides). Seen red with the car at the door side: "home: a body
+        // fits 0.515 m behind the car", where a body stood while the car rode away.
+        let lift = lifts.iter().find(|l| l.key.0 == "pod-p1").expect("the home's lift");
+        let home = &on_p1.zones[on_p1.home_zone_index()];
+        let pod_zone = &on_p1.zones[on_p1.home_pod_index().unwrap()];
+        for zone in [home, pod_zone] {
+            let doors: Vec<(f32, f32)> = zone
+                .body
+                .walls
+                .iter()
+                .flat_map(|w| w.openings.iter().filter(|o| o.kind == crate::home_structure::OpeningKind::Door).map(move |o| (w, o)))
+                .map(|(w, o)| {
+                    let (dx, dz) = (w.b.0 - w.a.0, w.b.1 - w.a.1);
+                    let along = (o.at + o.width / 2.0) / (dx * dx + dz * dz).sqrt();
+                    (zone.origin.0 + w.a.0 + dx * along, zone.origin.2 + w.a.1 + dz * along)
+                })
+                .filter(|&(x, z)| lift.reaches(x, z, 0.6))
+                .collect();
+            assert_eq!(doors.len(), 1, "{}: the shaft has one door at the lift", zone.id);
+            for (x, z) in doors {
+                assert!(lift.reaches(x, z, crate::lifts::LANDING_DOOR_REACH_M), "{}: the shaft's door at ({x}, {z}) is a landing, the car behind it", zone.id);
+            }
+            // The car's two ends (its local z), and the nearest wall across each, within 0.7 m.
+            let (hw, hd) = (lift.ty.size.0 * 0.5, lift.ty.size.2 * 0.5);
+            for (end, side) in [("in front of", -1.0f32), ("behind", 1.0)] {
+                let edge = lift.base.z + side * hd;
+                let gap = zone
+                    .body
+                    .walls
+                    .iter()
+                    .filter(|w| (w.a.1 - w.b.1).abs() < 1e-3)
+                    .filter(|w| w.a.0.min(w.b.0) + zone.origin.0 <= lift.base.x - hw && w.a.0.max(w.b.0) + zone.origin.0 >= lift.base.x + hw)
+                    .map(|w| side * (zone.origin.2 + w.a.1 - edge) - w.thickness.unwrap_or(0.0) * 0.5)
+                    .filter(|&g| (-0.01..0.7).contains(&g))
+                    .fold(f32::INFINITY, f32::min);
+                assert!(gap.is_finite(), "{}: no wall across the shaft {end} the car", zone.id);
+                assert!(gap < crate::wall_collision::PLAYER_RADIUS, "{}: a body fits {gap:.3} m {end} the car", zone.id);
+            }
+        }
+    }
+
+    /// The pod's stores get shelves their crates stand on (2026-12-18): the ship's pallet racks
+    /// (zone_filler.ron "storage", 4 m deep with a 1.5 m walkway round them) fit no 1.8 m strip,
+    /// so the stores stood empty and the household's goods were drawn nowhere (the rig's log:
+    /// "6193 L stored ... 0 shown in the storage zones"). Every unit inside the zone, against its
+    /// far wall (the pod's aft wall), its aisle on the side the open floor reaches it from.
+    #[test]
+    fn the_pods_stores_have_shelves_against_their_far_wall() {
+        let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
+        let stores = pod.body.zones.iter().find(|z| z.type_id == "storage").expect("the pod has its stores");
+        let f = crate::structure::zone_filler("storage").expect("the storage filler");
+        let (ox, oz, zw, zd) = (stores.origin.0, stores.origin.2, stores.size.0, stores.size.2);
+        let cells = f.cells(ox, oz, zw, zd);
+        assert!(cells.len() >= 3, "the pod's stores hold {} shelf units", cells.len());
+        let (fw, fd) = f.footprint_in(zw, zd);
+        assert!(fd < zd * 0.7, "a shelf {fd} m deep leaves an aisle in a {zd} m strip");
+        for &(cx, cz) in &cells {
+            assert!(cx >= ox && cx + fw <= ox + zw + 1e-4 && cz >= oz && cz + fd <= oz + zd + 1e-4, "a unit at ({cx}, {cz}) is inside the stores");
+            assert!(oz + zd - (cz + fd) < 0.2, "a unit at ({cx}, {cz}) stands against the far wall");
+        }
+        assert_eq!(f.footprint_in(15.0, 16.0), f.footprint, "a big store keeps its pallet racks");
     }
 
     /// The streets meet the spine: each starts on the spine's round edge and lies within its run

@@ -7,10 +7,18 @@ with its home. The plots are cells of the generated 1,000,000-home ring's grid
 round its pillar: the trunk's shaft and the stair's well in the house's command center, the lift's
 shaft just outside its back wall, in the warm greenhouse's corner; the ship's water main and power
 feed come up the trunk as two machines (`trunk_water`, `trunk_power`, section 5's figures), and the warm
-greenhouse's wall carries the garden array's irrigation (`irrigation_1`). Not built yet: the
-underside, walking down the pillar, the lift that runs, the cells further round and the odd rows,
-and the home pod's machines and stores (section 3): until it, the home has no workbench, smelter,
-battery, fertilizer or coal, so First Steps stops at its fourth step ("Craft a tool").
+greenhouse's wall carries the garden array's irrigation (`irrigation_1`). **The home pod and the
+lift, built 2026-12-18** (section 3, the end of goal 3): the ship builds a pod under every plot,
+18 m down on the underside's floor (`data/ship/home_pod.ron`, zone `pod-<plot>`), and the
+household furnishes the one under its home (zone `home-pod` in `data/machines/home_cell.ron`):
+the workbench, the smelter, the electronics bench, the mushroom cabinet, the battery, the CO2
+scrubber, the cistern, the greywater recycler, the composter and the stores. The lift
+(`home_lift`, section 4's 1.0 m/s) stands in the pod and stops at its floor and the house's,
+in a concrete shaft the whole 18 m. Not built yet: the underside's floor, lanes and columns as
+places to walk (the pod's roller door stays shut), the spiral stair, the deck's own opening for
+the shaft (the shaft's walls pass through it), the trunk's lines as pipe rows, the electrolyser,
+printers, mill, kiln and shredder (no catalog rows, or no floor left), the cells further round
+and the odd rows.
 It builds on [minimum-home.md](minimum-home.md) (the one-person homestead, two levels, the trunk),
 [ship-geometry.md](ship-geometry.md) (level 0 on top, real structure) and the
 [master plan](mothership-master-plan.md) (Drum 1). The research behind it is three dated scans:
@@ -144,6 +152,26 @@ door onto the freight lane. Rock, feed and parts arrive at that door; the lift l
 Waste still falls: the drain and the urine line run down the trunk to the pod's greywater recycler,
 urine store and composter. The rest of the cell's 714 m2 of underside is the ship's: lanes, storage
 and industry. Hanging the pod from the deck instead, to keep the floor clear, is open question 7.
+
+**Built 2026-12-18** (`data/ship/home_pod.ron`, `crates/humanity-ship/src/ring_plots.rs`
+`HomePod`): the 8 x 8 x 3 m concrete pod, its corner 4 m along and 20 m round from its plot's, so
+its lift stands straight under the lift's tower. Along its fore wall the workshop (workbench,
+smelter, electronics bench, mushroom cabinet), on its west wall the battery and the CO2 scrubber,
+beside the shaft the greywater recycler and the composter, and along its far wall the cistern's
+corner and the stores (the Barn, where the household's stock is filed); the roller door, 2.5 x
+2.6 m, shut and locked. The ship builds one under every plot whoever lives there; only the one
+under the viewer's home is furnished (`HOME_POD_ZONE_ID`, `ShipStructure::zone_rects`). Not yet:
+the urine store (no catalog row), the pipes between the pod's machines and the house's.
+The pod's ceiling is a 0.25 m slab at its 3 m top, open over the shaft. The Barn's shelves are the
+storage filler's `narrow` unit (`data/blueprints/zone_filler.ron`: the ship's pallet racks need a
+5 x 7 m zone, and the Barn is a 5.8 x 1.8 m strip), three units 1.45 x 1.05 m against the aft wall,
+two crates across and two deep on four decks, so 48 of the household's crates stand on them and
+the rest are filed but not drawn. The car runs in the middle of its shaft's depth, 0.27 m from
+the wall at each end, narrower than a body, so nobody stands in the shaft off the car (it has no
+walls of its own; the frame's posts close its sides); a door in the shaft's wall within 0.45 m of
+the car is its landing's (`lifts::LANDING_DOOR_REACH_M`), so both landing doors stay shut while
+the car is on the other floor.
+Checked against the code 2026-12-18.
 
 ## 4. The core: the lift, the stair and the trunk in one column
 
@@ -447,7 +475,12 @@ asks for it sooner. Each rung leaves the game working, and one cell works before
    section 4: the lift as a machine (car, shaft, doors, two stops, the Coriolis push in full
    realism), the spiral stair in its shaft, the trunk shaft with section 5's lines as rows of
    `data/piping/pipe_materials.ron` and the cable registry, and the home pod below. The house and
-   the pod rebuild live from their files ([live-building.md](live-building.md)).
+   the pod rebuild live from their files ([live-building.md](live-building.md)). **Built
+   2026-12-18:** the cell, the house round its trunk and the lift's shaft, the home pod with its
+   machines and stores, and the lift as a car with its shaft and landing doors, two stops 18 m
+   apart at 1.0 m/s (`home_lift` in `data/blueprints/structure_types.ron`; a stop in every zone
+   its shaft rises into, `lifts::stops_through`). Not yet: the Coriolis push, the spiral stair, the
+   lines as pipe rows.
 2. **The deck and the underside under that cell.** The deck as a recipe with real trusses
    (ship-geometry.md rungs 1 to 3), the underside's floor and ceiling, the core as the column, one
    freight lane.

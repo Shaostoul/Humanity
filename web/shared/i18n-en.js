@@ -12149,6 +12149,14 @@ window.HOS_I18N_EN = {
     "general_services_1": {
       "gs_barracks": "Barracks",
       "gs_medbay": "Medbay"
+    },
+    "home_pod": {
+      "pod_lift": "Lift",
+      "pod_services": "Water and air",
+      "pod_stores": "Barn",
+      "pod_trunk": "The trunk",
+      "pod_water": "Reserve water",
+      "pod_works": "Workshop"
     }
   },
   "ship_status": {
@@ -12203,6 +12211,7 @@ window.HOS_I18N_EN = {
     "commons_2": "The South Commons",
     "general_services_1": "General Services",
     "home": "your home",
+    "home_pod": "Home pod",
     "spine": "Main Street",
     "street_n": "Street {{n}}"
   },

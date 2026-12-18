@@ -442,6 +442,16 @@ mod tests {
         ShipStructure::load_and_assemble_shipped(&data_dir(), Some(plot)).expect("the shipped ship assembles")
     }
 
+    /// `on` without the home pods the ship builds 18 m under every plot (ring_plots `HomePod`,
+    /// 2026-12-18): each is a zone of the ship whoever lives over it, and its lift's frame rises
+    /// into the house's shaft on the plot, so the checks of what stands on a neighbour's plot
+    /// leave them out.
+    fn on_without_pods(plot: &str) -> ShipStructure {
+        let mut ship = on(plot);
+        ship.zones.retain(|z| crate::ring_plots::pod_plot(&z.id).is_none());
+        ship
+    }
+
     /// Every vertex position of every opaque material-wall group, as a flat list.
     fn wall_points(m: &HomesteadMeshes) -> Vec<Vec3> {
         m.material_walls.iter().flat_map(|(v, _, _)| v.iter().map(|x| Vec3::from(x.position))).collect()
@@ -461,7 +471,7 @@ mod tests {
     fn the_other_plot_is_drawn_as_the_default_home_render_only() {
         use crate::wall_collision::ship_wall_segments;
         for (own, other) in [("p1", "p2"), ("p2", "p1")] {
-            let ship = on(own);
+            let ship = on_without_pods(own);
             let view = neighbour_view(&ship);
             let ids: Vec<&str> = view.neighbours.iter().map(|n| n.plot.id.as_str()).collect();
             let want: Vec<&str> = ship.plots.iter().map(|p| p.id.as_str()).filter(|id| *id != own).collect();
@@ -719,7 +729,7 @@ mod tests {
     /// c98c5465b (no size check): "a neighbour that does not fit p2 is drawn: 1 neighbour(s)".
     #[test]
     fn a_neighbour_that_does_not_fit_its_plot_is_not_drawn() {
-        let mut ship = on("p1");
+        let mut ship = on_without_pods("p1");
         let i = ship.plots.iter().position(|p| p.id == "p2").unwrap();
         ship.plots[i].size.0 -= 1.0;
         let view = neighbour_view(&ship);

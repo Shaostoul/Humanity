@@ -2900,7 +2900,9 @@ mod tests {
         // And its identity key (2026-10-10), so a player who blocked them can leave them undrawn.
         assert_eq!(came["entity"]["components"]["key"], serde_json::json!(b_key), "and with its key: {came}");
         let moved = next_game_of(&mut a, &["game_position_update"]).await.expect("and its move followed");
-        assert_eq!(moved["position"], serde_json::json!(next));
+        // Within 0.1 mm, not equal: the position comes back through JSON, and an f32 such as the
+        // spawn's 97.3 does not print back to the same f64 (2026-12-18, when the spawn moved off 98.0).
+        assert!(dist_v(&moved["position"], next) < 1e-4, "its move followed to {}, not {next:?}", moved["position"]);
         let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_position_update").collect();
         assert!(to_chat.is_empty(), "the chatting socket still gets no moves: {to_chat:?}");
 

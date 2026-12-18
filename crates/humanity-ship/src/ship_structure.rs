@@ -51,6 +51,11 @@ use std::path::{Path, PathBuf};
 
 /// The zone id the assembled home always carries: a local alias for "the viewer's own home".
 pub const HOME_ZONE_ID: &str = "home";
+/// The zone a household's rows name for the HOME POD under its home's plot (2026-12-18,
+/// docs/design/home-grid.md section 3): a local alias, like `HOME_ZONE_ID`, for the pod the ship
+/// builds under every plot of its ring (`ring_plots`, zone `pod-<plot>`), so one household file
+/// furnishes the pod of whichever plot its home stands on (`ShipStructure::zone_rects`).
+pub const HOME_POD_ZONE_ID: &str = "home-pod";
 /// The folder home designs live in, relative to the data dir (`homes/<kind>.ron`).
 pub const HOME_DESIGNS_DIR: &str = "homes";
 /// How far two boxes may poke into each other and still count as touching, not overlapping.
@@ -224,6 +229,13 @@ impl ShipZone {
     /// True for a passage (`PASSAGE_PURPOSE`): a way through, not a place.
     pub fn is_passage(&self) -> bool {
         self.purpose == PASSAGE_PURPOSE
+    }
+
+    /// True for a home pod under a plot (`ring_plots::pod_zone_id`, 2026-12-18): a part of the home
+    /// on that plot, the household's and no shared place, so the relay's shared world and the
+    /// way-finding's places leave it out as they leave out the homes.
+    pub fn is_home_pod(&self) -> bool {
+        crate::ring_plots::pod_plot(&self.id).is_some()
     }
 }
 
@@ -1684,15 +1696,27 @@ impl ShipStructure {
     /// Per-zone footprints for machine placement clamping: (zone id, world origin, (w, d, h)).
     /// Ordered as declared, so `machines::resolve_zone_rect`'s first-zone fallback is deterministic.
     pub fn zone_rects(&self) -> Vec<crate::machines::ZoneRect> {
-        self.zones
-            .iter()
-            .map(|z| crate::machines::ZoneRect {
-                id: z.id.clone(),
-                origin: z.origin,
-                size: (z.body.width, z.body.depth, z.body.height),
-                frame: self.machine_frame(&z.id),
-            })
-            .collect()
+        let rect = |z: &ShipZone, id: &str| crate::machines::ZoneRect {
+            id: id.to_string(),
+            origin: z.origin,
+            size: (z.body.width, z.body.depth, z.body.height),
+            frame: self.machine_frame(&z.id),
+        };
+        let mut out: Vec<_> = self.zones.iter().map(|z| rect(z, &z.id)).collect();
+        // The household's own pod, by its alias (`HOME_POD_ZONE_ID`). With the home put away there
+        // is none, and its rows clamp into the home, which keeps them while it is away.
+        if let Some(pod) = self.home_pod_index().map(|i| &self.zones[i]) {
+            out.push(rect(pod, HOME_POD_ZONE_ID));
+        }
+        out
+    }
+
+    /// The index of the pod under the home's plot (`HOME_POD_ZONE_ID`, `ring_plots::pod_zone_id`):
+    /// None for a ship with no home on a plot (a ship file on its own, or its home put away) or no
+    /// pod under it.
+    pub fn home_pod_index(&self) -> Option<usize> {
+        let a = self.home.as_ref().filter(|a| !a.away)?;
+        self.zone_index(&crate::ring_plots::pod_zone_id(&a.plot))
     }
 
     /// World AABB of all zone boxes (min, max) -- the conduit-node clamp bounds. A home put away
@@ -3750,9 +3774,11 @@ mod storey_fields_tests {
             // purpose: they were c919258cd1e60407, a83eb974d89707dd, and the cabin's
             // da22405ff5cb9a36 and a358c8f276e75c1e. Then the homestead became the one-person home
             // on a cell of the generated ring (the ship generator's goal 3, 2026-12-18; they were
-            // b6ba6c571a944998 and 376a32e02900f3b2).
-            "9f13e77401d62d90",
-            "aacfc3326f60caa8",
+            // b6ba6c571a944998 and 376a32e02900f3b2). Then its spawn moved just inside the front
+            // door, clear of the bed and the table's chair (the headless walk's route check, the
+            // home pod's landing, 2026-12-18; they were 9f13e77401d62d90 and aacfc3326f60caa8).
+            "07f80c685b5581ce",
+            "79bcbaa64f4dd7d6",
         ];
         let moved: Vec<String> = now
             .iter()

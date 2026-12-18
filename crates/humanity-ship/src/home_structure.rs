@@ -1655,7 +1655,7 @@ fn box_filler_into(
             return; // no filler authored for this type yet -- an empty interior, not a guessed default
         };
         let tint = crate::structure::zone_type(&z.type_id).map(|t| t.color).unwrap_or((0.6, 0.6, 0.6));
-        let (fw, fd) = filler.footprint;
+        let (fw, fd) = filler.footprint_in(zw, zd);
         let cells = filler.cells(ox, oz, zw, zd);
         if cells.is_empty() {
             return; // the zone is too small to fit even one instance with its inset + spacing

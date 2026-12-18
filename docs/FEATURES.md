@@ -3577,9 +3577,16 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   in one column at the eye of the Fibonacci spiral), four greenhouses (cool, warm, temperate,
   tropical), a hens' coop and open grass. Its furniture and growing beds are
   data/machines/home_cell.ron: bed, wardrobe, kitchen, desk, the home's command seat and server,
-  the wet room, the respawn pod by the lift, the greenhouses' beds and towers. No loops yet: the
-  water, air and nutrient machines belong in the home pod under the deck, which waits for the
-  underside (the acre's two households, home.ron and home_solo.ron, stay as files no start names).
+  the wet room, the respawn pod by the lift, the greenhouses' beds and towers (the acre's two
+  households, home.ron and home_solo.ron, stay as files no start names).
+- **The home pod and the lift** (data/ship/home_pod.ron; added the same day): an 8 x 8 m concrete
+  room 18 m under every plot, on the underside's floor. The one under your home holds the cell's
+  workshop (workbench, smelter, electronics bench, mushroom cabinet), its battery, CO2 scrubber,
+  cistern, greywater recycler and composter, and its stores (the Barn). Your lift stands in it:
+  call it from the landing beside the house, step in, Shift rides down 18 m in 18 seconds, Space
+  rides up. First Steps is walked to its end at home. The pod's roller door onto the freight lane
+  stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
+  the machines yet.
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
   row pairs nearest halfway along the ring, each with its street (the path round the ring) and
   front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
@@ -7734,7 +7741,7 @@ asks). The world's entry skips its drawing without a GPU and names what it skipp
 windowed frame after its clock and by the headless walk; the settles, the Respawn button's settle
 and the doors run inside it, before anything draws. `HumanityOS --sim walk --route FILE
 [--without-wall X,Z]` (`just sim-walk`, `src/engine/sim_walk.rs`) enters the homestead that way and
-walks the storeys rig's route (`scripts/sim-walk-route.js` writes it from the rig's plan), reporting
+walks the cell homestead's route (`scripts/sim-walk-route.js` writes it from `scripts/lib/cell-walk.js`; the storeys rig's until the two-storey homestead went on 2026-12-18), reporting
 leg by leg where the body went, every floor stood on, the rooms the HUD would name, the fastest
 step, the holds a wall cut short and whether it crossed the leg's wall line. Home storage at the
 start is seeded by the sim side for both the windowed game and the soak

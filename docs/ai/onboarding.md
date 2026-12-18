@@ -270,15 +270,15 @@ After identifying via WebSocket, send:
 
 The server responds with `game_welcome` containing your player ID and a full world snapshot (all entities, positions, components).
 
-The world is the mothership (`data/blueprints/ship_structure.ron` (removed)): its shared places are **The Commons** (with the **Mess hall** at its north end and a **Recreation room** in its south-west corner), **First Street** to its south, **Cabin Block A** (a hall of sixteen cabins with a shared **Washroom**) off the street's north end, and **The South Commons** with its own **South mess hall** halfway down the street. Each player's home stands on a plot of its own; a game names its ship and door when it joins and arrives at its own door. A join that names no ship, the usual case for an agent, has no plot and arrives at the ship's guest spot in The Commons.
+The world is the first ring of a generated colony ship, the 1,000,000-person module (made from `data/ship/` at every load, 2026-12-18). Its shared places are **The Commons** (with its **Mess hall** and **Recreation room**), **General Services** (a **Medbay** and the **Barracks**) and **The South Commons** with its **South mess hall**, joined by each row pair's street and **Main Street**. Under every home's plot, 18 m down, is its home pod, reached by the home's own lift. Each player's home stands on a plot of its own; a game names its ship and door when it joins and arrives at its own door. A join that names no ship, the usual case for an agent, has no plot and arrives at the ship's guest spot in The Commons.
 
 #### A home of your own, and which kind
 
-The kinds of home a player can start in are data (`data/homes/starts.ron`): a **Cabin** (one private room; you eat free crew meals at a mess hall) and a **Homestead** (the full acre, the default), with an **Apartment** listed but not offered yet. To hold a plot, read the ship's hash from `GET /api/server-info` (`ship.hash`) and name it in your join, with the kind of home you want:
+The kinds of home a player can start in are data (`data/homes/starts.ron`). Today there is one, the **Homestead** (`homestead`, the default): one cell of the ship's floor with a small house round its lift, four greenhouses, a hens' run and open grass, on one of twelve plots. To hold a plot, read the ship's hash from `GET /api/server-info` (`ship.hash`) and name it in your join, with the kind of home you want:
 ```json
-{"type": "game_join", "player_name": "YourName", "ship_hash": "<ship.hash>", "start": "cabin"}
+{"type": "game_join", "player_name": "YourName", "ship_hash": "<ship.hash>", "start": "homestead"}
 ```
-`start` is a start id (1 to 32 of `a-z`, `0-9`, `-`, `_`); one that is unknown or not offered, or none, asks for the default. A plot you already hold is always kept, whatever you ask for. The welcome's `home_plot` is then `{"id": "c1", "kind": "cabin", "start": "cabin", "origin": [...], "size": [...]}`. When no plot of the kind you asked for is free you are a guest, and a guest's welcome carries `home_full` (the start you asked for) and `home_free` (each offered start with how many of its plots are free, for example `{"cabin": 15, "homestead": 0}`).
+`start` is a start id (1 to 32 of `a-z`, `0-9`, `-`, `_`); one that is unknown or not offered, or none, asks for the default. A plot you already hold is always kept, whatever you ask for. The welcome's `home_plot` is then `{"id": "p2", "kind": "homestead", "start": "homestead", "origin": [...], "size": [...]}`. When no plot of the kind you asked for is free you are a guest, and a guest's welcome carries `home_full` (the start you asked for) and `home_free` (each offered start with how many of its plots are free, for example `{"homestead": 0}`).
 
 Ask where you live on this server, and what is free, at any time after identifying (you need not be in the world):
 ```json
@@ -286,17 +286,15 @@ Ask where you live on this server, and what is free, at any time after identifyi
 ```
 Choose a home while you hold none there:
 ```json
-{"type": "game_choose_home", "start": "cabin"}
+{"type": "game_choose_home", "start": "homestead"}
 ```
 Both are answered to you alone with `game_home`:
 ```json
 {
   "type": "game_home",
-  "plot": {"id": "c2", "kind": "cabin", "start": "cabin"},
+  "plot": {"id": "p2", "kind": "homestead", "start": "homestead"},
   "starts": [
-    {"id": "cabin", "name": "Cabin", "sentence": "One private room of your own. ...", "offered": true, "free": 14},
-    {"id": "apartment", "name": "Apartment", "sentence": "...", "offered": false, "why_not": "Apartments come with the first apartment block, in a later update.", "free": 0},
-    {"id": "homestead", "name": "Homestead", "sentence": "...", "offered": true, "free": 12}
+    {"id": "homestead", "name": "Homestead", "sentence": "One cell of the ship's floor: ...", "offered": true, "free": 10}
   ],
   "chose": true
 }

@@ -86,7 +86,10 @@ fn centre_xz(r: &ShipRoom) -> (f32, f32) {
 /// ("mess_hall"): the key data/ships/room_equipment.ron furnishes it by.
 pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     let mut rooms: Vec<ShipRoom> = Vec::new();
-    for z in &ship.zones {
+    // A home pod is part of its plot's home, not a shared place (`ShipZone::is_home_pod`). `kept`
+    // holds each room's zone index (room i is zone kept[i]), so a zone's joins find their rooms.
+    let kept: Vec<usize> = (0..ship.zones.len()).filter(|&i| !ship.zones[i].is_home_pod()).collect();
+    for z in kept.iter().map(|&i| &ship.zones[i]) {
         let b = &z.body;
         rooms.push(ShipRoom {
             id: z.id.clone(),
@@ -101,7 +104,7 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
         });
     }
     // Corridors between zones, both ways, named by which way they run.
-    let zone_ids: Vec<String> = ship.zones.iter().map(|z| z.id.clone()).collect();
+    let zone_ids: Vec<String> = kept.iter().map(|&i| ship.zones[i].id.clone()).collect();
     for c in &ship.corridors {
         let (Some(a), Some(b)) = (zone_ids.iter().position(|i| *i == c.from_zone), zone_ids.iter().position(|i| *i == c.to_zone)) else {
             continue;
@@ -115,13 +118,14 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     // Zones open to each other where their shells touch (`open_span_joins`, no corridor: Row Street,
     // its alleys and its green from 2026-11-13 until the draft homes went on 2026-12-11), each way
     // once, as the client's place list joins them.
-    for zi in 0..ship.zones.len().min(rooms.len()) {
+    for (ri, &zi) in kept.iter().enumerate() {
         for (zj, _) in ship.open_span_joins(zi) {
-            if zj >= rooms.len() || rooms[zi].doors.iter().any(|d| d.connects_to == zone_ids[zj]) {
+            let Some(rj) = kept.iter().position(|&k| k == zj) else { continue };
+            if rooms[ri].doors.iter().any(|d| d.connects_to == zone_ids[rj]) {
                 continue;
             }
-            let (ca, cb) = (centre_xz(&rooms[zi]), centre_xz(&rooms[zj]));
-            rooms[zi].doors.push(DoorDef { connects_to: zone_ids[zj].clone(), direction: compass(cb.0 - ca.0, cb.1 - ca.1).to_string() });
+            let (ca, cb) = (centre_xz(&rooms[ri]), centre_xz(&rooms[rj]));
+            rooms[ri].doors.push(DoorDef { connects_to: zone_ids[rj].clone(), direction: compass(cb.0 - ca.0, cb.1 - ca.1).to_string() });
         }
     }
     // The plots' doors: a home's corridor opens on a shared zone.
@@ -132,7 +136,7 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
         rooms[zi].doors.push(DoorDef { connects_to: format!("plot:{}", p.id), direction: compass(cp.0 - cz.0, cp.1 - cz.1).to_string() });
     }
     // The labelled volumes inside each zone's body: rooms of their own, after every zone.
-    for z in &ship.zones {
+    for z in ship.zones.iter().filter(|z| !z.is_home_pod()) {
         for v in z.body.zones.iter().filter(|v| !v.label.trim().is_empty()) {
             let room = ShipRoom {
                 id: v.id.clone(),
@@ -518,8 +522,11 @@ mod tests {
     fn the_world_is_built_from_the_ship_file() {
         let ship = ship();
         let world = GameWorld::new();
-        let mut want: Vec<String> = ship.zones.iter().map(|z| z.id.clone()).collect();
-        for z in &ship.zones {
+        // Every shared place, and none of the home pods under the plots: each is its plot's home's
+        // (`ShipZone::is_home_pod`, 2026-12-18).
+        assert!(ship.zones.iter().any(|z| z.is_home_pod()), "the shipped ship has its home pods");
+        let mut want: Vec<String> = ship.zones.iter().filter(|z| !z.is_home_pod()).map(|z| z.id.clone()).collect();
+        for z in ship.zones.iter().filter(|z| !z.is_home_pod()) {
             want.extend(z.body.zones.iter().filter(|v| !v.label.trim().is_empty()).map(|v| v.id.clone()));
         }
         want.sort();
@@ -528,7 +535,7 @@ mod tests {
         assert_eq!(got, want, "the world's rooms are not the ship file's places");
         assert!(want.iter().any(|w| w == "mess-hall"), "the shipped Commons names its mess hall: {want:?}");
         assert_eq!(world.ship_name, ship.id, "the world is named by the ship file's id");
-        for z in &ship.zones {
+        for z in ship.zones.iter().filter(|z| !z.is_home_pod()) {
             let r = world.rooms.iter().find(|r| r.id == z.id).unwrap();
             assert_eq!(r.position, [z.origin.0, z.origin.1, z.origin.2], "{} stands where the ship file puts it", z.id);
             assert_eq!(r.size, [z.body.width, z.body.height, z.body.depth], "{} is the size of its zone", z.id);

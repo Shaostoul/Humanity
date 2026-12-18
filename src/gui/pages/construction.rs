@@ -671,8 +671,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 /// to segment); the RIGHT panel edits the selected wall's corners, height, and openings (doors /
 /// windows, each with a data-driven animation STYLE). The footer palette still places machines.
 /// Edits set `construction_structure_dirty` so the engine rebuilds the mesh live; Save persists
-/// the home design (data/homes/<kind>.ron) and, in the Dev mode offline, the ship file
-/// (data/blueprints/ship_structure.ron): the same files the AI edits -- one model, edited the same
+/// the home design (data/homes/<kind>.ron; the ship itself is generated from data/ship/ at every
+/// load since 2026-12-18 and is not saved): the same files the AI edits -- one model, edited the same
 /// way by both; the v0.754 multi-zone ship, with a zone selector choosing which zone the tools
 /// operate on.
 /// Outside the Dev mode, and in a shared world even in it (`config::ship_editing_for`), the ship's

@@ -23,13 +23,13 @@ shared ship's rules are the same on both sides.
   - no gate (every build): `crates/humanity-ship/src/assembly.rs`, `crates/humanity-ship/src/build_frames.rs`, `crates/humanity-ship/src/conduits.rs`, `crates/humanity-ship/src/pipe_materials.rs`, `crates/humanity-ship/src/run_rules.rs`, `crates/humanity-ship/src/run_fittings.rs`, `crates/humanity-ship/src/run_anchors.rs`, `crates/humanity-ship/src/run_benders.rs`, `crates/humanity-ship/src/pipe_marking.rs`, `crates/humanity-ship/src/door_panels.rs`, `crates/humanity-ship/src/door_points.rs`, `crates/humanity-ship/src/fibonacci.rs`, `crates/humanity-ship/src/home_structure.rs`, `crates/humanity-ship/src/levels.rs`, `crates/humanity-ship/src/lifts.rs`, `crates/humanity-ship/src/layout.rs`, `crates/humanity-ship/src/lock_types.rs`, `crates/humanity-ship/src/moves.rs`, `crates/humanity-ship/src/neighbours.rs`, `crates/humanity-ship/src/ship_space.rs`, `crates/humanity-ship/src/transit.rs`, `crates/humanity-ship/src/rooms.rs`, `crates/humanity-ship/src/room_finishes.rs`, `crates/humanity-ship/src/room_trim.rs`, `crates/humanity-ship/src/room_casings.rs`, `crates/humanity-ship/src/ship_structure.rs`, `crates/humanity-ship/src/ship_gen/`, `crates/humanity-ship/src/drums.rs`, `crates/humanity-ship/src/ship_looks.rs`, `crates/humanity-ship/src/ring_plots.rs`, `crates/humanity-ship/src/standing.rs`, `crates/humanity-ship/src/storey_edits.rs`, `crates/humanity-ship/src/starts.rs`, `crates/humanity-ship/src/structure.rs`, `crates/humanity-ship/src/sight.rs`, `crates/humanity-ship/src/wall_collision.rs`, `crates/humanity-ship/src/crowd_nav/`, `crates/humanity-ship/src/room_types.rs`, `crates/humanity-ship/src/respawners.rs`, `crates/humanity-ship/src/machines.rs` + `crates/humanity-ship/src/machines/`, `crates/humanity-ship/src/station/`
   - test builds only: `crates/humanity-ship/src/homestead_layout_tests.rs`, `crates/humanity-ship/src/home_program_tests.rs`, `crates/humanity-ship/src/furniture_fit_tests.rs`, `crates/humanity-ship/src/doorway_tests.rs`, `crates/humanity-ship/src/home_vantage_tests.rs`, `crates/humanity-ship/src/open_shell_tests.rs`, `crates/humanity-ship/src/respawners_tests.rs`, `crates/humanity-ship/src/crossing_tests.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
-- **Size:** 44,384 lines in 72 files, 5,110 of them in 15 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 188 of 200.
+- **Size:** 45,455 lines in 74 files, 5,595 of them in 16 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 197 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 8, `test-support` 6.
-- **May use** (the plan): core. **Uses today** (references in non-test code): core 67.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 402, gui 176, relay 45, systems 29.
+- **May use** (the plan): core. **Uses today** (references in non-test code): core 68.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 405, gui 178, relay 45, systems 29.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 463 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 480 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship
@@ -39,13 +39,13 @@ just test-lib --crate humanity-ship
 
 | Item | References | From |
 |---|---:|---|
-| `ship_structure::ShipStructure` | 28 | engine 19, gui 4, systems 3, relay 2 |
+| `ship_structure::ShipStructure` | 29 | engine 20, gui 4, systems 3, relay 2 |
 | `machines::MachineHome` | 21 | engine 16, gui 4, systems 1 |
 | `room_types::RoomBounds` | 18 | gui 13, engine 4, systems 1 |
 | `lock_types::LockState` | 15 | engine 8, gui 7 |
+| `ship_structure` | 14 | engine 12, gui 1, relay 1 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `machines::PlacedMachine` | 13 | engine 13 |
-| `ship_structure` | 13 | engine 11, gui 1, relay 1 |
 | `structure::structure_type` | 11 | engine 6, gui 4, relay 1 |
 | `door_panels::PanelPlacement` | 10 | engine 10 |
 | `wall_collision::WallSegment` | 10 | engine 10 |
@@ -55,7 +55,7 @@ just test-lib --crate humanity-ship
 | `home_structure` | 8 | gui 6, engine 2 |
 | `machines::RoomGeom` | 8 | engine 8 |
 
-And 220 more items, 457 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 223 more items, 460 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

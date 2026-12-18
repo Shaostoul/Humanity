@@ -1026,8 +1026,8 @@ pub struct MachineHome {
     /// The SHIP's machine file this household shares (increment 1a of
     /// docs/design/ship-homes-and-logistics.md), named relative to this file's folder
     /// (`Some("ship.ron")`). `load` merges that file's rows in, and `save` writes them back
-    /// there instead of into this file: a row belongs to the ship file when its `zone` is not
-    /// "home", and a connection when either end is such a row. Every shipped household file names
+    /// there instead of into this file: a row belongs to the ship file when its `zone` is neither
+    /// "home" nor "home-pod" (`is_ship_zone`), and a connection when either end is such a row. Every shipped household file names
     /// it (home_solo.ron too since 2026-11-21), so every household's world draws the ship's
     /// machines; the merged rows are the SHIP'S (`owner`), and a household's figures count only
     /// its own. None (the default) = a self-contained file, every row its own.
@@ -1114,7 +1114,7 @@ pub struct HouseholdMachines {
 
 /// The ship's share of a merged machine layout (increment 1a of
 /// docs/design/ship-homes-and-logistics.md). Rows and connections are told apart by zone (a
-/// row whose `zone` is not "home" is the ship's), but loops and conduit nodes carry no zone, so
+/// row whose `zone` is neither "home" nor "home-pod" is the ship's: `is_ship_zone`), but loops and conduit nodes carry no zone, so
 /// `load` records which ones came from the ship file and the save sends exactly those back.
 #[derive(Debug, Clone, Default)]
 pub struct ShipPart {
@@ -1799,9 +1799,12 @@ impl MachineHome {
         locked.contains(from) || locked.contains(to)
     }
 
-    /// True when a row in `zone` belongs to the ship's machine file rather than a home's.
+    /// True when a row in `zone` belongs to the ship's machine file rather than a home's: any zone
+    /// but the home (`default_machine_zone`) and the home's pod under its plot
+    /// (`ship_structure::HOME_POD_ZONE_ID`, 2026-12-18), which is the household's, saved in its own
+    /// file and counted in its own figures.
     pub fn is_ship_zone(zone: &str) -> bool {
-        zone != default_machine_zone()
+        zone != default_machine_zone() && zone != crate::ship_structure::HOME_POD_ZONE_ID
     }
 
     /// Every machine id (instances and array cells) that belongs to the ship file.
@@ -5361,6 +5364,11 @@ mod tests {
     /// share counts the ship's rows and what they draw, and a file that links no ship file is all
     /// the household's.
     ///
+    /// The home pod's rows (zone "home-pod", 2026-12-18) are the household's too: seen red that day
+    /// with `is_ship_zone` true for every zone but "home", as the pod went in: "home_cell.ron: the
+    /// ship's rows are its shared zones' rows" (the pod's rows among them) (and the engine's day soak found the pod's
+    /// battery on the ship's feed, its smelter and workbench off the Home page).
+    ///
     /// Seen red 2026-11-21 with `owner_of` calling every row the household's (the figures as they
     /// added up before): "home.ron: the ship's rows are its shared zones' rows". The same run
     /// failed `buildability_seed_home_power_circuit_is_connected` and
@@ -5375,7 +5383,19 @@ mod tests {
             let home = MachineHome::load(&machines.join(file)).unwrap_or_else(|| panic!("{file} loads"));
             let all = home.all_instances();
             let ship: Vec<&MachineInstance> = all.iter().filter(|i| home.owner_of(i) == Owner::Ship).collect();
-            assert!(ship.iter().all(|i| i.zone != "home") && all.iter().filter(|i| i.zone != "home").count() == ship.len(), "{file}: the ship's rows are its shared zones' rows");
+            let own_zone = |z: &str| z == "home" || z == crate::ship_structure::HOME_POD_ZONE_ID;
+            assert!(ship.iter().all(|i| !own_zone(&i.zone)) && all.iter().filter(|i| !own_zone(&i.zone)).count() == ship.len(), "{file}: the ship's rows are its shared zones' rows");
+            // The home pod's rows (zone "home-pod", under the plot: home-grid.md section 3) are the
+            // household's, and the save keeps them in its own file.
+            let pod: Vec<&MachineInstance> = all.iter().filter(|i| i.zone == crate::ship_structure::HOME_POD_ZONE_ID).collect();
+            if file == "home_cell.ron" {
+                assert!(!pod.is_empty(), "{file}: the home pod has machines");
+            }
+            let kept = home.household_rows();
+            for i in &pod {
+                assert_eq!(home.owner_of(i), Owner::Household, "{file}: the home pod's {} is the household's", i.id);
+                assert!(kept.instances.iter().any(|k| k.id == i.id), "{file}: the save sends the home pod's {} to the ship's file", i.id);
+            }
             assert!(ship.iter().any(|i| i.id == "ctower_0") && ship.iter().any(|i| i.id == "respawn_pod_gs"), "{file}: the Commons garden and General Services' pod are the ship's");
             assert_eq!(home.owner_of_id("ctower_0"), Some(Owner::Ship), "{file}");
             if let Some(power) = home.utility_meters(4.5, station).into_iter().find(|m| m.utility == "power") {

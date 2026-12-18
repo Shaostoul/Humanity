@@ -1,10 +1,12 @@
 # Habitat generation: spines and drums
 
-**Status (checked against the code 2026-12-16):** design. No drum exists in the code: the only
-mention is `crates/humanity-ship/src/ship_space.rs`, which sizes the ship's space so the first drum
-would fit. The generator that will build both shapes is planned in
-[ship-generator.md](ship-generator.md). Whether step 1 of the build order (the spine) has started
-was not checked.
+**Status (checked against the code 2026-12-18):** drums are built: the ship generator plans each
+colony module's drums from `data/ship/` (`crates/humanity-ship/src/drums.rs`, `ship_gen/`; see
+[ship-generator.md](ship-generator.md)), and the world is the 1,000,000 module's first ring with
+a home pod under every plot. Spines are not built. Whether step 1 of the build order (the spine)
+has started was not checked.
+
+**Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
 
 > **Operator direction, 2026-09-15.** Two generation modes are wanted, so NPC
 > inhabitants have somewhere to live aboard the mothership:
@@ -109,7 +111,8 @@ that list.
 **The two gaps.**
 
 - **It is single-Y-plane by construction** (`home_structure.rs:1041-1045`), and
-  every authored `Zone` in `data/blueprints/ship_structure.ron` (removed) sits at `y = 0`.
+  every zone of the hand-made seed ship sat at `y = 0` (its file was removed on 2026-12-18; the
+  generated ship's home pods stand 18 m down, `data/ship/home_pod.ron`).
   A skyscraper is the same tiler looping a Y axis.
 - **Only `residential` produces interiors.** Every other zone type routes to
   `generate_zone_filler` (`home_structure.rs:938`), which tiles solid silhouette

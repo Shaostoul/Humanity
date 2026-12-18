@@ -284,6 +284,9 @@ pub fn zone_words(id: &str, label: &str) -> String {
         if let Some(n) = crate::ring_plots::street_number(id) {
             return humanity_core::i18n::tf("ship_zones.street_n", &[("n", &n)]);
         }
+        if crate::ring_plots::pod_plot(id).is_some() {
+            return humanity_core::i18n::t("ship_zones.home_pod").to_string();
+        }
     }
     let _ = id;
     label.to_string()
@@ -291,8 +294,11 @@ pub fn zone_words(id: &str, label: &str) -> String {
 
 /// The key of the name of room `room` (an inner zone's id) in the ship's shared zone `zone`:
 /// `ship_rooms.<zone>.<room>`, hyphens as underscores (`ship_rooms.general_services_1.gs_medbay`).
-/// Keyed by both, because an inner zone's id is only unique within its zone.
+/// Keyed by both, because an inner zone's id is only unique within its zone. Every home pod is the
+/// same room under every plot (`ring_plots::HomePod`), so the pods share one set of words:
+/// `ship_rooms.home_pod.<room>` (2026-12-18).
 pub fn room_key(zone: &str, room: &str) -> String {
+    let zone = if crate::ring_plots::pod_plot(zone).is_some() { "home_pod" } else { zone };
     format!("ship_rooms.{}.{}", zone.replace('-', "_"), room.replace('-', "_"))
 }
 

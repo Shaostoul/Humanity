@@ -1,7 +1,9 @@
 # Homestead: the fully-fledged player home
 
+**Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
+
 **Checked against the code 2026-12-11:** where the home lives (sections 1 and 4). It is no longer a
-zone of `data/blueprints/ship_structure.ron` (removed) but its own design file, `data/homes/homestead.ron`, a
+zone of the ship (the seed ship's file is removed; the ship is generated from `data/ship/`) but its own design file, `data/homes/homestead.ron`, a
 55 x 89 x 6 m box in two storeys, placed at its plot as zone "home"; how that works is in
 [home-and-ship-structure.md](home-and-ship-structure.md).
 

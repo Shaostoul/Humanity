@@ -247,11 +247,17 @@ test("the real homestead's furniture reads: the default start's household, each 
   assert.strictEqual(fps.length, h.placements.length, "every placement's machine is in the catalog");
   const design = require("../draw-homes.js").parseRon(fs.readFileSync(path.join(repo, "data", "homes", "shipped", `${start.design}.ron`), "utf8"));
   const zones = Object.fromEntries(design.body.zones.map((z) => [z.id, z]));
+  // The rows in the home pod under the plot (zone "home-pod", 2026-12-18: home-grid.md section 3)
+  // are measured from the pod's corner, inside data/ship/home_pod.ron's areas.
+  const pod = require("../draw-homes.js").parseRon(fs.readFileSync(path.join(repo, "data", "ship", "home_pod.ron"), "utf8"));
+  const podZones = Object.fromEntries(pod.body.zones.map((z) => [z.id, z]));
+  const inPod = new Set(h.placements.filter((p) => p.zone === "home-pod").map((p) => p.id));
+  assert.ok(inPod.size > 0, `${start.machines} furnishes the home pod`);
   const outside = [];
   for (const f of fps) {
-    const z = zones[f.room];
+    const z = (inPod.has(f.id) ? podZones : zones)[f.room];
     if (!z) {
-      outside.push(`${f.id}: its room "${f.room}" is not a zone of ${start.design}`);
+      outside.push(`${f.id}: its room "${f.room}" is not a zone of ${inPod.has(f.id) ? "the home pod" : start.design}`);
       continue;
     }
     const [x0, z0, x1, z1] = [z.origin[0], z.origin[2], z.origin[0] + z.size[0], z.origin[2] + z.size[2]];

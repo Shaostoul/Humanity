@@ -22,7 +22,10 @@ assemble.
 (edits applied and saved), `src/engine/own_home.rs` (where saves go),
 `crates/humanity-ship/src/storey_edits.rs`; for a blueprint in hand `src/engine/build_place.rs`,
 `planet_build.rs`, `shared_build.rs` and `crates/humanity-systems/src/construction/`.
-**Data:** `data/homes/<kind>.ron`, `data/machines/<kind>.ron`, `data/blueprints/ship_structure.ron` (removed),
+
+**Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
+
+**Data:** `data/homes/<kind>.ron`, `data/machines/<kind>.ron`, `data/ship/` (the generated ship, read only),
 `structure_types.ron`, `wall_materials.ron`, `opening_styles.ron`, `lock_types.ron`,
 `data/lighting/light_types.ron`, `data/rooms.ron`, `data/blueprints/basic.ron` (blueprints),
 `data/keybinds.toml`.
@@ -191,8 +194,9 @@ Ctrl+Shift+Z or Ctrl+Y, and Ctrl+D (duplicate the selection) are the `undo`, `re
    calls `own_home::keep_edits_now`.
 3. **Where it goes depends on the play mode** (`own_home::keep_editor_edits`):
    - Dev (`Capability::DefaultHomeAuthoring`): `write_data_files` writes the home design to
-     `data/homes/<kind>.ron` (`ShipStructure::save_assembled`), and only with ship editing allowed
-     (offline) the ship file `data/blueprints/ship_structure.ron` (removed) and the ship's machines, then
+     `data/homes/<kind>.ron` (`ShipStructure::save_assembled`; the ship itself is generated from
+     `data/ship/` and never written, since 2026-12-18), only with ship editing allowed (offline) the
+     ship's machines, then
      the household's machines to `data/machines/<kind>.ron`. These files are the default home
      every new player starts from.
    - Normal and Creative: `keep_own_home` captures the home design and the machines into the
@@ -251,7 +255,7 @@ fires) are the construction system's, in `crates/humanity-systems/src/constructi
 | `data/homes/<kind>.ron` | RON, `HomeDesign` | A home's body: the box, walls, openings, slabs, pieces, lights, spawn | Read at world load; the editor writes it in Dev |
 | `data/homes/shipped/<kind>.ron` | RON | What the exe embeds: the design a neighbour's plot is drawn as | Compiled in; a test checks it matches |
 | `data/machines/<kind>.ron`, `ship.ron` | RON, `MachineHome` | Machines, connections, conduit graph | World load; the editor writes it in Dev |
-| `data/blueprints/ship_structure.ron` (removed) | RON | Shared zones, corridors, plots, districts | World load; written only in offline Dev |
+| `data/ship/` | RON, TOML | The generated ship: the drums, the generator's rules and zone kinds, the space program, the orders, the shared places and the home pod, from which its zones, streets and plots are made at every load (`ring_plots::world_ship`) | World load and the relay's start; never written by the game (2026-12-18) |
 | `data/blueprints/structure_types.ron` | RON list | The Structure palette: `id`, `label`, `category`, `kind`, `shape`, `size` (m), `steps`, `anchors`, `note` | **Compiled in** (`include_str!`): a change needs a rebuild |
 | `data/lighting/light_types.ron` | RON list | The Lights palette | **Compiled in** |
 | `data/blueprints/wall_materials.ron` | RON list | Wall materials by numeric `id`, `default_thickness_m`, `form` (guard) | **Compiled in** (`home_structure.rs:962`) |
