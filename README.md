@@ -6,6 +6,8 @@ A free app where people chat, plan, trade, and build together. No sign-up, no ow
 
 🌐 **[united-humanity.us](https://united-humanity.us)** &nbsp; · &nbsp; 💬 **[Chat](https://united-humanity.us/chat)** &nbsp; · &nbsp; 📥 **[Download](https://united-humanity.us/download)** &nbsp; · &nbsp; 💜 **[Discord](https://discord.gg/9XxmmeQnWC)**
 
+**The whole project on one page:** [docs/OVERVIEW.md](docs/OVERVIEW.md)
+
 ---
 
 ## 💡 What you can do today

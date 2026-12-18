@@ -42,7 +42,7 @@ The platform consists of:
 ## Related documents
 
 - [01-VISION](../contributor/01-VISION.md), Mission statement and product shape
-- [Product vision](../design/vision.md), Detailed product vision
+- [HumanityOS on one page](../OVERVIEW.md), the whole project as it stands now (it replaced the March 2026 product vision, `docs/design/vision.md` (removed) 2026-12-18)
 - [Project Universe integration (superseded draft)](project-universe-integration-blueprint-2026-03.md), Integration notes from the original Project Universe
 - [Educational gameplay](../design/educational-gameplay.md), The educational game design philosophy
 - [Game engine decision](../design/game-engine.md), Why a custom engine on wgpu
