@@ -59,16 +59,6 @@ failed to renew. Update every admin guide that describes getting or renewing a c
 `docs/admin/torrent-infrastructure.md` and `docs/INCIDENT-PLAYBOOK.md`. Check them against
 `scripts/provision-vps.sh` and `scripts/nginx/humanity.conf`.
 
-### 2026-12-17, bedbf3268 (v0.1591.0): the Donate page's questions, the HOS coin
-
-The Donate page's questions now open in the desktop app (BUG-529), and a new question there
-describes the HOS meme coin, on both websites and in the app. Two updates:
-- the v0.1591.0 entry in `docs/outreach/since-last-update.md`;
-- the Donate page's help in `data/help/topics.json`, if it lists the ways to give.
-
-Keep the coin's wording exactly as the page has it (`data/i18n/en.json`, the Donate FAQ keys).
-It was written from a dated finding.
-
 ### 2026-12-15 and 16: the base service (rung 1, pieces 1a to 1f)
 
 One launch now starts two programs: the base service (`HumanityOS --background`, in the system
