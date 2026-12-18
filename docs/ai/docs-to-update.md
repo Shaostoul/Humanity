@@ -146,5 +146,7 @@ The design is `docs/design/base-service.md`; check what is built against the cod
   its First Street, the 55 x 89 m homestead, and the homestead, cabin and apartment starts. The
   operator approved deleting them on 2026-12-18. Don't polish docs about the seed ship or that
   homestead. They get rewritten when this lands.
-- **Four corners**: the desktop's corner menus (the chat box, a stronger hover highlight, the
-  top-left corner's buttons). Guides that describe the menus wait for it.
+- **Four corners, the rest**: the chat box folded into Society's corner and fewer buttons in the
+  top-left corner (Menu and the path). Both are mocked and waiting for the operator's answer. The
+  corners themselves, the hover, the clock's UTC and the bell's dot landed on 2026-12-18 (To
+  update, above); guides that describe the chat box or the top-left buttons wait for this.
