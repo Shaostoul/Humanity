@@ -588,9 +588,10 @@ and knowing where free help is.
 
 ## How HumanityOS and the game model it
 
-HumanityOS has a page for exactly this question. On the Humanity page,
-the Laws section ("Laws and rights") shows the rules that apply where
-you are, nested from the HumanityOS base set, the rights and limits
+HumanityOS has a page for exactly this question: the Laws page, in the
+Humanity row of the menu and as a card on the Humanity page (checked
+against the code on 2026-12-18: Laws is its own page, no longer a section
+of the Humanity page). It shows the rules that apply where you are, nested from the HumanityOS base set, the rights and limits
 drawn from the Humanity Accord, down through the United States,
 Washington and Kitsap County to Silverdale, which it shows by default.
 You can filter between the base set and real laws, by category, or by

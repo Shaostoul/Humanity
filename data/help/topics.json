@@ -384,20 +384,23 @@
     "roadmap": {
       "title": "Roadmap",
       "body": [
-        "Where HumanityOS is going, by theme: what is done, what is being built and what is planned next. It is the same list the people building HumanityOS work from."
+        "Where HumanityOS is going, by theme: what is done, what is being built and what is planned next. It is the same list the people building HumanityOS work from.",
+        "At the top: Right now (what is being worked on next) and the newest three updates, with Every update to open the Devlog. The filters show only what is done, being built, next, planned or for the future, and each theme folds away."
       ]
     },
     "devlog": {
       "title": "Devlog",
       "body": [
-        "Every update to HumanityOS, newest first, with what changed in each."
+        "Every update to HumanityOS, newest first, with what changed in each.",
+        "Each card's Release notes link opens its full notes on GitHub. Load older releases, at the bottom, shows the next older ones. Follow, at the top, links the release feed (RSS), GitHub, X and Discord."
       ]
     },
     "rules": {
       "title": "Server rules",
       "body": [
         "The rules of this server, who moderates it, what powers they hold, and how to report a problem or appeal a decision.",
-        "Each server sets its own rules on top of the Humanity Accord. If you disagree with how a server is run, you can move to another one, or start your own, and keep your identity."
+        "Each server sets its own rules on top of the Humanity Accord. If you disagree with how a server is run, you can move to another one, or start your own, and keep your identity.",
+        "If something of yours was put on this server without your permission, the page says how to report it: Report a copyright problem, on the item or at the foot of the Files page. Every decision goes in the public takedown log; Open the log shows it on the Files page."
       ]
     },
     "ops": {

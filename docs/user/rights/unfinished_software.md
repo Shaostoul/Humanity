@@ -221,7 +221,8 @@ wrong fact about food, water, health or safety is the most useful report of all.
 ## What comes next, and the road to 1.0
 
 - **The roadmap** says what is built, what is being built now and what is still
-  to come before 1.0: the [Roadmap](../../ROADMAP.md) in the Library, and
+  to come before 1.0: the Roadmap page in the desktop app (in the Humanity row, with the
+  newest updates at its top), the [Roadmap](../../ROADMAP.md) in the Library, and
   [united-humanity.us/roadmap](https://united-humanity.us/roadmap) on the website.
 - **Everything is public.** The code, the plans and every change are on
   [GitHub](https://github.com/Shaostoul/Humanity), and the project's own copy is
