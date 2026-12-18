@@ -9542,10 +9542,18 @@ he noticed the "2+ hour task".
 
 ## BUG-532: after a restart a new desktop note took a kept note's id, and Delete removed both (FIXED 2026-12-17, found 2026-12-17)
 
-- **Found**: by the bug lane, reading `src/gui/personal_store.rs` while fixing GitHub issue 4 (the notes kept in plain text). Not reported by anyone; the Notes page had kept notes between runs since 2026-10-24.
+- **Found**: by the bug lane, reading the old `src/gui/personal_store.rs` while fixing GitHub issue 4 (the notes kept in plain text). Not reported by anyone; the Notes page had kept notes between runs since 2026-10-24.
 - **Cause**: `tools.notes_next_id` starts at 1 on every run, and reading the notes file put the notes back without moving it. The first note made after a restart took id 1, which a kept note already had: the page opened the first match (`find(|n| n.id == sel_id)`), so typing in the new note changed the kept one, and Delete (`retain(|n| n.id != id)`) removed both.
 - **Fix**: reading the file sets the counter to one past the highest id read (never below where it already was).
-- **Held by**: `src/gui/personal_store.rs` `a_new_note_after_a_restart_never_takes_a_kept_notes_id` (notes 1, 2 and 5 round trip through the file; the next id must be above 5; red without the fix: "the next new note would take id 1").
+- **Held by**: `src/gui/notes_store_tests.rs` `a_new_note_after_a_restart_never_takes_a_kept_notes_id` (in the old `src/gui/personal_store.rs` until BUG-533) (notes 1, 2 and 5 round trip through the file; the next id must be above 5; red without the fix: "the next new note would take id 1").
+
+## BUG-533: the desktop Notes were kept in plain text in personal.json (FIXED 2026-12-17, found 2026-12-16)
+
+- **Found**: by the cloud documentation pass reading the code on main (GitHub issue 4). Not run.
+- **Cause**: since 2026-10-24 the Notes page kept every note in `personal.json` beside config.json, written with `atomic_write::write_atomic` and no encryption, so anyone who could read the data folder (another account on the computer, a backup, a synced folder) read the notes without the identity. Everything else private on the desktop was already sealed per identity (the Profile's private sections, BUG-427; the Calendar, moved out of this same file on 2026-12-10; tasks; organisations; your stuff).
+- **Fix**: `src/gui/notes_store.rs` (replacing the old `src/gui/personal_store.rs`) keeps them the way the Stuff page keeps its list, on `crates/humanity-core/src/sealed_file.rs`: `<data folder>/notes/<24 hex of BLAKE3("notes\n" + identity)>.notes`, AES-256-GCM under BLAKE3 `derive_key("hum/notes/v1", seed)` (docs/reference/cryptography.md, "Your notes"), read when the page first draws with the identity unlocked and again for another identity, written on the frame the notes change. Locked, the page says the notes open with the identity; a file that does not open is renamed aside, never written over, and the page says so, as it does a write that failed. The storage switch carries `notes/` (`storage::PERSON_DIRS`) and no longer `personal.json`, which is not read or written any more: no migration (CLAUDE.md, before v1.0), and an old file is left where it was, untouched, for its owner to open or delete. The note-id rule of BUG-532 moved with it.
+- **Remaining**: the website's Notes page keeps its notes in this browser's storage in plain text unless a note is locked with a passphrase (BUG-534).
+- **Held by**: `src/gui/notes_store_tests.rs` (what is written comes back after a restart and the file holds none of it in plain sight, red with the sealed write swapped for a plain one: "the file is encrypted"; locked nothing moves and a file another seed sealed is kept aside; another identity reads its own file and the open note closes; a failed write is tried once per change; the file's name is the hash; the note-id rule); `src/config/person_files_tests.rs` (the store's folder is carried by a storage switch); `crates/humanity-core/src/storage.rs` (the carry test copies `notes/`).
 
 ## BUG-536: two tests of "kept encrypted in this browser" could not fail (FIXED 2026-12-17, found 2026-12-17)
 

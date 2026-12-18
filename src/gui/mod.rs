@@ -135,8 +135,9 @@ pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, 
 /// whole crate keeps the `crate::gui::ChatMessage` spelling.
 /// See `gui/state_types.rs`.
 mod state_types;
-/// The desktop Notes kept between sessions in personal.json (2026-10-24).
-pub(crate) mod personal_store;
+/// The desktop Notes, kept on this device encrypted per identity (2026-10-24, sealed 2026-12-17,
+/// BUG-533).
+pub(crate) mod notes_store;
 /// My own events on the Calendar (organisations rung 3a, 2026-12-10): kept on this device encrypted
 /// per identity; the record and its rules are humanity_protocol::calendar.
 pub mod calendar_mine;

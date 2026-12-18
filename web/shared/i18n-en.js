@@ -4783,6 +4783,7 @@ window.HOS_I18N_EN = {
     "page_hint_notes": "Your notes. Write anything you want to remember: ideas, lists, plans. Lock a note with a [[passphrase]] and only you can read it.",
     "page_hint_log": "Your personal journal. Write about your day, track your thoughts, and look back on what you've done. Only you can see your entries.",
     "tab_notes_hint": "Shows your notes.",
+    "locked": "Your notes are locked. Unlock your key to see and change them.",
     "log": "Log",
     "tab_log_hint": "Shows your log, a diary of dated entries.",
     "new_note": "+ New Note",
@@ -4839,6 +4840,7 @@ window.HOS_I18N_EN = {
     "untitled": "Untitled",
     "encrypted_lower": "encrypted",
     "open_hint": "Opens this note so you can read and change it.",
+    "not_saved": "Your notes are not saved: {{why}}",
     "nothing_to_preview": "Nothing to preview.",
     "log_search_placeholder": "Search entries...",
     "log_search_hint": "Shows only the entries whose title, words or tags contain what you type.",
@@ -4862,6 +4864,7 @@ window.HOS_I18N_EN = {
       "one": "{{n}} char",
       "other": "{{n}} chars"
     },
+    "kept_aside": "Your notes file did not open, so it was kept aside as {{path}} and your notes started empty.",
     "lines": {
       "one": "{{n}} line",
       "other": "{{n}} lines"
@@ -4875,6 +4878,7 @@ window.HOS_I18N_EN = {
       "one": "{{n}} note",
       "other": "{{n}} notes"
     },
+    "unreadable": "Your notes file could not be read ({{why}}), so nothing is kept until the app starts again.",
     "unsaved": "Unsaved changes",
     "bold_hint": "Adds ** to the end of the note. Put words between two of these, **like this**, to mark them as bold.",
     "italic_hint": "Adds _ to the end of the note. Put words between two of these, _like this_, to mark them as slanted (italics).",

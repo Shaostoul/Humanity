@@ -284,7 +284,8 @@ In order:
    notices, built in shared code that also compiles into the server (a later rung: systems speak in
    keys and arguments); and, found on the way, **desktop calendar events are not saved at
    all**: FIXED 2026-10-24 together with the desktop Notes, which were not saved either:
-   both are kept in personal.json beside config.json (src/gui/personal_store.rs).
+   both were kept in personal.json beside config.json, since sealed per identity (the calendar
+   2026-12-10, `src/gui/calendar_mine.rs`; the notes 2026-12-17, `src/gui/notes_store.rs`).
 4. **FarmingSystem and the untimed frame** (`docs/design/sim-frame-cost.md`): DONE 2026-10-30,
    built and measured (the timers, increment 0, F1, F2, the Garden mirror gated as S1, S3 and S6;
    S5 was not worth doing). That doc names S1b, the wall screen's own page draw, as the next cut.

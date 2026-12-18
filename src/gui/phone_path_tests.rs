@@ -618,6 +618,13 @@ fn scenes() -> Vec<Scene> {
                     if page == GuiPage::Files {
                         seed_files(s);
                     }
+                    // The Notes page shows the notes only for an unlocked identity (kept encrypted
+                    // per identity since BUG-533; locked, it is one notice): unlock one, so the sweep
+                    // measures the notes and their editor (under a test the page reads no file).
+                    if page == GuiPage::Notes {
+                        s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+                        s.profile.profile_public_key = "ab".repeat(32);
+                    }
                 }),
                 draw: page_draw(page),
             });

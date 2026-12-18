@@ -7207,7 +7207,19 @@ fn snapshot_calendar_phone() {
         crate::gui::pages::calendar::draw(ctx, theme, state);
     });
 }
-page_snapshot!(snapshot_notes, "notes", notes, 1280, 900);
+/// Notes for an unlocked identity (kept encrypted per identity since 2026-12-17, BUG-533; locked, the
+/// page says they open with it): the sample's two notes, the garden plan open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_notes() {
+    render_page_png("notes", 1280, 900, |ctx, theme, state| {
+        if state.identity.identity_keys.is_none() {
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.profile.profile_public_key = "ab12cd34".into();
+        }
+        crate::gui::pages::notes::draw(ctx, theme, state);
+    });
+}
 
 /// Your stuff (docs/design/stuff.md rung 1) for an unlocked identity: things in three places and one
 /// with no place yet, one lent out, one that runs out, and the drill open for changing.

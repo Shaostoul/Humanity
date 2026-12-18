@@ -4002,7 +4002,7 @@ Edit (the card fills the form) and Delete (asks first) with Place, Repeat (until
 details; repeats stepped on the reader's own calendar (monthly on the 31st skips shorter months, yearly on 29
 February skips other years). Kept per identity in `<data folder>/calendar/<name>.mine`, sealed under
 `hum/calendar-mine/v1`; a file that does not open is set aside, never written over; locked, the page says my
-events open with the identity. The old `personal.json` calendar part is gone (no migration; it keeps the notes).
+events open with the identity. The old `personal.json` calendar part is gone (no migration; the notes left it on 2026-12-17, "Notes Page").
 On a phone the month and the day stack.
 **Between my own devices (organisations rung 3b, 2026-12-14):** each change to my own events (save, delete) is
 marked unsent in the sealed file and goes, on the next frame, as a note to myself `[[hum:cal:v1]]` to my own
@@ -4043,8 +4043,11 @@ due. No frame goes to any server. The rules: `crates/humanity-protocol/src/calen
   be any case, its repeat may not stop before it starts)
 
 ### Notes Page
-Notes/journal in native UI.
-- Native: `src/gui/pages/notes.rs`
+Notes/journal in native UI. Kept on this device encrypted per identity since 2026-12-17 (BUG-533): one file per identity,
+`<data folder>/notes/<name>.notes`, sealed under `hum/notes/v1`; a file that does not open is set aside, never written
+over; locked, the page says the notes open with the identity. Before that they sat in plain text in `personal.json`,
+which is no longer read (no migration). A new note takes the id after the highest kept one (BUG-532).
+- Native: `src/gui/pages/notes.rs`, `src/gui/notes_store.rs`
 
 ### The data/ browser (the HumanityOS folder place of the Files page since 2026-10-19)
 The developer's browser and editor for `data/` was its own Files page (Platform > Files) until
