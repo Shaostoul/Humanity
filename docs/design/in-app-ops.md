@@ -232,7 +232,12 @@ then the runner. `RUNNERS` pairs each `"here"` id with its function.
 
 **The admin log** (`storage/admin_log.rs`, table `admin_log`): every change
 through the registry (the older `POST /api/admin/federation` was deleted 2026-11-21), with when,
-the action, a one-line summary and whether it worked. The admin is a keyed
+the action, a one-line summary and whether it worked. The other doors to the same changes write
+the same row under the same id (2026-12-17, BUG-535, `admin/members.rs` `log_moderation`): a
+typed `/kick`, `/ban`, `/unban`, `/mod`, `/unmod`, `/mute` or `/unmute`, the profile's
+moderation buttons and a report's decision, and the typed `/verify`, `/unverify`, `/donor`,
+`/name-release` and `/name-unhold` (`handlers/role_commands.rs`); a moderator's or admin's
+only, and a warning (it keeps nothing) not at all. The admin is a keyed
 fingerprint (the erased-accounts secret, domain `hum/admin-log/v1`), never
 the key; the log is shown with the names of the people who hold a role now,
 and a row whose admin is gone reads "a former admin". A summary never holds

@@ -4573,29 +4573,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                             let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
                                         }
                                         // ── Moderation commands ──
+                                        // Logged in the admin log (handlers/broadcast.rs `mod_command`, BUG-535).
                                         "/kick" | "/ban" | "/unban" | "/mod" | "/unmod" | "/mute" | "/unmute" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            let target_name = trimmed.split_whitespace().nth(1).unwrap_or("").to_string();
-
-                                            if target_name.is_empty() {
-                                                let private = RelayMessage::Private {
-                                                    to: my_key_for_recv.clone(),
-                                                    message: format!("Usage: {} <name>", cmd),
-                                                };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let result = handle_mod_command(
-                                                    &state_clone, &cmd, &role, &target_name, &my_key_for_recv
-                                                ).await;
-                                                let private = RelayMessage::Private {
-                                                    to: my_key_for_recv.clone(),
-                                                    message: result,
-                                                };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                                // Refresh peer list after role/status changes.
-                                                broadcast_peer_list(&state_clone).await;
-                                                broadcast_full_user_list(&state_clone).await;
-                                            }
+                                            let target_name = trimmed.split_whitespace().nth(1).unwrap_or("");
+                                            crate::relay::handlers::broadcast::mod_command(&state_clone, &my_key_for_recv, &cmd, target_name).await;
                                         }
                                         // Reports (handlers/reports.rs): /report says how reports are made now, /reports reads
                                         // reports_v2, /reports-clear deletes the decided ones.

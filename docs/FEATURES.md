@@ -1287,7 +1287,9 @@ unban, mod, unmod) and the admin log; every other admin chat command and route i
 listed. Both apps draw Alert channels, Federation, "Every admin action" (from the
 server's own list) and the Admin log from it. Pausing a peer keeps it and its
 trust while federation stops. The admin log names the admin by a keyed fingerprint
-and never holds a token, an address or the member an action was about. Coverage:
+and never holds a token, an address or the member an action was about. Since 2026-12-17
+(BUG-535) it also holds the same moderation done by a typed chat command or the profile's
+buttons, and the typed role and name commands. Coverage:
 `tests/admin_action_coverage.rs` (every /api/admin route and chat command is
 registered or a named member command) and the runner-table test. The design and
 what is left: `docs/design/in-app-ops.md` ("The action registry").
