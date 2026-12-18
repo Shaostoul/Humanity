@@ -1027,6 +1027,60 @@
             description: "Dry beans soaked and boiled hard until soft. Safe once they have boiled long enough.",
         ),
 
+        // BUG-342 (2026-12-17): a fried egg (cook_fried_egg). Base: USDA SR Legacy NDB 01128 "Egg,
+        // whole, cooked, fried" (FoodData Central 173423, published 2019-04-01, read 2026-12-17
+        // through the FDC API): 196 kcal, protein 13.6 g, fat 14.8 g, carbohydrate 0.83 g, fibre 0,
+        // water 69.5 g; calcium 62, iron 1.89, zinc 1.39, potassium 152 mg; vitamin A 219 ug RAE,
+        // C 0, D 2.2 ug, E 1.31 mg, K 5.6 ug; thiamin 0.044, riboflavin 0.495, niacin 0.082, B6
+        // 0.184 mg, folate 51 ug DFE, B12 0.97 ug. Vitamins as fractions of the FDA Daily Values
+        // as the rows above (B the mean of the six: 0.037, 0.381, 0.005, 0.108, 0.128, 0.404 =
+        // 0.18). USDA's fried row already carries the pan's fat. Keeps: 72 h, as eggs_cooked, a
+        // game choice not separately sourced.
+        (
+            id: "eggs_fried",
+            name: "Fried Egg",
+            category: "protein",
+            calories_per_100g: 196,
+            protein_g: 13.6,
+            carbs_g: 0.83,
+            fat_g: 14.8,
+            fiber_g: 0.0,
+            water_g: 69.5, // SR Legacy NDB 01128, the base above
+            vitamins: (A: 0.24, B: 0.18, C: 0.0, D: 0.11, E: 0.09, K: 0.05),
+            minerals: (iron: 1.89, calcium: 62.0, zinc: 1.39, potassium: 152.0),
+            spoilage_rate_hours: 72.0,
+            raw_consumption_risk: 0.0,
+            description: "An egg fried in a little fat until the white and yolk are firm.",
+        ),
+
+        // BUG-342 (2026-12-17): pancakes (cook_pancake, made from scratch). Base: USDA SR Legacy NDB
+        // 18293 "Pancakes, plain, prepared from recipe" (FoodData Central 175009, published
+        // 2019-04-01, read 2026-12-17 through the FDC API): 227 kcal, protein 6.4 g, fat 9.7 g,
+        // carbohydrate 28.3 g, water 52.9 g; calcium 219, iron 1.8, zinc 0.56, potassium 132 mg;
+        // vitamin A 54 ug RAE, C 0.3 mg; thiamin 0.201, riboflavin 0.281, niacin 1.57, B6 0.046 mg,
+        // folate 56 ug DFE, B12 0.22 ug. SR Legacy gives no fibre and no vitamin D, E or K for it;
+        // those four are USDA's survey row for the same food, FNDDS 2021-2023 food code 55101000
+        // "Pancakes, plain" (FoodData Central 2708304, published 2024-10-31, read the same day):
+        // fibre 2.1 g, D 1 ug, E 1.81 mg, K 8.5 ug. Vitamins as fractions of the FDA Daily Values
+        // as the rows above (B the mean of the six: 0.168, 0.216, 0.098, 0.027, 0.14, 0.092 =
+        // 0.12). Keeps: 72 h, as the other cooked dishes, a game choice not separately sourced.
+        (
+            id: "pancakes",
+            name: "Pancakes",
+            category: "baked",
+            calories_per_100g: 227,
+            protein_g: 6.4,
+            carbs_g: 28.3,
+            fat_g: 9.7,
+            fiber_g: 2.1, // FNDDS 55101000; SR Legacy NDB 18293 gives none
+            water_g: 52.9, // SR Legacy NDB 18293, the base above
+            vitamins: (A: 0.06, B: 0.12, C: 0.0, D: 0.05, E: 0.12, K: 0.07),
+            minerals: (iron: 1.8, calcium: 219.0, zinc: 0.56, potassium: 132.0),
+            spoilage_rate_hours: 72.0,
+            raw_consumption_risk: 0.0,
+            description: "Flour, egg and milk batter cooked on a hot griddle.",
+        ),
+
         // --- Preserved and packaged ---
 
         // Base: USDA SR Legacy NDB 19002 "Snacks, beef jerky, chopped and formed".
@@ -1571,6 +1625,11 @@
     dishes: [
         (recipe: "cook_boiled_eggs", makes: "egg_boiled_0", method: "boiled", class: "eggs", heat: "medium"),
         (recipe: "cook_omelette", makes: "omelette_0", method: "fried", class: "eggs", heat: "medium", heat_up_min: Some(3.0)),
+        // BUG-342 (2026-12-17): a fried egg and pancakes are a thin layer in a pan, as the omelette
+        // (heat_up_min 3, a game choice: done in about 2 and 3 minutes at medium). The batter has
+        // raw egg in it, so an undercooked pancake keeps the egg's risk.
+        (recipe: "cook_fried_egg", makes: "egg_fried_0", method: "fried", class: "eggs", heat: "medium", heat_up_min: Some(3.0)),
+        (recipe: "cook_pancake", makes: "pancake_0", method: "fried", class: "dough", heat: "medium", heat_up_min: Some(3.0), raw_profile: Some("eggs")),
         (recipe: "cook_fish", makes: "fish_grilled_0", method: "grilled", class: "fish", heat: "medium"),
         (recipe: "cook_roast_chicken", makes: "roast_chicken_0", method: "roasted", class: "poultry", heat: "medium", heat_up_min: Some(45.0)),
         (recipe: "cook_beans", makes: "beans_cooked_0", method: "boiled", class: "dry_beans", heat: "medium"),
@@ -1603,8 +1662,6 @@
         ("cook_cheese", "warming milk to culture it is cheesemaking, fermenting's procedure"),
         ("cook_coffee", "roasting coffee beans is not a dish and carries no food-safety line"),
         ("cook_sugar", "refining sugar is a process, not a dish"),
-        ("cook_fried_egg", "its output is bread_0, a data defect (BUG-342): a dish once it makes a fried egg"),
-        ("cook_pancake", "its output is bread_0, a data defect (BUG-342): a dish once it makes pancakes"),
     ],
 
     meal_quality_levels: [

@@ -148,6 +148,33 @@ fn every_stove_and_oven_recipe_is_decided() {
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
+/// BUG-342: Fry Egg made a loaf of bread and Make Pancakes three. Each is a dish now and makes what it
+/// is named for, eaten as its own USDA row (a fried egg 196 kcal per 100 g, SR Legacy NDB 01128;
+/// pancakes 227, NDB 18293), and no two dishes cook one item two ways: a pan of eggs making bread_0
+/// would be a second dish making the loaf, by another class and method. Red on the data before the
+/// fix: "cook_fried_egg is a dish".
+#[test]
+fn the_fried_egg_and_the_pancakes_are_what_they_are_called() {
+    let c = shipped();
+    let profiles = crate::food::ItemProfiles::load(data_dir());
+    let food: crate::food::FoodData = humanity_core::data_parse::parse_ron(&std::fs::read(data_dir().join("food_system.ron")).unwrap()).unwrap();
+    let kcal_of = |item: &str| {
+        let (_, id) = profiles.items.iter().find(|(i, _)| i == item).unwrap_or_else(|| panic!("{item} has a nutrition profile"));
+        food.nutrition_profiles.iter().find(|p| &p.id == id).unwrap_or_else(|| panic!("{id} is a profile")).calories_per_100g
+    };
+    for (recipe, makes, class, kcal) in [("cook_fried_egg", "egg_fried_0", "eggs", 196), ("cook_pancake", "pancake_0", "dough", 227)] {
+        let d = dish(&c, recipe);
+        assert_eq!((d.makes.as_str(), d.method.as_str(), d.class.as_str()), (makes, "fried", class), "{recipe}");
+        assert_eq!(kcal_of(makes), kcal, "{makes} eats as its own USDA row");
+        assert!(c.sensible(d).is_some(), "{recipe}: the station can cook it done");
+    }
+    for a in &c.dishes {
+        for b in c.dishes.iter().filter(|b| b.makes == a.makes) {
+            assert_eq!((&a.class, &a.method), (&b.class, &b.method), "{} and {} make {} two ways", a.recipe, b.recipe, a.makes);
+        }
+    }
+}
+
 /// The dish state rides a stack's grade byte and comes back the same; 0 is "not cooked by hand".
 #[test]
 fn a_dish_state_round_trips_through_its_byte() {

@@ -604,6 +604,12 @@ cooked_rice_0,Cooked Rice,food,cooked,plant_fiber,0.35,10,0,A bowl of plain boil
 # probe for reading the inside of food; it is not worn by use (durability 0).
 egg_boiled_0,Boiled Egg,food,cooked,shell,0.06,30,0,An egg boiled until the yolk and white are firm (cook_boiled_eggs),solid,0.05
 beans_cooked_0,Cooked Beans,food,cooked,plant_fiber,0.2,10,0,A bowl of dry beans soaked and boiled hard (cook_beans),solid,0.25
+# BUG-342 (2026-12-17): Fry Egg made a loaf of bread and Make Pancakes three. A fried egg weighs USDA's
+# "1 large" fried egg, 46 g (FoodData Central 173423, NDB 01128, its portion); a pancake USDA's 6-inch
+# pancake, 77 g (FoodData Central 175009, NDB 18293). Their nutrition rows are data/food_system.ron
+# eggs_fried and pancakes.
+egg_fried_0,Fried Egg,food,cooked,animal_tissue,0.046,30,0,An egg fried in a pan until the yolk and white are firm (cook_fried_egg),solid,0.05
+pancake_0,Pancake,food,cooked,plant_fiber,0.077,20,0,A pancake of batter (flour with egg and milk) cooked on a griddle (cook_pancake),solid,0.18
 food_thermometer_0,Food Thermometer,tool,kitchen,stainless_steel,0.05,1,0,A probe thermometer that reads the temperature inside food,solid,0.1
 salad_0,Salad,food,cooked,plant_fiber,0.4,10,0,Mixed raw vegetable bowl,solid,0.74
 cake_0,Cake,food,baked,plant_fiber,1.0,5,0,Sweet layered baked dessert,solid,1.85
