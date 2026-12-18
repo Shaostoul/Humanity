@@ -1891,6 +1891,14 @@
           ]
         },
         {
+          "title": "The Icon Beside the Clock",
+          "src": "docs/user/the-icon-beside-the-clock.md",
+          "tags": [
+            "beginner",
+            "guide"
+          ]
+        },
+        {
           "title": "Install on Linux",
           "src": "docs/user/install-linux.md",
           "tags": [

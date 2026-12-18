@@ -69,20 +69,6 @@ describes the HOS meme coin, on both websites and in the app. Two updates:
 Keep the coin's wording exactly as the page has it (`data/i18n/en.json`, the Donate FAQ keys).
 It was written from a dated finding.
 
-### 2026-12-15 and 16: the base service (rung 1, pieces 1a to 1f)
-
-One launch now starts two programs: the base service (`HumanityOS --background`, in the system
-tray, with no world and no GPU), and the game as a second program. The tray menu carries Play
-Project Universe, Open Chat, Unlock or Lock, Mute everything and Quit HumanityOS. The servers
-stay connected while the game is closed. The commits kept the agent docs, `docs/FEATURES.md` and
-`docs/STATUS.md` up to date, but no guide for people describes any of it. Three updates:
-- a short guide in `docs/user/` that assumes no experience: what the tray icon is, what each menu
-  item does, and how to quit fully;
-- the overview, `docs/OVERVIEW.md`;
-- the help of any page that gained a control for it.
-
-The design is `docs/design/base-service.md`; check what is built against the code it names.
-
 ## Coming (still on a branch: leave these docs alone)
 
 - **Bug fixes**: each fix adds its own entry when it lands.

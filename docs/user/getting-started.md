@@ -163,6 +163,8 @@ Some Linux desktops show no icons beside the clock, such as GNOME without its Ap
 extension. That is the desktop's own rule: there HumanityOS cannot keep running in the
 background, since nothing would show that it does, so it ends with the game.
 
+The whole story, line by line: [The icon beside the clock](the-icon-beside-the-clock.md).
+
 ---
 
 ## Good to know
