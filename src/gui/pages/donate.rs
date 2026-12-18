@@ -507,6 +507,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     widgets::card(ui, theme, |ui| {
                         let arrow = if is_open { "v" } else { ">" };
                         let question_resp = ui.horizontal(|ui| {
+                            // The question is a control, not prose: a selectable label takes the
+                            // press for a text selection and the row never saw the click, so no
+                            // question could be opened (operator, 2026-12-17; the same trap
+                            // widgets::section_disclosure records from 2026-09-16).
+                            ui.style_mut().interaction.selectable_labels = false;
                             ui.label(
                                 RichText::new(arrow)
                                     .size(theme.font_size_body)
@@ -519,7 +524,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             );
                         }).response;
 
-                        if question_resp.interact(egui::Sense::click()).hint("donate.faq_question_hint").clicked() {
+                        let question_resp = question_resp.interact(egui::Sense::click()).hint("donate.faq_question_hint");
+                        if question_resp.hovered() {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                        }
+                        if question_resp.clicked() {
                             with_local(|ds| {
                                 if i < ds.faq_open.len() {
                                     ds.faq_open[i] = !ds.faq_open[i];
@@ -646,6 +655,41 @@ mod tests {
         assert!(page_shows(&mut state, "Ways to give"), "the Ways to give heading is drawn over a card");
         assert!(page_shows(&mut state, "Frequently Asked Questions"), "the FAQ heading is drawn over an entry");
         assert!(!page_shows(&mut state, "Nowhere Fund"), "the route with no link is still not drawn");
+    }
+
+    /// A question opens when its words are clicked, the way a person opens it, and closes on a
+    /// second click. The operator could not open any of the FAQ's questions (2026-12-17): egui's
+    /// labels are selectable by default, a selectable label takes the press for a text selection,
+    /// and the question's row behind its words never saw the click (the trap
+    /// widgets::section_disclosure records from 2026-09-16).
+    #[test]
+    fn clicking_a_question_opens_and_closes_its_answer() {
+        let mut state = GuiState::default();
+        state.governance.donate_faq = vec![DonateFaqEntry { question: "Where does it go?".into(), answer: "There, every cent.".into() }];
+        super::with_local(|ds| ds.faq_open.clear());
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let frame = |state: &mut GuiState, later: f64, events: Vec<egui::Event>| {
+            let time = Some(ctx.input(|i| i.time) + later);
+            let screen_rect = Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 4000.0)));
+            ctx.run_pass(egui::RawInput { screen_rect, time, events, ..Default::default() }, |ctx| super::draw(ctx, &theme, state))
+        };
+        let click_question = |state: &mut GuiState| {
+            frame(state, 0.0, Vec::new());
+            let out = frame(state, 0.0, Vec::new());
+            let pos = find_text_in_shapes(&out.shapes, "Where does it go?").expect("the question is drawn").rect.center();
+            let m = egui::Modifiers::default();
+            // A second after the last click, as a person clicks: closer than that is a double-click.
+            frame(state, 1.0, vec![egui::Event::PointerMoved(pos)]);
+            frame(state, 0.0, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
+            frame(state, 0.0, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
+            find_text_in_shapes(&frame(state, 0.0, Vec::new()).shapes, "There, every cent.").is_some()
+        };
+        assert!(!page_shows(&mut state, "There, every cent."), "every answer starts closed");
+        assert!(click_question(&mut state), "clicking the question's words opens its answer");
+        assert!(!click_question(&mut state), "a second click closes it");
     }
 
     /// Nothing configured means nothing listed: no "Not configured" cards, and
