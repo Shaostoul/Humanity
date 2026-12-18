@@ -1,17 +1,21 @@
 # Ship geometry: shapes as recipes, levels, real structure and real damage
 
-<!-- planned files: data/ship/drums.ron -->
-
-**Status (2026-12-14):** design; nothing of it is built. The direction comes from the operator's
-answers of 2026-12-12 and 2026-12-14 (section 1). The technique comparison behind it is
+**Status (2026-12-18):** rung 1 built (section 9); rungs 2 to 6 are design. The direction comes
+from the operator's answers of 2026-12-12 and 2026-12-14 (section 1). The technique comparison behind it is
 [../reference/research/2026-12-12-ship-geometry/README.md](../reference/research/2026-12-12-ship-geometry/README.md);
 the damage techniques are compared in
 [../reference/research/2026-12-14-structural-damage/README.md](../reference/research/2026-12-14-structural-damage/README.md).
-**Code (planned):** a surface patch tree generalised from `crates/humanity-terrain/src/planet_chunks.rs`
-and `src/renderer/patch_arena.rs`; the structure solver that exists as a spike,
-`crates/humanity-systems/src/construction/solver.rs` and `structural.rs`.
-**Data (planned):** `data/ship/drums.ron` (rung 1); member sections and material properties beside
-`data/blueprints/materials.ron`. **Related:** [live-building.md](live-building.md) (the
+**Code:**
+- **Built:** the surface patch tree, generalised from the planet's,
+  `crates/humanity-core/src/surface_patches.rs`; the drum shell from the generator's plan,
+  `crates/humanity-ship/src/ship_gen/shell.rs`; the world's ship file,
+  `crates/humanity-ship/src/drums.rs`; drawn by `src/engine/zone_view.rs`.
+- **Planned:** the structure solver that exists as a spike,
+  `crates/humanity-systems/src/construction/solver.rs` and `structural.rs`.
+
+**Data:**
+- **Built:** `data/ship/drums.ron` (rung 1).
+- **Planned:** member sections and material properties beside `data/blueprints/materials.ron`. **Related:** [live-building.md](live-building.md) (the
 save-and-rebuild loop this plugs into), [construction-architecture.md](construction-architecture.md)
 (the layered pipeline, loads and destruction this is the ship-scale boundary of),
 [mothership-master-plan.md](mothership-master-plan.md) (the ship's sizes and decisions),
@@ -222,6 +226,21 @@ edit on screen in under 250 ms.
 1. **Drum 1's shell, the real way.** `data/ship/drums.ron`: the floor, two end caps, the 60 m spine,
    four spoke-lift openings per cap as cuts, each surface with its material and thickness; the patch
    tree generalised to surfaces; f64 frames; live on save, rebuilding only the touched patches.
+   **Built 2026-12-18, for every size at once** (ship-generator.md, rung 1):
+   - **Where the shell comes from:** the generator's plan (`ship_gen/shell.rs`), so Drum 1 is one
+     order among the five; `drums.ron` names the world's ship and the lineup and holds the patch
+     tree's settings and each part role's material and plate depth.
+   - **The openings:** a spoke lift's passes through its cap and the cap's shield. It is clipped
+     exactly in the disc's plane at any depth of the tree, its four walls drawn as one patch a cap.
+   - **Spoke lifts that fit:** the count is capped to what passes side by side round the bearing.
+     The million-home rim asked for 124, more than fit, so the cap gives 18. Drum 1 keeps its four.
+   - **Faces on one another:** two touching solids' shared faces are left out. Where two faces
+     point the same way, the later part shows and the other is cut back round it.
+   - **Positions:** f64 everywhere on the CPU, with f32 offsets from each patch's anchor.
+   - **Live on save:** the files are checked once a second. A changed file rebuilds only the
+     surfaces whose keys changed; with `HUMANITY_NO_REUSE=1`, everything is rebuilt.
+   - **Not yet:** the 60 m spine as a solid. The hub's frame stands in its place, as the plan's
+     `hub_frame`. The spine comes with the hubs, ship-generator.md rung 5.
 2. **Levels and bent bodies.** Homes and buildings placed by along, angle and level; designs bent
    onto the floor; each kind's storey limit from data; gravity by height in full realism.
 3. **Real structure.** Member kinds with sections, arrays of them, the solver upgraded to a real

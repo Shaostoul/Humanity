@@ -100,7 +100,9 @@ pub(crate) fn run(state: &mut EngineState) {
         // Aboard is inside the ship's bounds (ship homes increment 4,
         // ship/ship_space.rs): a 400 m sphere let go of a player a fifth of
         // the way along the first drum.
-        let aboard = humanity_ship::ship_space::aboard_at(state.aboard_bounds, cam_world - new_pos);
+        // The zone view's ship counts while it is drawn (engine/zone_view.rs `aboard_bounds`).
+        let bounds = crate::engine::zone_view::aboard_bounds(state);
+        let aboard = humanity_ship::ship_space::aboard_at(bounds, cam_world - new_pos);
         // Departure is measured against where the station was when the
         // frame was last synced to it, NOT against where it has since
         // moved. Two different things break if you get this wrong:
@@ -121,7 +123,7 @@ pub(crate) fn run(state: &mut EngineState) {
         //
         // Measuring against prev_pos answers only "did the player move
         // relative to the home", which is the actual question.
-        let departed = !humanity_ship::ship_space::aboard_at(state.aboard_bounds, cam_world - prev_pos)
+        let departed = !humanity_ship::ship_space::aboard_at(bounds, cam_world - prev_pos)
             && prev_pos != glam::DVec3::ZERO;
         let was_riding = state.station_ride;
 

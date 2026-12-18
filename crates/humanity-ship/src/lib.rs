@@ -89,6 +89,15 @@ pub mod room_trim;
 /// The casings round each door and window, mitred at the head, and a window's stool and apron.
 pub(crate) mod room_casings;
 pub mod ship_structure;
+/// The ship generator (docs/design/ship-generator.md): every size of colony ship from one short order
+/// in data/ship/orders/, as a plan of named parts with zone kinds and the plan's figures.
+pub mod ship_gen;
+/// data/ship/drums.ron: the generated ship the world shows, where it stands in the ship's frame, and
+/// the patch tree's settings for drawing its shell (ship-geometry.md section 9, rung 1).
+pub mod drums;
+/// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
+/// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
+pub mod ship_looks;
 /// Where on a storey of a home a person can stand: a floor with room over it, inside the rooms,
 /// never a glass lid or an opening (ship homes increment 7; the build editor's close).
 pub mod standing;

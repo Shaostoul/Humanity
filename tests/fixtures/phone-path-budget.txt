@@ -6,7 +6,7 @@
 16 page_calculator
 2 page_crafting
 2 page_identity
-18 page_maps
+1 page_maps
 1 page_market
 7 page_music
 1 page_notes

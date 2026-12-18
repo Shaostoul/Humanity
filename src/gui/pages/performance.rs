@@ -576,6 +576,12 @@ mod tests {
     /// fails `every_recorded_id_is_a_row_or_a_listed_remainder`.
     const REMAINDER_IDS: &[(&str, &str)] = &[
         (
+            "vram.zone_view",
+            "the zone view's patch meshes (engine/zone_view.rs), a share of vram.meshes, which counts \
+             every mesh: Settings > Graphics > Ship zone view states it, and a slice would count \
+             the meshes twice",
+        ),
+        (
             "cpu.look_build",
             "what the frame pays for near people's own meshes when their look changes (the look, \
              2026-11-09; engine/animation.rs): a finished mesh and a garment texture onto the GPU \

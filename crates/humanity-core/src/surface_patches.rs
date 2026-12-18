@@ -1,0 +1,302 @@
+//! The adaptive patch tree for ANY surface (docs/design/ship-geometry.md sections 2 and 7; rung 1,
+//! 2026-12-17): which patches of a surface to draw this frame, small near the eye and large far
+//! away, and which to build next. A surface is anything that can split its patches four ways and
+//! say how far each strays from the true shape: the ship generator's drums, end caps and vaults
+//! first (`humanity_ship::ship_gen::shell`).
+//!
+//! THE PLANET'S RULES, WITHOUT THE SPHERE. The planet's tree (`humanity_terrain::planet_chunks`,
+//! `select_patches_sticky`) grew these rules inline around its icosahedron; they are the same here,
+//! generalised: a patch splits when its error on screen passes `split_px`, and a patch that was
+//! split last frame stays split down to `keep_split` of that (hysteresis, so a patch at the line
+//! does not flicker); the leaves stop at a budget, worst error first; and a patch splits only once
+//! every child the camera can see is BUILT (restricted descent), so the drawn set never has a hole
+//! while builds catch up. The planet moves onto this module when its own work next comes round
+//! (written down in ship-geometry.md section 9, rung 1).
+//!
+//! A PATCH is a square of its root's unit square: `PatchKey { root, depth, path }`, two bits of the
+//! path for each level (`child`), so a key is a few bytes and needs no table. What a root IS (a
+//! sector of a drum, one vault of a roof) is the surface's business.
+//!
+//! No GPU and no game here: the engine builds the chosen patches' meshes and draws them.
+
+use std::cmp::Ordering;
+use std::collections::{BinaryHeap, HashSet};
+
+use glam::DVec3;
+
+/// The deepest a patch may go (two bits a level fill 60 of the path's 64 bits).
+pub const MAX_DEPTH: u8 = 30;
+
+/// One patch: a square of root `root`'s unit square, `depth` halvings down, `path` the quadrants
+/// taken (two bits a level, the first level lowest).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PatchKey {
+    pub root: u32,
+    pub depth: u8,
+    pub path: u64,
+}
+
+impl PatchKey {
+    /// A root patch.
+    pub fn root(root: u32) -> Self {
+        Self { root, depth: 0, path: 0 }
+    }
+
+    /// Child `q` (0 to 3): bit 0 the upper half along u, bit 1 the upper half along v.
+    pub fn child(&self, q: u8) -> Self {
+        Self { root: self.root, depth: self.depth + 1, path: self.path | ((q as u64 & 3) << (2 * self.depth as u64)) }
+    }
+
+    /// The patch this one was split from, or None for a root.
+    pub fn parent(&self) -> Option<Self> {
+        if self.depth == 0 {
+            return None;
+        }
+        let d = self.depth - 1;
+        Some(Self { root: self.root, depth: d, path: self.path & ((1u64 << (2 * d as u64)) - 1) })
+    }
+
+    /// The square this patch covers in its root's unit square: (u0, v0, side).
+    pub fn unit_rect(&self) -> (f64, f64, f64) {
+        let mut u = 0.0;
+        let mut v = 0.0;
+        let mut side = 1.0;
+        for level in 0..self.depth {
+            side *= 0.5;
+            let q = (self.path >> (2 * level as u64)) & 3;
+            if q & 1 != 0 {
+                u += side;
+            }
+            if q & 2 != 0 {
+                v += side;
+            }
+        }
+        (u, v, side)
+    }
+}
+
+/// What the tree needs to know about a surface.
+pub trait PatchSurface {
+    /// How many roots the surface has (`PatchKey::root(0..root_count())`).
+    fn root_count(&self) -> u32;
+    /// The patch's bounding sphere, metres, in the surface's frame: (centre, radius).
+    fn bound(&self, key: &PatchKey) -> (DVec3, f64);
+    /// How far the patch's triangles stray from the true surface, metres, when it is built.
+    fn error_m(&self, key: &PatchKey) -> f64;
+}
+
+/// The tree's settings (data/ship/drums.ron's `patches`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SelectParams {
+    /// Split a patch whose error on screen is past this many pixels.
+    pub split_px: f64,
+    /// A patch split last frame stays split until its error falls under this share of `split_px`.
+    pub keep_split: f64,
+    /// Pixels a radian at the screen's centre: the viewport's height over the view angle.
+    pub px_per_rad: f64,
+    /// Also split a patch whose bounding sphere looks wider than this many radians, so the patches
+    /// near the eye are small enough to cull and their f32 offsets stay short.
+    pub max_angle_rad: f64,
+    pub max_depth: u8,
+    /// At most this many patches drawn.
+    pub max_leaves: usize,
+    /// At most this many builds asked for, worst first.
+    pub max_requests: usize,
+}
+
+/// What to draw and what to build.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Selection {
+    /// The patches to draw, every one built.
+    pub draws: Vec<PatchKey>,
+    /// The patches to build next, the most wanted first.
+    pub requests: Vec<PatchKey>,
+    /// The patches split this frame (next frame's hysteresis).
+    pub split: HashSet<PatchKey>,
+    /// Patches left out because the camera cannot see them.
+    pub culled: usize,
+}
+
+/// How many pixels an error of `error_m` covers, seen from `cam`, on a patch bounded by the sphere
+/// (`centre`, `radius`): the nearest the patch can be is the sphere's surface.
+pub fn screen_error_px(error_m: f64, centre: DVec3, radius: f64, cam: DVec3, px_per_rad: f64) -> f64 {
+    let d = ((centre - cam).length() - radius).max(1e-3);
+    error_m / d * px_per_rad
+}
+
+/// How much a patch wants splitting: past 1 it splits (past `keep_split` if it was split).
+fn want(s: &dyn PatchSurface, key: &PatchKey, cam: DVec3, p: &SelectParams) -> f64 {
+    let (c, r) = s.bound(key);
+    let d = (c - cam).length();
+    let by_error = screen_error_px(s.error_m(key), c, r, cam, p.px_per_rad) / p.split_px.max(1e-6);
+    // The angle the bounding sphere fills (inside it: the whole view).
+    let angle = if d <= r { std::f64::consts::PI } else { 2.0 * crate::det_math::asin((r / d).min(1.0)) };
+    by_error.max(angle / p.max_angle_rad.max(1e-6))
+}
+
+struct Ranked(f64, PatchKey);
+impl PartialEq for Ranked {
+    fn eq(&self, o: &Self) -> bool {
+        self.0.total_cmp(&o.0) == Ordering::Equal && self.1 == o.1
+    }
+}
+impl Eq for Ranked {}
+impl PartialOrd for Ranked {
+    fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
+        Some(self.cmp(o))
+    }
+}
+impl Ord for Ranked {
+    fn cmp(&self, o: &Self) -> Ordering {
+        self.0.total_cmp(&o.0).then_with(|| o.1.cmp(&self.1))
+    }
+}
+
+/// Choose this frame's patches of `s` for a camera at `cam` (the surface's frame). `visible` says
+/// whether a bounding sphere can be seen (the view frustum, a cutaway); `was_split` is last frame's
+/// `Selection::split`; `is_built` says whether a patch's mesh is ready to draw.
+pub fn select(
+    s: &dyn PatchSurface,
+    cam: DVec3,
+    visible: &dyn Fn(DVec3, f64) -> bool,
+    was_split: &HashSet<PatchKey>,
+    is_built: &dyn Fn(&PatchKey) -> bool,
+    p: &SelectParams,
+) -> Selection {
+    let mut sel = Selection::default();
+    let mut heap = BinaryHeap::new();
+    let mut wanted: Vec<Ranked> = Vec::new();
+    for root in 0..s.root_count() {
+        let key = PatchKey::root(root);
+        let (c, r) = s.bound(&key);
+        if !visible(c, r) {
+            sel.culled += 1;
+            continue;
+        }
+        if !is_built(&key) {
+            // A root is asked for first of all: nothing of its square can be drawn without it.
+            wanted.push(Ranked(f64::INFINITY, key));
+            continue;
+        }
+        heap.push(Ranked(want(s, &key, cam, p), key));
+    }
+    let mut leaves = heap.len();
+    while let Some(Ranked(w, key)) = heap.pop() {
+        let line = if was_split.contains(&key) { p.keep_split } else { 1.0 };
+        let mut split = false;
+        if w > line && key.depth < p.max_depth.min(MAX_DEPTH) && leaves + 3 <= p.max_leaves {
+            let kids: Vec<(PatchKey, DVec3, f64)> = (0..4u8)
+                .map(|q| {
+                    let k = key.child(q);
+                    let (c, r) = s.bound(&k);
+                    (k, c, r)
+                })
+                .collect();
+            let seen: Vec<&(PatchKey, DVec3, f64)> = kids.iter().filter(|(_, c, r)| visible(*c, *r)).collect();
+            if seen.iter().all(|(k, ..)| is_built(k)) {
+                split = true;
+                sel.split.insert(key);
+                sel.culled += 4 - seen.len();
+                leaves = leaves + seen.len() - 1;
+                for (k, ..) in seen {
+                    heap.push(Ranked(want(s, k, cam, p), *k));
+                }
+            } else {
+                for (k, ..) in seen {
+                    if !is_built(k) {
+                        wanted.push(Ranked(w, *k));
+                    }
+                }
+            }
+        }
+        if !split {
+            sel.draws.push(key);
+        }
+    }
+    wanted.sort_by(|a, b| b.cmp(a));
+    sel.requests = wanted.into_iter().take(p.max_requests).map(|r| r.1).collect();
+    sel
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A flat square 1 km on a side in the x-z plane, one root, whose error halves with each level
+    /// the way a curved surface's does.
+    struct Flat;
+    impl PatchSurface for Flat {
+        fn root_count(&self) -> u32 {
+            1
+        }
+        fn bound(&self, key: &PatchKey) -> (DVec3, f64) {
+            let (u, v, side) = key.unit_rect();
+            let c = DVec3::new((u + side / 2.0) * 1000.0, 0.0, (v + side / 2.0) * 1000.0);
+            (c, side * 1000.0 * std::f64::consts::FRAC_1_SQRT_2)
+        }
+        fn error_m(&self, key: &PatchKey) -> f64 {
+            let (_, _, side) = key.unit_rect();
+            side * side * 100.0
+        }
+    }
+
+    fn params() -> SelectParams {
+        SelectParams { split_px: 1.0, keep_split: 0.7, px_per_rad: 1000.0, max_angle_rad: 1.0, max_depth: 12, max_leaves: 4000, max_requests: 64 }
+    }
+
+    #[test]
+    fn surface_patch_keys_walk_down_and_back() {
+        let k = PatchKey::root(3).child(1).child(2).child(3);
+        assert_eq!(k.depth, 3);
+        assert_eq!(k.parent().and_then(|p| p.parent()).and_then(|p| p.parent()), Some(PatchKey::root(3)));
+        assert_eq!(k.unit_rect(), (0.5 + 0.125, 0.25 + 0.125, 0.125));
+    }
+
+    /// Everything built: the patches under the eye are deep and the far ones shallow, and every
+    /// drawn patch's square covers the root once (no hole, no overlap).
+    #[test]
+    fn surface_patches_are_small_near_the_eye_and_tile_the_root() {
+        let all = |_: &PatchKey| true;
+        let sel = select(&Flat, DVec3::new(10.0, 2.0, 10.0), &|_, _| true, &HashSet::new(), &all, &params());
+        let area: f64 = sel.draws.iter().map(|k| k.unit_rect().2.powi(2)).sum();
+        assert!((area - 1.0).abs() < 1e-9, "the drawn squares cover the root once: {area}");
+        let near = sel.draws.iter().find(|k| {
+            let (u, v, s) = k.unit_rect();
+            (u..u + s).contains(&0.01) && (v..v + s).contains(&0.01)
+        });
+        let far = sel.draws.iter().find(|k| {
+            let (u, v, s) = k.unit_rect();
+            (u..u + s).contains(&0.99) && (v..v + s).contains(&0.99)
+        });
+        let (near, far) = (near.expect("a patch under the eye"), far.expect("a patch at the far corner"));
+        assert!(near.depth > far.depth + 3, "near {} far {}", near.depth, far.depth);
+    }
+
+    /// Nothing below the root built: the root is drawn and its children asked for; nothing unbuilt
+    /// is ever drawn (restricted descent).
+    #[test]
+    fn surface_patches_never_draw_what_is_not_built() {
+        let only_root = |k: &PatchKey| k.depth == 0;
+        let sel = select(&Flat, DVec3::new(10.0, 2.0, 10.0), &|_, _| true, &HashSet::new(), &only_root, &params());
+        assert_eq!(sel.draws, vec![PatchKey::root(0)]);
+        assert_eq!(sel.requests.len(), 4);
+        let none = |_: &PatchKey| false;
+        let sel = select(&Flat, DVec3::new(10.0, 2.0, 10.0), &|_, _| true, &HashSet::new(), &none, &params());
+        assert!(sel.draws.is_empty());
+        assert_eq!(sel.requests, vec![PatchKey::root(0)]);
+    }
+
+    /// The leaf budget holds, and a patch the camera cannot see is neither drawn nor split.
+    #[test]
+    fn surface_patches_keep_to_the_budget_and_cull() {
+        let all = |_: &PatchKey| true;
+        let mut p = params();
+        p.max_leaves = 40;
+        let sel = select(&Flat, DVec3::new(10.0, 2.0, 10.0), &|_, _| true, &HashSet::new(), &all, &p);
+        assert!(sel.draws.len() <= 40, "{} drawn", sel.draws.len());
+        let nothing = |_: DVec3, _: f64| false;
+        let sel = select(&Flat, DVec3::new(10.0, 2.0, 10.0), &nothing, &HashSet::new(), &all, &params());
+        assert!(sel.draws.is_empty());
+        assert_eq!(sel.culled, 1);
+    }
+}

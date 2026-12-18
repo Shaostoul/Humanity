@@ -1814,6 +1814,36 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             None => log::warn!("Showcase: hull \"{t}\" is not 0 or 1 - the hull is left as it is"),
         }
     }
+    // {"zone_view":"half"} shows the ship generator's zone view (2026-12-18, engine/zone_view.rs):
+    // "off", "whole", "half" (cut along the spin axis) or "across" (cut where the first ring's floor
+    // is lowest), what the Z key steps through. {"zone_view_ship":"colony_10k"} draws that order's
+    // ship in place of drums.ron's world ship, "auto" hands it back: a vantage per size. Both are
+    // sticky until released (scripts/lib/showcase-pins.js).
+    if let Some(t) = grab("zone_view") {
+        match crate::gui::areas::world::ZoneView::from_id(&t) {
+            Some(v) => {
+                state.gui_state.world.zone_view = v;
+                log::info!("Showcase: zone_view -> {}", v.id());
+            }
+            None => log::warn!("Showcase: zone_view \"{t}\" is not off, whole, half or across - left as it is"),
+        }
+    }
+    // {"zone_look":"zones"} draws the zone view in its zone kinds' flat colours, "materials" as what
+    // each surface is made of (goal 2, 2026-12-18; data/ship/looks.ron), what the X key swaps.
+    if let Some(t) = grab("zone_look") {
+        match crate::gui::areas::world::ZoneLook::from_id(&t) {
+            Some(v) => {
+                state.gui_state.world.zone_look = v;
+                log::info!("Showcase: zone_look -> {}", v.id());
+            }
+            None => log::warn!("Showcase: zone_look \"{t}\" is not zones or materials - left as it is"),
+        }
+    }
+    if let Some(t) = grab("zone_view_ship") {
+        let t = t.trim();
+        state.gui_state.world.zone_view_ship = if t == "auto" || t.is_empty() { None } else { Some(t.to_string()) };
+        log::info!("Showcase: zone_view_ship -> {t}");
+    }
     // {"pipe_marking":"full"} draws the pipes' marker bands as the scheme's whole marker,
     // "simplified" as one band of the main colour, "auto" hands the choice back to Settings >
     // Gameplay > Pipe markings (2026-10-04, engine::pipe_markers). A PIN over the setting, never
@@ -5367,6 +5397,9 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // walks onto the home's own west pad and judges where it lands (the increment 4 review, R1).
         "transit": crate::engine::move_check::transit_probe_json(state),
         "aboard_ship": state.aboard_bounds.is_some_and(|b| humanity_ship::ship_space::in_box(&b, state.camera.position)),
+        // The ship generator's zone view (engine/zone_view.rs): the ship drawn, the patches drawn
+        // and built last frame, those kept, the shell's roots and their meshes' memory.
+        "zone_view": crate::engine::zone_view::probe_json(state),
         // Increment 5: the pieces the server keeps as this game has them, what this player may
         // build, what waits for the relay (engine/shared_build.rs `probe_json`).
         "shared_build": crate::engine::shared_build::probe_json(state),

@@ -298,6 +298,9 @@ pub struct MapsState {
     pub frame_seq: u64,
     /// The frame the page last drew in (`frame_seq` at the time).
     pub drawn_seq: u64,
+    /// The Compare ships view (maps/lineup_view.rs): its mode, the kind shown alone, the plans it
+    /// keeps and its order panel.
+    pub lineup: crate::gui::pages::maps::lineup_view::LineupState,
     /// The world layer the engine rendered for the page.
     pub world: MapWorldLayer,
     /// Draw the ship in the world layer (a dev switch for the rig's
@@ -413,6 +416,7 @@ impl Default for MapsState {
             was_open: false,
             frame_seq: 0,
             drawn_seq: 0,
+            lineup: Default::default(),
             world: MapWorldLayer::default(),
             draw_ship: true,
             canvas_px: None,

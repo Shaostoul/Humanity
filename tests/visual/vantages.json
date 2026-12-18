@@ -1394,6 +1394,281 @@
       "settle_s": 10
     },
     {
+      "id": "zones-colony-1m-half",
+      "desc": "The ship generator's zone view of the 1,000,000 colony module (two rings 7,765 m in radius, 9,318 m long), cut in half along its spin axis (showcase zone_view half, zone_view_ship colony_1m), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
+      "expect": "A half-pipe of flat colours against the stars, its cut face toward the camera: the floor's layers and the homes' band as thin coloured lines round the inside of the half circle, the hull outside them, the end caps or the band's roof closing each ring, the hubs and spokes between rings as solid discs. Every surface one flat colour by its kind, unshaded, the same brightness in sun or shade; no cracks or gaps where a fine patch meets a coarse one; the near edge sharp, the far side's curve smooth.",
+      "_why": "The ship generator's rung 1 (docs/design/ship-generator.md section 9; engine/zone_view.rs): the shell built from the order through the patch tree, every surface in its zone kind's flat colour (data/ship/zone_kinds.ron), so the generated ship can be judged at each size. A vantage per size, as the rung asks.",
+      "regressions": [
+        "the cut face shows every ring of the order",
+        "each surface is one flat colour, the legend's for its kind",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "5047,7765,7805,0,0",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "half",
+        "zone_look": "zones",
+        "zone_view_ship": "colony_1m",
+        "fov": "100"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "zones-colony-100k-half",
+      "desc": "The ship generator's zone view of the 100,000 colony (two rings 2,465 m in radius), cut in half along its spin axis (showcase zone_view half, zone_view_ship colony_100k), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
+      "expect": "A half-pipe of flat colours against the stars, its cut face toward the camera: the floor's layers and the homes' band as thin coloured lines round the inside of the half circle, the hull outside them, the end caps or the band's roof closing each ring, the hubs and spokes between rings as solid discs. Every surface one flat colour by its kind, unshaded, the same brightness in sun or shade; no cracks or gaps where a fine patch meets a coarse one; the near edge sharp, the far side's curve smooth.",
+      "_why": "The ship generator's rung 1 (docs/design/ship-generator.md section 9; engine/zone_view.rs): the shell built from the order through the patch tree, every surface in its zone kind's flat colour (data/ship/zone_kinds.ron), so the generated ship can be judged at each size. A vantage per size, as the rung asks.",
+      "regressions": [
+        "the cut face shows every ring of the order",
+        "each surface is one flat colour, the legend's for its kind",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "1602,2465,2505,0,0",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "half",
+        "zone_look": "zones",
+        "zone_view_ship": "colony_100k",
+        "fov": "100"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "zones-colony-10k-half",
+      "desc": "The ship generator's zone view of the 10,000 colony (two rings 1,000 m in radius), cut in half along its spin axis (showcase zone_view half, zone_view_ship colony_10k), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
+      "expect": "A half-pipe of flat colours against the stars, its cut face toward the camera: the floor's layers and the homes' band as thin coloured lines round the inside of the half circle, the hull outside them, the end caps or the band's roof closing each ring, the hubs and spokes between rings as solid discs. Every surface one flat colour by its kind, unshaded, the same brightness in sun or shade; no cracks or gaps where a fine patch meets a coarse one; the near edge sharp, the far side's curve smooth.",
+      "_why": "The ship generator's rung 1 (docs/design/ship-generator.md section 9; engine/zone_view.rs): the shell built from the order through the patch tree, every surface in its zone kind's flat colour (data/ship/zone_kinds.ron), so the generated ship can be judged at each size. A vantage per size, as the rung asks.",
+      "regressions": [
+        "the cut face shows every ring of the order",
+        "each surface is one flat colour, the legend's for its kind",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "650,1000,1040,0,0",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "half",
+        "zone_look": "zones",
+        "zone_view_ship": "colony_10k",
+        "fov": "100"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "zones-drum1-train-half",
+      "desc": "The ship generator's zone view of Drum 1 as a train of three sector cars (six rings 250 m in radius), cut in half along its spin axis (showcase zone_view half, zone_view_ship drum1_train), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
+      "expect": "A half-pipe of flat colours against the stars, its cut face toward the camera: the floor's layers and the homes' band as thin coloured lines round the inside of the half circle, the hull outside them, the end caps or the band's roof closing each ring, the hubs and spokes between rings as solid discs. Every surface one flat colour by its kind, unshaded, the same brightness in sun or shade; no cracks or gaps where a fine patch meets a coarse one; the near edge sharp, the far side's curve smooth.",
+      "_why": "The ship generator's rung 1 (docs/design/ship-generator.md section 9; engine/zone_view.rs): the shell built from the order through the patch tree, every surface in its zone kind's flat colour (data/ship/zone_kinds.ron), so the generated ship can be judged at each size. A vantage per size, as the rung asks.",
+      "regressions": [
+        "the cut face shows every ring of the order",
+        "each surface is one flat colour, the legend's for its kind",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "163,250,290,0,0",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "half",
+        "zone_look": "zones",
+        "zone_view_ship": "drum1_train",
+        "fov": "100"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "zones-sector-car-half",
+      "desc": "The ship generator's zone view of one sector car (two rings 250 m in radius), cut in half along its spin axis (showcase zone_view half, zone_view_ship sector_car), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
+      "expect": "A half-pipe of flat colours against the stars, its cut face toward the camera: the floor's layers and the homes' band as thin coloured lines round the inside of the half circle, the hull outside them, the end caps or the band's roof closing each ring, the hubs and spokes between rings as solid discs. Every surface one flat colour by its kind, unshaded, the same brightness in sun or shade; no cracks or gaps where a fine patch meets a coarse one; the near edge sharp, the far side's curve smooth.",
+      "_why": "The ship generator's rung 1 (docs/design/ship-generator.md section 9; engine/zone_view.rs): the shell built from the order through the patch tree, every surface in its zone kind's flat colour (data/ship/zone_kinds.ron), so the generated ship can be judged at each size. A vantage per size, as the rung asks.",
+      "regressions": [
+        "the cut face shows every ring of the order",
+        "each surface is one flat colour, the legend's for its kind",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "163,250,290,0,0",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "half",
+        "zone_look": "zones",
+        "zone_view_ship": "sector_car",
+        "fov": "100"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "zones-colony-1m-floor",
+      "desc": "Inside the 1,000,000 colony module's first ring, standing on its floor 40 m from the hand-built ship's corner (showcase zone_view whole, zone_view_ship colony_1m: the module alone where the home will stand), looking along the floor away from the old ship and up: the floor rising ahead into a wall and over the top, 15.5 km across, the end caps closing the ring on either side.",
+      "expect": "Underfoot and ahead, the homes' band's flat colour running away and curving up until it stands vertical kilometres ahead and arches overhead; to the left and right far off, the end caps as walls of their own colour closing the ring. No old ship ahead (it is behind the camera); no stars except where the view passes beyond the ring's ends. The curve smooth everywhere, finer near the camera, with no cracks.",
+      "_why": "The view a person will have of the generated ring from rung 2 on, when the home stands on its floor: here only in the zone view's flat colours.",
+      "regressions": [
+        "the floor rises ahead and arches overhead",
+        "the end caps close the ring on both sides",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-40,1.8,-40,0,0.45",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "whole",
+        "zone_look": "zones",
+        "zone_view_ship": "colony_1m"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "zones-lineup",
+      "desc": "The ship generator's zone view with no ship pinned: every order in data/ship/orders/ side by side along +z past the far end of the hand-built ship, smallest first (data/ship/drums.ron's lineup), whole. From above the hand-built ship, off to one side, looking up the row, with a 90 degree field of view.",
+      "expect": "Five ships of flat colour against the stars, growing from a small drum close by to the 18.7 km million-home module filling the far part of the picture, each standing on the same floor level, gaps between them. Every surface one flat colour by its kind, unshaded; no cracks where a fine patch meets a coarse one.",
+      "_why": "The operator's first goal, 2026-12-18: \"Getting the ships to spawn as the simple colors in their full size close together so I can easily look at them with the f9 dev flight cheat.\" This is the row he flies round (docs/design/ship-generator.md rung 1).",
+      "regressions": [
+        "every order in the row",
+        "each surface one flat colour, the legend's for its kind",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "4500,5000,0,3.3,-0.12",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "whole",
+        "zone_look": "zones",
+        "zone_view_ship": "auto",
+        "fov": "90"
+      },
+      "settle_s": 15
+    },
+    {
+      "id": "looks-lineup",
+      "desc": "The zone view in its materials look with no ship pinned: every order side by side along +z past the far end of the hand-built ship, smallest first, whole, each surface as what it is made of. The same camera as zones-lineup: above the hand-built ship, off to one side, looking up the row, 90 degree field of view.",
+      "expect": "Five ships lit by the sun against the stars, growing from a small drum close by to the 18.7 km million-home module: steel hulls a light painted grey with a soft mottle of weathering, the carbon hulls dark, white radiator panels on the end caps, sunlit sides bright and the far sides in shadow. No shimmer or moire on the hulls: from this far the weld seams are part of the plates' grey, not lines.",
+      "_why": "The operator's second goal, 2026-12-18: \"Our second goal is to get them to render with proper textures.\" The zone view's materials look (engine/zone_view.rs, data/ship/looks.ron, material type 29 in 90-fragment-main.wgsl).",
+      "regressions": [
+        "every order in the row",
+        "lit and shadowed, not flat",
+        "no moire or shimmer on distant hulls",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "4500,5000,0,3.3,-0.12",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "whole",
+        "zone_look": "materials",
+        "zone_view_ship": "auto",
+        "fov": "90"
+      },
+      "settle_s": 15
+    },
+    {
+      "id": "looks-drum1-train-half",
+      "desc": "Drum 1 as a train of three sector cars cut in half along its spin axis, in the materials look, from beside the open side at the axis's height (the zones-drum1-train-half camera), 100 degree field of view.",
+      "expect": "A half-pipe lit by the sun: the hull's painted plates outside, the shield's cut face dark water, the deck's cut face and the ground's grass and soil round the inside, the glass roofs dark and glossy in their light frames, the space under the homes open (no slab where the air is), radiators white. Plates and panes visible close by and fading to their average colour with distance, never shimmering.",
+      "_why": "The operator's second goal, 2026-12-18: \"Our second goal is to get them to render with proper textures.\" The zone view's materials look (engine/zone_view.rs, data/ship/looks.ron, material type 29 in 90-fragment-main.wgsl).",
+      "regressions": [
+        "the hull reads as plates, the roof as panes in frames",
+        "the air under the homes is empty, not a slab",
+        "no moire or shimmer",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "163,250,290,0,0",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "half",
+        "zone_look": "materials",
+        "zone_view_ship": "drum1_train",
+        "fov": "100"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "looks-hull-close",
+      "desc": "Drum 1 whole in the materials look, the camera 40 m outside its hull at the axis's height halfway along the first ring, looking straight at the hull, 70 degree field of view: the plates up close.",
+      "expect": "A wall of light grey painted steel plates, 12 m round by 2.5 m along, each row moved half a plate along, thin darker weld seams between them, each plate a slightly different shade; the seams sharp near the middle of the picture and thinning, never flickering, toward the edges.",
+      "_why": "The operator's second goal, 2026-12-18: \"Our second goal is to get them to render with proper textures.\" The zone view's materials look (engine/zone_view.rs, data/ship/looks.ron, material type 29 in 90-fragment-main.wgsl).",
+      "regressions": [
+        "running-bond plates with seams",
+        "plate-to-plate shade variation",
+        "no moire toward the edges",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "0,250,320,0,0",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "whole",
+        "zone_look": "materials",
+        "zone_view_ship": "drum1_train",
+        "fov": "70"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "looks-colony-1m-floor",
+      "desc": "Inside the 1,000,000 colony module's first ring in the materials look, standing on its floor 40 m from the hand-built ship's corner (the zones-colony-1m-floor camera), looking along the floor and up.",
+      "expect": "Grass and soil in soft patches underfoot and rising ahead into a wall of land curving overhead, the far side 15.5 km away, the glass roof vaults above dark and glossy in their frames, the end caps closing the ring; the ground's patches fading to an even green-brown with distance, never shimmering.",
+      "_why": "The operator's second goal, 2026-12-18: \"Our second goal is to get them to render with proper textures.\" The zone view's materials look (engine/zone_view.rs, data/ship/looks.ron, material type 29 in 90-fragment-main.wgsl).",
+      "regressions": [
+        "the ground reads as grass and soil",
+        "no moire on the far floor",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-40,1.8,-40,0,0.45",
+        "time": 20.15
+      },
+      "showcase": {
+        "hull": "0",
+        "zone_view": "whole",
+        "zone_look": "materials",
+        "zone_view_ship": "colony_1m",
+        "fov": "75"
+      },
+      "settle_s": 15
+    },
+    {
       "id": "anim-look-face-female",
       "desc": "A close-up of three female faces in the mess hall, left to right: the face as made, a dozen face detail sliders at their high end (a bigger, bumped and longer nose, a jutting wide chin, larger eyes, a wider mouth and fuller upper lip, larger ears, higher cheekbones, a heavier brow and a fuller head), and the same sliders at their low end.",
       "expect": "Three female heads side by side at eye level, each with MakeHuman's own hair (bob02), brows and lashes: the middle face plainly different from the left one in nose, chin, eyes, mouth, ears and cheekbones (all bigger or fuller), the right one plainly different the other way (all smaller or thinner). Every face whole: no hole, no spike, eyes in their sockets, brows on the brow, lashes on the lids, hair on the head, nothing floating off the face.",

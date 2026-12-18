@@ -1,0 +1,239 @@
+//! `data/ship/looks.ron`: how each material of the generated ships is drawn in the MATERIALS LOOK
+//! (goal 2 of the operator's order of work, 2026-12-18: "Our second goal is to get them to render
+//! with proper textures"; docs/design/ship-generator.md section 6). The zone view's other look draws
+//! every surface flat in its zone kind's colour; this one draws it as what it is made of, lit: a
+//! steel hull as welded plates, the roof as glass panes in their frames, the ground as grass and
+//! soil, the shield's cut face as water.
+//!
+//! What a surface is made of comes from data/ship/drums.ron's `materials` (by its part's role,
+//! `Drums::material_of`); this file says how each material looks. A material with no row takes
+//! `fallback`. The shader's side is material type 29 in `assets/shaders/pbr/90-fragment-main.wgsl`,
+//! the patterns worked from each vertex's place on its surface in metres (`ship_gen::shell::UV_WRAP_M`)
+//! and filtered by their size on screen, so a weld seam a few millimetres wide fades into the plate's
+//! colour with distance instead of shimmering.
+//!
+//! Why patterns made in the shader and not image textures (2026-12-18): the generated ships are
+//! kilometres across, so any image repeats thousands of times and shows its grid from afar; the
+//! patterns here are made at every distance from the same numbers (plate sizes, seam widths, a
+//! material's colours), so they never repeat visibly and cost no memory. Scanned textures for the
+//! last metre under the eye are the next rung, a download the operator chooses (CLAUDE.md: every
+//! download is asked first).
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+/// Where the file lives under the data folder.
+pub const LOOKS_FILE: &str = "ship/looks.ron";
+
+/// How a material's surface is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Pattern {
+    /// Not drawn, and no solid at all to the shell: a cut shows the space empty (air).
+    Void,
+    /// Rectangular plates in rows, each row moved half a plate along (a running bond, as a hull's
+    /// strakes are laid), with seam lines between them.
+    Plates,
+    /// Rectangular panels in a straight grid with lines between them (glass panes in their frames,
+    /// panels on a frame).
+    Grid,
+    /// Two colours in soft patches the given size and smaller (grass and soil).
+    Mottle,
+    /// One colour, no pattern (water).
+    Smooth,
+}
+
+impl Pattern {
+    /// The number the shader reads it by (`material.params2.x`'s thousands).
+    pub fn code(self) -> u32 {
+        match self {
+            Pattern::Void => 0,
+            Pattern::Plates => 1,
+            Pattern::Grid => 2,
+            Pattern::Mottle => 3,
+            Pattern::Smooth => 4,
+        }
+    }
+}
+
+/// One material's look.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Look {
+    /// A material id: drums.ron's `materials`, or a hull material of gen_rules.ron.
+    #[serde(default)]
+    pub material: String,
+    pub pattern: Pattern,
+    /// Its colour, sRGB 0 to 255.
+    pub colour: (u8, u8, u8),
+    /// The lines' colour (Plates, Grid), or the other colour (Mottle). Left out: the colour.
+    #[serde(default)]
+    pub second: Option<(u8, u8, u8)>,
+    /// 0 a mirror to 1 chalk.
+    pub roughness: f32,
+    /// 0 a painted or bare non-metal, 1 bare metal.
+    #[serde(default)]
+    pub metallic: f32,
+    /// Metres: a plate's or panel's size (round the surface, along it); for Mottle the biggest
+    /// patches' size and 0. Each should divide 3,000 m (`UV_WRAP_M`), or a seam shows every 3 km.
+    #[serde(default)]
+    pub size_m: (f64, f64),
+    /// The lines' width, millimetres (a weld seam, a pane's frame).
+    #[serde(default)]
+    pub line_mm: u32,
+    /// How much plate to plate or patch to patch the colour and roughness wander, 0 to 1.
+    #[serde(default)]
+    pub variation: f32,
+}
+
+impl Look {
+    /// The shader's `material.params2` for this look (material type 29): x the pattern's code times
+    /// 1,000 plus the line width in millimetres plus 0.9 times the variation (its fraction); y and z
+    /// the sizes; w the second colour as one 24-bit sRGB number (an f32 holds every integer to
+    /// 2^24 exactly).
+    pub fn shader_params2(&self) -> [f32; 4] {
+        let second = self.second.unwrap_or(self.colour);
+        let packed = (second.0 as u32) << 16 | (second.1 as u32) << 8 | second.2 as u32;
+        let x = self.pattern.code() as f32 * 1000.0 + self.line_mm.min(999) as f32 + 0.9 * self.variation.clamp(0.0, 1.0);
+        [x, self.size_m.0 as f32, self.size_m.1 as f32, packed as f32]
+    }
+}
+
+/// The file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShipLooks {
+    pub looks: Vec<Look>,
+    /// A material with no row.
+    pub fallback: Look,
+}
+
+impl ShipLooks {
+    pub fn from_ron(text: &str) -> Result<Self, String> {
+        let f: Self = ron::from_str(text).map_err(|e| format!("{LOOKS_FILE}: {e}"))?;
+        let mut seen = std::collections::HashSet::new();
+        for look in f.looks.iter().chain(std::iter::once(&f.fallback)) {
+            let name = if look.material.is_empty() { "fallback" } else { &look.material };
+            if !look.material.is_empty() && !seen.insert(look.material.as_str()) {
+                return Err(format!("{LOOKS_FILE}: {name} has two rows"));
+            }
+            if !(0.0..=1.0).contains(&look.roughness) || !(0.0..=1.0).contains(&look.metallic) || !(0.0..=1.0).contains(&look.variation) {
+                return Err(format!("{LOOKS_FILE}: {name}'s roughness, metallic and variation must each be 0 to 1"));
+            }
+            if look.line_mm > 999 {
+                return Err(format!("{LOOKS_FILE}: {name}'s line_mm must be under 1000"));
+            }
+            let needs = match look.pattern {
+                Pattern::Plates | Pattern::Grid => look.size_m.0 > 0.0 && look.size_m.1 > 0.0,
+                Pattern::Mottle => look.size_m.0 > 0.0,
+                Pattern::Smooth | Pattern::Void => true,
+            };
+            if !needs {
+                return Err(format!("{LOOKS_FILE}: {name}'s pattern needs its size_m above 0"));
+            }
+        }
+        if f.fallback.pattern == Pattern::Void {
+            return Err(format!("{LOOKS_FILE}: the fallback must be drawn (not Void)"));
+        }
+        Ok(f)
+    }
+
+    pub fn load(data_dir: &Path) -> Result<Self, String> {
+        let path = data_dir.join(LOOKS_FILE);
+        let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Self::from_ron(&text)
+    }
+
+    /// A material's look: its row, else the fallback.
+    pub fn of(&self, material: &str) -> &Look {
+        self.looks.iter().find(|l| l.material == material).unwrap_or(&self.fallback)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::drums::Drums;
+    use crate::ship_gen::shell::UV_WRAP_M;
+    use crate::ship_gen::GenData;
+
+    fn data_dir() -> std::path::PathBuf {
+        Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+    }
+
+    /// The file parses, and every material a generated ship is made of has a row of its own: every
+    /// material drums.ron names and every order's hull material (none left to the fallback).
+    #[test]
+    fn ship_looks_cover_every_material_the_ships_use() {
+        let looks = ShipLooks::load(&data_dir()).expect("data/ship/looks.ron parses");
+        let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
+        let d = GenData::load(&data_dir()).expect("the generator's data loads");
+        let mut used: Vec<String> = drums.materials.iter().map(|m| m.material.clone()).filter(|m| m != "hull").collect();
+        used.push(drums.other_material.clone());
+        used.extend(d.orders.iter().map(|(_, o)| o.hull_material.clone()));
+        for m in used {
+            assert!(looks.looks.iter().any(|l| l.material == m), "data/ship/looks.ron has no row for {m}");
+        }
+    }
+
+    /// Every pattern runs on across patches without a seam: each size divides `UV_WRAP_M`, and a
+    /// running bond's rows come in an even number a span (or alternate rows would meet out of step
+    /// where the coordinates start again).
+    #[test]
+    fn ship_looks_sizes_divide_the_texture_span() {
+        let looks = ShipLooks::load(&data_dir()).expect("data/ship/looks.ron parses");
+        let divides = |size: f64| {
+            let n = UV_WRAP_M / size;
+            (n - n.round()).abs() < 1e-6
+        };
+        for l in looks.looks.iter().chain(std::iter::once(&looks.fallback)) {
+            match l.pattern {
+                Pattern::Plates | Pattern::Grid => {
+                    assert!(divides(l.size_m.0) && divides(l.size_m.1), "{}: {:?} must divide {UV_WRAP_M} m", l.material, l.size_m);
+                    if l.pattern == Pattern::Plates {
+                        assert_eq!((UV_WRAP_M / l.size_m.1).round() as u64 % 2, 0, "{}: an odd number of rows a span", l.material);
+                    }
+                }
+                Pattern::Mottle => assert!(divides(l.size_m.0), "{}: {} m must divide {UV_WRAP_M} m", l.material, l.size_m.0),
+                Pattern::Smooth | Pattern::Void => {}
+            }
+        }
+    }
+
+    /// The shader reads back what was packed, as `90-fragment-main.wgsl` unpacks it: the pattern,
+    /// the line width, the variation and the second colour.
+    #[test]
+    fn ship_looks_pack_as_the_shader_reads() {
+        let look = Look {
+            material: "x".into(),
+            pattern: Pattern::Plates,
+            colour: (10, 20, 30),
+            second: Some((201, 17, 254)),
+            roughness: 0.5,
+            metallic: 0.0,
+            size_m: (12.0, 2.5),
+            line_mm: 12,
+            variation: 0.35,
+        };
+        let p = look.shader_params2();
+        let code = (p[0] / 1000.0).floor();
+        let line = (p[0] - code * 1000.0).floor();
+        let variation = (p[0] - p[0].floor()) / 0.9;
+        assert_eq!((code, line), (1.0, 12.0));
+        assert!((variation - 0.35).abs() < 0.002, "{variation}");
+        let w = p[3] as u32;
+        assert_eq!(((w >> 16) & 255, (w >> 8) & 255, w & 255), (201, 17, 254));
+        assert_eq!((p[1], p[2]), (12.0, 2.5));
+    }
+
+    /// A broken file is refused with the reason, never half read.
+    #[test]
+    fn ship_looks_refuse_what_cannot_be_drawn() {
+        let row = |extra: &str| format!("(looks: [(material: \"a\", pattern: Plates, colour: (1, 2, 3), roughness: 0.5, size_m: (2.0, 2.0){extra})], fallback: (pattern: Smooth, colour: (1, 1, 1), roughness: 0.5))");
+        assert!(ShipLooks::from_ron(&row("")).is_ok());
+        assert!(ShipLooks::from_ron(&row(", line_mm: 1000")).unwrap_err().contains("line_mm"));
+        assert!(ShipLooks::from_ron(&row(", variation: 2.0")).unwrap_err().contains("0 to 1"));
+        assert!(ShipLooks::from_ron("(looks: [(material: \"a\", pattern: Grid, colour: (1, 2, 3), roughness: 0.5)], fallback: (pattern: Smooth, colour: (1, 1, 1), roughness: 0.5))").unwrap_err().contains("size_m"));
+        assert!(ShipLooks::from_ron("(looks: [], fallback: (pattern: Void, colour: (1, 1, 1), roughness: 0.5))").unwrap_err().contains("fallback"));
+    }
+}

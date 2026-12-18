@@ -1,0 +1,1472 @@
+//! A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9,
+//! rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file.
+//!
+//! WHAT BECOMES A SURFACE. Every part laid out as a solid of revolution (`Shape::Ring`: a hull, a
+//! shield, an end cap, a hub, the floor's layers) gives its four faces: the inner and outer
+//! cylinders and the two discs, each facing out of the solid. The cells of a ring give the homes'
+//! band the same way. A band's roof gives one surface a few vaults wide, its gutters creases the
+//! grid always keeps. The repeated members (ribs, stringers, spokes, columns) are rung 4's, and the
+//! paths and the cores rung 2's: they are not drawn here.
+//!
+//! THE RING'S FRAME. Metres; x along the spin axis as the plan lays it out; the axis through the
+//! origin; theta round it from straight down, so a point at radius r is (x, -r cos theta,
+//! r sin theta). Theta 0 is the floor's lowest line, where the player's home stands from rung 2.
+//! The engine places this frame in the ship's (`data/ship/drums.ron`).
+//!
+//! CUTAWAYS (section 6, "See inside"). Whole; Half, the side facing +z taken away so the cut plane
+//! z = 0 shows every solid's profile, as the lineup's 2-D view does; Across, everything aft of one
+//! place along the axis taken away, the cut showing each solid's ring of section. A cut face is a
+//! surface like any other, so the tree draws it at the same cost.
+//!
+//! A PATCH'S MESH is built in f64 and written as f32 offsets from the patch's anchor (its bounding
+//! sphere's centre), CLAUDE.md's planet-scale rule: a 7.8 km ring's patch keeps millimetres. Each
+//! patch has a skirt, a strip turned into the solid along its edges, so the hairline gaps where a
+//! fine patch meets a coarse one never show.
+//!
+//! CUTS (ship-geometry.md section 3: "a cut: a 2-D outline on a surface"). Each spoke lift passes
+//! through its end cap and the cap's shield just outside the bearing, so each cap disc has one
+//! opening a lift, the lift's width square. A patch a cut touches is triangulated exactly: every
+//! triangle of its grid is clipped against the opening's rectangle in the disc's own plane, so the
+//! hole's edge is straight and sharp at any depth of the tree, and the opening's four side walls are
+//! surfaces of their own, through the plate.
+//!
+//! A SAVE REBUILDS ONLY WHAT IT CHANGED (ship-geometry.md section 8). Each surface has a key made
+//! from everything that shapes it (`surface_key`); when the files are read again, a patch whose
+//! surface kept its key keeps its mesh, and only the changed surfaces' patches are built again
+//! (engine/zone_view.rs).
+
+use std::f64::consts::{PI, TAU};
+
+use glam::DVec3;
+use humanity_core::surface_patches::{PatchKey, PatchSurface};
+use humanity_core::vertex::Vertex;
+
+use super::{Shape, ShipPlan};
+use crate::det_math;
+
+/// How much of the ship is cut away.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Cutaway {
+    Whole,
+    /// The half facing +z taken away.
+    Half,
+    /// Everything at x past this taken away.
+    Across { x: f64 },
+}
+
+/// One surface's shape in the ring's frame. `u` and `v` run 0 to 1 over the whole surface.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SurfaceShape {
+    /// A straight line from (x0, r0) to (x1, r1) turned round the axis from theta0 to theta1: a
+    /// cylinder (r0 == r1), a disc or annulus (x0 == x1), a cone between. u: theta; v: along the line.
+    Revolved { x0: f64, r0: f64, x1: f64, r1: f64, theta0: f64, theta1: f64 },
+    /// Vaults `first` to `last` (exclusive) of a roof of `count` round the ring, from x0 to x1.
+    /// u: across the vaults; v: along x.
+    Vaults { x0: f64, x1: f64, spring_r: f64, rise_m: f64, count: u64, first: u64, last: u64 },
+    /// A flat rectangle on the half cut's plane (z = 0), above the axis (`up`) or below it.
+    /// u: along x; v: out from the axis.
+    Flat { x0: f64, x1: f64, r0: f64, r1: f64, up: bool },
+    /// The side walls of one end cap's openings through its plate: `Shell::walls[first..last]`, flat
+    /// quads each facing into its opening. Drawn whole as one patch (flat faces need no splitting),
+    /// so a cap's openings cost the tree one root; `Shell` builds and bounds it, not `point`.
+    Walls { first: usize, last: usize },
+}
+
+/// An opening through an end cap's discs (ship-geometry.md section 3): a `w` wide, `h` tall
+/// rectangle in the disc's plane, its middle `r_mid` out from the axis at angle `theta`, `h` measured
+/// out from the axis. A spoke lift's passage through its cap, just outside the bearing.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Cut {
+    pub theta: f64,
+    pub r_mid: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+impl Cut {
+    /// Its middle in the disc's plane, (y, z), and its unit directions out from the axis and round it.
+    fn frame(&self) -> ((f64, f64), (f64, f64), (f64, f64)) {
+        let (s, c) = det_math::sin_cos(self.theta);
+        ((-self.r_mid * c, self.r_mid * s), (-c, s), (s, c))
+    }
+
+    /// Its four sides as half-planes `n . p <= d`, a point inside the opening when all four hold.
+    fn sides(&self) -> [((f64, f64), f64); 4] {
+        let ((cy, cz), (ry, rz), (ty, tz)) = self.frame();
+        let along = |ny: f64, nz: f64, half: f64| ((ny, nz), ny * cy + nz * cz + half);
+        [along(ry, rz, self.h / 2.0), along(-ry, -rz, self.h / 2.0), along(ty, tz, self.w / 2.0), along(-ty, -tz, self.w / 2.0)]
+    }
+
+    /// Whether a point of the disc's plane is inside the opening.
+    pub fn inside(&self, y: f64, z: f64) -> bool {
+        self.sides().iter().all(|((ny, nz), d)| ny * y + nz * z <= *d)
+    }
+
+    /// Its corners in order round it, in the disc's plane.
+    fn corners(&self) -> [(f64, f64); 4] {
+        let ((cy, cz), (ry, rz), (ty, tz)) = self.frame();
+        let (a, b) = (self.h / 2.0, self.w / 2.0);
+        [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(i, j)| (cy + ry * a * i + ty * b * j, cz + rz * a * i + tz * b * j))
+    }
+}
+
+/// A corner of a clipped triangle: its place in the disc's plane and its (u, v).
+#[derive(Clone, Copy)]
+struct ClipPoint {
+    y: f64,
+    z: f64,
+    u: f64,
+    v: f64,
+}
+
+fn lerp_clip(a: ClipPoint, b: ClipPoint, t: f64) -> ClipPoint {
+    ClipPoint { y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t, u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t }
+}
+
+/// The part of convex polygon `poly` where `n . p <= d` (`keep_inside`) or `>= d` (Sutherland and
+/// Hodgman's step for one plane).
+fn clip_half(poly: &[ClipPoint], (ny, nz): (f64, f64), d: f64, keep_inside: bool) -> Vec<ClipPoint> {
+    let side = |p: &ClipPoint| {
+        let s = ny * p.y + nz * p.z - d;
+        if keep_inside { -s } else { s }
+    };
+    let mut out = Vec::with_capacity(poly.len() + 2);
+    for i in 0..poly.len() {
+        let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
+        let (sa, sb) = (side(&a), side(&b));
+        if sa >= 0.0 {
+            out.push(a);
+        }
+        if (sa >= 0.0) != (sb >= 0.0) {
+            out.push(lerp_clip(a, b, sa / (sa - sb)));
+        }
+    }
+    out
+}
+
+/// The pieces of segment a to b (as fractions along it) outside every opening (Liang and Barsky's
+/// clip for each rectangle, its inside interval taken away).
+fn segment_outside(a: (f64, f64), b: (f64, f64), cuts: &[&Cut]) -> Vec<(f64, f64)> {
+    let mut keep = vec![(0.0, 1.0)];
+    let (dy, dz) = (b.0 - a.0, b.1 - a.1);
+    for cut in cuts {
+        let (mut t_in, mut t_out) = (0.0f64, 1.0f64);
+        for ((ny, nz), d) in cut.sides() {
+            // Inside this side where n . (a + t (b - a)) <= d.
+            let (start, rate) = (ny * a.0 + nz * a.1 - d, ny * dy + nz * dz);
+            if rate.abs() < 1e-12 {
+                if start > 0.0 {
+                    t_in = 1.0;
+                    t_out = 0.0;
+                }
+            } else {
+                let t = -start / rate;
+                if rate > 0.0 { t_out = t_out.min(t) } else { t_in = t_in.max(t) }
+            }
+        }
+        if t_in >= t_out {
+            continue;
+        }
+        keep = keep
+            .into_iter()
+            .flat_map(|(s, e)| {
+                let mut out = Vec::new();
+                if t_in > s {
+                    out.push((s, t_in.min(e)));
+                }
+                if t_out < e {
+                    out.push((t_out.max(s), e));
+                }
+                out.into_iter().filter(|(s, e)| e - s > 1e-9)
+            })
+            .collect();
+    }
+    keep
+}
+
+/// Triangle `t` less the opening: up to four convex pieces, each the part outside one side and
+/// inside the sides before it (together exactly the triangle outside the rectangle).
+fn triangle_less_cut(t: [ClipPoint; 3], cut: &Cut) -> Vec<Vec<ClipPoint>> {
+    let sides = cut.sides();
+    let mut pieces = Vec::new();
+    for k in 0..4 {
+        let mut poly = clip_half(&t, sides[k].0, sides[k].1, false);
+        for side in sides.iter().take(k) {
+            if poly.len() < 3 {
+                break;
+            }
+            poly = clip_half(&poly, side.0, side.1, true);
+        }
+        if poly.len() >= 3 {
+            pieces.push(poly);
+        }
+    }
+    pieces
+}
+
+/// One surface of the shell.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellSurface {
+    /// The plan's part it belongs to (`ShipPlan::parts`).
+    pub part: usize,
+    /// Its zone kind.
+    pub kind: String,
+    pub shape: SurfaceShape,
+    /// Which way its front faces: +1 the shape's own normal (outward for a revolved surface, +x for
+    /// a disc going out, +z for a flat cut face), -1 the other way.
+    pub facing: f64,
+    /// Drawn from both sides (a thin roof).
+    pub two_sided: bool,
+    /// Roots across and along.
+    pub roots_u: u32,
+    pub roots_v: u32,
+    /// The openings through it (indices into `Shell::cuts`): only a disc has any.
+    pub cuts: Vec<usize>,
+    /// The part's own depth through its plate, the thinner of its length and its depth (0 for a
+    /// roof, whose panes' depth data/ship/drums.ron's `materials` gives): see `Drums::material_of`.
+    pub own_depth_m: f64,
+    /// Where its ship stands: the ship frame = this ship's ring frame + `at` (zero until `place`).
+    pub at: DVec3,
+    /// Which of the shell's ships it belongs to (its plan's `parts` hold `part`).
+    pub ship: usize,
+}
+
+/// The surfaces of one plan, and the roots of all of them in one list for the patch tree.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shell {
+    pub surfaces: Vec<ShellSurface>,
+    /// Root i of the tree: (surface, root across, root along).
+    pub roots: Vec<(u32, u32, u32)>,
+    /// Grid lines a patch is built with, each way (data/ship/drums.ron's `patches.grid`).
+    pub grid: u32,
+    /// Every opening through a disc.
+    pub cuts: Vec<Cut>,
+    /// Every opening's side walls, flat quads facing into it (`SurfaceShape::Walls` ranges).
+    pub walls: Vec<[DVec3; 4]>,
+    /// How many ships' plans it holds.
+    pub ships: usize,
+}
+
+/// The longest a root may be round or along, metres. Few roots, so the leaf budget is left for
+/// splitting where the eye is, with every size in one tree (the lineup); a root's f32 offsets reach
+/// eight kilometres, under a millimetre, and the patches near the eye are split far smaller.
+const ROOT_M: f64 = 16000.0;
+
+fn count_for(len: f64, root_m: f64, lo: u32, hi: u32) -> u32 {
+    ((len / root_m).round() as u32).clamp(lo, hi)
+}
+
+impl ShellSurface {
+    fn revolved(part: usize, kind: &str, (x0, r0, x1, r1): (f64, f64, f64, f64), (t0, t1): (f64, f64), facing: f64, own_depth_m: f64) -> Self {
+        let round = r0.max(r1) * (t1 - t0);
+        let along = ((x1 - x0) * (x1 - x0) + (r1 - r0) * (r1 - r0)).sqrt();
+        // One root for a small ring (a whole turn's patch splits by its curve like any other), so
+        // every size can share one tree's leaf budget (the lineup, data/ship/drums.ron).
+        let roots_u = count_for(round, ROOT_M, 1, 64);
+        let roots_v = count_for(along, (round / roots_u as f64).max(1.0), 1, 64);
+        Self { part, kind: kind.to_string(), shape: SurfaceShape::Revolved { x0, r0, x1, r1, theta0: t0, theta1: t1 }, facing, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0 }
+    }
+
+    /// A rectangle of the half cut's plane, above the axis or below it.
+    fn flat(part: usize, kind: &str, (x0, x1, r0, r1): (f64, f64, f64, f64), up: bool, own_depth_m: f64) -> Self {
+        let roots_u = count_for(x1 - x0, ROOT_M, 1, 64);
+        let roots_v = count_for(r1 - r0, ((x1 - x0) / roots_u as f64).max(1.0), 1, 64);
+        Self { part, kind: kind.to_string(), shape: SurfaceShape::Flat { x0, x1, r0, r1, up }, facing: 1.0, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0 }
+    }
+
+    /// A disc's x, or None for anything else.
+    fn disc_x(&self) -> Option<f64> {
+        match self.shape {
+            SurfaceShape::Revolved { x0, x1, .. } if (x1 - x0).abs() < 1e-9 => Some(x0),
+            _ => None,
+        }
+    }
+
+    /// The point at (u, v), ring frame.
+    pub fn point(&self, u: f64, v: f64) -> DVec3 {
+        match self.shape {
+            SurfaceShape::Revolved { x0, r0, x1, r1, theta0, theta1 } => {
+                let th = theta0 + (theta1 - theta0) * u;
+                let x = x0 + (x1 - x0) * v;
+                let r = r0 + (r1 - r0) * v;
+                let (s, c) = det_math::sin_cos(th);
+                DVec3::new(x, -r * c, r * s)
+            }
+            SurfaceShape::Vaults { x0, x1, spring_r, rise_m, count, first, last } => {
+                let vault_f = first as f64 + (last - first) as f64 * u;
+                let r = spring_r - vault_height(vault_f, spring_r, rise_m, count);
+                let th = vault_f / count as f64 * TAU;
+                let x = x0 + (x1 - x0) * v;
+                let (s, c) = det_math::sin_cos(th);
+                DVec3::new(x, -r * c, r * s)
+            }
+            SurfaceShape::Flat { x0, x1, r0, r1, up } => {
+                let r = r0 + (r1 - r0) * v;
+                DVec3::new(x0 + (x1 - x0) * u, if up { r } else { -r }, 0.0)
+            }
+            // Evaluated by the shell, which holds the walls (`Shell::bound`, `Shell::patch_mesh`).
+            SurfaceShape::Walls { .. } => DVec3::ZERO,
+        }
+    }
+
+    /// Its place at (u, v) in metres on the surface, for texture coordinates (`UV_WRAP_M`): what a
+    /// pattern laid on it measures. One rule a shape, so faces side by side on one plane or cylinder
+    /// (the pieces `resolve_coplanar_faces` leaves) agree where they meet:
+    /// - a cylinder or a roof: round it (angle times radius), and along the axis (x);
+    /// - a cone: round it at its middle radius, and along its slope from where x0 would put it;
+    /// - a disc or annulus, and a half cut's face: its plane's own two directions;
+    /// - a cap's opening walls: each quad's own sides (`Shell::patch_mesh`).
+    pub fn metric(&self, u: f64, v: f64) -> (f64, f64) {
+        match self.shape {
+            SurfaceShape::Revolved { x0, r0, x1, r1, theta0, theta1 } => {
+                let th = theta0 + (theta1 - theta0) * u;
+                if (x1 - x0).abs() < 1e-9 {
+                    let p = self.point(u, v);
+                    return (p.z, p.y);
+                }
+                if (r1 - r0).abs() < 1e-9 {
+                    return (th * r0, x0 + (x1 - x0) * v);
+                }
+                let len = ((x1 - x0) * (x1 - x0) + (r1 - r0) * (r1 - r0)).sqrt();
+                (th * (r0 + r1) / 2.0, x0 + len * v)
+            }
+            SurfaceShape::Vaults { x0, x1, spring_r, count, first, last, .. } => {
+                let vault_f = first as f64 + (last - first) as f64 * u;
+                (vault_f / count as f64 * TAU * spring_r, x0 + (x1 - x0) * v)
+            }
+            SurfaceShape::Flat { .. } => {
+                let p = self.point(u, v);
+                (p.x, p.y)
+            }
+            SurfaceShape::Walls { .. } => (0.0, 0.0),
+        }
+    }
+
+    /// The shape's own normal at (u, v) (before `facing`): outward from the axis for a cylinder or
+    /// a roof, +x for a disc, +z for a flat cut face, corner 0-1 across corner 0-3 for a quad.
+    fn shape_normal(&self, u: f64, v: f64) -> DVec3 {
+        match self.shape {
+            // Exact for the solids of revolution (a disc's middle has no neighbours to difference).
+            SurfaceShape::Revolved { x0, r0, x1, r1, theta0, theta1 } => {
+                let (dx, dr) = (x1 - x0, r1 - r0);
+                if dx.abs() < 1e-9 {
+                    return DVec3::X;
+                }
+                let len = (dx * dx + dr * dr).sqrt();
+                let (nx, nr) = (-dr / len * dx.signum(), dx.abs() / len);
+                let (s, c) = det_math::sin_cos(theta0 + (theta1 - theta0) * u);
+                DVec3::new(nx, -nr * c, nr * s)
+            }
+            SurfaceShape::Flat { .. } => DVec3::Z,
+            SurfaceShape::Walls { .. } => DVec3::X,
+            SurfaceShape::Vaults { .. } => {
+                let e = 1e-4;
+                let p = self.point(u, v);
+                let du = self.point((u + e).min(1.0), v) - self.point((u - e).max(0.0), v);
+                let dv = self.point(u, (v + e).min(1.0)) - self.point(u, (v - e).max(0.0));
+                let n = du.cross(dv).normalize_or_zero();
+                let out = DVec3::new(0.0, p.y, p.z).normalize_or_zero();
+                if n.dot(out) < 0.0 { -n } else { n }
+            }
+        }
+    }
+
+    /// The u values a patch from u0 to u1 is built with: `grid` steps, and on a roof every gutter
+    /// inside it as well (the crease).
+    fn columns(&self, u0: f64, u1: f64, grid: u32) -> Vec<f64> {
+        match self.shape {
+            SurfaceShape::Vaults { first, last, .. } => {
+                let n = (last - first) as f64;
+                let (a, b) = (u0 * n, u1 * n);
+                let mut cuts: Vec<f64> = vec![a];
+                let mut k = a.floor() + 1.0;
+                while k < b - 1e-9 {
+                    cuts.push(k);
+                    k += 1.0;
+                }
+                cuts.push(b);
+                let pieces = cuts.len() - 1;
+                let per = (grid as usize / pieces).max(2);
+                let mut out = Vec::new();
+                for w in cuts.windows(2) {
+                    for i in 0..per {
+                        out.push((w[0] + (w[1] - w[0]) * i as f64 / per as f64) / n);
+                    }
+                }
+                out.push(u1);
+                out
+            }
+            _ => (0..=grid).map(|i| u0 + (u1 - u0) * i as f64 / grid as f64).collect(),
+        }
+    }
+
+    /// How far a patch from (u0, v0) to (u1, v1) built with `grid` lines strays from the surface.
+    fn error(&self, u0: f64, u1: f64, grid: u32) -> f64 {
+        match self.shape {
+            SurfaceShape::Revolved { r0, r1, theta0, theta1, .. } => {
+                let step = (theta1 - theta0) * (u1 - u0) / grid as f64;
+                r0.max(r1) * (1.0 - det_math::cos(step / 2.0))
+            }
+            SurfaceShape::Vaults { spring_r, rise_m, count, first, last, .. } => {
+                let span = TAU * spring_r / count as f64;
+                let rho = arch_radius(span, rise_m).min(spring_r);
+                let vaults = (last - first) as f64 * (u1 - u0);
+                let pieces = vaults.ceil().max(1.0);
+                let per = (grid as f64 / pieces).floor().max(2.0);
+                let seg = span * vaults.min(1.0) / per;
+                rho * (1.0 - det_math::cos((seg / (2.0 * rho)).min(PI / 2.0)))
+            }
+            SurfaceShape::Flat { .. } | SurfaceShape::Walls { .. } => 0.0,
+        }
+    }
+}
+
+/// Where the plan's parts overlap (the radiators on an end cap's face, the cap over the layers' ends,
+/// the bearing inside the cap, two layers that touch), their faces lie on one another, and drawn as
+/// they are they fight for the same pixels. Each shared plane or cylinder is settled exactly, piece
+/// by piece along it:
+/// - **Faces pointing both ways:** two solids touch there, so neither face can be seen; both go.
+/// - **Faces pointing the same way:** the part later in the plan shows, as the Maps page paints it
+///   over the earlier ones, and the others are cut back around it.
+///
+/// The half cut's faces, all in one plane, are settled the same way across and along.
+fn resolve_coplanar_faces(surfaces: Vec<ShellSurface>) -> Vec<ShellSurface> {
+    use std::collections::HashMap;
+    const EPS: f64 = 1e-6;
+    let mm = |v: f64| (v * 1000.0).round() as i64;
+    // Which face shows on a piece, of those covering it: the latest part, the first face of it.
+    let latest = |on: &mut dyn Iterator<Item = usize>| on.max_by_key(|&i| (surfaces[i].part, std::cmp::Reverse(i)));
+    // The lines: discs by their plane, cylinders by their radius, each within its turn.
+    let mut lines: HashMap<(bool, i64, i64, i64), Vec<usize>> = HashMap::new();
+    let mut flats: HashMap<bool, Vec<usize>> = HashMap::new();
+    for (i, surf) in surfaces.iter().enumerate() {
+        match surf.shape {
+            SurfaceShape::Revolved { x0, x1, theta0, theta1, .. } if (x1 - x0).abs() < EPS => {
+                lines.entry((true, mm(x0), mm(theta0), mm(theta1))).or_default().push(i);
+            }
+            SurfaceShape::Revolved { x0, r0, x1, r1, theta0, theta1 } if (r1 - r0).abs() < EPS && (x1 - x0).abs() >= EPS => {
+                lines.entry((false, mm(r0), mm(theta0), mm(theta1))).or_default().push(i);
+            }
+            SurfaceShape::Flat { up, .. } => flats.entry(up).or_default().push(i),
+            _ => {}
+        }
+    }
+    let mut pieces: Vec<Option<Vec<ShellSurface>>> = (0..surfaces.len()).map(|_| None).collect();
+    for list in lines.values().filter(|l| l.len() > 1) {
+        // Each face's stretch along its line: a disc's radii, a cylinder's x.
+        let span = |i: usize| match surfaces[i].shape {
+            SurfaceShape::Revolved { x0, r0, x1, r1, .. } if (x1 - x0).abs() < EPS => (r0.min(r1), r0.max(r1)),
+            SurfaceShape::Revolved { x0, x1, .. } => (x0.min(x1), x0.max(x1)),
+            _ => (0.0, 0.0),
+        };
+        let mut marks: Vec<f64> = list.iter().flat_map(|&i| {
+            let (lo, hi) = span(i);
+            [lo, hi]
+        }).collect();
+        marks.sort_by(f64::total_cmp);
+        marks.dedup_by(|b, a| (*b - *a).abs() < EPS);
+        let mut won: HashMap<usize, Vec<(f64, f64)>> = HashMap::new();
+        for w in marks.windows(2) {
+            let (lo, hi) = (w[0], w[1]);
+            let on: Vec<usize> = list.iter().copied().filter(|&i| {
+                let (p, q) = span(i);
+                p <= lo + EPS && q >= hi - EPS
+            }).collect();
+            let fore = latest(&mut on.iter().copied().filter(|&i| surfaces[i].facing > 0.0));
+            let back = latest(&mut on.iter().copied().filter(|&i| surfaces[i].facing < 0.0));
+            if let (Some(i), None) | (None, Some(i)) = (fore, back) {
+                won.entry(i).or_default().push((lo, hi));
+            }
+        }
+        for &i in list {
+            let runs = merge_runs(won.remove(&i).unwrap_or_default());
+            let (lo, hi) = span(i);
+            if runs.len() == 1 && (runs[0].0 - lo).abs() < EPS && (runs[0].1 - hi).abs() < EPS {
+                continue;
+            }
+            let surf = &surfaces[i];
+            let SurfaceShape::Revolved { x0, r0, x1, theta0, theta1, .. } = surf.shape else { continue };
+            let disc = (x1 - x0).abs() < EPS;
+            pieces[i] = Some(runs.into_iter().map(|(a, b)| {
+                let ends = if disc { (x0, a, x0, b) } else { (a, r0, b, r0) };
+                ShellSurface::revolved(surf.part, &surf.kind, ends, (theta0, theta1), surf.facing, surf.own_depth_m)
+            }).collect());
+        }
+    }
+    for list in flats.values().filter(|l| l.len() > 1) {
+        let rect = |i: usize| match surfaces[i].shape {
+            SurfaceShape::Flat { x0, x1, r0, r1, .. } => (x0.min(x1), x0.max(x1), r0.min(r1), r0.max(r1)),
+            _ => (0.0, 0.0, 0.0, 0.0),
+        };
+        let marks = |f: &dyn Fn((f64, f64, f64, f64)) -> [f64; 2]| {
+            let mut m: Vec<f64> = list.iter().flat_map(|&i| f(rect(i))).collect();
+            m.sort_by(f64::total_cmp);
+            m.dedup_by(|b, a| (*b - *a).abs() < EPS);
+            m
+        };
+        let xs = marks(&|r| [r.0, r.1]);
+        let rs = marks(&|r| [r.2, r.3]);
+        // The face showing in each cell of the grid the faces' edges make, row by row out from the axis.
+        let (nx, nr) = (xs.len().saturating_sub(1), rs.len().saturating_sub(1));
+        let mut cell = vec![None; nx * nr];
+        for jr in 0..nr {
+            for jx in 0..nx {
+                cell[jr * nx + jx] = latest(&mut list.iter().copied().filter(|&i| {
+                    let (x0, x1, r0, r1) = rect(i);
+                    x0 <= xs[jx] + EPS && x1 >= xs[jx + 1] - EPS && r0 <= rs[jr] + EPS && r1 >= rs[jr + 1] - EPS
+                }));
+            }
+        }
+        // Runs along each row, stacked into rectangles while the row above repeats them.
+        let mut open: HashMap<(usize, usize, usize), usize> = HashMap::new();
+        let mut won: HashMap<usize, Vec<(f64, f64, f64, f64)>> = HashMap::new();
+        for jr in 0..=nr {
+            let mut row: Vec<(usize, usize, usize)> = Vec::new();
+            if jr < nr {
+                let mut jx = 0;
+                while jx < nx {
+                    let Some(w) = cell[jr * nx + jx] else {
+                        jx += 1;
+                        continue;
+                    };
+                    let start = jx;
+                    while jx < nx && cell[jr * nx + jx] == Some(w) {
+                        jx += 1;
+                    }
+                    row.push((w, start, jx));
+                }
+            }
+            let mut next = HashMap::new();
+            for run in &row {
+                next.insert(*run, open.remove(run).unwrap_or(jr));
+            }
+            for ((w, a, b), r_from) in open.drain() {
+                won.entry(w).or_default().push((xs[a], xs[b], rs[r_from], rs[jr]));
+            }
+            open = next;
+        }
+        for &i in list {
+            let mut rects = won.remove(&i).unwrap_or_default();
+            let (x0, x1, r0, r1) = rect(i);
+            if rects.len() == 1 && [rects[0].0 - x0, rects[0].1 - x1, rects[0].2 - r0, rects[0].3 - r1].iter().all(|d| d.abs() < EPS) {
+                continue;
+            }
+            rects.sort_by(|a, b| (a.2, a.0).partial_cmp(&(b.2, b.0)).unwrap_or(std::cmp::Ordering::Equal));
+            let surf = &surfaces[i];
+            let SurfaceShape::Flat { up, .. } = surf.shape else { continue };
+            pieces[i] = Some(rects.into_iter().map(|r| ShellSurface::flat(surf.part, &surf.kind, r, up, surf.own_depth_m)).collect());
+        }
+    }
+    let mut out = Vec::with_capacity(surfaces.len());
+    for (surf, piece) in surfaces.into_iter().zip(pieces) {
+        match piece {
+            None => out.push(surf),
+            Some(p) => out.extend(p),
+        }
+    }
+    out
+}
+
+/// Touching stretches joined: sorted, and each that starts where the last ended folded into it.
+fn merge_runs(mut runs: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    runs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut out: Vec<(f64, f64)> = Vec::with_capacity(runs.len());
+    for (a, b) in runs {
+        match out.last_mut() {
+            Some(last) if (a - last.1).abs() < 1e-6 => last.1 = b,
+            _ => out.push((a, b)),
+        }
+    }
+    out
+}
+
+/// The spoke lifts' openings through their end caps (the module's CUTS): for every drum end, one
+/// square a lift, the lift's width, its inner side just outside the bearing ring, at each lift's
+/// angle, through the cap and the cap's shield. Marks each opening on the discs it passes through
+/// and adds its four side walls through each plate. Openings the cutaway takes away (not wholly
+/// inside `theta` range) are left out.
+fn lift_openings(plan: &ShipPlan, surfaces: &mut Vec<ShellSurface>, walls: &mut Vec<[DVec3; 4]>, (t0, t1): (f64, f64)) -> Vec<Cut> {
+    /// How far out from the bearing's middle its ring reaches (parts.rs: the bearing is 2 m either side).
+    const BEARING_HALF_M: f64 = 2.0;
+    let mut cuts = Vec::new();
+    for lifts in plan.parts.iter().filter(|p| p.role == "spoke_lifts") {
+        let Shape::BarsAround { r_in: bearing, count, width_m: w, .. } = lifts.shape else { continue };
+        let end = lifts.id.trim_end_matches(".spoke_lifts");
+        let r_mid = bearing + BEARING_HALF_M + w / 2.0;
+        for (pi, cap) in plan.parts.iter().enumerate().filter(|(_, p)| p.id.starts_with(end) && (p.role == "end_cap" || p.role == "end_cap_shield")) {
+            let Shape::Ring { x0, x1, r_in, r_out } = cap.shape else { continue };
+            if r_mid - w / 2.0 < r_in || r_mid + w / 2.0 > r_out {
+                continue;
+            }
+            let discs: Vec<usize> = surfaces.iter().enumerate().filter(|(_, s)| s.part == pi && s.disc_x().is_some()).map(|(i, _)| i).collect();
+            if discs.is_empty() {
+                continue;
+            }
+            let first_wall = walls.len();
+            for k in 0..count {
+                let theta = k as f64 / count as f64 * TAU;
+                // Half the opening's width as an angle at its middle, so a cut the cutaway's edge
+                // crosses is left out rather than drawn half.
+                let half = (w / 2.0 / r_mid).min(PI);
+                if theta - half < t0 || theta + half > t1 {
+                    continue;
+                }
+                let cut = Cut { theta, r_mid, w, h: w };
+                let ci = cuts.len();
+                cuts.push(cut);
+                for &d in &discs {
+                    surfaces[d].cuts.push(ci);
+                }
+                // The four side walls, each facing into the opening.
+                let cs = cut.corners();
+                let ((cy, cz), _, _) = cut.frame();
+                for j in 0..4 {
+                    let (a, b) = (cs[j], cs[(j + 1) % 4]);
+                    let p = [DVec3::new(x0, a.0, a.1), DVec3::new(x0, b.0, b.1), DVec3::new(x1, b.0, b.1), DVec3::new(x1, a.0, a.1)];
+                    // Corners in the order that faces the wall into the opening.
+                    let own = (p[1] - p[0]).cross(p[3] - p[0]);
+                    let toward = DVec3::new((x0 + x1) / 2.0, cy, cz) - (p[0] + p[2]) / 2.0;
+                    walls.push(if own.dot(toward) >= 0.0 { p } else { [p[0], p[3], p[2], p[1]] });
+                }
+            }
+            if walls.len() > first_wall {
+                surfaces.push(ShellSurface {
+                    part: pi,
+                    kind: cap.kind.clone(),
+                    shape: SurfaceShape::Walls { first: first_wall, last: walls.len() },
+                    facing: 1.0,
+                    two_sided: false,
+                    roots_u: 1,
+                    roots_v: 1,
+                    cuts: Vec::new(),
+                    own_depth_m: x1 - x0,
+                    at: DVec3::ZERO,
+                    ship: 0,
+                });
+            }
+        }
+    }
+    cuts
+}
+
+/// A circular arch of chord `span` and rise `rise`: its radius.
+fn arch_radius(span: f64, rise: f64) -> f64 {
+    (span * span / 4.0 + rise * rise) / (2.0 * rise.max(1e-6))
+}
+
+/// How far in from the gutters a roof is, `vault_f` vaults round (a fraction across one vault),
+/// for vaults that are circular arches spanning a vault's width at the gutters' radius.
+fn vault_height(vault_f: f64, spring_r: f64, rise: f64, count: u64) -> f64 {
+    let span = TAU * spring_r / count as f64;
+    let rho = arch_radius(span, rise);
+    let w = (vault_f - vault_f.floor() - 0.5) * span;
+    ((rho * rho - w * w).max(0.0)).sqrt() - (rho - rise)
+}
+
+/// The span a patch's texture coordinates start again after, metres (the materials look, goal 2,
+/// 2026-12-18). Each vertex carries its place on its surface in metres (`ShellSurface::metric`),
+/// less a whole number of these chosen once a patch (from its middle), so the coordinates stay
+/// small enough for f32 to hold to a fraction of a millimetre (a 1,000,000-home ship's hull is about
+/// 49 km round) and two patches side by side differ by whole spans only. A pattern whose sizes
+/// divide 3,000 m (0.5, 1, 1.5, 2, 2.4, 2.5, 3, 4, 5, 6, 8, 10, 12 m) runs on across patches without
+/// a seam; data/ship/looks.ron says so beside its sizes.
+pub const UV_WRAP_M: f64 = 3000.0;
+
+impl Shell {
+    /// The shell of `plan`, cut as asked.
+    pub fn of(plan: &ShipPlan, cut: Cutaway, grid: u32) -> Self {
+        Self::of_without(plan, cut, grid, &|_| false)
+    }
+
+    /// The shell of `plan` with the parts whose role `leave_out` names left out as if they were not
+    /// there: no faces of their own, and their neighbours' faces against them kept (the materials
+    /// look leaves out air, data/ship/looks.ron's `Void`, so a cut shows the space under the homes
+    /// empty with the deck's underside above it, not a painted slab).
+    pub fn of_without(plan: &ShipPlan, cut: Cutaway, grid: u32, leave_out: &dyn Fn(&str) -> bool) -> Self {
+        let (t0, t1) = match cut {
+            Cutaway::Half => (PI, TAU),
+            _ => (0.0, TAU),
+        };
+        let clip_x1 = |x1: f64| match cut {
+            Cutaway::Across { x } => x1.min(x),
+            _ => x1,
+        };
+        let mut surfaces = Vec::new();
+        let solid = |i: usize, kind: &str, x0: f64, x1: f64, r_in: f64, r_out: f64, surfaces: &mut Vec<ShellSurface>| {
+            let x1 = clip_x1(x1);
+            if x1 <= x0 + 1e-6 || r_out <= r_in + 1e-6 {
+                return;
+            }
+            let depth = (x1 - x0).min(r_out - r_in);
+            if r_in > 1e-3 {
+                surfaces.push(ShellSurface::revolved(i, kind, (x0, r_in, x1, r_in), (t0, t1), -1.0, depth));
+            }
+            surfaces.push(ShellSurface::revolved(i, kind, (x0, r_out, x1, r_out), (t0, t1), 1.0, depth));
+            surfaces.push(ShellSurface::revolved(i, kind, (x0, r_in, x0, r_out), (t0, t1), -1.0, depth));
+            surfaces.push(ShellSurface::revolved(i, kind, (x1, r_in, x1, r_out), (t0, t1), 1.0, depth));
+            if cut == Cutaway::Half {
+                for up in [true, false] {
+                    surfaces.push(ShellSurface::flat(i, kind, (x0, x1, r_in, r_out), up, depth));
+                }
+            }
+        };
+        for (i, part) in plan.parts.iter().enumerate() {
+            if leave_out(part.role) {
+                continue;
+            }
+            match part.shape {
+                Shape::Ring { x0, x1, r_in, r_out } => solid(i, &part.kind, x0, x1, r_in, r_out, &mut surfaces),
+                Shape::Cells { ring, r_in, r_out } => {
+                    if let Some(rp) = plan.rings.get(ring) {
+                        solid(i, &part.kind, rp.x0, rp.x1, r_in, r_out, &mut surfaces);
+                    }
+                }
+                Shape::Vaults { x0, x1, spring_r, rise_m, count, .. } => {
+                    let x1 = clip_x1(x1);
+                    if x1 <= x0 || count == 0 {
+                        continue;
+                    }
+                    // The vaults the cut leaves: the whole ones round from theta t0 to t1 (one the
+                    // cut's edge crosses is cut away).
+                    let lo = (t0 / TAU * count as f64 - 1e-9).ceil().max(0.0) as u64;
+                    let hi = ((t1 / TAU * count as f64 + 1e-9).floor() as u64).min(count);
+                    // About a root's width of vaults to a root.
+                    let per_root = ((ROOT_M / (TAU * spring_r / count as f64)).round() as u64).max(1);
+                    let mut first = lo;
+                    while first < hi {
+                        let last = (first + per_root).min(hi);
+                        let roots_v = count_for(x1 - x0, ROOT_M, 1, 64);
+                        surfaces.push(ShellSurface {
+                            part: i,
+                            kind: part.kind.clone(),
+                            shape: SurfaceShape::Vaults { x0, x1, spring_r, rise_m, count, first, last },
+                            facing: -1.0,
+                            two_sided: true,
+                            roots_u: 1,
+                            roots_v,
+                            cuts: Vec::new(),
+                            own_depth_m: 0.0,
+                            at: DVec3::ZERO,
+                            ship: 0,
+                        });
+                        first = last;
+                    }
+                }
+                // Members (rung 4), paths and cores (rung 2).
+                Shape::RingsAlong { .. } | Shape::BarsAround { .. } | Shape::Posts { .. } | Shape::CellCores { .. } => {}
+            }
+        }
+        let mut surfaces = resolve_coplanar_faces(surfaces);
+        let mut walls = Vec::new();
+        let cuts = lift_openings(plan, &mut surfaces, &mut walls, (t0, t1));
+        let mut roots = Vec::new();
+        for (s, surf) in surfaces.iter().enumerate() {
+            for ru in 0..surf.roots_u {
+                for rv in 0..surf.roots_v {
+                    roots.push((s as u32, ru, rv));
+                }
+            }
+        }
+        Self { surfaces, roots, grid: grid.max(2), cuts, walls, ships: 1 }
+    }
+
+    /// A shell of no ships, to `append` ships to.
+    pub fn empty(grid: u32) -> Self {
+        Self { surfaces: Vec::new(), roots: Vec::new(), grid: grid.max(2), cuts: Vec::new(), walls: Vec::new(), ships: 0 }
+    }
+
+    /// Stand every ship of it at `at` in the ship frame (its ring frame moved by `at`).
+    pub fn place(&mut self, at: DVec3) {
+        for surf in &mut self.surfaces {
+            surf.at = at;
+        }
+    }
+
+    /// Add another shell's ships after this one's: one patch tree draws them all (the lineup of
+    /// every size, data/ship/drums.ron's `lineup`).
+    pub fn append(&mut self, other: Shell) {
+        let (s0, c0, w0, k0) = (self.surfaces.len() as u32, self.cuts.len(), self.walls.len(), self.ships);
+        self.roots.extend(other.roots.iter().map(|&(s, u, v)| (s + s0, u, v)));
+        self.cuts.extend(other.cuts);
+        self.walls.extend(other.walls);
+        self.surfaces.extend(other.surfaces.into_iter().map(|mut surf| {
+            surf.cuts.iter_mut().for_each(|c| *c += c0);
+            if let SurfaceShape::Walls { ref mut first, ref mut last } = surf.shape {
+                *first += w0;
+                *last += w0;
+            }
+            surf.ship += k0;
+            surf
+        }));
+        self.ships += other.ships;
+    }
+
+    /// A key for surface `s` made from everything that shapes its patches (its shape, kind, facing,
+    /// roots, openings and the grid): two shells' surfaces with one key build the same patches.
+    pub fn surface_key(&self, s: usize) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let surf = &self.surfaces[s];
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        // The Debug form holds every field, the f64s to their last bit.
+        format!("{surf:?}").hash(&mut h);
+        for &c in &surf.cuts {
+            format!("{:?}", self.cuts[c]).hash(&mut h);
+        }
+        if let SurfaceShape::Walls { first, last } = surf.shape {
+            format!("{:?}", &self.walls[first..last]).hash(&mut h);
+        }
+        self.grid.hash(&mut h);
+        h.finish()
+    }
+
+    /// Every surface's key, in order.
+    pub fn surface_keys(&self) -> Vec<u64> {
+        (0..self.surfaces.len()).map(|s| self.surface_key(s)).collect()
+    }
+
+    /// Every root by (its surface's key, across, along): how a patch of an older shell finds its
+    /// root in this one (with the older shell's `surface_keys`).
+    pub fn roots_by_key(&self) -> std::collections::HashMap<(u64, u32, u32), u32> {
+        let keys = self.surface_keys();
+        self.roots.iter().enumerate().map(|(i, &(s, ru, rv))| ((keys[s as usize], ru, rv), i as u32)).collect()
+    }
+
+    /// The (surface, u0, v0, u1, v1) a patch covers.
+    pub fn patch_rect(&self, key: &PatchKey) -> Option<(usize, f64, f64, f64, f64)> {
+        let &(s, ru, rv) = self.roots.get(key.root as usize)?;
+        let surf = &self.surfaces[s as usize];
+        let (pu, pv, side) = key.unit_rect();
+        let (nu, nv) = (surf.roots_u as f64, surf.roots_v as f64);
+        let u0 = (ru as f64 + pu) / nu;
+        let v0 = (rv as f64 + pv) / nv;
+        Some((s as usize, u0, v0, u0 + side / nu, v0 + side / nv))
+    }
+
+    /// One patch's mesh: f32 offsets from its anchor (ring frame, f64), its triangles front-facing
+    /// the surface's way (both ways for a two-sided one), with a skirt.
+    pub fn patch_mesh(&self, key: &PatchKey) -> Option<PatchMesh> {
+        let (s, u0, v0, u1, v1) = self.patch_rect(key)?;
+        let surf = &self.surfaces[s];
+        // The anchor is in the ship frame; the mesh is built in its ship's ring frame, from the
+        // anchor moved back into it (the same f32 offsets either way).
+        let (world_anchor, _) = self.bound(key);
+        let anchor = world_anchor - surf.at;
+        if let SurfaceShape::Walls { first, last } = surf.shape {
+            // Each wall two triangles, facing into its opening (the corners are in that order).
+            let mut vertices = Vec::with_capacity((last - first) * 4);
+            let mut indices = Vec::with_capacity((last - first) * 6);
+            for p in &self.walls[first..last] {
+                let n = (p[1] - p[0]).cross(p[3] - p[0]).normalize_or_zero();
+                let base = vertices.len() as u32;
+                // Texture coordinates in metres along the wall's own two sides.
+                let (w, h) = ((p[1] - p[0]).length(), (p[3] - p[0]).length());
+                for (k, q) in p.iter().enumerate() {
+                    vertices.push(vertex(*q - anchor, n, (k == 1 || k == 2) as u8 as f64 * w, (k >= 2) as u8 as f64 * h));
+                }
+                indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+            }
+            return Some(PatchMesh { anchor: world_anchor, kind: surf.kind.clone(), surface: s, vertices, indices });
+        }
+        let us = surf.columns(u0, u1, self.grid);
+        let vs: Vec<f64> = (0..=self.grid).map(|i| v0 + (v1 - v0) * i as f64 / self.grid as f64).collect();
+        let (cols, rows) = (us.len(), vs.len());
+        let skirt = (surf.error(u0, u1, self.grid) * 2.0).max(0.02);
+        let mut vertices = Vec::with_capacity(cols * rows + 2 * (cols + rows));
+        let mut normals = Vec::with_capacity(cols * rows);
+        let mut points = Vec::with_capacity(cols * rows);
+        // Texture coordinates: metres on the surface, less whole `UV_WRAP_M` spans chosen from the
+        // patch's middle, worked in f64 (each vertex's own, never an f32 u stretched over a hull).
+        let (mid_s, mid_t) = surf.metric((u0 + u1) / 2.0, (v0 + v1) / 2.0);
+        let off = ((mid_s / UV_WRAP_M).floor() * UV_WRAP_M, (mid_t / UV_WRAP_M).floor() * UV_WRAP_M);
+        let uvm = |u: f64, v: f64| {
+            let (s, t) = surf.metric(u, v);
+            (s - off.0, t - off.1)
+        };
+        let mut uvs = Vec::with_capacity(cols * rows);
+        for &v in &vs {
+            for &u in &us {
+                let p = surf.point(u, v);
+                let n = surf.shape_normal(u, v) * surf.facing;
+                let (s, t) = uvm(u, v);
+                points.push(p);
+                normals.push(n);
+                uvs.push((s, t));
+                vertices.push(vertex(p - anchor, n, s, t));
+            }
+        }
+        let mut indices: Vec<u32> = Vec::with_capacity((cols - 1) * (rows - 1) * 6);
+        // Wind the triangles so each faces the surface's front (counter-clockwise seen from it).
+        let at = |c: usize, r: usize| (r * cols + c) as u32;
+        let quad = |a: u32, b: u32, c: u32, d: u32, indices: &mut Vec<u32>, flip: bool| {
+            if flip {
+                indices.extend_from_slice(&[a, c, b, a, d, c]);
+            } else {
+                indices.extend_from_slice(&[a, b, c, a, c, d]);
+            }
+        };
+        // Which way the grid winds, from a cell in the middle (a disc's middle row is one point).
+        let (mc, mr) = ((cols - 1) / 2, (rows - 1) / 2);
+        let (pa, pb, pc) = (points[mr * cols + mc], points[mr * cols + mc + 1], points[(mr + 1) * cols + mc]);
+        let face = (pb - pa).cross(pc - pa);
+        let flip = face.dot(normals[mr * cols + mc]) < 0.0;
+        // The openings this patch's disc has that reach into it.
+        let cuts: Vec<&Cut> = match surf.disc_x() {
+            Some(_) => {
+                let (mut lo, mut hi) = ((f64::MAX, f64::MAX), (f64::MIN, f64::MIN));
+                for p in &points {
+                    lo = (lo.0.min(p.y), lo.1.min(p.z));
+                    hi = (hi.0.max(p.y), hi.1.max(p.z));
+                }
+                surf.cuts.iter().map(|&c| &self.cuts[c]).filter(|c| {
+                    let cs = c.corners();
+                    let (clo, chi) = cs.iter().fold(((f64::MAX, f64::MAX), (f64::MIN, f64::MIN)), |(l, h), &(y, z)| ((l.0.min(y), l.1.min(z)), (h.0.max(y), h.1.max(z))));
+                    clo.0 <= hi.0 && chi.0 >= lo.0 && clo.1 <= hi.1 && chi.1 >= lo.1
+                }).collect()
+            }
+            None => Vec::new(),
+        };
+        let disc_x = surf.disc_x().unwrap_or(0.0);
+        for r in 0..rows - 1 {
+            for c in 0..cols - 1 {
+                if cuts.is_empty() {
+                    quad(at(c, r), at(c + 1, r), at(c + 1, r + 1), at(c, r + 1), &mut indices, flip);
+                    continue;
+                }
+                // Clipped exactly against every opening in the disc's own plane (the module's CUTS).
+                let tris = if flip { [[at(c, r), at(c + 1, r + 1), at(c + 1, r)], [at(c, r), at(c, r + 1), at(c + 1, r + 1)]] } else { [[at(c, r), at(c + 1, r), at(c + 1, r + 1)], [at(c, r), at(c + 1, r + 1), at(c, r + 1)]] };
+                for t in tris {
+                    let corner = |i: u32| {
+                        let (cc, rr) = (i as usize % cols, i as usize / cols);
+                        ClipPoint { y: points[i as usize].y, z: points[i as usize].z, u: us[cc], v: vs[rr] }
+                    };
+                    let mut polys: Vec<Vec<ClipPoint>> = vec![vec![corner(t[0]), corner(t[1]), corner(t[2])]];
+                    for cut in &cuts {
+                        let mut next = Vec::new();
+                        for poly in polys {
+                            // Fan the convex polygon into triangles, each clipped on its own.
+                            for k in 1..poly.len() - 1 {
+                                next.extend(triangle_less_cut([poly[0], poly[k], poly[k + 1]], cut));
+                            }
+                        }
+                        polys = next;
+                    }
+                    let n = normals[t[0] as usize];
+                    for poly in polys {
+                        let base = vertices.len() as u32;
+                        for q in &poly {
+                            let (s, t) = uvm(q.u, q.v);
+                            vertices.push(vertex(DVec3::new(disc_x, q.y, q.z) - anchor, n, s, t));
+                        }
+                        for k in 1..poly.len() as u32 - 1 {
+                            indices.extend_from_slice(&[base, base + k, base + k + 1]);
+                        }
+                    }
+                }
+            }
+        }
+        // The skirt: each edge's points again, pushed back into the surface by `skirt`. On a disc
+        // with openings each edge segment is first cut to its pieces outside them, so no skirt
+        // crosses a hole.
+        let edge = |ring: Vec<usize>, vertices: &mut Vec<Vertex>, indices: &mut Vec<u32>| {
+            if !cuts.is_empty() {
+                for k in 0..ring.len() - 1 {
+                    let (a, b) = (points[ring[k]], points[ring[k + 1]]);
+                    let n = normals[ring[k]];
+                    let (ua, ub) = (uvs[ring[k]], uvs[ring[k + 1]]);
+                    let lerp = |f: f64| (ua.0 + (ub.0 - ua.0) * f, ua.1 + (ub.1 - ua.1) * f);
+                    for (ta, tb) in segment_outside((a.y, a.z), (b.y, b.z), &cuts) {
+                        let (pa, pb) = (a + (b - a) * ta, a + (b - a) * tb);
+                        let (qa, qb) = (lerp(ta), lerp(tb));
+                        let base = vertices.len() as u32;
+                        for (p, q) in [(pa, qa), (pb, qb), (pa - n * skirt, qa), (pb - n * skirt, qb)] {
+                            vertices.push(vertex(p - anchor, n, q.0, q.1));
+                        }
+                        let (a, b, sa, sb) = (base, base + 1, base + 2, base + 3);
+                        indices.extend_from_slice(&[a, sb, b, a, sa, sb, a, b, sb, a, sb, sa]);
+                    }
+                }
+                return;
+            }
+            let base = vertices.len() as u32;
+            for &i in &ring {
+                let p = points[i] - normals[i] * skirt;
+                vertices.push(vertex(p - anchor, normals[i], uvs[i].0, uvs[i].1));
+            }
+            for k in 0..ring.len() - 1 {
+                let (a, b) = (ring[k] as u32, ring[k + 1] as u32);
+                let (sa, sb) = (base + k as u32, base + k as u32 + 1);
+                indices.extend_from_slice(&[a, sb, b, a, sa, sb, a, b, sb, a, sb, sa]);
+            }
+        };
+        edge((0..cols).collect(), &mut vertices, &mut indices);
+        edge((0..cols).map(|c| (rows - 1) * cols + c).collect(), &mut vertices, &mut indices);
+        edge((0..rows).map(|r| r * cols).collect(), &mut vertices, &mut indices);
+        edge((0..rows).map(|r| r * cols + cols - 1).collect(), &mut vertices, &mut indices);
+        if surf.two_sided {
+            let n = vertices.len();
+            for i in 0..n {
+                let mut back = vertices[i];
+                back.normal = [-back.normal[0], -back.normal[1], -back.normal[2]];
+                vertices.push(back);
+            }
+            let front = indices.clone();
+            for t in front.chunks(3) {
+                indices.extend_from_slice(&[t[0] + n as u32, t[2] + n as u32, t[1] + n as u32]);
+            }
+        }
+        Some(PatchMesh { anchor: world_anchor, kind: surf.kind.clone(), surface: s, vertices, indices })
+    }
+}
+
+fn vertex(offset: DVec3, n: DVec3, u: f64, v: f64) -> Vertex {
+    Vertex { position: [offset.x as f32, offset.y as f32, offset.z as f32], normal: [n.x as f32, n.y as f32, n.z as f32], uv: [u as f32, v as f32] }
+}
+
+/// One built patch.
+#[derive(Debug, Clone)]
+pub struct PatchMesh {
+    /// Where the offsets are measured from, in the ship frame (its ship placed).
+    pub anchor: DVec3,
+    /// The zone kind it is drawn in.
+    pub kind: String,
+    /// Its surface (`Shell::surfaces`): the materials look finds its material from it.
+    pub surface: usize,
+    /// Each vertex's `uv` is its place on the surface in metres, less whole `UV_WRAP_M` spans.
+    pub vertices: Vec<Vertex>,
+    pub indices: Vec<u32>,
+}
+
+impl PatchSurface for Shell {
+    fn root_count(&self) -> u32 {
+        self.roots.len() as u32
+    }
+
+    fn bound(&self, key: &PatchKey) -> (DVec3, f64) {
+        let Some((s, u0, v0, u1, v1)) = self.patch_rect(key) else { return (DVec3::ZERO, 0.0) };
+        let surf = &self.surfaces[s];
+        if let SurfaceShape::Walls { first, last } = surf.shape {
+            // Every corner of every wall.
+            let corners: Vec<DVec3> = self.walls[first..last].iter().flatten().map(|p| *p + surf.at).collect();
+            let c = corners.iter().fold(DVec3::ZERO, |a, p| a + *p) / corners.len().max(1) as f64;
+            let r = corners.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
+            return (c, r);
+        }
+        // The corners, the edges' middles and the centre, padded by the patch's own curve.
+        let mut pts = [DVec3::ZERO; 9];
+        for (k, (u, v)) in [(u0, v0), (u1, v0), (u0, v1), (u1, v1), ((u0 + u1) / 2.0, v0), ((u0 + u1) / 2.0, v1), (u0, (v0 + v1) / 2.0), (u1, (v0 + v1) / 2.0), ((u0 + u1) / 2.0, (v0 + v1) / 2.0)].into_iter().enumerate() {
+            pts[k] = surf.point(u, v) + surf.at;
+        }
+        let c = pts.iter().fold(DVec3::ZERO, |a, p| a + *p) / pts.len() as f64;
+        let r = pts.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
+        (c, r + surf.error(u0, u1, 1))
+    }
+
+    fn error_m(&self, key: &PatchKey) -> f64 {
+        match self.patch_rect(key) {
+            Some((s, u0, _, u1, _)) => self.surfaces[s].error(u0, u1, self.grid),
+            None => 0.0,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{generate, GenData};
+    use super::*;
+    use humanity_core::surface_patches::{select, SelectParams};
+    use std::collections::HashSet;
+
+    fn shell_of(id: &str, cut: Cutaway) -> (ShipPlan, Shell) {
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let d = GenData::load(&dir).expect("the ship generator's data loads");
+        let order = &d.orders.iter().find(|(i, _)| i == id).expect("the order is in the repo").1;
+        let plan = generate(id, order, &d.rules, &d.bow);
+        let shell = Shell::of(&plan, cut, 16);
+        (plan, shell)
+    }
+
+    /// No two faces are left lying on one another, in any size or cut: the plan's parts overlap (the
+    /// radiators on an end cap's face, the cap over the layers' ends, the bearing inside the cap), and
+    /// coplanar faces drawn together fight for the same pixels (seen at the 10,000-home ring's edge,
+    /// 2026-12-18). Discs on one plane, cylinders of one radius and the half cut's faces are each
+    /// checked pair by pair.
+    #[test]
+    fn ship_shell_no_two_faces_lie_on_one_another() {
+        let span = |s: &ShellSurface| match s.shape {
+            SurfaceShape::Revolved { x0, r0, x1, r1, .. } if (x1 - x0).abs() < 1e-9 => Some((true, x0, r0.min(r1), r0.max(r1))),
+            SurfaceShape::Revolved { x0, r0, x1, r1, .. } if (r1 - r0).abs() < 1e-9 => Some((false, r0, x0.min(x1), x0.max(x1))),
+            _ => None,
+        };
+        for id in ["sector_car", "drum1_train", "colony_10k", "colony_100k", "colony_1m"] {
+            for cut in [Cutaway::Whole, Cutaway::Half] {
+                let (plan, shell) = shell_of(id, cut);
+                let n = shell.surfaces.len();
+                for i in 0..n {
+                    for j in i + 1..n {
+                        let (a, b) = (&shell.surfaces[i], &shell.surfaces[j]);
+                        if let (Some((da, ka, a0, a1)), Some((db, kb, b0, b1))) = (span(a), span(b)) {
+                            let overlap = a1.min(b1) - a0.max(b0);
+                            assert!(
+                                da != db || (ka - kb).abs() > 1e-3 || overlap <= 1e-3,
+                                "{id} {cut:?}: {} and {} lie on one another over {overlap:.3} m ({:?} / {:?})",
+                                plan.parts[a.part].id, plan.parts[b.part].id, a.shape, b.shape
+                            );
+                        }
+                        if let (SurfaceShape::Flat { x0, x1, r0, r1, up }, SurfaceShape::Flat { x0: p0, x1: p1, r0: q0, r1: q1, up: up2 }) = (a.shape, b.shape) {
+                            let ox = x1.min(p1) - x0.max(p0);
+                            let or = r1.min(q1) - r0.max(q0);
+                            assert!(
+                                up != up2 || ox <= 1e-3 || or <= 1e-3,
+                                "{id}: the cut faces of {} and {} overlap ({ox:.3} by {or:.3} m)",
+                                plan.parts[a.part].id, plan.parts[b.part].id
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Every patch of every surface, built at a middling depth, lies on its true surface: the
+    /// floor's cylinder at its radius, a cut face on the plane z = 0, a roof between gutter and crown.
+    #[test]
+    fn ship_shell_patches_lie_on_their_surfaces() {
+        let (plan, shell) = shell_of("colony_1m", Cutaway::Half);
+        assert!(!shell.surfaces.is_empty());
+        let mut flats = 0;
+        for (root, &(s, ..)) in shell.roots.iter().enumerate().step_by(7) {
+            let key = PatchKey::root(root as u32).child(1).child(2);
+            let mesh = shell.patch_mesh(&key).expect("a patch");
+            let surf = &shell.surfaces[s as usize];
+            for v in mesh.vertices.iter().take(17 * 17) {
+                let p = mesh.anchor + DVec3::new(v.position[0] as f64, v.position[1] as f64, v.position[2] as f64);
+                match surf.shape {
+                    SurfaceShape::Revolved { x0, r0, x1, r1, .. } if (r0 - r1).abs() < 1e-9 && (x1 - x0) > 0.0 => {
+                        let r = (p.y * p.y + p.z * p.z).sqrt();
+                        assert!((r - r0).abs() < 0.01, "{} at {r} not {r0}", plan.parts[surf.part].role);
+                    }
+                    SurfaceShape::Flat { .. } => {
+                        flats += 1;
+                        assert!(p.z.abs() < 1e-3);
+                    }
+                    SurfaceShape::Vaults { spring_r, rise_m, .. } => {
+                        let r = (p.y * p.y + p.z * p.z).sqrt();
+                        assert!(r <= spring_r + 0.01 && r >= spring_r - rise_m - 0.01, "a roof point at {r}");
+                    }
+                    _ => {}
+                }
+            }
+        }
+        assert!(flats > 0, "the half cut has cut faces");
+    }
+
+    /// The half cut keeps only the -z side; the cut across keeps only what is fore of the cut.
+    #[test]
+    fn ship_shell_cutaways_take_away_what_they_say() {
+        let (_, half) = shell_of("colony_1m", Cutaway::Half);
+        let (plan, _) = shell_of("colony_1m", Cutaway::Whole);
+        let x_cut = plan.rings[0].x0 + 100.0;
+        let (_, across) = shell_of("colony_1m", Cutaway::Across { x: x_cut });
+        for s in &half.surfaces {
+            for (u, v) in [(0.0, 0.0), (0.5, 0.5), (1.0, 1.0), (0.3, 0.7)] {
+                assert!(s.point(u, v).z <= 1e-6, "a half-cut point on +z");
+            }
+        }
+        for s in &across.surfaces {
+            for (u, v) in [(0.0, 0.0), (0.5, 0.5), (1.0, 1.0)] {
+                assert!(s.point(u, v).x <= x_cut + 1e-6, "a point past the cut");
+            }
+        }
+    }
+
+    /// Every face of a solid faces out of it: the hull's outer face away from the axis, its inner
+    /// face toward it, the fore end cap's outer disc toward -x.
+    #[test]
+    fn ship_shell_faces_point_out_of_their_solids() {
+        let (plan, shell) = shell_of("drum1_train", Cutaway::Whole);
+        // Every face of every ring-shaped part still points out of its own solid, the pieces
+        // resolve_coplanar_faces cut back included. (The hull itself shows no face on Drum 1: the
+        // shield, the underside and the end caps lie on all of it.)
+        let mut checked = 0;
+        for f in &shell.surfaces {
+            let Shape::Ring { x0: hx0, x1: hx1, r_in, r_out } = plan.parts[f.part].shape else { continue };
+            let p = f.point(0.3, 0.5);
+            let n = f.shape_normal(0.3, 0.5) * f.facing;
+            match f.shape {
+                SurfaceShape::Revolved { x0, x1, r0, .. } if x1 > x0 => {
+                    let out = DVec3::new(0.0, p.y, p.z).normalize();
+                    let want = if (r0 - r_out).abs() < 1e-9 { 1.0 } else { -1.0 };
+                    assert!((r0 - r_out).abs() < 1e-9 || (r0 - r_in).abs() < 1e-9, "a cylinder off its solid");
+                    assert!(n.dot(out) * want > 0.99, "{}: a cylinder faces the wrong way", plan.parts[f.part].id);
+                    checked += 1;
+                }
+                SurfaceShape::Revolved { x0, .. } => {
+                    let want = if (x0 - hx0).abs() < 1e-9 { -1.0 } else { 1.0 };
+                    assert!((x0 - hx0).abs() < 1e-9 || (x0 - hx1).abs() < 1e-9, "a disc off its solid");
+                    assert!(n.x * want > 0.99, "{}: a disc faces the wrong way", plan.parts[f.part].id);
+                    checked += 1;
+                }
+                _ => {}
+            }
+        }
+        assert!(checked > 20, "only {checked} faces checked");
+    }
+
+    /// The disc's drawn area, in its own plane, over every patch `depth` levels down: only the
+    /// triangles lying wholly on the disc (a skirt's leave it), and a check that none of them, and no
+    /// skirt's top edge, lies inside an opening.
+    fn disc_area(shell: &Shell, s: usize, depth: u8) -> f64 {
+        let x = shell.surfaces[s].disc_x().expect("a disc");
+        let cuts: Vec<&Cut> = shell.surfaces[s].cuts.iter().map(|&c| &shell.cuts[c]).collect();
+        let mut area = 0.0;
+        let roots: Vec<u32> = shell.roots.iter().enumerate().filter(|(_, r)| r.0 as usize == s).map(|(i, _)| i as u32).collect();
+        let mut keys: Vec<PatchKey> = roots.iter().map(|&r| PatchKey::root(r)).collect();
+        for _ in 0..depth {
+            keys = keys.iter().flat_map(|k| (0..4).map(move |q| k.child(q))).collect();
+        }
+        for key in keys {
+            let m = shell.patch_mesh(&key).expect("a patch");
+            let at = |i: u32| m.anchor + DVec3::new(m.vertices[i as usize].position[0] as f64, m.vertices[i as usize].position[1] as f64, m.vertices[i as usize].position[2] as f64);
+            for t in m.indices.chunks(3) {
+                let (a, b, c) = (at(t[0]), at(t[1]), at(t[2]));
+                let on = [a, b, c].iter().filter(|p| (p.x - x).abs() < 1e-4).count();
+                if on == 3 {
+                    area += 0.5 * ((b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y)).abs();
+                    let (gy, gz) = ((a.y + b.y + c.y) / 3.0, (a.z + b.z + c.z) / 3.0);
+                    assert!(!cuts.iter().any(|cut| cut.inside(gy, gz)), "a triangle drawn inside an opening");
+                } else {
+                    // A skirt's top edge stays out of every opening (its corners may sit on one's side).
+                    for p in [a, b, c].iter().filter(|p| (p.x - x).abs() < 1e-4) {
+                        let shrunk = cuts.iter().any(|cut| Cut { w: cut.w - 0.01, h: cut.h - 0.01, ..**cut }.inside(p.y, p.z));
+                        assert!(!shrunk, "a skirt hangs into an opening");
+                    }
+                }
+            }
+        }
+        area
+    }
+
+    /// THE LIFT OPENINGS ARE HOLES, EXACTLY (ship-geometry.md rung 1: "spoke-lift openings per cap
+    /// as cuts"). On Drum 1's caps, each lift has an opening through the cap and its shield; the
+    /// disc drawn with them is the disc drawn without them less exactly their area, at the root and
+    /// three levels down (an opening on a root's edge included); nothing is drawn inside one; and each
+    /// has its four walls through the plate.
+    #[test]
+    fn ship_shell_lift_openings_are_exact_holes() {
+        let (plan, shell) = shell_of("drum1_train", Cutaway::Whole);
+        let Shape::BarsAround { count, .. } = plan.parts.iter().find(|p| p.role == "spoke_lifts").expect("drum 1 has spoke lifts").shape else { unreachable!() };
+        assert!(count >= 1 && !shell.cuts.is_empty() && shell.cuts.len() % count as usize == 0, "{} openings for {count} lifts an end", shell.cuts.len());
+        assert_eq!(shell.walls.len(), shell.cuts.len() * 4, "four walls an opening");
+        let caps = shell.surfaces.iter().filter(|s| matches!(s.shape, SurfaceShape::Walls { .. })).count();
+        assert!(caps >= 1 && caps <= shell.cuts.len(), "one wall surface a cap, {caps} for {} openings", shell.cuts.len());
+        // A disc whose piece holds its openings whole (a cap's disc may be cut back in pieces
+        // round the parts that lie on it, each carrying the cap's openings).
+        let holds = |surf: &ShellSurface| match surf.shape {
+            SurfaceShape::Revolved { r0, r1, .. } => {
+                !surf.cuts.is_empty()
+                    && surf.cuts.iter().all(|&c| {
+                        let cut = &shell.cuts[c];
+                        cut.r_mid - cut.h / 2.0 > r0.min(r1) && cut.r_mid + cut.h / 2.0 < r0.max(r1)
+                    })
+            }
+            _ => false,
+        };
+        let s = shell.surfaces.iter().position(holds).expect("a disc with openings");
+        let holes: f64 = shell.surfaces[s].cuts.iter().map(|&c| shell.cuts[c].w * shell.cuts[c].h).sum();
+        let mut whole = shell.clone();
+        whole.surfaces[s].cuts.clear();
+        for depth in [0u8, 3] {
+            let (with, without) = (disc_area(&shell, s, depth), disc_area(&whole, s, depth));
+            // Within the f32 offsets' rounding over the patch's whole area.
+            assert!(((without - with) - holes).abs() < (1e-5 * without).max(1e-3), "depth {depth}: the openings took {} m2, not {holes} m2", without - with);
+        }
+    }
+
+    /// SHIPS STAND WHERE THEY ARE PUT, AND MANY SHARE ONE TREE (the lineup): a shell placed 20 km off
+    /// draws every patch exactly where the unplaced one does, moved by the placement; appended after
+    /// another ship, its roots, openings and patches are its own still.
+    #[test]
+    fn ship_shell_placed_and_appended_ships_keep_their_patches() {
+        let (_, a) = shell_of("drum1_train", Cutaway::Whole);
+        let at = DVec3::new(1500.0, -250.0, 20_000.0);
+        let (_, other) = shell_of("sector_car", Cutaway::Whole);
+        let mut row = Shell::empty(a.grid);
+        row.append(other.clone());
+        let mut placed = a.clone();
+        placed.place(at);
+        row.append(placed);
+        assert_eq!((row.ships, row.roots.len(), row.cuts.len()), (2, other.roots.len() + a.roots.len(), other.cuts.len() + a.cuts.len()));
+        let world = |m: &PatchMesh, i: usize| m.anchor + DVec3::new(m.vertices[i].position[0] as f64, m.vertices[i].position[1] as f64, m.vertices[i].position[2] as f64);
+        for i in (0..a.roots.len() as u32).step_by(7) {
+            let mine = a.patch_mesh(&PatchKey::root(i)).expect("a patch");
+            let theirs = row.patch_mesh(&PatchKey::root(i + other.roots.len() as u32)).expect("a patch");
+            assert_eq!((mine.vertices.len(), mine.indices.len()), (theirs.vertices.len(), theirs.indices.len()), "root {i} built differently");
+            for v in (0..mine.vertices.len()).step_by(13) {
+                assert!((world(&theirs, v) - (world(&mine, v) + at)).length() < 1e-3, "root {i} vertex {v} is not where it was, moved");
+            }
+            let (c0, r0) = a.bound(&PatchKey::root(i));
+            let (c1, r1) = row.bound(&PatchKey::root(i + other.roots.len() as u32));
+            assert!((c1 - (c0 + at)).length() < 1e-6 && (r1 - r0).abs() < 1e-6);
+        }
+    }
+
+    /// A SAVE REBUILDS ONLY WHAT IT CHANGED: two shells of one plan give every root the same key,
+    /// and a shell of a plan with a thicker shield keeps every root but the shield's.
+    #[test]
+    fn ship_shell_keys_keep_the_surfaces_a_change_leaves_alone() {
+        let (plan, a) = shell_of("colony_10k", Cutaway::Whole);
+        let a_keys = a.surface_keys();
+        let key_of = |i: u32| {
+            let (s, ru, rv) = a.roots[i as usize];
+            (a_keys[s as usize], ru, rv)
+        };
+        let b = Shell::of(&plan, Cutaway::Whole, 16);
+        let keys = b.roots_by_key();
+        for i in 0..a.roots.len() as u32 {
+            assert_eq!(keys.get(&key_of(i)), Some(&i));
+        }
+        let mut thicker = plan.clone();
+        let shield = thicker.parts.iter().position(|p| p.role == "shield").expect("a shield");
+        if let Shape::Ring { ref mut r_out, .. } = thicker.parts[shield].shape {
+            *r_out += 1.0;
+        }
+        let c = Shell::of(&thicker, Cutaway::Whole, 16);
+        let keys = c.roots_by_key();
+        let (mut kept, mut lost) = (0, 0);
+        for i in 0..a.roots.len() as u32 {
+            let s = a.roots[i as usize].0 as usize;
+            match keys.get(&key_of(i)) {
+                Some(_) => kept += 1,
+                None => {
+                    lost += 1;
+                    assert_eq!(a.surfaces[s].part, shield, "a root of an unchanged part lost its key");
+                }
+            }
+        }
+        assert!(kept > 0 && lost > 0, "kept {kept}, lost {lost}");
+    }
+
+    /// From the floor of the million-home ring, everything built: patches near the eye are deep,
+    /// the far side shallow, the leaves inside the budget, and the selection quick.
+    #[test]
+    fn ship_shell_tree_from_the_floor_stays_inside_its_budget() {
+        let (plan, shell) = shell_of("colony_1m", Cutaway::Whole);
+        let rp = &plan.rings[0];
+        let cam = DVec3::new((rp.x0 + rp.x1) / 2.0, -(rp.radius_m - 1.8), 0.0);
+        let p = SelectParams { split_px: 1.0, keep_split: 0.7, px_per_rad: 1125.0 / 60f64.to_radians(), max_angle_rad: 0.6, max_depth: 22, max_leaves: 3000, max_requests: 64 };
+        let all = |_: &PatchKey| true;
+        let start = std::time::Instant::now();
+        let sel = select(&shell, cam, &|_, _| true, &HashSet::new(), &all, &p);
+        let took = start.elapsed();
+        assert!(shell.roots.len() < 1500, "{} roots", shell.roots.len());
+        assert!(sel.draws.len() <= 3000, "{} drawn", sel.draws.len());
+        let deepest = sel.draws.iter().map(|k| k.depth).max().unwrap_or(0);
+        assert!(deepest >= 6, "the floor under the eye is split fine: deepest {deepest}");
+        assert!(took.as_millis() < 200, "selection took {took:?}");
+    }
+
+    /// THE MATERIALS LOOK'S COORDINATES (goal 2, 2026-12-18): a patch's texture coordinates are
+    /// metres on its surface, so a 2.5 m plate is 2.5 m on every ship. Between neighbouring points of
+    /// a cylinder, a disc or a cut face the step in uv is the step in space, and near the eye (a
+    /// patch four levels down) the coordinates stay within a span or so of zero, where f32 holds a
+    /// fraction of a millimetre.
+    #[test]
+    fn ship_shell_texture_coordinates_are_metres() {
+        let mut checked = 0;
+        for id in ["drum1_train", "colony_1m"] {
+            for cut in [Cutaway::Whole, Cutaway::Half] {
+                let (_, shell) = shell_of(id, cut);
+                for (root, &(s, ..)) in shell.roots.iter().enumerate().step_by(3) {
+                    let surf = &shell.surfaces[s as usize];
+                    let exact = match surf.shape {
+                        SurfaceShape::Revolved { x0, r0, x1, r1, .. } => (x1 - x0).abs() < 1e-9 || (r1 - r0).abs() < 1e-9,
+                        SurfaceShape::Flat { .. } => true,
+                        _ => false,
+                    };
+                    if !exact {
+                        continue;
+                    }
+                    let key = PatchKey::root(root as u32).child(1).child(2).child(0).child(3);
+                    let mesh = shell.patch_mesh(&key).expect("a patch");
+                    if mesh.vertices.len() < 17 * 17 {
+                        continue;
+                    }
+                    let pos = |i: usize| {
+                        let v = &mesh.vertices[i];
+                        DVec3::new(v.position[0] as f64, v.position[1] as f64, v.position[2] as f64)
+                    };
+                    let uv = |i: usize| (mesh.vertices[i].uv[0] as f64, mesh.vertices[i].uv[1] as f64);
+                    // Steps round (u) and along (v), at the corner and inside.
+                    for (a, b) in [(0, 1), (0, 17), (40, 41), (40, 57)] {
+                        let dp = (pos(b) - pos(a)).length();
+                        let (ua, ub) = (uv(a), uv(b));
+                        let du = ((ub.0 - ua.0).powi(2) + (ub.1 - ua.1).powi(2)).sqrt();
+                        // A chord against its arc on a cylinder: the arc is a hair longer.
+                        assert!((du - dp).abs() <= dp * 1e-3 + 2e-3, "{id} {cut:?} surface {s}: {du} m in uv for {dp} m");
+                        checked += 1;
+                    }
+                    let reach = shell.bound(&key).1;
+                    for v in &mesh.vertices {
+                        let far = v.uv[0].abs().max(v.uv[1].abs()) as f64;
+                        assert!(far <= UV_WRAP_M + 2.0 * reach + 1.0, "{id} surface {s}: uv {:?} is far from zero", v.uv);
+                    }
+                }
+            }
+        }
+        assert!(checked > 100, "{checked} steps checked");
+    }
+
+    /// Two patches side by side agree on their shared edge's texture coordinates to whole spans
+    /// (`UV_WRAP_M`), so a pattern whose sizes divide the span runs on without a seam. The roots of
+    /// the 1,000,000-home ship's hull and its other cylinders, kilometres round each, are checked
+    /// edge to edge, and some pairs must differ by a span (the coordinates started again between
+    /// them), or the wrap was never tried.
+    #[test]
+    fn ship_shell_patches_side_by_side_agree_on_texture() {
+        let (_, shell) = shell_of("colony_1m", Cutaway::Whole);
+        let (mut pairs, mut wrapped) = (0, 0);
+        for (i, &(s, ru, rv)) in shell.roots.iter().enumerate() {
+            let surf = &shell.surfaces[s as usize];
+            let SurfaceShape::Revolved { x0, r0, x1, r1, .. } = surf.shape else { continue };
+            if (r1 - r0).abs() > 1e-9 || (x1 - x0).abs() < 1e-9 {
+                continue;
+            }
+            let Some(j) = shell.roots.iter().position(|&(s2, ru2, rv2)| s2 == s && ru2 == ru + 1 && rv2 == rv) else { continue };
+            let a = shell.patch_mesh(&PatchKey::root(i as u32)).expect("a patch");
+            let b = shell.patch_mesh(&PatchKey::root(j as u32)).expect("a patch");
+            let at = |m: &PatchMesh, k: usize| {
+                let v = &m.vertices[k];
+                m.anchor + DVec3::new(v.position[0] as f64, v.position[1] as f64, v.position[2] as f64)
+            };
+            // The grid's last column of a against the first of b.
+            for row in 0..17 {
+                let (ka, kb) = (row * 17 + 16, row * 17);
+                assert!((at(&a, ka) - at(&b, kb)).length() < 0.05, "roots {i} and {j} meet");
+                let d = (a.vertices[ka].uv[0] - b.vertices[kb].uv[0]) as f64;
+                let spans = (d / UV_WRAP_M).round();
+                assert!((d - spans * UV_WRAP_M).abs() < 0.01, "roots {i} and {j}: {d} m apart in uv round");
+                assert!((a.vertices[ka].uv[1] - b.vertices[kb].uv[1]).abs() < 0.01, "roots {i} and {j} along");
+                if spans != 0.0 {
+                    wrapped += 1;
+                }
+                pairs += 1;
+            }
+        }
+        assert!(pairs > 100, "{pairs} pairs");
+        assert!(wrapped > 0, "no pair of patches started their coordinates again between them");
+    }
+
+    /// The materials look leaves the air out (`Shell::of_without`): no face of its own, and the deck's
+    /// underside and the floor zone's top, which touched it, are kept.
+    #[test]
+    fn ship_shell_left_out_parts_leave_their_neighbours_faces() {
+        let (plan, whole) = shell_of("colony_1m", Cutaway::Half);
+        let without = Shell::of_without(&plan, Cutaway::Half, 16, &|role| role == "underside");
+        let role_of = |sh: &Shell| sh.surfaces.iter().map(|s| plan.parts[s.part].role).collect::<Vec<_>>();
+        assert!(role_of(&whole).contains(&"underside"));
+        assert!(!role_of(&without).contains(&"underside"));
+        let faces = |sh: &Shell, role: &str| sh.surfaces.iter().filter(|s| plan.parts[s.part].role == role).count();
+        assert!(faces(&without, "deck") > faces(&whole, "deck"), "the deck's underside is kept");
+        assert!(faces(&without, "floor_zone") > faces(&whole, "floor_zone"), "the floor zone's top is kept");
+    }
+}

@@ -6167,6 +6167,58 @@ fn snapshot_maps_galaxy() {
     });
 }
 
+/// The Maps page's Compare ships view (docs/design/ship-generator.md section 7, rung 0): every
+/// order in data/ship/orders/ cut along its spin axis, in True scale and in Each fitted. The check
+/// refuses a picture missing any order's name or its figures: the view drew nothing when the
+/// generator's files failed to load, and words alone would pass a blank canvas.
+fn lineup_check(out: &egui::FullOutput) -> Result<(), String> {
+    let dir = humanity_core::storage::data_dir();
+    let data = humanity_ship::ship_gen::GenData::load(&dir).map_err(|e| format!("the ship generator's data did not load: {e}"))?;
+    for (id, order) in &data.orders {
+        let name = humanity_core::i18n::t_dyn(&order.name_key);
+        if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, name).is_none() {
+            return Err(format!("the lineup drew no {id} ({name})"));
+        }
+    }
+    if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, " turns a minute").is_none() {
+        return Err("the lineup drew no ship's figures".to_string());
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_maps_compare_ships() {
+    render_page_png_checked(
+        "maps_compare_ships",
+        1600,
+        1000,
+        crate::gui::font_size::DEFAULT_PERCENT,
+        |ctx, theme, state| {
+            state.tools.maps.view = crate::gui::pages::maps::MapView::CompareShips;
+            crate::gui::pages::maps::draw(ctx, theme, state);
+        },
+        |_, out| lineup_check(out),
+    );
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_maps_compare_ships_fitted() {
+    render_page_png_checked(
+        "maps_compare_ships_fitted",
+        1600,
+        2200,
+        crate::gui::font_size::DEFAULT_PERCENT,
+        |ctx, theme, state| {
+            state.tools.maps.view = crate::gui::pages::maps::MapView::CompareShips;
+            state.tools.maps.lineup.fitted = true;
+            crate::gui::pages::maps::draw(ctx, theme, state);
+        },
+        |_, out| lineup_check(out),
+    );
+}
+
 /// The WHO/WHERE picker (v0.1147): the Play/Characters restructure's mode-0
 /// surface with the bottom pairing bar, proving the three-panel layout.
 #[test]

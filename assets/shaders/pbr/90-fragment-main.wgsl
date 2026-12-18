@@ -931,6 +931,120 @@ const TERRAIN_TERMINATOR_HI: f32 = 0.004;
 // cutouts across all classes: it carries no heavyweight storage, and the
 // shadow pass has no class routing to gain from a split.
 
+// THE SHIP LOOKS (goal 2, 2026-12-18: "get them to render with proper textures"): material type 29,
+// a generated ship's surface drawn as what it is made of. crates/humanity-ship/src/ship_looks.rs
+// packs data/ship/looks.ron's row into params2 (x: the pattern's code times 1,000, plus the lines'
+// width in millimetres, plus 0.9 times the variation; y, z: the plate's size round and along; w:
+// the second colour as one 24-bit sRGB number). `uv` is the surface's own metres, less whole
+// 3,000 m spans (ship_gen::shell::UV_WRAP_M), so every size in the file divides the span and the
+// pattern runs on across patches.
+//
+// Every feature is filtered by its size on screen, from the prologue's derivatives of uv (taken
+// before any branch, so legal here):
+// - a seam line is box-filtered over the pixel's footprint, the exact integral of a line of width
+//   w in a period of 1 (Quilez, "Filtering procedural textures"), so a 12 mm weld seam on a hull
+//   seen from kilometres away is its share of the plate's colour, never a shimmer;
+// - plate-to-plate variation fades out once a plate is under about two pixels, where its average
+//   is the plain colour;
+// - each octave of the mottle fades out below a pixel, leaving its average.
+// The noise lattices repeat with the span (`ship_noise`), so the coordinates starting again show
+// no seam either.
+
+fn ship_srgb(c: f32) -> f32 {
+    if (c <= 0.04045) {
+        return c / 12.92;
+    }
+    return pow((c + 0.055) / 1.055, 2.4);
+}
+
+// The share of a pixel covering [x - f/2, x + f/2] (in periods) that falls on a line occupying
+// [0, w) of every period: the integral of the line's indicator, L(x) = floor(x) w + min(fract(x), w),
+// differenced over the footprint.
+fn ship_line(x: f32, w: f32, f: f32) -> f32 {
+    let ff = max(f, 1e-5);
+    let a = x + 0.5 * ff;
+    let b = x - 0.5 * ff;
+    let la = floor(a) * w + min(fract(a), w);
+    let lb = floor(b) * w + min(fract(b), w);
+    return clamp((la - lb) / ff, 0.0, 1.0);
+}
+
+// Value noise on an integer lattice that repeats every `period` cells each way (the lattice hash of
+// 10-lighting-patterns.wgsl, corners wrapped before hashing).
+fn ship_noise(q: vec2<f32>, period: i32) -> f32 {
+    let i = floor(q);
+    let f = q - i;
+    let u = f * f * (3.0 - 2.0 * f);
+    let c = vec2<i32>(i);
+    let p = max(period, 1);
+    let c0 = ((c % p) + p) % p;
+    let c1 = ((c0 + vec2<i32>(1, 1)) % p);
+    let a = lattice_hash(c0);
+    let b = lattice_hash(vec2<i32>(c1.x, c0.y));
+    let d = lattice_hash(vec2<i32>(c0.x, c1.y));
+    let e = lattice_hash(c1);
+    return mix(mix(a, b, u.x), mix(d, e, u.x), u.y);
+}
+
+// The look's albedo (linear) and roughness at `uv`, from the base colour and roughness and the
+// packed params2.
+fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>, p2: vec4<f32>, rough_in: f32) -> vec4<f32> {
+    let code = floor(p2.x / 1000.0);
+    let line_m = floor(p2.x - code * 1000.0) * 0.001;
+    let variation = clamp(fract(p2.x) / 0.9, 0.0, 1.0);
+    let packed = u32(p2.w);
+    let second = vec3<f32>(
+        ship_srgb(f32((packed >> 16u) & 255u) / 255.0),
+        ship_srgb(f32((packed >> 8u) & 255u) / 255.0),
+        ship_srgb(f32(packed & 255u) / 255.0),
+    );
+    // Metres one pixel covers, each way.
+    let fw = max(abs(uv_dx), abs(uv_dy));
+    var albedo = base;
+    var rough = rough_in;
+    if (code > 0.5 && code < 2.5) {
+        // 1 Plates (each row half a plate along) and 2 Grid.
+        let size = max(p2.yz, vec2<f32>(0.01));
+        let p = uv / size;
+        let row = floor(p.y);
+        let odd = row - 2.0 * floor(row * 0.5);
+        let px = p.x + select(0.0, 0.5 * odd, code < 1.5);
+        let f = fw / size;
+        let seam = 1.0 - (1.0 - ship_line(px, line_m / size.x, f.x)) * (1.0 - ship_line(p.y, line_m / size.y, f.y));
+        let cell = vec2<i32>(i32(floor(px)), i32(row));
+        let near = 1.0 - smoothstep(0.25, 0.7, max(f.x, f.y));
+        let h = (lattice_hash(cell) - 0.5) * variation * near;
+        let h2 = (lattice_hash(cell + vec2<i32>(7919, 104729)) - 0.5) * variation * near;
+        // Weathering over a hundred metres and more: soft, never filtered away (always bigger than
+        // a pixel), so the far hull is not one flat grey.
+        let weather = (ship_noise(uv / 150.0, 20) - 0.5) * variation * 0.25;
+        albedo = base * (1.0 + h * 0.35 + weather);
+        rough = clamp(rough_in + h2 * 0.25, 0.02, 1.0);
+        albedo = mix(albedo, second, seam);
+        rough = mix(rough, min(rough_in + 0.15, 1.0), seam);
+    } else if (code > 2.5 && code < 3.5) {
+        // 3 Mottle: five octaves from the patch size down, each faded out below a pixel.
+        let scale = max(p2.y, 0.01);
+        let period = i32(round(3000.0 / scale));
+        var n = 0.0;
+        var amp = 0.5;
+        var freq = 1.0;
+        for (var o = 0; o < 5; o = o + 1) {
+            let cells_px = max(fw.x, fw.y) / scale * freq;
+            let keep = 1.0 - smoothstep(0.25, 0.75, cells_px);
+            n = n + (ship_noise(uv / scale * freq, period * i32(freq)) - 0.5) * amp * keep;
+            amp = amp * 0.5;
+            freq = freq * 2.0;
+        }
+        // About a third of the second colour on average, the same near and far.
+        let t = clamp(0.3 + n * 1.6 * (0.5 + variation), 0.0, 1.0);
+        albedo = mix(base, second, t);
+        rough = clamp(rough_in + n * 0.2, 0.02, 1.0);
+    }
+    // 4 Smooth: the colour and roughness as they are.
+    return vec4<f32>(albedo, rough);
+}
+
 // TAA (renderer/taa.rs): how much a surface-class fragment covers the pixel as a BLENDED surface,
 // for the responsive mask: its alpha when the material is translucent (glass, a hologram), 0 for
 // an opaque material (the opaque PSOs draw it, whatever alpha its shading returns).
@@ -1049,6 +1163,24 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         metallic = 0.0;
         roughness = 1.0;
         screen_emitter = true;
+    }
+    if (material_type >= 27.5 && material_type < 28.5) {
+        // Type 28: a ZONE VIEW surface (2026-12-18, engine/zone_view.rs, renderer/materials.rs
+        // MATERIAL_TYPE_FLAT_ZONE): the zone kind's colour as it is, unlit. Taken back through the
+        // tone curve (as a mirror's glass is), so the shared tail's curve lands it on the colour
+        // data/ship/zone_kinds.ron writes; the screens' emitter path drops the sun and the shadow.
+        albedo = aces_inverse(material.base_color.rgb);
+        metallic = 0.0;
+        roughness = 1.0;
+        screen_emitter = true;
+    }
+    if (material_type >= 28.5 && material_type < 29.5) {
+        // Type 29: a ZONE VIEW surface in its MATERIALS LOOK (goal 2, 2026-12-18; engine/zone_view.rs
+        // MATERIAL_TYPE_SHIP_LOOK): lit and shadowed as any surface, its colour and roughness the
+        // look's pattern at this point (`ship_look` above).
+        let look = ship_look(in.uv, uv_dx, uv_dy, material.base_color.rgb, material.params2, roughness);
+        albedo = look.rgb;
+        roughness = look.a;
     }
     if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
         // Types 25 and 26 with a CHARACTER PACK (2026-11-09, character animation's "the look";

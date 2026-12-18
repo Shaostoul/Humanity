@@ -109,6 +109,10 @@ game_actions! {
     ToggleRoof => "toggle_roof",
     /// Show or hide the ship's hull wrap.
     ToggleHull => "toggle_hull",
+    /// Step the ship generator's zone view: off, whole, cut in half, cut across.
+    ToggleZoneView => "toggle_zone_view",
+    /// Swap the zone view's look: zone colours or materials.
+    ShipLook => "ship_look",
     /// The walk-up creature editor (Dev play mode and cheats only).
     CreatureEditor => "creature_editor",
     // The construction editor

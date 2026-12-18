@@ -1,6 +1,6 @@
 # The mothership master plan: the whole ship, where everyone lives, and the fresh start
 
-<!-- planned files: data/fleet/drive.ron data/ship/sectors/half_ring.toml data/ship/drums.ron data/fleet/ships.ron
+<!-- planned files: data/fleet/drive.ron data/ship/sectors/half_ring.toml data/fleet/ships.ron
 data/mining/drones.ron -->
 
 Status: a PLAN, written 2026-11-06. Nothing in it is built, and the wipe waits for the operator to
@@ -1728,6 +1728,10 @@ comfortable colony, but it is a third drum size.
   | Steel | 4.1 t/m2 | 7.0 t/m2 |
   | Carbon composite | 0.18 t/m2 | 0.30 t/m2 |
 
+  *Checked against the code 2026-12-17 (the ship generator, `crates/humanity-ship/src/ship_gen/`):*
+  with 3.20.3's structural steel, S690QL working at 355 MPa by NASA-STD-5001B's factors, the
+  steel wall with the shield on the ring is 6.9 t/m2. The 7.0 above was worked at about 350 MPa.
+
   At this radius a steel hull carrying its shield is heavy. A composite hull makes the difference
   small.
 - **Spin energy:** about 42 GWh a ring bare, and about 240 GWh with its shield, so spin-up takes
@@ -1752,13 +1756,20 @@ It holds everything that does not spin:
 - **Bays, halls and parking:** the space program's bow rows for 15,882 people (3.12), with its
   allowances of 1.4 for circulation and 10% for structure:
 
-  | What | Bare | With allowances |
+  | What | As the rows list it | Gross |
   |---|---|---|
-  | The bridge, the Arrivals hall, 8 shuttle bays, 4 ferry bays, 2 freighter bays, 2 heavy-lift bays, 8 mech bays and 32 drone bays | 50,400 m2 | 77,600 m2 |
-  | 795 parking spots for private craft (one for every 20 people, 1.5's decision 5) | 159,000 m2 | 244,900 m2 |
+  | The bridge, the Arrivals hall, 8 shuttle bays, 4 ferry bays, 2 freighter bays, 2 heavy-lift bays, 8 mech bays and 32 drone bays | 50,400 m2 | 50,800 m2 |
+  | 795 parking spots for private craft (one for every 20 people, 1.5's decision 5) | 159,000 m2 | 159,000 m2 |
 
-  On decks 15 m apart in a cylinder **200 m across**, that is about 15 decks: **about 220 m long**
+  On decks 15 m apart in a cylinder **200 m across**, that is about 9.5 decks: **about 143 m long**
   (derived; the bow's own model, 3.12). The parking is three quarters of it.
+
+  *Corrected 2026-12-17 (the ship generator, rung 0):* the space program's allowances apply only
+  to a row it marks `net = true`, and of the bow rows only the bridge is. A bay's area is already
+  the whole deck its craft and clearances take, and so is a parking spot's. Until this date the
+  table applied them to every row (77,600 and 244,900 m2, about 15 decks and 220 m long).
+  `colony-locomotive.js` was corrected the same day; the generator reads the rows from
+  `data/ship/space_program.toml` itself.
 - **The works,** which is 3.18.7's works car carried along. It processes rock for water at 87,000 to
   159,000 t a year, with 2.2 to 4.3 MW of heat. It also refines metal, makes plastics from CO2 and
   water, and builds the colony's next rings. Its floor area has no source yet.
@@ -1766,7 +1777,7 @@ It holds everything that does not spin:
 - **The way gate's core,** carried, with the gate built on arrival from local rock by the works.
   Its size is a game choice, because the gate is fiction.
 
-**The whole module is about 3 km long and 2 km across:** the locomotive (220 m of decks, plus the
+**The whole module is about 3 km long and 2 km across:** the locomotive (143 m of decks, plus the
 works and the drive), the 2,480 m pair, and the radiators standing off the rings.
 
 #### 3.19.4 Two to a solar system
@@ -1833,7 +1844,7 @@ person.
 | Power, food under lamps if the mirrors fail | 0.88 GW, 12 NuScale-size modules | 5.6 GW, 73 | 55.6 GW, 723 |
 | Radiators for that case | 5.5 km2 | 34 km2 | 345 km2 |
 | Rock a year, for water alone | 87,000 to 159,000 t | 0.55 to 1.0 million t | 5.5 to 10 million t |
-| The locomotive | 200 m across, about 220 m long | 300 m across and about 594 m long, or 500 m and about 214 m | 1 km across and about 534 m long, or the craft berth in the end caps |
+| The locomotive | 200 m across, about 143 m long | 300 m across and about 386 m long, or 500 m and about 139 m | 1 km across and about 347 m long, or the craft berth in the end caps |
 
 **What changes as the ring grows:**
 - **The spin gets gentler.** The 1,000,000 ring pushes a walker sideways a third as hard as the
@@ -2589,8 +2600,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **The rings:** one pair of 1 km rings, 1,200 m long, holding 15,882 homes.
     - **The founders:** about 10,000, so the homes are two thirds full with room to grow.
     - **The reactors:** about 900 MW, so food grows even if the mirrors fail.
-    - **The locomotive:** 200 m across, with about 220 m of bays and parking, plus the works and the
-      drive.
+    - **The locomotive:** 200 m across, with about 143 m of bays and parking (corrected
+      2026-12-17, 3.19.3), plus the works and the drive.
     - **Two to a system:** about 20,000 people with the way gate.
     - *Since 2026-12-16 (3.20), for larger modules:*
       - **Sizes:** a module of 100,000 is two rings 4.9 km across; one of 1,000,000 is two rings

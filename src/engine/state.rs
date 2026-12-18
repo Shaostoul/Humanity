@@ -944,6 +944,9 @@ pub(crate) struct EngineState {
     /// The ship's box, where "aboard" ends (increment 4, `ShipStructure::aboard_bounds`),
     /// refreshed with the meshes. None until the ship assembles.
     pub(crate) aboard_bounds: Option<humanity_ship::ship_space::Aabb>,
+    /// The ship generator's zone view: its loaded shell, its built patches and what the last frame
+    /// did (engine/zone_view.rs).
+    pub(crate) zone_view: crate::engine::zone_view::ZoneViewState,
     /// The game's half of the relay's speed check (engine/move_check.rs).
     pub(crate) moves: crate::engine::move_check::ClientMoves,
     /// The Maps page's world layer: its textures and when it last rendered (engine/map_view.rs).

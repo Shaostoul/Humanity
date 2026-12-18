@@ -765,6 +765,25 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             return;
         }
 
+        // Z steps the ship generator's ZONE VIEW (2026-12-18, engine/zone_view.rs): off, whole,
+        // cut in half along the spin axis, cut across, off again. Also Settings > Graphics.
+        if does(GA::ToggleZoneView) && pressed
+            && state.gui_state.shell.active_page == GuiPage::None
+            && !state.gui_state.build.showroom_active
+        {
+            state.gui_state.world.zone_view = state.gui_state.world.zone_view.next();
+            return;
+        }
+        // X swaps the zone view's look (goal 2, 2026-12-18): zone colours, or materials (welded
+        // plates, glass panes, grass, water: data/ship/looks.ron). Also Settings > Graphics.
+        if does(GA::ShipLook) && pressed
+            && state.gui_state.shell.active_page == GuiPage::None
+            && !state.gui_state.build.showroom_active
+        {
+            state.gui_state.world.zone_look = state.gui_state.world.zone_look.next();
+            return;
+        }
+
         // B toggles the construction editor (v0.455): craft each room's walls
         // live. On open, mirror the live layout into the editable GuiState.
         if does(GA::BuildEditor) && pressed

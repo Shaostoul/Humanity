@@ -1,0 +1,181 @@
+// HumanityOS SHIP GENERATOR RULES (docs/design/ship-generator.md, section 4).
+//
+// Every number the generator's rules use, so that Notepad can change a ship without a rebuild. The
+// generator (crates/humanity-ship/src/ship_gen/) reads this file and an ORDER from
+// data/ship/orders/, and writes a PLAN: every ring, hull, rib, cell, path, lift, hub and radiator as
+// a named part with a zone kind (data/ship/zone_kinds.ron). Change a number here and every plan
+// that uses it changes; the Maps page's Compare ships view rebuilds at once.
+//
+// Each number says where it comes from:
+//   a design doc            the doc and section;
+//   derived                 arithmetic in the sizing research's scripts
+//                           (docs/reference/research/2026-12-15-ship-sizing/);
+//   judgement               a starting value for the structural solver or the operator to correct.
+//
+// The tests in crates/humanity-ship/src/ship_gen/tests.rs pin the master plan's numbers
+// (mothership-master-plan.md 3.17 to 3.21) to the rules below, so a changed rule that moves a ship
+// fails a test until the design doc and the scripts move with it.
+(
+    // Standard gravity, m/s2. The rings spin so the floor (level 0) feels the order's gravity_g of it.
+    gravity_m_s2: 9.80665,
+
+    // THE GRID (home-grid.md section 8): one-person cells 34 m around the ring and 21 m along it, in
+    // blocks of four around with a cross path between blocks; rows back to back in pairs along the
+    // ring with a round path between pairs. Every path at least 6 m; the paths round the ring share
+    // what is left after whole blocks, so the circle closes exactly.
+    grid: (
+        cell_around_m: 34.0,
+        cell_along_m: 21.0,
+        block_cells: 4,
+        path_min_m: 6.0,
+        // About 6% of cells are shared (commons, parks, stairs, ramps, shafts): the sizing scripts'
+        // assumption (ring-sizes.js SHARED_CELLS), a judgement.
+        shared_fraction: 0.06,
+        // One storey (ship-geometry.md section 4: homes are 1 to 3 storeys; home-grid.md section 3:
+        // the house stays one storey). What the side view draws as the homes' band above the grass.
+        house_height_m: 3.2,
+        // The core in one column: lift, spiral stair and trunk, 4.2 x 3.1 m (home-grid.md section 4).
+        core_around_m: 4.2,
+        core_along_m: 3.1,
+    ),
+
+    // The shared cells and the zone kind each paints (home-grid.md section 8: "A cell has a kind").
+    // Shared cells are spread evenly over the grid (every cell's turn comes by the fraction above),
+    // and their kinds take turns by weight. Which kinds and how many of each is a judgement.
+    shared_cells: [
+        (id: "commons", zone: "open_land", weight: 2),
+        (id: "park", zone: "open_land", weight: 4),
+        (id: "stair", zone: "ways", weight: 2),
+        (id: "ramp", zone: "ways", weight: 1),
+        (id: "shaft", zone: "life_support", weight: 1),
+    ],
+
+    // THE STACK, outward from the grass (home-grid.md section 7; master plan 3.20.2): the deck (soil,
+    // deck plate and trusses with every main line), the underside clear, the floor zone (an inner
+    // bottom over the hull's frames, with tanks), then the hull.
+    stack: (
+        deck_m: 5.0,
+        underside_m: 13.0,
+        floor_zone_m: 2.0,
+    ),
+
+    // A ring's length over its radius (master plan 3.17.1: a free drum spins steadily only up to about
+    // 1.3 radii; 1.2 keeps a margin). The length is rounded up to the whole metre.
+    length_over_radius: 1.2,
+    // An order that names homes instead of a radius is given the smallest radius, in these steps,
+    // whose grid holds them (colony-any-size.js steps the radius by 5 m).
+    radius_step_m: 5.0,
+    // The widest ring the generator will try before it says no radius holds the order's homes.
+    radius_max_m: 100000.0,
+
+    // THE PAIR (master plan 3.17.2 and 3.17.3): two rings spinning opposite ways about a still hub,
+    // a bearing gap at each ring's inner end. 40 m long at the sector car (3.17.2); the colony module
+    // scripts use 60 m (colony-module.js, colony-any-size.js). How a hub grows past that is judgement.
+    bearing_gap_m: 10.0,
+    hubs: [
+        (from_radius_m: 0.0, across_m: 60.0, length_m: 40.0),
+        (from_radius_m: 1000.0, across_m: 60.0, length_m: 60.0),
+    ],
+    // The bearing ring sits on the spin axis this far out (ship-geometry.md section 4: the 30 m
+    // spine; master plan 3.17.3).
+    bearing_radius_m: 30.0,
+
+    // THE LOADS on the hull wall (master plan 3.20.3; hull-materials.js): the air, the floor with its
+    // soil, homes and deck (17.5 cm of steel plus 2.6 t/m2: the sizes research, section 6), and the
+    // water shield when it rides on the ring (master plan 1.5: 10 t/m2 of water for 5 mSv a year).
+    loads: (
+        air_kpa: 101.3,
+        floor_t_m2: 3.974,
+        shield_t_m2: 10.0,
+        // 10 t/m2 of water is 10 m of it.
+        shield_water_m: 10.0,
+        // A still shell stands this far outside the spinning hull (colony-module.js Rs = Rh + 10).
+        still_shell_gap_m: 10.0,
+    ),
+
+    // HULL MATERIALS (master plan 3.20.3; hull-materials.js). The working stress is NASA-STD-5001B's
+    // habitable-module factors as the materials scan applies them: the lesser of yield / 1.65 and
+    // ultimate / 2.0 (fibre composites: ultimate / 2.0). The wall is the drum-limits finding's
+    // t = q R / (s_w - rho g R) at the hull's radius; a material whose own spinning weight reaches its
+    // working stress cannot hold itself there and is refused, with the reason, never swapped.
+    // `source` names the finding in docs/reference/research/2026-12-15-ship-sizing/ (E: hull
+    // materials) or the repo's findings.
+    hull_materials: [
+        (id: "maraging_c250", name_key: "ship_gen.materials.maraging_c250", working_mpa: 897.0, density_kg_m3: 8000.0, source: "E F1 (typical)"),
+        (id: "maraging_t250", name_key: "ship_gen.materials.maraging_t250", working_mpa: 952.0, density_kg_m3: 8027.0, source: "E F4 (typical)"),
+        (id: "ti_6al_4v", name_key: "ship_gen.materials.ti_6al_4v", working_mpa: 448.0, density_kg_m3: 4470.0, source: "E F9 (minimum)"),
+        (id: "al_li_2195_t8", name_key: "ship_gen.materials.al_li_2195_t8", working_mpa: 283.0, density_kg_m3: 2700.0, source: "E F11 (minimum, thin plate only)"),
+        (id: "al_2219_t87", name_key: "ship_gen.materials.al_2219_t87", working_mpa: 213.0, density_kg_m3: 2840.0, source: "E F10 (minimum)"),
+        (id: "steel_s690ql", name_key: "ship_gen.materials.steel_s690ql", working_mpa: 355.0, density_kg_m3: 7850.0, source: "F-structure F2 (100 to 200 mm plate)"),
+        (id: "basalt_epoxy", name_key: "ship_gen.materials.basalt_epoxy", working_mpa: 655.0, density_kg_m3: 2060.0, source: "E F30 (fibre direction only)"),
+        (id: "aramid_composite", name_key: "ship_gen.materials.aramid_composite", working_mpa: 828.0, density_kg_m3: 1344.0, source: "drum-limits F4"),
+        (id: "carbon_t700s_composite", name_key: "ship_gen.materials.carbon_t700s_composite", working_mpa: 1275.0, density_kg_m3: 1560.0, source: "drum-limits F5"),
+    ],
+
+    // THE SUPPORT STRUCTURE (ship-generator.md section 4.2). Where each member runs is the grid's rule
+    // (hoop ribs under the round paths, stringers under the cross paths, a column at every home's
+    // core); how big each member is stays judgement until the structural solver sizes it
+    // (ship-geometry.md section 5; the generator's rung 4).
+    structure: (
+        rib_width_m: 1.0,
+        stringer_width_m: 1.0,
+        stringer_depth_m: 1.5,
+        // Spokes in each end cap, held like a wheel (master plan 3.21.5), at about one per this many
+        // metres of the floor's rim (judgement).
+        spoke_every_m: 130.0,
+        spoke_width_m: 4.0,
+        // Spoke lifts from the floor to the axis: four a cap at Drum 1 (ship-geometry.md section 4),
+        // scaled with the rim: 2 pi 250 m / 4 is about 393 m of rim a lift (judgement).
+        spoke_lift_every_m: 393.0,
+        spoke_lift_width_m: 6.0,
+        // The band roof's ribs every 2 m along the vault and columns every 21 m along each valley
+        // (master plan 3.21.3).
+        roof_rib_every_m: 2.0,
+        roof_column_every_m: 21.0,
+        // The roof's glass, ribs and mullions, about 0.3 t a square metre of floor (glass-roof.js, case
+        // 10, judgement; the two pressure panes alone are 100 to 180 kg a square metre of roof, master
+        // plan 3.21.3).
+        roof_t_m2_of_floor: 0.3,
+    ),
+
+    // WAYS (ship-generator.md section 4.4). Rings past this radius get rail along their length, one
+    // line about every so many metres round the ring (judgement: a walker takes 3.6 minutes along a
+    // 300 m sector ring but 111 along a 9.3 km one).
+    rail: (from_radius_m: 1000.0, every_m: 1000.0),
+    // The underside's freight lanes between the columns, about 20 m wide (home-grid.md section 7).
+    underside_lane_m: 20.0,
+
+    // POWER AND HEAT (master plan 3.18.1 and 3.18.4; ring-power.js), per sector ring of 496 homes:
+    // near a star with sunlight piped in, all-on and on average; and with the mirrors lost, the
+    // gardens under lamps (homes all-on 10.9 MW, the gardens' crop light 15.6, services 0.5 and 0.57),
+    // which sizes the reactors and the radiators (6.2 m2 a kW).
+    power: (
+        per_homes: 496.0,
+        near_star_all_on_mw: 11.4,
+        near_star_average_mw: 1.0,
+        food_under_lamps_mw: 27.57,
+        radiator_m2_per_kw: 6.2,
+    ),
+
+    // AIR (colony-any-size.js): the air in a spinning drum thins toward the axis,
+    // p(r) = p0 exp(-(w^2/2)(R^2 - r^2)/(Rs T)), counted in slices; air at 15 C throughout.
+    air: (
+        gas_constant_j_kg_k: 287.0,
+        temperature_k: 288.0,
+        floor_density_kg_m3: 1.225,
+        slices: 2000,
+    ),
+
+    // THE LOCOMOTIVE (master plan 3.19.3; colony-locomotive.js): the space program's bow rows
+    // (data/ship/space_program.toml, zone "bow") for the module's people, with the program's own
+    // circulation and structure allowances on the rows it marks net, on decks this far apart in a
+    // cylinder of the order's diameter, this share of each deck usable.
+    locomotive: (
+        deck_spacing_m: 15.0,
+        usable: 0.7,
+        coupler_gap_m: 10.0,
+        // The bow row that is the private craft's parking (master plan 3.19.3: one craft for every 20
+        // people), which the order's `parking` field can put in the end caps instead.
+        parking_row: "craft_parking",
+    ),
+)

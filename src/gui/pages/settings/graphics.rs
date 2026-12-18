@@ -1063,5 +1063,29 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // zone cluster (data/blueprints/hull_profile.ron). Default ON; also toggled with H.
         widgets::toggle(ui, theme, t("graphics.show_hull"), &mut state.world.show_hull);
         graphics_hint(ui, theme, hint, "show_hull");
+        // The ship generator's zone view (2026-12-18, engine/zone_view.rs): the generated ship's
+        // shell in its zone kinds' flat colours, whole or cut open. Also stepped with Z.
+        ui.horizontal_wrapped(|ui| {
+            ui.label(t("graphics.zone_view"));
+            for v in crate::gui::areas::world::ZoneView::ALL {
+                let sel = state.world.zone_view == v;
+                if ui.selectable_label(sel, t_dyn(&format!("graphics.zone_view_choice.{}", v.id()))).hint("graphics.zone_view_hint").clicked() {
+                    state.world.zone_view = v;
+                }
+            }
+        });
+        graphics_hint(ui, theme, hint, "zone_view");
+        // The zone view's look (goal 2, 2026-12-18, data/ship/looks.ron): zone colours, or each
+        // surface as what it is made of. Also swapped with X.
+        ui.horizontal_wrapped(|ui| {
+            ui.label(t("graphics.zone_look"));
+            for v in crate::gui::areas::world::ZoneLook::ALL {
+                let sel = state.world.zone_look == v;
+                if ui.selectable_label(sel, t_dyn(&format!("graphics.zone_look_choice.{}", v.id()))).hint("graphics.zone_look_hint").clicked() {
+                    state.world.zone_look = v;
+                }
+            }
+        });
+        graphics_hint(ui, theme, hint, "zone_look");
     });
 }

@@ -1,0 +1,251 @@
+//! `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame,
+//! and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9,
+//! rung 1; ship-generator.md section 9, rung 1). The shell's surfaces come from the generator's plan
+//! (`ship_gen::shell`), never from this file: it says what the world does with them.
+
+use std::path::Path;
+
+use glam::DVec3;
+use humanity_core::surface_patches::SelectParams;
+use serde::{Deserialize, Serialize};
+
+use crate::ship_gen::ShipPlan;
+
+/// Where the file lives under the data folder.
+pub const DRUMS_FILE: &str = "ship/drums.ron";
+
+/// The patch tree's settings (the file's `patches`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PatchSettings {
+    pub grid: u32,
+    pub split_px: f64,
+    pub keep_split: f64,
+    pub max_angle_deg: f64,
+    pub max_depth: u8,
+    pub max_leaves: usize,
+    pub max_requests: usize,
+    pub build_ms: f64,
+}
+
+impl PatchSettings {
+    /// The selection's parameters for a viewport `px_per_rad` pixels a radian.
+    pub fn select_params(&self, px_per_rad: f64) -> SelectParams {
+        SelectParams {
+            split_px: self.split_px,
+            keep_split: self.keep_split,
+            px_per_rad,
+            max_angle_rad: self.max_angle_deg.to_radians(),
+            max_depth: self.max_depth,
+            max_leaves: self.max_leaves,
+            max_requests: self.max_requests,
+        }
+    }
+}
+
+/// Where every size stands side by side (the file's `lineup`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lineup {
+    pub start: (f64, f64, f64),
+    pub gap_m: f64,
+}
+
+/// What one role of part is made of (the file's `materials`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoleMaterial {
+    pub role: String,
+    /// A material id, or "hull" for the order's own hull material.
+    pub material: String,
+    /// The plate's depth; None for the part's own depth.
+    #[serde(default)]
+    pub thickness_m: Option<f64>,
+}
+
+/// The whole file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Drums {
+    pub world_ship: String,
+    pub floor_at: (f64, f64, f64),
+    pub lineup: Lineup,
+    pub patches: PatchSettings,
+    pub materials: Vec<RoleMaterial>,
+    pub other_material: String,
+}
+
+impl Drums {
+    pub fn from_ron(text: &str) -> Result<Self, String> {
+        let d: Self = ron::from_str(text).map_err(|e| format!("{DRUMS_FILE}: {e}"))?;
+        if d.patches.grid < 2 || d.patches.grid > 64 {
+            return Err(format!("{DRUMS_FILE}: patches.grid {} is not 2 to 64", d.patches.grid));
+        }
+        if d.patches.max_leaves == 0 || d.patches.split_px <= 0.0 || d.patches.max_angle_deg <= 0.0 {
+            return Err(format!("{DRUMS_FILE}: patches needs max_leaves, split_px and max_angle_deg above 0"));
+        }
+        if d.lineup.gap_m < 0.0 {
+            return Err(format!("{DRUMS_FILE}: lineup.gap_m must not be below 0"));
+        }
+        if let Some(m) = d.materials.iter().find(|m| m.thickness_m.is_some_and(|t| t <= 0.0)) {
+            return Err(format!("{DRUMS_FILE}: the {} material's thickness_m must be above 0", m.role));
+        }
+        Ok(d)
+    }
+
+    /// Every plan side by side (the file's `lineup`), smallest first: each with the offset of its
+    /// ring frame in the ship frame (ship = ring + offset). Axes along x; each ship's first ring's
+    /// floor lowest at the start's y, the ship's whole length centred on the start's x; along +z,
+    /// the first hull starting at the start's z and `gap_m` between hulls.
+    pub fn lineup(&self, mut plans: Vec<ShipPlan>) -> Vec<(ShipPlan, DVec3)> {
+        plans.sort_by(|a, b| a.extent().2.total_cmp(&b.extent().2).then_with(|| a.order_id.cmp(&b.order_id)));
+        let (sx, sy, sz) = self.lineup.start;
+        let mut z = sz;
+        plans
+            .into_iter()
+            .map(|plan| {
+                let (x0, x1, r) = plan.extent();
+                let floor_r = plan.rings.first().map(|rp| rp.radius_m).unwrap_or(r);
+                let at = DVec3::new(sx - (x0 + x1) / 2.0, sy + floor_r, z + r);
+                z += 2.0 * r + self.lineup.gap_m;
+                (plan, at)
+            })
+            .collect()
+    }
+
+    /// What a surface of a part with `role` is made of, and its plate's depth: the file's
+    /// `materials` row for the role ("hull" there becoming `hull_material`), else `other_material`;
+    /// the row's thickness, else the part's own depth `own_m`.
+    pub fn material_of(&self, role: &str, own_m: f64, hull_material: &str) -> (String, f64) {
+        match self.materials.iter().find(|m| m.role == role) {
+            Some(m) => {
+                let material = if m.material == "hull" { hull_material.to_string() } else { m.material.clone() };
+                (material, m.thickness_m.unwrap_or(own_m))
+            }
+            None => (self.other_material.clone(), own_m),
+        }
+    }
+
+    pub fn load(data_dir: &Path) -> Result<Self, String> {
+        let path = data_dir.join(DRUMS_FILE);
+        let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Self::from_ron(&text)
+    }
+
+    /// The ship frame's offset of a plan's ring frame (`ship_gen::shell`): ship = ring + offset, so
+    /// that the first ring's floor is lowest at `floor_at`, halfway along the ring.
+    pub fn ring_to_ship(&self, plan: &ShipPlan) -> DVec3 {
+        let (fx, fy, fz) = self.floor_at;
+        match plan.rings.first() {
+            Some(rp) => DVec3::new(fx - (rp.x0 + rp.x1) / 2.0, fy + rp.radius_m, fz),
+            None => DVec3::new(fx, fy, fz),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ship_gen::{generate, GenData, Shape};
+
+    fn data_dir() -> std::path::PathBuf {
+        Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+    }
+
+    /// The file parses and names an order that exists; its first ring's floor lands where it says.
+    #[test]
+    fn drums_file_parses_and_names_an_order() {
+        let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
+        let d = GenData::load(&data_dir()).expect("the generator's data loads");
+        let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).unwrap_or_else(|| panic!("data/ship/orders/{}.ron exists", drums.world_ship)).1;
+        let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
+        let off = drums.ring_to_ship(&plan);
+        let rp = &plan.rings[0];
+        // The floor's lowest point halfway along ring 0, in the ring's frame, lands on floor_at.
+        let floor = DVec3::new((rp.x0 + rp.x1) / 2.0, -rp.radius_m, 0.0) + off;
+        let (fx, fy, fz) = drums.floor_at;
+        assert!((floor - DVec3::new(fx, fy, fz)).length() < 1e-9);
+    }
+
+    /// EACH SURFACE WITH ITS MATERIAL AND THICKNESS (ship-geometry.md rung 1): on the world's ship,
+    /// every surface of the shell resolves to a material and a depth above 0; the hull's is the
+    /// order's own material at the hull's depth; the shield is water as deep as the rules' water.
+    /// The hull and shield are checked on their whole faces, as the cut half shows them (whole, the
+    /// parts lying on them hide some).
+    #[test]
+    fn drums_every_surface_has_a_material_and_a_thickness() {
+        use crate::ship_gen::shell::{Cutaway, Shell};
+        let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
+        let d = GenData::load(&data_dir()).expect("the generator's data loads");
+        let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the order exists").1;
+        let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
+        let mut shell = Shell::of(&plan, Cutaway::Whole, drums.patches.grid);
+        shell.append(Shell::of(&plan, Cutaway::Half, drums.patches.grid));
+        let mut seen_hull = false;
+        let mut seen_shield = false;
+        for s in &shell.surfaces {
+            let part = &plan.parts[s.part];
+            let (material, depth) = drums.material_of(part.role, s.own_depth_m, &order.hull_material);
+            assert!(!material.is_empty() && depth > 0.0, "{}: {material} at {depth} m", part.id);
+            if part.role == "hull" {
+                seen_hull = true;
+                assert_eq!(material, order.hull_material);
+                let Shape::Ring { r_in, r_out, .. } = part.shape else { panic!("the hull is a ring") };
+                assert!((depth - (r_out - r_in)).abs() < 1e-9);
+            }
+            if part.role == "shield" {
+                seen_shield = true;
+                assert_eq!(material, "water");
+                assert!((depth - d.rules.loads.shield_water_m).abs() < 1e-9, "the shield is {depth} m deep");
+            }
+        }
+        assert!(seen_hull && seen_shield);
+    }
+
+    /// EVERY SIZE SIDE BY SIDE (the operator's first goal, 2026-12-18): every order stands in the
+    /// lineup once, smallest first; no two ships' widths overlap and each gap is the file's; every
+    /// first ring's floor is lowest at the start's height; the row starts past the hand-built ship.
+    #[test]
+    fn drums_lineup_stands_every_size_side_by_side() {
+        let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
+        let d = GenData::load(&data_dir()).expect("the generator's data loads");
+        let plans: Vec<_> = d.orders.iter().map(|(id, o)| generate(id, o, &d.rules, &d.bow)).collect();
+        let row = drums.lineup(plans);
+        assert_eq!(row.len(), d.orders.len());
+        let (_, sy, sz) = drums.lineup.start;
+        let mut last_edge = sz;
+        let mut last_r = 0.0;
+        for (k, (plan, at)) in row.iter().enumerate() {
+            let (_, _, r) = plan.extent();
+            assert!(r >= last_r, "{} is smaller than the ship before it", plan.order_id);
+            let near = at.z - r;
+            let gap = if k == 0 { 0.0 } else { drums.lineup.gap_m };
+            assert!((near - (last_edge + gap)).abs() < 1e-6, "{} starts at z {near}, not {}", plan.order_id, last_edge + gap);
+            let rp = &plan.rings[0];
+            assert!((at.y - rp.radius_m - sy).abs() < 1e-9, "{}'s floor is not at the start's height", plan.order_id);
+            last_edge = at.z + r;
+            last_r = r;
+        }
+        // The hand-built ship's box reaches z 1245 (data/blueprints/ship_structure.ron, res-1 and
+        // the 50 m margin): the row starts past it.
+        assert!(sz > 1245.0);
+        // One tree draws the whole row: its roots, all in view at once from far off, leave most of
+        // the leaf budget for splitting near the eye.
+        use crate::ship_gen::shell::{Cutaway, Shell};
+        let mut shell = Shell::empty(drums.patches.grid);
+        for (plan, at) in &row {
+            let mut one = Shell::of(plan, Cutaway::Whole, drums.patches.grid);
+            one.place(*at);
+            shell.append(one);
+        }
+        assert_eq!(shell.ships, row.len());
+        assert!(shell.roots.len() * 2 <= drums.patches.max_leaves, "{} roots for {} leaves", shell.roots.len(), drums.patches.max_leaves);
+    }
+
+    #[test]
+    fn drums_file_refuses_a_bad_grid() {
+        let text = std::fs::read_to_string(data_dir().join(DRUMS_FILE)).expect("the file reads");
+        let bad = text.replace("grid: 16,", "grid: 1,");
+        assert!(Drums::from_ron(&bad).is_err());
+    }
+}

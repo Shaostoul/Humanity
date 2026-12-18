@@ -3533,6 +3533,54 @@ docs/design/platforms.md S8.
 - Release: scripts/gen-map-pack-catalog.js (data/maps/packs.json), scripts/lib/release-files.js OPTIONAL, scripts/make-release-manifest.js, scripts/publish-release.js, .github/workflows/build-desktop.yml (bundle-data uploads the packs)
 - Updates: src/updater/data_sync.rs DataFile::optional and not_asked_for (a phone's update never fetches a pack the device does not hold); a desktop's (src/updater/desktop.rs `plan`) fetches packs it never had, as any file the install never had, and skips only packs the person removed (`data_sync::REMOVED_MARK`, left by Settings > Data's Remove: BUG-482)
 
+### Compare Ships: the Ship Generator, Rung 0 (2026-12-17)
+Maps > Compare ships lays every colony ship order side by side, cut in half along its spin axis and
+painted flat in its parts' zone colours: the sector car, Drum 1 as three cars, and the colony module
+at 10,000, 100,000 and 1,000,000 homes. True scale puts them to one scale bar along one line; Each
+fitted gives each a row and its own scale bar. Under each ship its figures (homes, rings, spin,
+length, the hull wall or its refusal, floor, shield, air, power, radiators, spin-up, the
+locomotive); the legend names each zone kind and a click shows that kind alone; a click on a part
+names it; Change opens a small form that writes an order's fields back into its file (comments
+kept). Nothing in it is drawn by hand: the generator turns each order into a plan of named parts
+by rules about the spin axis, with the master plan's numbers pinned by tests (homes on the grid,
+spins, hull walls, steel refused at the 1,000,000 size with its reason, lengths, air, power, the
+band roof, the locomotive from the space program). A new size is a new order file. The website's
+Maps page does not show it yet; why is written in docs/design/ship-generator.md section 7.
+- Generator: crates/humanity-ship/src/ship_gen/ (mod.rs the order, rules and plan; sizing.rs the arithmetic; parts.rs the layout; tests.rs)
+- Data: data/ship/orders/*.ron, data/ship/gen_rules.ron, data/ship/zone_kinds.ron (the Okabe-Ito colours), data/ship/space_program.toml (read)
+- Native: src/gui/pages/maps/lineup_view.rs (MapView::CompareShips)
+- Design: docs/design/ship-generator.md (rungs 2 to 5 planned)
+
+### Every Ship Size in 3D: the Zone View, Ship Generator Rung 1 (2026-12-18)
+Press Z in the world, or pick Settings > Graphics > Ship zone view, to see every colony ship order
+at full size, side by side past the far end of your ship, smallest first. Each surface is flat in
+its zone kind's colour, unlit. Z steps through whole, cut in half along the spin axis, cut across,
+and off; F9 flies you round them (the mouse wheel speeds the flight up). The shells are the
+generator's plans built in f64 and drawn by a patch tree. The patches are small near the eye and
+large far off, so the 18.7 km million-home module and the 500 m sector car share one budget. Each
+end cap's spoke-lift openings are cut exactly. A saved order or rules file redraws within a
+second, rebuilding only what changed. Maps has a "Ship zones" layer; rigs have the zone_view and
+zone_view_ship showcase verbs.
+- Shell: crates/humanity-ship/src/ship_gen/shell.rs; the world's ship file: crates/humanity-ship/src/drums.rs and data/ship/drums.ron (the lineup, the patch settings, each part's material)
+- Patch tree: crates/humanity-core/src/surface_patches.rs
+- Native: src/engine/zone_view.rs; material type 28 in assets/shaders/pbr/90-fragment-main.wgsl
+- Design: docs/design/ship-generator.md rung 1, docs/design/ship-geometry.md rung 1
+
+### The Ships in Their Materials: Ship Generator Goal 2 (2026-12-18)
+Press X in the zone view, or pick Settings > Graphics > Ship look, to switch the generated ships
+between their zone colours and their materials. Materials is the default. Each surface is drawn as
+what it is made of, lit by the sun with shadows: the steel hull's 12 x 2.5 m welded plates, the
+roofs' glass panes in their frames, grass and soil on the floor, the radiators' panels, and the
+shield's water where a cut opens it. Air is left out, so a cut shows the floor and the homes. Every
+look is one row of data/ship/looks.ron (pattern, colours, plate size, seam width, roughness), so a
+change in Notepad shows within a second. The patterns are drawn in the shader from metre texture
+coordinates that run on across patches without a seam. Seams and plate shading fade out where they
+would shimmer, from the hull up close to a 15 km ring far off.
+- Looks: data/ship/looks.ron, crates/humanity-ship/src/ship_looks.rs
+- Texture coordinates: crates/humanity-ship/src/ship_gen/shell.rs (`UV_WRAP_M`, `metric`)
+- Native: src/engine/zone_view.rs (material type 29); `ship_look` in assets/shaders/pbr/90-fragment-main.wgsl
+- Design: docs/design/ship-generator.md section 6, "The materials look"
+
 ### Map Label Placement (2026-09-27)
 Star and street names on the Maps views never print over each other: one greedy
 collision pass per view, the standard interactive-map technique. Names are offered

@@ -1,0 +1,569 @@
+//! The ship generator's ZONE VIEW in the world (docs/design/ship-generator.md sections 6 and 9,
+//! rung 1): the generated ship's shell, every surface flat in its zone kind's colour and unlit, so
+//! what is what reads from far away, whole or cut open.
+//!
+//! WHAT IT DRAWS. Every order in `data/ship/orders/`, side by side at full scale where drums.ron's
+//! `lineup` stands them (the operator's first goal, 2026-12-18: "Getting the ships to spawn as the
+//! simple colors in their full size close together so I can easily look at them with the f9 dev
+//! flight cheat"); or, when a rig's `zone_view_ship` pin asks for one, that ship alone where
+//! drums.ron's `floor_at` puts its first ring's floor. Each is planned by the generator
+//! (`humanity_ship::ship_gen`), its surfaces made by `ship_gen::shell`, and all of them drawn by one
+//! patch tree (`humanity_core::surface_patches`): small patches near the eye, large ones far away,
+//! a frame's builds held to `patches.build_ms`. They stand in the ship's frame, so their patches go
+//! in the home's draw list and ride the station offset like everything else aboard.
+//!
+//! THE SWITCHES. `GuiState.world.zone_view`: off, whole, cut in half along the axis, or cut across
+//! where the first ring's floor is lowest (the Z key steps through them; the `zone_view` showcase
+//! verb sets one). On the Maps page, the "Ship zones" layer shows it whole while the page is open.
+//! Off, nothing of it is drawn or built and its meshes are let go, so the frame is the same, bit for
+//! bit, as with no zone view at all (section 8).
+//!
+//! THE TWO LOOKS (`GuiState.world.zone_look`, the X key, Settings > Graphics > Ship look):
+//! - ZONE COLOURS are data (`data/ship/zone_kinds.ron`), one material a kind, of material type 28
+//!   (`MATERIAL_TYPE_FLAT_ZONE`): the colour as it is, no sun and no shadow (90-fragment-main.wgsl).
+//! - MATERIALS (goal 2, 2026-12-18: "get them to render with proper textures"): each surface drawn
+//!   as what it is made of (drums.ron's `materials` by its part's role), lit and shadowed, one
+//!   material a look of `data/ship/looks.ron`, of material type 29 (`MATERIAL_TYPE_SHIP_LOOK`):
+//!   welded plates, glass panes in frames, grass and soil, water, the patterns made in the shader
+//!   from each vertex's metres on its surface. Air is left out of the shell (`Shell::of_without`),
+//!   so a cut shows the space under the homes empty. The Maps page's layer is always zone colours.
+//!
+//! COST (section 8). Measured per frame as `cpu.zone_view` (the selection, the builds, the list)
+//! and its meshes' memory as `vram.zone_view`; the figures for each vantage are in
+//! ship-generator.md, rung 1.
+
+use std::collections::{HashMap, HashSet};
+use std::time::{Duration, Instant};
+
+use glam::{DQuat, DVec3, Quat, Vec3};
+use humanity_core::surface_patches::{self, PatchKey};
+use humanity_ship::drums::Drums;
+use humanity_ship::ship_gen::shell::{Cutaway, Shell};
+use humanity_ship::ship_gen::{self, GenData, ZoneKinds};
+use humanity_ship::ship_looks::{Pattern, ShipLooks};
+
+use crate::engine::state::EngineState;
+use crate::gui::areas::world::{ZoneLook, ZoneView};
+use crate::renderer::mesh::Mesh;
+use crate::renderer::RenderObject;
+
+/// Material type 28, a zone view surface: its base colour exactly as zone_kinds.ron writes it, no
+/// sun, no shadow, no texture, so what is what reads at any distance (2026-12-18). The shader
+/// (90-fragment-main.wgsl) takes it back through the tone curve, as a mirror's glass is, and hands it
+/// to the screens' emitter path; its emissive above 0.05 keeps it out of the shadows
+/// (`local_shadows::casts`). Listed with the other types in renderer/materials.rs.
+pub(crate) const MATERIAL_TYPE_FLAT_ZONE: f32 = 28.0;
+
+/// Material type 29, a zone view surface in its materials look (goal 2, 2026-12-18): lit and
+/// shadowed like any surface, its base colour, metallic and roughness the look's, its `params2` the
+/// look's pattern packed (`humanity_ship::ship_looks::Look::shader_params2`), drawn by
+/// `ship_look` in 90-fragment-main.wgsl from the vertex's metres on its surface. Listed with the
+/// other types in renderer/materials.rs.
+pub(crate) const MATERIAL_TYPE_SHIP_LOOK: f32 = 29.0;
+
+/// How often the ship's files are checked for a change while reuse is on.
+const RECHECK: Duration = Duration::from_secs(1);
+/// A built patch not drawn for this many frames may be let go once the cache is past its cap.
+const IDLE_FRAMES: u64 = 240;
+/// How far past the drawn ship "aboard" reaches, metres: the hand-built ship's own margin
+/// (`ShipStructure::aboard_bounds`).
+const ABOARD_PAD_M: f64 = 50.0;
+
+/// Where "aboard" ends this frame: the hand-built ship's box, and while the zone view is on, the
+/// drawn ship's too, so a camera walking its floor or looking at it from inside stays aboard.
+pub(crate) fn aboard_bounds(state: &EngineState) -> Option<humanity_ship::ship_space::Aabb> {
+    match (state.aboard_bounds, state.zone_view.aboard_box) {
+        (Some((alo, ahi)), Some((blo, bhi))) => Some((alo.min(blo), ahi.max(bhi))),
+        (a, None) => a,
+        (None, b) => b,
+    }
+}
+
+/// The scene pass's far plane is the Render distance setting (frame_tail.rs; 500 m unless changed,
+/// 2,000 m at most), which suits the rooms of a home and would cut the generated ships off a few
+/// hundred metres out: the far side of Drum 1 and every larger ship came out missing (2026-12-18).
+/// While the view is on, the far plane reaches past the farthest corner of the drawn ships, never
+/// nearer than the setting, and the setting comes back when the view is off. Only the projection
+/// reads the far plane, and the depth is reverse-Z floating point, so tens of kilometres cost the
+/// near scene no precision.
+fn reach_far_plane(state: &mut EngineState, (lo, hi): humanity_ship::ship_space::Aabb, cam: DVec3) {
+    let corner = |pick: [bool; 3]| {
+        let c = |i: usize| if pick[i] { hi[i] as f64 } else { lo[i] as f64 };
+        DVec3::new(c(0), c(1), c(2))
+    };
+    let mut reach = 0.0f64;
+    for k in 0..8 {
+        reach = reach.max((corner([k & 1 != 0, k & 2 != 0, k & 4 != 0]) - cam).length());
+    }
+    let setting = state.gui_state.prefs.settings.render_distance;
+    state.camera.far = setting.max((reach * 1.01 + 100.0) as f32);
+    state.zone_view.far_raised = true;
+}
+
+/// What the zone view did last frame, for the dev IPC's status (`zone_view`).
+pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
+    let r = &state.zone_view.report;
+    serde_json::json!({
+        "view": state.gui_state.world.zone_view.id(),
+        "look": r.look,
+        "ship": r.ship,
+        "drawn": r.drawn,
+        "built": r.built,
+        "kept": r.kept,
+        "roots": r.roots,
+        "vram_bytes": r.vram_bytes,
+        "error": r.error,
+        "ships": r.ships.iter().map(|(id, axis, radius)| serde_json::json!({ "order": id, "axis_middle": [axis.x, axis.y, axis.z], "radius_m": radius })).collect::<Vec<_>>(),
+    })
+}
+
+/// The zone view's memory between frames (`State::zone_view`).
+#[derive(Default)]
+pub struct ZoneViewState {
+    // reuse: site: the world's ship, its plan and its shell, tagged with the stamp of every file they
+    // come from (checked once a second) and the switch's cut; with the switch off they are made
+    // again once a second, the rule's schedule form (a plan and shell take milliseconds, not a frame).
+    loaded: Option<Loaded>,
+    checked: Option<Instant>,
+    // reuse: site: the built patches of that shell. With the switch off the drawn patches built
+    // longest ago are built again first, a frame's build time at a time (the planet's
+    // `reuse_off_rebuilds`), so none is older than its turn.
+    built: HashMap<PatchKey, Built>,
+    // reuse: not a reuse: the split set is DEFINED against last frame's (the tree's hysteresis).
+    split: HashSet<PatchKey>,
+    free_meshes: Vec<usize>,
+    /// One material a zone kind (zone colours) and one a material id (materials), made when first
+    /// asked for and set again when the files are read again.
+    materials: HashMap<String, usize>,
+    look_materials: HashMap<String, usize>,
+    frame: u64,
+    /// What the last frame did, for the frame-cost overlay and the rigs' reports.
+    pub report: ZoneReport,
+    /// The drawn ship's box in the ship's frame, padded as the ship's own is, while the view is on:
+    /// where "aboard" reaches (frame_station.rs, through `aboard_bounds`).
+    aboard_box: Option<humanity_ship::ship_space::Aabb>,
+    /// Whether the camera's far plane was pushed past the Render distance setting to reach the
+    /// drawn ships (`reach_far_plane`), so turning the view off puts the setting back.
+    far_raised: bool,
+}
+
+/// What the last frame of the zone view did.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ZoneReport {
+    pub ship: String,
+    /// The look drawn: "zones" or "materials" (`ZoneLook::id`).
+    pub look: &'static str,
+    pub drawn: usize,
+    pub built: usize,
+    /// Patches built and kept (drawn or waiting to be).
+    pub kept: usize,
+    pub roots: usize,
+    pub vram_bytes: u64,
+    pub error: Option<String>,
+    /// Where each ship stands: its order, the middle of its axis in the ship frame, and its
+    /// widest radius (hull and shield), metres.
+    pub ships: Vec<(String, DVec3, f64)>,
+}
+
+/// What `Loaded::ship` says when no one ship is asked for: every order, side by side.
+const LINEUP: &str = "(lineup)";
+
+struct Loaded {
+    stamp: u64,
+    ship: String,
+    cut: ZoneView,
+    look: ZoneLook,
+    result: Result<World, String>,
+}
+
+struct World {
+    /// Every drawn ship's surfaces, each standing where it stands in the ship frame.
+    shell: Shell,
+    drums: Drums,
+    kinds: ZoneKinds,
+    looks: ShipLooks,
+    /// Each of `shell.surfaces`' material id (drums.ron's `materials` by its part's role).
+    surface_material: Vec<String>,
+    /// Every drawn ship's box in the ship's frame, together (cut or not: the ships are all there).
+    aboard_box: humanity_ship::ship_space::Aabb,
+    ships: Vec<(String, DVec3, f64)>,
+}
+
+struct Built {
+    /// None for a patch with nothing to draw (wholly inside an opening).
+    mesh: Option<usize>,
+    material: usize,
+    anchor: DVec3,
+    bytes: u64,
+    built_frame: u64,
+    used_frame: u64,
+}
+
+/// A stamp of every file the zone view reads: names, sizes and modification times.
+fn files_stamp(data_dir: &std::path::Path) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    let mut note = |p: &std::path::Path| {
+        p.hash(&mut h);
+        if let Ok(m) = std::fs::metadata(p) {
+            m.len().hash(&mut h);
+            if let Ok(t) = m.modified() {
+                t.hash(&mut h);
+            }
+        }
+    };
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE] {
+        note(&data_dir.join(rel));
+    }
+    if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
+        let mut paths: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        paths.sort();
+        for p in paths {
+            note(&p);
+        }
+    }
+    h.finish()
+}
+
+/// Read the world's ship, plan it and make its shell.
+/// Read the ship files and make the shell: with `want_ship`, that one ship standing where the
+/// home's ship stands (drums.ron's `floor_at`); without, every order side by side, smallest first
+/// (drums.ron's `lineup`: the operator's first goal, 2026-12-18, every size at full scale to fly
+/// round with F9).
+fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look: ZoneLook) -> Result<World, String> {
+    let drums = Drums::load(data_dir)?;
+    let data = GenData::load(data_dir)?;
+    let looks = ShipLooks::load(data_dir)?;
+    let hull_of = |order_id: &str| data.orders.iter().find(|(id, _)| id == order_id).map(|(_, o)| o.hull_material.clone()).unwrap_or_default();
+    let placed = match want_ship {
+        Some(ship) => {
+            let order = &data.orders.iter().find(|(id, _)| id == ship).ok_or_else(|| format!("no order {ship} in data/ship/orders/"))?.1;
+            let plan = ship_gen::generate(ship, order, &data.rules, &data.bow);
+            let at = drums.ring_to_ship(&plan);
+            vec![(plan, at)]
+        }
+        None => drums.lineup(data.orders.iter().map(|(id, o)| ship_gen::generate(id, o, &data.rules, &data.bow)).collect()),
+    };
+    if placed.is_empty() {
+        return Err(format!("no orders in data/{}/", ship_gen::ORDERS_DIR));
+    }
+    let mut shell = Shell::empty(drums.patches.grid);
+    let mut surface_material = Vec::new();
+    let mut aboard: Option<humanity_ship::ship_space::Aabb> = None;
+    let mut ships = Vec::with_capacity(placed.len());
+    for (plan, at) in &placed {
+        let cutaway = match cut {
+            ZoneView::Half => Cutaway::Half,
+            // Across the first ring where its floor is lowest: the section the home will stand in.
+            ZoneView::Across => Cutaway::Across { x: plan.rings.first().map(|r| (r.x0 + r.x1) / 2.0).unwrap_or(0.0) },
+            ZoneView::Whole | ZoneView::Off => Cutaway::Whole,
+        };
+        let hull = hull_of(&plan.order_id);
+        // In the materials look a part made of a Void material (air) is no solid at all.
+        let void = |role: &str| look == ZoneLook::Materials && looks.of(&drums.material_of(role, 1.0, &hull).0).pattern == Pattern::Void;
+        let mut one = Shell::of_without(plan, cutaway, drums.patches.grid, &void);
+        one.place(*at);
+        surface_material.extend(one.surfaces.iter().map(|s| drums.material_of(plan.parts[s.part].role, s.own_depth_m, &hull).0));
+        shell.append(one);
+        let (x0, x1, r) = plan.extent();
+        let pad = ABOARD_PAD_M;
+        let lo = glam::Vec3::new((at.x + x0 - pad) as f32, (at.y - r - pad) as f32, (at.z - r - pad) as f32);
+        let hi = glam::Vec3::new((at.x + x1 + pad) as f32, (at.y + r + pad) as f32, (at.z + r + pad) as f32);
+        aboard = Some(match aboard {
+            Some((alo, ahi)) => (alo.min(lo), ahi.max(hi)),
+            None => (lo, hi),
+        });
+        ships.push((plan.order_id.clone(), DVec3::new(at.x + (x0 + x1) / 2.0, at.y, at.z), r));
+    }
+    let aboard_box = aboard.unwrap_or((glam::Vec3::ZERO, glam::Vec3::ZERO));
+    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships })
+}
+
+impl ZoneViewState {
+    /// Let every mesh go (switched off, or the shell changed with reuse off).
+    fn release_all(&mut self, renderer: &mut crate::renderer::Renderer) {
+        for (_, b) in self.built.drain() {
+            release(&mut self.free_meshes, renderer, b.mesh);
+        }
+        self.split.clear();
+    }
+
+    /// A newer shell of the same ship (its files changed): keep every patch whose surface the
+    /// change left alone, under its root in the new shell, and let the rest go, so a save rebuilds
+    /// only what it touched (ship-geometry.md section 8).
+    fn remap(&mut self, renderer: &mut crate::renderer::Renderer, old: &Shell, new: &Shell) {
+        let old_keys = old.surface_keys();
+        let new_roots = new.roots_by_key();
+        let mut kept = HashMap::with_capacity(self.built.len());
+        for (k, b) in self.built.drain() {
+            let found = old.roots.get(k.root as usize).and_then(|&(s, ru, rv)| new_roots.get(&(old_keys[s as usize], ru, rv)));
+            match found {
+                Some(&root) => {
+                    kept.insert(PatchKey { root, ..k }, b);
+                }
+                None => release(&mut self.free_meshes, renderer, b.mesh),
+            }
+        }
+        self.built = kept;
+        // The split set names the old roots; the tree finds its splits again in a frame.
+        self.split.clear();
+    }
+
+    /// The material for a zone kind, made the first time it is asked for (a material is never let
+    /// go, so one a kind for the run: about a dozen).
+    fn material(&mut self, renderer: &mut crate::renderer::Renderer, kinds: &ZoneKinds, kind: &str) -> usize {
+        if let Some(&m) = self.materials.get(kind) {
+            return m;
+        }
+        let m = renderer.add_material_full(zone_colour(kinds, kind), 0.0, 1.0, MATERIAL_TYPE_FLAT_ZONE, 1.0);
+        self.materials.insert(kind.to_string(), m);
+        m
+    }
+
+    /// Every kind's material set to zone_kinds.ron's colour again, and every material id's to its
+    /// look in looks.ron (after the files are read again).
+    fn recolour(&mut self, renderer: &mut crate::renderer::Renderer, kinds: &ZoneKinds, looks: &ShipLooks) {
+        for (kind, &m) in &self.materials {
+            renderer.update_material_full(m, zone_colour(kinds, kind), 0.0, 1.0, MATERIAL_TYPE_FLAT_ZONE, 1.0);
+        }
+        for (material, &m) in &self.look_materials {
+            set_look(renderer, m, looks, material);
+        }
+    }
+
+    /// The material for a material id in the materials look, made the first time it is asked for
+    /// (about a dozen for the run, as the kinds').
+    fn look_material(&mut self, renderer: &mut crate::renderer::Renderer, looks: &ShipLooks, material: &str) -> usize {
+        if let Some(&m) = self.look_materials.get(material) {
+            return m;
+        }
+        let m = renderer.add_material_full([1.0; 4], 0.0, 1.0, MATERIAL_TYPE_SHIP_LOOK, 0.0);
+        set_look(renderer, m, looks, material);
+        self.look_materials.insert(material.to_string(), m);
+        m
+    }
+}
+
+/// Write a material id's look (looks.ron's row, else its fallback) into material `m`: its colour as
+/// linear light, metallic, roughness, emissive 0 (so it casts shadows), and the packed pattern.
+fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, looks: &ShipLooks, material: &str) {
+    let look = looks.of(material);
+    let (r, g, b) = look.colour;
+    let colour = [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), 1.0];
+    renderer.update_material_full(m, colour, look.metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
+    renderer.update_material_params2(m, look.shader_params2());
+}
+
+/// A zone kind's colour as linear light (a kind the file does not know is grey).
+fn zone_colour(kinds: &ZoneKinds, kind: &str) -> [f32; 4] {
+    let rgb = kinds.get(kind).map(|k| k.color).unwrap_or((128, 128, 128));
+    [srgb_to_linear(rgb.0), srgb_to_linear(rgb.1), srgb_to_linear(rgb.2), 1.0]
+}
+
+/// Give a patch's mesh slot back (a placeholder in it, the slot on the free list).
+fn release(free: &mut Vec<usize>, renderer: &mut crate::renderer::Renderer, mesh: Option<usize>) {
+    if let Some(m) = mesh {
+        renderer.replace_mesh(m, Mesh::placeholder(&renderer.device));
+        free.push(m);
+    }
+}
+
+/// An sRGB byte as linear light (the materials' colours are linear; zone_kinds.ron's are sRGB, as
+/// the palette's page prints them).
+fn srgb_to_linear(c: u8) -> f32 {
+    let c = c as f64 / 255.0;
+    let l = if c <= 0.04045 { c / 12.92 } else { humanity_core::det_math::powf((c + 0.055) / 1.055, 2.4) };
+    l as f32
+}
+
+/// The frame's step: choose, build and list the zone view's patches into `objects` (the home's
+/// draw list, ship frame), or let them all go when it is off.
+pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>) {
+    let start = Instant::now();
+    let mut cut = state.gui_state.world.zone_view;
+    let mut look = state.gui_state.world.zone_look;
+    // The Maps page's "Ship zones" layer is the zone colours, whole unless the world's view is cut.
+    if state.gui_state.tools.maps.was_open && state.gui_state.tools.maps.layer_on("zone_view") {
+        look = ZoneLook::Zones;
+        if cut == ZoneView::Off {
+            cut = ZoneView::Whole;
+        }
+    }
+    let zv = &mut state.zone_view;
+    if cut == ZoneView::Off {
+        if !zv.built.is_empty() {
+            zv.release_all(&mut gpu!(state).renderer);
+            state.zone_view.report = ZoneReport::default();
+            humanity_core::frame_costs::set_vram("vram.zone_view", 0);
+        }
+        state.zone_view.aboard_box = None;
+        if std::mem::take(&mut state.zone_view.far_raised) {
+            state.camera.far = state.gui_state.prefs.settings.render_distance;
+        }
+        return;
+    }
+    zv.frame += 1;
+
+    // The ship, its plan and its shell: kept while their files and the cut are unchanged.
+    let reuse = humanity_core::reuse::enabled();
+    let want_ship = state.gui_state.world.zone_view_ship.clone();
+    let wanted = want_ship.as_deref().unwrap_or(LINEUP);
+    let due = zv.loaded.is_none() || zv.checked.is_none_or(|t| t.elapsed() >= RECHECK);
+    let changed_switch = zv.loaded.as_ref().is_some_and(|l| l.cut != cut || l.look != look || l.ship != wanted);
+    if due || changed_switch {
+        let dir = humanity_core::storage::data_dir();
+        let stamp = files_stamp(&dir);
+        zv.checked = Some(Instant::now());
+        let same = zv.loaded.as_ref().is_some_and(|l| l.stamp == stamp && l.cut == cut && l.look == look && l.ship == wanted);
+        // With reuse off the shell is made again on every check (once a second).
+        if !(same && reuse) {
+            let result = load(&dir, want_ship.as_deref(), cut, look);
+            let ship = wanted.to_string();
+            if let Err(why) = &result {
+                log::warn!("Zone view: {why}");
+            }
+            // The same ship read again with reuse on keeps what the change left alone; anything
+            // else (another ship or cut, a file that does not read, reuse off) starts again.
+            let old = zv.loaded.take();
+            let renderer = &mut gpu!(state).renderer;
+            match (old.as_ref().filter(|o| reuse && o.ship == ship && o.cut == cut && o.look == look).and_then(|o| o.result.as_ref().ok()), result.as_ref().ok()) {
+                (Some(o), Some(n)) => zv.remap(renderer, &o.shell, &n.shell),
+                _ => zv.release_all(renderer),
+            }
+            if let Ok(w) = &result {
+                zv.recolour(renderer, &w.kinds, &w.looks);
+            }
+            zv.loaded = Some(Loaded { stamp, ship, cut, look, result });
+        }
+    }
+    // The loaded ship is taken out for the frame (the cache beside it is changed while its shell
+    // is read) and put back at the end.
+    let Some(loaded) = state.zone_view.loaded.take() else { return };
+    let world = match &loaded.result {
+        Ok(w) => w,
+        Err(why) => {
+            state.zone_view.report = ZoneReport { ship: loaded.ship.clone(), error: Some(why.clone()), ..Default::default() };
+            state.zone_view.loaded = Some(loaded);
+            return;
+        }
+    };
+
+    // The camera and its frustum in the ship's frame, where the shell stands: render = station
+    // offset + ship (no turn between them: the home's list is drawn unrotated).
+    let so = state.station_off;
+    let to_ship = DVec3::new(so.x as f64, so.y as f64, so.z as f64);
+    let cam = state.camera.position;
+    let cam_ship = DVec3::new(cam.x as f64, cam.y as f64, cam.z as f64) - to_ship;
+    let fov = state.camera.fov_degrees.max(1.0) as f64;
+    let proj = humanity_terrain::celestial_projection::celestial_projection_f64(fov, state.camera.aspect.max(0.01) as f64);
+    let frustum = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4()))
+        .into_local(DQuat::IDENTITY, to_ship);
+    let (_, viewport_h) = gpu!(state).renderer.viewport_size();
+    let params = world.drums.patches.select_params(viewport_h.max(1) as f64 / fov.to_radians());
+    let sel = {
+        let zv = &state.zone_view;
+        // With the Maps page open its world layer draws this list from its own camera, so nothing
+        // is culled by the player's view (the far side comes out coarse, and whole).
+        let cull = !state.gui_state.tools.maps.was_open;
+        surface_patches::select(&world.shell, cam_ship, &|c, r| !cull || frustum.sphere_visible(c, r), &zv.split, &|k| zv.built.contains_key(k), &params)
+    };
+
+    // Builds, the most wanted first, inside the frame's build time; with reuse off, then the drawn
+    // patches built longest ago, again.
+    let budget = Duration::from_secs_f64(world.drums.patches.build_ms.max(0.1) / 1000.0);
+    let mut queue: Vec<PatchKey> = sel.requests.clone();
+    if !reuse {
+        let zv = &state.zone_view;
+        let mut stale: Vec<(u64, PatchKey)> =
+            sel.draws.iter().filter_map(|k| zv.built.get(k).map(|b| (b.built_frame, *k))).filter(|(f, _)| *f < zv.frame).collect();
+        stale.sort();
+        queue.extend(stale.into_iter().map(|(_, k)| k));
+    }
+    let mut builds = 0;
+    let build_start = Instant::now();
+    for key in queue {
+        if builds > 0 && build_start.elapsed() >= budget {
+            break;
+        }
+        let Some(pm) = world.shell.patch_mesh(&key) else { continue };
+        let bytes = (pm.vertices.len() * std::mem::size_of::<humanity_core::vertex::Vertex>() + pm.indices.len() * 4) as u64;
+        let zv = &mut state.zone_view;
+        let renderer = &mut gpu!(state).renderer;
+        let material = match look {
+            ZoneLook::Zones => zv.material(renderer, &world.kinds, &pm.kind),
+            ZoneLook::Materials => zv.look_material(renderer, &world.looks, &world.surface_material[pm.surface]),
+        };
+        let old = zv.built.remove(&key).and_then(|b| b.mesh);
+        let slot = if pm.indices.is_empty() {
+            // Nothing to draw (wholly inside an opening): built, with no mesh.
+            release(&mut zv.free_meshes, renderer, old);
+            None
+        } else {
+            let mesh = Mesh::from_vertices(&renderer.device, &pm.vertices, &pm.indices);
+            Some(match old.or_else(|| zv.free_meshes.pop()) {
+                Some(m) => {
+                    renderer.replace_mesh(m, mesh);
+                    m
+                }
+                None => renderer.add_mesh(mesh),
+            })
+        };
+        zv.built.insert(key, Built { mesh: slot, material, anchor: pm.anchor, bytes, built_frame: zv.frame, used_frame: zv.frame });
+        builds += 1;
+    }
+
+    // The list: each drawn patch at its anchor in the ship's frame.
+    let zv = &mut state.zone_view;
+    let mut drawn = 0;
+    for key in &sel.draws {
+        if let Some(b) = zv.built.get_mut(key) {
+            b.used_frame = zv.frame;
+            let Some(mesh) = b.mesh else { continue };
+            let at = b.anchor;
+            objects.push(RenderObject {
+                fade: 0.0,
+                position: Vec3::new(at.x as f32, at.y as f32, at.z as f32),
+                rotation: Quat::IDENTITY,
+                scale: Vec3::ONE,
+                mesh,
+                material: b.material,
+            });
+            drawn += 1;
+        }
+    }
+    zv.split = sel.split;
+
+    // Past three budgets' worth, let go of the patches longest out of view.
+    let cap = world.drums.patches.max_leaves * 3;
+    if zv.built.len() > cap {
+        let frame = zv.frame;
+        let mut idle: Vec<(u64, PatchKey)> =
+            zv.built.iter().filter(|(_, b)| frame - b.used_frame > IDLE_FRAMES).map(|(k, b)| (b.used_frame, *k)).collect();
+        idle.sort();
+        let excess = zv.built.len() - cap;
+        for (_, k) in idle.into_iter().take(excess) {
+            if let Some(b) = zv.built.remove(&k) {
+                release(&mut zv.free_meshes, &mut gpu!(state).renderer, b.mesh);
+            }
+        }
+    }
+    let vram: u64 = zv.built.values().map(|b| b.bytes).sum();
+    zv.report = ZoneReport {
+        ship: loaded.ship.clone(),
+        look: look.id(),
+        drawn,
+        built: builds,
+        kept: zv.built.len(),
+        roots: world.shell.roots.len(),
+        vram_bytes: vram,
+        error: None,
+        ships: world.ships.clone(),
+    };
+    zv.aboard_box = Some(world.aboard_box);
+    reach_far_plane(state, world.aboard_box, cam_ship);
+    let zv = &mut state.zone_view;
+    zv.loaded = Some(loaded);
+    humanity_core::frame_costs::set_vram("vram.zone_view", vram);
+    humanity_core::frame_costs::record_cpu("cpu.zone_view", start.elapsed());
+}
+

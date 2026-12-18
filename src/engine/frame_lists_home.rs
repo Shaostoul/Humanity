@@ -82,6 +82,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
     }
 
+    // The ship generator's zone view (engine/zone_view.rs): the generated ship's patches, in the
+    // ship's frame like the home, so they ride the station offset with it. Off, it lists nothing.
+    if !state.gui_state.build.showroom_active {
+        crate::engine::zone_view::push(state, &mut f.all_objects);
+    }
+
     // During the character-select showroom the home is HIDDEN so the avatar
     // floats against the backdrop; otherwise draw the full home.
     let showroom = state.gui_state.build.showroom_active;
