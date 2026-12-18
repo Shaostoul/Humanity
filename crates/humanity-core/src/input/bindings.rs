@@ -107,9 +107,7 @@ game_actions! {
     BuildEditor => "build_editor",
     /// Show or hide the home's roof; turns a built piece in hand a quarter (engine/build_place.rs).
     ToggleRoof => "toggle_roof",
-    /// Show or hide the ship's hull wrap.
-    ToggleHull => "toggle_hull",
-    /// Step the ship generator's zone view: off, whole, cut in half, cut across.
+    /// Step the ship generator's zone view: your ship, every size, cut in half, cut across.
     ToggleZoneView => "toggle_zone_view",
     /// Swap the zone view's look: zone colours or materials.
     ShipLook => "ship_look",

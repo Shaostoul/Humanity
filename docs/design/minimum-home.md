@@ -1,7 +1,14 @@
 # The minimum home: one studio on a spiral, growing to the one-person homestead, cattle and trees
 
 Status: **direction approved by the operator, 2026-12-11; two levels decided 2026-12-12; the details
-are a proposal.** Rung 1 of section 15, the data model, was built on 2026-12-12; the rest is not
+are a proposal.** Rung 1 of section 15, the data model, was built on 2026-12-12. **2026-12-18:** the one-person
+homestead of section 5.1 stands on a cell of the generated ring as the only start
+(`data/homes/homestead.ron`, its household `data/machines/home_cell.ron`: the furniture and the
+greenhouses' beds, with no loops yet, because the water, air and nutrient machines belong in the
+home pod under the deck; [ship-generator.md](ship-generator.md) section 9 rung 2). The command
+center has every page of the game round its seat on ten 36-inch screens; two hang on the trunk's
+face in front of the seat and the rest on the room's back and north walls, because the trunk's faces
+are 1.0 and 0.7 m and its east face holds the access door (in-world-screens.md section 6). The rest is not
 built yet. Section 16 lists what is decided and what is still open. **2026-12-15:** one storey, one
 person, one lift, on a grid of cells over the drum with a tall shared underside
 ([home-grid.md](home-grid.md)); it changes sections 5 and 12, and the one-person needs scan's

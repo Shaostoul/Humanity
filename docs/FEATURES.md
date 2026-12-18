@@ -3566,6 +3566,33 @@ zone_view_ship showcase verbs.
 - Native: src/engine/zone_view.rs; material type 28 in assets/shaders/pbr/90-fragment-main.wgsl
 - Design: docs/design/ship-generator.md rung 1, docs/design/ship-geometry.md rung 1
 
+### Your Home on the Generated Colony Ship: Ship Generator Goal 3 (2026-12-18)
+You now live on the generated 1,000,000-home colony module (colony_1m), on one cell of its first
+ring's floor, in a homestead built round its lift. The hand-made seed ship (mothership-1, First
+Street, the 55 x 89 m homesteads, the cabins and the hull wrap) is gone, on the operator's yes. The
+ship is drawn round you in its materials, always: the floor's soil running away up the curve of the
+ring on both sides, the glass roof's panes letting the sky and the sun through, the hull beyond.
+- **The home** (data/homes/homestead.ron): one person on one 21 x 34 m cell. A 5 x 8 m house of
+  wood round the pillar (the trunk of utility lines, the spiral stair and a 1,600 kg lift's shaft
+  in one column at the eye of the Fibonacci spiral), four greenhouses (cool, warm, temperate,
+  tropical), a hens' coop and open grass. Its furniture and growing beds are
+  data/machines/home_cell.ron: bed, wardrobe, kitchen, desk, the home's command seat and server,
+  the wet room, the respawn pod by the lift, the greenhouses' beds and towers. No loops yet: the
+  water, air and nutrient machines belong in the home pod under the deck, which waits for the
+  underside (the acre's two households, home.ron and home_solo.ron, stay as files no start names).
+- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
+  row pairs nearest halfway along the ring, each with its street (the path round the ring) and
+  front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
+  seed ship's shared places (the Commons with its mess hall, General Services, the South Commons)
+  moved onto cells of their own with their ids, from data/ship/shared_places.ron. Made again from
+  the files at every load, the same on the game and the relay.
+- **The zone view** (Z) now steps your ship alone, every size beside it (the row moved past your
+  ship's hull), and the cuts, which open your ship too. The glass is see-through (looks.ron's
+  `alpha`), and in the materials look the empty cells are open floor.
+- **One start:** the homestead, for one person (data/homes/starts.ron).
+- Native: src/engine/zone_view.rs; the home as before (engine/home_plot.rs, save_slot.rs)
+- Design: docs/design/ship-generator.md section 9, rung 2; docs/design/home-grid.md; docs/design/minimum-home.md
+
 ### The Ships in Their Materials: Ship Generator Goal 2 (2026-12-18)
 Press X in the zone view, or pick Settings > Graphics > Ship look, to switch the generated ships
 between their zone colours and their materials. Materials is the default. Each surface is drawn as
@@ -4365,7 +4392,7 @@ The operator asked whether a player running in front of the bedroom's mirror wou
 - Native: `src/renderer/mirror.rs` (the reflection camera `reflected_view`, `picture_size`, the levels, `mirror_begin` / `mirror_end`, the counter), `src/engine/mirrors.rs` (`pick`, `choose`, `render`, the glass quads, the mirror probe), `src/renderer/camera.rs` (`Camera::off_axis`), `src/renderer/skinning.rs` (`skin_mirror_twin`), `src/engine/animation.rs` (the twin for the glass, `Person::mirror_only`), `assets/shaders/pbr/90-fragment-main.wgsl` (type 24 with `params2.y = 1`), `80-fragment-shared.wgsl` (`aces_inverse`)
 - Measured (2026-11-21, RTX 4070 at 2560 x 1387, the bedroom mirror 2.25 m away, the machine loaded by other builds so the figures run high): High 1.31 ms of the graphics card and about 2.8 ms of processor submission (744 of the scene's 3,180 draws), Low 0.50 ms; nothing with no mirror in view or at Off.
 - Settings > Graphics > Light and sky > **Mirror reflections** (Off, Low, High; `data/gui/mirror_levels.json`), each level's sharpness and most video memory beside it, the measured `gpu.mirror_scene`, `gpu.mirror_transparent`, `cpu.mirror_scene`, `vram.mirror`, and what the mirrors draw now. Performance page: the Mirrors rows.
-- Showcase: `mirror` ("0" the red twin, a level id, "auto"), `mirror_me` ("0" leaves you out of the reflection), `mirror_probe` (writes `debug/mirror_probe.json`). Rig: `home-bedroom-mirror` (passes counted, your body judged in the glass by the shown/hidden method), `-nobody` (the figure check's red twin), `-away`, `-off`, `-low` (`scripts/lib/mirror-check.js`).
+- Showcase: `mirror` ("0" the red twin, a level id, "auto"), `mirror_me` ("0" leaves you out of the reflection), `mirror_probe` (writes `debug/mirror_probe.json`). Rig: `home-mirror` (the wet corner's mirror since 2026-12-18; passes counted, your body judged in the glass by the shown/hidden method), `-nobody` (the figure check's red twin), `-away`, `-off`, `-low` (`scripts/lib/mirror-check.js`).
 - Design: `docs/design/mirrors.md`; engine rules: `docs/ai/renderer.md` (Mirrors)
 
 ### Hashed alpha under Temporal: one-pass card hair, far tree cards, dithered crossfades (renderer roadmap rung 1b, 2026-11-13)
@@ -6413,8 +6440,8 @@ Data-driven quest progression from RON files. 10 objective kinds: Gather, Craft,
 - **Travel** is done while the player stands in the place AND it is the current step (`destinations_here`): walking past a place earlier does not count. A destination can be `at: Some(OwnFrontDoor(out_m: 1.5))` instead of a fixed `pos`: the doorstep of the player's OWN front door, on whichever plot they were given (the Commons for a family plot, First Street for a street plot), published every frame from the assembled ship (`front_door_of`, `publish_front_door`, `FRONT_DOOR_KEY`). A step line can say what the door opens on with `{front_door_opens_on}` (`step_text`). A guest (no plot, the home put away) has no front door aboard, and cannot build or craft at the home's stations either, so a guest's opening waits until they hold a plot or play solo.
 - Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) walks the whole opening on the shipped data with the real systems, plus one test per new kind, the HUD's 64 characters for every step of every shipped quest on every plot, the names each step quotes, and a returning player; `every_shipped_home_has_what_the_starter_quests_need` (`crates/humanity-ship/src/machines.rs`) checks both shipped homes have the food, the seeds, the tower, the stations and every recipe input the chain uses.
 
-**Each start has its own opening (ship homes increment 6, 2026-10-12).** A new character is given its start's `opening` (data/homes/starts.ron): the Homestead's First Steps above, or the Cabin's **Settling In** (`gs_first_steps_cabin`): check your vitals, walk to the mess hall, take a meal at the serving counter, visit the recreation room, head home to your cabin door. The mess hall and the recreation room are destinations of a new kind, `at: Some(NearestVolume(zone_type: ...))`: the ship's labelled volume of that zone type nearest the player's own front door (nearest where they stand, for a guest), the place being its whole floor plus the destination's radius (the ship's volumes are published every frame beside the front door, `publish_front_door`, `SHIP_PLACES_KEY`). The Quests page never offers another start's opening (`ship::starts::opening_quests`).
-- Data: `data/quests/getting_started.ron` (`gs_first_steps_cabin`), `data/entities/destinations.ron` (`mess_hall`, `recreation`), `data/homes/starts.ron` (`opening`)
+**Each start has its own opening (ship homes increment 6, 2026-10-12).** A new character is given its start's `opening` (data/homes/starts.ron): the Homestead's First Steps above. (The Cabin's **Settling In**, `gs_first_steps_cabin`, went with the cabin start and the seed ship on 2026-12-18.) The mess hall and the recreation room are destinations of a new kind, `at: Some(NearestVolume(zone_type: ...))`: the ship's labelled volume of that zone type nearest the player's own front door (nearest where they stand, for a guest), the place being its whole floor plus the destination's radius (the ship's volumes are published every frame beside the front door, `publish_front_door`, `SHIP_PLACES_KEY`). The Quests page never offers another start's opening (`ship::starts::opening_quests`).
+- Data: `data/quests/getting_started.ron` (`gs_first_steps`), `data/entities/destinations.ron` (`mess_hall`, `recreation`), `data/homes/starts.ron` (`opening`)
 - Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) (`the_cabin_opening_walks_on_this_data`, `the_mess_hall_is_the_nearest_one`), `crates/humanity-systems/src/quests/mod.rs` (`a_shared_place_aboard_is_its_whole_floor`)
 
 **The survival chains, rung 1 (2026-11-20, docs/design/quest-chains.md section 4.3).** Eight offered or chained quests that teach water, food, rest, clean hands and first aid, each fact sourced in the data and refuted before it shipped: Water First (look at Hydration, fill and drink bottles, take in 2.5 L in one day, hold Hydration at 60 or more for a day), Food First (2,000 kcal in one day) and its branches Keep It and Grow Your Own (plant a crop, harvest a lettuce you grew and eat it; 2026-11-21), A Night's Sleep (Energy 25 or more for two days; a regular sleeper's day ends tired and above the line since Energy reaches it after 17 waking hours, Williamson and Feyer 2000, no nap needed), Clean Hands (Waste 75 or less for three days), Ready for Accidents and When Water Leaves You (mix and drink oral rehydration salts). Homestead start only (`QuestDef::starts`) until the per-start test (P10). The engine pieces:

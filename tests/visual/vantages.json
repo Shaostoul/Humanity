@@ -872,8 +872,9 @@
     },
     {
       "id": "home-overview-noon",
-      "desc": "The whole acre from beyond its south end (photograph-home 00 pose) at 12:00 station time.",
-      "expect": "The acre under its glass roof, walls casting short shadows into the rooms.",
+      "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
+      "desc": "The whole one-person homestead from beyond its open grass (scripts/home-vantages.json 00-overview), looking down the cell at 12:00 station time.",
+      "expect": "Down the 21 x 34 m cell: the open grass nearest, the hens' coop and run beside it, the four glass greenhouses past them, then the house with its 3 m roof and the lift's tower; walls cast short shadows into the rooms.",
       "_why": "Sun cascades increment 0 (docs/design/sun-cascades.md): the home never cast into the sun shadow map, so a shelf under three shelves read 130 sRGB against the open floor's 133 at noon. These vantages hold a ROOM pose at a PINNED clock (the station verb's `pose`), which photograph-home.js cannot do: its `cam` pose is not re-glued to the station when the hour moves the orbit. Score with scripts/home-shadow-metrics.mjs.",
       "_pair_note": "The racks vantages share one pose and differ only in `time` (the home-clock hours: 14.15 dawn, 20.15 noon, 8.15 night). Same-boot A/B: showcase `sun_shadows` 0/1 and `near_levels` 0/1 through scripts/probe-hot-ab.js with same_park.",
       "regressions": [
@@ -881,7 +882,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "27.5,26,96,0,-0.42",
+        "pose": "10.5,14,-12,3.1416,-0.45",
         "time": 20.15
       },
       "showcase": {
@@ -953,6 +954,7 @@
     },
     {
       "id": "home-racks-noon",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room racks (photograph-home 25b pose) at 12:00 station time.",
       "expect": "Sun through the glass roof on the open floor; the shelf tops under other shelves in shadow, not lit like the floor.",
       "_why": "Sun cascades increment 0 (docs/design/sun-cascades.md): the home never cast into the sun shadow map, so a shelf under three shelves read 130 sRGB against the open floor's 133 at noon. These vantages hold a ROOM pose at a PINNED clock (the station verb's `pose`), which photograph-home.js cannot do: its `cam` pose is not re-glued to the station when the hour moves the orbit. Score with scripts/home-shadow-metrics.mjs.",
@@ -1003,6 +1005,7 @@
     },
     {
       "id": "home-upstairs-bedroom-noon",
+      "parked": "Staged upstairs in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has one storey (its second level is the underside, down the pillar, not built yet): re-staging waits for a home with an upper floor or moves the check to the cell home's studio, with a capture and the desc and expect rewritten.",
       "desc": "The homestead's upstairs bedroom (ship homes increment 7, over the dining room) at 12:00 station time; the lane L measurement pose.",
       "expect": "A lit room on the upper floor standing on its solid floor: no light from the dining room's lamps below leaks up through the floor, and nothing lit from below shows on this room's walls.",
       "_why": "Lane L of increment 7 (docs/design/room-gi.md, Floors between storeys): solid floor slabs stop lamp light and sunlight in the room GI and the lighting. Upstairs is where the remaining cost of that test sits (the ground floor's lamps reach up through the glass lids): +0.53 ms at 2560x1387 on 2026-10-21, same-boot showcase slab_occlusion 0/1.",
@@ -1023,9 +1026,10 @@
       "settle_s": 10
     },
     {
-      "id": "home-bedroom-mirror",
-      "desc": "The bedroom's standing mirror from 2.3 m in front of it, in first person (2026-11-21, docs/design/mirrors.md): the glass reflects the room and the player's own body.",
-      "expect": "Centre, a full-height mirror in a dark walnut frame against the bedroom's east wall. In the glass: the bedroom behind the viewer turned left for right, lit as the room is, and the player's own body standing in it facing out of the glass, head and all, in its clothes, at the size a person 2.3 m away from a mirror looks (their reflection 4.6 m away). Beside the mirror on the left, the Profile page on a wall screen.",
+      "id": "home-mirror",
+      "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
+      "desc": "The wet corner's mirror over its basin from 2.1 m in front of it, in first person (docs/design/mirrors.md): the glass reflects the corner and the player's own body.",
+      "expect": "Centre, a mirror over the white basin on the wet corner's north wall. In the glass: the corner behind the viewer turned left for right, lit as the room is, and the player's own body standing in it facing out of the glass, at the size a person 2.1 m from a mirror looks (their reflection 4.2 m away).",
       "_why": "Mirrors (2026-11-21): the operator asked whether a player running in front of the bedroom's mirror would see their model; it was a screen showing the Profile page. The mirror probe counts the reflection passes the renderer drew (one a frame while the mirror is in view) and photographs the view again with the player left out of the reflection (showcase mirror_me 0): the body must change a real share of the glass and nothing outside it (scripts/lib/mirror-check.js).",
       "regressions": [
         "a mirror in view draws its reflection on every frame",
@@ -1035,7 +1039,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "39.6,4.7,32.5,1.5708,-0.1"
+        "pose": "5.9,1.6,23.3,0,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -1054,9 +1058,10 @@
       }
     },
     {
-      "id": "home-bedroom-command-center",
-      "desc": "The Bedroom's command center (in-world screens rung 3, 2026-11-27, docs/design/in-world-screens.md section 6) from its north-east corner looking south-west: all nine page screens of its two screen walls in view.",
-      "expect": "Left of the far corner, on the south wall past the hall door: two rows of three page screens (Inventory, Crafting, Quests over Maps, Ship status, Home). Right of it, on the west wall: Chat, Tasks and Calendar in one row above the bed, their bottoms clear of its headboard. Every screen shows its page (none blank or white); nothing overlaps the bed, the door or the mirror.",
+      "id": "home-command-center",
+      "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
+      "desc": "The home's command center (in-world screens, docs/design/in-world-screens.md section 6) from beside its seat, looking east: the page screens of its three screen walls.",
+      "expect": "Ahead on the east wall, two rows of two page screens (Inventory and Crafting over Quests and Home); close on the right, on the wall behind the seat, two rows of two more (Chat, Tasks, Calendar, Profile); the trunk's Maps and Ship status are behind the viewer's left shoulder. Every screen in view shows its page (none blank or white); none overlaps another or a door.",
       "_why": "The operator, 2026-11-21: \"We can treat the bedroom as the battlestation/command center for one player. So, we can setup multiple TVs to cover all the game menu pages.\" Nine page screens in view is the case the old nearest-four framing froze; the frame-cost pose of the 2026-11-27 measurement.",
       "regressions": [
         "every page screen in view is drawn (taking turns), none frozen",
@@ -1065,7 +1070,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "41.3,4.7,30.8,-2.348,-0.03"
+        "pose": "5.35,1.6,25.5,1.9,-0.02"
       },
       "showcase": {
         "clouds": "1",
@@ -1077,8 +1082,9 @@
       "settle_s": 12
     },
     {
-      "id": "home-bedroom-mirror-nobody",
-      "desc": "The bedroom's mirror from the home-bedroom-mirror pose with the player left out of the reflection from the start (showcase mirror_me 0; 2026-11-21, docs/design/mirrors.md).",
+      "id": "home-mirror-nobody",
+      "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
+      "desc": "The wet corner's mirror from the home-mirror pose with the player left out of the reflection from the start (showcase mirror_me 0; docs/design/mirrors.md).",
       "expect": "The same view as home-bedroom-mirror, the room in the glass with nobody standing in it.",
       "_why": "The figure check's red twin on real pixels, in the same boot: with no body in either picture the check must FAIL (figure_expect fail), so a pass of home-bedroom-mirror means it saw the player's body, not noise between two captures.",
       "regressions": [
@@ -1088,7 +1094,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "39.6,4.7,32.5,1.5708,-0.1"
+        "pose": "5.9,1.6,23.3,0,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -1109,8 +1115,9 @@
       }
     },
     {
-      "id": "home-bedroom-mirror-away",
-      "desc": "The same place in the bedroom turned round, the mirror behind the viewer (2026-11-21, docs/design/mirrors.md).",
+      "id": "home-mirror-away",
+      "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
+      "desc": "The same place in the wet corner turned round, the mirror behind the viewer (docs/design/mirrors.md).",
       "expect": "The bedroom looking west toward the bed; no mirror in view.",
       "_why": "The red twin of home-bedroom-mirror: with no mirror in view, not one reflection pass may be drawn (the mirror probe counts them).",
       "regressions": [
@@ -1120,7 +1127,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "39.6,4.7,32.5,-1.5708,-0.1"
+        "pose": "5.9,1.6,23.3,3.1416,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -1136,8 +1143,9 @@
       }
     },
     {
-      "id": "home-bedroom-mirror-off",
-      "desc": "Facing the bedroom's mirror with Mirror reflections pinned Off (showcase mirror 0; 2026-11-21, docs/design/mirrors.md).",
+      "id": "home-mirror-off",
+      "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
+      "desc": "Facing the wet corner's mirror with Mirror reflections pinned Off (showcase mirror 0; docs/design/mirrors.md).",
       "expect": "The same view as home-bedroom-mirror, the glass plain silver with no picture in it.",
       "_why": "The setting's levels change the pass: at Off a mirror in view draws nothing (the mirror probe counts no pass), the glass plain silvered glass.",
       "regressions": [
@@ -1147,7 +1155,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "39.6,4.7,32.5,1.5708,-0.1"
+        "pose": "5.9,1.6,23.3,0,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -1164,8 +1172,9 @@
       }
     },
     {
-      "id": "home-bedroom-mirror-low",
-      "desc": "Facing the bedroom's mirror with Mirror reflections pinned Low (showcase mirror low; 2026-11-21, docs/design/mirrors.md).",
+      "id": "home-mirror-low",
+      "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
+      "desc": "Facing the wet corner's mirror with Mirror reflections pinned Low (showcase mirror low; docs/design/mirrors.md).",
       "expect": "The same view as home-bedroom-mirror, the reflection a little softer.",
       "_why": "The setting's levels change the pass: at Low the reflection is drawn at half the glass's screen sharpness each way (the probe's size about half of High's).",
       "regressions": [
@@ -1175,7 +1184,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "39.6,4.7,32.5,1.5708,-0.1"
+        "pose": "5.9,1.6,23.3,0,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -1193,6 +1202,7 @@
     },
     {
       "id": "home-racks-dawn",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room racks (25b pose) at 06:00 station time.",
       "expect": "Low sun: long shadows from the walls and racks across the floor.",
       "_why": "Sun cascades increment 0 (docs/design/sun-cascades.md): the home never cast into the sun shadow map, so a shelf under three shelves read 130 sRGB against the open floor's 133 at noon. These vantages hold a ROOM pose at a PINNED clock (the station verb's `pose`), which photograph-home.js cannot do: its `cam` pose is not re-glued to the station when the hour moves the orbit. Score with scripts/home-shadow-metrics.mjs.",
@@ -1216,6 +1226,7 @@
     },
     {
       "id": "home-racks-night",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room racks (25b pose) at 00:00 station time: the no-sun reference.",
       "expect": "No sun on anything; lamps and room GI only. The shadowed shelf at noon should read within 10% of this.",
       "_why": "Sun cascades increment 0 (docs/design/sun-cascades.md): the home never cast into the sun shadow map, so a shelf under three shelves read 130 sRGB against the open floor's 133 at noon. These vantages hold a ROOM pose at a PINNED clock (the station verb's `pose`), which photograph-home.js cannot do: its `cam` pose is not re-glued to the station when the hour moves the orbit. Score with scripts/home-shadow-metrics.mjs.",
@@ -1239,6 +1250,7 @@
     },
     {
       "id": "film-racks-night",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room racks (25b pose) at 00:00 station time with the tents' doors DOWN: the racks seen through their frosted covers, room lights only.",
       "expect": "The shelves and mushrooms inside each tent read as soft shapes through the milky cover, softer toward the back of the tent; the shelves inside a tent are a little dimmer than they were with the doors up (the cover passes about 80% of the lamp's light).",
       "_why": "The fruiting tent's follow-ups (2026-11-13, operator: \"Let's give those a shot.\"): the frosted film as a partial caster (renderer/shadow_transmit.rs) and the blur behind it (renderer/film_blur.rs). The home-racks vantages hold the doors up for the shadow gate; these hold them down so the film is in the way. Same-boot A/B through scripts/probe-hot-ab.js with same_park: showcase partial_shadows 0/1 (the light through the cover) and film_blur 0/1 (the blur).",
@@ -1260,6 +1272,7 @@
     },
     {
       "id": "film-racks-noon",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room racks (25b pose) at 12:00 station time with the tents' doors DOWN: the noon sun through the glass roof and the frosted covers.",
       "expect": "The sun through the glass roof is a little dimmer on the open floor than before glass cast (about 8% at this sun); inside the tents the shelves get the sun through the cover too, about 20% dimmer again; what is behind each cover reads as soft shapes.",
       "_why": "The fruiting tent's follow-ups (2026-11-13): the near sun tile holds the glass roof and the films as partial casters (renderer/shadow_transmit.rs); the blur behind the film (renderer/film_blur.rs). Same-boot A/B as film-racks-night.",
@@ -1281,6 +1294,7 @@
     },
     {
       "id": "home-beds-noon",
+      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
       "desc": "The greenhouse beds (photograph-home 24 pose) at 12:00 station time.",
       "expect": "Potato and oilseed beds in sun; plant and bed shadows on the soil.",
       "_why": "Sun cascades increment 0 (docs/design/sun-cascades.md): the home never cast into the sun shadow map, so a shelf under three shelves read 130 sRGB against the open floor's 133 at noon. These vantages hold a ROOM pose at a PINNED clock (the station verb's `pose`), which photograph-home.js cannot do: its `cam` pose is not re-glued to the station when the hour moves the orbit. Score with scripts/home-shadow-metrics.mjs.",
@@ -1302,6 +1316,7 @@
     },
     {
       "id": "home-pipes-simplified",
+      "parked": "Staged in the 55 x 89 m acre's plant room, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's water, air and nutrient machines belong in the home pod under the deck and are not placed yet (minimum-home.md), so there are no pipe runs to mark: re-staging waits for that pod.",
       "desc": "The plant room's pipes and cables from inside the room, looking north at the water machines and the battery bank, SIMPLIFIED pipe markings.",
       "expect": "Copper water risers and ceiling runs (bright salmon-pink metal, measured copper), black power cords and rubber hoses, each carrying single coloured bands (blue on water, orange on power) beside the machines, past the bends and along the runs. No run painted wholly in one utility colour.",
       "_why": "Pipe marking increment 1 (2026-10-04, docs/reference/findings/2026-10-04-pipe-marking-standards.md): pipe bodies draw their material and the ship's scheme, ISO 14726, marks their contents with bands. Before it, every run was painted wholly in a utility colour that clashed with every scheme.",
@@ -1325,6 +1340,7 @@
     },
     {
       "id": "home-pipes-full",
+      "parked": "Staged in the 55 x 89 m acre's plant room, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's water, air and nutrient machines belong in the home pod under the deck and are not placed yet (minimum-home.md), so there are no pipe runs to mark: re-staging waits for that pod.",
       "desc": "The plant room's pipes, as home-pipes-simplified, FULL pipe markings.",
       "expect": "The same runs, each marker now the scheme's whole marker: blue, green, blue only on the lines leaving the purifier (drinking water), blue, yellow, blue on the air handlers' condensate lines, plain blue on the cistern's untreated water, brown and orange stripes on power cords; fuel and air still single bands (their group colour is the code).",
       "_why": "Pipe marking increment 1 (2026-10-04): the full-realism mode of the same markers.",
@@ -1347,6 +1363,7 @@
     },
     {
       "id": "ship-first-street",
+      "parked": "Staged over First Street and its twelve homes, deleted with the seed ship on 2026-12-18 (the operator's yes). The ring's twelve plots stand on their streets beside Main Street (crates/humanity-ship/src/ring_plots.rs): re-staging is a pose over them, a capture, and the desc and expect rewritten.",
       "desc": "The twelve homes along First Street (2026-10-04) from above the ship's north end, 55 m up, looking south down the street at 12:00 station time with the hull hidden (showcase hull 0, what the H key does): the hull's plating covers every plot but the camera's own home, so this is the one view where the plots stand in a row.",
       "expect": "Bottom centre-right, p1, the camera's own home, open under its glass roof with its rooms, machines and plants; left of it the Commons with the corridor from p1's door, and from the Commons' south end First Street, a narrow glass-roofed strip, running south into the distance. Along the street's west side (right of it), a row of eleven neighbour homesteads with plain opaque roofs, p2 to p12, each 89 m long with a 10 m gap before the next and its short door corridor across to the street, shrinking into the distance toward the far end 1.2 km away. In the street near its north end, three small rare-ore veins (data/entities/wild_spawns.ron, the first-hour audit's B5); nothing else stands in the street or in a gap between homes.",
       "_why": "More plots along First Street (2026-10-04, docs/design/ship-homes-and-logistics.md, 'More plots along First Street, as built'): ten plots added so more than two people can have homes on a shared server. A neighbour's home is drawn as the default homestead (crates/humanity-ship/src/neighbours.rs), and from the street at eye height only its door corridor's mouth shows, a thin slit at a grazing angle; from above, with the hull hidden, every plot shows.",
@@ -1364,13 +1381,13 @@
       "showcase": {
         "clouds": "1",
         "cloud_cover": "0.35",
-        "weather": "clear",
-        "hull": "0"
+        "weather": "clear"
       },
       "settle_s": 10
     },
     {
       "id": "ship-cabin-row",
+      "parked": "Staged over the cabin block beside First Street, deleted with the seed ship on 2026-12-18 (the operator's yes). The generated ring has no cabins yet: re-staging waits for the ring's first cabins.",
       "desc": "The cabin block (ship homes increment 6, lane 1A) from 30 m up beside its middle, looking south-west and steeply down at 12:00 station time with the hull hidden (showcase hull 0): the sixteen cabins, the hall beside them, First Street and the Commons. Moved up from 7 m on 2026-10-12, where the row ran edge-on into the starfield and its roofs could not be judged.",
       "expect": "Lower left to centre, the row of sixteen cabins seen from above: one long strip of plain opaque steel roofs divided by a seam every 2.5 m, sixteen sections in all, each 3.15 m across, with a dark door corridor joining each to the narrow hall beside it. Next to the hall, the long wide glass roof of First Street running away to the top of the frame, with tables and chairs visible through the roof where a mess hall stands. Right, a homestead seen open from above with its rooms, plants and machines. Each cabin should read as a small bedroom beside the homesteads (England's single bedroom: at least 7.5 m2 inside), and the hall as a passage, not a street.",
       "_why": "Ship homes increment 6, lane 1A (docs/design/ship-homes-increment-6-plan.md section 3.3): the cabin block is new ship geometry, sixteen neighbour cabins drawn from the shipped cabin design (crates/humanity-ship/src/neighbours.rs) and a new hall zone with its corridor. A neighbour's cabin is render only and its door is shut to this player, so the row is checked from above.",
@@ -1388,8 +1405,7 @@
       "showcase": {
         "clouds": "1",
         "cloud_cover": "0.35",
-        "weather": "clear",
-        "hull": "0"
+        "weather": "clear"
       },
       "settle_s": 10
     },
@@ -1410,7 +1426,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "half",
         "zone_look": "zones",
         "zone_view_ship": "colony_1m",
@@ -1435,7 +1450,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "half",
         "zone_look": "zones",
         "zone_view_ship": "colony_100k",
@@ -1460,7 +1474,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "half",
         "zone_look": "zones",
         "zone_view_ship": "colony_10k",
@@ -1485,7 +1498,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "half",
         "zone_look": "zones",
         "zone_view_ship": "drum1_train",
@@ -1510,7 +1522,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "half",
         "zone_look": "zones",
         "zone_view_ship": "sector_car",
@@ -1535,7 +1546,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "whole",
         "zone_look": "zones",
         "zone_view_ship": "colony_1m"
@@ -1559,7 +1569,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "whole",
         "zone_look": "zones",
         "zone_view_ship": "auto",
@@ -1585,7 +1594,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "whole",
         "zone_look": "materials",
         "zone_view_ship": "auto",
@@ -1611,7 +1619,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "half",
         "zone_look": "materials",
         "zone_view_ship": "drum1_train",
@@ -1636,7 +1643,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "whole",
         "zone_look": "materials",
         "zone_view_ship": "drum1_train",
@@ -1660,7 +1666,6 @@
         "time": 20.15
       },
       "showcase": {
-        "hull": "0",
         "zone_view": "whole",
         "zone_look": "materials",
         "zone_view_ship": "colony_1m",
@@ -1670,6 +1675,7 @@
     },
     {
       "id": "anim-look-face-female",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "A close-up of three female faces in the mess hall, left to right: the face as made, a dozen face detail sliders at their high end (a bigger, bumped and longer nose, a jutting wide chin, larger eyes, a wider mouth and fuller upper lip, larger ears, higher cheekbones, a heavier brow and a fuller head), and the same sliders at their low end.",
       "expect": "Three female heads side by side at eye level, each with MakeHuman's own hair (bob02), brows and lashes: the middle face plainly different from the left one in nose, chin, eyes, mouth, ears and cheekbones (all bigger or fuller), the right one plainly different the other way (all smaller or thinner). Every face whole: no hole, no spike, eyes in their sockets, brows on the brow, lashes on the lids, hair on the head, nothing floating off the face.",
       "_why": "Character animation, the look (2026-11-09; docs/design/character-animation.md section 16): the face and body detail targets reach each person's own built mesh (humanity_animation::look::build_person), so anyone can shape their own face (the operator: \"Yes.\"). The `lineup` verb's `d:<slider>=v` sets each stand-in's detail sliders; their hair, brows and lashes are the real garments fitted to the shaped head.",
@@ -1700,6 +1706,7 @@
     },
     {
       "id": "anim-look-face-male",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "A close-up of three male faces in the mess hall, left to right: the face as made, a dozen face detail sliders at their high end (a bigger, bumped and longer nose, a jutting wide chin, larger eyes, a wider mouth and fuller upper lip, larger ears, higher cheekbones, a heavier brow and a fuller head), and the same sliders at their low end.",
       "expect": "Three male heads side by side at eye level, each with MakeHuman's own hair (short02), brows and lashes: the middle face plainly different from the left one in nose, chin, eyes, mouth, ears and cheekbones (all bigger or fuller), the right one plainly different the other way (all smaller or thinner). Every face whole: no hole, no spike, eyes in their sockets, brows on the brow, lashes on the lids, hair on the head, nothing floating off the face.",
       "_why": "Character animation, the look (2026-11-09; docs/design/character-animation.md section 16): the face and body detail targets reach each person's own built mesh (humanity_animation::look::build_person), so anyone can shape their own face (the operator: \"Yes.\"). The `lineup` verb's `d:<slider>=v` sets each stand-in's detail sliders; their hair, brows and lashes are the real garments fitted to the shaped head.",
@@ -1730,6 +1737,7 @@
     },
     {
       "id": "anim-look-covers-off",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "anim-shape-female-build's row of seven women, clothed, with covers off: every garment hides nothing under it, so the body under the clothes is drawn too.",
       "expect": "The seven women in their clothes with skin showing through the clothes in places (patches of skin through a sleeve, a trouser leg or the waist), most at the heavier and more muscular bodies.",
       "_why": "Character animation, the look (2026-11-09): the poke-through check's red arm, seen. With covers on (anim-shape-female-build) a garment hides the body vertices MakeHuman's own delete_verts list under it, in the regions cosmetics.csv's `covers` names; showcase `covers` 0 turns that off. The measured check is src/engine/animation_look_tests.rs `no_skin_pokes_through_the_clothes_in_poses` (the drawn, skinned mesh in walk, crouch and sit).",
@@ -1758,6 +1766,7 @@
     },
     {
       "id": "anim-stairs-soles-off",
+      "parked": "Staged on the 55 x 89 m acre's house stair, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's stair is the spiral down its pillar to the underside, not built yet: re-staging is the figure path and pose moved to that stair once it stands, and a capture.",
       "desc": "anim-stairs with the soles of the body as made: one stand-in in shoes walking up the house stair at 0.9 m/s, its feet placed by soles that ignore the shoes.",
       "expect": "The person on the stair with each shoe's sole sunk into the tread by its thickness.",
       "_why": "Character animation, the look (2026-11-09; section 15's lesson for the clothes: \"a SHOE with a sole of its own changes it\"): a person's soles are measured from their own mesh with their shoes on and they are drawn that much higher (PersonMesh::lift). Showcase `soles` 0 measures them as the body as made: the red twin of anim-stairs, whose foot_probe passes with the shoes on; this one's is expected to FAIL on its depth.",
@@ -1795,6 +1804,7 @@
     },
     {
       "id": "anim-crowd-near-look-off",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "anim-crowd-near with every person drawn on the shared body as main drew them (showcase own_mesh 0): the same-boot twin that measures what each near person's own shaped and dressed mesh costs.",
       "expect": "Fifty people, women and men, some standing, walking or running, drawn as main drew them: tinted regions (painted shirts and trousers), no real clothes or hair.",
       "_why": "Character animation, the look (2026-11-09): the costs of the per-person build and the garments (cpu.animation with cpu.look_build inside it, cpu.skinning, gpu.skinning, gpu.scene) read against this twin, as section 8.0 of the plan reads every rung.",
@@ -1822,6 +1832,7 @@
     },
     {
       "id": "anim-shoes",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "Third person in the homestead's hall, the player's male body standing in MakeHuman's shoes03 (the thickest sole of the six, 2.5 cm under the bare foot), its soles measured from its own mesh with the shoes on.",
       "expect": "The player's body from behind in a casual outfit and dark shoes, each shoe's sole flat ON the floor, neither sunk into it nor floating over it.",
       "_why": "Character animation, the look (2026-11-09; section 15's lesson for the clothes, \"a SHOE with a sole of its own changes it\"): a person's soles are measured from their own mesh with their shoes on and they are drawn that much higher (PersonMesh::lift). The foot probe measures the drawn shoe against the floor; its red twin is anim-shoes-soles-off.",
@@ -1862,6 +1873,7 @@
     },
     {
       "id": "anim-shoes-soles-off",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "anim-shoes with the soles of the body as made (showcase soles 0): the player's male body in third person in MakeHuman's shoes03 (the thickest sole, 2.5 cm), its feet placed by soles that ignore the shoes.",
       "expect": "The player's body from behind with each shoe's sole sunk into the floor by about 2 cm (the heel and the sole's edge cut by the floor).",
       "_why": "Character animation, the look (2026-11-09): the red twin of anim-shoes; its foot_probe is expected to FAIL on its depth (the shoe sinks by its sole, measured 2.3 to 2.7 cm in the tests).",
@@ -1902,6 +1914,7 @@
     },
     {
       "id": "anim-stairs-boxes",
+      "parked": "Staged on the 55 x 89 m acre's house stair, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's stair is the spiral down its pillar to the underside, not built yet: re-staging is the figure path and pose moved to that stair once it stands, and a capture.",
       "desc": "The ground hall looking west up the house stair, one stand-in walking up it at 0.9 m/s. The rung 0 baseline: the old box figures.",
       "expect": "An amber box figure partway up the stair, its base gliding up the slope between the treads.",
       "_why": "Character animation rung 0 (docs/design/character-animation.md section 10): today's box figures measured first, so every later rung has a baseline. The boxes arm of a same-boot A/B (showcase `figures`), run beside its bodies twin; HUMANITY_FRAME_COSTS=1 writes the costs beside the capture.",
@@ -1929,6 +1942,7 @@
     },
     {
       "id": "anim-stairs",
+      "parked": "Staged on the 55 x 89 m acre's house stair, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's stair is the spiral down its pillar to the underside, not built yet: re-staging is the figure path and pose moved to that stair once it stands, and a capture.",
       "desc": "The ground hall looking west up the house stair, one stand-in walking up it at 0.9 m/s. Rung 1: the skinned, animated body.",
       "expect": "A person (a woman or a man, MakeHuman's bodies) in MakeHuman's own clothes, shoes and hair (the look, 2026-11-09) partway up the stair, walking (legs mid-stride), each planted foot flat on a tread and on the tread's middle (rung 2a), the other foot swinging over the next.",
       "_why": "Character animation rung 1 (2026-11-08): the same scene with the skinned, animated body (engine/animation.rs, renderer/skinning.rs). Compare with its `-boxes` twin; the costs to read are cpu.animation, cpu.skinning, gpu.skinning and gpu.scene. Rung 2a (2026-11-09): its foot_probe judges the drawn feet against the treads; its red twin is anim-stairs-feet-off.",
@@ -1968,6 +1982,7 @@
     },
     {
       "id": "anim-ladder-boxes",
+      "parked": "Staged at the 55 x 89 m acre's ladder into the lobby hatch, which went with the seed ship on 2026-12-18 (the operator's yes). The generated ring has no ladder yet: re-staging waits for one (a service ladder in the underside) and a capture.",
       "desc": "The ground floor three metres south of the ladder into the lobby hatch, looking north, one stand-in rising up it at 0.6 m/s. The rung 0 baseline: the old box figures.",
       "expect": "An amber box figure rising beside the ladder.",
       "_why": "Character animation rung 0 (docs/design/character-animation.md section 10): today's box figures measured first, so every later rung has a baseline. The boxes arm of a same-boot A/B (showcase `figures`), run beside its bodies twin; HUMANITY_FRAME_COSTS=1 writes the costs beside the capture.",
@@ -1995,6 +2010,7 @@
     },
     {
       "id": "anim-ladder",
+      "parked": "Staged at the 55 x 89 m acre's ladder into the lobby hatch, which went with the seed ship on 2026-12-18 (the operator's yes). The generated ring has no ladder yet: re-staging waits for one (a service ladder in the underside) and a capture.",
       "desc": "The ground floor three metres south of the ladder into the lobby hatch, looking north, one stand-in rising up it at 0.6 m/s. Rung 1: the skinned, animated body.",
       "expect": "A person rising up the ladder standing upright, its hands not on the rungs: rung 2 adds the climb.",
       "_why": "Character animation rung 1 (2026-11-08): the same scene with the skinned, animated body (engine/animation.rs, renderer/skinning.rs). Compare with its `-boxes` twin; the costs to read are cpu.animation, cpu.skinning, gpu.skinning and gpu.scene.",
@@ -2023,6 +2039,7 @@
     },
     {
       "id": "anim-chair-boxes",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The Commons' mess hall from its middle, looking west-north-west, one stand-in walking from the hall's middle to the first table's chair and back at 1.2 m/s. The rung 0 baseline: the old box figures.",
       "expect": "An amber box figure between the camera and the first dining table.",
       "_why": "Character animation rung 0 (docs/design/character-animation.md section 10): today's box figures measured first, so every later rung has a baseline. The boxes arm of a same-boot A/B (showcase `figures`), run beside its bodies twin; HUMANITY_FRAME_COSTS=1 writes the costs beside the capture.",
@@ -2050,6 +2067,7 @@
     },
     {
       "id": "anim-chair",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The Commons' mess hall from its middle, looking west-north-west, one stand-in walking from the hall's middle to the first table's chair and back at 1.2 m/s. Rung 1: the skinned, animated body.",
       "expect": "A person walking toward the first table, standing (not sitting) when it reaches the chair: rung 2 adds sitting.",
       "_why": "Character animation rung 1 (2026-11-08): the same scene with the skinned, animated body (engine/animation.rs, renderer/skinning.rs). Compare with its `-boxes` twin; the costs to read are cpu.animation, cpu.skinning, gpu.skinning and gpu.scene.",
@@ -2078,6 +2096,7 @@
     },
     {
       "id": "anim-crowd-near-boxes",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Fifty stand-ins in the Commons' mess hall, 6 to 14 m ahead of the camera at its east end, standing, walking, jogging and running to destinations round the tables (on the navigation mesh since crowd navigation rung 1, 2026-11-13): the near tier (16 compute-skinned) and the middle tier. The rung 0 baseline: the old box figures.",
       "expect": "Fifty amber box figures in a dense ring.",
       "_why": "Character animation rung 0 (docs/design/character-animation.md section 10): today's box figures measured first, so every later rung has a baseline. The boxes arm of a same-boot A/B (showcase `figures`), run beside its bodies twin; HUMANITY_FRAME_COSTS=1 writes the costs beside the capture.",
@@ -2105,6 +2124,7 @@
     },
     {
       "id": "anim-crowd-near",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Fifty stand-ins in the Commons' mess hall, 6 to 14 m ahead of the camera at its east end, standing, walking, jogging and running to destinations round the tables (on the navigation mesh since crowd navigation rung 1, 2026-11-13): the near tier (16 compute-skinned) and the middle tier. Rung 1: the skinned, animated body.",
       "expect": "Fifty people, women and men; those within 15 m in real clothes, shoes and hair (each their own outfit), those further in tinted regions: some standing at idle, some walking, some running, each facing the way it goes, none stepping in unison with its neighbours.",
       "_why": "Character animation rung 1 (2026-11-08): the same scene with the skinned, animated body (engine/animation.rs, renderer/skinning.rs). Compare with its `-boxes` twin; the costs to read are cpu.animation, cpu.skinning, gpu.skinning and gpu.scene.",
@@ -2133,6 +2153,7 @@
     },
     {
       "id": "crowd-nav-mess-hall",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "A hundred people walking in the Commons' mess hall, each to destinations within 8 m of a point 14 m ahead, on the navigation mesh: round the dining tables and chairs, round each other, never through them. Crowd navigation rung 1.",
       "expect": "A hundred people walking among the mess hall's tables and chairs, each heading somewhere and stopping a moment there, going round the furniture and stepping round each other; nobody inside a table, a chair, a wall or another person.",
       "_why": "Crowd navigation rung 1 (2026-11-13, docs/design/crowd-navigation.md; engine/crowd_walk.rs, crates/humanity-ship/src/crowd_nav/): the crowd verb's walkers on the navigation mesh. The costs to read are cpu.crowd_nav (inside cpu.animation) and the log's 'Crowd: navigation mesh built' line.",
@@ -2161,6 +2182,7 @@
     },
     {
       "id": "crowd-nav-doors",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Sixty people walking round the Commons' small rooms at their north end, each to destinations within 7 m of a point 12 m ahead: in and out through the rooms' doors, round the walls between. Crowd navigation rung 1.",
       "expect": "People walking in and out of the small rooms through their doorways, never through a wall; the doors they use open as they come.",
       "_why": "Crowd navigation rung 1 (2026-11-13, docs/design/crowd-navigation.md): the walkers' paths go through doors (the mesh's portals in the doorways) and the walkers are door actors (engine/home_meshes.rs).",
@@ -2189,6 +2211,7 @@
     },
     {
       "id": "anim-crowd-middle-boxes",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Fifty stand-ins at the mess hall's far end, 18 to 26 m from the camera: every body in the middle tier (vertex-shader skinning). The rung 0 baseline: the old box figures.",
       "expect": "Fifty amber box figures at the far end of the hall.",
       "_why": "Character animation rung 0 (docs/design/character-animation.md section 10): today's box figures measured first, so every later rung has a baseline. The boxes arm of a same-boot A/B (showcase `figures`), run beside its bodies twin; HUMANITY_FRAME_COSTS=1 writes the costs beside the capture.",
@@ -2216,6 +2239,7 @@
     },
     {
       "id": "anim-crowd-middle",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Fifty stand-ins at the mess hall's far end, 18 to 26 m from the camera: every body in the middle tier (vertex-shader skinning). Rung 1: the skinned, animated body.",
       "expect": "Fifty people at the far end, moving as in anim-crowd-near, lit like the near world.",
       "_why": "Character animation rung 1 (2026-11-08): the same scene with the skinned, animated body (engine/animation.rs, renderer/skinning.rs). Compare with its `-boxes` twin; the costs to read are cpu.animation, cpu.skinning, gpu.skinning and gpu.scene.",
@@ -2244,6 +2268,7 @@
     },
     {
       "id": "anim-tp-move",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "Third person at the homestead's front door, the player's own body walking west down the hall (W held: the Simplified walking pace's 5 m/s walk, mostly Quaternius's jog with a fifth of the sprint; the Realistic pace walks at 1.4, anim-tp-female-walk and anim-tp-male-walk).",
       "expect": "From behind and over the shoulder, the player's body in a teal top mid-stride down the hall, arms swinging against the legs; the camera follows it.",
       "_why": "Character animation rung 1: the player is drawn in third person, and third person now walks the body (renderer/camera.rs: it used to fly a camera with no figure). Moves through the controller's own keys (the `hold` verb), as a player does.",
@@ -2277,6 +2302,7 @@
     },
     {
       "id": "anim-tp-gaits",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Third person standing in the Commons' mess hall looking west down it, three stand-ins ahead: one walking at the Realistic walk (1.4 m/s) on the right, one running at the Realistic run (4 m/s) on the left, one turning on the spot (1.6 rad/s) between them.",
       "expect": "The player's body from behind in their own clothes and hair at idle; ahead in the open hall, clothed figures: one walking, one running with a forward lean and high knees, one turning on the spot with short steps.",
       "_why": "Character animation rung 1: walking, running and turning in one frame, in third person. The turn and the two gaits are the state machine's turn and move blend spaces (data/characters/locomotion.ron).",
@@ -2313,6 +2339,7 @@
     },
     {
       "id": "anim-tp-female-idle",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "Third person at the homestead's front door, looking west down the hall: the player's own body, the female MakeHuman body, standing still.",
       "expect": "From behind and over the shoulder, a woman's body in a teal long-sleeved top, dark trousers and dark shoes, short brown hair, standing at idle (weight shifting, arms relaxed at her sides) in the hall.",
       "_why": "Character animation rung 1, the real body (2026-11-09): MakeHuman's female body (scripts/gen-makehuman-body.js) with Quaternius's idle, retargeted by role. The look's body is set as the character page's chooser sets it (showcase `body`).",
@@ -2344,6 +2371,7 @@
     },
     {
       "id": "anim-tp-female-walk",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "Third person at the homestead's front door, the female body walking west down the hall at the Realistic walking pace (1.4 m/s, W held).",
       "expect": "From behind, the woman's body mid-stride down the hall at a walk: one foot planted, the other swinging through, arms swinging against the legs; the camera follows her.",
       "_why": "Character animation rung 1 and the walking pace (2026-11-09): the operator's realistic walk, 1.4 m/s (data/game.csv), played by Quaternius's walk at the rate its feet need (data/characters/locomotion.ron).",
@@ -2380,6 +2408,7 @@
     },
     {
       "id": "anim-tp-female-run",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "Third person at the homestead's front door, the female body running west down the hall at the Realistic walking pace's run (4 m/s, W and Shift held).",
       "expect": "From behind, the woman's body running down the hall: a long stride with both feet off the floor for part of it, arms bent and pumping, leaning a little forward.",
       "_why": "Character animation rung 1 and the walking pace (2026-11-09): the operator's realistic run, about 4 m/s (data/game.csv), played by Quaternius's jog slowed to that speed.",
@@ -2416,6 +2445,7 @@
     },
     {
       "id": "anim-tp-male-idle",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "Third person at the homestead's front door, looking west down the hall: the player's own body, the male MakeHuman body, standing still.",
       "expect": "From behind and over the shoulder, a man's body (broader shoulders, taller than the female body) in a teal long-sleeved top, dark trousers and dark shoes, short brown hair, standing at idle in the hall.",
       "_why": "Character animation rung 1, the real body (2026-11-09): MakeHuman's male body with Quaternius's idle, retargeted by role (showcase `body`).",
@@ -2447,6 +2477,7 @@
     },
     {
       "id": "anim-tp-male-walk",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "Third person at the homestead's front door, the male body walking west down the hall at the Realistic walking pace (1.4 m/s, W held).",
       "expect": "From behind, the man's body mid-stride down the hall at a walk: one foot planted, the other swinging through, arms swinging against the legs.",
       "_why": "Character animation rung 1 and the walking pace (2026-11-09): the realistic walk on the male body.",
@@ -2483,6 +2514,7 @@
     },
     {
       "id": "anim-tp-male-run",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "Third person at the homestead's front door, the male body running west down the hall at the Realistic walking pace's run (4 m/s, W and Shift held).",
       "expect": "From behind, the man's body running down the hall: a long stride, arms bent and pumping, leaning a little forward.",
       "_why": "Character animation rung 1 and the walking pace (2026-11-09): the realistic run on the male body.",
@@ -2519,6 +2551,7 @@
     },
     {
       "id": "anim-chair-figure",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The Commons' mess hall from its middle, one stand-in walking to the first table's chair and back at 1.2 m/s, drawn with the procedural test figure: the rung 1 body, the third arm of the same-boot comparison beside anim-chair (MakeHuman) and anim-chair-boxes.",
       "expect": "A jointed test figure (tapered limbs, a capped head) in an amber top walking toward the first table.",
       "_why": "Character animation rung 1, the real bodies (2026-11-09): the costs of MakeHuman's body (15,434 vertices, 56 joints, shape targets) against the test figure's (1,517 vertices, 24 joints) in one boot (showcase figures test_figure draws everyone with characters.ron's fallback body).",
@@ -2547,6 +2580,7 @@
     },
     {
       "id": "anim-crowd-near-figure",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Fifty stand-ins in the Commons' mess hall, 6 to 14 m ahead (16 near, the rest middle), drawn with the procedural test figure: the third arm of the same-boot comparison beside anim-crowd-near (MakeHuman) and anim-crowd-near-boxes.",
       "expect": "Fifty jointed test figures in amber tops, standing, walking and running round the tables.",
       "_why": "Character animation rung 1, the real bodies (2026-11-09): MakeHuman's body against the test figure, same scene, same boot (showcase figures test_figure).",
@@ -2575,6 +2609,7 @@
     },
     {
       "id": "anim-crowd-middle-figure",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Fifty stand-ins at the mess hall's far end, 18 to 26 m away (all middle, vertex-shader skinning), drawn with the procedural test figure: the third arm of the same-boot comparison beside anim-crowd-middle (MakeHuman) and anim-crowd-middle-boxes.",
       "expect": "Fifty jointed test figures at the far end of the hall.",
       "_why": "Character animation rung 1, the real bodies (2026-11-09): MakeHuman's body against the test figure in the middle tier, same boot (showcase figures test_figure).",
@@ -2603,6 +2638,7 @@
     },
     {
       "id": "anim-shape-female-build",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The mess hall's east end, seven of the female body standing in a row facing the camera, left to right: the body as made, weight 0 (thin), weight 1 (heavier), muscle 0 and weight 1 (the heaviest corner), muscle 0 (slight), muscle 1 (muscular), muscle and weight 1 (strong and heavy).",
       "expect": "Seven woman's bodies, each in MakeHuman's own clothes, shoes and hair (the look, 2026-11-09), standing at idle in a row in the mess hall, facing the camera, all the same height (the height slider holds still): the first as made; the second thin (narrow waist, thin arms and legs); the third a little heavier; the fourth clearly heavy (a round belly, wide hips, thick arms and legs); the fifth slight; the sixth muscular (broader chest and shoulders, defined arms); the seventh broad and heavy. Every body whole, feet on the floor (none floating, none sunk more than a few centimetres), hands at the ends of the arms.",
       "_why": "Character animation, the body sliders (2026-11-09; docs/design/character-animation.md section 14, the sliders): every slider at its ends on the real body, its mesh AND its skeleton reshaped (the showcase `lineup` verb stands people in a row facing the camera, each with a look of its own; `skeletons` draws every joint and bone on top, the Dev page's Show skeletons).",
@@ -2633,6 +2669,7 @@
     },
     {
       "id": "anim-shape-female-build-skeleton",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The mess hall's east end, seven of the female body standing in a row facing the camera, left to right: the body as made, weight 0 (thin), weight 1 (heavier), muscle 0 and weight 1 (the heaviest corner), muscle 0 (slight), muscle 1 (muscular), muscle and weight 1 (strong and heavy), with their skeletons drawn on top.",
       "expect": "Seven woman's bodies, each in MakeHuman's own clothes, shoes and hair (the look, 2026-11-09), standing at idle in a row in the mess hall, facing the camera, all the same height (the height slider holds still): the first as made; the second thin (narrow waist, thin arms and legs); the third a little heavier; the fourth clearly heavy (a round belly, wide hips, thick arms and legs); the fifth slight; the sixth muscular (broader chest and shoulders, defined arms); the seventh broad and heavy. Every body whole, feet on the floor (none floating, none sunk more than a few centimetres), hands at the ends of the arms. Over each body, its skeleton in bright lines through walls and flesh: every joint inside the body where it bends (hips in the pelvis, knees in the knees, the head joint in the neck, a hand joint in each hand), so each skeleton is reshaped with its body: wider-set where the body is, the hips joint further back on the heavy bodies.",
       "_why": "Character animation, the body sliders (2026-11-09; docs/design/character-animation.md section 14, the sliders): every slider at its ends on the real body, its mesh AND its skeleton reshaped (the showcase `lineup` verb stands people in a row facing the camera, each with a look of its own; `skeletons` draws every joint and bone on top, the Dev page's Show skeletons).",
@@ -2664,6 +2701,7 @@
     },
     {
       "id": "anim-shape-female-ancestry",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The mess hall's east end, six of the female body standing in a row facing the camera, left to right: the body as made (a third each), African 100%, Asian 100%, European 100%, proportions 0 (shorter legs), proportions 1 (longer legs).",
       "expect": "Six woman's bodies, each in MakeHuman's own clothes, shoes and hair, standing at idle in a row, facing the camera, all the same height (the height targets take up what the ancestry targets do to it): the first as made; the next three with different face and body features (the skin colour is the crew default on all, chosen separately); the fifth with shorter legs and a wider waist; the sixth with longer legs and a narrower waist. Every body whole, feet on the floor, hands at the ends of the arms.",
       "_why": "Character animation, the body sliders (2026-11-09; docs/design/character-animation.md section 14, the sliders): every slider at its ends on the real body, its mesh AND its skeleton reshaped (the showcase `lineup` verb stands people in a row facing the camera, each with a look of its own; `skeletons` draws every joint and bone on top, the Dev page's Show skeletons).",
@@ -2694,6 +2732,7 @@
     },
     {
       "id": "anim-shape-female-ancestry-skeleton",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The mess hall's east end, six of the female body standing in a row facing the camera, left to right: the body as made (a third each), African 100%, Asian 100%, European 100%, proportions 0 (shorter legs), proportions 1 (longer legs), with their skeletons drawn on top.",
       "expect": "Six woman's bodies, each in MakeHuman's own clothes, shoes and hair, standing at idle in a row, facing the camera, all the same height (the height targets take up what the ancestry targets do to it): the first as made; the next three with different face and body features (the skin colour is the crew default on all, chosen separately); the fifth with shorter legs and a wider waist; the sixth with longer legs and a narrower waist. Every body whole, feet on the floor, hands at the ends of the arms. Over each body, its skeleton in bright lines through walls and flesh: every joint inside the body where it bends (hips in the pelvis, knees in the knees, the head joint in the neck, a hand joint in each hand), so each skeleton is reshaped with its body: wider-set where the body is, the hips joint further back on the heavy bodies.",
       "_why": "Character animation, the body sliders (2026-11-09; docs/design/character-animation.md section 14, the sliders): every slider at its ends on the real body, its mesh AND its skeleton reshaped (the showcase `lineup` verb stands people in a row facing the camera, each with a look of its own; `skeletons` draws every joint and bone on top, the Dev page's Show skeletons).",
@@ -2725,6 +2764,7 @@
     },
     {
       "id": "anim-shape-male-build",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The mess hall's east end, seven of the male body standing in a row facing the camera, left to right: the body as made, weight 0 (thin), weight 1 (heavier), muscle 0 and weight 1 (the heaviest corner), muscle 0 (slight), muscle 1 (muscular), muscle and weight 1 (strong and heavy).",
       "expect": "Seven man's bodies, each in MakeHuman's own clothes, shoes and hair (the look, 2026-11-09), standing at idle in a row in the mess hall, facing the camera, all the same height (the height slider holds still): the first as made; the second thin (narrow waist, thin arms and legs); the third a little heavier; the fourth clearly heavy (a round belly, wide hips, thick arms and legs); the fifth slight; the sixth muscular (broader chest and shoulders, defined arms); the seventh broad and heavy. Every body whole, feet on the floor (none floating, none sunk more than a few centimetres), hands at the ends of the arms.",
       "_why": "Character animation, the body sliders (2026-11-09; docs/design/character-animation.md section 14, the sliders): every slider at its ends on the real body, its mesh AND its skeleton reshaped (the showcase `lineup` verb stands people in a row facing the camera, each with a look of its own; `skeletons` draws every joint and bone on top, the Dev page's Show skeletons).",
@@ -2755,6 +2795,7 @@
     },
     {
       "id": "anim-shape-male-build-skeleton",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The mess hall's east end, seven of the male body standing in a row facing the camera, left to right: the body as made, weight 0 (thin), weight 1 (heavier), muscle 0 and weight 1 (the heaviest corner), muscle 0 (slight), muscle 1 (muscular), muscle and weight 1 (strong and heavy), with their skeletons drawn on top.",
       "expect": "Seven man's bodies, each in MakeHuman's own clothes, shoes and hair (the look, 2026-11-09), standing at idle in a row in the mess hall, facing the camera, all the same height (the height slider holds still): the first as made; the second thin (narrow waist, thin arms and legs); the third a little heavier; the fourth clearly heavy (a round belly, wide hips, thick arms and legs); the fifth slight; the sixth muscular (broader chest and shoulders, defined arms); the seventh broad and heavy. Every body whole, feet on the floor (none floating, none sunk more than a few centimetres), hands at the ends of the arms. Over each body, its skeleton in bright lines through walls and flesh: every joint inside the body where it bends (hips in the pelvis, knees in the knees, the head joint in the neck, a hand joint in each hand), so each skeleton is reshaped with its body: wider-set where the body is, the hips joint further back on the heavy bodies.",
       "_why": "Character animation, the body sliders (2026-11-09; docs/design/character-animation.md section 14, the sliders): every slider at its ends on the real body, its mesh AND its skeleton reshaped (the showcase `lineup` verb stands people in a row facing the camera, each with a look of its own; `skeletons` draws every joint and bone on top, the Dev page's Show skeletons).",
@@ -2786,6 +2827,7 @@
     },
     {
       "id": "anim-shape-male-ancestry",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The mess hall's east end, six of the male body standing in a row facing the camera, left to right: the body as made (a third each), African 100%, Asian 100%, European 100%, proportions 0 (shorter legs), proportions 1 (longer legs).",
       "expect": "Six man's bodies, each in MakeHuman's own clothes, shoes and hair, standing at idle in a row, facing the camera, all the same height (the height targets take up what the ancestry targets do to it): the first as made; the next three with different face and body features (the skin colour is the crew default on all, chosen separately); the fifth with shorter legs and a wider waist; the sixth with longer legs and a narrower waist. Every body whole, feet on the floor, hands at the ends of the arms.",
       "_why": "Character animation, the body sliders (2026-11-09; docs/design/character-animation.md section 14, the sliders): every slider at its ends on the real body, its mesh AND its skeleton reshaped (the showcase `lineup` verb stands people in a row facing the camera, each with a look of its own; `skeletons` draws every joint and bone on top, the Dev page's Show skeletons).",
@@ -2816,6 +2858,7 @@
     },
     {
       "id": "anim-shape-male-ancestry-skeleton",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The mess hall's east end, six of the male body standing in a row facing the camera, left to right: the body as made (a third each), African 100%, Asian 100%, European 100%, proportions 0 (shorter legs), proportions 1 (longer legs), with their skeletons drawn on top.",
       "expect": "Six man's bodies, each in MakeHuman's own clothes, shoes and hair, standing at idle in a row, facing the camera, all the same height (the height targets take up what the ancestry targets do to it): the first as made; the next three with different face and body features (the skin colour is the crew default on all, chosen separately); the fifth with shorter legs and a wider waist; the sixth with longer legs and a narrower waist. Every body whole, feet on the floor, hands at the ends of the arms. Over each body, its skeleton in bright lines through walls and flesh: every joint inside the body where it bends (hips in the pelvis, knees in the knees, the head joint in the neck, a hand joint in each hand), so each skeleton is reshaped with its body: wider-set where the body is, the hips joint further back on the heavy bodies.",
       "_why": "Character animation, the body sliders (2026-11-09; docs/design/character-animation.md section 14, the sliders): every slider at its ends on the real body, its mesh AND its skeleton reshaped (the showcase `lineup` verb stands people in a row facing the camera, each with a look of its own; `skeletons` draws every joint and bone on top, the Dev page's Show skeletons).",
@@ -2847,6 +2890,7 @@
     },
     {
       "id": "anim-crowd-near-plain",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Fifty stand-ins in the mess hall, 6 to 14 m ahead (16 near, the rest middle), every one the body as made (showcase varied_shapes 0): main's crowd before the sliders, the same-boot twin of anim-crowd-near, whose crowd has varied shapes.",
       "expect": "Fifty people, women and men, all of one shape (the body as made), the near ones in real clothes and hair, all of each body the same build and height, moving as in anim-crowd-near.",
       "_why": "Character animation, the body sliders (2026-11-09): what varied shapes cost. A crew member now turns on up to seven shape targets (each two more reads per skinned vertex); this twin turns on none, as main did, so cpu.animation, cpu.skinning, gpu.skinning and gpu.scene of the two in one boot measure the cost.",
@@ -2875,6 +2919,7 @@
     },
     {
       "id": "anim-crowd-middle-plain",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "Fifty stand-ins in the mess hall, 18 to 26 m away (all middle), every one the body as made (showcase varied_shapes 0): main's crowd before the sliders, the same-boot twin of anim-crowd-middle, whose crowd has varied shapes.",
       "expect": "Fifty people, women and men, all of one shape (the body as made), the near ones in real clothes and hair, all of each body the same build and height, moving as in anim-crowd-middle.",
       "_why": "Character animation, the body sliders (2026-11-09): what varied shapes cost. A crew member now turns on up to seven shape targets (each two more reads per skinned vertex); this twin turns on none, as main did, so cpu.animation, cpu.skinning, gpu.skinning and gpu.scene of the two in one boot measure the cost.",
@@ -2903,6 +2948,7 @@
     },
     {
       "id": "anim-stairs-feet-off",
+      "parked": "Staged on the 55 x 89 m acre's house stair, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's stair is the spiral down its pillar to the underside, not built yet: re-staging is the figure path and pose moved to that stair once it stands, and a capture.",
       "desc": "anim-stairs with the feet off: one stand-in walking up the house stair at 0.9 m/s, drawn as its clips make it (rung 1's pose).",
       "expect": "The person on the stair with feet sinking into the treads or hovering over them: the root glides up the line of the nosings, up to a riser under each tread.",
       "_why": "Character animation rung 2a (2026-11-09, docs/design/character-animation.md section 4): feet on the world. The foot probe (src/engine/foot_probe.rs) skins each near body's foot vertices on the CPU with the very palette the GPU draws and measures them against the ground under them; scripts/lib/foot-probe-check.js judges it. The same scene with the Dev page's Feet on the world off (showcase `feet` 0): every body drawn as its clips make it, exactly as rung 1 (main before this rung) drew it. The red twin of the same boot; its foot_probe is expected to FAIL.",
@@ -2940,6 +2986,7 @@
     },
     {
       "id": "anim-ramp",
+      "parked": "Staged on the 55 x 89 m acre's ramp up to the train platform, which went with the seed ship on 2026-12-18 (the operator's yes). The ring has no train platform yet: re-staging waits for a ramp and a capture.",
       "desc": "The homestead's ramp up to the train platform (ramp-1, 0.4 m over 6.8 m), looking north up it from its foot, one stand-in walking up it at 0.9 m/s.",
       "expect": "A person in real clothes and shoes walking up the gentle ramp away from the camera, each planted foot flat on the sloping deck (turned to its slope), not toe-down into it.",
       "_why": "Character animation rung 2a (2026-11-09, docs/design/character-animation.md section 4): feet on the world. The foot probe (src/engine/foot_probe.rs) skins each near body's foot vertices on the CPU with the very palette the GPU draws and measures them against the ground under them; scripts/lib/foot-probe-check.js judges it. A ship ramp: footing's Ramp surface under each foot, the foot turned to the slope about its pivot.",
@@ -2977,6 +3024,7 @@
     },
     {
       "id": "anim-ramp-feet-off",
+      "parked": "Staged on the 55 x 89 m acre's ramp up to the train platform, which went with the seed ship on 2026-12-18 (the operator's yes). The ring has no train platform yet: re-staging waits for a ramp and a capture.",
       "desc": "anim-ramp with the feet off (rung 1's pose).",
       "expect": "The person on the ramp, feet as the flat-floor clip has them.",
       "_why": "Character animation rung 2a (2026-11-09, docs/design/character-animation.md section 4): feet on the world. The foot probe (src/engine/foot_probe.rs) skins each near body's foot vertices on the CPU with the very palette the GPU draws and measures them against the ground under them; scripts/lib/foot-probe-check.js judges it. The same scene with the Dev page's Feet on the world off (showcase `feet` 0): every body drawn as its clips make it, exactly as rung 1 (main before this rung) drew it. The red twin of the same boot; its foot_probe is expected to FAIL.",
@@ -3014,6 +3062,7 @@
     },
     {
       "id": "anim-crouch",
+      "parked": "Staged at the 55 x 89 m acre's front door, looking down its hall, which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is a pose with room to walk (the plot's street outside the cell home's front door, or Main Street), a capture, and the desc and expect rewritten.",
       "desc": "Third person in the homestead's hall three metres in from the front door, the player's own body crouching (C held) at the Realistic pace, and one stand-in crouch-walking across the hall ahead at 0.8 m/s.",
       "expect": "From behind, the player's body crouched low (knees bent, hips down) with its feet flat on the floor; ahead, a clothed figure walking crouched. The first-person eye is not shown (third person).",
       "_why": "Character animation rung 2a (2026-11-09, docs/design/character-animation.md section 4): feet on the world. The foot probe (src/engine/foot_probe.rs) skins each near body's foot vertices on the CPU with the very palette the GPU draws and measures them against the ground under them; scripts/lib/foot-probe-check.js judges it. Crouch (rung 2a): the crouch key (Settings > Controls, C by default) plays Quaternius's crouch idle and crouch walk through the graph, and the network carries the stance (humanity_core::stance) so others see it; the stand-in crouches as another player's crouch arrives (showcase `crowd_crouch`).",
@@ -3162,6 +3211,7 @@
     },
     {
       "id": "anim-crowd-near-feet-off",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "anim-crowd-near with the feet off (showcase `feet` 0): fifty stand-ins in the mess hall, 6 to 14 m away (16 near, 34 middle), drawn as their clips make them, as main drew them.",
       "expect": "Fifty people moving as in anim-crowd-near.",
       "_why": "Character animation rung 2a (2026-11-09, docs/design/character-animation.md section 4): feet on the world. The foot probe (src/engine/foot_probe.rs) skins each near body's foot vertices on the CPU with the very palette the GPU draws and measures them against the ground under them; scripts/lib/foot-probe-check.js judges it. The cost: the same-boot twin of anim-crowd-near, so cpu.animation (the feet are CPU work: two-bone IK and ground queries for the 16 near bodies, the pelvis offset for the 34 middle ones) of the two in one boot measures what the feet cost.",
@@ -3189,6 +3239,7 @@
     },
     {
       "id": "anim-crowd-middle-feet-off",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "anim-crowd-middle with the feet off: fifty stand-ins 18 to 26 m away (all middle), drawn as their clips make them.",
       "expect": "Fifty people moving as in anim-crowd-middle.",
       "_why": "Character animation rung 2a (2026-11-09, docs/design/character-animation.md section 4): feet on the world. The foot probe (src/engine/foot_probe.rs) skins each near body's foot vertices on the CPU with the very palette the GPU draws and measures them against the ground under them; scripts/lib/foot-probe-check.js judges it. The cost of the middle tier's pelvis offset: the same-boot twin of anim-crowd-middle.",
@@ -3216,6 +3267,7 @@
     },
     {
       "id": "anim-sit-chair",
+      "parked": "Staged at the 55 x 89 m acre's hall chair (chair_7), which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is the figure path moved to a chair that stands (the cell home's table chair, chair_1, or a mess hall chair), the pose with it, and a capture.",
       "desc": "The ground hall, three metres from chair_7 (the homestead chair, its seat 0.47 m), a stand-in with the female body walking in from in front of it and sitting down (Quaternius's sit, its contact frame warped onto this seat; as made, that body's sit puts its hips 7.8 cm into this seat, the red twin).",
       "expect": "A person seated on the chair, hips and thighs on the cushion, back against its back, the lower legs hanging from the seat with the feet just clear of the floor (the seat is high for her: the operator, 2026-11-10, 'Dangle'), hands in the lap.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3254,6 +3306,7 @@
     },
     {
       "id": "anim-sit-chair-warp-off",
+      "parked": "Staged at the 55 x 89 m acre's hall chair (chair_7), which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is the figure path moved to a chair that stands (the cell home's table chair, chair_1, or a mess hall chair), the pose with it, and a capture.",
       "desc": "anim-sit-chair with motion warping off (showcase `warp` 0): the sit clip played as made, its hips where the clip puts them: the female body's 7.8 cm into the chair (the male body's is within a centimetre, so the twin names the body).",
       "expect": "The person seated, but wherever the clip's own seat is: the probe reads their hips against THIS seat.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3291,6 +3344,7 @@
     },
     {
       "id": "anim-sit-chair-feet-planted",
+      "parked": "Staged at the 55 x 89 m acre's hall chair (chair_7), which went with the seed ship on 2026-12-18 (the operator's yes). Re-staging is the figure path moved to a chair that stands (the cell home's table chair, chair_1, or a mess hall chair), the pose with it, and a capture.",
       "desc": "anim-sit-chair with the seated feet planted by the whole leg (showcase seat_plant 1, as rung 2b first drew a seat high for the body): the thighs slope down off the seat so the soles reach the floor.",
       "expect": "The person seated with the soles on the floor and the thighs sloping down: the probe's legs_hang check FAILS (the soles are on the floor, not hanging).",
       "_why": "The red twin of the hanging legs (the operator, 2026-11-10: \"Dangle otherwise the character's butt clips down through the seat or we stretch the character\"): it must fail the check the green vantage passes, so the check is shown able to fail in the running game.",
@@ -3329,6 +3383,7 @@
     },
     {
       "id": "anim-sit-couch",
+      "parked": "Staged at the 55 x 89 m acre's common room couch, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead has no couch: re-staging is the figure path moved to a couch that stands (a mess hall's, or a home's when one is furnished with it), the pose with it, and a capture.",
       "desc": "The common room, the couch (its seat 0.40 m, 7 cm lower than the chair's), a stand-in with the male body sitting on its middle seat (the same sit clip, warped onto this lower seat; as made, that body's hips hang 6.2 cm over it, the red twin).",
       "expect": "A person seated on the couch's middle cushion, hips and thighs on it, feet on the floor, knees higher than on the chair.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3365,6 +3420,7 @@
     },
     {
       "id": "anim-sit-couch-warp-off",
+      "parked": "Staged at the 55 x 89 m acre's common room couch, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead has no couch: re-staging is the figure path moved to a couch that stands (a mess hall's, or a home's when one is furnished with it), the pose with it, and a capture.",
       "desc": "anim-sit-couch with motion warping off (showcase `warp` 0): the sit clip as made on a seat 7 cm lower than the chair: the male body's hips 6.2 cm over it (the female body's are within a centimetre, so the twin names the body).",
       "expect": "The person sitting in the air over the couch, or sunk into it, by the difference between the clip's seat and this one.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3402,6 +3458,7 @@
     },
     {
       "id": "anim-lie-bed",
+      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
       "desc": "The upstairs bedroom from beside the bed, a stand-in lying down in it (no lie-down clip in the free tier: the idle turned onto its back about the hips, a target pose, laid on the covers at 0.40 m).",
       "expect": "A person lying on their back on the bed, head on the pillows, feet toward the foot of the bed, arms at the sides, the body on the covers.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3438,6 +3495,7 @@
     },
     {
       "id": "anim-ladder-climb",
+      "parked": "Staged at the 55 x 89 m acre's ladder into the lobby hatch, which went with the seed ship on 2026-12-18 (the operator's yes). The generated ring has no ladder yet: re-staging waits for one (a service ladder in the underside) and a capture.",
       "desc": "The ground floor south of the ladder into the lobby hatch, a stand-in climbing it at 0.6 m/s, hands and feet on its rungs (rung 2b: a target pose with IK, the free tier has no climb clip).",
       "expect": "A person on the ladder facing it, each hand closed round a rung, each foot on a rung below, the hands and feet moving up a rung at a time, left hand with right foot.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The ladder's rungs from the piece's own size and rung count (3.0 m, 10 rungs, 0.3 m apart). The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3474,6 +3532,7 @@
     },
     {
       "id": "anim-ladder-climb-hand-ik-off",
+      "parked": "Staged at the 55 x 89 m acre's ladder into the lobby hatch, which went with the seed ship on 2026-12-18 (the operator's yes). The generated ring has no ladder yet: re-staging waits for one (a service ladder in the underside) and a capture.",
       "desc": "anim-ladder-climb with the hands and feet left off their contacts (showcase `hand_ik` 0): the idle's arms, as rung 1 drew a climber.",
       "expect": "A person rising up the ladder with the arms at the sides.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The ladder's rungs from the piece's own size and rung count (3.0 m, 10 rungs, 0.3 m apart). The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3511,6 +3570,7 @@
     },
     {
       "id": "anim-workbench",
+      "parked": "Staged in the 55 x 89 m acre's workshop, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's crafting and storage go below deck (minimum-home.md), not built yet: re-staging waits for the underside's workshop.",
       "desc": "The workshop, a stand-in at workbench_1 (the 1.8 m table, its top 0.85 m), both hands on the surface in front of them (two-bone arm IK, the flat grip).",
       "expect": "A person standing at the workbench facing it, both palms on its top a shoulder width apart, the fingers lying flat.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3547,6 +3607,7 @@
     },
     {
       "id": "anim-workbench-hand-ik-off",
+      "parked": "Staged in the 55 x 89 m acre's workshop, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's crafting and storage go below deck (minimum-home.md), not built yet: re-staging waits for the underside's workshop.",
       "desc": "anim-workbench with the hands left off the surface (showcase `hand_ik` 0).",
       "expect": "A person standing at the workbench with the arms at the sides.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3584,6 +3645,7 @@
     },
     {
       "id": "anim-door-hand",
+      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
       "desc": "First person in the small room south of the ground hall, the player on foot (showcase walk: the rig parks flying, and flying forward at this pitch went into the floor) walking north at the Realistic pace (1.4 m/s, W held 3.2 s from 3.5 m off: beyond the 3.4 m an open door waits for before it shuts, so it is shut when the walk starts) up the handle side of its swing door (x 53.0 to 53.9 at z 38, hinged on the west side, the handle at the east edge), looking down ahead. A hand opens it (the operator, 2026-11-10): the player's left hand reaches for the shut door's handle as they come, the door starts to swing when their feet are within 0.5 m of the handle (the swing row's reach_m), away from them, and is pushed ahead of them as they walk through, the hand on it.",
       "expect": "Looking down ahead: the door starting to swing away from you, your own left arm out and the palm on the door near its free (east) edge at about hip height, your legs and shoes below; no head or hair in the view.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. A swing door's handle is an anchor its opening style names; the hand is worked out on every screen for anyone at a door that is opening. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3629,6 +3691,7 @@
     },
     {
       "id": "anim-door-hand-hand-ik-off",
+      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
       "desc": "anim-door-hand with the hand left off the handle (showcase hand_ik 0): the door still opens as the player comes up to it, but the arm hangs as the walk leaves it.",
       "expect": "The door swinging away from you, your left arm down at your side, not on the door.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. A swing door's handle is an anchor its opening style names; the hand is worked out on every screen for anyone at a door that is opening. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3675,6 +3738,7 @@
     },
     {
       "id": "anim-fp-legs",
+      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
       "desc": "First person in the ground hall looking down at your own body: the male body in a casual outfit and shoes03.",
       "expect": "Looking down: your own chest and belly in the shirt, your legs in trousers and your shoes on the floor, your hands at your sides; no inside of a head, no hair across the view.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. True first person: the same body drawn for the eye camera with the head and neck folded to the base of the neck (a hidden bone scaled to nothing), the camera riding the head with a low-pass. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3714,6 +3778,7 @@
     },
     {
       "id": "anim-fp-legs-head-shown",
+      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
       "desc": "anim-fp-legs with the head drawn for the eye (showcase `fp_head` 0): the red twin.",
       "expect": "The inside of the head and the hair across the view.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. True first person: the same body drawn for the eye camera with the head and neck folded to the base of the neck (a hidden bone scaled to nothing), the camera riding the head with a low-pass. The interaction probe (src/engine/anchor_probe.rs) skins the touching vertices of each near person in an interaction on the CPU with the very palette the GPU draws and measures them against the thing; scripts/lib/anchor-probe-check.js judges it.",
@@ -3754,6 +3819,7 @@
     },
     {
       "id": "anim-fp-legs-no-body",
+      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
       "desc": "anim-fp-legs with Settings' \"Show my body in first person\" off (showcase `fp_body` 0): the old first-person view.",
       "expect": "Looking down at the hall floor with no body.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The simplified first-person view (the dual-mode rule), same boot as anim-fp-legs.",
@@ -3782,6 +3848,7 @@
     },
     {
       "id": "anim-crowd-near-2b-off",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "anim-crowd-near with rung 2b off (showcase `rung2b` 0: no interactions, no look-at, no door hands, as main drew them).",
       "expect": "Fifty people moving as in anim-crowd-near.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The cost: the same-boot twin of anim-crowd-near, so cpu.animation and gpu.skinning of the two in one boot measure what rung 2b costs (look-at on the near bodies, every person's interaction track and door check).",
@@ -3809,6 +3876,7 @@
     },
     {
       "id": "anim-crowd-middle-2b-off",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "anim-crowd-middle with rung 2b off (showcase `rung2b` 0: no interactions, no look-at, no door hands, as main drew them).",
       "expect": "Fifty people moving as in anim-crowd-middle.",
       "_why": "Character animation rung 2b (2026-11-10, docs/design/character-animation.md section 17): interactions anchored to things. The cost: the same-boot twin of anim-crowd-middle, so cpu.animation and gpu.skinning of the two in one boot measure what rung 2b costs (look-at on the near bodies, every person's interaction track and door check).",
@@ -3836,6 +3904,7 @@
     },
     {
       "id": "mess-hall-counter",
+      "parked": "Staged in the Commons' mess hall where it stood beside the acre (its corner at 65, 0, 20). On the generated ring the Commons stands three row pairs fore of General Services (data/ship/shared_places.ron): re-staging is the pose, every figure path and the lineup moved by the Commons' new corner, and a capture.",
       "desc": "The Commons' mess hall (ship homes increment 6, lane 1A) at eye height from its middle, looking west-north-west at the serving counter at 12:00 station time.",
       "expect": "At the far end of the hall, against its north wall, the serving counter: white cabinets under a wooden top about 3 m long and 0.93 m high, with a sink cut into it (NVIDIA SimReady's fixture_counter_a01 since 2026-11-09, docs/design/simready-props.md; a plain grey box before), with open floor in front of it where the store stands. Between the camera and the counter, along the hall's north (right-hand) wall, dining tables 2 m long with four chairs each, two on each side, in a row with walking room between them; the floor along the hall's middle and south side clear. The hall is lit through the Commons' glass roof and by its lights. Nothing stands in the middle of the floor where the crew walk.",
       "_why": "Ship homes increment 6, lane 1A (plan section 3.3): the mess hall had a food store and the crew's meal seats but no furniture; now it has a serving counter, four tables with sixteen chairs and the crew's long table at its east end (data/machines/ship.ron). The counter is where a meal is taken (lane 1D), so this vantage is the counter's.",
@@ -3858,8 +3927,9 @@
     },
     {
       "id": "home-kitchen-noon",
-      "desc": "The homestead's kitchen from beside the dining table at eye height, looking at the kitchen counter along the wall, at 12:00 station time.",
-      "expect": "The kitchen counter along the wall: white cabinets and drawers under a wooden top about 3 m long, a white basin set into the top and a mixer tap behind it. To the right, in the foreground, the corner of the bare dining table. Every SimReady prop stands on the surface under it, at its real size; nothing floats beside its table.",
+      "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
+      "desc": "The homestead's kitchen from beside its table at eye height, looking south to the kitchen counter under its window, at 12:00 station time (scripts/home-vantages.json 03-kitchen).",
+      "expect": "The kitchen counter along the south wall under the window: cabinets under a top with a basin and a tap, the fridge beside it; the table's corner in the foreground. Every prop stands on the surface under it, at its real size; nothing floats beside its table.",
       "_why": "NVIDIA SimReady props (2026-11-09, docs/design/simready-props.md section 9): the kitchen holds the counter, basin and tap, so this vantage holds their look and their frame cost (A/B against Furniture detail: Boxes). The mug, bowl, jug and first aid kit that stood here are items in the kitchen's storage since 2026-12-12 (docs/design/minimum-home.md rung 1).",
       "regressions": [
         "the kitchen props stand on their surfaces at real size",
@@ -3867,7 +3937,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "36.4,1.55,48.9,0.245,-0.276",
+        "pose": "3,1.6,23,3.1416,-0.15",
         "time": 20.15
       },
       "showcase": {
@@ -3879,6 +3949,7 @@
     },
     {
       "id": "home-workshop-noon",
+      "parked": "Staged in the 55 x 89 m acre's workshop, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead's crafting and storage go below deck (minimum-home.md), not built yet: re-staging waits for the underside's workshop.",
       "desc": "The homestead's workshop at eye height, looking north-west at the two workbenches and the electronics bench, at 12:00 station time.",
       "expect": "Two stainless two-tier work tables side by side, a blue bench vise, safety glasses and a hammer on the left one, an arm lamp, a wrench, a screwdriver, pliers and a utility knife on the right one; the electronics bench along the west wall with a multimeter on it; a red fire extinguisher on its stand by the north wall. Every SimReady prop stands on the surface under it.",
       "_why": "NVIDIA SimReady props (2026-11-09, docs/design/simready-props.md section 9): the workshop's benches were plain boxes; this vantage holds the benches, the hand tools and their frame cost.",
@@ -3900,8 +3971,9 @@
     },
     {
       "id": "home-bathroom-noon",
-      "desc": "The homestead's upstairs bathroom at eye height, looking west at the toilet and the wall-hung basin, at 12:00 station time.",
-      "expect": "Against the west wall a white toilet facing into the room and a white basin hung on the wall at counter height (its rim about 0.86 m) with its tap and waste pipe, beside the mirror; a towel on the shelf by the east wall.",
+      "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
+      "desc": "The homestead's wet corner at eye height from just inside its door, looking north-east along its back wall, at 12:00 station time.",
+      "expect": "Along the back wall from left to right: the white basin hung on the wall under the mirror, the washer, and the toilet in the far corner; the shower's stall on the right, by the door. Placeholder boxes until their models come; nothing stands through a wall.",
       "_why": "NVIDIA SimReady props (2026-11-09, docs/design/simready-props.md section 9): the toilet and basin were plain boxes standing on the floor; this vantage holds which way they face and the basin's height.",
       "regressions": [
         "the toilet faces into the room and the basin hangs at counter height",
@@ -3909,7 +3981,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "48.5,4.6,33,-1.5708,-0.35",
+        "pose": "5.45,1.6,23.75,0.4,-0.3",
         "time": 20.15
       },
       "showcase": {
@@ -3921,6 +3993,7 @@
     },
     {
       "id": "great-room-face-6",
+      "parked": "Staged in the 55 x 89 m acre's great room screens den, which went with the seed ship on 2026-12-18 (the operator's yes); its screens rig parks here. The one-person homestead's screens are its command center's (data/machines/home_cell.ron screen_walls): re-staging is a pose facing one of them, the rig's park with it, and a capture.",
       "desc": "The great room's screens den (its east end), 2.2 m from the east wall, facing wall_screen_6 (the readable-web screen). The screens rig park.",
       "expect": "The web screen above the desk on the east wall, the garden camera feed beside it to the left (since 2026-11-13, when the wall it hung on opposite came out), the glass ceiling lit by the deck sun; every visible screen shows a rendered page, never a black quad.",
       "_why": "Frame-cost arc I1 (docs/design/frame-cost-arc.md, 2026-09-18): the screens den was measured only through the screens rig and ad hoc dev IPC parks (gpu.scene 76 to 83 ms at 2.2 m from the wall, plus 14 of glass, at the operator settings), so the interior arc had no repeatable fixture. These two park exactly where the screens rig parks, through the same camera_request station+screen form, so the rig and the sweep measure one state.",
@@ -3946,6 +4019,7 @@
     },
     {
       "id": "great-room-face-6-room-gi-off",
+      "parked": "Staged in the 55 x 89 m acre's great room screens den, which went with the seed ship on 2026-12-18 (the operator's yes); its screens rig parks here. The one-person homestead's screens are its command center's (data/machines/home_cell.ron screen_walls): re-staging is a pose facing one of them, the rig's park with it, and a capture.",
       "desc": "The ROOM-GI-OFF twin of great-room-face-6 (showcase room_gi=0: the room table says off, every interior fragment keeps the old 0.005 ambient floor, and the probe update is not dispatched). The pair is the same-boot A/B for room GI rung 1 (docs/design/room-gi.md): the image difference is exactly the indirect light the probes add, and gpu.room_probes plus the gpu.scene difference is exactly what they cost.",
       "expect": "The screens den as great-room-face-6 shows it, with the walls and the underside of every surface falling back to near black where no lamp or sun reaches them directly.",
       "_why": "Room GI rung 1 acceptance (2026-09-27): at most 1.0 ms total at great-room-face-6, the probe update at most about 0.3 ms and the sampling at most about 0.5 ms. Measured as this twin against great-room-face-6 in one boot.",
@@ -3990,6 +4064,7 @@
     },
     {
       "id": "great-room-face-3",
+      "parked": "Staged in the 55 x 89 m acre's great room screens den, which went with the seed ship on 2026-12-18 (the operator's yes); its screens rig parks here. The one-person homestead's screens are its command center's (data/machines/home_cell.ron screen_walls): re-staging is a pose facing one of them, the rig's park with it, and a capture.",
       "desc": "The great room's screens den, 2.2 m from the east wall, facing wall_screen_3 (the garden camera feed), north of the web screen. The camera wall.",
       "expect": "The camera feed (a live 10 Hz re-render of the garden post) on the east wall, the web screen beside it to the right; the feed shows the garden, not a frozen frame or a black quad.",
       "_why": "Frame-cost arc I1 (docs/design/frame-cost-arc.md, 2026-09-18): the screens den was measured only through the screens rig and ad hoc dev IPC parks (gpu.scene 76 to 83 ms at 2.2 m from the wall, plus 14 of glass, at the operator settings), so the interior arc had no repeatable fixture. These two park exactly where the screens rig parks, through the same camera_request station+screen form, so the rig and the sweep measure one state. This one keeps the camera wall in view, which the measurement found adds about 17 ms only while visible (its re-render lands under gpu.screen_scene since the instrumentation increment).",
@@ -16821,6 +16896,7 @@
     },
     {
       "id": "maps-ship-upstairs",
+      "parked": "Staged upstairs in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has one storey (its second level is the underside, down the pillar, not built yet): re-staging waits for a home with an upper floor or moves the check to the cell home's studio, with a capture and the desc and expect rewritten.",
       "desc": "You upstairs in the homestead's Bedroom (the station park's pose, 3 m up, eye at 4.7 m), the Maps page opened the way the game opens it, then the level you are on shown (map_level \"you\": Storey 2).",
       "expect": "The upper floor of your home seen from about 90 m, everything over it cut away (no glass roof, no hull): the upstairs rooms filled in their room types' colours and named (Bedroom, Study, Upper hall's Hall, Wet Room, Dressing Room, ...), your dot in the Bedroom with a wedge the way you face, the level picker at the right with Storey 2 shown and marked \"you\". The rooms of the ground floor under it (the Dining Room, the Kitchen) are NOT named over it.",
       "_why": "Maps increment 3 (docs/design/maps-zoom-to-anything.md, 2026-10-22), \"into the ship, deck by deck\". Operator 2026-10-20: \"Eventually we need to use the map page to navigate the multikilometer long spaceships AND planet surfaces including subterranean structures.\" The level picker shows the ship's levels (ship/levels.rs, from the storeys of every body aboard); picking one cuts everything above it away by the build editor's own rule (engine/map_cut.rs) and names its rooms as the HUD names them (gui/pages/maps/ship_view.rs).",
@@ -16860,6 +16936,7 @@
     },
     {
       "id": "maps-ship-upstairs-ground",
+      "parked": "Staged upstairs in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has one storey (its second level is the underside, down the pillar, not built yet): re-staging waits for a home with an upper floor or moves the check to the cell home's studio, with a capture and the desc and expect rewritten.",
       "desc": "THE CONTROL: maps-ship-upstairs with the ground level shown instead (map_level \"0\").",
       "expect": "The ground floor cut open at its ceiling: its rooms named (the Dining Room under the Bedroom, the Kitchen, the Great Room), no Bedroom; your dot not drawn (you are upstairs). The upstairs check must FAIL here, or it cannot fail anywhere.",
       "_why": "Maps increment 3 (docs/design/maps-zoom-to-anything.md, 2026-10-22), \"into the ship, deck by deck\". Operator 2026-10-20: \"Eventually we need to use the map page to navigate the multikilometer long spaceships AND planet surfaces including subterranean structures.\" The level picker shows the ship's levels (ship/levels.rs, from the storeys of every body aboard); picking one cuts everything above it away by the build editor's own rule (engine/map_cut.rs) and names its rooms as the HUD names them (gui/pages/maps/ship_view.rs). A check that cannot fail proves nothing (memory feedback_checks_that_cannot_fail): this vantage passes only when the map_ship check fails.",
@@ -16899,6 +16976,7 @@
     },
     {
       "id": "maps-ship-plan",
+      "parked": "Staged upstairs in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has one storey (its second level is the underside, down the pillar, not built yet): re-staging waits for a home with an upper floor or moves the check to the cell home's studio, with a capture and the desc and expect rewritten.",
       "desc": "maps-ship-upstairs on the plan (map_plan \"1\"): straight down over you, the level drawn from baked plan tiles; then a strip of road surface added upstairs through the build editor's console (the `console` verb, this session only) and the plan judged to drop exactly the tiles under it.",
       "expect": "The upper floor as a plan from straight above, the ship's bow up the screen: walls, floors and furniture from the baked tiles, the rooms filled and named over them, your dot. After the edit (the -after-edit capture), a dark 4 x 6 m strip of road surface in the Bedroom (chosen because it shows from above; a deck is the floor's own grey), the tile under it baked again.",
       "_why": "Maps increment 3 (docs/design/maps-zoom-to-anything.md, 2026-10-22), \"into the ship, deck by deck\". Operator 2026-10-20: \"Eventually we need to use the map page to navigate the multikilometer long spaceships AND planet surfaces including subterranean structures.\" The level picker shows the ship's levels (ship/levels.rs, from the storeys of every body aboard); picking one cuts everything above it away by the build editor's own rule (engine/map_cut.rs) and names its rooms as the HUD names them (gui/pages/maps/ship_view.rs). The design's proof for plan tiles: \"an edit through the editor's IPC changes exactly the tiles it touched\" (engine/map_tiles.rs plan_items, dirty_rects, touched). Costs: gpu.map_tile_* and cpu.map_tiles while the tiles bake, cpu.maps_symbology.",
@@ -16952,6 +17030,7 @@
     },
     {
       "id": "shadow-hall-chair-night",
+      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
       "desc": "The homestead's ground hall at 00:00 station time (room lights only), from 2.4 m up looking north-west and down: a wooden chair under a warm lamp, a woman standing 1.7 m from it, a table, shelves and rugs.",
       "expect": "About forty lamps reach this view and the eight that matter most cast shadows, so every shadow here is faint, as it is in a real room lit by that many overlapping panels: the walls and the stairs keep the light of lamps behind them out. The cost case for the shadow atlas (many lamps, many casters); shadow-racks-night is the picture gate.",
       "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
@@ -16985,6 +17064,7 @@
     },
     {
       "id": "shadow-hall-chair-night-off",
+      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
       "desc": "The homestead's ground hall at 00:00 station time (room lights only), from 2.4 m up looking north-west and down: a wooden chair under a warm lamp, a woman standing 1.7 m from it, a table, shelves and rugs. RED TWIN: the shadow atlas switched off (showcase local_shadows 0).",
       "expect": "The same hall with no shadows from the chair, the woman, the table or the shelves: the look before 2026-11-10.",
       "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
@@ -17018,6 +17098,7 @@
     },
     {
       "id": "shadow-racks-noon",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room at 12:00 station time, sun through the glass roof (the window case aboard), from 2.4 m up looking down at a woman standing among the racks.",
       "expect": "The woman casts a shadow on the sunlit floor and the racks cast their shelves' shadows: the sun's light through the roof is shaded by what stands under it.",
       "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
@@ -17051,6 +17132,7 @@
     },
     {
       "id": "shadow-racks-noon-off",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room at 12:00 station time, sun through the glass roof (the window case aboard), from 2.4 m up looking down at a woman standing among the racks. RED TWIN: the shadow atlas switched off (showcase local_shadows 0).",
       "expect": "The sunlit floor with no shadow under the woman or the racks: the look before 2026-11-10.",
       "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
@@ -17233,6 +17315,7 @@
     },
     {
       "id": "shadow-fp-racks-noon",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "First person in the mushroom room at noon, standing and looking down: your own body (the male body, its head folded away for the eye) on the sunlit floor.",
       "expect": "Your legs and shoes on the floor, and your shadow on the floor, head and shoulders included: the shadow is drawn from the unfolded body.",
       "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
@@ -17265,6 +17348,7 @@
     },
     {
       "id": "shadow-fp-racks-noon-off",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "First person in the mushroom room at noon, standing and looking down: your own body (the male body, its head folded away for the eye) on the sunlit floor. RED TWIN: the shadow atlas switched off (showcase local_shadows 0).",
       "expect": "Your body on the floor with no shadow: the look before 2026-11-10.",
       "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
@@ -17297,6 +17381,7 @@
     },
     {
       "id": "shadow-racks-night",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room at 00:00 station time, room lights only (its own lamp over the racks), from 2.4 m up looking down at a woman standing among the racks.",
       "expect": "The woman casts a shadow on the floor toward the camera, away from the lamp over the racks; the racks cast their posts' and shelves' shadows on the floor, and a shelf under another shelf is darker than the top one.",
       "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
@@ -17330,6 +17415,7 @@
     },
     {
       "id": "shadow-racks-night-off",
+      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room at 00:00 station time, room lights only (its own lamp over the racks), from 2.4 m up looking down at a woman standing among the racks. RED TWIN: the shadow atlas switched off (showcase local_shadows 0).",
       "expect": "The same room with no shadow from the woman or the racks: the look before 2026-11-10.",
       "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",

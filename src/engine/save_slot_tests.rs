@@ -49,10 +49,11 @@ fn summed(kit: &[(String, u32)]) -> Vec<(String, u32)> {
 /// skill, 50,000 CR, First Steps done, a home of your own, a crop growing, a truck parked, the
 /// drone out with ore in its hold, an asteroid mined down, a charged battery bank, a hurt body, a
 /// barn of gold. Taking up a server's save that does not exist yet (`take_up_before_home` and
-/// `take_up_after_home`, all of `take_up` but the home's rebuild) writes a fresh Cabin save there and
-/// puts it on the world: the Cabin's kit only, no skills, the default credits, no own home, the
-/// Cabin's opening (never the Homestead's First Steps), no crops, vehicles or drone, the belt's
-/// fresh asteroids, a fresh body, the bank back at its spawn charge, the Cabin's own storage, and
+/// `take_up_after_home`, all of `take_up` but the home's rebuild) writes a fresh save of the start
+/// asked for there and puts it on the world: that start's kit only, no skills, the default credits,
+/// no own home, that start's opening (never the Homestead's First Steps), no crops, vehicles or
+/// drone, the belt's fresh asteroids, a fresh body, the bank back at its spawn charge, that start's
+/// own storage, and
 /// the same name, look and outfit. "Start every session from the default home" is ON here, as in
 /// the operator's own settings: it is about your own home and must not make a server's save load
 /// only the character (which would keep the whole offline world).
@@ -60,10 +61,15 @@ fn summed(kit: &[(String, u32)]) -> Vec<(String, u32)> {
 /// Seen red 2026-10-12 with `take_up_before_home` carrying the live backpack into the fresh save
 /// (`applied.inventory = save_load::extract_world_save(world).inventory` before the apply): "the
 /// offline backpack's 7 gold ingots came into the server's save: [(\"gold_ingot_0\", 7), ...]".
+///
+/// The start asked for was the Cabin until the seed ship's cabins were deleted on 2026-12-18; since,
+/// a second kind of home made for the test (`second_kind`: a start with its own kit and no
+/// opening), because the shipped starts file has one start.
 #[test]
 fn a_fresh_server_save_carries_only_the_look() {
     let data_dir = data_dir();
-    let starts = Starts::load(&data_dir);
+    let starts = second_kind::starts(&data_dir);
+    let kind = second_kind::KIND;
     let saves = humanity_core::test_temp::dir("fresh_server_save");
     let mut data = data_store();
     let mut gui = crate::gui::GuiState::default();
@@ -130,28 +136,28 @@ fn a_fresh_server_save_carries_only_the_look() {
         ..Default::default()
     }];
 
-    // ── A server's save, taken up for the first time, as a Cabin ──
+    // ── A server's save, taken up for the first time, of the second kind ──
     let slot = SaveSlot::Server { server: "https://example.test".into(), identity: "ab".repeat(32) };
     let look = Look::of_world(&world);
-    let taken = take_up_before_home(&mut world, &mut data, &mut gui, &saves, &data_dir, &starts, &slot, Some("cabin"), None, &look)
+    let taken = take_up_before_home(&mut world, &mut data, &mut gui, &saves, &data_dir, &starts, &slot, Some(kind), None, &look)
         .expect("a fresh save is made and taken up");
     take_up_after_home(&mut world, &data, &mut gui, &taken, &look);
     assert!(taken.fresh, "there was no save of this server yet");
 
-    let cabin = starts.get("cabin").expect("the Cabin start");
+    let cabin = starts.get(kind).expect("the second kind's start");
     let kit = summed(&cabin.kit);
     let carried = backpack(&world);
     assert!(
         !carried.iter().any(|(id, _)| id == "gold_ingot_0"),
         "the offline backpack's 7 gold ingots came into the server's save: {carried:?}"
     );
-    assert_eq!(carried, kit, "the Cabin's kit and nothing else");
+    assert_eq!(carried, kit, "the start's kit and nothing else");
     assert!(world.get::<&PlayerSkills>(player).unwrap().skills.is_empty(), "no skills");
     assert_eq!(world.get::<&Wallet>(player).unwrap().credits, Wallet::default().credits, "the default credits");
     assert!(gui.world.own_home.is_none(), "no home of your own there");
     let quests = world.get::<&QuestTracker>(player).unwrap().clone();
     let opening: Vec<String> = cabin.opening.iter().cloned().collect();
-    assert_eq!(quests.active_quests.iter().map(|q| q.quest_id.clone()).collect::<Vec<_>>(), opening, "the Cabin's opening");
+    assert_eq!(quests.active_quests.iter().map(|q| q.quest_id.clone()).collect::<Vec<_>>(), opening, "the start's opening");
     assert!(quests.completed_quests.is_empty() && !quests.is_active("gs_first_steps"), "never the Homestead's First Steps: {quests:?}");
     assert_eq!(world.query::<&CropInstance>().iter().count(), 0, "no crops");
     assert_eq!(world.query::<&Vehicle>().iter().count(), 0, "no vehicles");
@@ -165,11 +171,11 @@ fn a_fresh_server_save_carries_only_the_look() {
     let bank: Vec<f32> = world.query::<&Battery>().iter().map(|b| b.charge_wh).collect();
     assert_eq!(bank, vec![5_000.0], "the bank at its spawn charge, not your home's 9.0 kWh");
     assert!(!gui.build.placed_items.iter().any(|p| p.key == "gold_ingot_0"), "your barn's gold stays home: {:?}", gui.build.placed_items);
-    let cabin_pool = crate::gui::flatten_placed_items(&crate::save_load::start_places(&data_dir, "cabin"));
+    let cabin_pool = crate::gui::flatten_placed_items(&crate::save_load::start_places(&data_dir, kind));
     assert_eq!(
         gui.build.placed_items.iter().map(|p| p.key.clone()).collect::<Vec<_>>(),
         cabin_pool.iter().map(|p| p.key.clone()).collect::<Vec<_>>(),
-        "the Cabin's own storage"
+        "the start's own storage"
     );
     // The look crossed.
     assert_eq!(world.get::<&Name>(player).unwrap().0, "Ann");
@@ -184,7 +190,7 @@ fn a_fresh_server_save_carries_only_the_look() {
     let path = humanity_systems::persistence::slot_path(&saves, &slot);
     assert_eq!(taken.path, path);
     let on_disk = humanity_systems::persistence::load_world(&path).expect("the fresh save was written");
-    assert_eq!((on_disk.kind.as_str(), on_disk.start.as_str(), on_disk.household.as_str()), ("server", "cabin", "solo"));
+    assert_eq!((on_disk.kind.as_str(), on_disk.start.as_str(), on_disk.household.as_str()), ("server", kind, "solo"));
     assert_eq!(on_disk.server, "https://example.test");
     assert_eq!(summed(&on_disk.inventory), kit);
     assert!(on_disk.skills.is_empty() && on_disk.crops.is_empty() && on_disk.deployed_vehicles.is_empty());
@@ -194,7 +200,7 @@ fn a_fresh_server_save_carries_only_the_look() {
     assert!(on_disk.progress_saved);
     assert_eq!(on_disk.character_name, "Ann");
     let active = humanity_systems::persistence::live_save::active_home();
-    assert_eq!((active.slot, active.path, active.start.as_str()), (slot.clone(), path, "cabin"));
+    assert_eq!((active.slot, active.path, active.start.as_str()), (slot.clone(), path, kind));
     assert_eq!(gui.player.save_slot, slot);
 }
 
@@ -266,18 +272,21 @@ fn your_own_home_with_a_fresh_start_each_session_comes_back_as_the_default_home(
 }
 
 /// A server's save file that this version cannot read is set aside beside it, never deleted, and a
-/// fresh save made in its place; a save that reads is taken as it is.
+/// fresh save made in its place; a save that reads is taken as it is. (The save asked for is of a
+/// second kind, `second_kind`, since 2026-12-18; the Cabin until then: a start other than the one
+/// asked for the second time, so a remade save shows.)
 #[test]
 fn an_unreadable_server_save_is_set_aside_and_a_fresh_one_made() {
     let data_dir = data_dir();
-    let starts = Starts::load(&data_dir);
+    let starts = second_kind::starts(&data_dir);
+    let kind = second_kind::KIND;
     let saves = humanity_core::test_temp::dir("unreadable_server_save");
     let slot = SaveSlot::Server { server: "https://example.test".into(), identity: "cd".repeat(32) };
     let path = humanity_systems::persistence::slot_path(&saves, &slot);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, b"{ not a save").unwrap();
-    let (save, at, fresh) = open_slot(&saves, &data_dir, &starts, &slot, Some("cabin"), None, &Look::default()).unwrap();
-    assert!(fresh && at == path && save.start == "cabin");
+    let (save, at, fresh) = open_slot(&saves, &data_dir, &starts, &slot, Some(kind), None, &Look::default()).unwrap();
+    assert!(fresh && at == path && save.start == kind);
     let aside: Vec<_> = std::fs::read_dir(path.parent().unwrap())
         .unwrap()
         .filter_map(|e| e.ok())
@@ -287,5 +296,5 @@ fn an_unreadable_server_save_is_set_aside_and_a_fresh_one_made() {
     assert_eq!(std::fs::read(aside[0].path()).unwrap(), b"{ not a save");
     // Taken again: the save just written, as it is.
     let (again, _, fresh) = open_slot(&saves, &data_dir, &starts, &slot, Some("homestead"), None, &Look::default()).unwrap();
-    assert!(!fresh && again.start == "cabin", "an existing save is never remade");
+    assert!(!fresh && again.start == kind, "an existing save is never remade");
 }

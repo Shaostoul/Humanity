@@ -68,7 +68,6 @@ mod home_vantage_tests;
 /// Open spans in a shell: open to the eye, joined for the walk only to a shared zone (2026-11-13).
 #[cfg(test)]
 mod open_shell_tests;
-pub mod hull;
 pub mod layout;
 pub mod lock_types;
 /// Moving aboard the shared ship: the relay's speed rules, how a fast move is declared, who is in
@@ -98,14 +97,18 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
+/// The world ship's places: its homes' plots, its streets and spine, and the shared places of
+/// data/ship/shared_places.ron, on its generated ring's cells (the ship generator's goal 3).
+pub mod ring_plots;
 /// Where on a storey of a home a person can stand: a floor with room over it, inside the rooms,
 /// never a glass lid or an opening (ship homes increment 7; the build editor's close).
 pub mod standing;
 /// What a storey edit does to a home, with no editor around it (the B editor's pure half, ship homes
 /// increment 7): the storey edited, its name, a new wall or floor slab, the cut-away's box.
 pub mod storey_edits;
-/// The starts as data (increment 6, data/homes/starts.ron): Cabin, Apartment, Homestead, what
-/// each builds, who lives there and what a new character carries; and the `game_home` wire.
+/// The starts as data (increment 6, data/homes/starts.ron): what each builds, who lives there and
+/// what a new character carries (one start since 2026-12-18, the homestead on a cell of the ring;
+/// the cabin and apartment went with the seed ship); and the `game_home` wire.
 pub mod starts;
 pub mod structure;
 /// What the eye can see aboard, in three dimensions: the walk-up target and the HUD's labels
@@ -121,6 +124,10 @@ pub mod room_types;
 pub mod respawners;
 #[cfg(test)]
 mod respawners_tests;
+// The two-storey homestead and its bit of the seed ship, which the tests of a taller home read
+// (tests/fixtures/homes/, 2026-12-18).
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_homes;
 
 // Data-driven machine layout for the 3D home (pure data, relay-safe). The renderer
 // placement lives in load_world (native); the structs + RON loader compile everywhere.

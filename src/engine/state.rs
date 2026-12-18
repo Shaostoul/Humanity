@@ -740,17 +740,7 @@ pub(crate) struct EngineState {
     /// drawn exactly when the glass roof is (first person, not build mode) and left out of the map's
     /// cut like every lid. None under opaque roofs.
     pub(crate) homestead_roof_frame: Option<(usize, usize)>,
-    /// HULL WRAP plating mesh + material (ship-superstructure increment D): the generated
-    /// exterior shell around the whole zone cluster, lofted from data/blueprints/
-    /// hull_profile.ron with cutouts over glass roofs + glass corridor lids. Opaque pass,
-    /// gated by `gui_state.show_hull` (H key / Settings). Purely visual -- no collision.
-    /// Rebuilt by `rebuild_hull` whenever the ship structure rebuilds; the slot is reused
-    /// in place across rebuilds like every other homestead slot (no GPU-buffer leak).
-    pub(crate) homestead_hull: Option<(usize, usize)>,
-    /// The loaded hull profile (disk first, embedded fallback -- see HullProfile::load).
-    /// Loaded lazily on the first `rebuild_hull`; None only if BOTH copies fail to parse
-    /// (the hull is then simply absent).
-    pub(crate) hull_profile: Option<humanity_ship::hull::HullProfile>,
+
     /// The live homestead layout (v0.455). Held so the construction editor can mutate it
     /// (per-wall kinds, heights) and regenerate the meshes without a restart.
     pub(crate) homestead_layout: Option<humanity_ship::fibonacci::HomesteadLayout>,

@@ -84,6 +84,14 @@ pub struct Look {
     /// How much plate to plate or patch to patch the colour and roughness wander, 0 to 1.
     #[serde(default)]
     pub variation: f32,
+    /// How much of the light behind it a plate or pane stops, 0 to 1: below 1 it is see-through
+    /// (glass), drawn with the scene's other glass, its lines (the frames) solid. Left out: 1.
+    #[serde(default = "solid")]
+    pub alpha: f32,
+}
+
+fn solid() -> f32 {
+    1.0
 }
 
 impl Look {
@@ -214,6 +222,7 @@ mod tests {
             size_m: (12.0, 2.5),
             line_mm: 12,
             variation: 0.35,
+            alpha: 1.0,
         };
         let p = look.shader_params2();
         let code = (p[0] / 1000.0).floor();

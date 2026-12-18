@@ -84,7 +84,7 @@ fn every_shipped_machine_file_places_and_overrides_only_catalog_types() {
     let mut files: Vec<_> = std::fs::read_dir(&dir).expect("data/machines").flatten().map(|e| e.path()).collect();
     files.retain(|p| p.extension().is_some_and(|x| x == "ron") && p.file_name().is_some_and(|n| n != CATALOG_FILE));
     files.sort();
-    assert!(files.len() >= 4, "the home, one-person, cabin and ship files: {files:?}");
+    assert!(files.len() >= 4, "the cell home, the acre's two households and the ship files: {files:?}");
     for path in files {
         let file = path.file_name().unwrap().to_string_lossy().to_string();
         let home = MachineHome::load_file(&path).unwrap_or_else(|| panic!("{file} parses"));

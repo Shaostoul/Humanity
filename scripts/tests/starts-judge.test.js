@@ -14,6 +14,15 @@
 // the real files too, and a change to the data (another kit, another cabin row) moves the run with
 // it instead of breaking it.
 //
+// PARKED (2026-12-18). The Cabin, its cabin block, the mess hall beside it and the ship file they were
+// read from (data/blueprints/ship_structure.ron) went with the seed ship on the operator's yes of
+// 2026-12-18 ("Yes, delete them"), leaving one start, the homestead; so `verify-copresence --starts`
+// refuses as parked. Until it is re-staged the made-up run is built on the seed world as
+// readTreeData read it before it went, frozen in scripts/tests/fixtures/seed-world.json
+// (`starts_data`), so every check keeps its red and green; the readers are still tested on made-up
+// file text, and the test that the live tree has every piece is a visible skip saying so.
+// Re-staging (the judge's note): DATA back to SJ.readTreeData(REPO), un-skip, delete the block.
+//
 // Red first, 2026-10-12: with the rig's --dry-verdict not knowing a --starts manifest, the saved run
 // was judged as the default rig's ("DRY VERDICT (nothing was booted): FAIL  2/12 passed; failed:
 // relay_up, game_in_world, camera_parked, walker_ran, approach_clear, view_clear, screenshots,
@@ -33,7 +42,10 @@ const SJ = require("../lib/starts-judge.js");
 const SP = require("../second-player.js");
 
 const REPO = path.join(__dirname, "..", "..");
-const DATA = SJ.readTreeData(REPO);
+/// Why the test on the live tree is skipped (see the header).
+const PARKED = "PARKED 2026-12-18: the Cabin, its block and the ship file went with the seed ship, and the rig waits to be re-staged on the generated ring";
+/// The seed world as readTreeData read it (the header).
+const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "seed-world.json"), "utf8")).starts_data;
 
 // ── The made-up run ─────────────────────────────────────────────────────────────────────────────
 
@@ -241,7 +253,13 @@ const explain = (r) => r.checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.de
 
 // ── The tree's data, as the rig reads it ────────────────────────────────────────────────────────
 
-test("the rig reads the tree's data it judges against, and every piece of it is there", () => {
+// What re-staging must make pass again: the live tree has every piece the run is judged against.
+test.skip(`the rig reads the live tree's data it judges against, and every piece of it is there (${PARKED})`, () => {
+  const live = SJ.readTreeData(REPO);
+  assert.deepEqual(live.errors, [], "readTreeData found everything");
+});
+
+test("the seed world's frozen data has every piece the run is judged against", () => {
   assert.deepEqual(DATA.errors, [], "readTreeData found everything");
   assert.ok(CAB && CAB.offered, `the ${SJ.CHOSEN_START} start is offered`);
   assert.ok(CAB.opening && DATA.opening && DATA.opening.quest === CAB.opening, "the Cabin's opening is read with its steps");

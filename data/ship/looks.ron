@@ -26,6 +26,8 @@
 //              3 km (a test checks).
 //   line_mm    the lines' width, millimetres (a weld seam, a frame)
 //   variation  0 to 1: how much the colour and roughness wander plate to plate, patch to patch
+//   alpha      0 to 1: how much of the light behind it a plate or pane stops; below 1 it is
+//              see-through (glass) and its lines (the frames) solid. Left out: 1, solid.
 //
 // Where the numbers come from (2026-12-18):
 // - Heavy steel plate is rolled up to about 3 m wide and 12 to 18 m long; a hull is plated in
@@ -55,13 +57,18 @@
         // The radiation shield's water, seen where a cut opens it: deep water.
         (material: "water", pattern: Smooth, colour: (18, 52, 70), roughness: 0.05),
         // The band roofs: laminated glass panes 4 m round by 2 m along between the ribs, in
-        // aluminium frames. Drawn opaque for now: the glass you see through is a later rung.
-        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((168, 172, 176)), roughness: 0.05, size_m: (4.0, 2.0), line_mm: 60, variation: 0.05),
+        // aluminium frames. The panes let most of the light through (about four fifths, clear
+        // laminated glass's share at a slant), so the sky and the sun show from the floor; the
+        // frames are solid.
+        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((168, 172, 176)), roughness: 0.05, size_m: (4.0, 2.0), line_mm: 60, variation: 0.05, alpha: 0.2),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6),
-        // The homes' cells: until the homes are built on them (goal 3), gardens and roofs, in
-        // patches the size of a cell.
-        (material: "homes_by_design", pattern: Mottle, colour: (86, 112, 66), second: Some((150, 146, 138)), roughness: 0.8, size_m: (30.0, 0.0), variation: 0.5),
+        // The homes' cells: the homes themselves stand there (goal 3, 2026-12-18: your home and the
+        // other plots' homes, drawn from data/homes/), and a cell nobody has built on is open
+        // floor, so in this look the cells' layer is no solid (Void): the deck's soil shows. The zone
+        // colours still draw it, as the plan's homes layer. Mottle here draws it as a slab of
+        // gardens and roofs 3.2 m over the floor, the way goal 2 did.
+        (material: "homes_by_design", pattern: Void, colour: (86, 112, 66), second: Some((150, 146, 138)), roughness: 0.8, size_m: (30.0, 0.0), variation: 0.5),
         // The space under the homes: air, so a cut shows it empty.
         (material: "air", pattern: Void, colour: (0, 0, 0), roughness: 1.0),
         // The floor zone under it: tanks and plant, blue-grey painted steel.

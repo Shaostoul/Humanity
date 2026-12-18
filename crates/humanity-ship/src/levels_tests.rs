@@ -50,18 +50,25 @@ fn undersides_drawn(m: &HomesteadMeshes, o: Vec3, slabs: &[FloorSlab]) -> Vec<(f
         .collect()
 }
 
-/// The shipped ship has two levels: the deck every zone stands on, named the ground, and the
-/// homesteads' upper floor 3 m over it, which reaches the Commons' 8 m roof, the highest top.
+/// The shipped ship has two levels: the ring's floor every zone stands on, named the ground, and
+/// the houses' roofs 3 m over it, which reaches the highest top. On the ring (2026-12-18) the
+/// shared places stand 0.24 m over the homes, where the floor curves up, and are the ground too.
 ///
 /// Seen red 2026-10-22 with the floors not merged (`dedup_by` left out): "the shipped ship has
-/// 44 levels: [0.0, 0.0, 0.0, ..., 3.0, 3.0, 3.0]" (every body's storeys, one level each).
+/// 44 levels: [0.0, 0.0, 0.0, ..., 3.0, 3.0, 3.0]" (every body's storeys, one level each). Seen red
+/// 2026-12-18 on the ring with floors merged only within a millimetre: "the shipped ship has 3
+/// levels: [0.0, 0.23697281, 3.0]".
 #[test]
 fn the_shipped_ship_has_the_deck_and_the_upper_floor() {
-    let levels = ship_levels(&shipped());
+    let ship = shipped();
+    let levels = ship_levels(&ship);
     let floors: Vec<f32> = levels.iter().map(|l| l.floor).collect();
     assert_eq!(levels.len(), 2, "the shipped ship has {} levels: {floors:?}", levels.len());
     assert_eq!(levels[0], ShipLevel { ordinal: 0, floor: 0.0, top: 3.0 });
-    assert_eq!(levels[1], ShipLevel { ordinal: 1, floor: 3.0, top: 8.0 });
+    assert_eq!((levels[1].ordinal, levels[1].floor), (1, 3.0));
+    let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the ring has its Commons");
+    assert!(commons.origin.1 > 0.1 && commons.origin.1 < crate::wall_collision::STEP_UP_M, "the Commons stands a little over the homes, where the floor curves: {}", commons.origin.1);
+    assert!(levels[1].top >= commons.origin.1 + commons.body.height - 1e-3, "the top level reaches the highest top");
     assert_eq!((levels[0].name(), levels[0].short_name()), ("Storey 1 (ground)".to_string(), "1".to_string()));
     assert_eq!((levels[1].name(), levels[1].short_name()), ("Storey 2".to_string(), "2".to_string()));
     assert_eq!(level_at(&levels, 1.7), Some(0), "standing on the deck");
@@ -98,8 +105,10 @@ fn a_level_under_the_deck_is_a_basement() {
 }
 
 /// The ground level cuts each two-storey home (the player's own at p1 and every neighbour's) at
-/// its storey's top, 3 m, and no one-storey zone: the Commons, First Street and the cabin block
-/// stay whole. The top level cuts nothing (the whole ship is the view).
+/// its storey's top, 3 m, and no one-storey zone: the shared places and the streets stay whole
+/// (the Commons, First Street and the cabin block until 2026-12-18). The top level cuts nothing
+/// (the whole ship is the view). The shipped homestead's second storey is its house's roof, under
+/// the cell's glass.
 ///
 /// Seen red 2026-10-22 with `storey_cut` cutting every body at the storey the level is on, above
 /// it or not: "the ground level cuts a one-storey body at (65.0, 20.0): The Commons is cut".

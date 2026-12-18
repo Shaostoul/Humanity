@@ -1,6 +1,16 @@
 # The home grid: one person, one plot, one lift
 
-Status: **direction from the operator, 2026-12-15; the sizes are a proposal.** Nothing here is built.
+Status: **direction from the operator, 2026-12-15; the sizes are a proposal.** **Built 2026-12-18**
+(the ship generator's goal 3, [ship-generator.md](ship-generator.md) section 9 rung 2): one cell
+with its home. The plots are cells of the generated 1,000,000-home ring's grid
+(`crates/humanity-ship/src/ring_plots.rs`), and the homestead (`data/homes/homestead.ron`) stands
+round its pillar: the trunk's shaft and the stair's well in the house's command center, the lift's
+shaft just outside its back wall, in the warm greenhouse's corner; the ship's water main and power
+feed come up the trunk as two machines (`trunk_water`, `trunk_power`, section 5's figures), and the warm
+greenhouse's wall carries the garden array's irrigation (`irrigation_1`). Not built yet: the
+underside, walking down the pillar, the lift that runs, the cells further round and the odd rows,
+and the home pod's machines and stores (section 3): until it, the home has no workbench, smelter,
+battery, fertilizer or coal, so First Steps stops at its fourth step ("Craft a tool").
 It builds on [minimum-home.md](minimum-home.md) (the one-person homestead, two levels, the trunk),
 [ship-geometry.md](ship-geometry.md) (level 0 on top, real structure) and the
 [master plan](mothership-master-plan.md) (Drum 1). The research behind it is three dated scans:

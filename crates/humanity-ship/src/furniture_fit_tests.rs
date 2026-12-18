@@ -96,6 +96,10 @@ fn shipped_homes() -> Vec<(String, HomeDesign, String)> {
             }
         }
     }
+    // And the two-storey homestead with the acre's two households (`crate::test_homes`, 2026-12-18).
+    for file in crate::test_homes::TWO_STOREY_HOUSEHOLDS {
+        out.push((crate::test_homes::TWO_STOREY_KIND.to_string(), crate::test_homes::two_storey_homestead(), file.to_string()));
+    }
     out
 }
 
@@ -317,13 +321,14 @@ fn all_problems() -> Vec<String> {
 #[test]
 fn every_placed_piece_is_flush_with_its_wall_and_in_none() {
     let homes = shipped_homes();
-    // The homestead with each of its two households and the cabin (eight files until the room
-    // program's six drafts were deleted on 2026-12-11).
+    // The cell homestead with its household and the two-storey fixture with each of the acre's two
+    // (the homestead's two and the cabin until 2026-12-18; eight files until the room program's six
+    // drafts were deleted on 2026-12-11).
     assert!(homes.len() >= 3, "every shipped design with its households is checked, got {}", homes.len());
     let p = all_problems();
     assert!(p.is_empty(), "{} piece(s) off or into a wall:\n{}", p.len(), p.join("\n"));
 
-    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == "homestead" && f == "home.ron").expect("the homestead's family home is checked");
+    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == crate::test_homes::TWO_STOREY_KIND && f == "home.ron").expect("the two-storey homestead's family home is checked");
     let mut home = MachineHome::load(&repo().join("data").join("machines").join(file)).expect("home.ron parses");
     // The x the pieces are moved to are the home's own, from its corner; a row is written from the
     // design's trunk (minimum-home rung 1).
@@ -355,7 +360,7 @@ fn every_placed_piece_is_flush_with_its_wall_and_in_none() {
 #[test]
 fn a_piece_against_a_wall_stands_against_its_skirting() {
     let homes = shipped_homes();
-    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == "homestead" && f == "home.ron").expect("the homestead's family home is checked");
+    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == crate::test_homes::TWO_STOREY_KIND && f == "home.ron").expect("the two-storey homestead's family home is checked");
     let mut home = MachineHome::load(&repo().join("data").join("machines").join(file)).expect("home.ron parses");
     let walls: Vec<WallSegment> = wall_segments(&design.body).into_iter().filter(|w| matches!(w.kind, SegmentKind::Wall | SegmentKind::Lintel) && w.half_thickness > 0.004).collect();
     let trim = runs(&design.body, &[]);
@@ -453,7 +458,7 @@ fn no_piece_stands_in_a_casing() {
 
     // A floor-standing piece moved to stand across a ground-floor door's casing, on a copy.
     let homes = shipped_homes();
-    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == "homestead" && f == "home.ron").expect("the homestead's family home is checked");
+    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == crate::test_homes::TWO_STOREY_KIND && f == "home.ron").expect("the two-storey homestead's family home is checked");
     let mut home = MachineHome::load(&repo().join("data").join("machines").join(file)).expect("home.ron parses");
     let fr = layout(&design.body, &[]).frames.into_iter().find(|f| f.door && f.floor < 0.01).expect("a cased door downstairs");
     let p = placed(design, &home).into_iter().find(|p| p.pos.1 < 1.0 && p.shape == "box" && p.size.0 < 1.0 && p.size.2 < 1.0).expect("a small box piece on the ground floor");

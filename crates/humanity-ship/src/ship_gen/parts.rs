@@ -19,8 +19,9 @@ const PI: f64 = std::f64::consts::PI;
 /// still shown, with the reason beside it).
 const REFUSED_WALL_M: f64 = 0.1;
 
-/// A surface layer of a path on the grass: how deep the side view and the 3D view draw it.
-const PATH_DEPTH_M: f64 = 0.3;
+/// A surface layer of a path on the grass: how deep the side view and the 3D view draw it, and how
+/// far its top stands over the grass (crates/humanity-ship/src/ring_plots.rs stands the homes on it).
+pub const PATH_DEPTH_M: f64 = 0.3;
 
 /// Collects parts with ids under one prefix.
 struct Parts<'a> {

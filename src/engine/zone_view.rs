@@ -2,21 +2,23 @@
 //! rung 1): the generated ship's shell, every surface flat in its zone kind's colour and unlit, so
 //! what is what reads from far away, whole or cut open.
 //!
-//! WHAT IT DRAWS. Every order in `data/ship/orders/`, side by side at full scale where drums.ron's
-//! `lineup` stands them (the operator's first goal, 2026-12-18: "Getting the ships to spawn as the
-//! simple colors in their full size close together so I can easily look at them with the f9 dev
-//! flight cheat"); or, when a rig's `zone_view_ship` pin asks for one, that ship alone where
-//! drums.ron's `floor_at` puts its first ring's floor. Each is planned by the generator
+//! WHAT IT DRAWS. The WORLD SHIP always (the ship generator's goal 3, 2026-12-18): drums.ron's
+//! `world_ship`, standing so its first plot's corner is at `home_at`, where the home stands on its
+//! cells (humanity_ship::ring_plots). With the view on, also every order in `data/ship/orders/`, side by
+//! side at full scale where drums.ron's `lineup` stands them, outside the world ship's hull (the
+//! operator's first goal, 2026-12-18: "Getting the ships to spawn as the simple colors in their full
+//! size close together so I can easily look at them with the f9 dev flight cheat"). When a rig's
+//! `zone_view_ship` pin asks for one ship, that ship alone stands where the world ship does. Each
+//! is planned by the generator
 //! (`humanity_ship::ship_gen`), its surfaces made by `ship_gen::shell`, and all of them drawn by one
 //! patch tree (`humanity_core::surface_patches`): small patches near the eye, large ones far away,
 //! a frame's builds held to `patches.build_ms`. They stand in the ship's frame, so their patches go
 //! in the home's draw list and ride the station offset like everything else aboard.
 //!
-//! THE SWITCHES. `GuiState.world.zone_view`: off, whole, cut in half along the axis, or cut across
-//! where the first ring's floor is lowest (the Z key steps through them; the `zone_view` showcase
-//! verb sets one). On the Maps page, the "Ship zones" layer shows it whole while the page is open.
-//! Off, nothing of it is drawn or built and its meshes are let go, so the frame is the same, bit for
-//! bit, as with no zone view at all (section 8).
+//! THE SWITCHES. `GuiState.world.zone_view`: your ship alone, or with every size beside it, whole,
+//! cut in half along the axis, or cut across where the first ring's floor is lowest (the Z key
+//! steps through them; the `zone_view` showcase verb sets one). A cut cuts the world ship too. On the
+//! Maps page, the "Ship zones" layer shows every size whole while the page is open.
 //!
 //! THE TWO LOOKS (`GuiState.world.zone_look`, the X key, Settings > Graphics > Ship look):
 //! - ZONE COLOURS are data (`data/ship/zone_kinds.ron`), one material a kind, of material type 28
@@ -26,7 +28,9 @@
 //!   material a look of `data/ship/looks.ron`, of material type 29 (`MATERIAL_TYPE_SHIP_LOOK`):
 //!   welded plates, glass panes in frames, grass and soil, water, the patterns made in the shader
 //!   from each vertex's metres on its surface. Air is left out of the shell (`Shell::of_without`),
-//!   so a cut shows the space under the homes empty. The Maps page's layer is always zone colours.
+//!   so a cut shows the space under the homes empty. A see-through look (glass: its `alpha` under 1)
+//!   goes in the transparent list, so the sky shows through the roofs from the floor. The Maps
+//!   page's layer is always zone colours.
 //!
 //! COST (section 8). Measured per frame as `cpu.zone_view` (the selection, the builds, the list)
 //! and its meshes' memory as `vram.zone_view`; the figures for each vantage are in
@@ -82,9 +86,9 @@ pub(crate) fn aboard_bounds(state: &EngineState) -> Option<humanity_ship::ship_s
 /// The scene pass's far plane is the Render distance setting (frame_tail.rs; 500 m unless changed,
 /// 2,000 m at most), which suits the rooms of a home and would cut the generated ships off a few
 /// hundred metres out: the far side of Drum 1 and every larger ship came out missing (2026-12-18).
-/// While the view is on, the far plane reaches past the farthest corner of the drawn ships, never
-/// nearer than the setting, and the setting comes back when the view is off. Only the projection
-/// reads the far plane, and the depth is reverse-Z floating point, so tens of kilometres cost the
+/// The world ship is always drawn (goal 3, 2026-12-18), so the far plane always reaches past the
+/// farthest corner of the drawn ships, never nearer than the setting. Only the projection reads
+/// the far plane, and the depth is reverse-Z floating point, so tens of kilometres cost the
 /// near scene no precision.
 fn reach_far_plane(state: &mut EngineState, (lo, hi): humanity_ship::ship_space::Aabb, cam: DVec3) {
     let corner = |pick: [bool; 3]| {
@@ -97,7 +101,6 @@ fn reach_far_plane(state: &mut EngineState, (lo, hi): humanity_ship::ship_space:
     }
     let setting = state.gui_state.prefs.settings.render_distance;
     state.camera.far = setting.max((reach * 1.01 + 100.0) as f32);
-    state.zone_view.far_raised = true;
 }
 
 /// What the zone view did last frame, for the dev IPC's status (`zone_view`).
@@ -142,9 +145,6 @@ pub struct ZoneViewState {
     /// The drawn ship's box in the ship's frame, padded as the ship's own is, while the view is on:
     /// where "aboard" reaches (frame_station.rs, through `aboard_bounds`).
     aboard_box: Option<humanity_ship::ship_space::Aabb>,
-    /// Whether the camera's far plane was pushed past the Render distance setting to reach the
-    /// drawn ships (`reach_far_plane`), so turning the view off puts the setting back.
-    far_raised: bool,
 }
 
 /// What the last frame of the zone view did.
@@ -193,6 +193,8 @@ struct Built {
     /// None for a patch with nothing to draw (wholly inside an opening).
     mesh: Option<usize>,
     material: usize,
+    /// See-through (a glass look): drawn in the transparent list.
+    transparent: bool,
     anchor: DVec3,
     bytes: u64,
     built_frame: u64,
@@ -212,7 +214,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -225,27 +227,29 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
     h.finish()
 }
 
-/// Read the world's ship, plan it and make its shell.
-/// Read the ship files and make the shell: with `want_ship`, that one ship standing where the
-/// home's ship stands (drums.ron's `floor_at`); without, every order side by side, smallest first
-/// (drums.ron's `lineup`: the operator's first goal, 2026-12-18, every size at full scale to fly
-/// round with F9).
+/// Read the ship files and make the shell: the world ship (or `want_ship`) standing where the home
+/// stands on it (its first plot's corner at drums.ron's `home_at`), and with the view past `Ship`, every order side by side,
+/// smallest first (drums.ron's `lineup`: the operator's first goal, 2026-12-18, every size at full
+/// scale to fly round with F9).
 fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look: ZoneLook) -> Result<World, String> {
     let drums = Drums::load(data_dir)?;
     let data = GenData::load(data_dir)?;
     let looks = ShipLooks::load(data_dir)?;
     let hull_of = |order_id: &str| data.orders.iter().find(|(id, _)| id == order_id).map(|(_, o)| o.hull_material.clone()).unwrap_or_default();
-    let placed = match want_ship {
-        Some(ship) => {
-            let order = &data.orders.iter().find(|(id, _)| id == ship).ok_or_else(|| format!("no order {ship} in data/ship/orders/"))?.1;
-            let plan = ship_gen::generate(ship, order, &data.rules, &data.bow);
-            let at = drums.ring_to_ship(&plan);
-            vec![(plan, at)]
-        }
-        None => drums.lineup(data.orders.iter().map(|(id, o)| ship_gen::generate(id, o, &data.rules, &data.bow)).collect()),
+    let standing = want_ship.unwrap_or(drums.world_ship.as_str());
+    let order = &data.orders.iter().find(|(id, _)| id == standing).ok_or_else(|| format!("no order {standing} in data/ship/orders/"))?.1;
+    let plan = ship_gen::generate(standing, order, &data.rules, &data.bow);
+    // Where the home's plot puts the ship. A ship asked for alone whose first ring is too small for
+    // the shared places has no plots: it stands with its lowest floor line on home_at instead.
+    let shared = humanity_ship::ring_plots::SharedPlaces::load(data_dir)?;
+    let at = match humanity_ship::ring_plots::frame(&plan, &drums, &data.rules, &shared) {
+        Ok(at) => at,
+        Err(_) if want_ship.is_some() => Drums::ring_at_origin(&plan) + DVec3::new(drums.home_at.0, drums.home_at.1, drums.home_at.2),
+        Err(e) => return Err(e),
     };
-    if placed.is_empty() {
-        return Err(format!("no orders in data/{}/", ship_gen::ORDERS_DIR));
+    let mut placed = vec![(plan, at)];
+    if want_ship.is_none() && cut != ZoneView::Ship {
+        placed.extend(drums.lineup(data.orders.iter().map(|(id, o)| ship_gen::generate(id, o, &data.rules, &data.bow)).collect()));
     }
     let mut shell = Shell::empty(drums.patches.grid);
     let mut surface_material = Vec::new();
@@ -256,7 +260,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
             ZoneView::Half => Cutaway::Half,
             // Across the first ring where its floor is lowest: the section the home will stand in.
             ZoneView::Across => Cutaway::Across { x: plan.rings.first().map(|r| (r.x0 + r.x1) / 2.0).unwrap_or(0.0) },
-            ZoneView::Whole | ZoneView::Off => Cutaway::Whole,
+            ZoneView::Whole | ZoneView::Ship => Cutaway::Whole,
         };
         let hull = hull_of(&plan.order_id);
         // In the materials look a part made of a Void material (air) is no solid at all.
@@ -344,12 +348,18 @@ impl ZoneViewState {
     }
 }
 
+/// Is a material id's look see-through (glass)? Drawn in the transparent list then.
+fn see_through(looks: &ShipLooks, material: &str) -> bool {
+    looks.of(material).alpha < 0.999
+}
+
 /// Write a material id's look (looks.ron's row, else its fallback) into material `m`: its colour as
-/// linear light, metallic, roughness, emissive 0 (so it casts shadows), and the packed pattern.
+/// linear light with its alpha, metallic, roughness, emissive 0 (so it casts shadows), and the
+/// packed pattern.
 fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, looks: &ShipLooks, material: &str) {
     let look = looks.of(material);
     let (r, g, b) = look.colour;
-    let colour = [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), 1.0];
+    let colour = [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), look.alpha.clamp(0.0, 1.0)];
     renderer.update_material_full(m, colour, look.metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
     renderer.update_material_params2(m, look.shader_params2());
 }
@@ -378,30 +388,19 @@ fn srgb_to_linear(c: u8) -> f32 {
 
 /// The frame's step: choose, build and list the zone view's patches into `objects` (the home's
 /// draw list, ship frame), or let them all go when it is off.
-pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>) {
+pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, transparent: &mut Vec<RenderObject>) {
     let start = Instant::now();
     let mut cut = state.gui_state.world.zone_view;
     let mut look = state.gui_state.world.zone_look;
-    // The Maps page's "Ship zones" layer is the zone colours, whole unless the world's view is cut.
+    // The Maps page's "Ship zones" layer is every size in zone colours, whole unless the world's
+    // view is cut.
     if state.gui_state.tools.maps.was_open && state.gui_state.tools.maps.layer_on("zone_view") {
         look = ZoneLook::Zones;
-        if cut == ZoneView::Off {
+        if cut == ZoneView::Ship {
             cut = ZoneView::Whole;
         }
     }
     let zv = &mut state.zone_view;
-    if cut == ZoneView::Off {
-        if !zv.built.is_empty() {
-            zv.release_all(&mut gpu!(state).renderer);
-            state.zone_view.report = ZoneReport::default();
-            humanity_core::frame_costs::set_vram("vram.zone_view", 0);
-        }
-        state.zone_view.aboard_box = None;
-        if std::mem::take(&mut state.zone_view.far_raised) {
-            state.camera.far = state.gui_state.prefs.settings.render_distance;
-        }
-        return;
-    }
     zv.frame += 1;
 
     // The ship, its plan and its shell: kept while their files and the cut are unchanged.
@@ -489,9 +488,12 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>) {
         let bytes = (pm.vertices.len() * std::mem::size_of::<humanity_core::vertex::Vertex>() + pm.indices.len() * 4) as u64;
         let zv = &mut state.zone_view;
         let renderer = &mut gpu!(state).renderer;
-        let material = match look {
-            ZoneLook::Zones => zv.material(renderer, &world.kinds, &pm.kind),
-            ZoneLook::Materials => zv.look_material(renderer, &world.looks, &world.surface_material[pm.surface]),
+        let (material, see) = match look {
+            ZoneLook::Zones => (zv.material(renderer, &world.kinds, &pm.kind), false),
+            ZoneLook::Materials => {
+                let id = &world.surface_material[pm.surface];
+                (zv.look_material(renderer, &world.looks, id), see_through(&world.looks, id))
+            }
         };
         let old = zv.built.remove(&key).and_then(|b| b.mesh);
         let slot = if pm.indices.is_empty() {
@@ -508,7 +510,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>) {
                 None => renderer.add_mesh(mesh),
             })
         };
-        zv.built.insert(key, Built { mesh: slot, material, anchor: pm.anchor, bytes, built_frame: zv.frame, used_frame: zv.frame });
+        zv.built.insert(key, Built { mesh: slot, material, transparent: see, anchor: pm.anchor, bytes, built_frame: zv.frame, used_frame: zv.frame });
         builds += 1;
     }
 
@@ -520,7 +522,8 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>) {
             b.used_frame = zv.frame;
             let Some(mesh) = b.mesh else { continue };
             let at = b.anchor;
-            objects.push(RenderObject {
+            let list = if b.transparent { &mut *transparent } else { &mut *objects };
+            list.push(RenderObject {
                 fade: 0.0,
                 position: Vec3::new(at.x as f32, at.y as f32, at.z as f32),
                 rotation: Quat::IDENTITY,

@@ -606,8 +606,9 @@ mod tests {
 
     /// AN OPEN PLOT'S CORRIDOR DOORS OPEN FOR THIS PLAYER (ship homes increment 5b, plan section 5
     /// lane 1B; section 3.7's table, "Corridor doors (both ends)"). The home on p2, so p1 is a
-    /// neighbour's: its corridor's two door pairs (p1's end at x 55, the Commons' at x 65, both at
-    /// z 40) open for the others only. With p1 OPEN those four halves, and only those, open for
+    /// neighbour's: its corridor's two door pairs (p1's end in its street wall, the street's a
+    /// front walk away, both at its door's lat; on the ring since 2026-12-18) open for the others
+    /// only. With p1 OPEN those four halves, and only those, open for
     /// this player as well; the list keeps its length, order and every door's place, so the
     /// engine swaps it in without moving an open fraction. Seen red 2026-10-12 with the flag left
     /// `true` for every neighbour (`mouth_pair(m, true || ..)` in `neighbour_panel_placements`):
@@ -631,8 +632,9 @@ mod tests {
             .map(|(_, a)| a)
             .collect();
         assert_eq!(flipped.len(), 4, "with p1 open, {} door halves flipped, want p1's two pairs", flipped.len());
+        let p1 = closed.plots.iter().find(|p| p.id == "p1").expect("the ship has p1");
         for d in &flipped {
-            let at_p1 = (d.center.z - 40.0).abs() < 1.0 && ((d.center.x - 55.0).abs() < 0.01 || (d.center.x - 65.0).abs() < 0.01);
+            let at_p1 = (d.center.z - p1.door.lat).abs() < 1.0 && d.center.x <= p1.origin.0 + 0.01 && d.center.x >= p1.origin.0 - 1.5;
             assert!(at_p1 && !d.others_only, "a door that flipped is not p1's, or shut to this player: {:?}", d.center);
             // This player opens it now, as they open their own (feet on the door's floor).
             let beside = d.center + Vec3::new(1.0, 0.0, 0.0);

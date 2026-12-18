@@ -783,16 +783,20 @@ fn a_tent_starts_from_its_rooms_air_and_saves_like_a_room() {
 /// racks only (the Commons' rack is the ship's, and stood in the home's air here until then): with
 /// home_solo.ron merging the ship's rows it failed "home_solo.ron: a humidifier for every rack",
 /// (3, 3) against (2, 2).
+///
+/// Since 2026-12-18 the rooms are the frozen two-storey homestead's (`test_homes`, the acre whose
+/// mushroom room home.ron and home_solo.ron are laid out in): the shipped homestead is one storey
+/// round its lift with no mushroom room, and its household (home_cell.ron) has no racks.
 #[test]
 fn the_shipped_homes_keep_every_racks_tent_in_range() {
     use humanity_ship::machines::MachinePower;
     let settle = |file: &str, powered: bool| -> (Vec<f64>, f64, f64, f64, usize, bool) {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
         let home = crate::grow_machines::load_home(&root.join("data").join("machines").join(file)).expect("home parses");
-        // The SHIPPED home design (data/homes/shipped/homestead.ron, never the checkout's
-        // data/homes/homestead.ron, the developer's own home): its rooms are home-local, the
-        // frame the home's machine offsets are in.
-        let blueprint = humanity_core::embedded_data::shipped_home_design("homestead").expect("the homestead is built in");
+        // The two-storey homestead (tests/fixtures/homes/two_storey_homestead.ron; the shipped
+        // homestead's design until 2026-12-18): its rooms are home-local, the frame the home's
+        // machine offsets are in.
+        let blueprint = humanity_ship::test_homes::TWO_STOREY_HOMESTEAD_RON;
         let block = &blueprint[blueprint.find("id: \"room-mushroom\"").expect("the home design has the mushroom room")..];
         let triple = |key: &str| -> [f32; 3] {
             let s = &block[block.find(key).unwrap() + key.len()..];
@@ -838,6 +842,7 @@ fn the_shipped_homes_keep_every_racks_tent_in_range() {
         (rhs, litres, watts, room_rh, hums.len(), healthy)
     };
     for (file, racks) in [("home.ron", 6), ("home_solo.ron", 2)] {
+        assert!(humanity_ship::test_homes::TWO_STOREY_HOUSEHOLDS.contains(&file));
         let (rhs, _, _, _, n, healthy) = settle(file, true);
         assert_eq!((rhs.len(), n), (racks, racks), "{file}: a humidifier for every rack");
         assert!(rhs.iter().all(|rh| (0.85..=0.95).contains(rh)), "{file}: tents at {rhs:?}, the oyster's window is 85 to 95%");

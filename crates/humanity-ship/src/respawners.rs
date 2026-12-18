@@ -5,10 +5,10 @@
 //! player at their own front door, and a guest in the Commons. Now a respawner is a MACHINE, a row
 //! of a machine file whose type says `provides: Some("respawn")` (data/machines/*.ron), so where
 //! they stand is data (infinite-of-X: a second pod, a pod in a new block, a pod at a mission base
-//! later, is a row and nothing else). The shipped ones (2026-11-21):
-//!   - each Homestead household's pod, in the main bedroom upstairs (home.ron, home_solo.ron);
-//!   - Cabin Block A's shared pod, by its washroom (ship.ron, zone `cabins-1`), since a 7.5 m2
-//!     cabin has no room for one;
+//! later, is a row and nothing else). The shipped ones (2026-12-18; Cabin Block A's shared pod went
+//! with the cabins and the seed ship that day):
+//!   - the cell homestead's pod, in the warm glass's corner beside the lift (home_cell.ron); the
+//!     acre's households (home.ron, home_solo.ron) keep theirs in the main bedroom upstairs;
 //!   - the public pod in General Services, beside the Medical Bay (ship.ron, zone
 //!     `general-services-1`).
 //!

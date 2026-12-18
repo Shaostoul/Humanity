@@ -550,16 +550,23 @@ mod tests {
     /// does), and over the roof is outside. Seen red 2026-10-04 with every pressurized space
     /// counted as the home's (`AirSpaces::at`), as the box around every room was before
     /// increment 4: "the Commons is the ship's air, not InsideHome".
+    ///
+    /// The places are read off the ship since it is generated (2026-12-18): the Commons where a
+    /// guest arrives, a spot inside the home on p1 and 30 m over it. (On the seed ship they were
+    /// (80, 1.7, 60), (26, 1.7, 40) and (26, 30, 40).)
     #[test]
     fn the_commons_breathes_the_ships_air_not_the_homes() {
         use glam::Vec3;
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
         let air = ship.air_spaces();
-        let w = whereabouts(Some(&air), true, Vec3::new(80.0, 1.7, 60.0));
+        let commons = ship.guest_spawn().expect("the ship has a Commons");
+        let w = whereabouts(Some(&air), true, commons);
         assert_eq!(w, Whereabouts::InShip, "the Commons is the ship's air, not {w:?}");
-        assert_eq!(whereabouts(Some(&air), true, Vec3::new(26.0, 1.7, 40.0)), Whereabouts::InsideHome);
-        assert_eq!(whereabouts(Some(&air), true, Vec3::new(26.0, 30.0, 40.0)), Whereabouts::Outside);
+        let p1 = ship.home_plot().expect("the home stands on p1");
+        let inside = Vec3::new(p1.origin.0 + 10.0, p1.origin.1 + 1.7, p1.origin.2 + 17.0);
+        assert_eq!(whereabouts(Some(&air), true, inside), Whereabouts::InsideHome);
+        assert_eq!(whereabouts(Some(&air), true, Vec3::new(inside.x, 30.0, inside.z)), Whereabouts::Outside);
     }
 
     /// THE TOP OF THE HOMESTEAD'S OWN ELEVATOR BREATHES THE HOME'S AIR (ship homes increment 4
@@ -576,11 +583,14 @@ mod tests {
     /// docs/design/homestead-upper-floor.md): stairs-1 left the vehicle bay for the hall, its top
     /// tread at x 36.5 to 36.8, z 38.65; ladder-1 left the plant room for the service way beside
     /// the elevator, its climber 0.5 m north of it under the hatch into the lift lobby.
+    ///
+    /// Since 2026-12-18 on the frozen two-storey homestead (test_homes.rs), the home on p1 of its
+    /// world at the origin: the shipped homestead until then, which since is the one-storey home on
+    /// the ring.
     #[test]
     fn the_top_of_the_homesteads_own_elevator_breathes_the_homes_air() {
         use glam::Vec3;
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
+        let ship = humanity_ship::test_homes::two_storey_ship();
         let air = ship.air_spaces();
         let eye = humanity_core::ecs::components::EYE_HEIGHT_M as f32;
         let jump_rise = crate::renderer::camera::JUMP_SPEED_MPS.powi(2) / (2.0 * 9.81);

@@ -5887,8 +5887,6 @@ window.HOS_I18N_EN = {
       "sprint_hint": "Runs while held. In dev flight it sinks, and in an elevator it sends the car down a floor.",
       "system_overlay": "System overlay",
       "system_overlay_hint": "Shows how much memory the app uses and how long it has run.",
-      "toggle_hull": "Hull on or off",
-      "toggle_hull_hint": "Shows or hides the ship's outer hull.",
       "toggle_ortho": "Flat view (orbit camera)",
       "toggle_ortho_hint": "In the orbit camera, switches to a flat view without perspective, like a plan.",
       "toggle_roof": "Roof on or off, turn a piece",
@@ -5896,7 +5894,7 @@ window.HOS_I18N_EN = {
       "toggle_view": "First / third person",
       "toggle_view_hint": "Switches between seeing through your own eyes and seeing your character from behind.",
       "toggle_zone_view": "Ship zone view",
-      "toggle_zone_view_hint": "Steps through the generated colony ships' zone view: off, every ship whole, cut in half along the axis each spins round, cut across where each first ring's floor is lowest.",
+      "toggle_zone_view_hint": "Steps through the ship zone view: your ship alone; every size of colony ship beside it, whole; all of them cut in half along the axis each spins round; or cut across where each first ring's floor is lowest.",
       "undo": "Undo",
       "undo_hint": "In the construction editor, takes back the last change.",
       "weather_panel": "Weather panel",
@@ -10252,6 +10250,7 @@ window.HOS_I18N_EN = {
       "crafting_creative": "Creative mode: every recipe needs no materials."
     }
   },
+  "graphics.render_distance_hint": "How far away things in the scene still draw, in metres. Higher: you see further, and the scene pass draws more each frame. The ship you live on always draws whole, its far side overhead included, whatever this says.",
   "group_report": {
     "arrived": "{{reporter}} sent you a report about {{target}} in {{group}}. It is in Safety, under Reports about your groups.",
     "block": "Block them",
@@ -12147,9 +12146,6 @@ window.HOS_I18N_EN = {
     }
   },
   "ship_rooms": {
-    "cabins_1": {
-      "washroom_1": "Washroom"
-    },
     "general_services_1": {
       "gs_barracks": "Barracks",
       "gs_medbay": "Medbay"
@@ -12203,12 +12199,12 @@ window.HOS_I18N_EN = {
     "watts": "{{n}} W"
   },
   "ship_zones": {
-    "cabins_1": "Cabin Block A",
     "commons": "The Commons",
     "commons_2": "The South Commons",
     "general_services_1": "General Services",
     "home": "your home",
-    "street_1": "First Street"
+    "spine": "Main Street",
+    "street_n": "Street {{n}}"
   },
   "skill_families": {
     "arts": {
@@ -15210,10 +15206,10 @@ window.HOS_I18N_EN = {
     "zone_view_choice": {
       "across": "Cut across",
       "half": "Cut in half",
-      "off": "Off",
-      "whole": "Whole"
+      "ship": "Your ship",
+      "whole": "Every size"
     },
-    "zone_view_hint": "Every size of colony ship the ship generator makes from its order files, side by side at full size past the far end of your ship, every surface flat in its zone kind's colour: homes, structure, water, power, ways. F9 flies you round them. While it is on, the view reaches past your render distance to the farthest ship. Whole, or cut in half along the axis each spins round, or cut across where its first ring's floor is lowest. Off: none of it is drawn or built, and it costs nothing. On: up to 2 milliseconds a frame while the pieces near you are built, a fraction of a millisecond once they are, and up to about 120 MB of video memory for the pieces kept (about 20 KB each, about 40 MB of them in view at once).",
+    "zone_view_hint": "Your ship, the colony ship your home stands on, made by the ship generator from its order files, is always drawn. With every size, the other sizes stand beside it at full size, past its hull. A cut opens every ship drawn: in half along the axis each spins round, or across where its first ring's floor is lowest. F9 flies you round them, and the view reaches past your render distance to the farthest ship drawn. Up to 2 milliseconds a frame while the pieces near you are built, a fraction of a millisecond once they are, and up to about 120 MB of video memory for the pieces kept (about 20 KB each, about 40 MB of them in view at once).",
     "window_mode_choice": {
       "windowed": "Windowed",
       "windowed_fullscreen": "Windowed fullscreen",
@@ -15389,8 +15385,6 @@ window.HOS_I18N_EN = {
     "home": "Home",
     "show_roof": "Show roof (R)",
     "show_roof_hint": "Off: the sky (stars and the real solar system) shows through the open top; on: the home is sealed, for an indoor look.",
-    "show_hull": "Show hull (H)",
-    "show_hull_hint": "The outer hull built around the ship's zones (open above glass roofs, so gardens keep their starlight). Off: an unobstructed view inside, or from above while building.",
     "trees": "Trees",
     "local_shadows": "Room light shadows",
     "local_shadows_hint": "Shadows cast by people, furniture and walls from the room lights, and from the sun near you (through a glass roof, or outdoors on a planet). The lights that matter most where you look cast them; the rest still light the room, without shadows. Glass and frosted plastic let part of the light through, so they cast a faint shadow tinted by their colour: a fruiting tent's cover takes about a fifth of a lamp's light from the shelves inside, a window under a tenth. Off: no room light shadows, and the people and furniture near you cast no sun shadow. Simplified: four lights, smaller maps, harder edges. Full: eight lights, soft edges. Works on every graphics card the game runs on: it needs only depth textures, which all of them have.",

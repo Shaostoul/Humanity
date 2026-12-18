@@ -986,9 +986,16 @@ fn ship_noise(q: vec2<f32>, period: i32) -> f32 {
     return mix(mix(a, b, u.x), mix(d, e, u.x), u.y);
 }
 
-// The look's albedo (linear) and roughness at `uv`, from the base colour and roughness and the
-// packed params2.
-fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>, p2: vec4<f32>, rough_in: f32) -> vec4<f32> {
+// A look at one point: its albedo (linear), roughness, and how much of the pixel its lines (seams,
+// frames) cover, 0 to 1 (a see-through pane's frame is solid: `cover` lifts its alpha).
+struct ShipLookAt {
+    albedo: vec3<f32>,
+    rough: f32,
+    cover: f32,
+}
+
+// The look at `uv`, from the base colour and roughness and the packed params2.
+fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>, p2: vec4<f32>, rough_in: f32) -> ShipLookAt {
     let code = floor(p2.x / 1000.0);
     let line_m = floor(p2.x - code * 1000.0) * 0.001;
     let variation = clamp(fract(p2.x) / 0.9, 0.0, 1.0);
@@ -1002,6 +1009,7 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
     let fw = max(abs(uv_dx), abs(uv_dy));
     var albedo = base;
     var rough = rough_in;
+    var cover = 0.0;
     if (code > 0.5 && code < 2.5) {
         // 1 Plates (each row half a plate along) and 2 Grid.
         let size = max(p2.yz, vec2<f32>(0.01));
@@ -1022,6 +1030,7 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         rough = clamp(rough_in + h2 * 0.25, 0.02, 1.0);
         albedo = mix(albedo, second, seam);
         rough = mix(rough, min(rough_in + 0.15, 1.0), seam);
+        cover = seam;
     } else if (code > 2.5 && code < 3.5) {
         // 3 Mottle: five octaves from the patch size down, each faded out below a pixel.
         let scale = max(p2.y, 0.01);
@@ -1042,7 +1051,7 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         rough = clamp(rough_in + n * 0.2, 0.02, 1.0);
     }
     // 4 Smooth: the colour and roughness as they are.
-    return vec4<f32>(albedo, rough);
+    return ShipLookAt(albedo, rough, cover);
 }
 
 // TAA (renderer/taa.rs): how much a surface-class fragment covers the pixel as a BLENDED surface,
@@ -1178,9 +1187,12 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // Type 29: a ZONE VIEW surface in its MATERIALS LOOK (goal 2, 2026-12-18; engine/zone_view.rs
         // MATERIAL_TYPE_SHIP_LOOK): lit and shadowed as any surface, its colour and roughness the
         // look's pattern at this point (`ship_look` above).
+        // A see-through look (glass, its base alpha under 1, drawn in the transparent list) keeps
+        // its frames solid.
         let look = ship_look(in.uv, uv_dx, uv_dy, material.base_color.rgb, material.params2, roughness);
-        albedo = look.rgb;
-        roughness = look.a;
+        albedo = look.albedo;
+        roughness = look.rough;
+        out_alpha = mix(material.base_color.a, 1.0, look.cover);
     }
     if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
         // Types 25 and 26 with a CHARACTER PACK (2026-11-09, character animation's "the look";

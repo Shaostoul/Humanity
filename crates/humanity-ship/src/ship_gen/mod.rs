@@ -34,6 +34,7 @@ pub mod shell;
 #[cfg(test)]
 mod tests;
 
+pub use parts::PATH_DEPTH_M;
 pub use sizing::{Figures, HullFigure, LocomotiveFigure, MassFigures, PowerFigures, RingGrid};
 
 /// The orders' folder, under data/.

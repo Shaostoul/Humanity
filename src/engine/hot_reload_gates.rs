@@ -72,20 +72,7 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if state.gpu.as_ref().is_some_and(|g| g.renderer.world_built()) {
         crate::engine::home_meshes::rebuild_plant_meshes(state);
     }
-    // Hull-profile hot-reload (v0.770): saving
-    // data/blueprints/hull_profile.ron regrows the hull next frame -
-    // silhouette tuning is save-file-see-hull, the same loop the planets
-    // get. An invalid edit falls back to the embedded profile (warned in
-    // the log), never a missing hull mid-session.
-    if changes.iter().any(|c| {
-        let n = c.replace('\\', "/");
-        n.ends_with("blueprints/hull_profile.ron")
-    }) {
-        state.hull_profile = None; // force the re-read
-        if state.gpu.is_some() {
-            crate::engine::home_meshes::rebuild_hull(state);
-        }
-    }
+
     // The top menu (docs/design/navigation.md, rung 1): saving data/gui/navigation.json reads it
     // again, so the row changes without a restart; a copy this version cannot read is refused,
     // loudly in the log, and the menu keeps what it had (gui/navigation.rs).

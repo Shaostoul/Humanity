@@ -3596,11 +3596,13 @@ mod tests {
         }
         assert!(room_typed >= 9, "the house zones carry room types (got {room_typed})");
 
-        // The great room sits in the home body with its function wired, and overlaps nothing. Since
-        // 2026-11-13 the screens den is its east end (docs/design/home-room-program.md, section 3):
-        // its zone runs to the house's east wall, the shell at x 55, and the living room's actions
-        // carry the den's workstation ones beside its own.
-        let home = &ship.zones[ship.home_zone_index()].body;
+        // The great room of the two-storey homestead (the test fixture since 2026-12-18) sits in
+        // the home body with its function wired, and overlaps nothing. Since 2026-11-13 the screens
+        // den is its east end (docs/design/home-room-program.md, section 3): its zone runs to the
+        // house's east wall, the shell at x 55, and the living room's actions carry the den's
+        // workstation ones beside its own.
+        let two_storey = crate::test_homes::two_storey_homestead().body;
+        let home = &two_storey;
         let gr = home.zones.iter().find(|z| z.id == "room-common").expect("the great room's zone is placed");
         assert_eq!(gr.type_id, "room_common");
         assert_eq!(gr.room_type.as_deref(), Some("livingroom"));
@@ -3610,15 +3612,23 @@ mod tests {
             assert!(actions.contains(&a.to_string()), "the great room's actions resolve, the den's among them ({a}): {actions:?}");
         }
         // On one storey (ship homes increment 7): the upstairs bedroom stands over the dining room,
-        // the same rectangle a storey up, and that is no overlap.
-        for (i, a) in home.zones.iter().enumerate() {
-            for b in home.zones.iter().skip(i + 1) {
-                if home.storey_of_zone(a) != home.storey_of_zone(b) {
-                    continue;
+        // the same rectangle a storey up, and that is no overlap. A zone wholly inside another is a
+        // room inside it, which the room finder names by the smaller (the shipped homestead's lift
+        // tower in its warm glass, its trunk's shaft in its command center, 2026-12-18).
+        let shipped = ship.zones[ship.home_zone_index()].body.clone();
+        for home in [&two_storey, &shipped] {
+            for (i, a) in home.zones.iter().enumerate() {
+                for b in home.zones.iter().skip(i + 1) {
+                    if home.storey_of_zone(a) != home.storey_of_zone(b) {
+                        continue;
+                    }
+                    let overlap_x = a.origin.0 < b.origin.0 + b.size.0 && b.origin.0 < a.origin.0 + a.size.0;
+                    let overlap_z = a.origin.2 < b.origin.2 + b.size.2 && b.origin.2 < a.origin.2 + a.size.2;
+                    let within = |p: &Zone, q: &Zone| {
+                        p.origin.0 >= q.origin.0 - 1e-3 && p.origin.2 >= q.origin.2 - 1e-3 && p.origin.0 + p.size.0 <= q.origin.0 + q.size.0 + 1e-3 && p.origin.2 + p.size.2 <= q.origin.2 + q.size.2 + 1e-3
+                    };
+                    assert!(!(overlap_x && overlap_z) || within(a, b) || within(b, a), "zones '{}' and '{}' overlap in plan", a.id, b.id);
                 }
-                let overlap_x = a.origin.0 < b.origin.0 + b.size.0 && b.origin.0 < a.origin.0 + a.size.0;
-                let overlap_z = a.origin.2 < b.origin.2 + b.size.2 && b.origin.2 < a.origin.2 + a.size.2;
-                assert!(!(overlap_x && overlap_z), "zones '{}' and '{}' overlap in plan", a.id, b.id);
             }
         }
     }
@@ -3640,57 +3650,68 @@ mod tests {
     /// regression this test exists to catch.
     #[test]
     fn the_shipped_home_detects_every_room_its_zones_name() {
-        let h = shipped_home_body();
-        let rooms = h.detect_rooms();
-        let ids: Vec<&str> = rooms.iter().map(|r| r.id.as_str()).collect();
-
-        // Only zones that sit INSIDE the acre are room zones. (The mothership's macro districts
-        // used to sit in this body outside the 55 x 89 box; since increment 1a they are at ship
-        // level, so this filter keeps every zone, and stays as the guard it always was.)
-        let room_zones: Vec<&Zone> = h
-            .zones
-            .iter()
-            .filter(|z| z.origin.0 >= 0.0 && z.origin.2 >= 0.0 && z.origin.0 + z.size.0 <= h.width && z.origin.2 + z.size.2 <= h.depth)
-            .collect();
-        assert!(room_zones.len() >= 20, "the acre is partitioned into rooms, got {}", room_zones.len());
-
-        for z in &room_zones {
-            let r = rooms
-                .iter()
-                .find(|r| r.id == z.id)
-                .unwrap_or_else(|| panic!("zone '{}' names no room; rooms are {ids:?}", z.id));
-            assert_eq!(r.room_type.as_deref(), z.room_type.as_deref(), "room '{}' takes its zone's room type", z.id);
-            assert!(
-                r.center.x > z.origin.0 && r.center.x < z.origin.0 + z.size.0
-                    && r.center.z > z.origin.2 && r.center.z < z.origin.2 + z.size.2,
-                "room '{}' centre {:?} is outside its zone rect", z.id, r.center
-            );
-            // The flood-filled cell is the zone minus its wall thickness, never a merged pair of
-            // rooms: allow half a metre of slack for the 0.5 m rasterisation grid.
-            assert!(
-                r.dimensions.x <= z.size.0 + 0.5 && r.dimensions.z <= z.size.2 + 0.5,
-                "room '{}' footprint {:?} is bigger than its zone {:?}: a wall probably does not close",
-                z.id, r.dimensions, z.size
-            );
+        // The shipped homestead (a cell of the ring since 2026-12-18) and the two-storey homestead
+        // these checks were first written for (the test fixture), each with its least room count.
+        for (name, h, least) in [("the shipped homestead", shipped_home_body(), 9), ("the two-storey homestead", crate::test_homes::two_storey_homestead().body, 20)] {
+            detects_every_room_its_zones_name(name, &h, least);
         }
-
         // The great room is detected as ONE room from its west wall (x 42) to the shell (x 55): the
         // screens den at its east end has no wall of its own since 2026-11-13.
+        let rooms = crate::test_homes::two_storey_homestead().body.detect_rooms();
         let gr = rooms.iter().find(|r| r.id == "room-common").expect("the great room is detected");
         assert_eq!(gr.room_type.as_deref(), Some("livingroom"));
         assert!(gr.center.x - gr.dimensions.x * 0.5 < 43.0 && gr.center.x + gr.dimensions.x * 0.5 > 54.5, "the great room spans the den too: {:?} {:?}", gr.center, gr.dimensions);
         let kitchen = rooms.iter().find(|r| r.id == "room-kitchen").expect("the kitchen zone names its room");
         assert_eq!(kitchen.room_type.as_deref(), Some("kitchen"));
+    }
+
+    fn detects_every_room_its_zones_name(name: &str, h: &HomeStructure, least: usize) {
+        let rooms = h.detect_rooms();
+        let ids: Vec<&str> = rooms.iter().map(|r| r.id.as_str()).collect();
+
+        // Only zones that sit INSIDE the home's box are room zones. (The mothership's macro
+        // districts used to sit in this body outside the 55 x 89 box; since increment 1a they are
+        // at ship level, so this filter keeps every zone, and stays as the guard it always was.)
+        // And only those at least 1.5 m across: the room finder blocks a wall's half thickness and
+        // half its 0.5 m cell either side of every wall, so a narrower space (the trunk's 1.0 x
+        // 0.7 m shaft, a zone so its access door has a room on each side) holds no room.
+        let room_zones: Vec<&Zone> = h
+            .zones
+            .iter()
+            .filter(|z| z.origin.0 >= 0.0 && z.origin.2 >= 0.0 && z.origin.0 + z.size.0 <= h.width && z.origin.2 + z.size.2 <= h.depth)
+            .filter(|z| z.size.0 >= 1.5 && z.size.2 >= 1.5)
+            .collect();
+        assert!(room_zones.len() >= least, "{name}: the home is partitioned into rooms, got {}", room_zones.len());
+
+        for z in &room_zones {
+            let r = rooms
+                .iter()
+                .find(|r| r.id == z.id)
+                .unwrap_or_else(|| panic!("{name}: zone '{}' names no room; rooms are {ids:?}", z.id));
+            assert_eq!(r.room_type.as_deref(), z.room_type.as_deref(), "{name}: room '{}' takes its zone's room type", z.id);
+            assert!(
+                r.center.x > z.origin.0 && r.center.x < z.origin.0 + z.size.0
+                    && r.center.z > z.origin.2 && r.center.z < z.origin.2 + z.size.2,
+                "{name}: room '{}' centre {:?} is outside its zone rect", z.id, r.center
+            );
+            // The flood-filled cell is the zone minus its wall thickness, never a merged pair of
+            // rooms: allow half a metre of slack for the 0.5 m rasterisation grid.
+            assert!(
+                r.dimensions.x <= z.size.0 + 0.5 && r.dimensions.z <= z.size.2 + 0.5,
+                "{name}: room '{}' footprint {:?} is bigger than its zone {:?}: a wall probably does not close",
+                z.id, r.dimensions, z.size
+            );
+        }
         assert!(
             !rooms.iter().any(|r| r.id.starts_with("room_")),
-            "every room in the acre is named by a zone, but these are anonymous: {:?}",
+            "{name}: every room in the home is named by a zone, but these are anonymous: {:?}",
             rooms.iter().filter(|r| r.id.starts_with("room_")).map(|r| r.id.as_str()).collect::<Vec<_>>()
         );
         let mut sorted = ids.clone();
         let n = sorted.len();
         sorted.sort();
         sorted.dedup();
-        assert_eq!(sorted.len(), n, "room ids stay unique after the zone join");
+        assert_eq!(sorted.len(), n, "{name}: room ids stay unique after the zone join");
     }
 
     /// A zone's `room_type` round-trips through the editor's save format, and a zone WITHOUT one
@@ -3740,13 +3761,15 @@ mod tests {
         assert!(h.width > 0.0 && h.depth > 0.0 && h.height > 0.0);
     }
 
-    /// Increment 2: the REAL shipped home (its interior walls, doors and structures, not a test box)
-    /// bakes into a neighbour's shell, and the door its corridor arrives at is cut through the shell:
-    /// the east wall at the design's door point (local z 40), 2 m wide, as a plot's corridor makes it.
-    /// The cut changes the shell's own wall geometry, and nothing else of the bake is lost.
+    /// Increment 2: a REAL home (its interior walls, doors and structures, not a test box) bakes
+    /// into a neighbour's shell, and the door its corridor arrives at is cut through the shell: the
+    /// east wall at the design's door point (local z 40), 2 m wide, as a plot's corridor makes it.
+    /// The cut changes the shell's own wall geometry, and nothing else of the bake is lost. On the
+    /// two-storey homestead (the test fixture since 2026-12-18): the shipped homestead stands in
+    /// no shell (`open_shell` round its whole edge), so there is no shell wall to cut.
     #[test]
     fn the_shipped_home_bakes_into_a_shell_with_its_door_cut() {
-        let h = shipped_home_body();
+        let h = crate::test_homes::two_storey_homestead().body;
         let door = ShellCut { edge: 1, at: 39.0, width: 2.0, base: 0.0, height: 2.2 };
         let shut = h.bake_shell_groups(&[]);
         let open = h.bake_shell_groups(&[door]);
@@ -4048,9 +4071,13 @@ mod storey_tests {
         use crate::ship_structure::{HomeDesign, ShipStructure};
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut bodies: Vec<(String, HomeStructure)> = Vec::new();
-        for kind in ["homestead", "cabin"] {
+        for kind in ["homestead"] {
             bodies.push((format!("shipped {kind}"), HomeDesign::built_in(kind).expect("the shipped design is built in").body));
             bodies.push((format!("own {kind}"), HomeDesign::load(&data, kind).expect("the own design loads").body));
+        }
+        bodies.push(("two-storey homestead".to_string(), crate::test_homes::two_storey_homestead().body));
+        for z in crate::test_homes::two_storey_ship_unassembled().zones {
+            bodies.push((format!("two-storey ship {}", z.id), z.body));
         }
         for z in ShipStructure::load_ship_file(&data).expect("the ship file loads").zones {
             bodies.push((format!("ship {}", z.id), z.body));

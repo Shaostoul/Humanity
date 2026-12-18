@@ -180,7 +180,6 @@ pub const BLUEPRINT_CONSTRUCTION_RON: &str = include_str!(concat!(env!("HUMANITY
 pub const BLUEPRINT_HABITAT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/habitat.ron"));
 pub const BLUEPRINT_MATERIALS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/materials.ron"));
 pub const BLUEPRINT_OBJECTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/objects.ron"));
-pub const BLUEPRINT_HULL_PROFILE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/hull_profile.ron"));
 
 // ── Entity templates (RON) ─────────────────────────────────────────
 pub const ENTITY_HUMAN_001_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/human/human_001.ron"));
@@ -237,15 +236,12 @@ pub const MEDICAL_FALLS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// The one machine catalog (minimum-home rung 1, 2026-12-12): every machine and furniture type,
 /// defined once; the machine files below place them by name.
 pub const MACHINES_CATALOG_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines/catalog.ron"));
-pub const MACHINES_HOME_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines/home.ron"));
-pub const MACHINES_HOME_SOLO_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines/home_solo.ron"));
+/// The homestead's one household (the ship generator's goal 3, 2026-12-18): one person's furniture
+/// and growing beds round the lift. (The acre's home.ron and home_solo.ron, which no start names
+/// now, are not built in.)
+pub const MACHINES_HOME_CELL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines/home_cell.ron"));
 /// The ship's own machines (the Commons), merged into a home file that names them (increment 1a).
 pub const MACHINES_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines/ship.ron"));
-/// The cabin's household (ship homes increment 6): the Cabin start's one machine file.
-pub const MACHINES_CABIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines/cabin.ron"));
-/// The ship file and the default home design (increment 1a of docs/design/ship-homes-and-logistics.md):
-/// built in so a fresh install or a throwaway relay still has a ship with plots, and a home to put on one.
-pub const SHIP_STRUCTURE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/ship_structure.ron"));
 /// The homestead's SHIPPED default (data/homes/shipped/, never written by the game): what a
 /// neighbour's plot is drawn as (`shipped_home_design`), and the fallback for a game with no
 /// data/homes/homestead.ron of its own (`get_embedded("homes/homestead.ron")`, the same design
@@ -254,13 +250,24 @@ pub const SHIP_STRUCTURE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_RO
 /// the embedded copy was the editable file itself, so a Save in a repo checkout changed what
 /// every neighbour looked like at the next build and made every rig refuse the exe as stale.
 pub const HOME_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/homestead.ron"));
-/// The cabin's SHIPPED default (ship homes increment 6), arranged as the homestead's above: a
-/// neighbour's cabin is drawn as it, and a game with no data/homes/cabin.ron of its own starts its
-/// cabin from it (`own_home_text`).
-pub const HOME_CABIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/cabin.ron"));
 /// The starts (ship homes increment 6, crates/humanity-ship/src/starts.rs): the kinds of home a new player can
 /// start in. Built in so a fresh install or a throwaway relay still offers them.
 pub const STARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/starts.ron"));
+/// The ship generator's files (docs/design/ship-generator.md): the world ship the home stands on is
+/// made from them at every load (crates/humanity-ship/src/ring_plots.rs, goal 3 of 2026-12-18), so
+/// an install that unpacks only these copies still has a ship and a home. A modder's own order file
+/// in data/ship/orders/ joins the row from disk; these are the shipped five.
+pub const SHIP_DRUMS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/drums.ron"));
+pub const SHIP_GEN_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/gen_rules.ron"));
+pub const SHIP_ZONE_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/zone_kinds.ron"));
+pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
+pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
+pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
+pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
+pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
+pub const SHIP_ORDER_COLONY_10K_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/colony_10k.ron"));
+pub const SHIP_ORDER_COLONY_100K_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/colony_100k.ron"));
+pub const SHIP_ORDER_COLONY_1M_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/colony_1m.ron"));
 pub const GROW_MEDIA_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/grow_media.ron"));
 pub const VEHICLE_KITS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/vehicles/kits.ron"));
 /// The mining drone's running costs: its energy a trip, its dock's charger and its service
@@ -268,8 +275,6 @@ pub const VEHICLE_KITS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const MINING_DRONE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/drone.ron"));
 pub const AEROPONIC_CONFIGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/towers/aeroponic_configs.ron"));
 pub const PLACES_SEED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/places/seed.json"));
-/// The cabin's storage at the start (the Cabin start's `storage`, ship homes increment 6).
-pub const PLACES_CABIN_SEED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/places/cabin_seed.json"));
 pub const HOME_OUTLINE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/home_outline.json"));
 pub const FIBONACCI_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/fibonacci_homestead.ron"));
 pub const TRADE_GOODS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/trade_goods.ron"));
@@ -342,7 +347,6 @@ pub fn shipped_home_design(kind: &str) -> Option<&'static str> {
 /// Every shipped home design: (kind, its RON). `HomeDesign::built_in_ref` parses each once.
 pub const SHIPPED_HOMES: &[(&str, &str)] = &[
     ("homestead", HOME_HOMESTEAD_RON),
-    ("cabin", HOME_CABIN_RON),
 ];
 
 /// Where a home kind's shipped design lives under data/, for the test that the game never
@@ -505,7 +509,6 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "blueprints/habitat.ron" => Some(BLUEPRINT_HABITAT_RON),
         "blueprints/materials.ron" => Some(BLUEPRINT_MATERIALS_RON),
         "blueprints/objects.ron" => Some(BLUEPRINT_OBJECTS_RON),
-        "blueprints/hull_profile.ron" => Some(BLUEPRINT_HULL_PROFILE_RON),
 
         // RON — Entities
         "entities/human/human_001.ron" => Some(ENTITY_HUMAN_001_RON),
@@ -555,22 +558,28 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "medical/wounds.ron" => Some(MEDICAL_WOUNDS_RON),
         "medical/falls.ron" => Some(MEDICAL_FALLS_RON),
         "machines/catalog.ron" => Some(MACHINES_CATALOG_RON),
-        "machines/home.ron" => Some(MACHINES_HOME_RON),
-        "machines/home_solo.ron" => Some(MACHINES_HOME_SOLO_RON),
+        "machines/home_cell.ron" => Some(MACHINES_HOME_CELL_RON),
         "machines/ship.ron" => Some(MACHINES_SHIP_RON),
-        "machines/cabin.ron" => Some(MACHINES_CABIN_RON),
-        "blueprints/ship_structure.ron" => Some(SHIP_STRUCTURE_RON),
         // The player's OWN home, as a game with none on disk starts it: the shipped design under
         // the own-home header (`own_home_text`), never the shipped file's own header.
         "homes/homestead.ron" => Some(own_home_text(HOME_HOMESTEAD_RON)),
-        "homes/cabin.ron" => Some(own_home_text(HOME_CABIN_RON)),
         "homes/starts.ron" => Some(STARTS_RON),
+        "ship/drums.ron" => Some(SHIP_DRUMS_RON),
+        "ship/gen_rules.ron" => Some(SHIP_GEN_RULES_RON),
+        "ship/zone_kinds.ron" => Some(SHIP_ZONE_KINDS_RON),
+        "ship/space_program.toml" => Some(SHIP_SPACE_PROGRAM_TOML),
+        "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
+        "ship/looks.ron" => Some(SHIP_LOOKS_RON),
+        "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
+        "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),
+        "ship/orders/colony_10k.ron" => Some(SHIP_ORDER_COLONY_10K_RON),
+        "ship/orders/colony_100k.ron" => Some(SHIP_ORDER_COLONY_100K_RON),
+        "ship/orders/colony_1m.ron" => Some(SHIP_ORDER_COLONY_1M_RON),
         "garden/grow_media.ron" => Some(GROW_MEDIA_RON),
         "vehicles/kits.ron" => Some(VEHICLE_KITS_RON),
         "mining/drone.ron" => Some(MINING_DRONE_RON),
         "towers/aeroponic_configs.ron" => Some(AEROPONIC_CONFIGS_RON),
         "places/seed.json" => Some(PLACES_SEED_JSON),
-        "places/cabin_seed.json" => Some(PLACES_CABIN_SEED_JSON),
         "home_outline.json" => Some(HOME_OUTLINE_JSON),
         "blueprints/fibonacci_homestead.ron" => Some(FIBONACCI_HOMESTEAD_RON),
         "trade_goods.ron" => Some(TRADE_GOODS_RON),
@@ -978,7 +987,6 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "blueprints/habitat.ron",
     "blueprints/materials.ron",
     "blueprints/objects.ron",
-    "blueprints/hull_profile.ron",
     "entities/human/human_001.ron",
     "entities/plants/plant_001.ron",
     "entities/plants/tomato.ron",
@@ -1012,20 +1020,26 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "medical/wounds.ron",
     "medical/falls.ron",
     "machines/catalog.ron",
-    "machines/home.ron",
-    "machines/home_solo.ron",
+    "machines/home_cell.ron",
     "machines/ship.ron",
-    "machines/cabin.ron",
-    "blueprints/ship_structure.ron",
     "homes/homestead.ron",
-    "homes/cabin.ron",
     "homes/starts.ron",
+    "ship/drums.ron",
+    "ship/gen_rules.ron",
+    "ship/zone_kinds.ron",
+    "ship/space_program.toml",
+    "ship/shared_places.ron",
+    "ship/looks.ron",
+    "ship/orders/sector_car.ron",
+    "ship/orders/drum1_train.ron",
+    "ship/orders/colony_10k.ron",
+    "ship/orders/colony_100k.ron",
+    "ship/orders/colony_1m.ron",
     "garden/grow_media.ron",
     "vehicles/kits.ron",
     "mining/drone.ron",
     "towers/aeroponic_configs.ron",
     "places/seed.json",
-    "places/cabin_seed.json",
     "home_outline.json",
     "blueprints/fibonacci_homestead.ron",
     "trade_goods.ron",

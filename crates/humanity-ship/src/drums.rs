@@ -68,7 +68,7 @@ pub struct RoleMaterial {
 #[serde(deny_unknown_fields)]
 pub struct Drums {
     pub world_ship: String,
-    pub floor_at: (f64, f64, f64),
+    pub home_at: (f64, f64, f64),
     pub lineup: Lineup,
     pub patches: PatchSettings,
     pub materials: Vec<RoleMaterial>,
@@ -132,13 +132,14 @@ impl Drums {
         Self::from_ron(&text)
     }
 
-    /// The ship frame's offset of a plan's ring frame (`ship_gen::shell`): ship = ring + offset, so
-    /// that the first ring's floor is lowest at `floor_at`, halfway along the ring.
-    pub fn ring_to_ship(&self, plan: &ShipPlan) -> DVec3 {
-        let (fx, fy, fz) = self.floor_at;
+    /// The ship frame's offset of a plan's ring frame (`ship_gen::shell`) that puts the first
+    /// ring's floor lowest at the world's origin, halfway along the ring: ship = ring + offset. A
+    /// ship that stands in the world moves on from here so its first plot's corner is at `home_at`
+    /// (`crate::ring_plots::frame`).
+    pub fn ring_at_origin(plan: &ShipPlan) -> DVec3 {
         match plan.rings.first() {
-            Some(rp) => DVec3::new(fx - (rp.x0 + rp.x1) / 2.0, fy + rp.radius_m, fz),
-            None => DVec3::new(fx, fy, fz),
+            Some(rp) => DVec3::new(-(rp.x0 + rp.x1) / 2.0, rp.radius_m, 0.0),
+            None => DVec3::ZERO,
         }
     }
 }
@@ -152,19 +153,19 @@ mod tests {
         Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
     }
 
-    /// The file parses and names an order that exists; its first ring's floor lands where it says.
+    /// The file parses and names an order that exists; under `ring_at_origin` its first ring's
+    /// floor is lowest at the world's origin, halfway along.
     #[test]
     fn drums_file_parses_and_names_an_order() {
         let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
         let d = GenData::load(&data_dir()).expect("the generator's data loads");
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).unwrap_or_else(|| panic!("data/ship/orders/{}.ron exists", drums.world_ship)).1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
-        let off = drums.ring_to_ship(&plan);
+        let off = Drums::ring_at_origin(&plan);
         let rp = &plan.rings[0];
-        // The floor's lowest point halfway along ring 0, in the ring's frame, lands on floor_at.
+        // The floor's lowest point halfway along ring 0, in the ring's frame, lands on the origin.
         let floor = DVec3::new((rp.x0 + rp.x1) / 2.0, -rp.radius_m, 0.0) + off;
-        let (fx, fy, fz) = drums.floor_at;
-        assert!((floor - DVec3::new(fx, fy, fz)).length() < 1e-9);
+        assert!(floor.length() < 1e-9);
     }
 
     /// EACH SURFACE WITH ITS MATERIAL AND THICKNESS (ship-geometry.md rung 1): on the world's ship,
@@ -204,7 +205,7 @@ mod tests {
 
     /// EVERY SIZE SIDE BY SIDE (the operator's first goal, 2026-12-18): every order stands in the
     /// lineup once, smallest first; no two ships' widths overlap and each gap is the file's; every
-    /// first ring's floor is lowest at the start's height; the row starts past the hand-built ship.
+    /// first ring's floor is lowest at the start's height; the row starts past the world ship's hull.
     #[test]
     fn drums_lineup_stands_every_size_side_by_side() {
         let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
@@ -226,9 +227,14 @@ mod tests {
             last_edge = at.z + r;
             last_r = r;
         }
-        // The hand-built ship's box reaches z 1245 (data/blueprints/ship_structure.ron, res-1 and
-        // the 50 m margin): the row starts past it.
-        assert!(sz > 1245.0);
+        // The world ship stands where its first plot meets home_at, drawn always (the home stands
+        // on it): the row starts a gap clear of its hull.
+        let (wid, wo) = d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship has an order");
+        let world = generate(wid, wo, &d.rules, &d.bow);
+        let (_, _, world_r) = world.extent();
+        let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let world_at = crate::ring_plots::frame(&world, &drums, &d.rules, &shared).expect("the world ship's frame");
+        assert!(sz - world_at.z - world_r >= drums.lineup.gap_m, "the row starts at z {sz}, within a gap of the world ship's hull (radius {world_r})");
         // One tree draws the whole row: its roots, all in view at once from far off, leave most of
         // the leaf budget for splitting near the eye.
         use crate::ship_gen::shell::{Cutaway, Shell};

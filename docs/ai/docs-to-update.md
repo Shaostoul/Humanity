@@ -83,6 +83,69 @@ Leave out the contributor items. The notes say the website's notes return to the
 sync between your own devices in the next release. Write that line when the release that carries
 BUG-543 is tagged, not before.
 
+### 2026-12-18, "Your home on the generated colony ship" (ship generator goal 3, the home step)
+
+The hand-made seed ship is gone, on the operator's yes ("Yes, delete them"): mothership-1 and
+`data/blueprints/ship_structure.ron`, First Street, the 55 x 89 m homesteads, the cabin and
+apartment starts, the family household and the hull wrap (and its H key, Settings toggle and
+`hull_profile.ron`). Your home now stands on one cell of the generated 1,000,000-home colony
+module's floor: a one-person homestead round its lift (the house, the pillar of trunk, stair and
+lift, four greenhouses, a hens' coop, open grass), furnished from `data/machines/home_cell.ron` (the acre's home.ron and home_solo.ron stay as files no start names). Its living room is a
+new room type, the studio (living, kitchen and bed: its walk-up station is the wardrobe); the
+mirror over the wet corner's basin is a real reflection now (the catalog's bathroom `mirror`
+carries a mirror) and the look editor's station; the command center carries the acre bedroom's ten
+page screens (in-world-screens.md section 6) round its seat, smaller (36 inches) and nearer. The ship's water main and power feed come up the trunk as
+two catalog machines, `trunk_water` and `trunk_power` (`data/machines/catalog.ron`). The ring's
+streets read "Street N" and the cross path at the floor's lowest point "Main Street"; General
+Services stands in the middle of the homes, the Commons three pairs fore of it and the South Commons
+four aft, so no home is over five minutes' walk from a mess hall.
+The warm greenhouse's wall carries the garden's irrigation (its beds and towers stay watered).
+What the home does not have yet, until its home pod below deck: a workbench and a smelter (so
+First Steps stops at "Craft a tool"), stores with fertilizer and coal, a battery. A crew member's
+AI is told the numbered streets as one ("Streets 90 to 104 each join Main Street"). The Cabin's
+opening quest, Settling In (`gs_first_steps_cabin`), went with the cabin.
+The ship's places are made from the generator's files and `data/ship/shared_places.ron` (the
+Commons, General Services and the South Commons, on cells of their own), and the generated ship is
+drawn round you always. Z steps your ship alone, every size beside it, and the cuts (no "off"
+any more); the glass roof is see-through; the Render distance hint says your ship always draws
+whole.
+
+The design docs (ship-generator.md section 9, home-grid.md, minimum-home.md), the crate cards,
+`docs/FEATURES.md` and `docs/STATUS.md` were updated in the commit. Still out of date:
+- **`docs/user/creating/ship-and-home.md`**: every part about the ship file, plots along First
+  Street, the cabin and the hull. The ship's places are now `data/ship/shared_places.ron` (each
+  place's pair, its door and its zone; the header says what each field does); the home is
+  `data/homes/homestead.ron` (one cell, 21 x 34 m; its header draws the plan); its furniture is
+  `data/machines/home_cell.ron`; the starts file holds one start. Your home's corner is at the
+  world origin (`home_at` in `data/ship/drums.ron`).
+- **`docs/user/creating/key-bindings.md`**: `toggle_hull` (H) is gone; `toggle_zone_view` (Z) now
+  steps your ship, every size, cut in half, cut across.
+- **`data/help/topics.json`** and the guides that describe First Street, the cabin, the Commons'
+  place beside the homestead, the hull or the 55 x 89 m homestead.
+- **The glossary:** "First Street" and "cabin" cards, if any, go; "Main Street" (the cross path at
+  the floor's lowest point; `spine` in the files) and "studio" (one room to live, cook and sleep in)
+  are new.
+- **`docs/ai/game-boots.md`, the `game-checks` skill and the Justfile's rig list:** the rigs that
+  walked the seed ship (First Street, the cabin block, the Commons beside the acre, the copresence
+  and door-points rigs) are parked until they are staged on the ring; `scripts/home-vantages.json`
+  now holds the ring home's thirteen vantages. A visual vantage can now be parked: `"parked":
+  "<why, and what re-staging needs>"` in `tests/visual/vantages.json`, and the probe sweep leaves it
+  out, printing that sentence (`scripts/lib/parked-vantages.js`). The aboard vantages staged in the
+  deleted acre, on First Street, at the cabin block and in the Commons' old place are parked so (the
+  orbit, clock, zone-view and materials ones stay live); the visual-sweep skill's guide and
+  `docs/ai/game-boots.md` should say what parked means. Nine are already re-staged on the ring home:
+  `home-overview-noon` (so `game_boot`'s default park is live again), `home-kitchen-noon`,
+  `home-bathroom-noon`, and, renamed off the deleted bedroom, `home-command-center` and the mirror
+  checks `home-mirror` with its twins `-nobody`, `-away`, `-off` and `-low` (the wet corner's
+  mirror); any doc or skill naming `home-bedroom-mirror` or `home-bedroom-command-center` follows.
+- **The design docs that still describe the Cabin's Settling In as current**:
+  `docs/design/game-setting-and-intro.md` (its rung table's row 8, the openings paragraph and the
+  file table), `docs/design/quest-chains.md` (the openings line) and
+  `docs/design/ship-homes-and-logistics.md` (the Cabin's opening bullet): mark it gone with the
+  cabin on 2026-12-18.
+- **The release note**, as above. Say plainly that First Steps stops at its fourth step ("Craft a
+  tool") in the new home until the home pod below deck brings the workbench and smelter.
+
 ### 2026-12-18, "Ship generator rungs 0 and 1": every colony ship size, on Maps and full size in the world
 
 Every size of colony ship (the sector car, Drum 1 as a three-car train, and the colony module at
@@ -248,11 +311,6 @@ The design is `docs/design/base-service.md`; check what is built against the cod
 ## Coming (still on a branch: leave these docs alone)
 
 - **Bug fixes**: each fix adds its own entry when it lands.
-- **Colony ships, the home step**: the generator, the zone view and the materials look landed
-  (the entries above). Still on the branch: the generated colony ring replaces the hand-built seed
-  ship (mothership-1), its First Street, the 55 x 89 m homestead, and the homestead, cabin and
-  apartment starts. The operator approved deleting them on 2026-12-18. Don't polish docs about
-  the seed ship or that homestead. They get rewritten when this lands.
 - **Four corners, the rest**: the chat box folded into Society's corner and fewer buttons in the
   top-left corner (Menu and the path). Both are mocked and waiting for the operator's answer. The
   corners themselves, the hover, the clock's UTC and the bell's dot landed on 2026-12-18 (To

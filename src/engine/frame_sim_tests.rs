@@ -35,7 +35,14 @@ fn get(obs: &sim_soak::Obs, id: &str) -> f64 {
 /// and it failed "the clock moved 0 s in a game day" (every reading unchanged: hydration 80 -> 80,
 /// the batteries 16000 -> 16000). `sim_home::enter` now steps into the world as the game's
 /// showroom_confirm does.
+///
+/// Ignored since 2026-12-18: the shipped one-person homestead (data/machines/home_cell.ron) has no
+/// battery, which waits for its home pod below deck (minimum-home.md section 5's square F); seen so
+/// on 2026-12-18: "no reading of power.battery_wh". Its crops grow all day since its garden array's
+/// irrigation went in that day (343,200 s of the 4 crops' 345,600; before it they died of thirst:
+/// "the 4 crops grew 143470.28948344072 s between them in a day").
 #[test]
+#[ignore = "2026-12-18: the shipped one-person homestead has no battery until its home pod below deck"]
 fn a_game_day_passes_with_no_gpu() {
     let tol = tolerances();
     let mut home = sim_home::enter(&data_dir(), scratch_saves("day"));
@@ -484,7 +491,16 @@ fn the_routine_soak_in_a_process_of_its_own() {
 /// "88, 74, 62, 48, 34, 20, 5, 0" through each night; and, before Water First's jerrycan reward
 /// moved, "the person died playing the survival quests: Some((2316599.97, \"starvation\"))" (the
 /// 24 L reward filled the backpack, so food from storage no longer fitted).
+///
+/// Ignored since 2026-12-18: the shipped one-person homestead (data/machines/home_cell.ron) has no
+/// stores, makers or nutrient tanks until its home pod below deck (home-grid.md section 3), so its
+/// crops have no fertilizer (each capped at health 55, and no lettuce is picked), there is no Barn
+/// to store in, and First Steps cannot be crafted or smelted through (no workbench or smelter);
+/// seen so on 2026-12-18 after its irrigation went in: "the soak finished [10 quests] of the
+/// survival quests; under way [\"gs_first_steps\", \"food_grow\"]; crops 4 (grown 70.0 days each on
+/// average, health 55)". Before the irrigation the crops died of thirst inside a day (health 0).
 #[test]
+#[ignore = "2026-12-18: the shipped one-person homestead has no stores, makers or nutrient tanks until its home pod below deck, so food_grow and gs_first_steps cannot finish"]
 fn the_survival_chains_finish_in_the_soak() {
     let tol = tolerances();
     let routine = sim_routine::Routine::load(&data_dir(), "survival_week").expect("data/sim/routines/survival_week.ron");

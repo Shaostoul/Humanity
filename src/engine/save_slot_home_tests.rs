@@ -35,13 +35,14 @@ fn plot_of(ship: &ShipStructure) -> Option<String> {
 ///
 /// Seen red 2026-10-12 with `design_of` reading `HomeDesign::load` for every save: "a server's home
 /// was built from the disk file: 1 walls more than the shipped homestead".
+///
+/// The test's data folder holds the generated ship's files since 2026-12-18 (the seed ship's file
+/// before).
 #[test]
 fn a_server_home_is_the_shipped_design_never_the_disk_file() {
     let repo = data_dir();
     let dir = humanity_core::test_temp::path("server_home_shipped_design");
-    let ship_file = dir.join("blueprints").join("ship_structure.ron");
-    std::fs::create_dir_all(ship_file.parent().unwrap()).unwrap();
-    std::fs::copy(repo.join("blueprints").join("ship_structure.ron"), &ship_file).unwrap();
+    humanity_ship::ring_plots::copy_world_ship_files(&repo, &dir).expect("the world ship's files are copied");
     let shipped = HomeDesign::built_in("homestead").expect("the homestead is built in");
     let mut edited = shipped.clone();
     let mut wall = edited.body.walls.first().cloned().expect("the homestead has walls");
@@ -54,7 +55,7 @@ fn a_server_home_is_the_shipped_design_never_the_disk_file() {
     let walls = |ship: &ShipStructure| ship.home_design().expect("a home").body.walls.len();
     let shipped_walls = shipped.body.walls.len();
 
-    let on_server = home_for(file.clone(), &dir, &starts, "homestead", "family", None, None, false, &server("https://a.example"))
+    let on_server = home_for(file.clone(), &dir, &starts, "homestead", "solo", None, None, false, &server("https://a.example"))
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(
         walls(&on_server),
@@ -62,45 +63,58 @@ fn a_server_home_is_the_shipped_design_never_the_disk_file() {
         "a server's home was built from the disk file: {} walls more than the shipped homestead",
         walls(&on_server) as i64 - shipped_walls as i64
     );
-    let own_home = home_for(file.clone(), &dir, &starts, "homestead", "family", None, None, false, &SaveSlot::Offline).unwrap();
+    let own_home = home_for(file.clone(), &dir, &starts, "homestead", "solo", None, None, false, &SaveSlot::Offline).unwrap();
     assert_eq!(walls(&own_home), shipped_walls + 1, "your own home is the design file's");
-    let dev = home_for(file, &dir, &starts, "homestead", "family", None, None, true, &server("https://a.example")).unwrap();
+    let dev = home_for(file, &dir, &starts, "homestead", "solo", None, None, true, &server("https://a.example")).unwrap();
     assert_eq!(walls(&dev), shipped_walls + 1, "the Dev mode builds the file it authors, on a server too");
 }
 
-/// A CABIN SAVE BUILDS A CABIN ON ITS PLOT, AND A HOMESTEAD SAVE A HOMESTEAD (plan 3.7): the plot
-/// is the one the save stands on when it is of the start's kind on this ship, else the ship's first
-/// plot of that kind; the design is the start's (the shipped one on a server); and the character's
-/// own design of another kind is never put on it.
+/// A SAVE OF ANOTHER KIND BUILDS THAT KIND ON ITS PLOT, AND A HOMESTEAD SAVE A HOMESTEAD (plan
+/// 3.7): the plot is the one the save stands on when it is of the start's kind on this ship, else
+/// the ship's first plot of that kind; the design is the start's; and the character's own design of
+/// another kind is never put on it.
 ///
 /// Seen red 2026-10-12 with `home_for` building every save as the default start (`start_row`
 /// answering the default whatever was asked): "the cabin save's home: Some(\"p1\") a homestead".
+///
+/// The other kind was the Cabin on the seed ship's cabin plots c1 to c16 until they were deleted
+/// on 2026-12-18; since, a second kind made for the test (`second_kind`) on the generated ship's
+/// last four plots, its design read from a data folder of the test's own: a save of your own home,
+/// because a server builds only a design built into the app, and the second kind is not (that rule
+/// is `a_server_home_is_the_shipped_design_never_the_disk_file`'s).
 #[test]
-fn a_cabin_save_builds_a_cabin_on_its_plot_and_a_homestead_save_a_homestead() {
-    let starts = Starts::load(&data_dir());
-    let file = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
-    let slot = server("https://a.example");
-    let c2 = place_on(Some(&file), "c2");
+fn a_save_of_another_kind_builds_that_kind_on_its_plot_and_a_homestead_save_a_homestead() {
+    let dir = second_kind::data_dir("builds_its_kind");
+    let starts = second_kind::starts(&data_dir());
+    let file = second_kind::ship(&dir, 4);
+    let other = second_kind::KIND;
+    let theirs: Vec<String> = file.plots.iter().filter(|p| p.kind == other).map(|p| p.id.clone()).collect();
+    let first_homestead = file.default_plot_of_kind("homestead").expect("the ship has homestead plots");
+    let (first, second) = (theirs[0].clone(), theirs[1].clone());
+    let slot = SaveSlot::Offline;
+    let at_second = place_on(Some(&file), &second);
     let build = |start: &str, place: Option<&ShipPlace>, own: Option<&SavedHome>| {
-        home_for(file.clone(), &data_dir(), &starts, start, "", place, own, false, &slot).unwrap_or_else(|e| panic!("{e}"))
+        home_for(file.clone(), &dir, &starts, start, "", place, own, false, &slot).unwrap_or_else(|e| panic!("{e}"))
     };
     let kind = |s: &ShipStructure| s.home_design().map(|d| d.kind).unwrap_or_default();
 
-    let cabin = build("cabin", c2.as_ref(), None);
-    assert_eq!((plot_of(&cabin), kind(&cabin)), (Some("c2".to_string()), "cabin".to_string()), "the cabin save's home: {:?} a {}", plot_of(&cabin), kind(&cabin));
-    let first = build("cabin", None, None);
-    assert_eq!(plot_of(&first).as_deref(), Some("c1"), "a cabin save with no place yet: the first cabin plot");
+    let built = build(other, at_second.as_ref(), None);
+    assert_eq!((plot_of(&built), kind(&built)), (Some(second.clone()), other.to_string()), "the {other} save's home: {:?} a {}", plot_of(&built), kind(&built));
+    let no_place = build(other, None, None);
+    assert_eq!(plot_of(&no_place), file.default_plot_of_kind(other), "a save with no place yet: the ship's first plot of its kind");
+    assert!(theirs.contains(&plot_of(&no_place).unwrap_or_default()), "and that plot is of its kind");
     let homestead = build("homestead", None, None);
-    assert_eq!((plot_of(&homestead).as_deref(), kind(&homestead).as_str()), (Some("p1"), "homestead"));
-    // A cabin's place is no homestead's: the homestead save builds on its own kind's plot.
-    let mismatched = build("homestead", c2.as_ref(), None);
-    assert_eq!(plot_of(&mismatched).as_deref(), Some("p1"), "a homestead was put on a cabin plot");
+    assert_eq!((plot_of(&homestead), kind(&homestead).as_str()), (Some(first_homestead.clone()), "homestead"));
+    // Another kind's place is no homestead's: the homestead save builds on its own kind's plot.
+    let mismatched = build("homestead", at_second.as_ref(), None);
+    assert_eq!(plot_of(&mismatched), Some(first_homestead), "a homestead was put on a {other} plot");
     // A place taken on another ship is not trusted.
-    let elsewhere = ShipPlace { ship_id: "mothership-1".into(), ship_hash: "0123456789abcdef".into(), plot: "c2".into() };
-    assert_eq!(plot_of(&build("cabin", Some(&elsewhere), None)).as_deref(), Some("c1"), "another ship's place was trusted");
-    // Your own homestead design does not go on a cabin plot: the cabin's does.
+    let elsewhere = ShipPlace { ship_id: file.id.clone(), ship_hash: "0123456789abcdef".into(), plot: second.clone() };
+    assert_eq!(plot_of(&build(other, Some(&elsewhere), None)), file.default_plot_of_kind(other), "another ship's place was trusted");
+    // Your own homestead design does not go on a plot of another kind: that kind's does.
     let own = SavedHome { design: HomeDesign::built_in("homestead").unwrap(), machines: Default::default() };
-    assert_eq!(kind(&build("cabin", c2.as_ref(), Some(&own))), "cabin");
+    assert_eq!(kind(&build(other, at_second.as_ref(), Some(&own))), other);
+    let _ = first;
 }
 
 /// A SWITCH OF SERVER SWAPS THE SAVE BEFORE THE JOIN (plan 3.6). Playing server A's save, a
@@ -110,10 +124,13 @@ fn a_cabin_save_builds_a_cabin_on_its_plot_and_a_homestead_save_a_homestead() {
 ///
 /// Seen red 2026-10-12 with `slot_ready` answering true whatever the live save: "joined server B
 /// asking for server A's \"cabin\"".
+///
+/// Server A's save is of a second kind (`second_kind`) since the Cabin went with the seed ship on
+/// 2026-12-18: a start other than B's fresh save's, so a join naming A's shows.
 #[test]
 fn switching_servers_swaps_saves_before_the_join() {
     let data_dir = data_dir();
-    let starts = Starts::load(&data_dir);
+    let starts = second_kind::starts(&data_dir);
     let saves = humanity_core::test_temp::dir("switching_servers");
     let mut data = data_store();
     let mut gui = GuiState::default();
@@ -125,7 +142,7 @@ fn switching_servers_swaps_saves_before_the_join() {
     let look = Look::of_world(&world);
     let a = wanted(&gui);
     assert_eq!(a, server("https://a.example"));
-    take_up_before_home(&mut world, &mut data, &mut gui, &saves, &data_dir, &starts, &a, Some("cabin"), None, &look).unwrap();
+    take_up_before_home(&mut world, &mut data, &mut gui, &saves, &data_dir, &starts, &a, Some(second_kind::KIND), None, &look).unwrap();
     assert!(slot_ready(&gui), "server A's own save is live");
     let ship = ShipStructure::load_and_assemble_shipped(&data_dir, None).unwrap();
     let gate = |gui: &GuiState| JoinGate {
@@ -169,16 +186,19 @@ fn switching_servers_swaps_saves_before_the_join() {
 ///
 /// Seen red 2026-10-12 with `take_up_after_home` not putting `look` on: "the server's save brought
 /// back its old look: \"Old\" at height 0.9".
+///
+/// The earlier visit's save is of a second kind (`second_kind`, with a kit of its own) since the
+/// Cabin went with the seed ship on 2026-12-18.
 #[test]
 fn the_look_crosses_at_every_entry() {
     let data_dir = data_dir();
-    let starts = Starts::load(&data_dir);
+    let starts = second_kind::starts(&data_dir);
     let saves = humanity_core::test_temp::dir("look_crosses");
     let slot = server("https://a.example");
     // An earlier visit: the server's save with the look the character had then, and its own water.
     let mut then = Look { name: "Old".into(), ..Default::default() };
     then.appearance.height_scale = 0.9;
-    open_slot(&saves, &data_dir, &starts, &slot, Some("cabin"), None, &then).unwrap();
+    open_slot(&saves, &data_dir, &starts, &slot, Some(second_kind::KIND), None, &then).unwrap();
     // Now, at home: a new name, a new height and a jacket.
     let mut world = hecs::World::new();
     let player = crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
@@ -199,8 +219,8 @@ fn the_look_crosses_at_every_entry() {
         Some("work_jacket")
     );
     assert_eq!((gui.player.character_name.as_str(), gui.player.appearance.height_scale), ("Ann", 1.2), "the editing copies wear it too");
-    // Only the look: the backpack is the server save's (the Cabin's water), not your own home's.
-    let cabin_kit: Vec<String> = starts.get("cabin").unwrap().kit.iter().map(|(id, _)| id.clone()).collect();
+    // Only the look: the backpack is the server save's (its kit's water and rations), not your own home's.
+    let cabin_kit: Vec<String> = starts.get(second_kind::KIND).unwrap().kit.iter().map(|(id, _)| id.clone()).collect();
     let carried: Vec<String> = world
         .get::<&humanity_systems::inventory::Inventory>(player)
         .unwrap()
@@ -213,11 +233,12 @@ fn the_look_crosses_at_every_entry() {
 }
 
 /// A HOME CHOSEN AS A GUEST JOINS AGAIN TO TAKE IT (plan 3.5, 3.7). The relay hands out a plot
-/// only at a join, so a player standing in a server's world as a guest who chooses a Cabin there
-/// gets `chose: true` with the plot now held (c2): the answer becomes the choice for this
+/// only at a join, so a player standing in a server's world as a guest who chooses a home there
+/// gets `chose: true` with the plot now held (a Cabin on c2 until 2026-12-18; a Homestead on p2
+/// since, the generated ship's one kind): the answer becomes the choice for this
 /// identity's save on that server (its start, the start's first household, the plot as a place on
 /// this ship), and because that save is live and the game stands in the world as a guest, the game
-/// steps out and joins again, so the next welcome gives the plot and builds the cabin there
+/// steps out and joins again, so the next welcome gives the plot and builds the home there
 /// (home_plot.rs `a_welcome_of_another_kind_builds_that_kinds_home_and_keeps_the_plot`). The other
 /// cases: a save not live waits for its fresh save, or has the choice written into it; a live save
 /// out of the world builds the home at once; a plain request's answer chooses nothing.
@@ -232,7 +253,7 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data_dir(), None).unwrap());
     gui.player.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("an identity on a server");
     let answer = HomeAnswer {
-        plot: Some(HeldHome { id: "c2".into(), kind: "cabin".into(), start: "cabin".into() }),
+        plot: Some(HeldHome { id: "p2".into(), kind: "homestead".into(), start: "homestead".into() }),
         starts: Vec::new(),
         chose: true,
         refused: None,
@@ -241,9 +262,9 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     let taken = take_answer(&mut gui, answer.clone());
     let Some((slot, choice)) = taken else { panic!("a home chosen as a guest was not taken: {taken:?}") };
     assert_eq!(slot, gui.player.save_slot, "the choice is for this identity's save on this server");
-    assert_eq!((choice.start.as_str(), choice.household.as_str()), ("cabin", "solo"));
-    let hash = gui.build.ship_structure.as_ref().unwrap().ship_hash();
-    assert_eq!(choice.place, Some(ShipPlace { ship_id: "mothership-1".into(), ship_hash: hash, plot: "c2".into() }));
+    assert_eq!((choice.start.as_str(), choice.household.as_str()), ("homestead", "solo"));
+    let ship = gui.build.ship_structure.as_ref().unwrap();
+    assert_eq!(choice.place, Some(ShipPlace { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plot: "p2".into() }));
     assert_eq!(gui.homes.home_answer.as_ref(), Some(&answer), "the answer is kept for the card and the probe");
     assert_eq!(after_choice(true, true, true, Some("guest")), AfterChoice::JoinAgain, "a guest stays a guest, its plot held for nobody");
     // The other cases.
@@ -257,25 +278,28 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
 }
 
 /// THE CHOICE WAITS FOR ITS FRESH SAVE, AND THAT SAVE STANDS ON THE PLOT CHOSEN (plan 3.6, the
-/// rig's step 4 and 5): a Cabin chosen on a server while your own home is live is kept for that
-/// server's save, and the save then made is a Cabin standing on the plot chosen, so the home is
-/// built there before the join and the welcome only confirms it (a Stay).
+/// rig's step 4 and 5): a home chosen on a server while your own home is live is kept for that
+/// server's save, and the save then made is of that start, standing on the plot chosen, so the
+/// home is built there before the join and the welcome only confirms it (a Stay). (A Cabin on c2
+/// until 2026-12-18; since, a Homestead on p2, which is not the default plot p1, so a save built on
+/// the default shows.)
 #[test]
-fn a_cabin_chosen_from_home_is_the_servers_fresh_save_on_its_plot() {
+fn a_home_chosen_from_home_is_the_servers_fresh_save_on_its_plot() {
     let data_dir = data_dir();
     let saves = humanity_core::test_temp::dir("chosen_from_home");
     let slot = server("https://a.example");
     let file = ShipStructure::load_ship_file(&data_dir).unwrap();
-    let choice = Choice { start: "cabin".into(), household: "solo".into(), place: place_on(Some(&file), "c2") };
+    let choice = Choice { start: "homestead".into(), household: "solo".into(), place: place_on(Some(&file), "p2") };
+    assert_ne!(file.default_plot_of_kind("homestead").as_deref(), Some("p2"), "p2 is not the default plot");
     remember_choice(&slot, choice.clone());
     assert_eq!(choice_for(&slot), Some(choice.clone()));
     write_chosen(&saves, &data_dir, &slot, &choice, &Look::default()).unwrap();
     let save = humanity_systems::persistence::load_world(&humanity_systems::persistence::slot_path(&saves, &slot)).unwrap();
-    assert_eq!((save.kind.as_str(), save.start.as_str(), save.household.as_str()), ("server", "cabin", "solo"));
+    assert_eq!((save.kind.as_str(), save.start.as_str(), save.household.as_str()), ("server", "homestead", "solo"));
     assert_eq!(save.ship_place, choice.place);
     let starts = Starts::load(&data_dir);
     let home = home_for(file, &data_dir, &starts, &save.start, &save.household, save.ship_place.as_ref(), None, false, &slot).unwrap();
-    assert_eq!(plot_of(&home).as_deref(), Some("c2"), "the fresh save's home stands on the plot chosen");
+    assert_eq!(plot_of(&home).as_deref(), Some("p2"), "the fresh save's home stands on the plot chosen");
     forget_choice(&slot);
     assert_eq!(choice_for(&slot), None);
 }

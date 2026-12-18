@@ -87,6 +87,16 @@ impl RingGrid {
         self.margin_m + g.path_min_m + pair as f64 * self.pair_pitch_m + (row % 2) as f64 * g.cell_along_m
     }
 
+    /// Where column `col` starts round the floor, metres from the floor's lowest point. Cross path k is centred k blocks round from that point, the
+    /// first straight down, as the spoke lifts are (`Shape::BarsAround`: the first bar on the
+    /// angle 0), so a block's first cell starts half a cross path past its path
+    /// (crates/humanity-ship/src/ring_plots.rs stands the homes on these).
+    pub fn cell_s(&self, col: u64) -> f64 {
+        let per = (self.cells_around / self.blocks.max(1)).max(1);
+        let cell = (self.block_pitch_m - self.path_around_m) / per as f64;
+        (col / per) as f64 * self.block_pitch_m + self.path_around_m / 2.0 + (col % per) as f64 * cell
+    }
+
     /// The fore edge of round path `k` (0 to `pairs`), metres from the ring's fore end.
     pub fn round_path_x(&self, k: u64) -> f64 {
         self.margin_m + k as f64 * self.pair_pitch_m

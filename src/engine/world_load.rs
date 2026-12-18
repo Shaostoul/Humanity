@@ -5,7 +5,7 @@
 use glam::Vec3;
 use std::time::Instant;
 use humanity_core::ecs::components::Controllable;
-use crate::engine::home_meshes::{apply_homestead_meshes, home_lights, rebuild_connection_objects, rebuild_door_panels, rebuild_hull};
+use crate::engine::home_meshes::{apply_homestead_meshes, home_lights, rebuild_connection_objects, rebuild_door_panels};
 use crate::engine::home_spawn::spawn_home_air_space;
 use crate::engine::net_route::reload_planet_defs;
 use crate::engine::state::EngineState;
@@ -175,10 +175,6 @@ pub(crate) fn load_world(state: &mut EngineState) {
         apply_homestead_meshes(state, homestead);
         // Room GI: each room's irradiance probes (engine/room_gi.rs).
         crate::engine::room_gi::rooms_changed(state, &room_info);
-        // The hull wrap (ship-superstructure increment D): the exterior shell around the zone
-        // cluster, generated from data/blueprints/hull_profile.ron. Ships with the world load;
-        // rebuild_homestead regrows it on every structure edit.
-        rebuild_hull(state);
     }
 
     // Room ceiling lights: the one shared fill (home_meshes.rs `auto_room_lights`), which hangs a

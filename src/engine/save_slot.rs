@@ -904,6 +904,76 @@ pub(crate) fn apply_pending_load(state: &mut EngineState, save: &WorldSave) {
     log::info!("Launcher: loaded character '{}'", save.name);
 }
 
+/// THE SECOND KIND OF HOME the engine's tests make by hand (2026-12-18). The shipped starts and the
+/// world ship have one kind of home since the seed ship, its cabins and the Cabin start went on the
+/// operator's yes of 2026-12-18 ("Yes, delete them"), but the rules for more than one are still the
+/// game's: a save of a start builds that start's design on a plot of its kind, never another kind's
+/// design or plot; a welcome giving a plot of another kind builds that kind's home and the save
+/// becomes its start; a server's fresh save takes its start's kit and opening. So these tests add a
+/// start of their own, `KIND`, with plots and a design of that kind, the relay's tests a kind of the
+/// same name (relay/handlers/game_state.rs `with_a_second_kind`).
+#[cfg(test)]
+pub(crate) mod second_kind {
+    use super::*;
+
+    /// The second kind's id: its start, its plots' kind and its design's kind.
+    pub(crate) const KIND: &str = "cottage";
+
+    /// What a new character of the second kind carries: none of the homestead's tools or seeds, so
+    /// a kit that came from the wrong start shows.
+    pub(crate) fn kit() -> Vec<(String, u32)> {
+        vec![("ration_basic_0".to_string(), 2), ("water_purified_0".to_string(), 3)]
+    }
+
+    /// The starts of `data_dir` with the second kind's start after them: the default start's row under
+    /// another id, name, kind and design, with its own kit (`kit`) and no opening. Its storage stays
+    /// the default start's, which is what `save_load::start_places` reads for a start the file does
+    /// not list.
+    pub(crate) fn starts(data_dir: &Path) -> Starts {
+        let mut starts = Starts::load(data_dir);
+        let mut s = starts.default_start().clone();
+        s.id = KIND.to_string();
+        s.name = "Cottage".to_string();
+        s.plot_kind = KIND.to_string();
+        s.design = KIND.to_string();
+        s.kit = kit();
+        s.opening = None;
+        starts.starts.push(s);
+        starts
+    }
+
+    /// The world ship of `data_dir` with its last `n` plots of the second kind.
+    pub(crate) fn ship(data_dir: &Path, n: usize) -> ShipStructure {
+        let mut ship = ShipStructure::load_ship_file(data_dir).expect("the world ship's places");
+        let from = ship.plots.len().checked_sub(n).filter(|f| *f > 0).expect("some plots stay homesteads");
+        for p in &mut ship.plots[from..] {
+            p.kind = KIND.to_string();
+        }
+        ship
+    }
+
+    /// The second kind's design: the shipped homestead's under that kind, so it goes on every plot of
+    /// the world ship. One wall fewer than the homestead, so a test can tell which was built.
+    pub(crate) fn design() -> HomeDesign {
+        let mut d = HomeDesign::built_in("homestead").expect("the homestead is built in");
+        d.kind = KIND.to_string();
+        d.body.walls.pop();
+        d
+    }
+
+    /// A data folder of `tag` holding the second kind's design (homes/cottage.ron) and the shipped
+    /// homestead's (homes/homestead.ron), for a save whose design is read from disk (one's own home,
+    /// the Dev mode: `design_of`), and the world ship's files (`ring_plots::copy_world_ship_files`).
+    pub(crate) fn data_dir(tag: &str) -> humanity_core::test_temp::TempPath {
+        let repo = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let dir = humanity_core::test_temp::path(&format!("second_kind_{tag}"));
+        design().save(&dir.join("homes").join(format!("{KIND}.ron"))).expect("the second kind's design is written");
+        HomeDesign::built_in("homestead").unwrap().save(&dir.join("homes").join("homestead.ron")).expect("the homestead's design is written");
+        humanity_ship::ring_plots::copy_world_ship_files(&repo, &dir).expect("the world ship's files are copied");
+        dir
+    }
+}
+
 /// The save half of the swap (lane 1C): which save is live, a fresh server save, the apply.
 #[cfg(test)]
 #[path = "save_slot_tests.rs"]

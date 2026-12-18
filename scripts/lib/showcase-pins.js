@@ -74,12 +74,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   fov: "auto",
   // Settings > Gameplay > Pipe markings: "auto" hands the mode back to the setting.
   pipe_marking: "auto",
-  // The hull, as the H key toggles it (2026-10-05, the ship-first-street vantage hides it to see
-  // the homes along First Street): "1" shows it again. Not a setting, so no "auto".
-  hull: "1",
-  // The ship generator's zone view (2026-12-18, engine/zone_view.rs): "off" hides it again, and
-  // "auto" hands the ship drawn back to data/ship/drums.ron's world ship.
-  zone_view: "off",
+  // The ship generator's zone view (2026-12-18, engine/zone_view.rs): "ship" draws the world ship
+  // alone again, and "auto" hands the ship drawn back to data/ship/drums.ron's world ship.
+  zone_view: "ship",
   zone_view_ship: "auto",
   // The zone view's look (goal 2, 2026-12-18): "materials" is the default, as a fresh start has it.
   zone_look: "materials",

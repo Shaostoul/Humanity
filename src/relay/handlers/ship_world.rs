@@ -545,12 +545,19 @@ mod tests {
                 assert!(apart, "room {} overlaps plot {}", r.id, pl.id);
             }
         }
-        // Doors: the Commons opens on First Street (south, +z), on plot p1's corridor (west),
-        // and on its own mess hall.
+        // Doors. On the seed ship the Commons opened on First Street (south, +z), on plot p1's
+        // corridor (west) and on its own mess hall; since 2026-12-18 (the generated ship) it opens
+        // on its own street (west) and on its mess hall, that street joins Main Street (the spine),
+        // and p1's door opens on p1's own street.
         let commons = world.room_by_id("commons").expect("a Commons");
-        assert!(commons.exits.iter().any(|e| e.connects_to == "street-1" && e.direction == "south"), "{:?}", commons.exits);
-        assert!(commons.exits.iter().any(|e| e.connects_to == "plot:p1" && e.direction == "west"), "{:?}", commons.exits);
+        let street = ship.corridors.iter().find(|c| c.to_zone == "commons").map(|c| c.from_zone.clone()).expect("a street to the Commons");
+        assert!(commons.exits.iter().any(|e| e.connects_to == street && e.direction == "west"), "{:?}", commons.exits);
         assert!(commons.exits.iter().any(|e| e.connects_to == "mess-hall"), "{:?}", commons.exits);
+        let its_street = world.room_by_id(&street).expect("the Commons' street is a room");
+        assert!(its_street.exits.iter().any(|e| e.connects_to == humanity_ship::ring_plots::SPINE_ID), "{street}: {:?}", its_street.exits);
+        let p1 = ship.plots.iter().find(|p| p.id == "p1").expect("p1");
+        let p1_street = world.room_by_id(&p1.door.zone).expect("p1's street is a room");
+        assert!(p1_street.exits.iter().any(|e| e.connects_to == "plot:p1"), "{}: {:?}", p1.door.zone, p1_street.exits);
     }
 
     /// A point is in the SMALLEST room holding it: the mess hall inside the Commons wins, the
@@ -563,10 +570,19 @@ mod tests {
     #[test]
     fn a_point_is_in_the_smallest_room_holding_it() {
         let world = GameWorld::new();
-        assert_eq!(world.room_for_position([80.0, 1.7, 24.0]).map(|r| r.id).as_deref(), Some("mess-hall"));
-        assert_eq!(world.room_for_position([90.0, 1.7, 50.0]).map(|r| r.id).as_deref(), Some("commons"));
-        assert_eq!(world.room_for_position([70.0, 1.7, 150.0]).map(|r| r.id).as_deref(), Some("street-1"));
-        assert_eq!(world.room_for_position([53.5, 1.7, 40.5]).map(|r| r.id), None, "p1's door is in no room of the ship");
+        // Points read off the rooms since 2026-12-18 (the seed ship's literals before): `x` and `z`
+        // in from a room's corner, at eye height.
+        let at = |id: &str, x: f32, z: f32| {
+            let r = world.rooms.iter().find(|r| r.id == id).unwrap_or_else(|| panic!("the ship has {id}"));
+            [r.position[0] + x, r.position[1] + 1.7, r.position[2] + z]
+        };
+        let ship = ship();
+        let p1 = ship.plots.iter().find(|p| p.id == "p1").expect("p1");
+        assert_eq!(world.room_for_position(at("mess-hall", 15.0, 4.0)).map(|r| r.id).as_deref(), Some("mess-hall"));
+        assert_eq!(world.room_for_position(at("commons", 25.0, 30.0)).map(|r| r.id).as_deref(), Some("commons"));
+        assert_eq!(world.room_for_position(at(&p1.door.zone, 2.5, 17.0)).map(|r| r.id), Some(p1.door.zone.clone()));
+        let door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data(), Some("p1")).unwrap().home_spawn_world().unwrap();
+        assert_eq!(world.room_for_position(door.to_array()).map(|r| r.id), None, "p1's door is in no room of the ship");
     }
 
     /// A zone of the shared ship: `w` x 4 m at (x, 0, 900), 3 m high, open along its edge from `a` to
@@ -612,22 +628,30 @@ mod tests {
     /// A FIGURE ABOVE A PLOT'S TOP IS NOT ON IT (ship homes increment 7): the relay's `plot_at`
     /// takes the plot's box, so a figure 6.5 m over p1 (a 6 m homestead plot) stands on no plot;
     /// one at its door, on its upper floor at eye height (4.7 m) and jumping there (5.9 m) is on
-    /// p1; over a 3 m cabin plot, 3.5 m up is on none. The same rule as the build frames
-    /// (crates/humanity-ship/src/build_frames.rs `box_holds`).
+    /// p1; over a 3 m plot (the seed ship's cabin plot c1 until 2026-12-18, one made by hand
+    /// since), 3.5 m up is on none. The same rule as the build frames
+    /// (crates/humanity-ship/src/build_frames.rs `box_holds`). Since 2026-12-18 the points over p1
+    /// fit the generated ship's 21 x 34 m plot.
     ///
     /// Seen red 2026-10-20 with `plot_at` across the floor only: "a figure 6.5 m over p1 is on
     /// Some(\"p1\")".
     #[test]
     fn a_figure_above_a_plots_top_is_not_on_it() {
         let world = GameWorld::new();
-        let on = |p: [f32; 3]| plot_at(&world.ship_plots.plots, p).map(|pl| pl.id.clone());
-        let v = on([30.0, 6.5, 40.0]);
+        let mut plots = world.ship_plots.plots.clone();
+        plots.push(humanity_ship::ship_structure::PlotArrival { id: "low".into(), kind: "homestead".into(), origin: (200.0, 0.0, 900.0), size: (6.0, 3.0, 4.0) });
+        let on = |p: [f32; 3]| plot_at(&plots, p).map(|pl| pl.id.clone());
+        let p1 = plots.iter().find(|p| p.id == "p1").expect("p1").clone();
+        assert_eq!(p1.size.1, 6.0, "p1 is a 6 m homestead plot");
+        let over = |y: f32| [p1.origin.0 + 10.0, y, p1.origin.2 + 20.0];
+        let door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data(), Some("p1")).unwrap().home_spawn_world().unwrap();
+        let v = on(over(6.5));
         assert_eq!(v, None, "a figure 6.5 m over p1 is on {v:?}");
-        for (what, p) in [("at its door", [53.5, 1.7, 40.5]), ("on its upper floor", [30.0, 4.7, 40.0]), ("jumping there", [30.0, 5.9, 40.0])] {
+        for (what, p) in [("at its door", door.to_array()), ("on its upper floor", over(4.7)), ("jumping there", over(5.9))] {
             assert_eq!(on(p).as_deref(), Some("p1"), "{what}");
         }
-        assert_eq!(on([82.0, 3.5, 89.0]), None, "over a cabin's 3 m top");
-        assert_eq!(on([82.0, 1.7, 89.0]).as_deref(), Some("c1"), "in a cabin");
+        assert_eq!(on([202.0, 3.5, 902.0]), None, "over a 3 m plot's top");
+        assert_eq!(on([202.0, 1.7, 902.0]).as_deref(), Some("low"), "on a 3 m plot");
     }
 
     /// NO CHORE TARGET LIES INSIDE A PLOT BOX (the design's proof for increment 3), read from
@@ -1275,16 +1299,17 @@ mod tests {
     /// "visit every shared place" asked a player to walk down five alleys. Now the quest lists and
     /// counts only the places, and stepping into a passage counts no visit; the world still knows a
     /// passage as a room (where a figure stands). The shipped ship has had no passage since Row Street
-    /// went with the draft homes (2026-12-11), so the test makes First Street one.
+    /// went with the draft homes (2026-12-11), so the test makes a street one (First Street until
+    /// the seed ship went on 2026-12-18; the generated ship's first street since).
     ///
     /// Seen red 2026-11-14 before the change: "the quest lists the passage row-alley-1 as a place
     /// to visit".
     #[test]
     fn the_explore_quest_lists_no_passage() {
         let mut world = GameWorld::new();
-        world.rooms.iter_mut().find(|r| r.id == "street-1").expect("First Street is a room").room_type = humanity_ship::ship_structure::PASSAGE_PURPOSE.to_string();
+        world.rooms.iter_mut().find(|r| r.room_type == "street").expect("a street is a room").room_type = humanity_ship::ship_structure::PASSAGE_PURPOSE.to_string();
         let passages: Vec<ShipRoom> = world.rooms.iter().filter(|r| r.room_type == "corridor").cloned().collect();
-        assert_eq!(passages.len(), 1, "First Street is the one passage");
+        assert_eq!(passages.len(), 1, "the street made a passage is the one passage");
         let id = world.spawn_player("e11e0005", [0.0, 1.0, 0.0]);
         let q = world.entities[&id].components["current_quest"].clone();
         let places: Vec<String> = q["places"].as_array().unwrap().iter().map(|p| p["id"].as_str().unwrap().to_string()).collect();

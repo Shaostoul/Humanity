@@ -752,21 +752,9 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             return;
         }
 
-        // H toggles the HULL WRAP (ship-superstructure increment D): the
-        // generated exterior shell around the zone cluster. On by default so
-        // the ship reads as a vessel from outside; off for unobstructed
-        // interior screenshots or a clear top-down build view. Also exposed
-        // as a Settings checkbox next to Show roof (GUI-first).
-        if does(GA::ToggleHull) && pressed
-            && state.gui_state.shell.active_page == GuiPage::None
-            && !state.gui_state.build.showroom_active
-        {
-            state.gui_state.world.show_hull = !state.gui_state.world.show_hull;
-            return;
-        }
-
-        // Z steps the ship generator's ZONE VIEW (2026-12-18, engine/zone_view.rs): off, whole,
-        // cut in half along the spin axis, cut across, off again. Also Settings > Graphics.
+        // Z steps the ship generator's ZONE VIEW (2026-12-18, engine/zone_view.rs): your ship
+        // alone, every size beside it, all cut in half along the spin axis, all cut across, and
+        // round again. Also Settings > Graphics.
         if does(GA::ToggleZoneView) && pressed
             && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active

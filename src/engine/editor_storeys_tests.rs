@@ -299,7 +299,8 @@ fn the_editors_save_writes_the_spawn_only_from_an_avatar_moved_onto_the_ground()
 /// footing steps a body up no more than 0.6 m from there, so a spawn over a stair's flight where
 /// its steps are higher than that is a spawn inside the flight, and every world entry after the
 /// Save would start there, pushed out sideways through a wall. With the avatar dragged onto step 8
-/// of the shipped homestead's stairs-1 (1.5 m up) and Saved, the spawn written is off the flight,
+/// of the two-storey homestead's stairs-1 (1.5 m up; test_homes.rs, the shipped homestead until
+/// 2026-12-18) and Saved, the spawn written is off the flight,
 /// clear of it by a body's radius, and a place to stand on the ground storey; an avatar moved onto
 /// the first steps (no higher than a step up) is written where it is.
 ///
@@ -307,9 +308,7 @@ fn the_editors_save_writes_the_spawn_only_from_an_avatar_moved_onto_the_ground()
 /// written from step 8 of stairs-1 is (38.89, 38.65), on the flight".
 #[test]
 fn the_editors_save_never_puts_the_spawn_inside_a_stair() {
-    use humanity_ship::ship_structure::ShipStructure;
-    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+    let ship = humanity_ship::test_homes::two_storey_ship();
     let hz = ship.home_zone_index();
     let mut g = crate::gui::GuiState::default();
     g.build.ship_structure = Some(ship);
@@ -360,7 +359,8 @@ fn the_editors_save_never_puts_the_spawn_inside_a_built_box() {
 /// A MACHINE SELECTION FOLLOWS THE STOREY (the increment 7 follow-ups, 2026-10-22). Choosing
 /// another storey in the build editor kept the selected machine selected, its handles hidden by the
 /// cut-away when it stood above the storey chosen, so the right panel worked on a machine nobody
-/// could see. On the shipped homestead with its household's machines: the bed upstairs (bed_1, on
+/// could see. On the two-storey homestead (test_homes.rs; the shipped one until 2026-12-18) with its
+/// household's machines (data/machines/home.ron): the bed upstairs (bed_1, on
 /// the slab at 3.0) selected on the upper storey is let go when the ground storey is chosen; the
 /// second bedroom's bed (bed_2, on the ground) selected there is kept when the ground storey is
 /// chosen again and let go when the upper one is; a storey chosen that is already the storey keeps
@@ -371,7 +371,7 @@ fn the_editors_save_never_puts_the_spawn_inside_a_built_box() {
 #[test]
 fn a_machine_selection_follows_the_storey() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+    let ship = humanity_ship::test_homes::two_storey_ship();
     let hz = ship.home_zone_index();
     let mut g = crate::gui::GuiState::default();
     g.build.ship_structure = Some(ship);
@@ -394,7 +394,8 @@ fn a_machine_selection_follows_the_storey() {
 /// THE CUT-AWAY LEAVES OUT WHAT STANDS OVER IT, NOT ONLY WHAT IS IN THE BODY (ship homes increment
 /// 7 review, 2026-10-21). The machines, their screens (which share the machine's position), the
 /// door panels and the elevator cars are drawn from the whole ship, not the cut body, so `CutAway`
-/// decides them by where they stand. On the shipped homestead (the home on p1), the ground storey's
+/// decides them by where they stand. On the two-storey homestead (the home on p1 of its world,
+/// test_homes.rs; the shipped homestead until 2026-12-18), the ground storey's
 /// cut hides every machine of the upper floor (the bed, the study's desk and its screens, the
 /// bathroom) and nothing else; it hides exactly the door panels the cut body has none of (the doors
 /// it shows are `cut_away_ship`'s own); and it agrees with `cut_away_body` on every piece and light
@@ -407,7 +408,7 @@ fn a_machine_selection_follows_the_storey() {
 fn the_cut_away_leaves_out_what_stands_over_it() {
     use std::collections::HashMap;
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+    let ship = humanity_ship::test_homes::two_storey_ship();
     let hz = ship.home_zone_index();
     let cut = cut_away_of(&ship, hz, 0).expect("the homestead's ground storey has the upper floor over it");
     assert!(cut_away_of(&ship, hz, 1).is_none(), "nothing is over the upper floor");

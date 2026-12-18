@@ -1059,10 +1059,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // the open top; on seals it. Also toggled with the R key in-world.
         widgets::toggle(ui, theme, t("graphics.show_roof"), &mut state.world.show_roof);
         graphics_hint(ui, theme, hint, "show_roof");
-        // Hull wrap (ship-superstructure increment D): the generated exterior shell around the
-        // zone cluster (data/blueprints/hull_profile.ron). Default ON; also toggled with H.
-        widgets::toggle(ui, theme, t("graphics.show_hull"), &mut state.world.show_hull);
-        graphics_hint(ui, theme, hint, "show_hull");
+
         // The ship generator's zone view (2026-12-18, engine/zone_view.rs): the generated ship's
         // shell in its zone kinds' flat colours, whole or cut open. Also stepped with Z.
         ui.horizontal_wrapped(|ui| {

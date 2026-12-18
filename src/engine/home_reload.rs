@@ -11,13 +11,14 @@
 //!
 //! HOW, in order (docs/design/hot-reload.md, section 7, rung 3):
 //! - WHICH FILES: the ones this home was built from. `homes/<design>.ron` (the design in effect),
-//!   `blueprints/ship_structure.ron` (the ship file the home stands in), the household's machine
-//!   file (`machines/<file>.ron`, the start's household) and the ship machine file that one names.
+//!   `ship/shared_places.ron` (the shared places of the generated ship the home stands on), the
+//!   household's machine file (`machines/<file>.ron`, the start's household) and the ship machine
+//!   file that one names.
 //! - SETTLE: a save is read once the files have gone unreported for `registry_reload::SETTLE`
 //!   (300 ms), so an editor that writes in pieces is read once, whole.
-//! - READ WITHOUT HARM: each changed file is read through `HomeDesign::parse`,
-//!   `ShipStructure::parse_ship_file` or a plain parse of the machine file, which never move a file
-//!   aside. (The start-up loaders quarantine a file that does not parse; a file caught half-saved
+//! - READ WITHOUT HARM: each changed file is read through `HomeDesign::parse`, the generated ship
+//!   made again (`ShipStructure::load_ship_file`), or a plain parse of the machine file, which never
+//!   move a file aside. (The start-up loaders quarantine a file that does not parse; a file caught half-saved
 //!   must never be renamed away mid-edit.)
 //! - DECIDE: a changed file that does not read, or a design that no longer goes on its plot,
 //!   refuses the whole rebuild with its words; nothing changes and the home stays as it was. A file
@@ -33,7 +34,8 @@
 use crate::engine::state::EngineState;
 use humanity_ship::machines::catalog::CATALOG_FILE;
 use humanity_ship::machines::{MachineCatalog, MachineHome};
-use humanity_ship::ship_structure::{HomeDesign, ShipStructure, HOME_DESIGNS_DIR, SHIP_FILE};
+use humanity_ship::ring_plots::SHARED_PLACES_FILE;
+use humanity_ship::ship_structure::{HomeDesign, ShipStructure, HOME_DESIGNS_DIR};
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Instant;
@@ -65,7 +67,7 @@ impl HomeFiles {
         };
         let ship_machines = home.and_then(|h| h.ship_machines.as_deref()).and_then(beside);
         let catalog = beside(CATALOG_FILE);
-        Some(HomeFiles { design: format!("{HOME_DESIGNS_DIR}/{}.ron", design.kind), ship: SHIP_FILE.to_string(), machines, ship_machines, catalog })
+        Some(HomeFiles { design: format!("{HOME_DESIGNS_DIR}/{}.ron", design.kind), ship: SHARED_PLACES_FILE.to_string(), machines, ship_machines, catalog })
     }
 
     /// The machine files among them (the household's, its ship machines, the catalog), in that order.
@@ -119,19 +121,16 @@ pub(crate) fn read_saved(
         }),
         _ => None,
     };
+    // The ship: made again from the generator's files and the shared places (the saved file among
+    // them), as a world load makes it.
     let ship_file = if changed.contains(&files.ship) {
-        read(&files.ship, &mut problems).and_then(|text| match ShipStructure::parse_ship_file(&text) {
-            Ok((file, pruned)) => {
-                if let Some(note) = pruned {
-                    log::warn!("Home files: {} {note}", files.ship);
-                }
-                Some(file)
-            }
+        match ShipStructure::load_ship_file(data_dir) {
+            Ok(file) => Some(file),
             Err(why) => {
                 problems.push((files.ship.clone(), why));
                 None
             }
-        })
+        }
     } else {
         None
     };

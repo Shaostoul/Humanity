@@ -139,6 +139,9 @@ fn who_may_build_where() {
         p
     };
     let not_a_signature = Permit { sig: "bm90LWEtc2ln".into(), ..good.clone() };
+    // The street p1's door opens on (First Street, `zone:street-1`, until the seed ship was
+    // deleted on 2026-12-18; each plot has a street of its own on the generated ship).
+    let anns_street = world.ship_plots.door_zones.iter().find(|(p, _)| p == "p1").map(|(_, z)| format!("zone:{z}")).expect("p1's street");
     let rows: Vec<(&str, Asker, &str, Option<Permit>, Option<Why>)> = vec![
         ("Ann on her own plot", who(&world, 1, plain), "plot:p1", None, None),
         ("Bo on Ann's plot", who(&world, 2, plain), "plot:p1", None, Some(Why::NotYourPlot)),
@@ -155,7 +158,7 @@ fn who_may_build_where() {
         ("Ann in the Commons", who(&world, 1, plain), "zone:commons", None, Some(Why::ShipRank)),
         ("Bo in the Commons with Ann's permit", who(&world, 2, plain), "zone:commons", Some(good), Some(Why::ShipRank)),
         ("Ray, with the rank, in the Commons", who(&world, 5, rank), "zone:commons", None, None),
-        ("Ray, with the rank, on First Street", who(&world, 5, rank), "zone:street-1", None, None),
+        ("Ray, with the rank, on Ann's street", who(&world, 5, rank), anns_street.as_str(), None, None),
         ("Ray, with the rank, on Ann's plot", who(&world, 5, rank), "plot:p1", None, Some(Why::NotYourPlot)),
     ];
     let mut wrong = Vec::new();
@@ -356,7 +359,7 @@ fn a_permit_check_answers_as_a_build_would() {
     for (what, n, p, want) in &rows {
         let asker = who(&world, *n, plain);
         let check = judge_permit_check(&world.pieces, &db, &ship_id, &asker, p, NOW);
-        let mut wall = ask(&world, &format!("plot:{}", p.plot), "wood_wall", [20.0, 0.2, 18.0], 0);
+        let mut wall = ask(&world, &format!("plot:{}", p.plot), "wood_wall", [10.0, 0.2, 18.0], 0);
         wall.permit = Some(p.clone());
         let build = judge_build(&world, &db, &asker, &wall, 1_000, NOW).map(|_| ()).map_err(|r| r.refusal.why.unwrap_or(Why::Unknown));
         let check_r = check.clone().map_err(|r| r.why.unwrap_or(Why::Unknown));
@@ -406,33 +409,52 @@ fn a_permit_check_answers_as_a_build_would() {
 ///
 /// Seen red 2026-10-05 with the gap ignored (a frame left past 250 m, `d > in_m`): "290 m keeps
 /// p4 in view / left: [\"plot:p4\"] / right: []".
+///
+/// Restated 2026-12-18 for the generated ship (crates/humanity-ship/src/ring_plots.rs: the plots
+/// in a row along the ship's length, each with a street of its own along its fore edge, the shared
+/// places on pairs between them, Main Street across their ends): at p1's door the frames in view
+/// are every zone and plot whose floor comes within 250 m of it, worked out here across the floor
+/// (as the ship stands: the Commons, General Services, the South Commons, Main Street, most streets,
+/// p1 to p7 and p9), and p8, past the South Commons, is not. Walking along the row at the door's z
+/// toward p8: at 260 m p8 is still out, at 249 m it comes into view with its street (6 m nearer,
+/// out at 254 m and in at 243), back at 290 m both stay in, and at 301 m p8 leaves while its
+/// street, at 295 m, stays; nothing else changes on the way.
 #[test]
 fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let (mut world, _db) = ship("view", &[(1, Some("p1"))]);
     let id = world.find_player_entity(&key(1)).unwrap();
     let (in_m, out_m) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
     assert_eq!((in_m, out_m), (250.0, 300.0), "the shipped view");
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).unwrap().home_spawn_world().unwrap();
+    let x8 = world.ship_plots.plot("p8").expect("the ship has p8").origin.0;
+    let p8_street = world.ship_plots.door_zones.iter().find(|(p, _)| p == "p8").map(|(_, z)| format!("zone:{z}")).expect("p8's street");
+    // Across the floor from `at` to a frame's box.
+    let floor_gap = |f: &humanity_ship::build_frames::BuildFrame, at: Vec3| {
+        let dx = (f.origin.x - at.x).max(at.x - (f.origin.x + f.size.x)).max(0.0);
+        let dz = (f.origin.z - at.z).max(at.z - (f.origin.z + f.size.z)).max(0.0);
+        (dx * dx + dz * dz).sqrt()
+    };
+    let want: Vec<String> = world.pieces.frames.frames.iter().filter(|f| floor_gap(f, door) <= in_m).map(|f| f.id.clone()).collect();
+    for must in ["zone:commons", "zone:general-services-1", "plot:p1", "plot:p2", "plot:p3"] {
+        assert!(want.iter().any(|w| w == must), "{must} is in view from p1's door: {want:?}");
+    }
+    assert!(!want.iter().any(|w| w == "plot:p8" || *w == p8_street), "p8 and its street are out of view from p1's door: {want:?}");
     let book = &mut world.pieces;
     book.views.insert(id, Viewer::new(&key(1)));
-    let mut at = |z: f32| book.rejudge(id, Vec3::new(53.5, 1.7, z), in_m, out_m);
-    let (came, went) = at(40.5);
-    let cabins: Vec<String> = (1..=16).map(|n| format!("plot:c{n}")).collect();
-    // And since 2026-11-21 General Services beside the Medical Bay, 140 m from p1's door (rung 2).
-    let mut want: Vec<String> = ["zone:commons", "zone:street-1", "zone:cabins-1", "zone:general-services-1", "plot:p1", "plot:p2", "plot:p3"].iter().map(|s| s.to_string()).collect();
-    want.extend(cabins.iter().cloned());
-    // (The room program's homesteads east of First Street, h1 and o1, were in view here from
-    // 2026-11-13 until the draft homes were deleted on 2026-12-11.)
+    let mut at = |x: f32| book.rejudge(id, Vec3::new(x, door.y, door.z), in_m, out_m);
+    let (came, went) = at(door.x);
     assert_eq!(came, want, "the frames in view at p1's door");
     assert!(went.is_empty());
-    // p4's floor starts at z 297, so standing over its x the distance is 297 - z.
-    assert_eq!(at(37.0), (vec![], vec![]), "260 m: p4 not yet in view");
-    assert_eq!(at(48.0), (vec!["plot:p4".to_string()], vec![]), "249 m: p4 comes into view");
-    let (came, went) = at(7.0);
+    // p8's floor starts at x8 and spans the door's z, so standing in the row the distance is x8 - x.
+    assert_eq!(at(x8 - 260.0), (vec![], vec![]), "260 m: p8 not yet in view");
+    assert_eq!(at(x8 - 249.0), (vec![p8_street.clone(), "plot:p8".to_string()], vec![]), "249 m: p8 comes into view, and its street");
+    let (came, went) = at(x8 - 290.0);
     assert!(came.is_empty());
-    assert_eq!(went, Vec::<String>::new(), "290 m keeps p4 in view / left: {went:?} / right: []");
-    assert_eq!(at(-4.0), (vec![], vec!["plot:p4".to_string()]), "301 m: p4 leaves the view");
-    let mut still: Vec<String> = cabins.clone();
-    still.extend(["plot:p1", "plot:p2", "plot:p3", "zone:cabins-1", "zone:commons", "zone:general-services-1", "zone:street-1"].iter().map(|s| s.to_string()));
+    assert_eq!(went, Vec::<String>::new(), "290 m keeps p8 in view / left: {went:?} / right: []");
+    assert_eq!(at(x8 - 301.0), (vec![], vec!["plot:p8".to_string()]), "301 m: p8 leaves the view, its street stays");
+    let mut still = want.clone();
+    still.push(p8_street);
     still.sort();
     assert_eq!(world.pieces.frames_in_view(id), still);
 }
@@ -449,7 +471,7 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
 fn the_caps_hold() {
     let (mut world, db) = ship("caps", &[(1, Some("p1"))]);
     let ann = who(&world, 1, Ranks::default());
-    let spot = ask(&world, "plot:p1", "wood_foundation", [20.0, 0.0, 20.0], 0);
+    let spot = ask(&world, "plot:p1", "wood_foundation", [10.0, 0.0, 20.0], 0);
     let fill = |world: &mut GameWorld, frame: &str, n: usize, owner: &str, first: u64| {
         for i in 0..n as u64 {
             // Far from the spot (and from each other), so only the count matters.
@@ -497,13 +519,15 @@ fn the_caps_hold() {
 fn one_piece_to_a_box() {
     let (mut world, db) = ship("occupied", &[(1, Some("p1"))]);
     let ann = who(&world, 1, Ranks::default());
-    let foundation = ask(&world, "plot:p1", "wood_foundation", [20.0, 0.0, 20.0], 0);
+    // (At x 10: the seed ship's plots were 55 m wide and this stood at x 20; the generated ship's
+    // are 21 m wide since 2026-12-18.)
+    let foundation = ask(&world, "plot:p1", "wood_foundation", [10.0, 0.0, 20.0], 0);
     assert!(build(&mut world, &db, &ann, &foundation).is_ok());
     let again = build(&mut world, &db, &ann, &foundation).map(|_| ()).map_err(|r| r.reason);
     assert_eq!(again, Err(Reason::Occupied), "the same foundation again: {again:?}, expected occupied");
-    let wall = |turns: u8| ask(&world, "plot:p1", "wood_wall", [20.0, 0.2, 18.0], turns);
+    let wall = |turns: u8| ask(&world, "plot:p1", "wood_wall", [10.0, 0.2, 18.0], turns);
     let (wall0, wall1, wall2) = (wall(0), wall(1), wall(2));
-    let over = ask(&world, "plot:p1", "wood_foundation", [21.0, 0.0, 20.0], 0);
+    let over = ask(&world, "plot:p1", "wood_foundation", [11.0, 0.0, 20.0], 0);
     assert!(build(&mut world, &db, &ann, &wall0).is_ok(), "a wall on it");
     assert!(build(&mut world, &db, &ann, &wall1).is_ok(), "that wall turned a quarter");
     let half = build(&mut world, &db, &ann, &wall2).map(|_| ()).map_err(|r| r.reason);

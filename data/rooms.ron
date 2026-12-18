@@ -62,10 +62,12 @@
     "wetroom": (
         name: "Wet Room",
         purpose: "Combined shower, sink, and water recycling facility",
-        // The appearance station moved to the bedroom's standing mirror (the
-        // dressing sequence bedroom -> dressing room -> wet room, 2026-09-19).
-        // One station per room: this room showers and launders.
-        actions: ["shower", "laundry"],
+        // The mirror over the basin is the look editor (2026-12-18): the one-person
+        // homestead on its cell of the ring has no bedroom, and its studio's station is
+        // the wardrobe ("studio" below). From 2026-09-19 the appearance station was the
+        // bedroom's standing mirror, for the acre's dressing sequence bedroom ->
+        // dressing room -> wet room; a home with both rooms has two mirrors now.
+        actions: ["customize_appearance", "shower", "laundry"],
         access: "private",
         default_color: (0.45, 0.5, 0.55, 1.0),
         default_material: "ceramic_tile",
@@ -218,6 +220,24 @@
         ambient_sound: "ambient.space_station",
         min_size_m: (4.0, 2.5, 4.0),
         tags: ["social", "rest"],
+    ),
+    // ONE PERSON'S ONE ROOM (2026-12-18): the homestead on a cell of the generated ring is a
+    // studio, living, kitchen and bed in its 5 x 5 m (docs/design/minimum-home.md section 5.1).
+    // Its walk-up station is the wardrobe, which stands in it; the look editor is the wet corner's
+    // mirror ("wetroom" above), so one walk-up never shadows the other.
+    "studio": (
+        name: "Studio",
+        purpose: "One person's room to live, cook and sleep in: the bed and wardrobe, the kitchen and a table",
+        actions: ["change_outfit", "sleep", "personal_storage", "cook", "store_food", "eat", "gather", "use_terminal"],
+        access: "private",
+        default_color: (0.5, 0.4, 0.3, 1.0),
+        default_material: "wood_panel",
+        equipment: ["bed", "wardrobe", "nightstand", "kitchen_counter", "sink", "freezer", "table", "chair"],
+        power_draw_watts: 300,
+        requires_life_support: true,
+        ambient_sound: "ambient.space_station",
+        min_size_m: (4.0, 2.5, 4.0),
+        tags: ["rest", "personal", "food"],
     ),
     "study": (
         name: "Study",

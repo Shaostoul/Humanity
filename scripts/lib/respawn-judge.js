@@ -1,3 +1,16 @@
+// PARKED (2026-12-18). treeData read the seed ship: the respawner in the acre's upstairs bedroom
+// (data/machines/home.ron respawn_pod_1, the bedroom's box in data/homes/shipped/homestead.ron) and
+// General Services' box in data/blueprints/ship_structure.ron. The seed ship went on the operator's
+// yes of 2026-12-18 ("Yes, delete them"), so treeData now throws, and scripts/verify-respawn.js
+// refuses with PARKED below (after a freshness gate of its own) for a run and for --dry-verdict
+// alike, booting nothing. The judge is still tested on made-up seed-world data
+// (scripts/tests/fixtures/seed-world.json `respawn_data`). RE-STAGING on the generated ring: the
+// home's respawner is home_cell.ron's respawn_1, in the warm greenhouse on the one storey, so
+// "wakes upstairs in the Bedroom" becomes "wakes in the room its pod stands in"; General
+// Services stands on cells of the ring (data/ship/shared_places.ron, placed by
+// crates/humanity-ship/src/ring_plots.rs), so its box must be read from where the ring puts it;
+// tests/visual/respawn-vantages.json's poses move with both. Then set PARKED to null.
+//
 // The respawn rig's judge (scripts/verify-respawn.js; docs/design/game-setting-and-intro.md rung 2,
 // 2026-11-21): reads the probe-sweep manifest of tests/visual/respawn-vantages.json and judges
 // where the game stood the player after each respawn, against what the TREE's data says, not
@@ -19,17 +32,20 @@
 //     household is put back after it.
 // Pure: `judge(manifest, data)` returns { pass, checks }.
 
+/** Why the rig refuses (see the note at the top of this file): null once it is re-staged. */
+const PARKED = "verify-respawn: PARKED - it was staged in the seed ship (the respawner in the acre's upstairs bedroom, General Services' box in data/blueprints/ship_structure.ron), which went on 2026-12-18, and it waits to be re-staged on the generated ring, which needs its judge to read the start's respawner (home_cell.ron respawn_1, on the one storey) and General Services' box where the ring puts it, and tests/visual/respawn-vantages.json's poses moved there (scripts/lib/respawn-judge.js PARKED). Nothing was booted.";
+
 const fs = require("fs");
 const path = require("path");
 
 /** What the judge needs from the tree's data: the bedroom (home-local box and floor), General
  *  Services' ship box, the home pod's position and the home plot's origin is not needed: the
  *  probe's camera is in ship metres and the rig's home stands on p1 at the origin. */
-function treeData(repo) {
-  const home = fs.readFileSync(path.join(repo, "data/homes/shipped/homestead.ron"), "utf8");
-  const ship = fs.readFileSync(path.join(repo, "data/blueprints/ship_structure.ron"), "utf8");
-  const machines = fs.readFileSync(path.join(repo, "data/machines/home.ron"), "utf8");
-  const words = JSON.parse(fs.readFileSync(path.join(repo, "data/i18n/en.json"), "utf8"));
+function treeData(repo, readFile = (p) => fs.readFileSync(p, "utf8")) {
+  const home = readFile(path.join(repo, "data/homes/shipped/homestead.ron"));
+  const ship = readFile(path.join(repo, "data/blueprints/ship_structure.ron"));
+  const machines = readFile(path.join(repo, "data/machines/home.ron"));
+  const words = JSON.parse(readFile(path.join(repo, "data/i18n/en.json")));
   const num = (s) => s.split(",").map((v) => Number(v.trim()));
   const room = home.match(/id: "room-bedroom",\s*type_id: "[^"]*",\s*origin: \(([^)]*)\),\s*size: \(([^)]*)\)/);
   const gs = ship.match(/id: "general-services-1",[\s\S]*?origin: \(([^)]*)\),\s*body: \(\s*width: ([\d.]+),\s*depth: ([\d.]+),/);
@@ -124,4 +140,4 @@ function judge(manifest, data) {
   return { pass: checks.every((c) => c.ok), checks };
 }
 
-module.exports = { judge, treeData };
+module.exports = { PARKED, judge, treeData };

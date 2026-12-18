@@ -2235,10 +2235,12 @@ mod room_card_tests {
     use humanity_ship::room_types::RoomBounds;
     use glam::Vec3;
 
-    /// The shipped homestead's rooms as the HUD holds them (engine/world_load.rs builds
-    /// `RoomBounds` the same way from `detect_rooms`), in the home's own coordinates.
+    /// The two-storey homestead's rooms as the HUD holds them (engine/world_load.rs builds
+    /// `RoomBounds` the same way from `detect_rooms`), in the home's own coordinates. The frozen
+    /// fixture (test_homes.rs) since 2026-12-18, the shipped homestead until then: its dining room
+    /// under the bedroom is what these rules are read on.
     fn homestead_rooms() -> Vec<RoomBounds> {
-        let design = humanity_ship::ship_structure::HomeDesign::built_in_ref("homestead").expect("the homestead is built in");
+        let design = humanity_ship::test_homes::two_storey_homestead();
         design
             .body
             .detect_rooms()
@@ -2298,10 +2300,12 @@ mod room_card_tests {
     /// Seen red first (2026-10-21) with the card picked by `room_at` alone, as it was: "in the car
     /// at 4.7 m" (left: None, right: Some("Elevator")); in the car at the bottom it named "Service
     /// way".
+    ///
+    /// Since 2026-12-18 on the frozen two-storey homestead's world (test_homes.rs), the shipped
+    /// ship and homestead until then.
     #[test]
     fn the_room_card_names_the_elevator_the_whole_ride() {
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+        let ship = humanity_ship::test_homes::two_storey_ship();
         let o = ship.zones[ship.home_zone_index()].origin_vec();
         let rooms: Vec<RoomBounds> = ship
             .generate_meshes()
@@ -2375,10 +2379,11 @@ mod cut_away_label_tests {
     use crate::gui::GuiState;
     use glam::Vec3;
 
-    /// The shipped ship with the home on p1.
+    /// The two-storey homestead's world, its home on p1 (test_homes.rs): the shipped ship until
+    /// 2026-12-18, when the generated ship's one-storey home took its place; these rules need a
+    /// home with an upstairs.
     fn shipped() -> humanity_ship::ship_structure::ShipStructure {
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles")
+        humanity_ship::test_homes::two_storey_ship()
     }
 
     /// A machine's label as the world load makes it: its anchor 0.4 m over its top, its foot.
@@ -2455,9 +2460,11 @@ mod cut_away_label_tests {
     ///
     /// Seen red first (2026-10-21) with every wall labelled on the ground, as it was: "the editor on
     /// the ground storey labels 25 walls standing upstairs" (left: 25, right: 0).
+    ///
+    /// Since 2026-12-18 on the frozen two-storey homestead (test_homes.rs), the shipped one until then.
     #[test]
     fn the_overlay_labels_the_storey_being_edited() {
-        let design = humanity_ship::ship_structure::HomeDesign::built_in_ref("homestead").expect("the homestead is built in");
+        let design = humanity_ship::test_homes::two_storey_homestead();
         let hs = &design.body;
         let storeys = hs.storeys();
         assert_eq!(storeys.len(), 2, "the homestead has two storeys");

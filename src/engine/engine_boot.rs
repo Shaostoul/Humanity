@@ -482,8 +482,7 @@ impl EngineState {
             homestead_ceiling_opaque: None,
             homestead_ceiling_glass: false,
             homestead_roof_frame: None,
-            homestead_hull: None,
-            hull_profile: None,
+
             homestead_layout: None,
             construction_cam_active: false,
             construction_return_pos: Vec3::new(0.0, 1.7, 0.0),

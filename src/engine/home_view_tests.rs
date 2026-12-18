@@ -1,4 +1,4 @@
-//! The home's view against each system's own numbers, on the shipped family homestead entered with
+//! The home's view against each system's own numbers, on the shipped homestead entered with
 //! no GPU (engine/sim_home.rs `enter`, as world_sim_tests.rs does), and its build schedule
 //! (companion play rung 1, 2026-11-28; docs/design/companion-play.md section 11's gates).
 use super::*;
@@ -21,7 +21,8 @@ fn scratch_saves(tag: &str) -> std::path::PathBuf {
     dir
 }
 
-/// The family homestead (the default start's first household), entered, its first tower planted,
+/// The shipped homestead (the default start's first household; the acre's family household until
+/// 2026-12-18), entered, its first tower planted,
 /// and stepped `secs` game seconds a second at a time, so every system has published its status.
 pub(crate) fn homestead(tag: &str, secs: usize) -> Homestead {
     let mut home = sim_home::enter(&data_dir(), scratch_saves(tag));
@@ -64,6 +65,18 @@ pub(crate) fn page_state(home: &mut Homestead) -> crate::gui::GuiState {
 #[test]
 fn the_views_numbers_are_each_systems_own() {
     let mut home = homestead("numbers", 5);
+    // Since 2026-12-18 the shipped home (data/machines/home_cell.ron) places no automated machine of
+    // its own (the acre's household had a smelter and a workbench), so one grain mill is set down
+    // in it here, as a household file places one, and the home stepped once more so the crafting
+    // tick reports it; the automated machines' check below then has a machine to read.
+    {
+        use humanity_core::ecs::components::{AutoRefine, MachineInstanceId, MachineType};
+        let world = &mut home.sim.game_world.world;
+        if world.query::<&AutoRefine>().iter().next().is_none() {
+            world.spawn((AutoRefine { recipe_id: "grind_flour".into(), keep: Some(5) }, MachineInstanceId("grain_mill_view_check".into()), MachineType("grain_mill".into())));
+        }
+    }
+    home.step(1.0);
     let view = view_of(&mut home);
     let world = &home.sim.game_world.world;
     let data = &home.sim.data_store;
@@ -83,9 +96,14 @@ fn the_views_numbers_are_each_systems_own() {
         assert!((fold.litres - litres).abs() <= 0.05, "the {} fold holds {} L, its tanks {litres} L", fold.machine, fold.litres);
     }
 
-    // Power: the battery's charge, and the folds against the batteries.
+    // Power: the battery's charge, and the folds against the batteries. Since 2026-12-18 the
+    // shipped home has no battery of its own: its power comes up the trunk from the ship
+    // (data/machines/home_cell.ron's `trunk_power`), so the number held against a number that is
+    // not zero is what it draws from the ship. (Until then the acre's household held 16,000 Wh.)
     let ps = *data.get::<std::sync::Mutex<humanity_systems::electrical::PowerStatus>>("power_status").unwrap().lock().unwrap();
-    assert!(ps.battery_wh > 0.0, "the homestead's batteries hold nothing: {ps:?}");
+    assert!(ps.ship.fed && ps.ship.drawn_w > 0.0, "the homestead draws nothing from the ship: {ps:?}");
+    let feed = view.power.ship.as_ref().expect("the view folds the ship's feed");
+    assert!((feed.drawn_w - ps.ship.drawn_w).abs() <= 0.5, "the view draws {} W from the ship, electrical {} W", feed.drawn_w, ps.ship.drawn_w);
     assert!((view.power.battery_wh - ps.battery_wh).abs() <= 0.5, "the view's battery holds {} Wh, electrical's {} Wh", view.power.battery_wh, ps.battery_wh);
     let banks: f32 = world.query::<&Battery>().iter().map(|b| b.charge_wh).sum();
     let folded: f32 = view.power.batteries.iter().map(|b| b.charge_wh).sum();

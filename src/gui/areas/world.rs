@@ -8,12 +8,13 @@
 use crate::gui::*;
 
 /// The ship generator's ZONE VIEW (engine/zone_view.rs, docs/design/ship-generator.md section 6):
-/// the generated ship's shell in its zone kinds' flat colours, whole or cut open.
+/// the world ship the home stands on, alone or with every size of ship beside it, whole or cut open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ZoneView {
+    /// The world ship alone, whole.
     #[default]
-    Off,
-    /// The whole ship.
+    Ship,
+    /// Every size beside it, whole.
     Whole,
     /// Cut in half along its spin axis, the cut facing +z.
     Half,
@@ -23,12 +24,12 @@ pub enum ZoneView {
 
 impl ZoneView {
     /// Every view, in the order the Z key steps through them.
-    pub const ALL: [ZoneView; 4] = [ZoneView::Off, ZoneView::Whole, ZoneView::Half, ZoneView::Across];
+    pub const ALL: [ZoneView; 4] = [ZoneView::Ship, ZoneView::Whole, ZoneView::Half, ZoneView::Across];
 
     /// Its id: the showcase verb's word, and its name's key (`graphics.zone_view_choice.<id>`).
     pub fn id(self) -> &'static str {
         match self {
-            ZoneView::Off => "off",
+            ZoneView::Ship => "ship",
             ZoneView::Whole => "whole",
             ZoneView::Half => "half",
             ZoneView::Across => "across",
@@ -212,14 +213,8 @@ pub struct WorldArea {
     /// (stars + the real solar system) stays visible from inside; toggle on for atmosphere
     /// tests or a sealed look.
     pub show_roof: bool,
-    /// Hull wrap (ship-superstructure increment D): show the generated exterior hull around
-    /// the whole zone cluster. Default ON so the ship reads as a vessel from outside; toggle
-    /// off (H in-world, or the Settings checkbox) for unobstructed interior screenshots or a
-    /// clear top-down build view. Glass roofs keep their starlight either way (the hull top is
-    /// cut open above them).
-    pub show_hull: bool,
-    /// The ship generator's zone view (engine/zone_view.rs): off, or the generated ship's shell in
-    /// its zone kinds' flat colours, whole or cut open. The Z key steps it; never saved.
+    /// The ship generator's zone view (engine/zone_view.rs): the world ship alone, or every size
+    /// beside it, whole or cut open. The Z key steps it; never saved.
     pub zone_view: ZoneView,
     /// How the zone view draws: zone colours or materials (the X key); never saved.
     pub zone_look: ZoneLook,
@@ -359,8 +354,8 @@ impl Default for WorldArea {
             air_temp_c: 0.0,
             air_breathable: false,
             show_roof: false,
-            show_hull: true,
-            zone_view: ZoneView::Off,
+
+            zone_view: ZoneView::Ship,
             zone_look: ZoneLook::Materials,
             zone_view_ship: None,
             show_weather_panel: false,

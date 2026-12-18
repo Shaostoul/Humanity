@@ -1148,11 +1148,14 @@ pub(crate) mod test_aboard {
             Aboard { ship, rooms, cars: ElevatorCars::new(), built: Vec::new(), walls }
         }
 
-        /// The homestead the exe ships (data/homes/shipped/homestead.ron, through
-        /// `HomeDesign::built_in`) as the only zone of a ship, at the origin, so its own metres
-        /// are world metres: its upper floor, stair, elevator and ladder hatch as built.
+        /// The two-storey homestead (the 55 x 89 m acre, frozen in
+        /// tests/fixtures/homes/two_storey_homestead.ron, `humanity_ship::test_homes`) as the only
+        /// zone of a ship, at the origin, so its own metres are world metres: its upper floor,
+        /// stair, elevator and ladder hatch as built. Until 2026-12-18 this was the homestead the exe
+        /// shipped; the shipped one is now one storey on a cell of the ring (no stair, no hatch), and
+        /// the acre went on the operator's yes ("Yes, delete them"), kept for these tests.
         pub(crate) fn homestead() -> Self {
-            let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
+            let design = humanity_ship::test_homes::two_storey_homestead();
             let zone = ShipZone { id: "home".into(), label: String::new(), purpose: "residence".into(), origin: (0.0, 0.0, 0.0), body: design.body };
             Self::of(ShipStructure { zones: vec![zone], ..Default::default() })
         }

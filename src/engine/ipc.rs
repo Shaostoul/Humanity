@@ -195,15 +195,6 @@ fn note_home_verb(verb: &str, value: &str, ok: bool, said: &str) {
     LAST_HOME_VERB.with(|l| *l.borrow_mut() = Some(v));
 }
 
-/// What a showcase `hull` pin asks for: "0" hides the ship's hull, "1" shows it (the H key's
-/// toggle, `GuiState.world.show_hull`). None for anything else, so a typo leaves the hull as it is.
-pub(crate) fn hull_pin(raw: &str) -> Option<bool> {
-    match raw.trim() {
-        "0" => Some(false),
-        "1" => Some(true),
-        _ => None,
-    }
-}
 
 /// What a showcase `hud` verb asks for: "0" hides the HUD and its crosshair
 /// dot (`GuiState.world.show_hud`, the same switch the movie mode's `hide_hud`
@@ -1799,21 +1790,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             gi.slab_count()
         );
     }
-    // {"hull":"0"} hides the ship's hull and "1" shows it again (2026-10-05): what the H key and
-    // Settings > Graphics > "Show hull (H)" do (`GuiState.world.show_hull`, never saved), so a rig sees
-    // the ship the way a player who pressed H does. The hull's plating covers every plot but the
-    // home's own (its glass roof cuts a hole), so the homes along First Street are only in view
-    // with it hidden (the ship-first-street vantage). Sticky until "1": the rigs send "1" before
-    // every other vantage (scripts/lib/showcase-pins.js).
-    if let Some(t) = grab("hull") {
-        match hull_pin(&t) {
-            Some(shown) => {
-                state.gui_state.world.show_hull = shown;
-                log::info!("Showcase: hull -> {}", if shown { "shown" } else { "HIDDEN (as the H key)" });
-            }
-            None => log::warn!("Showcase: hull \"{t}\" is not 0 or 1 - the hull is left as it is"),
-        }
-    }
+
     // {"zone_view":"half"} shows the ship generator's zone view (2026-12-18, engine/zone_view.rs):
     // "off", "whole", "half" (cut along the spin axis) or "across" (cut where the first ring's floor
     // is lowest), what the Z key steps through. {"zone_view_ship":"colony_10k"} draws that order's
@@ -6242,21 +6219,6 @@ mod showcase_pin_tests {
         assert_eq!(showcase_value(r#"{"time":"2.9"}"#, "wind"), None);
     }
 
-    /// The hull pin (2026-10-05, the ship-first-street vantage): the body the vantage writes
-    /// hides the hull, the release every other vantage is sent (scripts/lib/showcase-pins.js
-    /// STICKY_PIN_RESETS, "1") shows it again, and a typo leaves it as it is. Seen red
-    /// 2026-10-05 with `hull_pin` answering None for everything (the handler then never
-    /// touches the hull): "the vantage's {\"hull\":\"0\"} hides the hull: None".
-    #[test]
-    fn the_hull_pin_hides_and_shows_the_hull_and_a_typo_changes_nothing() {
-        let pin = |body: &str| showcase_value(body, "hull").and_then(|t| hull_pin(&t));
-        assert_eq!(pin(r#"{"hull":"0","time":"20.15"}"#), Some(false), "the vantage's {{\"hull\":\"0\"}} hides the hull: {:?}", pin(r#"{"hull":"0"}"#));
-        assert_eq!(pin(r#"{"hull":"1"}"#), Some(true), "the release shows it again");
-        for typo in ["off", "", "2", "auto"] {
-            assert_eq!(hull_pin(typo), None, "{typo:?} leaves the hull as it is");
-        }
-        assert_eq!(pin(r#"{"time":"20.15"}"#), None, "a vantage that names no hull leaves it alone");
-    }
 
     #[test]
     fn unpinned_wind_publishes_the_weather_value_unchanged() {
@@ -6607,8 +6569,8 @@ mod shared_build_ipc_tests {
     }
 
     /// THE RECORDER REPORTS THE PIECES THE SERVER KEEPS, the rows the judge reads. In the Commons
-    /// (corner (65, 0, 20)): a wall finished 6 m in front of a camera at the meeting pose looking
-    /// at it, a foundation 2 s into its 5 s, and a wall behind the camera. Each row has exactly the
+    /// (its corner read off the generated ship since 2026-12-18; (65, 0, 20) on the seed ship, the
+    /// meeting pose (76, 1.7, 64)): a wall finished 6 m in front of a camera looking at it, a foundation 2 s into its 5 s, and a wall behind the camera. Each row has exactly the
     /// fields the judge reads (and its screen rect, which the probe leaves out): where it is drawn
     /// from in ship metres, its turn and size, whose, finished or not, how far grown. The wall in
     /// front lies wholly inside a 1280 x 720 view and covers its middle; the one behind has no
@@ -6637,8 +6599,8 @@ mod shared_build_ipc_tests {
         spawn_piece(&mut world, Some(&reg), commons, &at(31, "wood_wall", [11.0, 0.0, 50.0], t - 100.0), t);
         spawn_piece(&mut world, Some(&reg), commons, &at(32, "wood_foundation", [5.0, 0.0, 45.0], t - 2.0), t);
         spawn_piece(&mut world, Some(&reg), commons, &at(33, "wood_wall", [11.0, 0.0, 10.0], t - 100.0), t);
-        // The meeting pose (76, 1.7, 64), looking along +z at the wall at z 70.
-        let eye = Vec3::new(76.0, 1.7, 64.0);
+        // 6 m short of the wall, looking along +z at it (the seed ship's meeting pose was here).
+        let eye = commons.origin + Vec3::new(11.0, 1.7, 44.0);
         let view = ScreenView {
             view_proj: glam::camera::rh::proj::directx::perspective(70f32.to_radians(), 1280.0 / 720.0, 0.05, 1000.0) * glam::camera::rh::view::look_at_mat4(eye, eye + Vec3::Z, Vec3::Y),
             size: [1280.0, 720.0],
@@ -6651,7 +6613,7 @@ mod shared_build_ipc_tests {
         assert_eq!(keys, ["blueprint_id", "built", "frame", "mine", "piece_id", "pos", "progress", "rect", "rot", "scale"]);
         let (wall, slab, behind) = (&rows[0], &rows[1], &rows[2]);
         assert_eq!((wall["piece_id"].as_u64(), wall["frame"].as_str(), wall["blueprint_id"].as_str()), (Some(31), Some("zone:commons"), Some("wood_wall")));
-        assert_eq!(wall["pos"], serde_json::json!([76.0, 0.0, 70.0]), "ship metres: the Commons' corner added");
+        assert_eq!(wall["pos"], serde_json::json!((commons.origin + Vec3::new(11.0, 0.0, 50.0)).to_array()), "ship metres: the Commons' corner added");
         assert_eq!(wall["rot"], serde_json::json!([0.0, 0.0, 0.0, 1.0]));
         assert_eq!((wall["built"].as_bool(), wall["mine"].as_bool(), wall["progress"].as_f64()), (Some(true), Some(false), Some(4.0)));
         let r: Vec<f64> = wall["rect"].as_array().expect("in front: a rect").iter().map(|v| v.as_f64().unwrap()).collect();
@@ -6892,15 +6854,16 @@ mod home_session_ipc_tests {
     }
 
     /// THE PROBE REPORTS THE HOME SESSION (plan 5, 2B; what verify-starts judges). A game on
-    /// ship.example in that server's save: a Cabin for one, standing on c2, the shipped cabin built
-    /// there; the character fresh from the Cabin start (its kit, its opening, no skills, the default
-    /// credits) after one meal from the counter; the fleet ledger with one meal used; the server's
-    /// answer that c2 is held; this server's save on disk, your own home's not. The probe says all
-    /// of it: both slot words, the pairing, the live save's file, server, start, household and
-    /// place, the home's kind, plot and box (c2's own), the backpack summed by id (the cabin kit
-    /// from data/homes/starts.ron), 0 skills, the credits, the active opening, the look, food and
-    /// water, no own home, the meter, the counter's sentence, the ledger's meal line, the answer as
-    /// sent, each save file, and the last home verb. And the recorder writes it into its done JSON.
+    /// ship.example in that server's save: a Homestead for one, standing on p2, the shipped
+    /// homestead built there; the character fresh from the Homestead start (its kit, its opening, no
+    /// skills, the default credits) after one meal from the counter; the fleet ledger with one meal
+    /// used; the server's answer that p2 is held; this server's save on disk, your own home's not.
+    /// The probe says all of it: both slot words, the pairing, the live save's file, server, start,
+    /// household and place, the home's kind, plot and box (p2's own), the backpack summed by id
+    /// (the start's kit from data/homes/starts.ron), 0 skills, the credits, the active opening, the
+    /// look, food and water, no own home, the meter, the counter's sentence, the ledger's meal line,
+    /// the answer as sent, each save file, and the last home verb. And the recorder writes it into
+    /// its done JSON. (A Cabin on c2 until the seed ship's cabins went on 2026-12-18.)
     ///
     /// Seen red 2026-10-12 before the probe was wired (`"home_session"` not yet in the recorder's
     /// done JSON): "the recorder never writes \"home_session\": home_session_json(state)".
@@ -6908,10 +6871,10 @@ mod home_session_ipc_tests {
     fn the_probe_reports_the_home_session() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let starts = Starts::load(&dir);
-        let cabin = starts.get("cabin").expect("the cabin start").clone();
-        let ship = crate::engine::save_slot::assemble_start(ShipStructure::load_ship_file(&dir).unwrap(), "c2", &cabin, None, None, false, true)
-            .expect("the shipped cabin goes on c2");
-        let c2 = ship.plots.iter().find(|p| p.id == "c2").expect("plot c2").aabb();
+        let homestead = starts.get("homestead").expect("the homestead start").clone();
+        let ship = crate::engine::save_slot::assemble_start(ShipStructure::load_ship_file(&dir).unwrap(), "p2", &homestead, None, None, false, true)
+            .expect("the shipped homestead goes on p2");
+        let p2_box = ship.plots.iter().find(|p| p.id == "p2").expect("plot p2").aabb();
 
         let server = "https://ship.example".to_string();
         let me = "ab".repeat(32);
@@ -6919,19 +6882,19 @@ mod home_session_ipc_tests {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
         let saves = std::env::temp_dir().join(format!("home-session-probe-{nanos}"));
         let server_path = humanity_systems::persistence::slot_path(&saves, &slot);
-        let place = crate::engine::save_slot::place_on(Some(&ship), "c2");
+        let place = crate::engine::save_slot::place_on(Some(&ship), "p2");
         humanity_systems::persistence::live_save::set_active_home(humanity_systems::persistence::live_save::ActiveHome {
             slot: slot.clone(),
             path: server_path.clone(),
-            start: "cabin".into(),
+            start: "homestead".into(),
             household: "solo".into(),
             server: server.clone(),
             ship_place: place.clone(),
         });
 
-        // The character, fresh from the Cabin start.
+        // The character, fresh from the Homestead start.
         let mut world = hecs::World::new();
-        crate::save_load::spawn_player_of_start(&mut world, &cabin);
+        crate::save_load::spawn_player_of_start(&mut world, &homestead);
         let mut data = humanity_core::hot_reload::data_store::DataStore::new();
         crate::save_load::put_ship_meals(&mut data, &ShipMeals { taken: 1, next_at_game_s: 3600.0, water_l: 1.0 });
 
@@ -6957,7 +6920,7 @@ mod home_session_ipc_tests {
         gs.homes.home_answer = Some(crate::gui::pages::where_you_live::tests::held_answer(&starts));
 
         // This server's save on disk (your own home's is not), written as a save is.
-        let mut on_disk = humanity_systems::persistence::WorldSave::new_offline("My Cabin", "cabin");
+        let mut on_disk = humanity_systems::persistence::WorldSave::new_offline("My Homestead", "homestead");
         on_disk.kind = "server".into();
         on_disk.household = "solo".into();
         on_disk.ship_place = place.clone();
@@ -6980,15 +6943,20 @@ mod home_session_ipc_tests {
         assert_eq!((v["slot"].as_str(), v["wanted"].as_str()), (Some("server"), Some("server")));
         assert_eq!(v["pairing"], "server:__connected__");
         assert_eq!(v["path"], server_path.display().to_string());
-        assert_eq!((v["server"].as_str(), v["start"].as_str(), v["household"].as_str()), (Some(server.as_str()), Some("cabin"), Some("solo")));
-        assert_eq!(v["ship_place"]["plot"], "c2");
-        assert_eq!((v["home"]["kind"].as_str(), v["home"]["plot"].as_str(), v["home"]["away"].as_bool()), (Some("cabin"), Some("c2"), Some(false)));
-        assert_eq!(v["home"]["box"], serde_json::json!({ "min": [c2.0.x, c2.0.y, c2.0.z], "max": [c2.1.x, c2.1.y, c2.1.z] }), "c2's own box");
-        let kit: serde_json::Map<String, serde_json::Value> = cabin.kit.iter().map(|(id, n)| (id.clone(), serde_json::json!(n))).collect();
-        assert_eq!(v["backpack"], serde_json::Value::Object(kit), "the cabin kit, summed by id");
+        assert_eq!((v["server"].as_str(), v["start"].as_str(), v["household"].as_str()), (Some(server.as_str()), Some("homestead"), Some("solo")));
+        assert_eq!(v["ship_place"]["plot"], "p2");
+        assert_eq!((v["home"]["kind"].as_str(), v["home"]["plot"].as_str(), v["home"]["away"].as_bool()), (Some("homestead"), Some("p2"), Some(false)));
+        assert_eq!(v["home"]["box"], serde_json::json!({ "min": [p2_box.0.x, p2_box.0.y, p2_box.0.z], "max": [p2_box.1.x, p2_box.1.y, p2_box.1.z] }), "p2's own box");
+        let mut kit: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
+        for (id, n) in &homestead.kit {
+            let had = kit.get(id).and_then(|v| v.as_u64()).unwrap_or(0);
+            kit.insert(id.clone(), serde_json::json!(had + u64::from(*n)));
+        }
+        assert_eq!(v["backpack"], serde_json::Value::Object(kit), "the start's kit, summed by id");
         assert_eq!(v["skills"], 0);
         assert_eq!(v["credits"], humanity_core::ecs::components::Wallet::default().credits);
-        assert_eq!(v["quests"]["active"], serde_json::json!([{ "id": "gs_first_steps_cabin", "step": 0 }]));
+        let opening = homestead.opening.clone().expect("the homestead start has an opening");
+        assert_eq!(v["quests"]["active"], serde_json::json!([{ "id": opening, "step": 0 }]));
         assert_eq!(v["quests"]["completed"], serde_json::json!([]));
         assert_eq!(v["look"]["name"], "Player");
         assert!(v["look"]["appearance"].is_object() && v["look"]["outfit"].is_object(), "{}", v["look"]);
@@ -6996,10 +6964,10 @@ mod home_session_ipc_tests {
         assert_eq!(v["meals_offline"], serde_json::json!({ "taken": 1, "next_at_game_s": 3600.0, "water_l": 1.0 }));
         assert_eq!(v["counter"], "You ate a crew meal from the ship's stores.");
         assert_eq!(v["fleet_meals"], serde_json::json!([{ "direction": "used", "quantity": 1.0, "value": 5.0 }]));
-        assert_eq!((v["answer"]["type"].as_str(), v["answer"]["plot"]["id"].as_str()), (Some("game_home"), Some("c2")));
+        assert_eq!((v["answer"]["type"].as_str(), v["answer"]["plot"]["id"].as_str()), (Some("game_home"), Some("p2")));
         assert_eq!(v["own_save"]["exists"], false);
-        assert_eq!((v["server_save"]["exists"].as_bool(), v["server_save"]["start"].as_str()), (Some(true), Some("cabin")));
-        assert_eq!(v["server_save"]["ship_place"]["plot"], "c2");
+        assert_eq!((v["server_save"]["exists"].as_bool(), v["server_save"]["start"].as_str()), (Some(true), Some("homestead")));
+        assert_eq!(v["server_save"]["ship_place"]["plot"], "p2");
         assert_eq!(v["server_save"]["backpack"], serde_json::json!({ "water_purified_0": 2 }));
         assert_eq!(v["last_verb"], serde_json::json!({ "verb": "meal", "value": "1", "ok": true, "said": "You ate a crew meal from the ship's stores." }));
 

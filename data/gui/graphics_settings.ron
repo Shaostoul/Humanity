@@ -171,7 +171,7 @@
         // ── Machine labels and Home view ──
         (id: "machine_labels", cost: [Shares(["gpu.overlay"])]),
         (id: "show_roof", cost: [Shares(["gpu.scene"])]),
-        (id: "show_hull", cost: [Shares(["gpu.scene"])]),
+
         (id: "zone_view", cost: [Cpu(["cpu.zone_view"]), Memory(["vram.zone_view"]), Shares(["gpu.scene"])]),
         (id: "zone_look", cost: [Shares(["gpu.scene", "gpu.shadow_near"])]),
     ],
