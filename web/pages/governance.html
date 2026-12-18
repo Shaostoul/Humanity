@@ -239,11 +239,9 @@
       <div class="propose-row">
         <div class="propose-field">
           <label for="prop-type" data-i18n="governance.type_label">Type</label>
-          <select id="prop-type" data-i18n-tip="governance.type_hint" data-tip-desc="Chooses what kind of proposal this is. Each kind has its own rules for how many people must vote and how many must agree."></select>
-        </div>
-        <div class="propose-field">
-          <label for="prop-scope" data-i18n="governance.scope_label">Scope</label>
-          <select id="prop-scope" data-i18n-tip="governance.scope_hint" data-tip-desc="Chooses who votes: the members of this server only, or every server together."></select>
+          <select id="prop-type" data-i18n-tip="governance.type_hint" data-tip-desc="Chooses what kind of proposal this is. This server's own list: each kind has its own scope and its own rules for how many people must vote and how many must agree."></select>
+          <span id="prop-scope" class="prop-type-tag"></span>
+          <span id="prop-no-kinds" class="prop-type-tag" data-i18n="governance.no_kinds" hidden>This server has not said which kinds of proposal it takes, so a proposal cannot be made here yet.</span>
         </div>
         <div class="propose-field">
           <label for="prop-days" data-i18n="governance.days_label">Voting window (days)</label>

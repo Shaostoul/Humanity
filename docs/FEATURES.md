@@ -60,8 +60,8 @@ W3C-style VCs over the signed-object substrate. 12 indexed schemas. Issuer-auth-
 ### Governance
 9 proposal types, 5 local-scope, 4 civilization-scope. Vote weight = trust score capped at 0.95.
 - Storage: `src/relay/storage/governance.rs`
-- API: `/api/v2/proposals`, `/api/v2/proposals/{id}`, `/api/v2/proposals/{id}/tally` in `src/relay/api_v2_governance.rs`
-- Types: `data/governance/proposal_types.ron`
+- API: `/api/v2/proposals`, `/api/v2/proposals/{id}`, `/api/v2/proposals/{id}/tally`, `/api/v2/proposal-types` in `src/relay/api_v2_governance.rs`
+- Types: `data/governance/proposal_types.ron`, served whole by `/api/v2/proposal-types` (GitHub issue 15, 2026-12-17): both apps' New proposal forms list the kinds the server serves, each by its words (`governance.type_<id>`, else the server's own description), its scope its own (no separate Scope choice) and its voting window starting at the kind's default. A kind a server owner adds to the file shows in both forms with no rebuild.
 
 ### Native Governance page: live feed + signed voting + proposal form (v0.660)
 The native Governance page went from static instructional text to fully live: background
