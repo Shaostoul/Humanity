@@ -2218,8 +2218,6 @@ window.HOS_I18N_EN = {
       "volumes": "Volumes"
     },
     "basics": "Basics",
-    "dark_mode": "Dark Mode",
-    "dark_mode_desc": "Dark backgrounds with light text (easier on the eyes at night). Off = light theme.",
     "font_size": "Font Size",
     "font_size_desc": "How big everything in the app is drawn: the words, buttons and menus together, from 100% to 200%. Bigger is easier to read and fits less on the screen. Ctrl with + or - changes it anywhere in the app, and Ctrl with 0 puts it back to 100%. The size of each kind of text on its own is under Widgets > Fonts.",
     "theme_realm_area_alpha": "Page tint strength",

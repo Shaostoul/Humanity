@@ -115,7 +115,7 @@ changes the value without setting it works until the next launch and then silent
 
 A control whose value nothing reads changes no pixel and no behaviour. `tests/settings_used_lint.rs`
 (BUG-235) fails a setting the Settings page binds that no code reads except its own control, its
-save and its load; Dark Mode is its one listed offender today (BUG-234). The model's reader is the
+save and its load; it lists no offender (the last, Dark Mode, went with its switch: BUG-234). The model's reader is the
 map packs' per-frame work (`frame_tail.rs:298`). When the engine must apply a change at once, add
 it to the `settings_dirty` block in `frame_tail.rs` beside the others.
 

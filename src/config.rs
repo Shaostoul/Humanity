@@ -511,9 +511,6 @@ pub struct AppConfig {
     /// (navigation rung 2, pages/escape_menu.rs); on by default.
     #[serde(default = "default_true")]
     pub nav_preview: bool,
-    /// Dark theme.
-    #[serde(default = "default_true")]
-    pub dark_mode: bool,
     /// How the Settings page shows each control's description (v0.1116): Full
     /// (inline + tightened) / Hover ("(?)" marker) / Off. Absent in old configs
     /// => Full, the default. Serialized by variant name, so it is stable across
@@ -1770,7 +1767,6 @@ impl AppConfig {
             protected_setup: Some(state.chat.protected.setup.clone()),
             font_size: state.prefs.settings.font_size,
             nav_preview: state.prefs.settings.nav_preview,
-            dark_mode: state.prefs.settings.dark_mode,
             hint_display: state.prefs.settings.hint_display,
             language: state.prefs.settings.language.clone(),
             saved_servers: state
@@ -2040,7 +2036,6 @@ impl AppConfig {
         // produce an unusable window (a 0 font size or a 0 m far plane).
         state.prefs.settings.font_size = crate::gui::font_size::checked(self.font_size);
         state.prefs.settings.nav_preview = self.nav_preview;
-        state.prefs.settings.dark_mode = self.dark_mode;
         state.prefs.settings.hint_display = self.hint_display;
         // The language: a code no file provides (a translation removed since)
         // falls back to English rather than leaving the choice pointing nowhere.
@@ -2928,7 +2923,6 @@ mod play_mode_tests {
         // every server keeps a new member. A choice made is in the file (below, and
         // privacy::tests::a_choice_already_made_loads_as_it_was).
         assert!(!old.online_status_visible, "online status is hidden until the person chooses");
-        assert!(old.dark_mode, "dark mode is the default");
         assert_eq!(old.font_size, 100.0, "Font Size starts at the designed size (percent)");
         assert_eq!(old.render_distance, 500.0);
         assert_eq!(old.water_detail_depth, 20.0);

@@ -7202,12 +7202,13 @@ he noticed the "2+ hour task".
 - **Why it matters.** The fleet's setting is realistic-first, and the game teaches real skills (docs/design/two-realities.md): a player must always know what is real. Healing spells beside real first aid blur exactly that line.
 - **The fix waits on his answer** to the design's magic question (respawn-and-revival.md section 4 and question 8; recommended: no magic in the fleet's world, a clearly marked magic layer a world can turn on, Dev mode still showing everything). Then the design's rung 2: magic labelled and gated by the world, with a test that a fleet world offers no fantasy row.
 
-## BUG-234: Settings > Appearance > Dark Mode changes nothing (OPEN, found 2026-11-03)
+## BUG-234: Settings > Appearance > Dark Mode changes nothing (FIXED 2026-12-17 by removal, found 2026-11-03)
 
 **Found by** the BUG-225 agent (2026-11-03), scanning for other settings that, like Font Size, are saved and loaded and read by nothing else. Not operator-reported.
 - **The defect.** `settings.dark_mode` is bound to the Dark Mode toggle (`src/gui/pages/settings.rs` `draw_appearance_content`), saved and loaded (`src/config.rs`), and read nowhere else: `Theme::apply_to_egui` always starts from `Visuals::dark()`, and `data/gui/theme.ron` holds one palette. Its description promises "Off = light theme".
 - **The fix** is a decision first: build a light theme (a second palette in `theme.ron`, the theme editor covering both, the website's `theme.css` generated for both), or take the toggle out until there is one. Until then its words should not promise what it does not do.
-- **Held meanwhile** by `tests/settings_used_lint.rs` (2026-11-03): `dark_mode` is its one `KNOWN_OFFENDERS` entry, and the lint fails once it is read (or its toggle goes) until the entry is deleted.
+- **Fix (2026-12-17, the bug lane)**: the toggle is taken out, the decision made the Keep It Stupid Simple way: a switch that promises a light theme and does nothing is removed, and a light theme is a data job anyone can do with a text editor (`docs/user/creating/themes.md`, "A light theme", says how). Gone: the toggle in `draw_appearance_content`, `dark_mode` in `SettingsState` and in `src/config.rs`'s save and load, and its two words keys. `docs/design/settings-page.md`, `docs/dev/adding-a-setting.md` and the hint widget's doc example no longer name it. A settings file that still has `dark_mode` loads as before (the field is ignored).
+- **Held by**: `tests/settings_used_lint.rs`, its `KNOWN_OFFENDERS` now empty: a setting saved and loaded but read by nothing fails it. Seen red 2026-12-17 with the switch and its saved field put back (the page, `AppConfig` and `SettingsState` as they were) and the list left empty: "dark_mode: bound in src/gui/pages/settings.rs, read by nothing but its control, its save and its load".
 
 ## BUG-235: Settings > Privacy > "Profile Visible to Others" changes nothing (FIXED 2026-11-03 by removal, found 2026-11-03)
 

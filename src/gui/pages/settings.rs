@@ -1558,10 +1558,9 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     use crate::gui::widgets::{with_hint, Hint};
     widgets::subsection_header(ui, theme, accent, t("settings.basics"), "");
     widgets::card(ui, theme, |ui| {
-        if with_hint(ui, "settings.dark_mode_desc", |ui| widgets::toggle(ui, theme, t("settings.dark_mode"), &mut state.prefs.settings.dark_mode)) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.dark_mode_desc"));
+        // No Dark Mode switch (BUG-234, removed 2026-12-17): the theme has one palette
+        // (data/gui/theme.ron), so a switch promising a light theme changed nothing. A light theme
+        // is the theme editor's colours below, or a second palette when one is built.
 
         // The whole app's zoom, 100% to 200%, applied when the slider is let go (gui/font_size.rs,
         // BUG-225); its hint is the same description line.

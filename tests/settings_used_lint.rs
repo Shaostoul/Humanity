@@ -103,10 +103,8 @@ fn repo() -> PathBuf {
 
 /// Settings the Settings page binds that nothing reads today, each with its bug. MEANT TO
 /// SHRINK: never add a line to make the lint pass.
-const KNOWN_OFFENDERS: &[(&str, &str)] = &[(
-    "dark_mode",
-    "BUG-234: Settings > Appearance > Dark Mode; Theme::apply_to_egui always starts from Visuals::dark()",
-)];
+/// Empty since 2026-12-17: its last entry, `dark_mode` (BUG-234), went with its switch.
+const KNOWN_OFFENDERS: &[(&str, &str)] = &[];
 
 /// Settings applied by their control and their load through a call the scan cannot follow, so
 /// the field is only the remembered choice: (setting, file, the line that applies it). The
