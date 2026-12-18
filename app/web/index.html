@@ -1,5 +1,331 @@
 <!DOCTYPE html>
-<html>
-<head><meta http-equiv="refresh" content="0;url=/chat/index.html"><title>Redirecting...</title></head>
-<body><p>Redirecting to <a href="/chat/index.html">chat</a>...</p></body>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="front_door.page_title">HumanityOS: free guides and tools for food, water and power</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="front_door.description" content="Free guides and tools for growing food, keeping water safe, making power and helping each other, and a space game that teaches the same skills. No sign-up, no ads, nothing to buy.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="front_door.page_title" content="HumanityOS: free guides and tools for food, water and power">
+  <meta property="og:description" data-i18n-content="front_door.description" content="Free guides and tools for growing food, keeping water safe, making power and helping each other, and a space game that teaches the same skills. No sign-up, no ads, nothing to buy.">
+  <meta property="og:url" content="https://united-humanity.us/">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+
+  <link rel="canonical" href="https://united-humanity.us/">
+
+  <!-- Structured data: lets search engines show this as free software with a
+       price of 0 rather than guessing. Kept in sync with the <title>/description. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://united-humanity.us/#org",
+        "name": "HumanityOS",
+        "url": "https://united-humanity.us",
+        "logo": "https://united-humanity.us/shared/icons/icon-192.png",
+        "description": "Open-source guides and tools for growing your own food, keeping water safe, making your own power and helping each other.",
+        "sameAs": [
+          "https://github.com/Shaostoul/Humanity",
+          "https://git.united-humanity.us/shaostoul/Humanity",
+          "https://x.com/Shaostoul",
+          "https://youtube.com/@Shaostoul"
+        ]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "HumanityOS",
+        "url": "https://united-humanity.us",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows, macOS, Linux, Web",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "isAccessibleForFree": true,
+        "publisher": { "@id": "https://united-humanity.us/#org" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    ]
+  }
+  </script>
+
+  <link rel="manifest" href="/shared/manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HumanityOS">
+  <link rel="apple-touch-icon" href="/shared/icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/update-card.css">
+  <style>
+    /* ── The front door: a title screen with tools in it (docs/design/front-door.md, adopted by the
+       operator 2026-11-02, "Let's do it"). ONE page column for everything (the title, the menu, the
+       update cards, Start here), the site's standard 1,100 px with a 16 px gutter, so every block
+       lines up with every other: "standard page width aligned with other elements". On his screen
+       (2560 x 1440 at 100%) and on a laptop the row shows four cards; on a tablet three; on a phone
+       a swipe row. No chat on this page: the operator, 2026-11-02, "Let's exclude it from the front
+       page. It's not worth the hassle." Theme tokens only: no colour is written here. ── */
+    :root { --fd-col: 1100px; --fd-gap: 12px; }
+    body { background: var(--bg); color: var(--text); line-height: 1.55; }
+    .fd { max-width: var(--fd-col); margin: 0 auto; padding: 0 16px 32px; }
+
+    /* The welcome step, shown only on ?welcome=1 (the chat sends a visitor with no key here). */
+    .fd-welcome { max-width: var(--fd-col); margin: 16px auto 0; padding: 0 16px; }
+    .fd-welcome[hidden] { display: none; }
+    .fd-welcome-box {
+      max-width: 720px; margin: 0 auto; padding: 24px 20px; text-align: center;
+      background: var(--bg-card); border: 1px solid var(--accent); border-radius: var(--radius-lg);
+    }
+    .fd-welcome-kicker { color: var(--accent); font-weight: 800; font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .fd-welcome h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; color: var(--text-strong); margin: 6px 0 10px; }
+    .fd-welcome p { color: var(--text-secondary); margin: 0 0 10px; }
+    .fd-welcome-note { font-size: 0.9rem; }
+    .fd-welcome-form { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; max-width: 480px; margin: 14px auto 0; }
+    .fd-welcome-form input {
+      flex: 1; min-width: 220px; min-height: 44px; padding: 10px 14px; font: inherit; color: var(--text);
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .fd-welcome-form input:focus { outline: none; border-color: var(--border-focus); }
+    .fd-welcome-form button {
+      min-height: 44px; padding: 10px 22px; font: inherit; font-weight: 800; cursor: pointer;
+      background: var(--accent); color: var(--text-on-accent); border: none; border-radius: var(--radius);
+    }
+    .fd-welcome-form button:hover, .fd-welcome-form button:focus-visible { background: var(--accent-hover); outline: 2px solid var(--border-focus); outline-offset: 2px; }
+    .fd-welcome-form button[disabled] { opacity: 0.7; cursor: default; }
+    .fd-welcome-error { color: var(--danger); min-height: 1.3em; margin: 8px 0 0; font-size: 0.9rem; }
+    .fd-welcome-links { font-size: 0.88rem; margin-top: 12px; }
+    .fd-welcome-links a { color: var(--accent); }
+
+    /* The title */
+    .fd-title { text-align: center; padding: 34px 0 4px; }
+    .fd-mission { color: var(--accent); font-weight: 800; font-size: 0.82rem; letter-spacing: 0.16em; text-transform: uppercase; }
+    .fd-brand { font-size: clamp(2.5rem, 6vw, 4.4rem); font-weight: 900; line-height: 1.05; color: var(--text-strong); margin: 6px 0 0; letter-spacing: -0.01em; }
+    .fd-what { font-size: clamp(1.02rem, 1.7vw, 1.28rem); color: var(--text); max-width: 46rem; margin: 14px auto 0; }
+    .fd-facts { color: var(--text-muted); font-size: 0.9rem; margin: 8px auto 0; }
+
+    /* The search: one box, under the words, over everything else */
+    .fd-search { max-width: 720px; margin: 24px auto 0; text-align: left; position: relative; }
+    .fd-search-label { display: block; font-weight: 800; font-size: 1.02rem; margin: 0 0 6px 2px; color: var(--text-strong); }
+    .fd-search-box { position: relative; }
+    .fd-search-box .pg-ico { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); display: flex; }
+    .fd-search-input {
+      width: 100%; min-height: 56px; padding: 12px 16px 12px 50px; font: inherit; font-size: 1.08rem;
+      color: var(--text); background: var(--bg-input); border: 2px solid var(--border); border-radius: var(--radius-lg);
+    }
+    .fd-search-input:focus { outline: none; border-color: var(--border-focus); }
+    /* The suggestions float over the page under the box, never pushing it down (2026-11-04,
+       the operator: "it moves everything else on the page down"); a press outside closes them. */
+    .fd-results {
+      position: absolute; left: 0; right: 0; top: 100%; z-index: var(--z-page-float);
+      margin-top: 8px; padding: 10px 14px; max-height: min(60vh, 520px); overflow-y: auto;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    }
+    .fd-results[hidden] { display: none; }
+    .fd-results h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 6px 0 4px; }
+    .fd-results ul { list-style: none; margin: 0; padding: 0; }
+    .fd-results li a { display: block; padding: 6px 8px; border-radius: var(--radius); color: var(--text); text-decoration: none; }
+    .fd-results li a:hover, .fd-results li a:focus-visible { background: var(--bg-card-hover); outline: 1px solid var(--accent); }
+    .fd-r-sub { display: block; color: var(--text-muted); font-size: 0.85rem; }
+    .fd-r-planned { color: var(--text-secondary); }
+    .fd-r-more { display: inline-block; margin-top: 6px; color: var(--accent); font-weight: 700; }
+    .fd-r-none { display: block; color: var(--text-secondary); padding: 4px 0; }
+
+    /* New here? Start here */
+    .fd-start-row { text-align: center; margin: 18px 0 0; }
+    .fd-start {
+      display: inline-block; min-height: 52px; padding: 13px 34px; border-radius: var(--radius-lg);
+      background: var(--accent); color: var(--text-on-accent); font-weight: 800; font-size: 1.1rem; text-decoration: none;
+    }
+    .fd-start:hover, .fd-start:focus-visible { background: var(--accent-hover); color: var(--text-on-accent); outline: 2px solid var(--border-focus); outline-offset: 2px; }
+
+    /* The title screen's menu: buttons to the in-depth areas (data/front_door/destinations.json) */
+    .fd-menu { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--fd-gap); margin: 26px 0 0; }
+    .fd-tile {
+      display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; min-height: 76px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      color: var(--text); text-decoration: none;
+    }
+    .fd-tile:hover, .fd-tile:focus-visible { border-color: var(--accent); background: var(--bg-card-hover); outline: none; }
+    .fd-tile .pg-ico { color: var(--accent); flex-shrink: 0; display: flex; margin-top: 2px; }
+    .fd-tile-name { display: block; font-weight: 800; color: var(--text-strong); }
+    .fd-tile-line { display: block; color: var(--text-muted); font-size: 0.86rem; line-height: 1.4; }
+
+    /* The sections under the title screen: the update cards, Start here. */
+    .fd-privacy { text-align: center; margin: 28px 0 0; font-size: 0.85rem; }
+    .fd-privacy a { color: var(--text-muted); }
+    .fd-privacy a:hover, .fd-privacy a:focus-visible { color: var(--accent); }
+    .fd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 30px 0 10px; }
+    .fd-head h2 { font-size: 1.18rem; font-weight: 800; color: var(--text-strong); margin: 0; }
+    .fd-head-sub { color: var(--text-muted); font-size: 0.85rem; margin-left: 10px; font-weight: 400; }
+    .fd-head a { color: var(--accent); font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .fd-head a:hover, .fd-head a:focus-visible { text-decoration: underline; }
+
+    /* The update cards: one row. --fd-n is set from the row's width by the card rule
+       (web/shared/front-door.js cardLayout); below two side by side, a swipe row. */
+    .fd-cards { display: grid; grid-template-columns: repeat(var(--fd-n, 4), minmax(0, 1fr)); gap: var(--fd-gap); }
+    .fd-cards.fd-swipe { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; margin-right: -16px; padding-right: 16px; }
+    .fd-cards.fd-swipe .update-card { flex: 0 0 var(--fd-swipe-w, 280px); scroll-snap-align: start; }
+    .fd-note { color: var(--text-muted); font-size: 0.85rem; margin: 6px 0 0; }
+    .fd-note[hidden] { display: none; }
+
+    /* Start here */
+    .fd-start-intro { color: var(--text-secondary); max-width: 52rem; margin: 0; }
+    .fd-goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--fd-gap); margin-top: 12px; }
+    .fd-goal {
+      display: flex; gap: 10px; align-items: flex-start; text-align: left; font: inherit; color: var(--text);
+      padding: 12px 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer;
+    }
+    .fd-goal:hover, .fd-goal:focus-visible { border-color: var(--accent); outline: none; }
+    .fd-goal[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
+    .fd-goal .pg-ico { color: var(--accent); display: flex; margin-top: 2px; }
+    .fd-answer {
+      margin-top: 12px; padding: 16px 18px; background: var(--bg-card); border: 1px solid var(--accent);
+      border-radius: var(--radius-lg); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px;
+    }
+    .fd-answer[hidden] { display: none; }
+    .fd-answer.fd-one { grid-template-columns: minmax(0, 1fr); }
+    .fd-answer h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 6px; }
+    .fd-answer p { color: var(--text); margin: 0; }
+    .fd-emergency { margin-top: 10px; padding: 6px 10px; background: var(--danger-bg); border-left: 3px solid var(--danger); border-radius: var(--radius); color: var(--text); font-weight: 700; }
+    .fd-open {
+      display: inline-block; margin-top: 10px; padding: 9px 20px; border-radius: var(--radius-lg);
+      background: var(--accent); color: var(--text-on-accent); font-weight: 800; text-decoration: none;
+    }
+    .fd-open:hover, .fd-open:focus-visible { background: var(--accent-hover); color: var(--text-on-accent); }
+    .fd-chain-name { font-weight: 800; color: var(--text-strong); }
+    .fd-chain-count { color: var(--accent); font-size: 0.85rem; margin-left: 8px; }
+    .fd-meter { display: flex; gap: 4px; height: 8px; margin: 8px 0; }
+    .fd-meter i { flex: 1; border-radius: 4px; background: var(--border); }
+    .fd-meter i.done { background: var(--accent); }
+    .fd-chain-next { color: var(--text-secondary); font-size: 0.92rem; }
+    .fd-chain-link { display: inline-block; margin-top: 8px; color: var(--accent); font-weight: 700; text-decoration: none; }
+    .fd-back-row { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-top: 10px; }
+    .fd-back-row[hidden] { display: none; }
+    .fd-link-btn { background: none; border: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .fd-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fd-answer { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .fd-title { padding-top: 20px; }
+      .fd-tile { padding: 12px; gap: 10px; }
+      .fd-tile-line { font-size: 0.8rem; }
+    }
+    @media (max-width: 340px) { .fd-menu { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/shell.js"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/settings.js"></script>
+
+<!-- The welcome step (since v0.196.0): shown only when the chat sent a visitor with no key here
+     (/?welcome=1&return=/chat). It keeps ONLY the chosen name and hands over to the chat, which
+     makes the key itself and so shows the 24-word recovery phrase (index-app.js says why). -->
+<section class="fd-welcome" id="fd-welcome" hidden aria-labelledby="fd-welcome-h">
+  <div class="fd-welcome-box">
+    <div class="fd-welcome-kicker" data-i18n="front_door.welcome_kicker">First time here?</div>
+    <h2 id="fd-welcome-h" data-i18n="front_door.welcome_title">Welcome to HumanityOS</h2>
+    <p data-i18n="front_door.welcome_intro">A free platform where anyone can learn to provide for themselves, share what they know, trade and build together. No ads, no email or password, no owner. Pick a name and go straight into the community.</p>
+    <p class="fd-welcome-note" data-i18n="front_door.welcome_name_note">Your name is just a label other members see: no password, no email, no profile to fill in. Your computer makes a private signing key so your messages prove they are yours, and the key never leaves this device. Next you are shown a 24-word recovery phrase: that phrase is your account, and the only way back in if you lose this device, so write it down when it appears.</p>
+    <div class="fd-welcome-form">
+      <input id="fd-welcome-name" type="text" maxlength="24" autocomplete="nickname"
+             data-i18n-placeholder="front_door.welcome_name_placeholder" placeholder="Your chosen name (letters, numbers, _ -)"
+             data-i18n-aria-label="front_door.welcome_name_label" aria-label="Your chosen name"
+             data-i18n-tip="front_door.welcome_name_hint" data-tip-desc="The name other members see. 1 to 24 letters, numbers, underscores or dashes.">
+      <button type="button" id="fd-welcome-join"
+              data-i18n-tip="front_door.welcome_join_hint" data-tip-desc="Saves the name on this device and opens the chat, which makes your key and shows your recovery phrase."
+              data-i18n="front_door.welcome_join">Join the community</button>
+    </div>
+    <p class="fd-welcome-error" id="fd-welcome-error" role="alert"></p>
+    <p class="fd-welcome-links">
+      <span data-i18n="front_door.welcome_rules_lead">Want to read first?</span>
+      <a href="/rules" data-i18n-tip="front_door.welcome_rules_hint" data-tip-desc="Opens the rules of this server: who moderates, what they can do, and how to appeal." data-i18n="front_door.welcome_rules">The rules, and how appeals work</a>
+    </p>
+    <p class="fd-welcome-links">
+      <span data-i18n="front_door.welcome_restore_lead">Already have an account on another device?</span>
+      <a href="/identity" data-i18n-tip="front_door.welcome_restore_hint" data-tip-desc="Opens the page where you type your 24-word recovery phrase to bring your account to this device." data-i18n="front_door.welcome_restore">Restore from recovery phrase</a>
+    </p>
+  </div>
+</section>
+
+<main class="fd">
+  <!-- ══ The title screen ══ -->
+  <header class="fd-title">
+    <div class="fd-mission" data-i18n="humanity.mission">End poverty. Unite humanity.</div>
+    <h1 class="fd-brand" data-i18n="front_door.brand">HumanityOS</h1>
+    <p class="fd-what" data-i18n="front_door.what">Free guides and tools for growing food, keeping water safe, making power and helping each other, and a space game that teaches the same skills.</p>
+    <p class="fd-facts" data-i18n="front_door.facts">No sign-up, no ads, nothing to buy. <span data-term="open_source">Open source</span>, built in the open since 2019.</p>
+
+    <div class="fd-search" role="search">
+      <label class="fd-search-label" for="fd-q" data-i18n="front_door.search_label">What do you need?</label>
+      <div class="fd-search-box">
+        <span class="pg-ico" data-icon="search" data-size="20" aria-hidden="true"></span>
+        <input id="fd-q" class="fd-search-input" type="search" autocomplete="off" spellcheck="true"
+               data-i18n-placeholder="front_door.search_placeholder" placeholder="Try: cloudy water, a bulging jar lid, grow tomatoes"
+               data-i18n-tip="front_door.search_hint" data-tip-desc="Type what you need, or what is going wrong, in your own words. It looks through the step-by-step guides and the Library."
+               aria-controls="fd-results">
+      </div>
+      <div class="fd-results" id="fd-results" hidden aria-live="polite"></div>
+    </div>
+
+    <div class="fd-start-row">
+      <a class="fd-start" href="#start" id="fd-start" aria-controls="start" aria-expanded="false"
+         data-i18n-tip="front_door.start_hint" data-tip-desc="Asks one question, what brought you here, and shows the first useful thing for it."
+         data-i18n="front_door.start">New here? Start here</a>
+    </div>
+  </header>
+
+  <!-- ══ Start here: one question, answered within one click. It opens right here, under the
+       button that opens it (2026-11-04; it used to sit at the page's foot, 3,700 px down, and the
+       button's jump read as nothing happening). Shown at once for #start or a choice made before. ══ -->
+  <section id="start" aria-labelledby="fd-start-h" tabindex="-1" hidden>
+    <div class="fd-head"><h2 id="fd-start-h" data-i18n="front_door.start_title">What brought you here?</h2></div>
+    <p class="fd-start-intro" data-i18n="front_door.start_intro">Pick one. The first useful thing for it is one click away, with no sign-up. What you pick, and how far you get, stays on this device.</p>
+    <div class="fd-back-row" id="fd-back" hidden>
+      <span id="fd-back-words"></span>
+      <button type="button" class="fd-link-btn" id="fd-change"
+              data-i18n-tip="front_door.start_change_hint" data-tip-desc="Shows every choice again. Your progress so far is kept."
+              data-i18n="front_door.start_change">Pick something else</button>
+    </div>
+    <div class="fd-goals" id="fd-goals"></div>
+    <div class="fd-answer" id="fd-answer" hidden aria-live="polite"></div>
+  </section>
+
+  <nav class="fd-menu" id="fd-menu" data-i18n-aria-label="front_door.menu_label" aria-label="Where to go"></nav>
+
+  <!-- ══ What changed lately: one card per release, from this server (/api/front-door) ══ -->
+  <section aria-labelledby="fd-updates-h">
+    <div class="fd-head">
+      <h2 id="fd-updates-h"><span data-i18n="front_door.updates_title">What changed lately</span><span class="fd-head-sub" data-i18n="front_door.updates_from">One card per release, from the #announcements <span data-term="channel">channel</span>.</span></h2>
+      <a href="/devlog" data-i18n-tip="front_door.updates_all_hint" data-tip-desc="Opens the devlog, the full list of updates with their notes."><span data-i18n="front_door.updates_all">Every update</span> &rarr;</a>
+    </div>
+    <div class="fd-cards" id="fd-cards" role="list" data-i18n-aria-label="front_door.updates_label" aria-label="Recent updates"></div>
+    <p class="fd-note" id="fd-cards-note" hidden></p>
+  </section>
+
+  <!-- What this server keeps about a visitor, linked in plain sight on the homepage (2026-11-07,
+       docs/design/privacy-notice.md): the shared footer has the link too, but it starts folded. -->
+  <p class="fd-privacy"><a href="/privacy" data-i18n="front_door.privacy_link" data-i18n-tip="footer.privacy_hint" data-tip-desc="Opens the privacy page: what this server keeps about you, for how long, and how to erase it.">Privacy: what this server keeps about you</a></p>
+
+</main>
+
+<script src="/shared/front-door.js"></script>
+<script src="/pages/index-app.js"></script>
+</body>
 </html>

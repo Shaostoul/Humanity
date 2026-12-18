@@ -1487,7 +1487,7 @@
       "path": "/index.html",
       "hash": "sha256:4312bcc63dd9b56d56d922b31d202bc75b3eddb0ec5db059511c997efbb5539b",
       "size": 23613,
-      "modified": 1795169685
+      "modified": 1797568182
     },
     {
       "path": "/inventory.html",
@@ -2814,14 +2814,8 @@
       "hash": "sha256:181aa4638284830725d7cfca22b95401cbdef234a94fac23a935a1d5f0735d15",
       "size": 14935,
       "modified": 1796928924
-    },
-    {
-      "path": "/index.html",
-      "hash": "sha256:807ef9ccfde6574793792f240c8ca2fbab9472f7b7c766a7804bff183fa12a23",
-      "size": 208,
-      "modified": 1797613812
     }
   ],
-  "total_size": 20373054,
-  "file_count": 470
+  "total_size": 20372846,
+  "file_count": 469
 }

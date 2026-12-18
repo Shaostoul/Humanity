@@ -206,6 +206,8 @@ fail until they do. Files fetched at run time take effect on the next page load.
   `app/web/README.md` says "nothing consumes it yet: the feature is half-built", and the native app
   no longer embeds a webview (the website's Tauri code is dead, below). Whether to finish or drop
   it is an open question for the operator in that README.
+  Its `/index.html` is the homepage, as on the site, listed once (2026-12-18, BUG-546: a redirect to
+  the chat was written over it and listed a second time; `scripts/tests/bundle-web-manifest.test.js`).
 - **Dead Tauri code in shell.js:** the external-link fix, the webview tab system and the service
   worker's `__TAURI__` check date from a Tauri desktop shell; the desktop app is egui and never
   loads `shell.js`. The header comment's list of "valid active keys" is also out of date (pages

@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, (BUG-546): the app's web bundle lists its homepage once
+
+`scripts/bundle-web.js` no longer writes a redirect to the chat over `app/web/index.html`: the
+bundle's `/index.html` is the homepage, listed once in its manifest. Nothing reads the bundle yet,
+so nobody sees a difference. Out of date: nothing found (no guide in `docs/user/`, `docs/admin/`,
+`data/help/` or `docs/OVERVIEW.md` describes the bundle); delete this entry.
+
 ### 2026-12-18, (BUG-543): the website's notes are in the backup and the own-device sync again, still sealed
 
 The website's notes and log go into the file Settings > Export / Import > Export JSON downloads
