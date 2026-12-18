@@ -1,7 +1,7 @@
 # The Linux development laptop (2026-12-09)
 
 **Checked against the code 2026-12-16** (after `scripts/install-linux.sh` replaced
-`scripts/linux-dev-box-setup.sh`): the `--dev-box` steps in "Setting the laptop up" against the
+`scripts/linux-dev-box-setup.sh` (removed)): the `--dev-box` steps in "Setting the laptop up" against the
 script; the sign-in switch against `src/gui/pages/settings/start_at_sign_in.rs`; the next rungs
 against [humanityos-linux.md](../design/humanityos-linux.md). Not run from here: the script on a
 real laptop, the SSH environment, and the synced memory folder.
