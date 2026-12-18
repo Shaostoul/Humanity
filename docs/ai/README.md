@@ -57,7 +57,7 @@ folder:
     to Claude from the Windows PC or a phone, what runs where, delivering to the Windows PC, and
     the computer opening to HumanityOS.
   - [cloud-project.md](cloud-project.md): the HumanityOS cloud project on claude.ai/code: its
-    scope (documentation, its checks and the app's help), what a cloud thread cannot do, and how
+    scope (everything except code, since 2026-12-17), what a cloud thread cannot do, and how
     its pull requests land.
   - The algorithms themselves: [../reference/cryptography.md](../reference/cryptography.md),
     the canonical table (not CLAUDE.md).

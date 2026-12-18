@@ -16,7 +16,7 @@ file with detail one kind of agent needs: put it in that agent's document and ad
 
 > **A dispatched subagent skips this whole block**: your task prompt is your starting point.
 > A thread of the HumanityOS cloud project (claude.ai/code) skips it too: start at
-> `docs/ai/cloud-project.md` (documentation, its checks and the app's help, operator 2026-12-16).
+> `docs/ai/cloud-project.md` (everything except code, operator 2026-12-17).
 > Above all, never run `just clean-worktrees`. Subagents that read this step as their own first
 > action force-deleted sibling worktrees mid-review, three times in one day.
 
@@ -67,7 +67,8 @@ For the session the operator talks to directly (it orients, dispatches, merges, 
   `release` skill; what needs no go-ahead: `docs/ai/orchestrator.md`, section 9.
 - **work on or set up the Linux development laptop** (`Platform: linux`): `docs/ai/linux-dev-box.md`.
 - **work as a thread of the HumanityOS cloud project** (claude.ai/code): `docs/ai/cloud-project.md`
-  (documentation, doc checks and in-app help; the program's code stays on the PC and the laptop).
+  (everything except code: docs, data, the app's words and the tracking files; code stays on the
+  PC and the laptop).
 - **merge an agent's branch**: the `merge-agent` skill.
 - **commit a shared file that also holds another session's hunks**: `docs/ai/orchestrator.md`, section 8.
 - **dispatch agents or write a subagent prompt**: `docs/ai/orchestrator.md`.
