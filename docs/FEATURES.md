@@ -1,14 +1,14 @@
 # HumanityOS Features Directory
 
-Complete inventory of every feature, where it lives, and what it does. Updated 2026-09-18 (v0.1319.x).
+Complete inventory of every feature, where it lives, and what it does. Sections are added as
+features ship; the newest are from December 2026 (v0.159x). For what is built against what is
+planned, one line per area, see [STATUS.md](STATUS.md).
 
-> The header said "v0.607.x" until 2026-09-20, which made this file look far more
-> stale than it is - it does cover the in-world screens and `src/media`. Some
-> individual PATHS in it are dead, though: `assets/shaders/pbr_simple.wgsl` (removed; the
-> shader is eleven numbered files under `assets/shaders/pbr/`), the Resources
-> page (retired 2026-07-30 into `data/external/`), `web/activities/` (removed), and a
-> handful of deleted `src/gui/pages/` and `crates/humanity-systems/src/` files. Check a path
-> exists before acting on it.
+> **Paths (2026-12-18):** every backticked path in this file names a file that exists, or is
+> marked (removed), (planned) and the like: `node scripts/check-doc-paths.js` enforces it since
+> 2026-12-16, when the dead paths this note used to list were fixed. A path written without
+> backticks is not checked, so still confirm it exists before acting on it. Retired features keep
+> their sections, marked retired, with where their job went.
 
 ## How to Read This
 
@@ -105,10 +105,9 @@ Mandatory `subject_class_v1` declaration + `controlled_by_v1` operator binding. 
 - API: `GET /api/v2/ai-status/{did}` in `src/relay/api_v2_ai.rs`
 
 ### Social Key Recovery
-Shamir-shared seed via guardians. Server stores opaque ciphertext only. HALF BUILT
-(2026-10-20): the server has the lookups only; there is no screen to choose guardians or
-split the phrase, and the people-facing words say so ("Recovery through trusted people",
-"Not finished yet"). The two lookups work on both sides.
+Shamir-shared seed via guardians. Server stores opaque ciphertext only. BUILT 2026-10-21 on
+both apps (the "Recovery through trusted people" bullet below); until that day it was half
+built, with the server's two lookups and no screen to choose trusted people or split the phrase.
 - Native: `src/gui/pages/settings/recovery.rs`, Settings > Account > "Recovery through
   trusted people", right after Security (2026-10-20; it was the Platform tab's Recovery page,
   whose two lookups set flags nothing read). An account is named by its `did:hum:` id
@@ -1142,7 +1141,7 @@ voice rooms, docs/user/privacy.md.)
 ### Account Export + Erase (both clients, 2026-08-23)
 Self-service data sovereignty: download everything the server stores about you
 (JSON), or erase it all (typed-name confirmation; messages, uploads + files on
-disk, profile, follows, mailbox, vault, listings, membership). Admins must hand
+disk, profile, mailbox, vault, listings, membership; the follows graph was removed the next day). Admins must hand
 off the admin role first. Works regardless of server feature toggles.
 - Native: Settings -> Account -> "Your data"; export lands in `%APPDATA%/HumanityOS/exports/`
 - Web: identity block buttons (`web/chat/chat-privacy.js`)
