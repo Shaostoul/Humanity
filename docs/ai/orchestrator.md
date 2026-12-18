@@ -51,6 +51,7 @@ Your memory between sessions is the **disk, not the conversation**. Anything onl
 | What to work on next | `docs/PRIORITIES.md` | whenever scope/priority shifts |
 | Lesson / gotcha / incident | the right `docs/` file (`INCIDENT-PLAYBOOK.md`, the design doc, `BUGS.md`) | when learned |
 | Session narrative | `docs/history/<date>.md` | at session end |
+| Docs a code change left out of date, for the cloud project | `docs/ai/docs-to-update.md` | in the commit that lands the code |
 
 Session START already reloads `CLAUDE.md`, `MEMORY.md`, `orchestrator_state.json`, and `PRIORITIES.md` (see the START HERE checklist), so what's on disk carries forward; what's only in-context does not. Write small + immediately; never let a durable learning live only in the current conversation.
 

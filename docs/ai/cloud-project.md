@@ -46,6 +46,15 @@ everything other than code."
   something that is not wrong (a code comment's MCP method name tools/list read as a path), fix the check, not
   the code.
 
+## Where the docs work comes from (operator, 2026-12-18)
+
+The local sessions write the code; this project keeps the docs in step with it. Verbatim: "Since
+you're focusing on code and the claude duet is focusing on everything else, make sure you inform
+the duet to update docs as you develop them." Each code change that lands on main adds an entry
+to `docs/ai/docs-to-update.md` in the same commit, naming the docs it left out of date. Take
+entries from the top, and delete each one in the pull request that updates its docs. Leave the
+docs under its Coming list alone until that code lands.
+
 ## What a cloud thread cannot do
 
 It cannot boot the game, take screenshots or page snapshots (they need the operator's GPU), run

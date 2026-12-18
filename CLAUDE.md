@@ -70,6 +70,9 @@ For the session the operator talks to directly (it orients, dispatches, merges, 
   (everything except code: docs, data, the app's words and the tracking files; code stays on the
   PC and the laptop).
 - **merge an agent's branch**: the `merge-agent` skill.
+- **land code on main** (a merge, or a session landing its own work): add the docs it leaves out
+  of date to `docs/ai/docs-to-update.md` in the same commit, for the cloud project (operator,
+  2026-12-18: "inform the duet to update docs as you develop them").
 - **commit a shared file that also holds another session's hunks**: `docs/ai/orchestrator.md`, section 8.
 - **dispatch agents or write a subagent prompt**: `docs/ai/orchestrator.md`.
 - **answer a legal, licensing, patent or terms question**: `docs/reference/findings/README.md`
