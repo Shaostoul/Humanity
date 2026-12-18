@@ -1210,6 +1210,13 @@ Checked against the code 2026-12-17: `src/gui/pages/menu/corners.rs` (`draw_firs
   already did.
 - No bell on the website's Society corner: the website's bell stays in the chat page's header, the
   only place its notices come from (notifications.md, "Where the bell sits").
+- The site's own footer (GitHub, Mirror, Privacy, Content policy, Take Tour) stands on the bottom
+  bar. Folded, it goes wholly below the window, its fold tab staying on the bar's top edge; unfolded,
+  it rests on the bar. In the rows the opaque warning strip covers a folded footer, but the corners'
+  bar is see-through between Play and Society, and there the folded footer's links showed, cut by
+  the window's edge (seen live in a browser 2026-12-18, fixed the same day; `shell.js`, the
+  `:root[data-topbar="corners"] .site-footer.collapsed` rules; corners-web.test.js, the folded
+  footer test, red before). Checked against the code 2026-12-18.
 
 Tests: `corners_tests.rs` `tab_reads_the_bars_left_to_right`, `nothing_in_the_bars_overlaps_at_any_width`
 and `every_control_in_the_bars_answers_the_pointer` (new, each seen red on the code before its fix),

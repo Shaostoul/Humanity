@@ -1094,6 +1094,14 @@
     :root[data-topbar="corners"] .hub-nav > :not(.hos-bar) { display: none !important; }
     :root[data-topbar="corners"] .nav-separator, :root[data-topbar="corners"] .hos-wip-strip { display: none !important; }
     :root[data-topbar="corners"] #hos-help-toggle { display: none !important; }
+    /* The site's footer stands on the bottom bar (bottom: --hos-wip-h, the bar's height here). Folded,
+       the rows' opaque warning strip covers it; the corners' bar is see-through between Play and
+       Society, so folded it goes down its own height AND the bar's, wholly off the window, while its
+       fold tab stays where it was, on the bar's top edge (2026-12-18, seen live: its links showed in
+       the gap, cut by the window's edge). The tab slides with the footer, not ahead of it. */
+    :root[data-topbar="corners"] .site-footer.collapsed { transform: translateY(calc(100% + var(--hos-wip-h, 0px))); }
+    :root[data-topbar="corners"] .site-footer.collapsed .footer-toggle { bottom: calc(100% + var(--hos-wip-h, 0px)); }
+    :root[data-topbar="corners"] .footer-toggle { transition: color 0.15s, background 0.15s, bottom 0.25s ease; }
     :root[data-topbar="corners"] .hub-nav .hos-bar { display: flex; align-items: stretch; gap: 0; flex: 1; min-width: 0; height: var(--hos-cb-h); }
     :root[data-topbar="corners"] .hos-crumbs { flex: 0 1 auto; }
     .hos-bar-gap { flex: 1 1 0; min-width: 0; }

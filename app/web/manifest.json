@@ -1341,9 +1341,9 @@
     },
     {
       "path": "/chat/index.html",
-      "hash": "sha256:53707087d340a1daa77c7b80346b307b3ccd25966fd0f0f18b2de1e5d06b46a9",
+      "hash": "sha256:d566b03604e6ef53d380a2b48cb3cfb0fba6848efdd26faa599165d3a580e049",
       "size": 79902,
-      "modified": 1797616672
+      "modified": 1797617368
     },
     {
       "path": "/chat/inputs.css",
@@ -2637,9 +2637,9 @@
     },
     {
       "path": "/shared/shell.js",
-      "hash": "sha256:61d4c31d84ea4f12e289dd9fb697f460509b60528a6ebb457b46e48ea7a43dd7",
-      "size": 218145,
-      "modified": 1797602283
+      "hash": "sha256:c97c5736abe597b6edbc6b4dfa1fc2dec704215594667e50775e13e93f7a22c6",
+      "size": 219006,
+      "modified": 1797617269
     },
     {
       "path": "/shared/ship-plan.js",
@@ -2822,6 +2822,6 @@
       "modified": 1797613812
     }
   ],
-  "total_size": 20361167,
+  "total_size": 20362028,
   "file_count": 470
 }

@@ -15,18 +15,24 @@
 //  4. The clock's words are the language's form (realm.clock_format), in this computer's time or UTC
 //     as Settings > Appearance > Time zone says.
 //  5. The door opens /download with the website's own hint (the world is in the desktop app).
+//  6. The folded footer leaves the window whole (2026-12-18, seen live in a browser: folded, it
+//     showed through the bottom bar between Play and Society, its links cut by the window's edge),
+//     its fold tab staying on the bar's top edge. The harness lays nothing out, so this reads the
+//     stylesheet's own rules; the result was looked at in a browser.
 //
 // Its layout (the sections' slants, the bands, the tint) is CSS, checked by eye in a browser at the
 // widths 13.8 names; HOS_WEB_DIR points the shell at another copy of web/ (how each part was seen red).
 //
 // Seen red 2026-12-17 on the shell as it stood before the corners (HOS_WEB_DIR at main's copy): all
-// five, the first with "chosen on a computer: the four corners".
+// five, the first with "chosen on a computer: the four corners". 6 seen red 2026-12-18 on the shell
+// before its fix ("no rule for :root[data-topbar=\"corners\"] .site-footer.collapsed").
 
 const { test } = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
+const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const GEN = require(path.join(ROOT, 'scripts', 'gen-navigation.js'));
 const { loadShell, EN, t } = require('./wip-shell-harness.js');
 
@@ -126,4 +132,24 @@ test('the door opens the download page, with the website\'s own hint', () => {
   assert.strictEqual(door.attrs['aria-label'], t('realm.door_label'));
   assert.strictEqual(door.attrs['data-tip-desc'], t('realm.door_hint_web'));
   assert.notStrictEqual(t('realm.door_hint_web'), t('realm.door_hint'), 'not the desktop\'s words, which promise the world itself');
+});
+
+test('the folded footer leaves the window whole, its fold tab on the bottom bar', () => {
+  const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
+  /** The declarations of the rule written exactly as `sel { ... }` in the shell's stylesheet. */
+  const rule = (sel) => {
+    const i = css.indexOf(sel + ' {');
+    assert.ok(i >= 0, 'no rule for ' + sel);
+    return css.slice(i + sel.length, css.indexOf('}', i));
+  };
+  // The footer stands on the bar along the bottom: --hos-wip-h, which the corners set to the bar's
+  // height. In the rows the opaque warning strip covers it folded; here the bar's middle is
+  // see-through, so folded it must go down its own height AND the bar's.
+  assert.match(rule('    .site-footer'), /bottom:\s*var\(--hos-wip-h/, 'the footer stands on the bottom bar');
+  assert.match(rule('    :root[data-topbar="corners"]'), /--hos-wip-h:\s*var\(--hos-cb-h\)/, 'the corners\' bar is what it stands on');
+  const folded = rule(':root[data-topbar="corners"] .site-footer.collapsed');
+  assert.match(folded, /transform:\s*translateY\(calc\(100% \+ var\(--hos-wip-h(, 0px)?\)\)\)/,
+    'folded: its top at the window\'s bottom edge, nothing of it in the bar\'s gap');
+  const tab = rule(':root[data-topbar="corners"] .site-footer.collapsed .footer-toggle');
+  assert.match(tab, /bottom:\s*calc\(100% \+ var\(--hos-wip-h(, 0px)?\)\)/, 'its fold tab stays on the bar\'s top edge, to unfold it');
 });
