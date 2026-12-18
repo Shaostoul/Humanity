@@ -27,6 +27,23 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, eabd0169a (v0.1592.0): the release's outreach entry
+
+v0.1592.0 is tagged. Its release notes (`gh release view v0.1592.0`) are the source. Add its
+entry to `docs/outreach/since-last-update.md`, one line each, the way a player would hear it:
+- the desktop's Mission, Rules, Roadmap and Devlog pages;
+- the four corners menu finished;
+- notes kept encrypted;
+- the Identity page's Look up and the Wallet's honest send;
+- the colony ships at full size (F9 to fly, Z for the zone view, X for the materials look) and
+  Maps' Compare ships;
+- moderation in the admin log;
+- the certificates renewing without stopping the site.
+
+Leave out the contributor items. The notes say the website's notes return to the backup and to
+sync between your own devices in the next release. Write that line when the release that carries
+BUG-543 is tagged, not before.
+
 ### 2026-12-18, "Ship generator rungs 0 and 1": every colony ship size, on Maps and full size in the world
 
 Every size of colony ship (the sector car, Drum 1 as a three-car train, and the colony module at
