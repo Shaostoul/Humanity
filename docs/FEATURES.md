@@ -2034,7 +2034,7 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 ## Wallet and Funding
 
 ### Solana Wallet
-The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). Send, receive, balance queries.
+The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). Send, receive, balance queries on the website; the desktop page shows the address and says sending is on the website's Wallet page (it cannot send yet, BUG-541).
 - Web: `web/shared/wallet.js` (`walletKeyFromSeed`), `web/pages/wallet.html`, `web/pages/wallet-app.js`
 - Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
 
@@ -3454,7 +3454,7 @@ suggestions hides them. The shared hollow card is `widgets::card_suggested` /
 - Web: `web/pages/tasks-app.js` (renderSuggestions), `web/shared/theme.css` (.card-suggested)
 
 ### Wallet Page
-Wallet management in native UI.
+Wallet management in native UI: balance, address, history and tokens; no send yet, so its send card names the website's Wallet page (BUG-541; `src/gui/pages/wallet_tests.rs`).
 - Native: `src/gui/pages/wallet.rs`
 
 ### Market Page

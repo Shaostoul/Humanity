@@ -47,8 +47,6 @@ pub struct MarketArea {
     pub wallet_balance: f64,
     pub wallet_address: String,
     pub wallet_network: WalletNetwork,
-    pub wallet_send_to: String,
-    pub wallet_send_amount: String,
     pub wallet_transactions: Vec<WalletTransaction>,
     pub wallet_sol_price: f64,
 }
@@ -81,8 +79,6 @@ impl Default for MarketArea {
             wallet_balance: 0.0,
             wallet_address: String::new(),
             wallet_network: WalletNetwork::Devnet,
-            wallet_send_to: String::new(),
-            wallet_send_amount: String::new(),
             wallet_transactions: Vec::new(),
             wallet_sol_price: 0.0,
         }
