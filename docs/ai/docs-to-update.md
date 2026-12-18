@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, (BUG-542): words on clickable things are part of them
+
+On the desktop, clicking a note's words in the Notes list opens it (before, only the gaps between
+its lines did), and clicking a switch's words flips the switch, wherever the shared switch is drawn
+(before, the words did nothing; the Maps page's "Open where I left it" sits over the map, and a
+click on it reached neither). Out of date: nothing found. No guide in `docs/user/`, `docs/admin/`,
+`data/help/` or `docs/OVERVIEW.md` says where to click, so this entry needs no update; delete it.
+
 ### 2026-12-18, eabd0169a (v0.1592.0): the release's outreach entry
 
 v0.1592.0 is tagged. Its release notes (`gh release view v0.1592.0`) are the source. Add its
@@ -208,6 +216,7 @@ The design is `docs/design/base-service.md`; check what is built against the cod
 
 ## Coming (still on a branch: leave these docs alone)
 
+- **Bug fixes**: each fix adds its own entry when it lands.
 - **Colony ships, the home step**: the generator, the zone view and the materials look landed
   (the entries above). Still on the branch: the generated colony ring replaces the hand-built seed
   ship (mothership-1), its First Street, the 55 x 89 m homestead, and the homestead, cabin and

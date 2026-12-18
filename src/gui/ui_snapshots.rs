@@ -67,7 +67,7 @@ fn upload(renderer: &mut egui_wgpu::Renderer, device: &wgpu::Device, queue: &wgp
 /// ECS-synced + dynamic fields (vitals, crops, asteroids, chat, tasks, …) are
 /// filled with representative sample values that mirror what the live main loop
 /// bridges in each frame. Keep this in sync with the GuiState fields the pages read.
-fn demo_state() -> GuiState {
+pub(crate) fn demo_state() -> GuiState {
     let mut s = GuiState::default();
     let data = std::path::Path::new("data");
 

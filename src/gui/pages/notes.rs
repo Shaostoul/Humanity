@@ -158,6 +158,12 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                         frame.show(ui, |ui| {
                             let resp = ui.vertical(|ui| {
+                                // The card's words are the card, not text to select: a selectable
+                                // label takes the press, and the card under its words never saw a
+                                // click, so a note opened only from the gaps between its lines
+                                // (2026-12-18, click_trap_tests.rs; docs/design/ui-system.md,
+                                // "Interaction tests", rule 3).
+                                ui.style_mut().interaction.selectable_labels = false;
                                 ui.label(
                                     RichText::new(&note_title)
                                         .size(theme.font_size_body)

@@ -836,16 +836,40 @@ pub fn settings_row_stacks(ui: &Ui, theme: &Theme) -> bool {
 /// than the column WRAPS inside it instead of shoving the control sideways.
 /// `horizontal_top` so a wrapped two-line label keeps the control at the top.
 pub fn settings_row(ui: &mut Ui, theme: &Theme, label: &str, add_control: impl FnOnce(&mut Ui)) {
+    labelled_row(ui, theme, label, false, add_control);
+}
+
+/// A row's words. Beside a slider or a list they are plain words. Beside a switch (`toggle`,
+/// `switch: true`) they are part of it, and the caller flips the switch when they are clicked, as a
+/// box's own words flip it on a web page (2026-12-18, src/gui/click_trap_tests.rs). As plain
+/// selectable words they took the press for a text selection and nothing happened; over a clickable
+/// surface (the Maps page's "Open where I left it", on the map) the press reached neither the switch
+/// nor the map. A click without FOCUSABLE: the box stays the one keyboard stop and the one place a
+/// finger is sized for (BUG-452); the words are a second way in, not a second control.
+fn row_words(ui: &mut Ui, theme: &Theme, label: &str, switch: bool) -> egui::Response {
+    let words = egui::Label::new(RichText::new(label).color(theme.text_secondary())).wrap();
+    let words = if switch { words.selectable(false).sense(Sense::CLICK) } else { words }; // hint-exempt: the row's words, carrying its control's waiting hint below
+    let words = ui.add(words);
+    if switch && words.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    // A hint waiting for this row's control (`with_hint`) shows on its words too: people point at
+    // the words, not the box.
+    hint::apply_pending(ui, words)
+}
+
+/// `settings_row`, its words a switch's own when `switch` (`row_words`): the words' response.
+fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_control: impl FnOnce(&mut Ui)) -> egui::Response {
     // Too narrow for the label column and its control beside it (a phone held upright): the label
     // above and the control under it, its pieces wrapping (BUG-432, 2026-11-29: a row of choice
     // buttons beside a 200-point label ran past a phone's edge, and every row after it in Settings
     // was laid out that much wider).
     if settings_row_stacks(ui, theme) {
-        let label_resp = ui.add(egui::Label::new(RichText::new(label).color(theme.text_secondary())).wrap());
-        hint::apply_pending(ui, label_resp);
+        let words = row_words(ui, theme, label, switch);
         ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control));
-        return;
+        return words;
     }
+    let mut words = None;
     ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             Vec2::new(theme.settings_label_width, ui.spacing().interact_size.y),
@@ -856,10 +880,7 @@ pub fn settings_row(ui: &mut Ui, theme: &Theme, label: &str, add_control: impl F
                 // `.wrap()`: a left-to-right layout lays a label on one line whatever its length,
                 // so a long one ran past the column and pushed its control right (2026-12-12: the
                 // Cheats page's "Fly mode: no gravity, through walls", 14 points; settings_row_tests).
-                let label_resp = ui.add(egui::Label::new(RichText::new(label).color(theme.text_secondary())).wrap());
-                // A hint waiting for this row's control (`with_hint`) shows on
-                // its label too: people point at the words, not the box.
-                hint::apply_pending(ui, label_resp);
+                words = Some(row_words(ui, theme, label, switch));
             },
         );
         // The row's words also NAME its control for a screen reader (a box or
@@ -875,6 +896,7 @@ pub fn settings_row(ui: &mut Ui, theme: &Theme, label: &str, add_control: impl F
             ui.allocate_ui_with_layout(row, egui::Layout::left_to_right(egui::Align::Min).with_main_wrap(true), add_control);
         });
     });
+    words.expect("the row drew its words")
 }
 
 /// A keyboard focus ring (WCAG 2.4.7; the accessibility audit,
@@ -1278,11 +1300,16 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
     // leave 2 px for it or a box flush with the panel edge loses its right side.
     let box_w = checkbox_place(ui, theme) + ui.spacing().item_spacing.x + 2.0;
     let room = ui.available_width() - box_w;
+    // Its words are the switch's own: a click on them flips it (`row_words`, 2026-12-18).
     if room >= theme.settings_label_width {
         let mut changed = false;
-        settings_row(ui, theme, label, |ui| {
+        let words = labelled_row(ui, theme, label, true, |ui| {
             changed = custom_checkbox(ui, theme, value);
         });
+        if words.clicked() {
+            *value = !*value;
+            changed = true;
+        }
         return changed;
     }
     let label_w = room.max(40.0);
@@ -1294,10 +1321,13 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
             |ui| {
                 ui.set_min_width(label_w);
                 ui.set_max_width(label_w);
-                ui.add(egui::Label::new(RichText::new(label).color(theme.text_secondary())).wrap());
+                if row_words(ui, theme, label, true).clicked() {
+                    *value = !*value;
+                    changed = true;
+                }
             },
         );
-        changed = custom_checkbox(ui, theme, value);
+        changed |= custom_checkbox(ui, theme, value);
     });
     changed
 }

@@ -309,7 +309,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Custom slider | `custom_slider` | `<input type="range">` styled | `slider_track`, `slider_track_height`, `slider_thumb_radius` |
 | Labeled slider | `labeled_slider` | wraps slider + label | tokens above + `text_muted`, `font_size_small` |
 | Custom checkbox | `custom_checkbox` | `<input type="checkbox">` styled | `checkbox_size`, `accent`, `text_on_accent`, `border` |
-| Toggle row | `toggle` | *none* | settings_row tokens + checkbox |
+| Toggle row | `toggle` (its words flip it, as a `<label>` flips its box: 2026-12-18) | *none* | settings_row tokens + checkbox |
 | Progress bar | `progress_bar` | `<progress>` styled | `accent` |
 | Tab bar | `tab_bar` | page-local `.tab-bar` (`dev.html`) | `accent`, `border_radius`, `font_size_body` |
 | Role badge | `role_badge` | `.role-badge.role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_admin|mod|verified|donor`, `badge_radius`, `small_size` |
@@ -590,6 +590,20 @@ Two rules this discipline surfaced, worth following for any new clickable widget
 2. **A click target that claims `available_width()` can run wider than the screen** in a
    scroll context, so its `rect.center()` may be off-screen. Click a known on-screen
    point on the widget, not blindly its center.
+3. **The words on a clickable row, card or area are part of it, not selectable text**
+   (2026-12-18). egui labels are selectable by default, and a selectable label takes a press for
+   a text selection. A container made clickable (`ui.horizontal(..).response.interact(..)`,
+   `ui.vertical(..)`, or `ui.interact(rect, ..)` before its words are drawn) sits UNDER its words
+   since egui 0.29, so a press on the words never reaches it: the desktop Donate page's questions
+   would not open, nor a note in the Notes list. Set `ui.style_mut().interaction.selectable_labels
+   = false` inside the clickable part (or use the shared widget that does). Words beside a control
+   that are not on it belong to it: a switch's words flip it (`widgets::toggle`; until 2026-12-18
+   they were selectable, and over the Maps page's map a press on them reached nothing). The other
+   way round is a trap too: a clickable card drawn OVER a button inside it leaves the button
+   dead. Held for every page by `src/gui/click_trap_tests.rs`, which draws every scene of the
+   phone sweep at a desktop's size (1600 x 4000, so a long page is on the screen whole) and
+   presses every word and control lying inside a clickable thing (`CLICK_TRAP_LIST=1` prints each
+   one and where its press went), and by `widgets/settings_row_tests.rs` for a switch's words.
 
 When you add a new interactive widget, add a click-assert here in the same increment,
 the same way a new color token must appear in the Settings editor.
