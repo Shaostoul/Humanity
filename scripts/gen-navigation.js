@@ -153,7 +153,7 @@ const BAR_KEYS = [
   'nav.in_desktop_app', 'nav.in_desktop_app_hint',
   // The four corners' (web/shared/shell.js navCorners, 2026-12-17): the clock, the door, the bottom
   // bar's name, the Menu's realm notes and the WIP badge with the warning it opens.
-  'realm.clock_format', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
+  'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
   'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
   'wip.badge', 'wip.label', 'wip.badge_hint', 'wip.badge_heading', 'wip.line', 'wip.more', 'wip.more_hint', 'wip.version',
 ];

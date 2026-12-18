@@ -30,9 +30,7 @@
       "--bg": "#000000",
       "--bg-secondary": "#010101",
       "--bg-card": "#040404",
-      "--bg-card-hover": "#010101",
       "--bg-input": "#010101",
-      "--bg-hover": "#010101",
       "--text": "#e8e8ea",
       "--text-muted": "#94949f",
       "--border": "#2a2a35"
@@ -41,9 +39,7 @@
       "--bg": "#080812",
       "--bg-secondary": "#10101e",
       "--bg-card": "#0c0c18",
-      "--bg-card-hover": "#14142a",
       "--bg-input": "#16162a",
-      "--bg-hover": "#1a1a30",
       "--text": "#d0d0e0",
       "--text-muted": "#777",
       "--border": "#252540"
@@ -52,9 +48,7 @@
       "--bg": "#000000",
       "--bg-secondary": "#0a0a0a",
       "--bg-card": "#050505",
-      "--bg-card-hover": "#111111",
       "--bg-input": "#111111",
-      "--bg-hover": "#161616",
       "--text": "#e0e0e0",
       "--text-muted": "#777",
       "--border": "#222222"

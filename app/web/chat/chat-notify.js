@@ -590,14 +590,25 @@
     return n > 99 ? '99+' : String(n);
   }
 
+  /** Rooms with something unread (chat-ui.js markUnread keeps them): the bell's dot when no
+   *  notice waits, as the desktop's widgets/notice_bell.rs. A notice is what calls for you; an
+   *  unread room is anything not read yet (a room is at mentions unless set otherwise). */
+  function unreadChats() {
+    return Object.keys(window.unreadChannelCounts || {}).length;
+  }
+
   function renderBell() {
     var b = document.getElementById('notice-bell');
     if (!b) return;
     var n = countText(unseen);
+    var chats = unreadChats();
     b.classList.toggle('open', panelOpen);
+    b.classList.toggle('waiting', !!n || chats > 0);
     b.setAttribute('aria-expanded', panelOpen ? 'true' : 'false');
-    b.setAttribute('aria-label', n ? T('notifications.bell') + ': ' + T('notifications.bell_count', { count: n }) : T('notifications.bell'));
-    b.innerHTML = bellSvg(false, 16) + (n ? '<span class="notice-count">' + esc(n) + '</span>' : '');
+    var label = n ? T('notifications.bell') + ': ' + T('notifications.bell_count', { count: n }) : T('notifications.bell');
+    if (chats > 0) label += ', ' + T('notifications.bell_chats', { count: chats });
+    b.setAttribute('aria-label', label);
+    b.innerHTML = bellSvg(false, 16) + (n ? '<span class="notice-count">' + esc(n) + '</span>' : (chats > 0 ? '<span class="notice-dot"></span>' : ''));
   }
 
   function clockOf(secs) {
@@ -630,6 +641,15 @@
     note.className = 'notice-note';
     note.textContent = T('notifications.panel_note_web');
     p.appendChild(note);
+    // The rooms with something unread, said above the notices (the bell's dot); the room list
+    // beside this panel marks which.
+    var chats = unreadChats();
+    if (chats > 0) {
+      var line = document.createElement('div');
+      line.className = 'notice-chats';
+      line.textContent = T('notifications.panel_chats', { count: chats });
+      p.appendChild(line);
+    }
     if (!list.length) {
       var empty = document.createElement('div');
       empty.className = 'notice-empty';
@@ -1076,6 +1096,8 @@
     // The in-app list, for the panel and for tests.
     list: function () { return list.slice(); },
     unseen: function () { return unseen; },
+    // The bell drawn again, after chat-ui.js marks a room read or unread (its dot).
+    refreshBell: function () { renderBell(); if (panelOpen) renderPanel(); },
     openPanel: openPanel,
     closePanel: closePanel,
     // Open a notice's conversation (an entry's {kind, conversation, room, sender}): the panel's

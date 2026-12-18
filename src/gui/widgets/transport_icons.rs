@@ -218,7 +218,7 @@ impl<'a> IconButton<'a> {
         } else if !self.enabled {
             (Color32::TRANSPARENT, Stroke::NONE, theme.text_muted())
         } else {
-            (if hovered { theme.bg_tertiary() } else { Color32::TRANSPARENT }, Stroke::new(1.0_f32, theme.border()), theme.text_primary())
+            (if hovered { theme.hover_fill() } else { Color32::TRANSPARENT }, if hovered { theme.hover_stroke() } else { Stroke::new(1.0_f32, theme.border()) }, theme.text_primary())
         };
         let painter = ui.painter_at(rect.expand(2.0));
         let corner = if self.primary { CornerRadius::same((self.size * 0.5) as u8) } else { CornerRadius::same(theme.border_radius as u8) };

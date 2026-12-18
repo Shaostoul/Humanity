@@ -125,6 +125,23 @@ pub struct Theme {
     pub inspect_collision: C,
     pub border: C,
     pub border_focus: C,
+    /// The look of whatever is under the pointer, every control in the app (2026-12-17, the
+    /// operator: "the way the buttons highlight as I mouse over them is almost imperceptible. We
+    /// need to make it more drastic so people with poor vision see it clearly."). Hover used to be
+    /// `bg_tertiary`, a background that a dark theme makes as dark as the rest (#010101 over a
+    /// #040404 button: darker under the pointer), and the universal button set its own fill, which
+    /// egui keeps whatever the pointer does. Now tokens of its own: `hover_fill` laid over the
+    /// control's own colour (`hover_over`; a see-through white on a dark theme, a see-through
+    /// black on a light one) and an outline `hover_outline_width` wide in `hover_outline` round it.
+    /// The fill is mixed in linear light (`translucent`), so 8% white over black is #4f4f4f, not
+    /// #141414: strong enough to see (2.6 to 1 from the ground, the outline 21 to 1 round it) and weak
+    /// enough that the words on it still read on the lighter grounds of the defaults too
+    /// (`text_primary` 4.6 to 1 on their #1a1a22 card); at 22% the words fell to 3.1 to 1.
+    #[serde(default = "default_hover_fill")]
+    pub hover_fill: C,
+    /// The outline round whatever is under the pointer (`hover_fill`).
+    #[serde(default = "default_hover_outline")]
+    pub hover_outline: C,
     pub badge_admin: C,
     pub badge_mod: C,
     pub badge_verified: C,
@@ -490,6 +507,9 @@ pub struct Theme {
     pub nav_active_border_width: f32,
     #[serde(default = "default_nav_hover_border_width")]
     pub nav_hover_border_width: f32,
+    /// How wide the outline round whatever is under the pointer is, in points (`hover_outline`).
+    #[serde(default = "default_hover_outline_width")]
+    pub hover_outline_width: f32,
     // The two rows' sizes, in points (navigation rung 2; docs/design/navigation.md section 7,
     // measured for the operator's 65-inch screen at 4 ft): the primary row and its buttons, their
     // icons (the words are `font_size_body`), the secondary row, its buttons and its words. In
@@ -619,11 +639,7 @@ impl Theme {
     /// 4.5:1 that words need. `scripts/tests/contrast.test.js` holds every filled control
     /// to this rule and every pair it makes to 4.5:1.
     pub fn ink_on(fill: Color32) -> Color32 {
-        fn linear(c: u8) -> f32 {
-            let c = c as f32 / 255.0;
-            if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
-        }
-        let l = 0.2126 * linear(fill.r()) + 0.7152 * linear(fill.g()) + 0.0722 * linear(fill.b());
+        let l = Self::luminance(fill);
         let on_white = 1.05 / (l + 0.05);
         let on_black = (l + 0.05) / 0.05;
         if on_white >= on_black { Color32::WHITE } else { Color32::BLACK }
@@ -686,6 +702,33 @@ impl Theme {
     pub fn inspect_collision(&self) -> Color32 { Self::c32(&self.inspect_collision) }
     pub fn border(&self) -> Color32 { Self::c32(&self.border) }
     pub fn border_focus(&self) -> Color32 { Self::c32(&self.border_focus) }
+    /// The see-through colour laid over a control under the pointer (`hover_over`).
+    pub fn hover_fill(&self) -> Color32 { Self::c32(&self.hover_fill) }
+    /// `base`, a control's own colour, with the hover fill laid over it: its colour under the pointer.
+    pub fn hover_over(&self, base: Color32) -> Color32 { base.blend(self.hover_fill()) }
+    /// The outline round a control under the pointer.
+    pub fn hover_stroke(&self) -> Stroke { Stroke::new(self.hover_outline_width, Self::c32(&self.hover_outline)) }
+    /// The hover outline on a coloured `ground`: [`Self::hover_stroke`] where its colour stands out
+    /// from that ground at 3 to 1 or more (WCAG's minimum for a control's edge), else, at the same
+    /// width, black or white, whichever stands out more ([`Self::ink_on`]). 2026-12-17: the white
+    /// outline vanished on the four corners' light bands (the clock's pink, the WIP badge's yellow).
+    pub fn hover_stroke_on(&self, ground: Color32) -> Stroke {
+        let s = self.hover_stroke();
+        if Self::contrast(s.color, ground) >= 3.0 { s } else { Stroke::new(s.width, Self::ink_on(ground)) }
+    }
+    /// WCAG's contrast ratio between two colours: 1 (the same) to 21 (black on white).
+    pub fn contrast(a: Color32, b: Color32) -> f32 {
+        let (x, y) = (Self::luminance(a), Self::luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+    /// A colour's relative luminance (WCAG 2.x), from its sRGB.
+    fn luminance(c: Color32) -> f32 {
+        fn linear(c: u8) -> f32 {
+            let c = c as f32 / 255.0;
+            if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        }
+        0.2126 * linear(c.r()) + 0.7152 * linear(c.g()) + 0.0722 * linear(c.b())
+    }
 
     // Nav tokens (v0.175.0). All formerly-hardcoded constants in
     // escape_menu.rs migrated to theme.ron so the Settings page color
@@ -827,6 +870,8 @@ impl Theme {
         self.info = (0.310, 0.667, 0.937, 1.0);           // #4FAAEF
         self.border = (0.165, 0.165, 0.208, 1.0);         // #2a2a35
         self.border_focus = (0.929, 0.549, 0.141, 1.0);
+        self.hover_fill = default_hover_fill();
+        self.hover_outline = default_hover_outline();
         self.badge_admin = (0.937, 0.310, 0.310, 1.0);
         self.badge_mod = (0.310, 0.667, 0.937, 1.0);
         self.badge_verified = (0.165, 0.722, 0.439, 1.0);
@@ -914,8 +959,16 @@ impl Theme {
         // radio and checkbox legible at rest.
         visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, self.text_muted());
 
-        // Hovered widgets
-        visuals.widgets.hovered.bg_fill = Self::c32(&self.bg_tertiary); // #252530
+        // Hovered widgets: their resting colours with the hover fill over them and the hover
+        // outline's colour round them (the hover tokens, 2026-12-17), never a background of their
+        // own. The outline keeps the resting stroke's WIDTH: egui takes a state's stroke width out
+        // of a button's margin, so a button that sets its own stroke (the universal Button,
+        // compact_button) came out 2 points narrower under a 2-point stroke and a row moved as the
+        // pointer crossed it (a screen video's volume bar took a press 2 points off). Our own
+        // controls paint the full-width outline after layout (`hover_stroke`), which costs no room.
+        visuals.widgets.hovered.bg_fill = self.hover_over(visuals.widgets.inactive.bg_fill);
+        visuals.widgets.hovered.weak_bg_fill = self.hover_over(visuals.widgets.inactive.weak_bg_fill);
+        visuals.widgets.hovered.bg_stroke = Stroke::new(visuals.widgets.inactive.bg_stroke.width, Self::c32(&self.hover_outline));
         visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, self.text_primary());
 
         // Active (pressed) widgets
@@ -1182,6 +1235,9 @@ fn default_realm_bell()    -> C { (0.400, 0.800, 0.933, 1.0) } // #66CCEE, Tol's
 fn default_realm_clock()   -> C { (1.000, 0.667, 0.733, 1.0) } // #FFAABB, Tol's light pink
 fn default_realm_door()    -> C { (0.733, 0.800, 0.200, 1.0) } // #BBCC33, Tol's light pear
 fn default_realm_ink()     -> C { (1.000, 1.000, 1.000, 1.0) } // white, on every realm colour
+fn default_hover_fill()    -> C { (1.000, 1.000, 1.000, 0.08) } // a see-through white over the control
+fn default_hover_outline() -> C { (1.000, 1.000, 1.000, 1.0) } // white, round it
+fn default_hover_outline_width() -> f32 { 2.0 }
 fn default_realm_area_alpha() -> f32 { 0.18 }
 fn default_realm_area_depth() -> f32 { 0.12 }
 fn default_realm_corner_size() -> f32 { 96.0 }
@@ -1270,6 +1326,8 @@ pub(crate) fn default_theme() -> Theme {
         inspect_collision: default_inspect_collision(),
         border: (0.165, 0.165, 0.208, 1.0),            // #2a2a35
         border_focus: (0.929, 0.549, 0.141, 1.0),      // #ED8C24
+        hover_fill: default_hover_fill(),
+        hover_outline: default_hover_outline(),
         badge_admin: (0.9, 0.5, 0.13, 1.0),
         badge_mod: (0.15, 0.68, 0.38, 1.0),
         badge_verified: (0.2, 0.58, 0.85, 1.0),
@@ -1410,6 +1468,7 @@ pub(crate) fn default_theme() -> Theme {
         nav_separator_height: default_nav_separator_height(),
         nav_active_border_width: default_nav_active_border_width(),
         nav_hover_border_width: default_nav_hover_border_width(),
+        hover_outline_width: default_hover_outline_width(),
         nav_primary_height: default_nav_primary_height(),
         nav_primary_button_height: default_nav_primary_button_height(),
         nav_icon_size: default_nav_icon_size(),

@@ -1051,7 +1051,7 @@
       background: var(--bg-secondary); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
       font: inherit; font-size: 0.95rem; cursor: pointer; touch-action: manipulation;
     }
-    .hos-bar .hos-bar-btn:hover { background: var(--bg-tertiary); }
+    .hos-bar .hos-bar-btn:not(:disabled):hover { background: var(--bg-hover); }
     .hos-bar .hos-bar-btn:disabled { opacity: 0.45; cursor: default; }
     .hos-bar .hos-bar-back, .hos-bar .hos-bar-forward { padding: 0; }
     .hos-bar .hos-bar-forward .hos-i { transform: scaleX(-1); }
@@ -1070,7 +1070,7 @@
       color: var(--text); background: transparent; border: 0; border-radius: var(--radius); font: inherit; font-size: 0.95rem;
       text-decoration: none; cursor: pointer; box-sizing: border-box;
     }
-    .hos-crumbs a.hos-crumb-face:hover, .hos-crumbs button.hos-crumb-face:hover { background: var(--bg-tertiary); }
+    .hos-crumbs a.hos-crumb-face:hover, .hos-crumbs button.hos-crumb-face:hover { background: var(--bg-hover); }
     .hos-crumbs .hos-crumb-home .hos-crumb-face, .hos-crumbs .hos-crumb-more .hos-crumb-face { min-width: var(--touch-target); justify-content: center; }
     .hos-crumbs .hos-crumb-current .hos-crumb-face { cursor: default; font-weight: 600; overflow: hidden; }
     .hos-crumbs .hos-crumb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -1147,7 +1147,7 @@
       font: inherit; white-space: nowrap;
     }
     .hos-corner[data-corner$="right"] { padding: 0 calc(var(--hos-cb-h) / 2 + 0.6em + 6px) 0 12px; }
-    .hos-corner:hover, .hos-corner:focus-visible { background: var(--bg-tertiary); color: var(--text-strong); outline: none; }
+    .hos-corner:hover, .hos-corner:focus-visible { background: var(--bg-hover); color: var(--text-strong); }
     .hos-corner-tri {
       position: absolute; width: var(--hos-cb-h); height: var(--hos-cb-h); color: var(--realm-ink);
       background: color-mix(in srgb, var(--realm) 55%, var(--bg-card));
@@ -1351,8 +1351,9 @@
     "nav.in_desktop_app": "In the desktop app", // i18n-exempt: en.json's words for its key
     "nav.in_desktop_app_hint": "This page is in the HumanityOS desktop app, where the game runs. Opens the Download page.", // i18n-exempt: en.json's words for its key
     "realm.clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}", // i18n-exempt: en.json's words for its key
+    "realm.clock_utc": "{{time}} UTC", // i18n-exempt: en.json's words for its key
     "realm.clock_label": "The date and time, {{time}}", // i18n-exempt: en.json's words for its key
-    "realm.clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Appearance > Time zone. Press it to open the Calendar on today.", // i18n-exempt: en.json's words for its key
+    "realm.clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Appearance > Time zone (UTC after the time when that is the zone). Press it to open the Calendar on that day.", // i18n-exempt: en.json's words for its key
     "realm.door_label": "Go into the world", // i18n-exempt: en.json's words for its key
     "realm.door_hint_web": "The world you walk into is in the desktop app, not the website. Opens the page where you can download it.", // i18n-exempt: en.json's words for its key
     "realm.bottom_bar_name": "Play and Society corners", // i18n-exempt: en.json's words for its key
@@ -1822,7 +1823,8 @@
   function navBand(tag, kind, attrs) { return navEl(tag, 'hos-band hos-band-' + kind, attrs); }
   // The clock's words at `d` in the time zone the times beside messages use (Settings > Appearance >
   // Time zone: this computer's or UTC), the language's form (realm.clock_format: in English the
-  // operator's YYYY:MM:DD:HH:MM:SS), every number its full figures.
+  // operator's YYYY:MM:DD:HH:MM:SS), every number its full figures; UTC after them when that is the
+  // zone (realm.clock_utc, as the desktop's clock.rs `shown`).
   function navClockWords(d) {
     var utc = String(navPrefs().timestamp_zone || 'local').toLowerCase() === 'utc';
     var two = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -1830,7 +1832,8 @@
     var parts = utc
       ? [d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()]
       : [d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()];
-    return navWord('realm.clock_format', { year: String(y), month: two(parts[0]), day: two(parts[1]), hour: two(parts[2]), minute: two(parts[3]), second: two(parts[4]) });
+    var w = navWord('realm.clock_format', { year: String(y), month: two(parts[0]), day: two(parts[1]), hour: two(parts[2]), minute: two(parts[3]), second: two(parts[4]) });
+    return utc ? navWord('realm.clock_utc', { time: w }) : w;
   }
   var navClockTimer = 0;
   function navClockBand() {

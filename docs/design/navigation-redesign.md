@@ -1234,3 +1234,116 @@ second.
    named by realm.
 4. A window narrower than about 560 points: the one-row Menu bar there, as on a phone?
 5. Which of rungs 3 to 9 and Play's pages (play-pages.md) count as the corners at 100%.
+
+### 13.16 His first look: the hover, the bell, the clock, and two proposals (2026-12-17)
+
+The operator's problem first, in his words: "The problem I was experiencing is I don't see the four
+corner menu on my desktop." His config held `"nav_top_bar": null`, which a computer reads as the two
+rows (`prefs::top_bar`): the corners show only once Top bar > Four corners is chosen, in Settings >
+Appearance or on the Menu page. Whether they become what a computer starts with is 13.15's open
+question 3, his call. He switched them on and wrote, with screenshots:
+
+> "First issue is we need to somehow improve the chat box at the bottom. Do you see how it spans the
+> entire bottom? We shouldn't have it that way. The society button is technically the chat. What if
+> we some how merge that chat area into the society button? I don't like how I have to click open in
+> chat or show more. Also, it shows 1 unread but the notification icon isn't lit up. We're getting
+> closer."
+
+> "Also, the way the buttons highlight as I mouse over them is almost imperceptible. We need to make
+> it more drastic so people with poor vision see it clearly."
+
+> "Now that I think about it we need to update this corner too some how. The forward and back
+> buttons, the menu button, the H icon. IT's all... weird. Kind of redundant with the menu button.
+> Clicking the life button opens up the life menu. The other two menu texts are... extra? Clicking on
+> life brings up the full menu. So we don't need the menu button that also brings up the same menu.
+> When I click the menu button it doesn't have the red tint like when I click on life. How do you
+> think we could best improve this?"
+
+Built the same day:
+
+7. **Whatever is under the pointer is plain to see, in the whole app.** Hover was `bg_tertiary`, a
+   background his theme makes #010101, over buttons whose own face is #040404: under the pointer a
+   button got DARKER. And the universal button set its own fill and stroke, which egui keeps whatever
+   the pointer does, so its hover was a one-point growth. Now the hover has tokens of its own:
+   `hover_fill` (a see-through white, 8%) laid over the control's own colour (`Theme::hover_over`),
+   and an outline `hover_outline_width` (2 points) wide in `hover_outline` (white) round it
+   (`Theme::hover_stroke`), each a row in Settings > Appearance. egui's own widgets take the fill
+   and the outline's colour from `apply_to_egui`, at their resting stroke's width: egui takes a
+   state's stroke width out of a button's margin, so with the hovered stroke at 2 points every
+   button that sets its own stroke came out 2 points narrower and shorter under the pointer and
+   sprang back while pressed (measured; the screen video's start-volume test caught it as a press
+   landing 2 points off). The full-width outline is painted after layout, so it takes no room: the
+   universal button and the short buttons side by side (`compact_button`, which until then did not
+   change at all under the pointer) pick their fill from the response egui already holds for the id
+   they are about to take and draw the outline from their own response; every hand-drawn hover that
+   used `bg_tertiary` takes them (the bars' Back, Forward, Aa, More and Menu buttons, the path's
+   levels, the Menu page's Back, the Library's tiles and rows, a chat attachment's box, the media
+   buttons); a corner under the pointer gets the outline round its triangle and its word's cell, a
+   band (the clock, the WIP badge, the door, the bell) round its band. On a coloured ground the
+   outline takes a colour that stands out from it (`Theme::hover_stroke_on`: the hover outline where
+   it reaches 3 to 1 there, else black or white): white was under 2 to 1 on the clock's light pink,
+   seen in its snapshot, so the light bands are outlined in black, inside the band's edge (centred on
+   it, half the line fell on the dark bar and the rest read as a hairline). The website: `--bg-hover` and
+   `--bg-card-hover` are the hover fill (its alpha converted: the app mixes a see-through colour in
+   linear light, a browser in sRGB, so the website takes 31% to look like the app's 8%; and the
+   midnight and oled presets no longer set faint greys of their own), `--hover-outline` and
+   `--hover-outline-width` new, and
+   theme.css's hover rule outlines every button, select, tab, option and the bar's corners and path
+   (inside the control's edge, before the focus ring, which wins); the light theme lays a
+   see-through black and outlines in near-black. In the shipped theme a card under the pointer is
+   2.7 to 1 from itself at rest (it was 0.97), the words on it 6.3 to 1, and the outline 21 to 1;
+   on the defaults' lighter card the words still read at 4.6 to 1. The fill was first 22%: mixed in
+   linear light that made the face #848484 and the words on it 3.1 to 1, too faint for the poor
+   vision this is for (seen in the snapshots, measured at #818181); 12% still left the defaults'
+   words at 4.0 to 1.
+8. **The bell and the unread count agree.** They count different things on purpose: the bell counts
+   notices, what calls for you (a message to you, a mention, a reply, a room set to every line), and
+   the strip counted conversations with anything unread, and a room is at mentions unless set
+   otherwise, so #local's ordinary line was unread without being a notice. Now, with no notice
+   waiting and a conversation unread, the bell carries an accent dot where its count would stand,
+   says so to a screen reader, and its panel says how many conversations are unread, with Open Chat
+   (notifications.md, "Where the bell sits"). The website's bell does the same for the rooms its chat
+   marks unread.
+9. **The clock said 03:32 the next day at 7:32 in the evening.** Not a bug in 13.14: his Time zone
+   setting is UTC (`"timestamp_zone": "utc"`), and the clock follows it, as the times beside messages
+   do. But nothing on the clock said so, and a press opened the Calendar on this computer's date, a
+   day before the one the clock read. Now in UTC the clock says so after the time (`realm.clock_utc`,
+   both apps), and a press opens the Calendar on the day the clock shows (`calendar::show_day`).
+10. **The cost guard failed under load** (1.571 ms in v0.1591.0's release run, 1.648 the day before;
+   both passed alone). The bound is 4 ms now: a blow-up is several times the frame, while other
+   sessions' compiles make a test build up to half again slower (alone, 1.08 ms).
+
+**Proposed, not built: two mocks on his own screenshot**, sent 2026-12-17 for his answer:
+
+- **The chat folded into Society.** With the corners, the strip across the bottom goes: the chat
+  takes a band in Society's colour along the outside of the bell's band (the same slant), the room's
+  name, its newest line and the unread count on it. One press opens a panel risen from the band: the
+  room, the others to switch to, the last messages with a New line, a box to answer in, and the whole
+  Chat page one link away. No Open in Chat, no Show more. Society's corner still opens Society's
+  pages. A phone keeps its own bar and footer.
+- **The top-left without the Menu button and the path.** With the corners, the corners are the menu:
+  Life, Back and Forward (bigger, clearer faces), then the clock. The path duplicated what the lit
+  corner, the tint and the Menu page's "You are here" already say, and its H a second home beside
+  Life's house. The Menu page's other chapters move: its Help and its display choices (how buttons
+  show, the separator, Top bar) into System's contents, System being how the app works. The other
+  two bars and a phone keep their Menu button. Every page then takes its realm's tint however it was
+  reached, which ends the Menu button's untinted Menu page.
+
+Checked against the code 2026-12-17: `src/gui/theme.rs` (`hover_fill`, `hover_outline`,
+`hover_outline_width`, `hover_over`, `hover_stroke`, `apply_to_egui`), `src/gui/widgets/button.rs`
+(`show`), `src/gui/pages/menu/corners.rs` (`paint`, `band_shape`), `src/gui/pages/menu/bar.rs`
+(`paint_button`, the Menu button), `src/gui/pages/escape_menu.rs`, `src/gui/widgets/notice_bell.rs`
+(`paint_dot`, `label_with`), `src/gui/notice_panel.rs` (`draw_panel`), `src/gui/pages/menu/clock.rs`
+(`shown`, `utc`, `draw`), `src/gui/pages/calendar.rs` (`show_day`), `src/gui/widgets/button.rs`
+(`compact_button`); `scripts/gen-theme-css.js`,
+`web/shared/theme.css` (the hover rule), `web/shared/shell.js` (`navClockWords`, the bar's hover),
+`web/chat/chat-notify.js` (`unreadChats`, `renderBell`), `web/chat/chat-ui.js` (`renderUnreadDots`).
+
+Tests: `corners_tests.rs` `every_control_in_the_bars_is_plain_under_the_pointer` and
+`the_hover_is_plain_in_the_shipped_theme_and_the_defaults` (new), the clock's test now holding its
+UTC words and the day a press opens; `button.rs`
+`a_button_under_the_pointer_takes_the_hover_fill_and_outline` and
+`a_button_keeps_its_size_under_the_pointer` (the universal button's variants and the short
+buttons, at rest, under the pointer; red at 2 points), and `notice_bell.rs`
+`an_unread_conversation_puts_a_dot_on_the_bell` (new). Snapshots: `corners_hover_back` and
+`corners_bell_dot` (new); every corners snapshot drawn again, the clock now reading UTC.

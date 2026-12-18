@@ -8509,6 +8509,11 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
     // UTC. The snapshot's thread ends with it.
     crate::gui::pages::menu::clock::pin(Some(1_797_343_389));
     if state.shell.history.is_empty() {
+        // Notes shows the notes only for an unlocked identity (kept encrypted per identity since
+        // BUG-533; locked, it is one notice): unlock one, so the corners stand over the notes as a
+        // person with an identity sees them (under a test the page reads no file).
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.profile.profile_public_key = "ab".repeat(32);
         state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
         state.go(page, crate::gui::How::Beside);
         state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
@@ -8628,6 +8633,29 @@ fn snapshot_corners_hover() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_hover_clock() {
     render_page_png_pointer("corners_hover_clock", 2560, 1440, egui::pos2(620.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The pointer resting on Back on the TV over Notes (2026-12-17): the hover tokens' fill over its face
+/// and their outline round it (the operator: "the way the buttons highlight as I mouse over them is
+/// almost imperceptible").
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_hover_back() {
+    render_page_png_pointer("corners_hover_back", 2560, 1440, egui::pos2(103.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The bell with a conversation unread and no notice waiting, on the TV over Notes (2026-12-17): the
+/// accent dot where the count would be (the operator: "it shows 1 unread but the notification icon
+/// isn't lit up").
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_bell_dot() {
+    render_page_png("corners_bell_dot", 2560, 1440, |ctx, theme, state| {
+        if state.chat.chat_channels.is_empty() {
+            state.chat.chat_channels.push(crate::gui::ChatChannel { id: "local".into(), name: "local".into(), unread: true, ..Default::default() });
+        }
+        corners_frame(ctx, theme, state, None)
+    });
 }
 
 /// The notices list open from the bell on Society's band, on the TV over Notes.

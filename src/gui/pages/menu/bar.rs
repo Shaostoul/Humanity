@@ -162,11 +162,13 @@ fn menu_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, at: Pos2,
     if super::take_return_focus(ui.ctx()) {
         resp.request_focus();
     }
-    let fill = if resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
+    let fill = if resp.hovered() { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
     let p = ui.painter();
     p.rect_filled(r, CornerRadius::same(6), fill);
-    // The border: the accent (rung 4 gives it the shared, quantised colour cycle).
-    p.rect_stroke(r, CornerRadius::same(6), Stroke::new(theme.nav_active_border_width, theme.accent()), StrokeKind::Inside);
+    // The border: the accent (rung 4 gives it the shared, quantised colour cycle); the hover
+    // outline under the pointer.
+    let edge = if resp.hovered() { theme.hover_stroke() } else { Stroke::new(theme.nav_active_border_width, theme.accent()) };
+    p.rect_stroke(r, CornerRadius::same(6), edge, StrokeKind::Inside);
     let ink = theme.text_strong();
     let mut cx = r.left() + PAD;
     if mode.show_icon() {
@@ -381,10 +383,14 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
     x
 }
 
-/// A breadcrumb button's face: the rows' quiet fill, lighter under the pointer.
+/// A breadcrumb button's face: the rows' quiet fill; under the pointer, the hover tokens' fill over
+/// it and their outline round it.
 fn paint_button(ui: &egui::Ui, theme: &Theme, r: Rect, hovered: bool) {
-    let fill = if hovered { theme.bg_tertiary() } else { theme.bg_secondary() };
+    let fill = if hovered { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
     ui.painter().rect_filled(r, CornerRadius::same(6), fill);
+    if hovered {
+        ui.painter().rect_stroke(r, CornerRadius::same(6), theme.hover_stroke(), StrokeKind::Inside);
+    }
 }
 
 /// A level's icon and words in `r`; `cut` when its words do not all fit (they end in an ellipsis).

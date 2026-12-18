@@ -236,6 +236,20 @@ header h1 {
 .notice-bell:hover,
 .notice-bell:focus-visible { color: var(--text); }
 .notice-bell.open { background: var(--accent); color: var(--text-on-accent); }
+/* Something waiting brightens the bell; with no notice, an accent dot where the count would be
+   (unread rooms, chat-notify.js unreadChats; the desktop's notice_bell.rs paint_dot). */
+.notice-bell.waiting { color: var(--text); }
+.notice-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+.notice-chats { margin: 4px 0; color: var(--text); font-size: var(--text-sm); }
 .notice-count {
   position: absolute;
   top: -5px;

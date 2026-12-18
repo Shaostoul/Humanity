@@ -310,7 +310,14 @@ pub fn band_rect(band: &[Pos2; 4]) -> Rect {
 /// A band's shape: `fill`, edged in its own colour, or in white at the active width while `strong`
 /// (under the pointer, or what it opens is open).
 pub fn band_shape(theme: &Theme, band: &[Pos2; 4], fill: Color32, strong: bool) -> Shape {
-    let edge = if strong { Stroke::new(theme.nav_active_border_width, theme.text_strong()) } else { Stroke::new(theme.border_width, fill) };
+    // Under the pointer, the hover outline in a colour that stands out from the band (white vanished
+    // on the clock's light pink, 2026-12-17), drawn inside the band's edge: centred on it, half of
+    // it fell on the dark bar beside the band and the rest was a hairline.
+    let edge: egui::epaint::PathStroke = if strong {
+        egui::epaint::PathStroke::from(theme.hover_stroke_on(fill)).inside()
+    } else {
+        Stroke::new(theme.border_width, fill).into()
+    };
     Shape::convex_polygon(band.to_vec(), fill, edge)
 }
 
@@ -751,11 +758,18 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: La
     let fill = if lit.is_some() || hover { full } else { full.lerp_to_gamma(theme.bg_card(), DIM) };
     let tri = triangle(screen, r.corner, s);
     if hover && style == LabelStyle::Level {
-        p.rect_filled(cell, 0.0, theme.bg_tertiary());
+        p.rect_filled(cell, 0.0, theme.hover_fill());
     }
     p.add(Shape::convex_polygon(tri.to_vec(), fill, Stroke::NONE));
     if focused {
         p.add(Shape::closed_line(tri.to_vec(), Stroke::new(2.0, theme.border_focus())));
+    } else if hover {
+        // Under the pointer: the hover outline round the triangle and, with the words level, round
+        // its word's cell too (the hover tokens, 2026-12-17).
+        p.add(Shape::closed_line(tri.to_vec(), theme.hover_stroke_on(fill)));
+        if style == LabelStyle::Level {
+            p.rect_stroke(cell, 0.0, theme.hover_stroke(), egui::StrokeKind::Inside);
+        }
     }
     let ink = ink(theme);
     let d = inward(r.corner);

@@ -431,7 +431,11 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
     ms.sort_by(f64::total_cmp);
     let (best, median) = (ms[0], ms[ms.len() / 2]);
     println!("the four corners, 2560x1440: fastest {best:.3} ms a frame, median {median:.3} (test build)");
-    assert!(best < 1.5, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
+    // 4 ms: a blow-up is several times the frame (a file read or a parse each frame), while a test
+    // build beside other sessions' compiles runs up to half again slower than alone (alone 1.08 ms,
+    // 2026-12-17; beside them 1.571 in v0.1591.0's release run and 1.648 the day before, both over
+    // the old 1.5 and both passing run alone, recorded FLAKY).
+    assert!(best < 4.0, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
     // Held to a whole second, the clock's next one is a second away.
     assert!(idle <= std::time::Duration::from_secs(1) && idle > std::time::Duration::from_millis(900), "an idle frame with the corners asks for one frame, at the clock's next second: {idle:?}");
     // The tint's mesh alone (13.13), round the shapes the corners stand on over Notes.
@@ -908,7 +912,8 @@ impl Drop for Pinned {
 /// the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time in the operator's form, every
 /// number its full figures, on a light pink band (`realm_clock`) along the slanted end of Life's
 /// section, level and inside the band, clear of the WIP badge and System's corner; a press opens the
-/// Calendar on today. Seen red 2026-12-15 with the seconds one too many: "the operator's form,
+/// Calendar on the day it shows. In UTC it says so (2026-12-17: the operator's zone was UTC and
+/// nothing on the clock said why it read the next day). Seen red 2026-12-15 with the seconds one too many: "the operator's form,
 /// YYYY:MM:DD:HH:MM:SS", left: "2026:12:15:14:03:10"; and with a press opening nothing: "a press
 /// opens the Calendar", left: Notes.
 #[test]
@@ -918,6 +923,8 @@ fn the_clock_stands_after_the_breadcrumb_and_opens_the_calendar() {
     assert_eq!(clock::words(PINNED, 0), "2026:12:15:14:03:09", "the operator's form, YYYY:MM:DD:HH:MM:SS");
     assert_eq!(clock::words(PINNED, -8 * 3600), "2026:12:15:06:03:09", "eight hours west of UTC");
     assert_eq!(clock::words(0, 0), "1970:01:01:00:00:00", "every number its full figures");
+    assert_eq!(clock::shown(PINNED, 0, true), "2026:12:15:14:03:09 UTC", "in UTC it says so");
+    assert_eq!(clock::shown(PINNED, 0, false), "2026:12:15:14:03:09", "in this computer's zone it says nothing more");
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
     let out = settle(&ctx, &mut theme, &mut state);
@@ -929,7 +936,7 @@ fn the_clock_stands_after_the_breadcrumb_and_opens_the_calendar() {
     assert!(band_rect(&band).contains(at.center()), "the clock takes clicks on its band: {at:?}, band {band:?}");
     let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_clock()));
     assert!(painted, "the band is the theme's realm_clock");
-    let words = clock::words(PINNED, 0);
+    let words = clock::shown(PINNED, 0, clock::utc());
     let (_, r) = texts(&out).into_iter().find(|(s, _)| *s == words).expect("the time is written");
     for p in [r.left_top(), r.right_top(), r.left_bottom(), r.right_bottom()] {
         assert_eq!(polygon_distance(&band, p), 0.0, "the time stands inside its band: {r:?}, band {band:?}");
@@ -938,8 +945,7 @@ fn the_clock_stands_after_the_breadcrumb_and_opens_the_calendar() {
     assert!(band[1].x <= right, "clear of the WIP badge and System's corner: band {band:?}, they start at {right}");
     click(&ctx, &mut theme, &mut state, at.center());
     assert_eq!(state.shell.active_page, GuiPage::Calendar, "a press opens the Calendar");
-    let today = crate::gui::pages::calendar::today();
-    assert_eq!((state.tools.cal_year, state.tools.cal_month, state.tools.cal_selected_day), today, "on today");
+    assert_eq!((state.tools.cal_year, state.tools.cal_month, state.tools.cal_selected_day), (2026, 12, 15), "on the day it shows");
 }
 
 /// THE DOOR GOES STRAIGHT INTO THE WORLD (13.14, the operator: "for play I like the idea of the door
@@ -1019,6 +1025,11 @@ fn bar_rects(ctx: &egui::Context) -> Vec<(&'static str, Rect)> {
 /// Notes, reached from Apps (a path of three levels), with the corners.
 fn on_notes_from_apps() -> GuiState {
     let mut state = on(GuiPage::Apps);
+    // The Notes page shows the notes only for an unlocked identity (kept encrypted per identity since
+    // BUG-533; locked, it is one notice with nothing to reach, and Tab after the bell found nothing):
+    // unlock one, the page a person with an identity uses (under a test the page reads no file).
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.profile.profile_public_key = "ab".repeat(32);
     state.go(GuiPage::Notes, How::Beside);
     state
 }
@@ -1173,5 +1184,96 @@ fn every_control_in_the_bars_answers_the_pointer() {
         }
         let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
         assert!(hinted, "{name}: its hint shows while the pointer rests on it");
+    }
+}
+
+// ── 13.15: whatever is under the pointer, seen plainly (2026-12-17) ────────────────────────────
+
+/// Where a shape is outlined plainly, if it is: a rectangle's edge in the hover stroke, or a path at
+/// the hover outline's width whose line stands out from the path's own fill at 3 to 1 or more (WCAG's
+/// minimum for a control's edge; a band), or, round no fill of its own (a corner's triangle, drawn
+/// over its colour), in a colour `Theme::hover_stroke_on` gives. 2026-12-17: the clock's band was
+/// outlined in white on its light pink, under 2 to 1, which an exact match of the stroke passed.
+fn outlined_in(s: &Shape, hover: egui::Stroke) -> Option<Rect> {
+    match s {
+        Shape::Rect(r) if r.stroke == hover => Some(r.rect),
+        Shape::Path(p) if p.stroke.width == hover.width => match p.stroke.color {
+            egui::epaint::ColorMode::Solid(c) if p.fill.a() == 255 && contrast(c, p.fill) >= 3.0 => Some(Rect::from_points(&p.points)),
+            egui::epaint::ColorMode::Solid(c) if p.fill.a() == 0 && [hover.color, Color32::WHITE, Color32::BLACK].contains(&c) => {
+                Some(Rect::from_points(&p.points))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// EVERY CONTROL IN THE BARS IS PLAIN UNDER THE POINTER (the operator, 2026-12-17: "the way the
+/// buttons highlight as I mouse over them is almost imperceptible. We need to make it more drastic so
+/// people with poor vision see it clearly."): with the pointer on each control of the two bars, an
+/// outline in the hover tokens' stroke stands round it. Seen red before the hover tokens: Back's face
+/// went from #000000 to #010101 and nothing more, "back: under the pointer it has the hover outline
+/// round it".
+#[test]
+fn every_control_in_the_bars_is_plain_under_the_pointer() {
+    let _pin = Pinned::at(PINNED);
+    let (ctx, mut theme, _p) = app();
+    let mut state = on_notes_from_apps();
+    settle(&ctx, &mut theme, &mut state);
+    let hover = theme.hover_stroke();
+    let controls = bar_controls();
+    for (name, r) in bar_rects(&ctx) {
+        // The page on screen is words, not a button.
+        if name == "crumb_current" {
+            continue;
+        }
+        let mut out = frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);
+        for _ in 0..2 {
+            out = frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);
+        }
+        // Greyed (Forward with nowhere to go): it takes no press, and says so by not lighting.
+        let want = controls.iter().find(|(n, _)| *n == name).map(|(_, id)| *id);
+        if want.and_then(|id| ctx.read_response(id)).is_some_and(|r| !r.enabled()) {
+            continue;
+        }
+        let outlined = shapes(&out).iter().filter_map(|s| outlined_in(s, hover)).any(|o| o.intersects(r));
+        assert!(outlined, "{name}: under the pointer it has the hover outline round it");
+    }
+}
+
+/// THE HOVER IS PLAIN IN THE THEME THE APP SHIPS, AND IN ITS DEFAULTS: the hover fill over each
+/// ground a control stands on is at least 1.5 to 1 from it, and the outline at least 3 to 1 (WCAG
+/// 1.4.11's contrast for the parts of a control). Seen red with hover still `bg_tertiary`: the
+/// shipped theme's #010101 over a #040404 card is 0.97 to 1, darker under the pointer.
+#[test]
+fn the_hover_is_plain_in_the_shipped_theme_and_the_defaults() {
+    for (whose, theme) in [("the shipped theme", load_theme()), ("the defaults", crate::gui::theme::default_theme())] {
+        for (name, ground) in [("bg_primary", theme.bg_primary()), ("bg_secondary", theme.bg_secondary()), ("bg_card", theme.bg_card())] {
+            let r = contrast(theme.hover_over(ground), ground);
+            assert!(r >= 1.5, "{whose}: the hover fill over {name} is {r:.2} to 1");
+            let r = contrast(theme.hover_stroke().color, ground);
+            assert!(r >= 3.0, "{whose}: the hover outline on {name} is {r:.2} to 1");
+            // And the words on a control under the pointer still read (2026-12-17: at 22% the fill,
+            // mixed in linear light, made the face #848484 and the words on it 3.1 to 1).
+            let r = contrast(theme.text_primary(), theme.hover_over(ground));
+            assert!(r >= 4.5, "{whose}: the words on {name} under the pointer are {r:.2} to 1");
+        }
+        // On a coloured ground the outline takes a colour that stands out from it (2026-12-17: white
+        // on the clock's light pink band was under 2 to 1): every band and every corner's colour.
+        for (name, ground) in [
+            ("warning", theme.warning()),
+            ("realm_bell", theme.realm_bell()),
+            ("realm_clock", theme.realm_clock()),
+            ("realm_door", theme.realm_door()),
+            ("realm_life", theme.realm_life()),
+            ("realm_system", theme.realm_system()),
+            ("realm_play", theme.realm_play()),
+            ("realm_society", theme.realm_society()),
+        ] {
+            let edge = theme.hover_stroke_on(ground);
+            let r = contrast(edge.color, ground);
+            assert!(r >= 3.0, "{whose}: the hover outline on {name} is {r:.2} to 1");
+            assert_eq!(edge.width, theme.hover_stroke().width, "{whose}: on {name}, the hover outline's width");
+        }
     }
 }

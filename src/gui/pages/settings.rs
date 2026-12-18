@@ -1710,6 +1710,9 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("settings.appearance.colors.text_on_accent"), &mut theme.text_on_accent as *mut _),
                     (t("settings.appearance.colors.border"), &mut theme.border as *mut _),
                     (t("settings.appearance.colors.border_focus"), &mut theme.border_focus as *mut _),
+                    // Whatever is under the pointer (2026-12-17): the fill laid over it and its outline.
+                    (t("settings.appearance.colors.hover_fill"), &mut theme.hover_fill as *mut _),
+                    (t("settings.appearance.colors.hover_outline"), &mut theme.hover_outline as *mut _),
                 ];
                 for (label, ptr) in labels_left {
                     let ui_l = &mut cols[0];
@@ -2493,6 +2496,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
             make_card(ui, t("settings.widgets.card_controls"), &mut |ui| {
                 any_changed |= styled_slider(ui, &ss, t("settings.widgets.slider_track_height"), &mut theme.slider_track_height, 1.0..=12.0, label_color);
                 any_changed |= styled_slider(ui, &ss, t("settings.widgets.slider_thumb_radius"), &mut theme.slider_thumb_radius, 3.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.hover_outline_width"), &mut theme.hover_outline_width, 1.0..=6.0, label_color);
             });
             ui.add_space(spacing_sm);
 

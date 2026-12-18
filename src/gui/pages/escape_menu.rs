@@ -479,8 +479,11 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             }
 
             let aa_resp = named(ui.interact(aa, Id::unique("nav_display_mode"), Sense::click()), true, None, t("nav.display_mode"));
-            let fill = if aa_resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
+            let fill = if aa_resp.hovered() { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
             ui.painter().rect_filled(aa, CornerRadius::same(6), fill);
+            if aa_resp.hovered() {
+                ui.painter().rect_stroke(aa, CornerRadius::same(6), theme.hover_stroke(), egui::StrokeKind::Inside);
+            }
             ui.painter().text(aa.center(), egui::Align2::CENTER_CENTER, mode.glyph(), FontId::proportional(theme.font_size_small), theme.text_muted());
             if aa_resp.hint_below(rows_height(ctx, theme), "nav.display_mode_hint").clicked() {
                 state.shell.nav.display = state.shell.nav.display.next();
@@ -505,9 +508,13 @@ pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     // Disabled when there is nowhere to go: not a Tab stop and not clickable, its hint still under
     // the pointer (the hint system's disabled hover).
     let resp = ui.add_enabled_ui(can, |ui| named(ui.interact(r, id, Sense::click()), can, None, t(name))).inner;
-    let fill = if can && resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
+    let hovered = can && resp.hovered();
+    let fill = if hovered { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
     let ink = if can { theme.text_primary() } else { tint(theme.text_muted(), 110) };
     ui.painter().rect_filled(r, CornerRadius::same(6), fill);
+    if hovered {
+        ui.painter().rect_stroke(r, CornerRadius::same(6), theme.hover_stroke(), egui::StrokeKind::Inside);
+    }
     let ir = r.shrink(r.height() * 0.28);
     if back {
         crate::gui::widgets::icons::paint_arrow_left(ui.painter(), ir, ink);
@@ -590,9 +597,13 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
 /// `active` is the colour it is marked in when the page on screen is in its list.
 fn more_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, popup: Id, active: Option<Color32>, rest: &[(bool, &NavButton)], size: f32) -> bool {
     let resp = named(ui.interact(r, popup.with("button"), Sense::click()), true, Some(active.is_some()), t("nav.more"));
-    let fill = if let Some(col) = active { tint(col, 46) } else if resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
+    let fill = if let Some(col) = active { tint(col, 46) } else { theme.bg_secondary() };
+    let fill = if resp.hovered() { theme.hover_over(fill) } else { fill };
     let painter = ui.painter();
     painter.rect_filled(r, CornerRadius::same(6), fill);
+    if resp.hovered() {
+        painter.rect_stroke(r, CornerRadius::same(6), theme.hover_stroke(), egui::StrokeKind::Inside);
+    }
     let ink = if active.is_some() || resp.hovered() { theme.text_strong() } else { theme.text_secondary() };
     let g = painter.layout_no_wrap(t("nav.more").to_string(), FontId::proportional(size), ink);
     painter.galley(egui::pos2(r.left() + PAD, r.center().y - g.size().y / 2.0), g, ink);

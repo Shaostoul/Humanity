@@ -51,6 +51,22 @@ The rules that do belong here, because they are rules rather than values:
 - Add a token to `theme.ron` AND an accessor in `src/gui/theme.rs`. Adding one
   without wiring it into the Settings editor breaks the coverage test.
 - Do not hand-edit `web/shared/theme.css`. Edit the RON and run `just theme`.
+- **Under the pointer, the hover tokens, never a background** (2026-12-17, the operator: "the way
+  the buttons highlight as I mouse over them is almost imperceptible. We need to make it more
+  drastic so people with poor vision see it clearly."). Anything drawn by hand under the pointer
+  takes `theme.hover_over(its own colour)` and an outline in `theme.hover_stroke()`, or on a coloured
+  ground `theme.hover_stroke_on(that colour)`, which turns black or white where the outline would not
+  stand out at 3 to 1 (the tokens
+  `hover_fill`, `hover_outline`, `hover_outline_width`), the outline painted after layout so it
+  takes no room. egui's own widgets take the fill and the outline's colour from `apply_to_egui` at
+  their resting stroke's width, never wider: egui takes a state's stroke width out of a button's
+  margin, so a wider hovered stroke made every button that sets its own stroke shrink under the
+  pointer (`button.rs` `a_button_keeps_its_size_under_the_pointer`). The universal button and
+  `compact_button` take them in `Button::show` and `compact_button`, the website from `--bg-hover`,
+  `--hover-outline`, `--hover-outline-width` and theme.css's hover rule. Until then the hover was
+  `bg_tertiary`, which a dark theme makes as dark as the button (#010101 on #040404: darker under
+  the pointer). `corners_tests.rs` `the_hover_is_plain_in_the_shipped_theme_and_the_defaults`
+  holds the shipped theme to it.
 - **Other sites' logo colours are NOT tokens, deliberately** (2026-11-29). The real logos beside a
   person's profile links (`widgets::logo_tile`, web `.logo-tile`) are drawn in the one colour each
   brand's rules name, and every brand forbids recolouring its logo, so those colours are data beside
@@ -383,6 +399,11 @@ Button::primary("Save").icon_trailing("\u{2192}").show(ui, theme);
 - `Ghost`, transparent, inline links / nav back / icon-only
 
 **Three sizes:** `Small`, `Medium` (default), `Large`, drives both font size and min-height from theme tokens.
+
+**Under the pointer** every variant takes the hover tokens' fill over its own and their outline round
+it (2026-12-17, Tokens above). egui keeps a button's explicit fill and stroke whatever the pointer
+does, so `show` picks the fill from the response egui already holds for the id the button is about to
+take, and draws the outline from the button's own response.
 
 **No literal colors, no magic numbers.** All styling derives from `Theme`. Want different button corners app-wide? Edit `border_radius` in `data/gui/theme.ron`. Want all primaries to be tighter? Adjust `button_height`. Settings-page theming works for free.
 

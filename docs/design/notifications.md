@@ -172,6 +172,14 @@ sound is a row.
      only from an open chat tab, and the list is that tab's memory, so another page would show a
      bell that could never fill. The sound menu's button beside it showed a bell too; it is a
      speaker now, so the header has one bell and it means the notices.
+   - **With no notice waiting but a conversation unread, an accent dot stands where the count
+     would** (2026-12-17, the operator: "it shows 1 unread but the notification icon isn't lit
+     up"), the bell says so to a screen reader, and its panel says how many conversations are
+     unread, with Open Chat on the desktop (`widgets/notice_bell.rs` `paint_dot`,
+     `gui/notice_panel.rs`). The number still counts notices alone: a room is at mentions unless set
+     otherwise, so its ordinary lines are unread without notifying. The website's dot counts the
+     rooms its chat page marks unread (`chat-notify.js` `unreadChats`, from chat-ui.js
+     `markUnread`), not yet its direct messages. Checked against the code 2026-12-17.
    - **Kept in memory for the run (the tab, on the website), never written to disk.** What was
      said is kept only when the person's "What a notice shows" setting shows the message when it
      arrives; otherwise who, where and when. Rung 4 moves it to the encrypted local store beside

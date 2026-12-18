@@ -105,8 +105,11 @@ test('each corner opens its realm, named and hinted, the page\'s realm lit', () 
 test('the clock says the date and time in the language\'s form, in this computer\'s time or UTC', () => {
   const at = new Date(Date.UTC(2026, 11, 17, 3, 4, 5));
   const utc = cornersOn({ local: { [SETTINGS]: { nav_top_bar: 'corners', timestamp_zone: 'utc' } } });
-  assert.strictEqual(utc.ctx.hosNav.clockWords(at), t('realm.clock_format', { year: '2026', month: '12', day: '17', hour: '03', minute: '04', second: '05' }));
-  assert.strictEqual(utc.ctx.hosNav.clockWords(at), '2026:12:17:03:04:05', 'the operator\'s YYYY:MM:DD:HH:MM:SS in English');
+  const words = t('realm.clock_format', { year: '2026', month: '12', day: '17', hour: '03', minute: '04', second: '05' });
+  assert.strictEqual(words, '2026:12:17:03:04:05', 'the operator\'s YYYY:MM:DD:HH:MM:SS in English');
+  // In UTC it says so (2026-12-17: the operator\'s zone was UTC and nothing on the clock said why it read the next day).
+  assert.strictEqual(utc.ctx.hosNav.clockWords(at), t('realm.clock_utc', { time: words }), 'in UTC, UTC after the time');
+  assert.strictEqual(utc.ctx.hosNav.clockWords(at), '2026:12:17:03:04:05 UTC');
   const local = cornersOn();
   const two = (n) => String(n).padStart(2, '0');
   assert.strictEqual(local.ctx.hosNav.clockWords(at), [at.getFullYear(), two(at.getMonth() + 1), two(at.getDate()), two(at.getHours()), two(at.getMinutes()), two(at.getSeconds())].join(':'), 'this computer\'s time by default');

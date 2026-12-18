@@ -90,6 +90,16 @@ function pxToRem(px) {
 function buildCss(tokens) {
   const t = tokens;
   const c = (k) => toCss(t[k]) || '#000';
+  // A see-through colour laid OVER a control, the same to the eye as in the desktop app: the app
+  // mixes it in linear light (theme.rs `translucent`), a browser in sRGB, so the same 12% white
+  // is #626262 over black there and #1f1f1f here. The website takes the alpha that gives the app's
+  // result over black (the sRGB encoding of the app's alpha).
+  const overlay = (k) => {
+    const tok = t[k];
+    if (!tok || tok.a === undefined || tok.a >= 1) return c(k);
+    const a = tok.a <= 0.0031308 ? tok.a * 12.92 : 1.055 * Math.pow(tok.a, 1 / 2.4) - 0.055;
+    return toCss({ ...tok, a: Math.round(a * 1000) / 1000 });
+  };
 
   const spacing_xs = n(t.spacing_xs, 2);
   const spacing_sm = n(t.spacing_sm, 4);
@@ -110,9 +120,15 @@ function buildCss(tokens) {
   lines.push(`  --bg-secondary: ${c('bg_secondary')};`);
   lines.push(`  --bg-tertiary: ${c('bg_tertiary')};`);
   lines.push(`  --bg-card: ${c('bg_card')};`);
-  lines.push(`  --bg-card-hover: ${c('bg_tertiary')};`);
+  lines.push(`  --bg-card-hover: ${overlay('hover_fill')};`);
   lines.push(`  --bg-input: ${c('bg_tertiary')};`);
-  lines.push(`  --bg-hover: ${c('bg_tertiary')};`);
+  lines.push(`  --bg-hover: ${overlay('hover_fill')};`);
+  // Whatever is under the pointer (2026-12-17, the operator: "the way the buttons highlight as I
+  // mouse over them is almost imperceptible"): the see-through fill over it (--bg-hover above) and
+  // the outline round it, theme.css's hover rule.
+  lines.push(`  --hover-fill: ${overlay('hover_fill')};`);
+  lines.push(`  --hover-outline: ${c('hover_outline')};`);
+  lines.push(`  --hover-outline-width: ${n(t.hover_outline_width, 2)}px;`);
   lines.push(`  --bg-modal: ${c('bg_modal')};`);
   lines.push(`  --bg-panel: ${c('bg_panel')};`);
   lines.push(`  --bg-sidebar: ${c('bg_sidebar')};`);
@@ -349,9 +365,12 @@ const LIGHT = {
   '--bg-secondary': '#e8e8e8',
   '--bg-tertiary': '#e0e0e0',
   '--bg-card': '#ffffff',
-  '--bg-card-hover': '#f0f0f0',
+  // Under the pointer: a see-through black over the control, and a near-black outline round it.
+  '--bg-card-hover': 'rgba(0, 0, 0, 0.2)',
   '--bg-input': '#ffffff',
-  '--bg-hover': '#e0e0e0',
+  '--bg-hover': 'rgba(0, 0, 0, 0.2)',
+  '--hover-fill': 'rgba(0, 0, 0, 0.2)',
+  '--hover-outline': '#111111',
   '--bg-modal': 'rgba(0, 0, 0, 0.45)',
   '--bg-panel': '#ffffff',
   '--bg-sidebar': '#ebebeb',

@@ -99,9 +99,12 @@
   --bg-secondary: #010101;
   --bg-tertiary: #010101;
   --bg-card: #040404;
-  --bg-card-hover: #010101;
+  --bg-card-hover: rgba(255, 255, 255, 0.313);
   --bg-input: #010101;
-  --bg-hover: #010101;
+  --bg-hover: rgba(255, 255, 255, 0.313);
+  --hover-fill: rgba(255, 255, 255, 0.313);
+  --hover-outline: #ffffff;
+  --hover-outline-width: 2px;
   --bg-modal: rgba(0, 0, 0, 0.7);
   --bg-panel: #000000;
   --bg-sidebar: #000000;
@@ -304,9 +307,11 @@
   --bg-secondary: #e8e8e8;
   --bg-tertiary: #e0e0e0;
   --bg-card: #ffffff;
-  --bg-card-hover: #f0f0f0;
+  --bg-card-hover: rgba(0, 0, 0, 0.2);
   --bg-input: #ffffff;
-  --bg-hover: #e0e0e0;
+  --bg-hover: rgba(0, 0, 0, 0.2);
+  --hover-fill: rgba(0, 0, 0, 0.2);
+  --hover-outline: #111111;
   --bg-modal: rgba(0, 0, 0, 0.45);
   --bg-panel: #ffffff;
   --bg-sidebar: #ebebeb;
@@ -436,6 +441,30 @@ h4 { font-size: var(--text-base); }
 [data-no-rgb] .nav-separator,
 [data-no-rgb] .footer-toggle,
 [data-no-rgb] .mobile-hub-group a.active { animation: none !important; }
+
+/* Whatever is under the pointer, seen clearly (2026-12-17, the operator: "the way
+   the buttons highlight as I mouse over them is almost imperceptible. We need to
+   make it more drastic so people with poor vision see it clearly."): the hover
+   tokens' outline round every control (--hover-outline, --hover-outline-width,
+   data/gui/theme.ron's hover_outline), as the desktop app draws it
+   (Theme::hover_stroke), inside the control's edge so it never covers a
+   neighbour; the fill under it is --bg-hover. Before the focus ring, which wins
+   where both apply. !important because many pages set outline: none. */
+button:not(:disabled):hover,
+select:not(:disabled):hover,
+summary:hover,
+[role="button"]:not([aria-disabled="true"]):hover,
+[role="tab"]:hover,
+[role="option"]:hover,
+[role="menuitem"]:hover,
+input[type="checkbox"]:not(:disabled):hover,
+input[type="radio"]:not(:disabled):hover,
+a.btn:hover,
+.hos-corner:hover,
+.hos-crumb-face:hover {
+  outline: var(--hover-outline-width) solid var(--hover-outline) !important;
+  outline-offset: calc(-1 * var(--hover-outline-width)) !important;
+}
 
 /* A visible focus ring on every control reached by keyboard (WCAG 2.4.7; the
    accessibility audit, docs/design/wcag-audit-2026-10-23.md). Many pages set

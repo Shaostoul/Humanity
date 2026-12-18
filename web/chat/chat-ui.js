@@ -2505,6 +2505,8 @@ function renderUnreadDots() {
       el.appendChild(dot);
     }
   });
+  // The header bell's dot follows (chat-notify.js, 2026-12-17).
+  if (window.HosChatNotify && window.HosChatNotify.refreshBell) window.HosChatNotify.refreshBell();
 }
 
 // Hook into handleMessage to track unread for other channels.

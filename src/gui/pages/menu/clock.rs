@@ -8,11 +8,14 @@
 //!   but the year's four, the hours 0 to 23. Another language may put them in its own order.
 //! - **In the time zone the app shows times in**: this computer's, or UTC, as chosen under Settings >
 //!   Appearance > Time zone (chat/timestamps.rs `timestamp_zone`, which the times beside messages
-//!   follow too).
+//!   follow too). In UTC it says so after the time (`realm.clock_utc`; 2026-12-17: the operator's
+//!   setting was UTC, and at 7:32 in the evening in California the clock read 03:32 the next day
+//!   with nothing on it saying why).
 //! - **Level, not along the slant**: nineteen figures do not fit along a slant only the bar's height
 //!   long, as the three WIP letters do. The band is as wide as the words in the figure font, every
 //!   figure as wide as the next, so it keeps its width as the seconds turn.
-//! - **Pressing it opens the Calendar on today**; resting on it, or reaching it with Tab, says so.
+//! - **Pressing it opens the Calendar on the day it shows** (in UTC, the UTC date; the Calendar's own
+//!   Today is this computer's); resting on it, or reaching it with Tab, says so.
 //!
 //! WHAT IS DATA: its words (`realm.clock_format`, `realm.clock_label` its screen-reader name with the
 //! time in it, `realm.clock_hint`), its colour (the theme's `realm_clock`, in Settings > Appearance
@@ -70,6 +73,18 @@ fn now() -> (i64, i64, u32) {
     (secs, offset, d.subsec_nanos())
 }
 
+/// Whether the clock shows UTC (Settings > Appearance > Time zone): an atomic's read, cheap each
+/// frame. Not the same as an offset of 0: London is at 0 in winter and is still local time.
+pub(crate) fn utc() -> bool {
+    crate::gui::pages::chat::timestamp_zone() == crate::gui::pages::chat::TimestampZone::Utc
+}
+
+/// What the clock shows: [`words`], with UTC after them when that is the zone (`realm.clock_utc`).
+pub fn shown(unix_secs: i64, offset_secs: i64, utc: bool) -> String {
+    let w = words(unix_secs, offset_secs);
+    if utc { tf("realm.clock_utc", &[("time", &w)]) } else { w }
+}
+
 /// The clock's words at Unix time `unix_secs` in a zone `offset_secs` east of UTC
 /// (`realm.clock_format`): in English "2026:12:15:14:03:09".
 pub fn words(unix_secs: i64, offset_secs: i64) -> String {
@@ -101,7 +116,7 @@ fn layout(ctx: &egui::Context, theme: &Theme, words: &str) -> Arc<egui::Galley> 
 /// clock is not read for it (the tint asks for the width every frame, and reading this computer's
 /// time zone is the slow part).
 pub fn width(ctx: &egui::Context, theme: &Theme) -> f32 {
-    let g = layout(ctx, theme, &words(0, 0));
+    let g = layout(ctx, theme, &shown(0, 0, utc()));
     g.size().x + g.size().y + 2.0 * PAD
 }
 
@@ -121,11 +136,11 @@ pub fn band(ctx: &egui::Context, theme: &Theme, section: &[Pos2; 4]) -> [Pos2; 4
 }
 
 /// Draw the clock on `band` (corners.rs `sliver`, on the top-left corner's section) in the top bar's
-/// `ui`; a press opens the Calendar on today.
+/// `ui`; a press opens the Calendar on the day it shows.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2; 4]) {
     let ctx = ui.ctx().clone();
     let (secs, offset, nanos) = now();
-    let words = words(secs, offset);
+    let words = shown(secs, offset, utc());
     // The next second's figures: one frame asked for at its start, none sooner.
     ctx.request_repaint_after(Duration::from_nanos(u64::from(1_000_000_000_u32.saturating_sub(nanos)).max(1)));
     let rect = corners::band_rect(band);
@@ -133,7 +148,8 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     let resp = em::named(ui.interact(rect, Id::unique(CLOCK_ID), Sense::click()), true, None, &name).hint_below(rect.bottom(), "realm.clock_hint");
     paint(ui.painter(), theme, band, rect, &words, resp.hovered() || resp.has_focus(), resp.has_focus());
     if resp.clicked() {
-        crate::gui::pages::calendar::show_today(state);
+        let (y, m, d) = humanity_systems::persistence::civil_from_days((secs + offset).div_euclid(86_400));
+        crate::gui::pages::calendar::show_day(state, (y as i32, m, d));
         state.go(GuiPage::Calendar, How::Beside);
     }
 }

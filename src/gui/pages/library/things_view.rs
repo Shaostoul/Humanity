@@ -482,9 +482,9 @@ fn tiles(ui: &mut Ui, theme: &Theme, reduce: bool, things: &Things, order: &[Ref
             let Some(&r) = order.get(i) else { break };
             let tile = Rect::from_min_size(Pos2::new(rect.left() + j as f32 * (tile_w + gap), rect.top()), Vec2::new(tile_w, tile_h));
             let resp = ui.interact(tile, egui::Id::unique(("things_tile", r)), Sense::click()).hint("things.open_hint");
-            let fill = if resp.hovered() { theme.bg_tertiary() } else { theme.bg_card() };
+            let (fill, edge) = if resp.hovered() { (theme.hover_over(theme.bg_card()), theme.hover_stroke()) } else { (theme.bg_card(), Stroke::new(1.0_f32, theme.border())) };
             let corners = egui::CornerRadius::same(theme.border_radius.round().clamp(0.0, 255.0) as u8);
-            ui.painter().rect(tile, corners, fill, Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
+            ui.painter().rect(tile, corners, fill, edge, egui::StrokeKind::Inside);
             let mut c = inside(ui, tile.shrink(pad), ("things_tile_in", r));
             let t_ = things.thing(r);
             cards::clamped(&mut c, theme, &t_.name, theme.font_size_body, theme.text_primary(), 2);
@@ -513,9 +513,12 @@ fn rows(ui: &mut Ui, theme: &Theme, reduce: bool, things: &Things, order: &[Ref]
     virtual_rows(ui, reduce, "things_rows", row_h, order.len(), to_top, |ui, i, rect| {
         let r = order[i];
         let resp = ui.interact(rect, egui::Id::unique(("things_row", r)), Sense::click()).hint("things.open_hint");
-        let stripe = if resp.hovered() { Some(theme.bg_tertiary()) } else if i % 2 == 1 { Some(theme.row_stripe()) } else { None };
+        let stripe = if resp.hovered() { Some(theme.hover_fill()) } else if i % 2 == 1 { Some(theme.row_stripe()) } else { None };
         if let Some(fill) = stripe {
             ui.painter().rect_filled(rect, egui::CornerRadius::same(theme.border_radius as u8), fill);
+        }
+        if resp.hovered() {
+            ui.painter().rect_stroke(rect, egui::CornerRadius::same(theme.border_radius as u8), theme.hover_stroke(), egui::StrokeKind::Inside);
         }
         let mut c = inside(ui, rect.shrink2(Vec2::new(theme.spacing_sm, theme.spacing_xs)), ("things_row_in", r));
         let t_ = things.thing(r);
@@ -623,9 +626,12 @@ fn table(ui: &mut Ui, theme: &Theme, reduce: bool, s: &mut State, order: &[Ref],
         for (i, &r) in order.iter().enumerate().take(last).skip(first) {
             let rect = Rect::from_min_size(Pos2::new(body_top.x, body_top.y + row_h * i as f32), Vec2::new(total, row_h));
             let resp = ui.interact(rect, egui::Id::unique(("things_trow", r)), Sense::click()).hint("things.open_hint");
-            let fill = if resp.hovered() { Some(theme.bg_tertiary()) } else if i % 2 == 1 { Some(theme.row_stripe()) } else { None };
+            let fill = if resp.hovered() { Some(theme.hover_fill()) } else if i % 2 == 1 { Some(theme.row_stripe()) } else { None };
             if let Some(fill) = fill {
                 ui.painter().rect_filled(rect, egui::CornerRadius::same(theme.border_radius as u8), fill);
+            }
+            if resp.hovered() {
+                ui.painter().rect_stroke(rect, egui::CornerRadius::same(theme.border_radius as u8), theme.hover_stroke(), egui::StrokeKind::Inside);
             }
             let t_ = things.thing(r);
             let mut x = rect.left();

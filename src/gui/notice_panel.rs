@@ -22,7 +22,7 @@ use crate::gui::layers::{self, Layer};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
 use crate::gui::{GuiPage, GuiState};
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf};
 use crate::notifications::{self as n, list::Entry};
 
 /// The bell is the help button's size, beside it.
@@ -44,6 +44,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         return;
     }
     let unseen = state.updates.notify.list.unseen();
+    // Conversations with something unread: the bell's dot when no notice waits (widgets/notice_bell.rs).
+    let chats = crate::gui::bottom_strip::chat_footer::unread_count(state);
     let open = state.updates.notify.panel_open;
     // With the four corners the bell stands on a band of its own at the end of Society's corner
     // (docs/design/navigation-redesign.md 13.12), in the theme's `realm_bell`.
@@ -59,16 +61,16 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         // made it a nameless Tab stop of its own beside the bell (the top menu's a11y walk).
         .sense(egui::Sense::hover())
         .show(ctx, |ui| {
-            let label = widgets::notice_bell::label_for(unseen);
+            let label = widgets::notice_bell::label_with(unseen, chats);
             let size = crate::gui::pages::escape_menu::corner_size(ctx, theme);
             let Some(band) = band else {
-                return widgets::notice_bell::notice_bell(ui, theme, size, unseen, open, &label);
+                return widgets::notice_bell::notice_bell(ui, theme, size, unseen, chats, open, &label);
             };
             // The band goes under the bell; its edge turns white once the bell says it is hovered.
             let p = ui.painter().with_clip_rect(ctx.content_rect());
             let under = p.add(egui::Shape::Noop);
             let hit = crate::gui::pages::menu::corners::band_rect(&band).size();
-            let resp = widgets::notice_bell::notice_bell_on(ui, theme, size, unseen, open, &label, theme.realm_bell(), hit);
+            let resp = widgets::notice_bell::notice_bell_on(ui, theme, size, unseen, chats, open, &label, theme.realm_bell(), hit);
             p.set(under, crate::gui::pages::menu::corners::band_shape(theme, &band, theme.realm_bell(), resp.hovered() || open));
             resp
         });
@@ -81,17 +83,19 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     if state.updates.notify.panel_open {
         // Seen means the panel was opened; a notice arriving while it is open is seen at once.
         state.updates.notify.list.mark_seen();
-        if !draw_panel(ctx, theme, state, anchor, just_opened) {
+        if !draw_panel(ctx, theme, state, anchor, just_opened, chats) {
             state.updates.notify.panel_open = false;
         }
     }
 }
 
 /// The panel under the bell. False when it should close (Escape, a click outside it and the bell,
-/// or an entry opened).
-fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::Rect, just_opened: bool) -> bool {
+/// an entry opened, or the Chat page). `chats`: how many conversations have something unread, said
+/// in a line of its own above the notices (the bell's dot, widgets/notice_bell.rs).
+fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::Rect, just_opened: bool, chats: usize) -> bool {
     let mut keep_open = true;
     let mut picked: Option<Entry> = None;
+    let mut to_chat = false;
     let mut clear = false;
     let show = state.prefs.settings.notifications.show;
     let file = n::data::get();
@@ -122,6 +126,15 @@ fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::
                 });
                 ui.label(RichText::new(t("notifications.panel_note")).size(theme.font_size_small).color(theme.text_muted()));
                 ui.add_space(theme.spacing_xs);
+                if chats > 0 {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(tf("notifications.panel_chats", &[("count", &chats.to_string())])).size(theme.font_size_small).color(theme.text_primary()));
+                        if widgets::Button::secondary(t("notifications.panel_chats_open")).hint("notifications.panel_chats_open_hint").show(ui, theme) {
+                            to_chat = true;
+                        }
+                    });
+                    ui.add_space(theme.spacing_xs);
+                }
                 if state.updates.notify.list.is_empty() {
                     ui.label(RichText::new(t("notifications.panel_empty")).size(theme.font_size_small).color(theme.text_secondary()));
                     return;
@@ -140,6 +153,10 @@ fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::
     }
     if let Some(e) = picked {
         open_entry(state, &e);
+        keep_open = false;
+    }
+    if to_chat {
+        state.go(GuiPage::Chat, crate::gui::How::From);
         keep_open = false;
     }
     if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {

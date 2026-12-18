@@ -352,9 +352,10 @@ pub(super) fn draw_ask_box(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, in
         Vec2::new(box_w, box_h),
     );
     let hovered = resp.hovered();
-    let fill = if hovered { theme.bg_tertiary() } else { row_bg };
+    let fill = if hovered { theme.hover_over(row_bg) } else { row_bg };
+    let edge = if hovered { theme.hover_stroke() } else { Stroke::new(1.0_f32, theme.border()) };
     ui.painter().rect_filled(box_rect, CornerRadius::same(4), fill);
-    ui.painter().rect_stroke(box_rect, CornerRadius::same(4), Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
+    ui.painter().rect_stroke(box_rect, CornerRadius::same(4), edge, egui::StrokeKind::Inside);
     // Clipped to the box, so a long name cannot spill over the chat.
     let painter = ui.painter_at(box_rect.shrink(1.0));
     let line_h = theme.font_size_small + 4.0;

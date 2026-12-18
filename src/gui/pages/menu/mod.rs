@@ -195,9 +195,12 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let icon = theme.nav_icon_size;
             let r = Rect::from_min_size(egui::pos2(full.left(), full.center().y - bh / 2.0), Vec2::new((8.0 + icon + 6.0 + tw + 10.0).max(em::least_width(ctx)), bh));
             let resp = em::named(ui.interact(r, Id::unique("menu_page_back"), Sense::click()), true, None, words);
-            let fill = if resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
+            let fill = if resp.hovered() { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
             let p = ui.painter();
             p.rect_filled(r, CornerRadius::same(6), fill);
+            if resp.hovered() {
+                p.rect_stroke(r, CornerRadius::same(6), theme.hover_stroke(), egui::StrokeKind::Inside);
+            }
             crate::gui::widgets::icons::paint_arrow_left(p, Rect::from_min_size(egui::pos2(r.left() + 6.0, r.center().y - icon / 2.0), Vec2::splat(icon)), theme.text_primary());
             p.text(egui::pos2(r.left() + 8.0 + icon + 6.0, r.center().y), egui::Align2::LEFT_CENTER, words, FontId::proportional(size), theme.text_primary());
             if resp.hint("menu.back_hint").clicked() && !state.back() {
