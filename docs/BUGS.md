@@ -8334,10 +8334,12 @@ he noticed the "2+ hour task".
 - **Fix**: written 0600 on Unix, and an older file set to 0600 too; on Windows it takes the data folder's permissions (the signed-in user, the administrators and SYSTEM).
 - **Held by**: `the_claim_code_file_is_written_for_the_relay_alone` (its mode assertions run on Linux CI; this Windows machine compiles them out).
 
-## BUG-374: the held caller's domain line does not keep a signed chat line out (OPEN, found 2026-11-21)
+## BUG-374: the held caller's domain line does not keep a signed chat line out (FIXED 2026-11-22, closed here 2026-12-17; found 2026-11-21)
 
 **Found by** the owner branch's third review (S6): the comments said "a signed chat line never passes", but a chat message may hold a newline, so a chat line whose content is a held caller's purpose is signed over the same bytes and broadcast.
 - **Now**: the comments in src/relay/handlers/held.rs, core held_seal.rs and web/shared/held-seal.js and the cryptography table say so plainly. It closes when the relay refuses chat lines beginning with a `hum/` domain line (the signed-requests branch, round 2); after both branches merge, the held caller moves onto that request scheme.
+- **Fixed 2026-11-22, when the signed requests merged**, and this entry left OPEN until the bug lane checked it on 2026-12-17: both apps sign each held part request as the v2 signed request (`src/net/held.rs` `Caller::headers` through `sign_request`; `web/chat/chat-held.js` `callerHeaders` through `pqRequestPreimage`), `hum/request/v2\n{audience}\n{purpose}\n{time}`, which no chat line can equal, and the relay verifies only that (`src/relay/handlers/held.rs` `signed_caller`, `files.rs` `check_signed`, `signed_request::check`). The relay refuses every chat line that begins with a `hum/` domain line (`src/relay/relay.rs`, `starts_with_signing_domain`), so even the old `purpose\ntime` shape could not be sent. The other ways a chat text travels carry no author's signature to replay: an edit is unsigned, and a line from a linked server carries its origin server's signature over `fed_chat\n...`. held.rs already said CLOSED; core `held_seal.rs`, `web/shared/held-seal.js` and the cryptography table's Held copies row still said it was open and are corrected.
+- **Held by**: `crates/humanity-protocol/src/signed_request.rs` `a_held_callers_purpose_is_never_a_chat_line` (each route's caller purpose, and the text its signed request would need, is refused as a chat line; red with `caller_purpose` leaving its domain line off) and `src/relay/chat_access_tests.rs` `a_chat_line_shaped_like_a_signed_request_is_refused` (the relay refuses such a line end to end).
 
 ## BUG-375: removing a successor read as taking their access back (FIXED in words 2026-11-21, found 2026-11-21)
 
