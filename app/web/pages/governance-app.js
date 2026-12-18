@@ -121,12 +121,12 @@
           const t = texts[p.proposal_object_id] || {};
           // Fall back to the type heading when a payload could not be read, so
           // a card is never blank; the type then reads as the label it always was.
-          const heading = t.title ? t.title : p.proposal_type;
+          const heading = t.title ? t.title : typeWords(p.proposal_type);
           card.innerHTML =
             '<h3>' + escapeHtml(heading) + '</h3>' +
             '<div class="proposal-meta">' +
               '<span class="scope-badge ' + p.scope + '">' + p.scope + '</span>' +
-              (t.title ? ' <span class="prop-type-tag">' + escapeHtml(p.proposal_type) + '</span>' : '') +
+              (t.title ? ' <span class="prop-type-tag">' + escapeHtml(typeWords(p.proposal_type)) + '</span>' : '') +
               ' ' + i18n.t('governance.proposer_label') + ' <code>' + escapeHtml(p.proposer_did.slice(0, 24)) + '...</code>' +
               ' \u2022 ' + i18n.t('governance.closes_at', { time: fmtTime(p.closes_at) }) +
             '</div>' +
@@ -310,21 +310,6 @@
      * storage/governance.rs::index_proposal, so a proposal made here is
      * indistinguishable from one made in the app. */
 
-    // Mirrors src/gui/pages/governance.rs::PROPOSAL_TYPES. The relay's full
-    // authored set is data/governance/proposal_types.ron (9 kinds, each with
-    // its own quorum and pass thresholds), but no endpoint serves that file to
-    // a browser, so both clients offer the same curated three. If a
-    // proposal-types endpoint ever lands, both clients should read it instead.
-    const PROPOSAL_TYPES = [
-      ['local_rule', i18n.t('governance.type_local_rule')],
-      ['parameter_change', i18n.t('governance.type_parameter_change')],
-      ['accord_amendment', i18n.t('governance.type_accord_amendment')],
-    ];
-    // Mirrors src/gui/pages/governance.rs::SCOPES (and the scope tabs above).
-    const PROPOSAL_SCOPES = [
-      ['local', i18n.t('governance.scope_local')],
-      ['civilization', i18n.t('governance.scope_civilization')],
-    ];
     const TITLE_MAX = 200;
     const BODY_MAX = 8000;
     // The days input offers 1 to 30, the same range as the native slider. This
@@ -340,6 +325,7 @@
     const fBody = document.getElementById('prop-body');
     const fType = document.getElementById('prop-type');
     const fScope = document.getElementById('prop-scope');
+    const fNoKinds = document.getElementById('prop-no-kinds');
     const fDays = document.getElementById('prop-days');
 
     function fillSelect(sel, pairs) {
@@ -350,8 +336,57 @@
         sel.appendChild(opt);
       });
     }
-    fillSelect(fType, PROPOSAL_TYPES);
-    fillSelect(fScope, PROPOSAL_SCOPES);
+
+    /* The kinds of proposal this server takes (GitHub issue 15, 2026-12-17): GET
+     * /api/v2/proposal-types serves the rows of the server's
+     * data/governance/proposal_types.ron, the list the desktop's form reads too
+     * (src/gui/pages/governance.rs, ProposalKind). Both forms offered three kinds
+     * written in their code while the file has nine. A kind's scope is its own,
+     * said beside it (there is no separate Scope choice, which could only pair a
+     * kind with the wrong voters), and it starts the voting window at the kind's
+     * own. Its words: governance.type_<id>, else the server's own description (a
+     * kind a server owner added), else the id. */
+    let proposalKinds = [];
+    function typeWords(id) {
+      const key = 'governance.type_' + id;
+      if (i18n.has(key)) return i18n.t(key);
+      const k = proposalKinds.find(function(x){ return x.id === id; });
+      return (k && typeof k.description === 'string' && k.description.trim()) || id;
+    }
+    function scopeWords(scope) {
+      return i18n.t(scope === 'local' ? 'governance.scope_local' : 'governance.scope_civilization');
+    }
+    function chosenKind() {
+      return proposalKinds.find(function(k){ return k.id === fType.value; }) || null;
+    }
+    function showChosenKind(setDays) {
+      const k = chosenKind();
+      fScope.textContent = k ? i18n.t('governance.kind_scope', { scope: scopeWords(k.scope) }) : '';
+      if (k && setDays) {
+        const days = Math.round(Number(k.default_duration_ms) / 86400000);
+        fDays.value = String(Math.min(30, Math.max(1, Number.isFinite(days) ? days : 7)));
+      }
+    }
+    async function loadKinds() {
+      let kinds = [];
+      try {
+        const res = await fetch('/api/v2/proposal-types');
+        const served = res.ok ? await res.json() : null;
+        if (served && Array.isArray(served.types)) {
+          kinds = served.types.filter(function(k){ return k && typeof k.id === 'string' && typeof k.scope === 'string'; });
+        }
+      } catch (_e) { /* the form says the server did not say */ }
+      const before = fType.value;
+      proposalKinds = kinds;
+      fType.innerHTML = '';
+      fillSelect(fType, kinds.map(function(k){ return [k.id, typeWords(k.id)]; }));
+      const kept = kinds.some(function(k){ return k.id === before; });
+      if (kept) fType.value = before;
+      fNoKinds.hidden = kinds.length > 0;
+      showChosenKind(!kept);
+    }
+    fType.addEventListener('change', function(){ showChosenKind(true); });
+    loadKinds();
 
     function setProposeStatus(text, kind) {
       proposeStatus.textContent = text || '';
@@ -385,6 +420,7 @@
       proposeToggle.textContent = opening ? i18n.t('governance.close_form') : i18n.t('governance.new_proposal');
       if (opening) {
         setProposeStatus('');
+        loadKinds();
         refreshProposeIdentity();
         fTitle.focus();
       }
@@ -395,6 +431,8 @@
       const title = fTitle.value.trim();
       const body = fBody.value.trim();
       const days = Number(fDays.value);
+      const kind = chosenKind();
+      if (!kind) { setProposeStatus(i18n.t('governance.no_kinds'), 'err'); fType.focus(); return null; }
       if (!title) { setProposeStatus(i18n.t('governance.err_title_missing'), 'err'); fTitle.focus(); return null; }
       if (title.length > TITLE_MAX) {
         setProposeStatus(i18n.t('governance.err_title_long', { n: title.length, max: TITLE_MAX }), 'err');
@@ -417,7 +455,7 @@
         fDays.focus();
         return null;
       }
-      return { title: title, body: body, type: fType.value, scope: fScope.value, days: days };
+      return { title: title, body: body, type: kind.id, scope: kind.scope, days: days };
     }
 
     proposeForm.addEventListener('submit', function(ev){

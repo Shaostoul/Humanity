@@ -418,17 +418,17 @@ async function onDCMessage(event, peerKey) {
 // Merge: newest-event-wins for array stores; last-writer-wins for blobs.
 // ══════════════════════════════════════════════════════════════════════════════
 
-/** localStorage keys that are syncable, mapped to their merge strategy. */
+/** localStorage keys that are syncable, mapped to their merge strategy. The Notes page's notes and log
+ * left (2026-12-17, BUG-534): they are sealed in IndexedDB under your key (/shared/notes-store.js), and
+ * carrying them between your own devices waits for notes to yourself, the calendar's way. */
 const SYNC_STORES = {
   'hos_homes_v2':    'array_by_id',   // merge by home.id → rooms merge by room.id
   'hos_home_todos':  'array_by_id',   // merge by todo.id
   'hos_home_notes':  'blob',          // last-write-wins
   'hos_inventory_v1':'array_by_id',   // merge by item.id
-  'hos_notes_v1':    'array_by_id',   // notes page entries by id
   'hos_skills_v1':   'skill_merge',   // skills XP/level map, merge by taking max(level, xp) per skill
   'hos_quests_v1':   'array_by_id',   // quests by id
   'hos_equipment_v1':'array_by_id',   // equipment items by id
-  'hos_logbook_v1':  'array_by_id',   // logbook journal entries by id
   'map_pins_v1':     'blob',          // map pins array (no id field; last-write-wins)
   'map_polygons_v1': 'array_by_id',   // map zone polygons by id
 };
