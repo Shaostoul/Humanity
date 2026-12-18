@@ -25,10 +25,13 @@
 // the confirm's words (by key, data/i18n/en.json chat.p2p_sync_confirm) no longer
 // name it.
 //
-// THE NOTES PAGE LEFT IT TOO (2026-12-17, BUG-534): its notes and log are sealed in
-// IndexedDB under your key (/shared/notes-store.js), so hos_notes_v1 and
-// hos_logbook_v1 are neither offered, sent nor merged. The tests below use the
-// inventory (hos_inventory_v1) where they used the calendar and then the notes.
+// THE NOTES PAGE'S OLD PLAIN KEYS LEFT IT TOO (2026-12-17, BUG-534): its notes and
+// log are sealed in IndexedDB under your key (/shared/notes-store.js), so
+// hos_notes_v1 and hos_logbook_v1 are neither offered, sent nor merged. The tests
+// below use the inventory (hos_inventory_v1) where they used the calendar and then
+// the notes. THE NOTES CAME BACK SEALED (2026-12-18): they travel as that sealed
+// record (hos_notes_sealed) and the other device, the same identity, merges it
+// into its own by the store's read-merge-write.
 
 const test = require("node:test");
 const assert = require("node:assert");
@@ -74,8 +77,11 @@ function fakeChannel() {
 }
 
 const EN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "data", "i18n", "en.json"), "utf8"));
+const { fakeIdb } = require("./fake-idb.js");
 
-function loadChat({ confirmAnswer = true } = {}) {
+/** `notes`: { idb, key } for a browser that keeps your notes (/shared/notes-store.js) in `idb`, sealed
+ * under `key`, with this identity open. */
+function loadChat({ confirmAnswer = true, notes: keeps = null } = {}) {
   const notes = [];
   const asked = [];
   const ctx = {
@@ -119,6 +125,13 @@ function loadChat({ confirmAnswer = true } = {}) {
   }
   ctx.addSystemMessage = (t) => notes.push(String(t));
   run("chat/chat-p2p.js");
+  if (keeps) {
+    // The notes store as web/chat/index.html loads it, on the real Web Crypto, with this identity open.
+    Object.assign(ctx, { crypto: globalThis.crypto, btoa, atob, indexedDB: keeps.idb });
+    ctx.getPqIdentity = async () => ({ dilithiumPublicHex: ME });
+    ctx.getPqNotesKey = async () => keeps.key;
+    run("shared/notes-store.js");
+  }
   vm.runInContext(`myKey = ${JSON.stringify(ME)};`, ctx);
   ctx.localStorage.setItem("hos_inventory_v1", JSON.stringify([{ id: "dentist", title: "Dentist", updatedAt: 1 }]));
   ctx.localStorage.setItem("hos_calendar_v1", JSON.stringify([{ id: "choir", title: "Choir practice", updatedAt: 1 }]));
@@ -209,7 +222,7 @@ test("the calendar is not part of this sync: never offered, sent or merged, nor 
 });
 
 // BUG-534. Seen red 2026-12-17 with the two keys still in SYNC_STORES: "the notes are not offered".
-test("the Notes page's notes and log are not part of this sync: never offered, sent or merged", async () => {
+test("the Notes page's old plain keys are not part of this sync: never offered, sent or merged", async () => {
   const { ctx } = loadChat({ confirmAnswer: true });
   ctx.localStorage.setItem("hos_notes_v1", JSON.stringify([{ id: "old", title: "Left from before", updatedAt: 1 }]));
   const dc = openChannel(ctx, ME);
@@ -232,3 +245,74 @@ test("the Sync button offers only to your own devices", () => {
   vm.runInContext("syncAllPeers", ctx)();
   assert.deepStrictEqual(stranger.sent, [], "no sync offer goes to a stranger");
 });
+
+// ── Your notes and log, sealed, between your own devices (2026-12-18) ──
+
+/** The key getPqNotesKey makes, from a seed (scripts/tests/notes-web.test.js's). */
+async function notesKey(seedByte) {
+  const base = await crypto.subtle.importKey("raw", new Uint8Array(32).fill(seedByte), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: new TextEncoder().encode("hum/notes-web/v1") },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+const NOTES = require(path.join(WEB, "shared", "notes-store.js"));
+const aNote = (id, title, content, at) => ({ id, title, content, encrypted: false, createdAt: at, updatedAt: at });
+const anEntry = (id, title, at) => ({ id, title, body: "", tags: [], created: new Date(at).toISOString(), updated: new Date(at).toISOString() });
+
+async function keptIn(idb, key, notes, log) {
+  const s = await NOTES.openStore(ME, key, idb);
+  await s.load();
+  s.notes.push(...notes);
+  s.log.push(...log);
+  assert.strictEqual(await s.save(), true);
+}
+async function titlesIn(idb, key) {
+  const s = await NOTES.openStore(ME, key, idb);
+  await s.load();
+  return [s.notes.map((n) => n.title).sort(), s.log.map((e) => e.title).sort()];
+}
+
+// Seen red 2026-12-18 against the tree before (HOS_WEB_DIR at it): "your notes travel" found no
+// sealed record in the frame, since BUG-534 had taken the notes out of this sync.
+test("your notes and log travel to your other device sealed, and each device merges the other's into its own", async () => {
+  const key = await notesKey(31);
+  const [idbA, idbB] = [fakeIdb(), fakeIdb()];
+  await keptIn(idbA, key, [aNote("n1", "Seeds", "Order tomato seed by March.", 1000)], [anEntry("l1", "Tuesday", 2000)]);
+  await keptIn(idbB, key, [aNote("n2", "Water", "", 3000)], []);
+  const A = loadChat({ notes: { idb: idbA, key } });
+  const B = loadChat({ notes: { idb: idbB, key } });
+  const fromB = openChannel(B.ctx, ME); // what device B sends to A
+  const fromA = openChannel(A.ctx, ME); // what device A sends to B
+
+  vm.runInContext("offerDataSync", B.ctx)(ME);
+  assert.ok(fromB.sent[0].keys.includes("hos_notes_sealed"), "the notes are offered");
+  await handle(A.ctx, fromB.sent[0], ME);
+  const [accept, aData] = fromA.sent;
+  assert.deepStrictEqual(accept.keys, fromB.sent[0].keys, "and accepted");
+  assert.ok(aData.data.hos_notes_sealed, "your notes travel");
+  assert.ok(!/tomato|Seeds|Tuesday/.test(JSON.stringify(aData)), "sealed: the frame holds no word of them");
+
+  await handle(B.ctx, accept, ME);
+  await handle(B.ctx, aData, ME);
+  assert.deepStrictEqual(await titlesIn(idbB, key), [["Seeds", "Water"], ["Tuesday"]], "B merged A's into its own");
+  await handle(A.ctx, fromB.sent[1], ME);
+  assert.deepStrictEqual(await titlesIn(idbA, key), [["Seeds", "Water"], ["Tuesday"]], "and A merged B's");
+  assert.deepStrictEqual([A.notes.filter((n) => /notes_/.test(n)), B.notes.filter((n) => /notes_/.test(n))], [[], []], "nothing said went wrong");
+});
+
+test("notes your other device sends that this browser cannot open change nothing, and it says so", async () => {
+  const [idbA, idbB] = [fakeIdb(), fakeIdb()];
+  await keptIn(idbA, await notesKey(32), [aNote("n1", "Seeds", "", 1000)], []);
+  const keyB = await notesKey(33);
+  await keptIn(idbB, keyB, [aNote("n2", "Water", "", 3000)], []);
+  const A = loadChat({ notes: { idb: idbA, key: await notesKey(32) } });
+  const B = loadChat({ notes: { idb: idbB, key: keyB } });
+  const fromB = openChannel(B.ctx, ME);
+  const fromA = openChannel(A.ctx, ME);
+  vm.runInContext("offerDataSync", B.ctx)(ME);
+  await handle(A.ctx, fromB.sent[0], ME);
+  await handle(B.ctx, fromA.sent[1], ME);
+  assert.deepStrictEqual(await titlesIn(idbB, keyB), [["Water"], []], "not opened, not written over");
+  assert.ok(B.notes.includes("chat.p2p_sync_notes_closed"), "the person is told: " + B.notes.join(" | "));
+});
+

@@ -749,7 +749,9 @@
     },
     "p2p_sync_button": "Sync",
     "p2p_sync_button_hint": "Copies your homes, notes, inventory, skills, quests and map data between this browser and your other devices connected right now. Only your own devices, never anyone else, and you are asked before anything is merged.",
-    "p2p_sync_confirm": "Merge the homes and their notes, the inventory and the map data from your other device ({{name}}) into this browser?",
+    "p2p_sync_confirm": "Merge the homes and their notes, your notes and log, the inventory and the map data from your other device ({{name}}) into this browser?",
+    "p2p_sync_notes_closed": "Your notes and log from your other device were not merged: this browser could not open them with your key, so nothing of them changed here.",
+    "p2p_sync_notes_failed": "Your notes and log from your other device were not merged: this browser refused to keep them.",
     "page": {
       "attach_picker_title": "Attach files: choose one or more",
       "back": "Back",
@@ -2214,6 +2216,12 @@
       "ui_volume_desc": "Loudness of interface clicks only. Separate from game sound effects; scales together with Master Volume.",
       "voice": "Voice",
       "volumes": "Volumes"
+    },
+    "backup": {
+      "notes_closed": "Some notes and log in this backup were not imported: this browser already keeps notes of the identity that wrote them, and that identity is not open here. Open it, then import the backup again.",
+      "notes_failed": "Some notes and log in this backup were not imported: this browser refused to keep them, or the file's copy of them is damaged.",
+      "notes_kept": "Notes and log in this backup are kept here as they came, still sealed: they open when the identity that wrote them is open in this browser.",
+      "notes_merged": "Your notes and log in this backup were merged into the ones this browser keeps."
     },
     "basics": "Basics",
     "font_size": "Font Size",

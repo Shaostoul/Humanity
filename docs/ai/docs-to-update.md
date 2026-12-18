@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, (BUG-543): the website's notes are in the backup and the own-device sync again, still sealed
+
+The website's notes and log go into the file Settings > Export / Import > Export JSON downloads
+again, and to your other devices when you press Sync in the chat, both still sealed under your
+identity (BUG-534 had left them out of both, so a cleared browser lost them). Importing the file,
+or syncing, merges them into the notes this browser keeps; they open only with the identity that
+wrote them. Out of date: the Notes help topic in `data/help/topics.json`, "Notes are not copied to
+a server or to your other devices": on the website they reach your other devices and your backup
+file sealed, never a server.
+
 ### 2026-12-18, (BUG-542): words on clickable things are part of them
 
 On the desktop, clicking a note's words in the Notes list opens it (before, only the gaps between

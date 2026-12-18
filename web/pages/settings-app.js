@@ -423,7 +423,7 @@ function resetSettings() {
   applyPrefs();
 }
 
-function exportData() {
+async function exportData() {
   const keys = [
     'hos_skills_v1','hos_inventory_v1','hos_quests_v1',
     'hos_homes_v2','hos_home_todos','hos_home_notes',
@@ -435,6 +435,10 @@ function exportData() {
   keys.forEach(k => {
     try { out[k] = JSON.parse(localStorage.getItem(k)); } catch(e) {}
   });
+  try {
+    const sealed = window.HosNotes && window.indexedDB ? await window.HosNotes.exportAllSealed(window.indexedDB) : [];
+    if (sealed.length) out[NOTES_BACKUP_KEY] = sealed;
+  } catch (e) { console.warn('[backup] your notes could not be read for the backup:', e); }
   const blob = new Blob([JSON.stringify(out, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -445,6 +449,25 @@ function exportData() {
 // Keys an imported backup never writes (see importData). Must name the same key
 // as /shared/protected.js PROTECTED_STORAGE_KEY (scripts/tests/protected-web.test.js checks).
 const IMPORT_NEVER_KEYS = ['humanity_protected_setup'];
+
+// YOUR NOTES AND LOG IN THE BACKUP, STILL SEALED (2026-12-18): since BUG-534 they are one record per
+// identity in IndexedDB (/shared/notes-store.js), and that fix took them out of this backup with their
+// old plain keys, so a cleared browser lost them. The backup carries every sealed record this browser
+// keeps, as it is (no key is needed to copy it); an import puts them back into their own sealed store,
+// never into localStorage, merging the open identity's into its own and keeping another identity's
+// still sealed (HosNotes.importSealed). scripts/tests/notes-web.test.js.
+const NOTES_BACKUP_KEY = 'hos_notes_sealed';
+
+/** A backup's sealed notes taken in (HosNotes.importSealed), and the words that say what became of them. */
+async function importBackupNotes(sealed) {
+  if (!Array.isArray(sealed) || !sealed.length) return [];
+  if (!window.HosNotes || !window.indexedDB) return [notifT('settings.backup.notes_failed')];
+  const { me, key } = await window.HosNotes.here();
+  const seen = new Set();
+  for (const s of sealed) seen.add(await window.HosNotes.importSealed(me, key, window.indexedDB, s));
+  if (seen.has('bad')) seen.add('failed'); // a record the file holds that is not one: said as not kept
+  return ['merged', 'kept', 'closed', 'failed'].filter((r) => seen.has(r)).map((r) => notifT('settings.backup.notes_' + r));
+}
 
 function importData(e) {
   const file = e.target.files[0];
@@ -458,10 +481,11 @@ function importData(e) {
         // The protected setup (docs/design/blocking-and-safe-mode.md 10h) is kept
         // on this device only and never exported, so a backup file can never turn
         // it off or replace its PIN: an import skips it, whatever the file says.
-        if (IMPORT_NEVER_KEYS.includes(k)) return;
+        if (IMPORT_NEVER_KEYS.includes(k) || k === NOTES_BACKUP_KEY) return;
         if (data[k] !== null) localStorage.setItem(k, JSON.stringify(data[k]));
       });
-      alert('Data imported successfully.');
+      const notes = await importBackupNotes(data[NOTES_BACKUP_KEY]);
+      alert(['Data imported successfully.'].concat(notes).join('\n\n'));
       loadPrefs(); applyPrefs();
     } catch(err) { alert('Failed to parse backup file.'); }
   };
