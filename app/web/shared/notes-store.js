@@ -5,7 +5,7 @@
 // localStorage (`hos_notes_v1`, `hos_logbook_v1`), readable by anything that
 // could read this browser's storage, unless a note was locked with a passphrase.
 //
-// - Kept in this browser only, never sent: IndexedDB `humanity_notes`, store
+// - Kept in this browser, and sent only sealed (below): IndexedDB `humanity_notes`, store
 //   `parts`, one record per identity keyed by SHA-256 of `<identity>\nnotes`, its
 //   body AES-256-GCM (a fresh random 96-bit IV per save) under HKDF-SHA-256 of
 //   the seed with the info `hum/notes-web/v1` (/shared/pq-relay-auth.js
@@ -19,6 +19,13 @@
 //   problem() says which: null, {kind: 'kept', key} or {kind: 'unreadable'}.
 // - Two open tabs lose nothing of each other's: every save reads the record
 //   again and merges first (merged below), the Stuff page's rule.
+// - IN A BACKUP FILE AND BETWEEN YOUR OWN DEVICES, STILL SEALED (2026-12-18):
+//   BUG-534 took the notes out of the Settings backup and the own-device sync
+//   along with their old plain keys, so a cleared browser lost them. They travel
+//   again as the sealed record itself (exportSealed: its bytes as they are,
+//   base64, never opened on the way), and where they arrive only the same
+//   identity opens them; they are merged into that browser's own record by the
+//   store's read-merge-write (importSealed).
 //
 // The browser half is the Stuff page's (web/shared/stuff-store.js), reviewed
 // there; the two are kept alike on purpose.
@@ -130,6 +137,12 @@
     });
   }
 
+  /** The record's key for identity `me`: SHA-256 of `<identity>\nnotes`, so it is not named by the identity. */
+  async function scopeOf(me) {
+    const digest = await root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${me}\nnotes`));
+    return hex(new Uint8Array(digest));
+  }
+
   function openDb(idb) {
     return new Promise((resolve, reject) => {
       const req = idb.open('humanity_notes', 1);
@@ -150,8 +163,7 @@
    * pages wrote without writing. failed() is why the last save was not (null once one succeeds).
    */
   async function openStore(me, key, idb) {
-    const digest = await root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${me}\nnotes`));
-    const scope = hex(new Uint8Array(digest));
+    const scope = await scopeOf(me);
     const db = await openDb(idb);
     const parts = (mode) => db.transaction('parts', mode).objectStore('parts');
     let problem = null;
@@ -253,7 +265,127 @@
     return store;
   }
 
-  const api = { VERSION, isId, clampNote, clampEntry, merged, noteStamp, entryStamp, body, listsOf, openStore };
+  // ── The sealed record as it travels: a backup file, a sync frame (2026-12-18) ──
+
+  function b64(u8) {
+    let s = '';
+    for (const b of u8) s += String.fromCharCode(b);
+    return root.btoa(s);
+  }
+  const unb64 = (s) => Uint8Array.from(root.atob(s), (c) => c.charCodeAt(0));
+
+  /**
+   * Your sealed record for identity `me` as it travels: { scope, v, iv, ct }, the bytes base64 and
+   * never opened, or null when this browser keeps none for `me`.
+   */
+  async function exportSealed(me, idb) {
+    if (!me || !idb) return null;
+    const scope = await scopeOf(me);
+    const db = await openDb(idb);
+    return travelling(await idbReq(db.transaction('parts', 'readonly').objectStore('parts').get(scope)));
+  }
+
+  /**
+   * Every identity's sealed record this browser keeps, as they travel, for the Settings backup: no
+   * key is needed to copy them, so a backup made while no identity is open still holds them. A
+   * record set aside because it did not open (`<scope>:unreadable-...`) stays here.
+   */
+  async function exportAllSealed(idb) {
+    if (!idb) return [];
+    const db = await openDb(idb);
+    const rows = await idbReq(db.transaction('parts', 'readonly').objectStore('parts').getAll());
+    return (rows || []).filter((r) => /^[0-9a-f]{64}$/.test(String(r && r.scope))).map(travelling).filter(Boolean);
+  }
+
+  /** A stored record as it travels, or null. */
+  function travelling(row) {
+    if (!row || !row.iv || !row.ct) return null;
+    return { scope: row.scope, v: VERSION, iv: b64(new Uint8Array(row.iv)), ct: b64(new Uint8Array(row.ct)) };
+  }
+
+  /** A travelling record's bytes, or null when it is not one. */
+  function sealedRow(s) {
+    if (!s || typeof s !== 'object' || s.v !== VERSION || typeof s.scope !== 'string' || !/^[0-9a-f]{64}$/.test(s.scope)) return null;
+    if (typeof s.iv !== 'string' || typeof s.ct !== 'string') return null;
+    try {
+      const iv = unb64(s.iv);
+      const ct = unb64(s.ct);
+      return iv.length === 12 && ct.length >= 16 ? { scope: s.scope, iv, ct } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Another copy's lists taken into an open store's (a backup, your other device): a note or entry
+   * on both sides keeps the later change, one only in `lists` is added. The own-device sync's rule
+   * before BUG-534 (array_by_id): a note deleted here that the other copy still holds comes back.
+   */
+  function takeIn(store, lists) {
+    const into = (mine, theirs, stampOf) => {
+      const byId = new Map(mine.map((it) => [it.id, it]));
+      for (const it of theirs) {
+        const here = byId.get(it.id);
+        if (!here) mine.push(it);
+        else if (stampOf(it) > stampOf(here)) Object.assign(here, it);
+      }
+    };
+    into(store.notes, lists.notes, noteStamp);
+    into(store.log, lists.log, entryStamp);
+  }
+
+  /**
+   * A travelling record taken in, for identity `me` under `key` (null when no identity is open
+   * here). 'merged': it is this identity's, opened with its key and merged into this browser's own
+   * record by the store's read-merge-write save. 'kept': this browser kept no record of its identity,
+   * so it is kept as it came, still sealed, and opens when that identity does. 'closed': this
+   * browser keeps a record of its identity and the key to open the two is not here (another
+   * identity's, or none open), or it does not open with this identity's key: nothing changed.
+   * 'bad': not a record. 'failed': the browser refused the write.
+   */
+  async function importSealed(me, key, idb, sealed) {
+    const row = sealedRow(sealed);
+    if (!row || !idb) return 'bad';
+    const mine = me ? await scopeOf(me) : null;
+    if (row.scope === mine && key) {
+      let lists = null;
+      try {
+        const plain = await root.crypto.subtle.decrypt({ name: 'AES-GCM', iv: row.iv }, key, row.ct);
+        lists = listsOf(JSON.parse(new TextDecoder().decode(plain)));
+      } catch { /* not this key's: below */ }
+      if (!lists) return 'closed';
+      const store = await openStore(me, key, idb);
+      await store.load();
+      const problem = store.problem();
+      if (problem && problem.kind === 'unreadable') return 'failed';
+      takeIn(store, lists);
+      return (await store.save()) ? 'merged' : 'failed';
+    }
+    try {
+      const db = await openDb(idb);
+      if (await idbReq(db.transaction('parts', 'readonly').objectStore('parts').get(row.scope))) return 'closed';
+      const tx = db.transaction('parts', 'readwrite');
+      const done = txDone(tx);
+      tx.objectStore('parts').put({ scope: row.scope, v: VERSION, iv: row.iv, ct: row.ct });
+      await done;
+      return 'kept';
+    } catch {
+      return 'failed';
+    }
+  }
+
+  /** This browser's identity and notes key (pq-relay-auth.js), or nulls when none is open here. */
+  async function here() {
+    try {
+      const id = typeof root.getPqIdentity === 'function' ? await root.getPqIdentity() : null;
+      const key = id && typeof root.getPqNotesKey === 'function' ? await root.getPqNotesKey() : null;
+      return { me: (id && id.dilithiumPublicHex) || null, key: key || null };
+    } catch {
+      return { me: null, key: null };
+    }
+  }
+
+  const api = { VERSION, isId, clampNote, clampEntry, merged, noteStamp, entryStamp, body, listsOf, openStore, exportSealed, exportAllSealed, importSealed, takeIn, here };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HosNotes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

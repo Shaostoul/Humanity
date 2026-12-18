@@ -419,8 +419,8 @@ async function onDCMessage(event, peerKey) {
 // ══════════════════════════════════════════════════════════════════════════════
 
 /** localStorage keys that are syncable, mapped to their merge strategy. The Notes page's notes and log
- * left (2026-12-17, BUG-534): they are sealed in IndexedDB under your key (/shared/notes-store.js), and
- * carrying them between your own devices waits for notes to yourself, the calendar's way. */
+ * are not among them: since BUG-534 they are sealed in IndexedDB under your key (/shared/notes-store.js),
+ * and they travel as that sealed record (NOTES_SYNC_KEY below). */
 const SYNC_STORES = {
   'hos_homes_v2':    'array_by_id',   // merge by home.id → rooms merge by room.id
   'hos_home_todos':  'array_by_id',   // merge by todo.id
@@ -433,24 +433,53 @@ const SYNC_STORES = {
   'map_polygons_v1': 'array_by_id',   // map zone polygons by id
 };
 
-/** Read all syncable stores into a bundle object. */
-function buildSyncBundle() {
+/** YOUR NOTES AND LOG BETWEEN YOUR OWN DEVICES, STILL SEALED (2026-12-18). BUG-534 took them out of
+ * this sync with their old plain keys. They travel again as this identity's sealed record, its bytes as
+ * they are (HosNotes.exportSealed), and the other device, the same identity, opens it with its own key
+ * and merges it into its record by the store's read-merge-write (HosNotes.importSealed). A frame holds
+ * no word of them. Test: scripts/tests/p2p-sync-own-devices.test.js. */
+const NOTES_SYNC_KEY = 'hos_notes_sealed';
+
+/** The keys a sync offers: the localStorage stores and the sealed notes. */
+function syncKeys() {
+  return Object.keys(SYNC_STORES).concat(NOTES_SYNC_KEY);
+}
+
+/** Read all syncable stores into a bundle object, with this identity's sealed notes when it keeps any. */
+async function buildSyncBundle() {
   const bundle = {};
   for (const key of Object.keys(SYNC_STORES)) {
     try { bundle[key] = JSON.parse(localStorage.getItem(key) || 'null'); }
     catch { bundle[key] = null; }
   }
+  try {
+    if (typeof HosNotes !== 'undefined' && typeof indexedDB !== 'undefined') {
+      const { me } = await HosNotes.here();
+      bundle[NOTES_SYNC_KEY] = await HosNotes.exportSealed(me, indexedDB);
+    }
+  } catch (e) { console.warn('Sync: your notes could not be read', e); }
   bundle._ts = Date.now();
   bundle._name = typeof myName !== 'undefined' ? myName : '';
   return bundle;
 }
 
+/** Your other device's sealed notes merged into this browser's (the same identity's key opens them). */
+async function applySyncNotes(sealed) {
+  if (!sealed || typeof HosNotes === 'undefined' || typeof indexedDB === 'undefined') return;
+  const { me, key } = await HosNotes.here();
+  const result = await HosNotes.importSealed(me, key, indexedDB, sealed);
+  if (result === 'merged' || result === 'kept') return;
+  const said = 'chat.p2p_sync_notes_' + (result === 'closed' ? 'closed' : 'failed');
+  addSystemMessage(typeof i18n !== 'undefined' && i18n && typeof i18n.t === 'function' ? i18n.t(said) : said);
+}
+
 /**
- * Merge a received sync bundle into localStorage.
+ * Merge a received sync bundle into localStorage, and its sealed notes into their store.
  * Array-by-id stores: insert any item whose id isn't local, or replace if
  * remote updatedAt/ts is strictly newer. Blob stores: replace if remote _ts is newer.
  */
-function applySyncBundle(remote) {
+async function applySyncBundle(remote) {
+  try { await applySyncNotes(remote[NOTES_SYNC_KEY]); } catch (e) { console.warn('Sync merge error for your notes', e); }
   for (const [key, strategy] of Object.entries(SYNC_STORES)) {
     try {
       const remoteVal = remote[key];
@@ -553,7 +582,7 @@ function offerDataSync(peerKey) {
     return;
   }
   syncAskedFrom.add(peerKey);
-  dc.send(JSON.stringify({ type: 'sync_offer', keys: Object.keys(SYNC_STORES) }));
+  dc.send(JSON.stringify({ type: 'sync_offer', keys: syncKeys() }));
   addSystemMessage(`🔄 Sync offer sent to ${p2pContacts[peerKey]?.name || peerKey.slice(0,12) + '…'}`);
 }
 
@@ -574,16 +603,16 @@ async function handleSyncFrame(msg, peerKey) {
     // Your own other device asked: share with it, and take its data back (after
     // you confirm) since this is a two-way sync.
     syncAskedFrom.add(peerKey);
-    const accepted = (msg.keys || []).filter(k => SYNC_STORES[k]);
+    const accepted = (msg.keys || []).filter(k => syncKeys().includes(k));
     dc.send(JSON.stringify({ type: 'sync_accept', keys: accepted }));
-    dc.send(JSON.stringify({ type: 'sync_data', data: buildSyncBundle() }));
+    dc.send(JSON.stringify({ type: 'sync_data', data: await buildSyncBundle() }));
     addSystemMessage(`🔄 Sync request from your other device (${name}), sending data…`);
     return;
   }
 
   if (msg.type === 'sync_accept') {
     if (!syncAskedFrom.has(peerKey)) return;
-    dc.send(JSON.stringify({ type: 'sync_data', data: buildSyncBundle() }));
+    dc.send(JSON.stringify({ type: 'sync_data', data: await buildSyncBundle() }));
     return;
   }
 
@@ -594,7 +623,7 @@ async function handleSyncFrame(msg, peerKey) {
       addSystemMessage(`Sync from ${name} not merged.`);
       return;
     }
-    applySyncBundle(msg.data || {});
+    await applySyncBundle(msg.data || {});
     addSystemMessage(`✅ Sync from ${name} complete. Data merged.`);
   }
 }

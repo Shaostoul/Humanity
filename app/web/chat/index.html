@@ -865,6 +865,9 @@
   <!-- pq-relay-auth.js: the identity, storage and DM keys the organisation engine reads
        (window.getPqIdentity, getPqOrgsKey, getPqDmKeys), as on the Organisations page (rung 3g). -->
   <script src="/shared/pq-relay-auth.js?v=20261217"></script>
+  <!-- notes-store.js: your notes and log, sealed, which the own-device sync carries as they are
+       (chat-p2p.js NOTES_SYNC_KEY, 2026-12-18). -->
+  <script src="/shared/notes-store.js?v=2026121801"></script>
   <!-- chat-dm-store.js: local encrypted DM history (sealed-sender cutover,
        2026-08-23). The relay no longer stores readable DM history; this
        IndexedDB store, keyed from the seed, is the archive. Load before
@@ -998,7 +1001,7 @@
   <script src="/chat/chat-onboarding.js?v=2026120901"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->
   <script src="/shared/qrcode.js?v=4"></script>
-  <script src="/chat/chat-p2p.js?v=2026121701"></script>
+  <script src="/chat/chat-p2p.js?v=2026121801"></script>
 
   <!-- The chat on a phone (2026-11-27): the room bar's one row, its menu, and the message tools
        under the box (phone.css holds the layout; the desktop app's chat/phone_header.rs). -->
