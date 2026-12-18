@@ -86,50 +86,31 @@ The **Humanity Accord** is a living framework for how humans can cooperate at sc
 
 Communication comes first. If people can't talk to each other freely and privately, nothing else gets built.
 
-The **Humanity Network** is a federated communication protocol built on post-quantum Dilithium3 / ML-DSA-65 cryptographic identity (derived from your 24-word recovery phrase, which also backs your Solana wallet). No sign-up. No tracking. No IP logging. You own your keys, they live in your browser, never on our server.
+The **Humanity Network** is a federated communication protocol built on post-quantum Dilithium3 / ML-DSA-65 cryptographic identity (derived from your 24-word recovery phrase, which also backs your Solana wallet). No sign-up. No analytics or tracking pixels, and the relay's database has no IP column: the web server in front keeps access logs for about 3 days so it can ban abusers, and the relay writes an IP into its own log only when a rate limit trips (for no IP at all, use the Tor onion service). You own your keys, they live in your browser or on your computer, never on our server.
 
 Anyone can host a server. Servers are meeting places, not gatekeepers. Your identity is portable across all of them. A tiered trust system (verified + Accord adoption) helps users find reliable communities.
 
-**What's built and live:**
-- E2E encrypted DMs, post-quantum Kyber768 / ML-KEM-768 to BLAKE3-KDF to AES-256-GCM, server never sees plaintext
-- Channels, groups (foundation), threaded replies
-- Voice & video calling, WebRTC P2P with audio, video, screen share, PiP, camera selection
-- Persistent voice channels, always-on WebRTC mesh rooms
-- Message search, full-text search across conversations
-- Follow/friend system (mutual follow = friends)
-- Friend codes, 8-character codes, 24-hour expiry, auto-mutual-follow
-- Device management, list, label, and revoke linked keys
-- User profiles with bio and social links, identicons
-- @mentions, persistent emoji reactions, message editing, image sharing
-- Browse, a curated web directory with domain info, uptime pings, collections, and sorting
-- Dashboard tab, 10 widget types, customizable drag-and-drop layout
-- Project board (kanban), marketplace (P2P listings, kiosks, 3D model subcategories, donation pricing)
-- Asset library, file upload (drag-drop), browse by category, grid/list views, tags, search, preview modal
-- Universal catalog, 118 elements, 44 materials, processing chains
-- Personal inventory, notes, todos, garden tracker
-- Fantasy tab (character sheet, lore, world map, achievements)
-- Streaming system, PiP compositing, admin-only relay streaming, unified chat with Twitch IRC, viewer interface, stream stats, stream history
-- Video calling with camera, screen share, PiP, camera selection, gallery view
-- Key backup/export/import, encrypted user data sync
-- PWA installable on mobile
-- Desktop app, one native Rust binary (game + platform together) with signed auto-updates (Windows, macOS, Linux)
-- Settings panel (accent colors, font size, themes), command palette
-- Auto-reload on deploy, auto-login
-- Notification sounds (6 options), browser notifications
-- Pin system (server + personal), blocking, reporting
-- Admin/mod tools, lockdown, invite codes, rate limiting
-- Security hardened: CSP, HSTS, TLS 1.2+, upload validation
-- Federation Phase 1, server discovery, trust tiers
-- Federation Phase 2, cross-server identity and room directory
-- The native game client: a full 3D world (planet-scale Earth with live weather, oceans, atmosphere), farming/crafting/construction gameplay, and every platform tool as an in-app page
+**What's built and live** (checked 2026-12-18 at v0.1590.0; one line per area, with what comes next, in [STATUS.md](https://github.com/Shaostoul/Humanity/blob/main/docs/STATUS.md)):
+- Private messages sealed end to end with post-quantum keys; the server stores only ciphertext and never sees the text
+- Channels, threaded replies, mentions, reactions, message editing, image and file sharing, voice messages
+- Voice and video calls with screen share and picture in picture, and voice rooms: through the server's call forwarder by default (Private), device to device when both people choose Direct
+- Organisations (members, roles, invitations, a directory, an audit log), the place groups and guilds went
+- Blocking (it also hides a blocked person in the game), safety settings and reports
+- Key cards, so a private message is only ever sealed to a key the person signed themselves; recovery through trusted people
+- Profiles with a bio and social links
+- The Market (listings, trades in progress, trade history), Tasks, Notes, Calendar, Stuff (what you own and where it is), Files, the Library, How-to, Laws and governance votes
+- Federation between servers (phases 1 and 2), live between two servers
+- The desktop app, one Rust program for the platform and the game, on Windows, macOS and Linux, with auto-updates; an early Android app; the website, installable as a web app
+- The 3D world in the desktop app: a planet-scale Earth with weather, oceans and the sky, farming, cooking, crafting, building and a multi-deck ship, played solo today with local saves
+- Server tools in the app: Server settings, an admin action registry, an admin log, continuous backup
 
 **What's building next:**
-- Multiplayer co-presence depth and character selection
-- Content-addressed file sharing
+- The first two-player live test of the shared world (the client side is wired in)
+- The minimum home, and the rest of the plans in STATUS.md
 
 **It's live now:** [united-humanity.us/chat](https://united-humanity.us/chat)
 
-*(Cryptography details summarized here; the canonical, always-current inventory of algorithms lives in the "Cryptography" section of `CLAUDE.md`.)*
+*(The canonical, always-current table of every algorithm is [docs/reference/cryptography.md](https://github.com/Shaostoul/Humanity/blob/main/docs/reference/cryptography.md).)*
 
 ---
 
