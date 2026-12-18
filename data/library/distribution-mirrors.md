@@ -10,7 +10,8 @@ GitHub since 2026-09-29 ([forgejo-setup.md](https://github.com/Shaostoul/Humanit
 (`scripts/vps/humanity-mirror-release`, called from `.github/workflows/build-desktop.yml` and
 `build-android.yml`, with the updater's host list in `data/updater/mirrors.json`); the BitTorrent
 seeder is not serving, because today's servers were provisioned without transmission
-([torrent-infrastructure.md](/library#torrent-infrastructure)); the layered data packages ship with every
+([torrent-infrastructure.md](/library#torrent-infrastructure)), and the operator decided on 2026-12-17
+to keep it and restore it rather than retire it; the layered data packages ship with every
 release (`src/updater/data_sync.rs`). Nothing in the repo yet does steps 2, 5 to 11 or the IPFS node:
 they are still a plan.
 
@@ -360,7 +361,8 @@ The path that gets the most decoupling per unit of effort:
    The transmission-daemon wiring shipped, but the live
    `/releases/manifest.json` carries zero magnet fields across its ten
    releases and `.torrent` siblings 404. HTTPS is the only working fetch
-   path today.
+   path today. Decided 2026-12-17: keep this step and restore the seeder
+   (putting transmission back on the server), not retire it.
 
 4.5. **Layered packages + file-level manifest** ✓ shipped v0.130.0; the
    phone app syncs from it since 2026-11-29 (`src/updater/data_sync.rs`),

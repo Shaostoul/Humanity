@@ -529,7 +529,8 @@ Every operator gets the same sovereignty tools, not just the original.
   and per-author submission quotas (the security sprint, v0.420 to v0.422).
 - `[done]` Distribution: GitHub plus a self-hosted Forgejo mirror. A BitTorrent seeder
   for release downloads is built but not serving today: the release manifest carries no
-  magnet links (checked 2026-09-14, `docs/admin/torrent-infrastructure.md`).
+  magnet links (checked 2026-09-14, `docs/admin/torrent-infrastructure.md`). Decided
+  2026-12-17: keep it and restore seeding on the server, not retire it.
 - `[done]` Release-signing pipeline verified end to end (a release dual-signed
   Ed25519 + Dilithium3, the fail-closed updater offering it) plus a `check-signing`
   health gate so an unsigned latest release can never again silently freeze auto-update
