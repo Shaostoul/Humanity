@@ -753,7 +753,7 @@ window.HOS_I18N_EN = {
     },
     "p2p_sync_button": "Sync",
     "p2p_sync_button_hint": "Copies your homes, notes, inventory, skills, quests and map data between this browser and your other devices connected right now. Only your own devices, never anyone else, and you are asked before anything is merged.",
-    "p2p_sync_confirm": "Merge the homes, notes, inventory and map data from your other device ({{name}}) into this browser?",
+    "p2p_sync_confirm": "Merge the homes and their notes, the inventory and the map data from your other device ({{name}}) into this browser?",
     "page": {
       "attach_picker_title": "Attach files: choose one or more",
       "back": "Back",
@@ -4778,8 +4778,8 @@ window.HOS_I18N_EN = {
   "notes": {
     "title": "Notes",
     "page_title": "Notes, HumanityOS",
-    "eli5_simple": "Write notes or keep a daily log. They stay in this browser, and a note you lock with a [[passphrase]] is [[encrypted|encryption]] so only you can read it.",
-    "eli5_expert": "Dual-mode journal: Notes use AES-256-GCM client-side encryption with a per-note passphrase via Web Crypto API. Log entries are unencrypted timestamped records with tag categorization and word count tracking. Both persist in localStorage (hos_notes_v1, hos_logbook_v1).",
+    "eli5_simple": "Write notes or keep a daily log. They stay in this browser, [[encrypted|encryption]] under your key, and a note you also lock with a [[passphrase]] needs that passphrase too.",
+    "eli5_expert": "Dual-mode journal: notes and log entries are one record per identity in IndexedDB (humanity_notes), sealed with AES-256-GCM under an HKDF-SHA-256 key from your identity's seed. A note can also be locked with a passphrase of its own (PBKDF2-SHA-256 at 600,000 rounds, then AES-256-GCM, through the Web Crypto API). Log entries carry tags and word counts.",
     "page_hint_notes": "Your notes. Write anything you want to remember: ideas, lists, plans. Lock a note with a [[passphrase]] and only you can read it.",
     "page_hint_log": "Your personal journal. Write about your day, track your thoughts, and look back on what you've done. Only you can see your entries.",
     "tab_notes_hint": "Shows your notes.",
@@ -4831,7 +4831,7 @@ window.HOS_I18N_EN = {
     "encryption_removed": "Encryption removed.",
     "word_char_count": "{{words}} words · {{chars}} chars",
     "empty_select": "Select a note or create one.",
-    "empty_storage": "Notes are kept in this browser. A note you lock is [[encrypted|encryption]] with AES-256-GCM.",
+    "empty_storage": "Notes are kept in this browser, [[encrypted|encryption]] under your key. A note you also lock with a [[passphrase]] needs that passphrase to open.",
     "choose_passphrase": "Choose a passphrase for this note.\nYou must enter it every time you open the note.",
     "passphrase_too_short": "Passphrase too short (min 4 characters).",
     "remove_encryption_confirm": "Remove encryption from this note? The content will be stored in plain text.",

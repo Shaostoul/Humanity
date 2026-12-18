@@ -2289,8 +2289,15 @@ The rules: `web/shared/calendar-remind.js`, the twin of `humanity_protocol::cale
 - Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, `scripts/tests/calendar-orgs-web.test.js` (rung 3d, on the real engine: member and non-member, read-only without calendar.edit, adding sends to every member, ticks kept, the fragment link, two tabs, the budget), `scripts/tests/calendar-remind-web.test.js` and `scripts/tests/chat-reminders-web.test.js` (rung 3f: once at its time and not after reopening, Going or Maybe only, quiet hours, no frame sent, the click), `scripts/tests/calendar-notes-web.test.js` (rung 3b, real crypto: the desktop's note bytes, the strict cases, only sealed puts to my own key, a change kept until it goes, my other device and never anyone else's, only the events travel, BUG-466, the chat swallows a note, the page's wiring) and `scripts/tests/p2p-sync-own-devices.test.js` (the calendar out of the old Sync), harnesses `scripts/tests/calendar-page-harness.js` and `scripts/tests/org-tabs-harness.js`, fixtures `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes) and `scripts/tests/fixtures/calendar-note-v1.json` (rung 3b's note, both apps)
 
 ### Notes/Journal
-Local-first note editor with auto-save, search, markdown preview, export.
-- Web: `web/pages/notes.html`, `web/pages/notes-app.js`
+Local-first note editor with auto-save, search, markdown preview, export, and a log of dated entries.
+Kept in this browser encrypted per identity since 2026-12-17 (BUG-534): notes and log are one record per
+identity in IndexedDB `humanity_notes`, sealed under `hum/notes-web/v1` (`getPqNotesKey`); a record
+that does not open is copied aside, never written over; locked (no key opened here), the page says so and
+shows nothing. A note can also be locked with a passphrase of its own. Two open tabs lose nothing of each
+other's (each save reads and merges first, the Stuff page's rule). Before that both sat in plain text in
+localStorage, no longer read (no migration); they left the own-device sync and the Settings backup with it.
+- Web: `web/pages/notes.html`, `web/pages/notes-app.js`, `web/shared/notes-store.js`
+- Tests: `scripts/tests/notes-web.test.js`
 
 ### External Catalog (the Apps page's programs and help)
 Free open-source programs and real-world help services, with search and filters: the Apps page's Other programs,
