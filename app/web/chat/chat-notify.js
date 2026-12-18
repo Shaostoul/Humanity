@@ -590,11 +590,17 @@
     return n > 99 ? '99+' : String(n);
   }
 
-  /** Rooms with something unread (chat-ui.js markUnread keeps them): the bell's dot when no
-   *  notice waits, as the desktop's widgets/notice_bell.rs. A notice is what calls for you; an
-   *  unread room is anything not read yet (a room is at mentions unless set otherwise). */
+  /** Conversations with something unread: the rooms chat-ui.js markUnread keeps and the direct
+   *  messages chat-dms.js marks (its dmConversations, a row's unread_count), the bell's dot when no
+   *  notice waits, as the desktop's widgets/notice_bell.rs counts its rooms and DMs
+   *  (bottom_strip/chat_footer.rs unread_count). A notice is what calls for you; an unread
+   *  conversation is anything not read yet (a room is at mentions unless set otherwise). */
   function unreadChats() {
-    return Object.keys(window.unreadChannelCounts || {}).length;
+    var rooms = Object.keys(window.unreadChannelCounts || {}).length;
+    var dms = (typeof dmConversations !== 'undefined' && Array.isArray(dmConversations))
+      ? dmConversations.filter(function (c) { return Number(c.unread_count || 0) > 0; }).length
+      : 0;
+    return rooms + dms;
   }
 
   function renderBell() {
@@ -641,8 +647,8 @@
     note.className = 'notice-note';
     note.textContent = T('notifications.panel_note_web');
     p.appendChild(note);
-    // The rooms with something unread, said above the notices (the bell's dot); the room list
-    // beside this panel marks which.
+    // The conversations with something unread, said above the notices (the bell's dot); the
+    // rooms and DMs lists beside this panel mark which.
     var chats = unreadChats();
     if (chats > 0) {
       var line = document.createElement('div');
@@ -1096,7 +1102,8 @@
     // The in-app list, for the panel and for tests.
     list: function () { return list.slice(); },
     unseen: function () { return unseen; },
-    // The bell drawn again, after chat-ui.js marks a room read or unread (its dot).
+    // The bell drawn again, after chat-ui.js marks a room read or unread and chat-dms.js redraws
+    // its DM list (its dot).
     refreshBell: function () { renderBell(); if (panelOpen) renderPanel(); },
     openPanel: openPanel,
     closePanel: closePanel,

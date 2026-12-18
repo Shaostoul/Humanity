@@ -178,8 +178,9 @@ sound is a row.
      unread, with Open Chat on the desktop (`widgets/notice_bell.rs` `paint_dot`,
      `gui/notice_panel.rs`). The number still counts notices alone: a room is at mentions unless set
      otherwise, so its ordinary lines are unread without notifying. The website's dot counts the
-     rooms its chat page marks unread (`chat-notify.js` `unreadChats`, from chat-ui.js
-     `markUnread`), not yet its direct messages. Checked against the code 2026-12-17.
+     same conversations: the rooms its chat page marks unread (chat-ui.js `markUnread`) and the
+     direct messages its DM list marks (chat-dms.js `dmConversations`), in `chat-notify.js`
+     `unreadChats`. Checked against the code 2026-12-18.
    - **Kept in memory for the run (the tab, on the website), never written to disk.** What was
      said is kept only when the person's "What a notice shows" setting shows the message when it
      arrives; otherwise who, where and when. Rung 4 moves it to the encrypted local store beside

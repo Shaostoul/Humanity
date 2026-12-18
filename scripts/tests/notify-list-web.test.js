@@ -19,6 +19,8 @@
 //  6. A shared room's line notifies only while live and from someone not blocked.
 //  7. Settings: the unread Do Not Disturb section and "Notification Sound" are gone, the two
 //     exceptions are there, and the Muted list unmutes.
+//  9. The bell's dot counts the unread conversations as the desktop does: rooms AND direct
+//     messages (2026-12-18).
 //
 // Red first, 2026-10-31, each by breaking the code and watching the named assertion fail:
 //  1: listAdd without the fold ("a burst is one entry"); the text kept for 'name' ("who, never
@@ -27,6 +29,7 @@
 //     `where.reply_from` alone ("a reply to someone else's line"); 5: receiveContactRequest
 //     ignoring `live` ("a page of old requests never notifies"); 6: the wrapper without its age
 //     check ("a link catching up"); 7: the Muted list's Unmute leaving the mute ("Unmute clears it").
+//  9 (2026-12-18): unreadChats counting rooms alone, as it did ("an unread DM: the dot").
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -314,4 +317,39 @@ test('8. a click on the browser notice focuses the tab and opens its conversatio
   assert.strictEqual(made.length, 2);
   made[1].onclick();
   assert.deepStrictEqual(plain(opened[1]), ['room', 'news'], 'opens the room');
+});
+
+test('9. the bell dot counts unread rooms and direct messages, as the desktop does', () => {
+  const { ctx } = chatPage({});
+  // The bell's button, as renderBell writes it: its classes, its words, its inside.
+  const bell = {
+    classes: new Set(), attrs: {}, innerHTML: '',
+    classList: { toggle(c, on) { if (on) bell.classes.add(c); else bell.classes.delete(c); } },
+    setAttribute(k, v) { bell.attrs[k] = String(v); },
+  };
+  ctx.document.getElementById = (id) => (id === 'notice-bell' ? bell : null);
+  // Words with their count, so the label's number can be read back.
+  ctx.i18n = { t: (k, v) => (v && v.count != null ? k + '=' + v.count : k), hint: () => {} };
+  // chat-ui.js keeps the unread rooms (markUnread); it is not loaded here.
+  ctx.unreadChannelCounts = {};
+  const N = ctx.HosChatNotify;
+  const dot = () => /notice-dot/.test(bell.innerHTML);
+  N.refreshBell();
+  assert.ok(!dot() && !bell.classes.has('waiting'), 'nothing unread: no dot');
+  // chat-dms.js keeps its list as a top-level let, which the page's other scripts read by name.
+  vm.runInContext('let dmConversations = [{ partner_key: "k1", unread_count: 0 }];', ctx);
+  N.refreshBell();
+  assert.ok(!dot(), 'a DM read: no dot');
+  vm.runInContext('dmConversations[0].unread_count = 2;', ctx);
+  N.refreshBell();
+  assert.ok(dot(), 'an unread DM: the dot');
+  assert.ok(bell.classes.has('waiting'), 'an unread DM: the bell is waiting');
+  assert.match(bell.attrs['aria-label'], /notifications\.bell_chats=1$/, 'one conversation, however many lines');
+  ctx.unreadChannelCounts.news = 3;
+  N.refreshBell();
+  assert.match(bell.attrs['aria-label'], /notifications\.bell_chats=2$/, 'a room and a DM: two conversations');
+  vm.runInContext('dmConversations[0].unread_count = 0;', ctx);
+  delete ctx.unreadChannelCounts.news;
+  N.refreshBell();
+  assert.ok(!dot() && !bell.classes.has('waiting'), 'all read again: no dot');
 });

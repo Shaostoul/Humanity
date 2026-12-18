@@ -936,6 +936,8 @@ function renderDmList() {
   if (typeof wireContactRequestButtons === 'function') wireContactRequestButtons(list);
   wirePurgeMailboxHold();
   if (typeof window.refreshUnifiedLeftHeaderCounts === 'function') window.refreshUnifiedLeftHeaderCounts();
+  // The header bell's dot counts unread DMs too (chat-notify.js unreadChats, 2026-12-18).
+  if (window.HosChatNotify && window.HosChatNotify.refreshBell) window.HosChatNotify.refreshBell();
 }
 
 /** Attach the press-and-hold gate to the mailbox-scrub row after each render.

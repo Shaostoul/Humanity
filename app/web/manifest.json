@@ -1089,9 +1089,9 @@
     },
     {
       "path": "/chat/chat-dms.js",
-      "hash": "sha256:0db8777e05502c6873e9a77e66a3561c131c44917b11227fea50817cfd24bb40",
-      "size": 51586,
-      "modified": 1796765266
+      "hash": "sha256:4d16f833a4874a4697224f5e39bec8ec57bd40681f50bf004e57f99f32459f43",
+      "size": 51779,
+      "modified": 1797616533
     },
     {
       "path": "/chat/chat-file-transfer.js",
@@ -1161,9 +1161,9 @@
     },
     {
       "path": "/chat/chat-notify.js",
-      "hash": "sha256:01a451fec1accd85a0f4c446692c6b17a953e962176e1f9c3d95140bcfe7a162",
-      "size": 51765,
-      "modified": 1797602206
+      "hash": "sha256:d8822b9ee914239aec0402b6cfb62e6dec6242af1d9629cdbf3e5b47d42e2913",
+      "size": 52243,
+      "modified": 1797616590
     },
     {
       "path": "/chat/chat-onboarding.js",
@@ -1341,9 +1341,9 @@
     },
     {
       "path": "/chat/index.html",
-      "hash": "sha256:cda7a29582ec37b81ccebd69c3335553dae47d911e4893d479b10777af84c9e7",
+      "hash": "sha256:53707087d340a1daa77c7b80346b307b3ccd25966fd0f0f18b2de1e5d06b46a9",
       "size": 79902,
-      "modified": 1797602285
+      "modified": 1797616672
     },
     {
       "path": "/chat/inputs.css",
@@ -2822,6 +2822,6 @@
       "modified": 1797613812
     }
   ],
-  "total_size": 20360496,
+  "total_size": 20361167,
   "file_count": 470
 }
