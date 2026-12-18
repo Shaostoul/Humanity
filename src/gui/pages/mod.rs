@@ -139,6 +139,7 @@ pub mod funding_admin;
 // The fleet ledger (2026-10-04): Inventory > The fleet, and Server Settings > ADMIN > Fleet supply.
 pub mod fleet_ledger;
 pub mod identity;
+pub(crate) mod identity_lookup;
 pub mod governance;
 pub mod laws;
 /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release, one update card each.

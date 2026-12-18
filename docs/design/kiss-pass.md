@@ -103,7 +103,8 @@ proposed removal or flattening, and the risk.
 
    Not removed, because it is a defect rather than dead state: `identity_lookup_pending`, set by
    the Identity page's "Look up" button and read by nothing, so the button does nothing. Filed as
-   BUG-435.
+   BUG-435, fixed 2026-12-17: the button asks the server (src/gui/pages/identity_lookup.rs) and the
+   flag is gone, replaced by the look-up's state.
 8. **Functions, constants and types nothing calls (about 70), and the ratchet that keeps new ones
    out.** rustc's dead-code warning never fires for a `pub` item in a library crate, and every
    crate of ours is a library, so these were invisible to `just verify`. Each was found by the

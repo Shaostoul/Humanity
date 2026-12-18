@@ -132,8 +132,9 @@ pub struct IdentityArea {
     pub erase_memory_days: Option<i64>,
     /// DID being looked up on the Identity page.
     pub identity_lookup_did: String,
-    /// Set to true when the Identity page wants to issue a fresh fetch.
-    pub identity_lookup_pending: bool,
+    /// The Identity page's look-up of that DID on the server (BUG-435): idle, refused, asking or
+    /// answered. Memory only.
+    pub(crate) identity_lookup: crate::gui::pages::identity_lookup::Lookup,
     /// Settings > Account > Recovery through trusted people: choosing them and
     /// sending the pieces, helping someone back in, and asking for help on a
     /// new device (pages/settings/recovery.rs). Memory only, never saved.
@@ -185,7 +186,7 @@ impl Default for IdentityArea {
             admin_erase: Default::default(),
             erase_memory_days: None,
             identity_lookup_did: String::new(),
-            identity_lookup_pending: false,
+            identity_lookup: Default::default(),
             recovery: Default::default(),
         }
     }
