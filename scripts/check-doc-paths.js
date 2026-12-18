@@ -65,6 +65,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { existsExact } = require('./lib/exact-path');
 
 const ROOT = process.env.HOS_ROOT || path.resolve(__dirname, '..');
 const RECORDS = ['docs/history/', 'docs/reference/research/', 'docs/reference/findings/',
@@ -96,33 +97,11 @@ function isPattern(p) {
     || /^x\.\w+$/.test(s) || /(^|-)\.\.(-|$)/.test(s));
 }
 
-// Each folder's names, read once in this run (the tree does not change while the check reads it;
-// nothing is kept after the run). Reading them again for every path made the check 5x slower.
-const NAMES = new Map();
-function namesIn(dir) {
-  if (!NAMES.has(dir)) {
-    let names = null;
-    try { names = new Set(fs.readdirSync(dir)); } catch { /* not a folder: nothing inside */ }
-    NAMES.set(dir, names);
-  }
-  return NAMES.get(dir);
-}
-
-/** Whether a repo path is there with exactly this case, part by part: fs.existsSync ignores case on
- *  Windows and macOS, where `src/Gui/mod.rs` would pass that Linux CI fails. */
-function existsExact(rel) {
-  let dir = ROOT;
-  for (const part of rel.split('/')) {
-    const names = namesIn(dir);
-    if (!names || !names.has(part)) return false;
-    dir = path.join(dir, part);
-  }
-  return true;
-}
-
+// A path is there only with exactly this case (scripts/lib/exact-path.js): fs.existsSync ignores
+// case on Windows and macOS, where `src/Gui/mod.rs` would pass that Linux CI fails.
 function existsAt(p) {
   const bare = p.replace(/\/$/, '');
-  return [bare, bare + '.rs'].some((x) => fs.existsSync(path.join(ROOT, x)) && existsExact(x));
+  return [bare, bare + '.rs'].some((x) => existsExact(ROOT, path.join(ROOT, x)));
 }
 
 const PLANNED_RE = /<!--\s*planned files:([^]*?)-->/g;

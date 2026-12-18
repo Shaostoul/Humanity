@@ -12,8 +12,10 @@
 
 const fs = require('fs');
 const path = require('path');
+const { existsExact } = require('./lib/exact-path');
 
-const ROOT = path.join(__dirname, '..');
+// HOS_ROOT points it at another checkout (scripts/tests/exact-path.test.js).
+const ROOT = process.env.HOS_ROOT || path.join(__dirname, '..');
 const QUIET = process.argv.includes('--quiet');
 
 const SKIP_DIRS = [
@@ -101,6 +103,9 @@ for (const file of files) {
         const st = fs.statSync(resolved);
         ok = st.isFile() || st.isDirectory();
       } catch (e) { ok = false; }
+      // With exactly this case (BUG-530): Windows finds `../Design/x.md` for `../design/x.md`,
+      // and the link is broken on Linux and on GitHub's pages.
+      ok = ok && existsExact(ROOT, resolved);
       if (!ok) {
         broken.push({
           file: path.relative(ROOT, file),
@@ -153,7 +158,7 @@ for (const file of walkExt(path.join(ROOT, 'data'), ['.json', '.ron'], [])) {
     seen.add(ref);
     dataChecked++;
     checked++;
-    if (!fs.existsSync(path.join(ROOT, ref))) {
+    if (!existsExact(ROOT, path.join(ROOT, ref))) {
       broken.push({ file: path.relative(ROOT, file), target: ref });
     }
   }
