@@ -1312,7 +1312,7 @@
     "relay": {
       "term": "Relay",
       "category": "platform",
-      "definition": "The server software HumanityOS talks to for chat, the market, tasks, files, and voice. Anyone can run one, you can be connected to several at once, and the Relay Control page manages any where you are an admin."
+      "definition": "The server software HumanityOS talks to for chat, the market, tasks, files, and voice. Anyone can run one, you can be connected to several at once, and the Servers you run page manages any where you are an admin."
     },
     "federation": {
       "term": "Federation",
@@ -1396,7 +1396,7 @@
     "watchdog": {
       "term": "Watchdog",
       "category": "platform",
-      "definition": "A supervisor that keeps an eye on the server and restarts it automatically if it dies. Its state (up, suspect, healing, or down) shows on the Relay Control page's Health tab."
+      "definition": "A supervisor that keeps an eye on the server and restarts it automatically if it dies. Its state (up, suspect, healing, or down) shows on the Servers you run page's Health tab."
     },
     "daemon": {
       "term": "Daemon",
@@ -1594,12 +1594,12 @@
     "ssh": {
       "term": "SSH",
       "category": "platform",
-      "definition": "A way to run commands on another computer over the network with everything encrypted in transit. The Relay Control page uses it to restart your server or fetch its logs for you, so you never have to open a terminal, and it only works from a machine whose key is already set up."
+      "definition": "A way to run commands on another computer over the network with everything encrypted in transit. The Servers you run page uses it to restart your server or fetch its logs for you, so you never have to open a terminal, and it only works from a machine whose key is already set up."
     },
     "uptime": {
       "term": "Uptime",
       "category": "platform",
-      "definition": "How long something has been running since it last started. The Relay Control health panel shows the server's uptime, and the Studio page shows how long the current session has been live."
+      "definition": "How long something has been running since it last started. The Servers you run page's Health tab shows the server's uptime, and the Studio page shows how long the current session has been live."
     },
     "bandwidth": {
       "term": "Bandwidth",
@@ -2211,7 +2211,7 @@
     "conjunction": {
       "term": "Conjunction",
       "category": "space",
-      "definition": "When two bodies appear close together in the sky from where you are standing, even though they are nowhere near each other in space. The Cosmos page rings a body that is currently in one and lists the separation in degrees.",
+      "definition": "When two bodies appear close together in the sky from where you are standing, even though they are nowhere near each other in space. The Maps page rings a body that is currently in one and lists the separation in degrees.",
       "link": "https://en.wikipedia.org/wiki/Conjunction_(astronomy)"
     },
     "umbra": {
@@ -2307,7 +2307,7 @@
     "eclipse": {
       "term": "Eclipse",
       "category": "space",
-      "definition": "When one body blocks the light of another or passes into its shadow. The Cosmos page marks solar eclipses as partial, annular (a ring of Sun still showing, because the Moon is too far from Earth to cover it) or total, along with how much of the Sun is hidden.",
+      "definition": "When one body blocks the light of another or passes into its shadow. The Maps page marks solar eclipses as partial, annular (a ring of Sun still showing, because the Moon is too far from Earth to cover it) or total, along with how much of the Sun is hidden.",
       "link": "https://en.wikipedia.org/wiki/Eclipse"
     },
     "terminator": {
@@ -2319,7 +2319,7 @@
     "near_earth_object": {
       "term": "Near-Earth Object",
       "category": "space",
-      "definition": "An asteroid or comet whose orbit brings it close to Earth's. The Cosmos page lists near-Earth asteroids separately because they are both the easiest to reach and the ones worth watching.",
+      "definition": "An asteroid or comet whose orbit brings it close to Earth's. The Maps page lists near-Earth asteroids separately because they are both the easiest to reach and the ones worth watching.",
       "link": "https://en.wikipedia.org/wiki/Near-Earth_object"
     },
     "gnss": {
