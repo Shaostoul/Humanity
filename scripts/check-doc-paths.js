@@ -25,6 +25,19 @@
  * flagged: a path holding `*`, `{`, `<`, `...` or a placeholder segment (NAME, X.html, PAGE-app.js,
  * your_page.rs). A symbol after the path (`file.rs::name`), an anchor or a line number is cut off.
  *
+ * THE SAME ANSWER ON WINDOWS AND LINUX (2026-12-17). Until then this PC said 0 missing paths on a
+ * tree where Linux CI found two, for two reasons, both fixed here:
+ * - The folder form was asked with a trailing slash (`tools/list/`). A Windows checkout writes
+ *   .gitignore with CRLF line endings (core.autocrlf), and git reads each `\r\n` blank line as an
+ *   EMPTY pattern, which matches any path whose last part is empty: every `x/` came back ignored,
+ *   so every missing path was dropped. A folder is now asked through a name inside it
+ *   (`data/held/<probe>`), which git answers by the folder's own rule (`data/held/`), and no path
+ *   sent to git ends in a slash.
+ * - Windows (and macOS) find a file whatever the case of its name, and git there ignores case too
+ *   (core.ignorecase). A path is now there only when every part of it matches a name in its folder
+ *   exactly, and git is asked with core.ignorecase=false, as on Linux.
+ * scripts/tests/check-doc-paths.test.js holds both, on every system.
+ *
  * WHAT TO DO WHEN IT FAILS. Fix the path to the file as it is now. If the doc names a file on
  * purpose that is not there, say so right after the path, in brackets: `` `src/foo.rs` (planned) ``
  * for a file a plan will make, or (removed), (deleted), (renamed), (moved), (gone) for one that went,
@@ -83,9 +96,33 @@ function isPattern(p) {
     || /^x\.\w+$/.test(s) || /(^|-)\.\.(-|$)/.test(s));
 }
 
+// Each folder's names, read once in this run (the tree does not change while the check reads it;
+// nothing is kept after the run). Reading them again for every path made the check 5x slower.
+const NAMES = new Map();
+function namesIn(dir) {
+  if (!NAMES.has(dir)) {
+    let names = null;
+    try { names = new Set(fs.readdirSync(dir)); } catch { /* not a folder: nothing inside */ }
+    NAMES.set(dir, names);
+  }
+  return NAMES.get(dir);
+}
+
+/** Whether a repo path is there with exactly this case, part by part: fs.existsSync ignores case on
+ *  Windows and macOS, where `src/Gui/mod.rs` would pass that Linux CI fails. */
+function existsExact(rel) {
+  let dir = ROOT;
+  for (const part of rel.split('/')) {
+    const names = namesIn(dir);
+    if (!names || !names.has(part)) return false;
+    dir = path.join(dir, part);
+  }
+  return true;
+}
+
 function existsAt(p) {
   const bare = p.replace(/\/$/, '');
-  return [bare, bare + '.rs'].some((x) => fs.existsSync(path.join(ROOT, x)));
+  return [bare, bare + '.rs'].some((x) => fs.existsSync(path.join(ROOT, x)) && existsExact(x));
 }
 
 const PLANNED_RE = /<!--\s*planned files:([^]*?)-->/g;
@@ -127,11 +164,12 @@ function missingIn(doc) {
   return out;
 }
 
-/** The paths git ignores, of those given: files made at run time. */
+/** The paths git ignores, of those given: files made at run time. No path may end in a slash (the
+ *  CRLF empty pattern matches every one, see the header); case counts, as on Linux. */
 function ignored(paths) {
   if (!paths.length) return new Set();
   try {
-    const res = execFileSync('git', ['check-ignore', '--no-index', '--stdin'], {
+    const res = execFileSync('git', ['-c', 'core.ignorecase=false', 'check-ignore', '--no-index', '--stdin'], {
       cwd: ROOT, input: paths.join('\n') + '\n', encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'],
     });
     return new Set(res.split('\n').filter(Boolean));
@@ -147,9 +185,11 @@ function scan() {
     const miss = missingIn(d);
     if (miss.length) found.set(d, miss);
   }
-  // Asked as written and as a folder (`data/held` names the ignored folder `data/held/`).
+  // Asked as a file and as a folder, the folder through a name inside it (`data/held` names the
+  // ignored folder `data/held/`, which git answers for `data/held/<probe>`), never with a trailing
+  // slash: a CRLF .gitignore makes git call every `x/` ignored (the header).
   const all = [...new Set([...found.values()].flat().map((m) => m.path))];
-  const forms = (p) => [p, p.replace(/\/$/, ''), p.replace(/\/$/, '') + '/'];
+  const forms = (p) => { const bare = p.replace(/\/$/, ''); return [bare, bare + '/check-doc-paths-probe']; };
   const ign = ignored([...new Set(all.flatMap(forms))]);
   for (const [d, miss] of found) {
     const kept = miss.filter((m) => !forms(m.path).some((f) => ign.has(f)));
