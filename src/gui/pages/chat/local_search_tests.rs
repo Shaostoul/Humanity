@@ -214,6 +214,14 @@ fn the_local_search_code_names_no_network() {
 ///
 /// Seen red 2026-12-08 with the slice's clock check taken out of `read`: one slice read all 50,000
 /// messages in 2.2 s (a test build, unoptimised) and "no slice hangs the frame" failed.
+///
+/// WHATEVER THE MACHINE'S LOAD (2026-12-18): until then a slice was held to `SLICE + 100 ms` on the
+/// wall clock, and it failed twice in the v0.1591.0 release's runs (161 ms, then 145 ms run alone)
+/// with other sessions' builds running: a paused thread's slice is long on the wall clock however
+/// little it read. A slice is now held to the messages it READ, against what its budget buys at the
+/// speed this machine read them unbudgeted: load only slows a slice, so it reads fewer, never more.
+/// Seen red 2026-12-18 with the clock check taken out of `read` again: "a slice reads what its
+/// budget buys, at most 997 messages: one read 50000".
 #[test]
 fn fifty_thousand_messages_are_searched_a_slice_at_a_time() {
     let (seed, me) = identity(179);
@@ -243,39 +251,56 @@ fn fifty_thousand_messages_are_searched_a_slice_at_a_time() {
     }
     gs.chat.chat_local_search.scope = Scope::Private;
 
-    // Unbudgeted, for the whole cost.
+    // Unbudgeted, for the whole cost, twice (two questions, so the second is not kept from the
+    // first): the faster is the speed this machine reads at, the nearer to unloaded.
     let began = Instant::now();
     assert!(!tick(&mut gs, "lighthouse", Duration::from_secs(600), Instant::now()));
     let whole = began.elapsed();
     assert_eq!(gs.chat.chat_local_search.total(), 50, "every planted word found");
     let rare = whole;
     let began = Instant::now();
+    assert!(!tick(&mut gs, "lighthouse keeper", Duration::from_secs(600), Instant::now()));
+    let rare_again = began.elapsed();
+    assert_eq!(gs.chat.chat_local_search.total(), 0, "words no message holds");
+    let per_ms = 50_000.0 / rare.min(rare_again).as_secs_f64().max(1e-6) / 1e3;
+    let began = Instant::now();
     assert!(!tick(&mut gs, "熊猫 ไทย", Duration::from_secs(600), Instant::now()));
     let common = began.elapsed();
     let common_total = gs.chat.chat_local_search.total();
     assert_eq!(gs.chat.chat_local_search.hits().len(), MAX_HITS, "the newest {MAX_HITS} kept");
 
-    // A slice at a time, as the dialog runs it.
+    // A slice at a time, as the dialog runs it: the longest on the wall clock (printed), and the
+    // most messages one slice read. Every conversation here holds 1,000 messages, read newest
+    // first, and the notes to myself, read last, none; the finished search has read all 50,000.
+    let read_so_far = |gs: &GuiState| gs.chat.chat_local_search.job.as_ref().map_or(50_000, |j| j.place_at * 1_000 + j.back);
     let mut longest = Duration::ZERO;
+    let mut most_read = 0;
     let mut frames = 0;
     loop {
+        let before = if frames == 0 { 0 } else { read_so_far(&gs) };
         let t0 = Instant::now();
         let more = tick(&mut gs, "garden lighthouse", SLICE, Instant::now());
         longest = longest.max(t0.elapsed());
+        most_read = most_read.max(read_so_far(&gs) - before);
         frames += 1;
         if !more {
             break;
         }
     }
     assert_eq!(gs.chat.chat_local_search.total(), 50);
+    // What one slice's budget buys at that speed, ten times over (the slices' two words are read at
+    // about the speed of the unbudgeted ones; ten leaves room for a faster moment than either
+    // measured), and the CHECK_EVERY messages a slice may read past its budget.
+    let buys = (per_ms * SLICE.as_secs_f64() * 1e3 * 10.0) as usize + CHECK_EVERY;
     eprintln!(
-        "50,000 messages: a rare word {:.1} ms; two common words {:.1} ms ({common_total} found, {MAX_HITS} kept); in slices of {} ms: {frames} frames, longest slice {:.2} ms",
-        rare.as_secs_f64() * 1e3, common.as_secs_f64() * 1e3, SLICE.as_millis(), longest.as_secs_f64() * 1e3,
+        "50,000 messages: a rare word {:.1} ms (again {:.1} ms); two common words {:.1} ms ({common_total} found, {MAX_HITS} kept); in slices of {} ms: {frames} frames, longest slice {:.2} ms, most read in a slice {most_read} (a slice's budget buys {buys} at most)",
+        rare.as_secs_f64() * 1e3, rare_again.as_secs_f64() * 1e3, common.as_secs_f64() * 1e3, SLICE.as_millis(), longest.as_secs_f64() * 1e3,
     );
-    // Loose on purpose: tests run side by side below normal priority, so a slice can be paused by
-    // the machine. Without the slice's clock check one slice reads all 50,000 messages, so the
-    // bound still catches a hang; the printed line is the measurement.
-    assert!(longest < SLICE + Duration::from_millis(100), "no slice hangs the frame: {longest:?}");
+    // The check can tell a hang apart only while a slice's budget buys well under all 50,000 (it
+    // buys about 700 in an unoptimised test build, 2026-12-18): a machine that reads them all in a
+    // few slices' time needs more messages here, not a check that can no longer fail.
+    assert!(buys < 25_000, "the machine reads 50,000 messages in {:.1} ms: too fast for this check to tell a slice that ignores its clock", rare.min(rare_again).as_secs_f64() * 1e3);
+    assert!(most_read <= buys, "a slice reads what its budget buys, at most {buys} messages: one read {most_read}");
     assert!(frames > 1, "the search was spread over frames");
 
     // The same rule held exactly, whatever the machine's load: with no budget at all a slice
