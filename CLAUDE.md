@@ -99,7 +99,11 @@ genuinely his alone (this replaced the 2026-05-26 "pause for genuine forks" line
 produced in replies: history lives in the logs (the journal, `docs/history/`, `git log`, release
 notes), so answer "what did we do" from them, and reply with what shipped and what is in flight. **Correctness is NOT
 sacrificed for speed:** double-check subagent and automated work before it ships; "fast" means zero
-*artificial* stops, and "do it right" means carefully and completely, not later.
+*artificial* stops, and "do it right" means carefully and completely, not later. **Build to the
+end point (operator, 2026-12-18):** "Where there's a logical conclusion or end point with all the
+features developed, aim for that. Don't just parts 1, 2, 3 and leave out 4, 5, 6. All 6 are
+required for us to reach v1.0. There may be more or less than 6." Every rung of a feature's plan
+gets built, each one checked working before the next (one working before many, below).
 
 **No backwards-compatibility debt before launch (operator, 2026-06-30).** No compatibility shims,
 no migration code for old save, vault or schema formats, no deprecated-but-kept fields, no "legacy"
