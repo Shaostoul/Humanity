@@ -1019,3 +1019,9 @@ what we will say about it.
   the Linux download runs on Intel and AMD models without graphics acceleration (Google supports
   none for Linux apps), not on ARM models; the APK installs over ADB. Every limit found is a
   platform holder's rule or design; no source names a law or a patent. Not legal advice.
+- [`2026-12-17-hos-coin-notice.md`](2026-12-17-hos-coin-notice.md),
+  whether HumanityOS may name the HOS meme coin on Pump.fun as its own, and what the notice must
+  say. The FTC Endorsement Guides want the maintainer's creator fees and holding disclosed beside
+  the address, unavoidably; the SEC and CFTC's March 2026 interpretation treats such a meme coin as
+  not a security unless the project's own channels promise work toward profits; creator fees are
+  income when received. Not legal or tax advice.

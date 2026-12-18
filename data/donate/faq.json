@@ -14,6 +14,10 @@
       "answer": "No. Sponsor-a-Can is its own nonprofit, and a donation to it goes to Sponsor-a-Can. HumanityOS has no company or nonprofit behind it. The maintainer serves as Sponsor-a-Can's Vice President. To give to the maintainer himself, use Patreon, GitHub Sponsors, PayPal or Cash App."
     },
     {
+      "question": "Is HOS on Pump.fun the HumanityOS coin?",
+      "answer": "Yes. HOS on Pump.fun, at the address AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump, is the HumanityOS coin; a coin using the name at any other address is not ours. Someone else created it. Shaostoul, who makes HumanityOS, receives its creator fee (the part of every trade Pump.fun sets aside for the coin's creator, from 0.05% to 0.95% of the trade depending on the coin's market value) and holds some HOS. Buying it is not a donation and not an investment in HumanityOS: nothing is promised about it, its price can fall to nothing, and HumanityOS sells no coin or token of its own."
+    },
+    {
       "question": "Can I contribute without money?",
       "answer": "Absolutely! Code contributions, bug reports, translations, documentation, and community building are all incredibly valuable."
     }
