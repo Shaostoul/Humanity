@@ -81,7 +81,9 @@ test('an event survives the page opening again, and nothing of it is stored in p
   assert.equal(a.problem(), null);
   assert.equal(a.saveEvent(event('a', 'Harvest lettuce', { place: 'Tower B', remind: 60 }), 1000), true);
   assert.equal(await a.save(), true);
-  const raw = JSON.stringify([...meta(idb).entries()].map(([k, r]) => [k, { ...r, iv: Array.from(r.iv), ct: Array.from(r.ct) }]));
+  // The bytes read AS TEXT, so a word kept in the clear would show (BUG-536: turned into numbers first,
+  // as they were, no word could ever match and the check could not fail).
+  const raw = [...meta(idb).entries()].map(([k, r]) => JSON.stringify([k, { ...r, ct: new TextDecoder().decode(new Uint8Array(r.ct)) }])).join('\n');
   assert.ok(!/Harvest|Tower|ab12cd34/.test(raw), 'encrypted, and the record is not named by the identity');
   const b = await opened(idb, 7);
   assert.deepEqual(b.events(), [{ id: 'a'.repeat(32), title: 'Harvest lettuce', day: '2026-06-21', place: 'Tower B', remind: 60, updated_at: 1000 }]);

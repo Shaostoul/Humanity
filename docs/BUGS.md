@@ -9546,3 +9546,10 @@ he noticed the "2+ hour task".
 - **Cause**: `tools.notes_next_id` starts at 1 on every run, and reading the notes file put the notes back without moving it. The first note made after a restart took id 1, which a kept note already had: the page opened the first match (`find(|n| n.id == sel_id)`), so typing in the new note changed the kept one, and Delete (`retain(|n| n.id != id)`) removed both.
 - **Fix**: reading the file sets the counter to one past the highest id read (never below where it already was).
 - **Held by**: `src/gui/personal_store.rs` `a_new_note_after_a_restart_never_takes_a_kept_notes_id` (notes 1, 2 and 5 round trip through the file; the next id must be above 5; red without the fix: "the next new note would take id 1").
+
+## BUG-536: two tests of "kept encrypted in this browser" could not fail (FIXED 2026-12-17, found 2026-12-17)
+
+- **Found**: by the bug lane, writing the website Notes store's test (BUG-534) from the Stuff page's: the copied check passed against a store that kept plain text.
+- **Cause**: `scripts/tests/stuff-web.test.js` ("the stored bytes hold no word of it") and `scripts/tests/calendar-mine-web.test.js` ("nothing of it is stored in plain sight") searched the stored record for the words just saved, but first turned its bytes into a list of numbers (`Array.from(r.ct)`). No word can appear in `[123,34,...]`, so a store that wrote everything in the clear passed both.
+- **Fix**: both read the stored bytes as text before searching them, as the new Notes test does.
+- **Held by**: the two checks themselves, each seen red 2026-12-17 against a copy of `web/` whose `stuff-store.js` and `calendar-mine.js` skip the encrypt and decrypt steps ("encrypted, and the record is not named by the identity"; before the fix both passed against that copy), green against the real stores (22 of 22).
