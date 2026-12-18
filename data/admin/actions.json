@@ -155,7 +155,7 @@
     {
       "id": "federation.add_key",
       "label": "Add a peer by its key",
-      "description": "Register a server behind a home router, which cannot be reached but can reach out. Paste the federation key from its Host Node page (3,904 characters). It dials this server; no port forwarding is needed on its side.",
+      "description": "Register a server behind a home router, which cannot be reached but can reach out. Paste the federation key from its Server settings, under Federation (3,904 characters). It dials this server; no port forwarding is needed on its side.",
       "category": "federation",
       "role": "admin",
       "danger": "safe",
