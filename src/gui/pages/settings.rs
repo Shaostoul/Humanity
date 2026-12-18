@@ -1968,6 +1968,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("realm.life"),    &mut theme.realm_life as *mut _, 0),
                     (t("realm.system"),  &mut theme.realm_system as *mut _, 0),
                     (t("settings.theme_realm_clock"), &mut theme.realm_clock as *mut _, 0),
+                    (t("settings.theme_realm_ink"), &mut theme.realm_ink as *mut _, 0),
                     (t("realm.play"),    &mut theme.realm_play as *mut _, 1),
                     (t("realm.society"), &mut theme.realm_society as *mut _, 1),
                     (t("settings.theme_realm_door"), &mut theme.realm_door as *mut _, 1),

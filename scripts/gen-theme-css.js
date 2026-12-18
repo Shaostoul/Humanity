@@ -275,6 +275,25 @@ function buildCss(tokens) {
   lines.push(`  --section-yellow-bg: ${c('section_yellow_bg')};`);
   lines.push(`  --section-yellow: ${c('section_yellow')};`);
   lines.push('');
+  lines.push('  /* The four corners (docs/design/navigation-redesign.md 13.8, rung 8, the website\'s mirror of');
+  lines.push('     src/gui/pages/menu/corners.rs): each realm\'s colour (white words on all four), the bands on');
+  lines.push('     their slanted ends (dark ink on each: the bell\'s, the clock\'s, the door\'s; the WIP badge is');
+  lines.push('     --warning), the page\'s tint at the window\'s edges (its strength, and its depth as a share of');
+  lines.push('     the window\'s shorter side) and the slanted corners\' triangle. The same in the light theme. */');
+  lines.push(`  --realm-life: ${c('realm_life')};`);
+  lines.push(`  --realm-system: ${c('realm_system')};`);
+  lines.push(`  --realm-play: ${c('realm_play')};`);
+  lines.push(`  --realm-society: ${c('realm_society')};`);
+  lines.push(`  --realm-bell: ${c('realm_bell')};`);
+  lines.push(`  --realm-clock: ${c('realm_clock')};`);
+  lines.push(`  --realm-door: ${c('realm_door')};`);
+  lines.push(`  --realm-ink: ${c('realm_ink')};`);
+  lines.push(`  --realm-area-alpha: ${n(t.realm_area_alpha, 0.18)};`);
+  lines.push(`  --realm-area-depth: ${n(t.realm_area_depth, 0.12)};`);
+  lines.push(`  --realm-corner-size: ${n(t.realm_corner_size, 96)}px;`);
+  lines.push(`  --nav-primary-height: ${n(t.nav_primary_height, 48)}px;`);
+  lines.push(`  --nav-active-border-width: ${n(t.nav_active_border_width, 2.64625)}px;`);
+  lines.push('');
   lines.push('  /* The layer scale (navigation rung 3, docs/design/navigation.md section 6): every z-index on');
   lines.push('     the website is one of these, or calc(var(--z-x) + N) for a part raised inside its band.');
   lines.push('     Nearest first, his numbers: 1 tooltip, 2 urgent, 3 a popup\'s controls, 4 its window,');
@@ -399,6 +418,16 @@ const LIGHT = {
   '--section-magenta': '#9c2c90',
   '--section-yellow-bg': '#f6f0d6',
   '--section-yellow': '#7f6200',
+  // The four corners' colours carry their own ink (white on the realms, dark on the bands), never
+  // the page's, so they read the same on a light page as on a dark one.
+  '--realm-life': 'same',
+  '--realm-system': 'same',
+  '--realm-play': 'same',
+  '--realm-society': 'same',
+  '--realm-bell': 'same',
+  '--realm-clock': 'same',
+  '--realm-door': 'same',
+  '--realm-ink': 'same',
   // The Maps page's space is black in both themes (it is space; the line that
   // defines --map-space says so with theme-exempt), and its symbols sit on it,
   // so all of them keep their dark-theme colours.

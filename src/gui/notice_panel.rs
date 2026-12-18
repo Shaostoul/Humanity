@@ -53,7 +53,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         // Centred in the top menu's primary row, beside help (navigation rung 2), placed from the
         // screen and its size alone (escape_menu::corner_rect: a finger tall on a phone).
         // With the four corners it stands in the bottom bar, just inside Society's corner (13.1).
-        .fixed_pos(crate::gui::pages::escape_menu::bell_rect(ctx, theme, state).min)
+        // On the band, the Area is the band's middle, all of it taking the click (corners.rs `band_rect`).
+        .fixed_pos(band.map_or_else(|| crate::gui::pages::escape_menu::bell_rect(ctx, theme, state).min, |b| crate::gui::pages::menu::corners::band_rect(&b).min))
         // The Area's own response senses hover only: egui's default for an Area is a click, which
         // made it a nameless Tab stop of its own beside the bell (the top menu's a11y walk).
         .sense(egui::Sense::hover())
@@ -66,7 +67,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             // The band goes under the bell; its edge turns white once the bell says it is hovered.
             let p = ui.painter().with_clip_rect(ctx.content_rect());
             let under = p.add(egui::Shape::Noop);
-            let resp = widgets::notice_bell::notice_bell_on(ui, theme, size, unseen, open, &label, theme.realm_bell());
+            let hit = crate::gui::pages::menu::corners::band_rect(&band).size();
+            let resp = widgets::notice_bell::notice_bell_on(ui, theme, size, unseen, open, &label, theme.realm_bell(), hit);
             p.set(under, crate::gui::pages::menu::corners::band_shape(theme, &band, theme.realm_bell(), resp.hovered() || open));
             resp
         });

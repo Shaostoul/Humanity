@@ -703,8 +703,9 @@ rows in Settings > Appearance ("The four corners"): `realm_life` `#BB5566`, `rea
 blue of 2026-12-14, question 3 and 13.11, in shades that hold white words, 13.12), `realm_bell`
 `#66CCEE` (the bell's band, 13.12), `realm_corner_size` (the diagonal style's triangle), and
 `realm_area_alpha` and `realm_area_depth` (the page's tint, question 2, built early in 13.12). Rung
-3 adds `realm_grow_ms` (13.3). A corner's icon and slanted word are white (`text_strong`, 13.12);
-the two bands, yellow and light cyan, take the dark ink, the one that reads on them.
+3 adds `realm_grow_ms` (13.3). A corner's icon and slanted word are white (`realm_ink`, since
+13.15 a token of its own; it was `text_strong`, which a light theme makes black); the bands, light
+and bright as they are, take the dark ink, the one that reads on them.
 
 **The choice.** The Top bar choice (the Menu's last chapter and Settings > Appearance) gains a
 third, "Four corners", on a computer: `nav_top_bar: "Corners"` in config.json. A phone is never
@@ -735,7 +736,7 @@ offered it (13.6), and a saved one draws the one-row bar there.
 5. **One chat** at the bottom right, in the world and out of it (13.1, "One chat, not two").
 6. **The title screen** as the four realms' blocks, and the big screen's four cards (section 12).
 7. **Phones:** the Menu page grouped by the four realms in their colours (question 5).
-8. **The website** (below).
+8. **The website** (below; built 2026-12-17, 13.15).
 9. **Making it yours:** corner shapes and border effects, corners movable on an ultrawide screen,
    words along the edges, a key and a gamepad button for each corner, a count on each corner, peek,
    a left-handed mirror (13.6's lists), each one data.
@@ -751,7 +752,9 @@ points and 500 triangles along the edges on the TV); rung 9's border effects and
 cycle (13.12) asks for no frame: a computer draws every frame anyway (engine/redraw.rs), and the
 corners never show on a phone, the one device that draws only on change.
 
-**The website mirror** (rung 8): `scripts/gen-navigation.js` writes the realms into `shell.js`
+**The website mirror** (rung 8, built 2026-12-17 as 13.15 says, where it differs from this plan:
+Play's corner opens Play's realm like the others, and the door band opens /download):
+`scripts/gen-navigation.js` writes the realms into `shell.js`
 (`NAV_REALMS`: each realm's words, corner, colour token and groups, an entry left out where it has
 no website address); `scripts/gen-theme-css.js` gives the four colours as CSS custom properties
 (`--realm-life` and the rest); the shell draws the corners as four fixed elements at 768 pixels
@@ -1135,3 +1138,99 @@ the door's band, ink and press, with Play's corner still opening Play's pages (n
 colours and their ink (added to 13.11's and 12's), the tint running round both (changed: the left
 slants hold bands now), and one frame a second when idle (changed from none). The four snapshots
 were drawn again with the clock held to 2026-12-15 14:03:09 UTC.
+
+### 13.15 The corners at 100%: an audit, its fixes, and the website (2026-12-17)
+
+The operator, 2026-12-17: "Let's spin up a subagent to focus on the four corner menu. I really want
+to get that working 100%." So every control in the two bars was SEEN, not inferred: its rect read
+back at six window sizes (2560 x 1440, the TV, down to 640 x 480), a Tab walk from nothing held, the
+pointer rested on each, and the GPU snapshots drawn at the TV, 1280 x 720, 800 x 600 and 150%, over
+each realm, in a light theme, with the pointer on a corner and on the clock, and with the notices
+open. What that found, and what changed:
+
+1. **The keyboard reached the corners last.** Tab went Back, Menu, the path, the clock, the WIP
+   badge, the door, and only then Life, System, Play and Society, then the bell: egui gives the
+   keyboard in the order widgets are made, and the corners were made after both bars. Now Life is
+   made first (`corners::draw_first`, before the bar) and the rest in reading order (`corners::draw`:
+   System, the bottom bar with the door, Society), so Tab reads Life, Back, Menu, the path, the
+   clock, the WIP badge, System, Play, the door, Society, the bell, then the page.
+2. **A narrow window squeezed the path, then broke.** At 800 wide the clock left the page's own name
+   12 points ("H · /"); at 640 it ran over the WIP badge and System's corner. The clock now gives way
+   first: it shows only when the whole path fits beside it (`bar.rs` `path_width`), so it never
+   costs the path a word, and it is drawn only where it fits before System's section
+   (`clock::fits`). It shows on the TV, a full HD screen and 1280 wide. Below about 560 points the
+   corners themselves no longer fit (no window minimum exists): an open question, below.
+3. **The bell took presses on its own square alone**, 26 points of a band 64 wide and 48 tall, while
+   the clock, the door and the WIP badge take theirs across their band. Now the band's middle takes
+   the press (`notice_bell::notice_bell_on`, its `hit`), laid out from where its Area stands: first
+   built at a rect of the screen's, the Area grew to 204 x 400 points as egui kept it on the screen,
+   and Society's corner stopped taking the pointer at all.
+4. **The corners' white was the theme's `text_strong`**, which a light theme makes black (2.6 to 1 on
+   Society's blue). The corners' icons and slanted words now have their own token, `realm_ink`,
+   white by default and a row in Settings > Appearance (The four corners); a light theme leaves it
+   white, as 13.12 asks.
+5. **`wip.badge_hint` sat outside the `wip` group** of en.json as a flat dotted key, which the
+   website's word lookup could not find; it moved into the group.
+6. **The website had no corners** (rung 8). Built, below.
+
+Checked against the code 2026-12-17: `src/gui/pages/menu/corners.rs` (`draw_first`, `draw`,
+`draw_corners`, `ink`, `frame_shapes`), `src/gui/pages/menu/bar.rs` (`draw`, `level_widths`,
+`path_width`), `src/gui/pages/menu/clock.rs` (`fits`), `src/gui/pages/escape_menu.rs`
+(`draw_nav_bar`), `src/gui/widgets/notice_bell.rs` (`notice_bell_on`), `src/gui/notice_panel.rs`
+(`draw`), `src/gui/theme.rs` (`realm_ink`), `src/gui/pages/settings.rs` (its row);
+`web/shared/shell.js` (`navTopBar`, `navBarFill`, `navCornersTop`, `navCornersApply`,
+`navClockBand`, `navWipBand`, the corners' CSS), `web/pages/menu-app.js` (`listPages`),
+`scripts/gen-navigation.js` (`webRealms`), `scripts/gen-theme-css.js` (the realm properties).
+
+**The website's corners (rung 8).** The website mirrors the desktop app's, from the same file:
+
+- `scripts/gen-navigation.js` writes `NAV_REALMS` (each realm's words, corner, colour token and
+  groups) and `NAV_REALM_STYLE` into `shell.js`'s generated block, with the bands' words in its
+  word list; `scripts/gen-theme-css.js` gives the eight realm colours (`--realm-life` to
+  `--realm-ink`), the tint's strength and depth, the corner size, the bar's height and the active
+  border's width as CSS properties, the same in the light theme.
+- The choice: Four corners joins Top bar on the Menu page, on a screen wider than 768 pixels (the
+  phone width the website already uses), its choices A to Z; `nav_top_bar: "corners"` in
+  `humanity_settings`. A phone with it saved draws the one-row Menu bar, as the desktop app's does.
+- Life's section holds Back, Forward, the Menu button and the path, its slanted end just after the
+  path's last word, then the clock band; System's section has the WIP badge on its end; a bar along
+  the bottom holds Play with the door band and Society. The sections are clipped polygons in the
+  realm's colour, the triangles in the corner ink, the unlit corners dimmed, the lit one's word
+  cycling through the menu's colours with an underline (held still under reduced motion), and the page
+  takes the lit realm's colour at the window's edges (four gradients, the same strength and depth).
+- A corner opens `/menu#life` (and the rest): the Menu page holding that realm alone, its groups and
+  pages A to Z in the language shown (`Intl.Collator`); `/menu` lists all four. The path's last word
+  is the realm there, as in the app.
+- The clock is a `<time>` on its band, ticking each second, in this computer's time or UTC as
+  Settings' Time zone says; it opens the Calendar. The WIP badge opens the same popup as the app's
+  (the sentence, the version, What this means), Escape or a click outside closing it.
+- The door opens the download page, its hint saying why (`realm.door_hint_web`: the world you walk
+  into is in the desktop app). Play's pages that exist only in the app list there too and link to
+  the download page, dimmed and saying In the desktop app, as the Menu page
+  already did.
+- No bell on the website's Society corner: the website's bell stays in the chat page's header, the
+  only place its notices come from (notifications.md, "Where the bell sits").
+
+Tests: `corners_tests.rs` `tab_reads_the_bars_left_to_right`, `nothing_in_the_bars_overlaps_at_any_width`
+and `every_control_in_the_bars_answers_the_pointer` (new, each seen red on the code before its fix),
+the bell's band press and the ink in light and dark themes (added to 13.12's); the website's
+`scripts/tests/corners-web.test.js` (new: the choice and a phone, the realms from the file, the
+corners' links, names and hints, the lit realm, the clock's words and the door's link; all five red
+on the shell as it stood before). Snapshots added: `corners_small`, `corners_narrow`,
+`corners_large`, `corners_light`, `corners_system`, `corners_play`, `corners_society`,
+`corners_hover`, `corners_hover_clock`, `corners_bell`; a hover snapshot takes one more warm-up pass
+(`ui_snapshots.rs` `render_page_png_pointer`), since a corner's Area is laid out unseen on its first.
+
+Cost: no new per-frame work but one path measured twice (a handful of text widths egui has laid
+out already); the website's corners are a dozen elements and CSS, the clock one text change a
+second.
+
+**Open, for the operator** (asked 2026-12-17 with the snapshots):
+
+1. The unlit corners' words are grey (`text_secondary`) and the lit one's cycles; 13.12's "white
+   text on all text by default" may mean white for all four.
+2. The corner icons sit in the very tip, 18 points in a 48-point triangle: bigger, or as they are?
+3. Rung 2 now: Four corners the computer's default, the two rows and the Aa cycle removed, the path
+   named by realm.
+4. A window narrower than about 560 points: the one-row Menu bar there, as on a phone?
+5. Which of rungs 3 to 9 and Play's pages (play-pages.md) count as the corners at 100%.

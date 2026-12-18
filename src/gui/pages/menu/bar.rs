@@ -105,9 +105,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
                 // Clear of the top-right corner's section and its WIP badge, with room for the
                 // top-left section's own slanted end (the bar's height) and the clock's band on it
                 // (13.14) after the breadcrumb.
+                // On a narrow window the clock gives way first: it shows only when the whole path
+                // fits beside it, so it never costs the path a word (at 800 wide it left the page's
+                // own name 12 points, seen 2026-12-17; clock.rs `fits`).
                 let bar = em::primary_height(ctx, theme);
+                let start = super::corners::top_right_start(ctx, theme, &menu);
                 let clock = if menu.realms.iter().any(|r| r.corner == crate::gui::navigation::Corner::TopLeft) { super::clock::width(ctx, theme) } else { 0.0 };
-                (super::corners::top_right_start(ctx, theme, &menu) - bar - clock - 2.0 * GAP).min(full.right())
+                let with_clock = start - bar - clock - 2.0 * GAP;
+                let whole = path_width(ui, theme, state.shell.nav.display, &path, &sep, bh);
+                (if with_clock >= x + whole { with_clock } else { start - bar - 2.0 * GAP }).min(full.right())
             } else {
                 full.right() - em::corner_size(ctx, theme) - BELL_ROOM
             };
@@ -120,7 +126,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
                 for (corner, section) in painted {
                     match corner {
                         // The clock on the band outside Life's slanted end, just after the breadcrumb.
-                        crate::gui::navigation::Corner::TopLeft => super::clock::draw(ui, theme, state, &super::clock::band(ctx, theme, &section)),
+                        crate::gui::navigation::Corner::TopLeft if super::clock::fits(ctx, theme, &menu, end + GAP) => {
+                            super::clock::draw(ui, theme, state, &super::clock::band(ctx, theme, &section));
+                        }
                         // The WIP badge on the band outside System's slanted end.
                         crate::gui::navigation::Corner::TopRight if super::wip_badge::shown() => {
                             super::wip_badge::draw(ui, theme, state, &super::wip_badge::band(ctx, theme, &section));
@@ -232,6 +240,31 @@ fn crumb_w(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, c: &Crumb, bh: f3
     CRUMB_PAD + i + text_w(ui, crumb_words(c), theme.font_size_body) + CRUMB_PAD
 }
 
+/// Each level's width as the breadcrumb lays it out: its natural width, a button's least width for
+/// every level but the page on screen (which is not a button).
+fn level_widths(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, path: &[Crumb], bh: f32) -> Vec<f32> {
+    let least = em::least_width(ui.ctx());
+    let last = path.len().saturating_sub(1);
+    path.iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let w = crumb_w(ui, theme, mode, c, bh);
+            // A button is at least a finger wide on a phone; the page on screen is not a button.
+            if i == last { w } else { w.max(least) }
+        })
+        .collect()
+}
+
+/// A separator's width between two levels.
+fn sep_width(ui: &egui::Ui, theme: &Theme, sep: &str) -> f32 {
+    text_w(ui, sep, theme.font_size_body) + 2.0 * SEP_PAD
+}
+
+/// The whole path's width, nothing folded or cut.
+fn path_width(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, path: &[Crumb], sep: &str, bh: f32) -> f32 {
+    level_widths(ui, theme, mode, path, bh).iter().sum::<f32>() + sep_width(ui, theme, sep) * path.len().saturating_sub(1) as f32
+}
+
 /// The pieces the breadcrumb draws, in order, with their widths, after fitting (module docs).
 #[derive(Debug, Clone, PartialEq)]
 enum Piece {
@@ -291,17 +324,9 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
     let mode = state.shell.nav.display;
     let least = em::least_width(ui.ctx());
     let last = path.len() - 1;
-    let widths: Vec<f32> = path
-        .iter()
-        .enumerate()
-        .map(|(i, c)| {
-            let w = crumb_w(ui, theme, mode, c, bh);
-            // A button is at least a finger wide on a phone; the page on screen is not a button.
-            if i == last { w } else { w.max(least) }
-        })
-        .collect();
+    let widths = level_widths(ui, theme, mode, path, bh);
     let parent = path.iter().position(|c| c.role == Role::Parent);
-    let sep_w = text_w(ui, sep, theme.font_size_body) + 2.0 * SEP_PAD;
+    let sep_w = sep_width(ui, theme, sep);
     let ell_w = (CRUMB_PAD + text_w(ui, "\u{2026}", theme.font_size_body) + CRUMB_PAD).max(least).max(bh * 0.75);
     let pieces = fit(&widths, parent, sep_w, ell_w, right - x0);
     let rows = em::rows_height(ui.ctx(), theme);

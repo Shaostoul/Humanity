@@ -105,6 +105,15 @@ pub fn width(ctx: &egui::Context, theme: &Theme) -> f32 {
     g.size().x + g.size().y + 2.0 * PAD
 }
 
+/// Whether the clock's band fits between the top-left corner's section, ending at `top_left_end`, and
+/// the top-right corner's section with its WIP badge ([`corners::top_right_start`]), [`PAD`] clear of
+/// it. On a narrow window it gives way before the path does (2026-12-17: at 640 points wide its band
+/// ran over the WIP badge and System's corner; corners_tests.rs
+/// `nothing_in_the_bars_overlaps_at_any_width`). bar.rs leaves it out when not, and so does the tint.
+pub fn fits(ctx: &egui::Context, theme: &Theme, menu: &crate::gui::navigation::Menu, top_left_end: f32) -> bool {
+    top_left_end + em::primary_height(ctx, theme) + width(ctx, theme) + PAD <= corners::top_right_start(ctx, theme, menu)
+}
+
 /// The clock's band: [`width`] wide along the outside of the top-left corner's `section` (bar.rs gets
 /// it from corners.rs `paint_sections`).
 pub fn band(ctx: &egui::Context, theme: &Theme, section: &[Pos2; 4]) -> [Pos2; 4] {

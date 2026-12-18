@@ -12,7 +12,8 @@
 // HOS_WEB_DIR points it at another copy of web/ (how each test was seen red).
 // Since 2026-11-03 (navigation rung 1) it also keeps the top menu's markup (`navHtml`), and with
 // `opts.icons` runs web/shared/icons.js first, so the menu's icons are drawn as a page draws them
-// (scripts/tests/navigation-web.test.js).
+// (scripts/tests/navigation-web.test.js). Since 2026-12-17 the four corners' test reads the elements
+// the shell made (`appended`, scripts/tests/corners-web.test.js).
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -80,7 +81,8 @@ function loadShell(opts = {}) {
     const listeners = {};
     const attrs = {};
     const t = {
-      tagName: String(tag).toUpperCase(), style: {}, dataset: {}, className: '', listeners, attrs,
+      // style.setProperty keeps a custom property beside the rest (the corners' --realm, 2026-12-17).
+      tagName: String(tag).toUpperCase(), style: { setProperty(k, v) { this[k] = v; } }, dataset: {}, className: '', listeners, attrs,
       hidden: undefined, textContent: '', innerHTML: '',
       getBoundingClientRect: () => ({ height: 26.4, width: 1200, top: 0, left: 0, right: 1200, bottom: 26 }),
       querySelector: (sel) => (kids[sel] = kids[sel] || el('span')), querySelectorAll: () => [],

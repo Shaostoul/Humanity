@@ -2228,7 +2228,8 @@ window.HOS_I18N_EN = {
     "theme_realm_corner_size": "Corner triangle (slanted words)",
     "theme_realm_door": "Door into the world band",
     "theme_realm_heading": "The four corners",
-    "theme_realm_note": "Life, System, Play and Society: each corner's triangle, the edge of its part of the bars, the tint round the page while you are in it, and its headings in the Menu. White words and icons sit on them, so keep them dark enough to read. Shown when the top bar is Four corners.",
+    "theme_realm_ink": "Corner ink (icons and slanted words)",
+    "theme_realm_note": "Life, System, Play and Society: each corner's triangle, the edge of its part of the bars, the tint round the page while you are in it, and its headings in the Menu. The corner ink, white unless you change it, sits on them in a light theme too, so keep them dark enough for it to read. Shown when the top bar is Four corners.",
     "time": {
       "custom_speed": "Custom speed",
       "custom_speed_hint": "Drag for any speed: 1 is real time, and higher numbers make everything in the world happen faster.",
@@ -7701,6 +7702,7 @@ window.HOS_I18N_EN = {
     "more_setup_hint": "Opens a page about what unfinished means here, why this bar is here, what the software does not promise, and how to report a problem. It opens over the setup, so you stay where you are.",
     "badge": "WIP",
     "badge_heading": "WIP: work in progress",
+    "badge_hint": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no warranty. Press it to read the warning and what it means.",
     "details_close_hint": "Closes this page and goes back to setting up.",
     "mute": "Mute",
     "mute_hint": "Hides this bar for a while: for this session, one day or one week. It comes back on its own when the time is up, and with every new version.",
@@ -7722,7 +7724,6 @@ window.HOS_I18N_EN = {
     "settings_web_hint": "The amber line at the bottom of every page, until version 1.0. Muting hides it for a while in this browser; it comes back on its own when the time is up and with every new version, and the front page always shows it.",
     "mute_unavailable": "The choices could not be loaded. Try again in a moment."
   },
-  "wip.badge_hint": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no warranty. Press it to read the warning and what it means.",
   "world_clock": {
     "apply": "Apply to the shared world",
     "apply_hint": "Run the shared world's clock at this speed, for every player, from now on.",
@@ -10572,10 +10573,12 @@ window.HOS_I18N_EN = {
   },
   "realm": {
     "all_note": "Every page, in the four corners' groups, A to Z.",
+    "bottom_bar_name": "Play and Society corners",
     "clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}",
     "clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Appearance > Time zone. Press it to open the Calendar on today.",
     "clock_label": "The date and time, {{time}}",
     "door_hint": "Go straight into the world, as the character you played last and where you were. If you have not played yet, you pick a character first.",
+    "door_hint_web": "The world you walk into is in the desktop app, not the website. Opens the page where you can download it.",
     "door_label": "Go into the world",
     "group_belongings": "Belongings",
     "group_cheats": "Cheats",

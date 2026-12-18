@@ -394,6 +394,24 @@ thread_local! {
     /// off every pass's screen the way the app's frame loop takes them. Nothing for every snapshot
     /// but the phone ones ([`render_page_png_covered`]).
     static SNAPSHOT_COVER: std::cell::Cell<crate::gui::visible_area::Covered> = std::cell::Cell::new(Default::default());
+    /// Where the pointer rests on every pass of the next render, in points, so a snapshot shows what
+    /// is under it lit and its hint up ([`render_page_png_pointer`]). None for every other snapshot.
+    static SNAPSHOT_POINTER: std::cell::Cell<Option<egui::Pos2>> = const { std::cell::Cell::new(None) };
+}
+
+/// [`render_page_png`] with the pointer resting at `at` (points) on every pass and hints shown at
+/// once, so the snapshot shows the control under it lit and its hint (the four corners' hover
+/// snapshots, 2026-12-17).
+pub(crate) fn render_page_png_pointer(name: &str, w: u32, h: u32, at: egui::Pos2, frame: impl Fn(&egui::Context, &mut Theme, &mut GuiState)) {
+    SNAPSHOT_POINTER.with(|c| c.set(Some(at)));
+    render_page_png(name, w, h, |ctx, theme, state| {
+        ctx.global_style_mut(|s| {
+            s.interaction.tooltip_delay = 0.0;
+            s.interaction.show_tooltips_only_when_still = false;
+        });
+        frame(ctx, theme, state);
+    });
+    SNAPSHOT_POINTER.with(|c| c.set(None));
 }
 
 /// What the app's frame loop does to the input before every pass: the Font Size, then the visible
@@ -500,6 +518,8 @@ pub(crate) fn render_page_png_checked(
                 egui::pos2(0.0, 0.0),
                 egui::vec2(w as f32 / zoom, h as f32 / zoom),
             )),
+            // A hover snapshot's pointer, on every pass (render_page_png_pointer).
+            events: SNAPSHOT_POINTER.with(|c| c.get()).map(|p| vec![egui::Event::PointerMoved(p)]).unwrap_or_default(),
             ..Default::default()
         };
         // ── egui-wgpu renderer ──
@@ -540,7 +560,11 @@ pub(crate) fn render_page_png_checked(
             let mut primed = ctx.run_pass(prime, |_| {});
             upload(&mut renderer, device, queue, &mut primed.textures_delta);
         }
-        for warm_t in [Some(0.0_f64), None] {
+        // A hover snapshot takes one more: a control in an Area (a corner) is laid out unseen on the
+        // Area's first pass, so the pointer finds it from the third pass and its hint, an Area of its
+        // own, shows from the fourth (the Society corner's hint was missing, 2026-12-17).
+        let hover = SNAPSHOT_POINTER.with(|c| c.get()).is_some();
+        for warm_t in [Some(0.0_f64), None, None].into_iter().take(if hover { 3 } else { 2 }) {
             let mut warm_input = raw_input.clone();
             warm_input.time = warm_t;
             before_pass(&ctx, &mut warm_input, &mut state.prefs.settings.font_size);
@@ -8476,12 +8500,17 @@ fn snapshot_menu_bar() {
 /// The four corners (docs/design/navigation-redesign.md 13.8, rung 1, 2026-12-14) chosen on the TV:
 /// over Notes (Life lit), or with `realm` that realm's table of contents opened by its corner.
 fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, realm: Option<&str>) {
+    corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Notes, realm);
+}
+
+/// [`corners_frame`] over `page` (reached from Apps, so the breadcrumb has a parent).
+fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage, realm: Option<&str>) {
     // The clock (13.14) held to one time, so every run draws the same figures: 2026-12-15 14:03:09
     // UTC. The snapshot's thread ends with it.
     crate::gui::pages::menu::clock::pin(Some(1_797_343_389));
     if state.shell.history.is_empty() {
         state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
-        state.go(crate::gui::GuiPage::Notes, crate::gui::How::Beside);
+        state.go(page, crate::gui::How::Beside);
         state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
         if let Some(r) = realm {
             crate::gui::pages::menu::corners::open_realm(state, r);
@@ -8548,4 +8577,93 @@ fn snapshot_corners_slanted() {
     navigation::reload(&folder);
     assert_eq!(navigation::menu().file.realms.label_style, navigation::LabelStyle::Diagonal, "the slanted copy is read");
     render_page_png("corners_slanted", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+// ── The four corners' audit (2026-12-17): the sizes, realms, hovers and theme the four above miss ──
+
+/// The four corners over Notes in a 1280 x 720 window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_small() {
+    render_page_png("corners_small", 1280, 720, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The four corners over Notes in an 800 x 600 window, the narrowest a desktop window is likely to be.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_narrow() {
+    render_page_png("corners_narrow", 800, 600, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The four corners over Settings on the TV: System lit, the tint grey.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_system() {
+    render_page_png("corners_system", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Settings, None));
+}
+
+/// The four corners over Governance on the TV: Society lit, the tint blue.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_society() {
+    render_page_png("corners_society", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Governance, None));
+}
+
+/// The four corners over the Play hub on the TV: Play lit, the tint green.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_play() {
+    render_page_png("corners_play", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Play, None));
+}
+
+/// The pointer resting on Society's corner on the TV over Notes: the corner lit and its hint up.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_hover() {
+    render_page_png_pointer("corners_hover", 2560, 1440, egui::pos2(2500.0, 1416.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The pointer resting on the clock on the TV over Notes: its band edged and its hint up.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_hover_clock() {
+    render_page_png_pointer("corners_hover_clock", 2560, 1440, egui::pos2(620.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The notices list open from the bell on Society's band, on the TV over Notes.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_bell() {
+    render_page_png("corners_bell", 2560, 1440, |ctx, theme, state| {
+        state.updates.notify.panel_open = true;
+        corners_frame(ctx, theme, state, None)
+    });
+}
+
+/// The four corners on the TV at Font Size 150%, over Notes.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_large() {
+    render_page_png_at("corners_large", 2560, 1440, 150.0, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The four corners in a light theme a person might make (pale backgrounds, dark words), on the TV
+/// over Notes: what still reads when the theme is not the shipped dark one.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_light() {
+    render_page_png("corners_light", 2560, 1440, |ctx, theme, state| {
+        let pale = |v: f32| (v, v, v, 1.0);
+        theme.bg_primary = pale(0.96);
+        theme.bg_panel = pale(0.96);
+        theme.bg_secondary = pale(0.90);
+        theme.bg_card = pale(0.92);
+        theme.bg_tertiary = pale(0.84);
+        theme.text_primary = pale(0.10);
+        theme.text_secondary = pale(0.25);
+        theme.text_muted = pale(0.40);
+        theme.text_strong = pale(0.0);
+        theme.apply_to_egui(ctx);
+        corners_frame(ctx, theme, state, None)
+    });
 }

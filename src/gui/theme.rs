@@ -465,6 +465,11 @@ pub struct Theme {
     // pear, a lighter partner of Play's green, the door drawn dark on it.
     #[serde(default = "default_realm_door")]
     pub realm_door: C,
+    // The ink on the four corners, their icons and slanted words (13.12, the operator: "Let's do
+    // white text on all text by default so they're all consistent looking"): white, in a light theme
+    // too, since it stands on the realm colours, never on the page (2026-12-17, the corners at 100%).
+    #[serde(default = "default_realm_ink")]
+    pub realm_ink: C,
     // The tint round the page in the colour of the realm you are in (13.12, the operator: "add a
     // vignette to the interior window area of the color of the page"): its strength at the edges (0 is
     // none, 1 the full colour) and how far in it fades, as a share of the page's shorter side.
@@ -714,6 +719,7 @@ impl Theme {
     pub fn realm_bell(&self) -> Color32 { Self::c32(&self.realm_bell) }
     pub fn realm_clock(&self) -> Color32 { Self::c32(&self.realm_clock) }
     pub fn realm_door(&self) -> Color32 { Self::c32(&self.realm_door) }
+    pub fn realm_ink(&self) -> Color32 { Self::c32(&self.realm_ink) }
     pub fn section_yellow_bg(&self) -> Color32 { Self::c32(&self.section_yellow_bg) }
     pub fn section_yellow(&self) -> Color32 { Self::c32(&self.section_yellow) }
     pub fn slider_track(&self) -> Color32 { Self::c32(&self.slider_track) }
@@ -1175,6 +1181,7 @@ fn default_realm_society() -> C { (0.267, 0.467, 0.667, 1.0) } // #4477AA
 fn default_realm_bell()    -> C { (0.400, 0.800, 0.933, 1.0) } // #66CCEE, Tol's bright cyan
 fn default_realm_clock()   -> C { (1.000, 0.667, 0.733, 1.0) } // #FFAABB, Tol's light pink
 fn default_realm_door()    -> C { (0.733, 0.800, 0.200, 1.0) } // #BBCC33, Tol's light pear
+fn default_realm_ink()     -> C { (1.000, 1.000, 1.000, 1.0) } // white, on every realm colour
 fn default_realm_area_alpha() -> f32 { 0.18 }
 fn default_realm_area_depth() -> f32 { 0.12 }
 fn default_realm_corner_size() -> f32 { 96.0 }
@@ -1396,6 +1403,7 @@ pub(crate) fn default_theme() -> Theme {
         realm_bell: default_realm_bell(),
         realm_clock: default_realm_clock(),
         realm_door: default_realm_door(),
+        realm_ink: default_realm_ink(),
         realm_area_alpha: default_realm_area_alpha(),
         realm_area_depth: default_realm_area_depth(),
         realm_corner_size: default_realm_corner_size(),

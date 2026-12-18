@@ -59,7 +59,7 @@
 //! theme's `realm_life`, `realm_system`, `realm_play`, `realm_society`, the sizes the theme's
 //! `nav_primary_height` (the bars and the level triangle), `nav_icon_size` and `realm_corner_size`;
 //! the bell's band `realm_bell`, the page's tint `realm_area_alpha` and `realm_area_depth`. A corner's
-//! icon and its slanted word are the theme's `text_strong` ([`ink`]); a band's ink is whichever of the
+//! icon and its slanted word are the theme's `realm_ink` ([`ink`]); a band's ink is whichever of the
 //! light or dark text colour stands out more on it ([`ink_on`]).
 //!
 //! COST (13.8's budget, under 0.1 ms a frame): one bottom panel and four Areas, each one filled
@@ -196,10 +196,13 @@ pub fn steps(screen: Rect, c: Corner, side: f32) -> Vec<Rect> {
 
 /// Each realm's cell this frame, in the file's order.
 fn cells(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> Vec<Rect> {
-    let screen = ctx.content_rect();
+    menu.realms.iter().map(|r| cell_of(ctx, theme, menu, r)).collect()
+}
+
+/// One realm's cell ([`cell`]), its word measured alone.
+fn cell_of(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm) -> Rect {
     let style = menu.file.realms.label_style;
-    let s = side(ctx, theme, style);
-    menu.realms.iter().map(|r| cell(screen, r.corner, style, s, word_size(ctx, theme, t_dyn(&r.label)))).collect()
+    cell(ctx.content_rect(), r.corner, style, side(ctx, theme, style), word_size(ctx, theme, t_dyn(&r.label)))
 }
 
 /// How far the top bar's contents keep from the window's left and right edges: the widths of the
@@ -268,13 +271,14 @@ fn edge(theme: &Theme, r: &NavRealm) -> Stroke {
     Stroke::new(theme.nav_active_border_width, colour(theme, r))
 }
 
-/// The ink on every corner, its icon and its slanted words: the theme's strong text colour, white
-/// (13.12, the operator: "Let's do white text on all text by default so they're all consistent
-/// looking"). The realm colours are chosen dark enough to hold it (corners_tests.rs holds them to 4.5
-/// to 1). The bands keep the ink that stands out on them ([`ink_on`]): white cannot be read on yellow
-/// or light cyan.
+/// The ink on every corner, its icon and its slanted words: the theme's `realm_ink`, white (13.12, the
+/// operator: "Let's do white text on all text by default so they're all consistent looking"), its own
+/// token since 2026-12-17 so a light theme's dark `text_strong` never lands on a realm colour. The
+/// realm colours are chosen dark enough to hold it (corners_tests.rs holds them to 4.5 to 1). The
+/// bands keep the ink that stands out on them ([`ink_on`]): white cannot be read on yellow or light
+/// cyan.
 pub fn ink(theme: &Theme) -> Color32 {
-    theme.text_strong()
+    theme.realm_ink()
 }
 
 /// The lit corner's word (13.12, the operator: "The active page text and/or icon could also do the
@@ -362,7 +366,7 @@ fn frame_shapes(ctx: &egui::Context, theme: &Theme, menu: &Menu, top_left_end: f
     let mut out = Vec::new();
     for (r, s) in sections(ctx, theme, menu, top_left_end) {
         match r.corner {
-            Corner::TopLeft => out.push(super::clock::band(ctx, theme, &s).to_vec()),
+            Corner::TopLeft if super::clock::fits(ctx, theme, menu, top_left_end) => out.push(super::clock::band(ctx, theme, &s).to_vec()),
             Corner::TopRight if super::wip_badge::shown() => out.push(super::wip_badge::band(ctx, theme, &s).to_vec()),
             Corner::BottomLeft => out.push(super::door::band(ctx, theme, &s).to_vec()),
             _ => {}
@@ -633,20 +637,41 @@ fn luminance(c: Color32) -> f32 {
     0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
 }
 
-/// Draw the corners for this frame: the bottom bar, then the four corners over both bars. The top bar
-/// is bar.rs's, kept clear of the top two ([`top_insets`]); the bell is gui/notice_panel.rs's, at
-/// [`bell_rect`]. escape_menu.rs `draw_nav_bar` calls it when [`on`], with the top bar's breadcrumb's
-/// end (bar.rs `draw`), where the top-left corner's section ends.
+/// Draw the top-left corner (Life's), before the top bar's contents: the keyboard reaches the bars in
+/// the order they read, left to right, the top bar first (egui's Tab follows the order controls are
+/// made in a frame): Life, Back, Forward, the Menu button, the path, the clock, the WIP badge, System,
+/// then Play, the door, Society and the bell (13.6 item 7: the corners named in a fixed order; red
+/// before 2026-12-17, when all four came after the door: corners_tests.rs
+/// `tab_reads_the_bars_left_to_right`). escape_menu.rs `draw_nav_bar` calls it when [`on`], then
+/// bar.rs, then [`draw`].
+pub fn draw_first(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    draw_corners(ctx, theme, state, |c| c == Corner::TopLeft);
+}
+
+/// Draw the rest of the corners for this frame, after the top bar (bar.rs, kept clear of the top two,
+/// [`top_insets`]): System's corner, then the bottom bar between Play's and Society's (the door on
+/// Play's section), and the tint. The bell after it is gui/notice_panel.rs's, at [`bell_rect`].
+/// `top_left_end`: the top bar's breadcrumb's end (bar.rs `draw`), where the top-left corner's section
+/// ends.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, top_left_end: Option<f32>) {
-    let menu = navigation::menu();
+    draw_corners(ctx, theme, state, |c| c == Corner::TopRight);
+    draw_corners(ctx, theme, state, |c| c == Corner::BottomLeft);
     bottom_bar(ctx, theme, state);
+    draw_corners(ctx, theme, state, |c| c == Corner::BottomRight);
     vignette(ctx, theme, state, top_left_end.unwrap_or(0.0));
+}
+
+/// Draw the corners `which` picks, and open the realm of the one pressed. Only those are measured,
+/// and the lit word's colour worked out only when the lit corner is among them: the frame's corners
+/// cost what they did when one call drew all four.
+fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which: impl Fn(Corner) -> bool) {
+    let menu = navigation::menu();
     let lit = lit(&menu, state);
-    let word = lit_word(ctx, theme, state.acting.attack_pulse_active);
     let rows = em::rows_height(ctx, theme);
     let mut chosen: Option<String> = None;
-    for (i, (r, cell)) in menu.realms.iter().zip(cells(ctx, theme, &menu)).enumerate() {
-        if corner(ctx, theme, &menu, r, cell, (lit == Some(i)).then_some(word), rows) {
+    for (i, r) in menu.realms.iter().enumerate().filter(|(_, r)| which(r.corner)) {
+        let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active));
+        if corner(ctx, theme, &menu, r, cell_of(ctx, theme, &menu, r), word, rows) {
             chosen = Some(r.id.clone());
         }
     }

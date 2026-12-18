@@ -284,7 +284,14 @@ fn the_bell_stands_on_its_band_at_societys_end() {
     assert!(band_rect(&band).contains(bell.center()), "the bell stands on its band: {bell:?}, band {band:?}");
     let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_bell()));
     assert!(painted, "the band is the theme's realm_bell");
-    state.updates.notify.panel_open = true;
+    // Its whole band takes the press, as the clock's, the door's and the WIP badge's do: a press at
+    // the band's end, beside the bell, opens the list (2026-12-17; seen red with the press on the
+    // bell's own square alone: "a press at the band's end, beside the bell, opens the list").
+    let mid = band_rect(&band);
+    let beside = Pos2::new(mid.left() + 3.0, mid.center().y);
+    assert!(!Rect::from_center_size(mid.center(), Vec2::splat(em::corner_size(&ctx, &theme))).contains(beside), "the press is beside the bell, not on it");
+    click(&ctx, &mut theme, &mut state, beside);
+    assert!(state.updates.notify.panel_open, "a press at the band's end, beside the bell, opens the list");
     settle(&ctx, &mut theme, &mut state);
     let panel = ctx.memory(|m| m.area_rect(Id::unique("notice_panel"))).expect("the list opens");
     assert!(panel.bottom() <= bell.top(), "the list opens upward from the bell: {panel:?}");
@@ -340,17 +347,23 @@ fn a_slanted_corner_takes_clicks_only_inside_its_triangle() {
 }
 
 /// THE CORNERS' WORDS AND ICONS ARE WHITE AND STAND OUT (13.12, the operator: "Let's do white text
-/// on all text by default so they're all consistent looking"): the theme's `text_strong` on every
+/// on all text by default so they're all consistent looking"): the theme's `realm_ink`, white, on every
 /// corner, at WCAG's 4.5 to 1 on the full colours (the slanted words sit on them) and 3 to 1 on the
 /// dimmed ones (the icon), in the shipped theme and the defaults; the two bands, yellow and light
 /// cyan, take the ink that stands out on them. Seen red 2026-12-14 (rung 1's form, the ink picked per
 /// colour, with `ink_on` always light: "the ink on realm_life is 3.1 to 1"); in this form the same day
 /// with the shipped theme's System put back to rung 1's light grey: "the shipped theme: white on
-/// realm_system is 1.9 to 1".
+/// realm_system is 1.9 to 1". A light theme keeps it white (2026-12-17: the ink was `text_strong`,
+/// black there, 2.6 to 1 on Society's blue; seen red with `ink` put back to `text_strong`: "a light
+/// theme: the corners' ink is white").
 #[test]
 fn the_ink_on_each_corner_is_white_and_stands_out() {
+    let mut light = load_theme();
+    light.text_strong = (0.0, 0.0, 0.0, 1.0);
+    light.bg_card = (0.96, 0.96, 0.96, 1.0);
+    assert_eq!(ink(&light), Color32::WHITE, "a light theme: the corners' ink is white");
     for (whose, theme) in [("the shipped theme", load_theme()), ("the defaults", crate::gui::theme::default_theme())] {
-        assert_eq!(ink(&theme), theme.text_strong(), "{whose}: white on every corner");
+        assert_eq!(ink(&theme), Color32::WHITE, "{whose}: white on every corner");
         for (name, full) in [("realm_life", theme.realm_life()), ("realm_system", theme.realm_system()), ("realm_play", theme.realm_play()), ("realm_society", theme.realm_society())] {
             let r = contrast(ink(&theme), full);
             assert!(r >= 4.5, "{whose}: white on {name} is {r:.1} to 1");
@@ -404,10 +417,13 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, TV)), ..Default::default() };
         let mut took = 0.0;
         let out = ctx.run_pass(input, |ctx| {
-            let end = crate::gui::pages::menu::bar::draw(ctx, &theme, &mut state);
             let t0 = std::time::Instant::now();
+            draw_first(ctx, &theme, &mut state);
+            let first = t0.elapsed();
+            let end = crate::gui::pages::menu::bar::draw(ctx, &theme, &mut state);
+            let t1 = std::time::Instant::now();
             draw(ctx, &theme, &mut state, end);
-            took = t0.elapsed().as_secs_f64() * 1000.0;
+            took = (first + t1.elapsed()).as_secs_f64() * 1000.0;
         });
         idle = out.viewport_output.get(&egui::ViewportId::ROOT).map_or(std::time::Duration::MAX, |v| v.repaint_delay);
         ms.push(took);
@@ -957,4 +973,205 @@ fn the_door_goes_straight_into_the_world() {
     settle(&ctx, &mut theme, &mut state);
     click(&ctx, &mut theme, &mut state, play.center());
     assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens Play's pages");
+}
+
+// ── 2026-12-17, the corners at 100% (the operator: "I really want to get that working 100%") ──
+
+/// One frame of a window `size` as the app draws a page (as [`frame`], any size).
+fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, events: Vec<egui::Event>) -> egui::FullOutput {
+    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), events, ..Default::default() };
+    ctx.run_pass(input, |ctx| {
+        crate::gui::history::frame(ctx, state);
+        em::draw_nav_bar(ctx, theme, state);
+        crate::gui::dispatch::draw_tool_page(ctx, state.shell.active_page, theme, state);
+    })
+}
+
+/// Every control in the bars by name, with the id it takes clicks and the keyboard by: the four
+/// corners, the top bar's (Back, Forward, the Menu button, the path's levels), the bands' (the clock,
+/// the WIP badge, the door) and the bell.
+fn bar_controls() -> Vec<(&'static str, Id)> {
+    vec![
+        ("life", corner_id("life")),
+        ("back", Id::unique("nav_back")),
+        ("forward", Id::unique("nav_forward")),
+        ("menu", Id::unique(crate::gui::pages::menu::bar::MENU_BUTTON_ID)),
+        ("crumb_home", Id::unique("nav_crumb_home")),
+        ("crumb_parent", Id::unique("nav_crumb_parent")),
+        ("crumb_more", Id::unique("nav_crumb_more")),
+        ("crumb_current", Id::unique("nav_crumb_current")),
+        ("clock", Id::unique("nav_clock")),
+        ("wip", Id::unique("nav_wip_badge")),
+        ("system", corner_id("system")),
+        ("play", corner_id("play")),
+        ("door", Id::unique("nav_door")),
+        ("society", corner_id("society")),
+    ]
+}
+
+/// Where each control in the bars stands this frame, the bell's band included.
+fn bar_rects(ctx: &egui::Context) -> Vec<(&'static str, Rect)> {
+    let mut out: Vec<(&'static str, Rect)> = bar_controls().into_iter().filter_map(|(n, id)| drawn(ctx, id).map(|r| (n, r))).collect();
+    out.extend(ctx.memory(|m| m.area_rect(Id::unique("notice_bell_button"))).map(|r| ("bell", r)));
+    out
+}
+
+/// Notes, reached from Apps (a path of three levels), with the corners.
+fn on_notes_from_apps() -> GuiState {
+    let mut state = on(GuiPage::Apps);
+    state.go(GuiPage::Notes, How::Beside);
+    state
+}
+
+/// THE KEYBOARD READS THE BARS LEFT TO RIGHT, THE TOP ONE FIRST (13.6 item 7: the corners named in a
+/// fixed order): from nothing held, Tab reaches Life, Back, the Menu button (Forward rests: nothing to
+/// go forward to), the path's levels, the clock, the WIP badge, System, then Play, the door, Society
+/// and the bell, and then the page; each with its name for a screen reader, the corners "selected"
+/// when lit, and each showing its hint while it holds the keyboard. Seen red 2026-12-17 (the audit
+/// before corners.rs `draw_first`): the four corners after the door, "back, menu, crumb_home,
+/// crumb_parent, clock, wip, door, life, system, play, society, bell".
+#[test]
+fn tab_reads_the_bars_left_to_right() {
+    let _pin = Pinned::at(PINNED);
+    let (ctx, mut theme, _p) = app();
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|s| {
+        s.interaction.tooltip_delay = 0.0;
+        s.interaction.show_tooltips_only_when_still = false;
+    });
+    let mut state = on_notes_from_apps();
+    settle(&ctx, &mut theme, &mut state);
+    let tab = || {
+        vec![
+            egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE },
+            egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: false, repeat: false, modifiers: egui::Modifiers::NONE },
+        ]
+    };
+    let controls = bar_controls();
+    let mut walk: Vec<String> = Vec::new();
+    for _ in 0..14 {
+        let out = frame(&ctx, &mut theme, &mut state, tab());
+        let id = ctx.memory(|m| m.focused()).expect("Tab gives something the keyboard");
+        let info = out.platform_output.events.iter().find_map(|e| match e {
+            egui::output::OutputEvent::FocusGained(i) => Some(i.clone()),
+            _ => None,
+        });
+        let name = match controls.iter().find(|(_, i)| *i == id) {
+            Some((n, _)) => n.to_string(),
+            None if info.as_ref().and_then(|i| i.label.clone()) == Some(crate::gui::widgets::notice_bell::label_for(0)) => "bell".to_string(),
+            None => break,
+        };
+        let info = info.unwrap_or_else(|| panic!("{name}: a screen reader hears it when it takes the keyboard"));
+        assert!(info.label.as_deref().is_some_and(|l| !l.is_empty()), "{name}: it has a name: {info:?}");
+        if ["life", "system", "play", "society"].contains(&name.as_str()) {
+            assert_eq!(info.selected, Some(name == "life"), "{name}: selected for a screen reader only while lit (Notes is Life's)");
+        }
+        frame(&ctx, &mut theme, &mut state, Vec::new());
+        let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
+        assert!(hinted, "{name}: its hint shows while it holds the keyboard");
+        walk.push(name);
+    }
+    assert_eq!(
+        walk,
+        ["life", "back", "menu", "crumb_home", "crumb_parent", "clock", "wip", "system", "play", "door", "society", "bell"],
+        "Tab reads the top bar left to right, then the bottom bar, then the page"
+    );
+}
+
+/// NOTHING IN THE BARS OVERLAPS OR LEAVES THE WINDOW, AT ANY WIDTH A COMPUTER'S WINDOW TAKES, AND THE
+/// PATH KEEPS ITS PAGE: from the TV's 2560 points to 640, on a page with a path of three levels
+/// (Notes from Apps) and one of two (Settings). On a narrow window the clock gives way first (clock.rs
+/// `fits`), so the page's own name keeps room to read. Seen red 2026-12-17 (the audit before `fits`):
+/// at 800 wide the page's name had 12 points ("crumb_current is 11.9 wide"); at 640 the clock ran
+/// over System's corner and the WIP badge ("system and clock overlap 28.7 x 48.0", "clock and wip
+/// 42.4 x 48.0").
+#[test]
+fn nothing_in_the_bars_overlaps_at_any_width() {
+    let _pin = Pinned::at(PINNED);
+    // The page's own name at its whole width, from the TV, where nothing is cut: [Notes, Settings].
+    let mut whole = [0.0_f32; 2];
+    for (w, h) in [(2560.0, 1440.0), (1920.0, 1080.0), (1280.0, 720.0), (1024.0, 768.0), (800.0, 600.0), (640.0, 480.0)] {
+        for notes in [true, false] {
+            let size = egui::vec2(w, h);
+            let (ctx, mut theme, _p) = app();
+            let mut state = if notes { on_notes_from_apps() } else { on(GuiPage::Settings) };
+            for _ in 0..3 {
+                frame_at(&ctx, &mut theme, &mut state, size, Vec::new());
+            }
+            let rects = bar_rects(&ctx);
+            let names: Vec<&str> = rects.iter().map(|(n, _)| *n).collect();
+            for must in ["life", "system", "play", "society", "back", "menu", "crumb_home", "crumb_current", "wip", "door", "bell"] {
+                assert!(names.contains(&must), "{w}x{h}: {must} is drawn: {names:?}");
+            }
+            for (i, (a, ra)) in rects.iter().enumerate() {
+                assert!(ra.left() >= -0.5 && ra.right() <= w + 0.5 && ra.top() >= -0.5 && ra.bottom() <= h + 0.5, "{w}x{h}: {a} stays in the window: {ra:?}");
+                for (b, rb) in &rects[i + 1..] {
+                    let o = ra.intersect(*rb);
+                    assert!(o.width() <= 0.5 || o.height() <= 0.5, "{w}x{h}: {a} and {b} overlap {:.1} x {:.1}", o.width(), o.height());
+                }
+            }
+            let current = rects.iter().find(|(n, _)| *n == "crumb_current").map(|(_, r)| *r).expect("the page's own level");
+            let bh = em::primary_button_height(&ctx, &theme);
+            assert!(current.width() >= bh, "{w}x{h}: the page's own name keeps room to read: crumb_current is {:.1} wide", current.width());
+            let whole = &mut whole[usize::from(!notes)];
+            if w == 2560.0 {
+                *whole = current.width();
+            }
+            // The clock shows wherever it fits: on the TV, a full HD screen and 1280 wide. It never
+            // costs the path a word: with it, nothing is folded and the page's name is whole (seen
+            // red 2026-12-17 at 800 wide: the clock left the page's own name 11.9 points).
+            if w >= 1280.0 {
+                assert!(names.contains(&"clock"), "{w}x{h}: the clock shows");
+            }
+            if names.contains(&"clock") {
+                assert!(!names.contains(&"crumb_more") && (!notes || names.contains(&"crumb_parent")), "{w}x{h}: with the clock the path is whole: {names:?}");
+                assert!((current.width() - *whole).abs() <= 0.5, "{w}x{h}: with the clock the page's own name is whole: {:.1} of {:.1}", current.width(), *whole);
+            }
+        }
+    }
+}
+
+
+/// EVERY CONTROL IN THE BARS ANSWERS THE POINTER: resting on each (the four corners, Back, the Menu
+/// button, the path's levels, the clock, the WIP badge, the door and the bell), it is the one a press
+/// would reach and its hint shows; Forward, greyed with nothing to go forward to, takes no press and
+/// still says why. Seen red 2026-12-17 with the bell's band claimed at a rect of the
+/// screen's inside its Area (notice_bell.rs): the Area grew to 204 x 400 points and Society's corner
+/// stopped taking the pointer (its response read hovered: false, the pointer on its word).
+#[test]
+fn every_control_in_the_bars_answers_the_pointer() {
+    let _pin = Pinned::at(PINNED);
+    let (ctx, mut theme, _p) = app();
+    ctx.global_style_mut(|s| {
+        s.interaction.tooltip_delay = 0.0;
+        s.interaction.show_tooltips_only_when_still = false;
+    });
+    let mut state = on_notes_from_apps();
+    settle(&ctx, &mut theme, &mut state);
+    let controls = bar_controls();
+    let rects = bar_rects(&ctx);
+    assert!(rects.len() >= 13, "the bars' controls are drawn: {rects:?}");
+    for (name, r) in rects {
+        // The page on screen is words, not a button: it takes no press.
+        if name == "crumb_current" {
+            continue;
+        }
+        for _ in 0..3 {
+            frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);
+        }
+        let want = controls.iter().find(|(n, _)| *n == name).map(|(_, id)| *id);
+        let greyed = want.and_then(|id| ctx.read_response(id)).is_some_and(|r| !r.enabled());
+        let reached = ctx.viewport(|vp| vp.hits.click.map(|w| (w.id, w.layer_id)));
+        if greyed {
+            assert_ne!(reached.map(|(id, _)| id), want, "{name}: greyed, it takes no press");
+        } else {
+            let (id, layer) = reached.unwrap_or_else(|| panic!("{name}: a press at its middle reaches something"));
+            match want {
+                Some(want) => assert_eq!(id, want, "{name}: a press at its middle reaches it"),
+                None => assert_eq!(layer.id, Id::unique("notice_bell_button"), "{name}: a press at its middle reaches it"),
+            }
+        }
+        let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
+        assert!(hinted, "{name}: its hint shows while the pointer rests on it");
+    }
 }

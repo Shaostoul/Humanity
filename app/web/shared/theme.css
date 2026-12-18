@@ -254,6 +254,25 @@
   --section-yellow-bg: #2d280a;
   --section-yellow: #f1c40f;
 
+  /* The four corners (docs/design/navigation-redesign.md 13.8, rung 8, the website's mirror of
+     src/gui/pages/menu/corners.rs): each realm's colour (white words on all four), the bands on
+     their slanted ends (dark ink on each: the bell's, the clock's, the door's; the WIP badge is
+     --warning), the page's tint at the window's edges (its strength, and its depth as a share of
+     the window's shorter side) and the slanted corners' triangle. The same in the light theme. */
+  --realm-life: #bb5566;
+  --realm-system: #767676;
+  --realm-play: #228833;
+  --realm-society: #4477aa;
+  --realm-bell: #66ccee;
+  --realm-clock: #ffaabb;
+  --realm-door: #bbcc33;
+  --realm-ink: #ffffff;
+  --realm-area-alpha: 0.18;
+  --realm-area-depth: 0.12;
+  --realm-corner-size: 96px;
+  --nav-primary-height: 48px;
+  --nav-active-border-width: 2.64625px;
+
   /* The layer scale (navigation rung 3, docs/design/navigation.md section 6): every z-index on
      the website is one of these, or calc(var(--z-x) + N) for a part raised inside its band.
      Nearest first, his numbers: 1 tooltip, 2 urgent, 3 a popup's controls, 4 its window,

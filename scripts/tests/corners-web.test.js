@@ -1,0 +1,126 @@
+// The website's four corners (docs/design/navigation-redesign.md 13.8 rung 8, built 2026-12-17):
+// the mirror of the desktop app's src/gui/pages/menu/corners.rs, drawn by web/shared/shell.js from
+// the realms of data/gui/navigation.json (scripts/gen-navigation.js writes them in as NAV_REALMS).
+//
+// Run: node --test scripts/tests/corners-web.test.js
+//
+// What it proves, with shell.js run whole as a page loads it (wip-shell-harness.js):
+//  1. The choice: "corners" (or the desktop's "Corners") draws them on a computer's screen; a phone's
+//     screen keeps its Menu bar, as the desktop app does on a phone (prefs.rs `top_bar`).
+//  2. The realms are the file's, in its corners and colours, each group's pages the ones with a
+//     website address, desktop-only pages opening /download marked as such.
+//  3. Each corner is a link to its realm's table of contents (/menu#life), named and hinted from
+//     en.json; the realm of the page on screen is lit (aria-current), and on the Menu the one its
+//     #part names.
+//  4. The clock's words are the language's form (realm.clock_format), in this computer's time or UTC
+//     as Settings > Appearance > Time zone says.
+//  5. The door opens /download with the website's own hint (the world is in the desktop app).
+//
+// Its layout (the sections' slants, the bands, the tint) is CSS, checked by eye in a browser at the
+// widths 13.8 names; HOS_WEB_DIR points the shell at another copy of web/ (how each part was seen red).
+//
+// Seen red 2026-12-17 on the shell as it stood before the corners (HOS_WEB_DIR at main's copy): all
+// five, the first with "chosen on a computer: the four corners".
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..', '..');
+const GEN = require(path.join(ROOT, 'scripts', 'gen-navigation.js'));
+const { loadShell, EN, t } = require('./wip-shell-harness.js');
+
+const NAV = JSON.parse(require('node:fs').readFileSync(GEN.NAV_PATH, 'utf8'));
+const SETTINGS = 'humanity_settings';
+
+/** Every element the shell made with `cls` among its classes. */
+function made(shell, cls) {
+  return shell.appended.filter((e) => String(e.className || '').split(/\s+/).includes(cls));
+}
+
+/** A computer's page with the corners chosen (the desktop's spelling, as config.json keeps it). */
+function cornersOn(opts = {}) {
+  return loadShell(Object.assign({ icons: true, local: { [SETTINGS]: { nav_top_bar: 'Corners' } } }, opts));
+}
+
+test('the corners show on a computer when chosen, and never on a phone', () => {
+  const shell = cornersOn();
+  assert.strictEqual(shell.ctx.hosNav.topBar(), 'corners', 'chosen on a computer: the four corners');
+  const phone = cornersOn();
+  phone.ctx.matchMedia = () => ({ matches: true, addEventListener() {} });
+  assert.strictEqual(phone.ctx.hosNav.topBar(), 'menu', 'chosen, on a phone\'s screen: the Menu bar (13.6)');
+  const rows = loadShell({ local: { [SETTINGS]: { nav_top_bar: 'rows' } } });
+  assert.strictEqual(rows.ctx.hosNav.topBar(), 'rows', 'the two rows stay the two rows');
+  assert.strictEqual(made(rows, 'hos-corner').length, 0, 'no corners without the choice');
+});
+
+test('the realms are the file\'s, in its corners and colours', () => {
+  const shell = cornersOn();
+  // Plain data (the shell's arrays are another realm's, node:vm).
+  const realms = JSON.parse(JSON.stringify(shell.ctx.hosNav.realms));
+  assert.deepStrictEqual(
+    realms.map((r) => [r.id, r.corner, r.colour]),
+    NAV.realms.list.map((r) => [r.id, r.corner, '--' + r.colour.replace(/_/g, '-')]),
+    'each realm in its corner, its colour the theme token\'s custom property'
+  );
+  const byId = new Map();
+  for (const c of NAV.categories) { byId.set(c.id, c); for (const i of c.items || []) byId.set(i.id, i); }
+  for (const o of NAV.outside || []) byId.set(o.id, o);
+  for (const r of realms) {
+    assert.strictEqual(r.label, GEN.word(EN, NAV.realms.list.find((x) => x.id === r.id).label), r.id + ': its words are en.json\'s');
+    for (const g of r.groups) {
+      assert.ok(g.items.length > 0, r.id + '/' + g.id + ': a group with no website page is left out');
+      for (const i of g.items) {
+        const entry = byId.get(i.id);
+        assert.ok(entry, r.id + ': `' + i.id + '` is an entry of the file');
+        if (entry.desktop_only) assert.deepStrictEqual([i.href, i.desktop], ['/download', true], i.id + ': a desktop page opens /download, marked');
+        else assert.strictEqual(i.href, entry.web, i.id + ': its website address');
+      }
+    }
+  }
+});
+
+test('each corner opens its realm, named and hinted, the page\'s realm lit', () => {
+  // Notes is Life's (13.7).
+  const shell = cornersOn({ path: '/notes' });
+  const corners = made(shell, 'hos-corner');
+  assert.deepStrictEqual(corners.map((c) => c.attrs['data-corner']).sort(), ['bottom_left', 'bottom_right', 'top_left', 'top_right'], 'four corners, one in each of the window\'s');
+  for (const c of corners) {
+    const r = shell.ctx.hosNav.realms.find((x) => x.corner === c.attrs['data-corner']);
+    assert.strictEqual(c.attrs.href, '/menu#' + r.id, r.id + ': opens its table of contents');
+    assert.strictEqual(c.attrs['aria-label'], t(r.key), r.id + ': named by its word');
+    assert.strictEqual(c.attrs['data-tip-desc'], t(r.hintKey), r.id + ': its hint');
+    const lit = String(c.className).includes('hos-lit');
+    assert.strictEqual(lit, r.id === 'life', r.id + ': lit only where the page is (Notes is Life\'s)');
+    assert.strictEqual(c.attrs['aria-current'] === 'true', r.id === 'life', r.id + ': said lit to a screen reader only there');
+  }
+  assert.strictEqual(shell.rootStyle['--hos-lit'], 'var(--realm-life)', 'the window\'s edges take Life\'s colour');
+  // On the Menu, the realm its #part names; with none, no realm is lit (every page is listed).
+  assert.strictEqual(cornersOn({ path: '/menu', hash: '#society' }).ctx.hosNav.litRealm(), 'society');
+  assert.strictEqual(cornersOn({ path: '/menu' }).ctx.hosNav.litRealm(), '');
+  // Settings is System's.
+  assert.strictEqual(cornersOn({ path: '/settings' }).ctx.hosNav.litRealm(), 'system');
+});
+
+test('the clock says the date and time in the language\'s form, in this computer\'s time or UTC', () => {
+  const at = new Date(Date.UTC(2026, 11, 17, 3, 4, 5));
+  const utc = cornersOn({ local: { [SETTINGS]: { nav_top_bar: 'corners', timestamp_zone: 'utc' } } });
+  assert.strictEqual(utc.ctx.hosNav.clockWords(at), t('realm.clock_format', { year: '2026', month: '12', day: '17', hour: '03', minute: '04', second: '05' }));
+  assert.strictEqual(utc.ctx.hosNav.clockWords(at), '2026:12:17:03:04:05', 'the operator\'s YYYY:MM:DD:HH:MM:SS in English');
+  const local = cornersOn();
+  const two = (n) => String(n).padStart(2, '0');
+  assert.strictEqual(local.ctx.hosNav.clockWords(at), [at.getFullYear(), two(at.getMonth() + 1), two(at.getDate()), two(at.getHours()), two(at.getMinutes()), two(at.getSeconds())].join(':'), 'this computer\'s time by default');
+  const clock = made(local, 'hos-band-clock')[0];
+  assert.ok(clock, 'the clock stands on Life\'s end');
+  assert.deepStrictEqual([clock.attrs.href, clock.attrs['data-tip-desc']], ['/calendar', t('realm.clock_hint')], 'it opens the Calendar, and says so');
+});
+
+test('the door opens the download page, with the website\'s own hint', () => {
+  const shell = cornersOn();
+  const door = made(shell, 'hos-band-door')[0];
+  assert.ok(door, 'the door stands on Play\'s end');
+  assert.strictEqual(door.attrs.href, '/download', 'the world is in the desktop app');
+  assert.strictEqual(door.attrs['aria-label'], t('realm.door_label'));
+  assert.strictEqual(door.attrs['data-tip-desc'], t('realm.door_hint_web'));
+  assert.notStrictEqual(t('realm.door_hint_web'), t('realm.door_hint'), 'not the desktop\'s words, which promise the world itself');
+});

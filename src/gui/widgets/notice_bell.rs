@@ -36,13 +36,22 @@ pub fn notice_bell(ui: &mut Ui, theme: &Theme, size: f32, unseen: usize, open: b
 /// `bell_band`, docs/design/navigation-redesign.md 13.12): no button face of its own (the band is
 /// its face, edged white while it is hovered or open), the icon in whichever of white or black
 /// stands out more on the band, and its hint where the pointer is: it stands at the bottom of the
-/// window, far from the top menu's rows.
-pub fn notice_bell_on(ui: &mut Ui, theme: &Theme, size: f32, unseen: usize, open: bool, label: &str, band: Color32) -> Response {
-    bell(ui, theme, size, unseen, open, label, Some(band))
+/// window, far from the top menu's rows. `hit`: the size of the band's middle (corners.rs
+/// `band_rect`, where the caller's Area stands), all of which takes the click as the clock's, the
+/// door's and the WIP badge's bands do, the bell centred in it (2026-12-17: it took clicks on its
+/// own square alone, 26 points of a band 64 wide and 48 tall).
+pub fn notice_bell_on(ui: &mut Ui, theme: &Theme, size: f32, unseen: usize, open: bool, label: &str, band: Color32, hit: Vec2) -> Response {
+    bell(ui, theme, size, unseen, open, label, Some((band, hit)))
 }
 
-fn bell(ui: &mut Ui, theme: &Theme, size: f32, unseen: usize, open: bool, label: &str, band: Option<Color32>) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
+fn bell(ui: &mut Ui, theme: &Theme, size: f32, unseen: usize, open: bool, label: &str, band: Option<(Color32, Vec2)>) -> Response {
+    // The click area: the band's middle, or the bell's own square. Laid out from where the Area
+    // stands, never at a rect of the screen's: egui keeps an Area on the screen by moving it, and an
+    // Area holding a rect away from its own corner grew to reach it (the bell's grew to 204 x 400
+    // points, seen 2026-12-17). The bell is drawn in its middle.
+    let (area, resp) = ui.allocate_exact_size(band.map_or(Vec2::splat(size), |(_, hit)| hit), Sense::click());
+    let rect = Rect::from_center_size(area.center(), Vec2::splat(size));
+    let band = band.map(|(c, _)| c);
     // Its hint under both rows of the top menu, never over the secondary row (escape_menu.rs); on a
     // band at the window's bottom, by the bell itself.
     let resp = if band.is_some() {

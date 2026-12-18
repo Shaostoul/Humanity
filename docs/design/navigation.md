@@ -21,8 +21,8 @@ mock-up that drew this design's pictures (section 15) was deleted with rung 2. T
 are his are in section 16, each with a recommendation; his answers are 16.1. How the frame and
 page model works as built: [gui-architecture.md](gui-architecture.md).
 
-**The four corners (checked against the code 2026-12-16, after
-[navigation-redesign.md](navigation-redesign.md) 13.14).** Since 2026-12-14 a computer has a third
+**The four corners (checked against the code 2026-12-17, after
+[navigation-redesign.md](navigation-redesign.md) 13.15).** Since 2026-12-14 a computer has a third
 choice of top bar beside this document's two rows and the one-row Menu bar: **Four corners**
 (`src/gui/pages/menu/prefs.rs` `TopBar::Corners`; a phone that has it saved shows its Menu bar).
 The two rows are still a computer's default when nothing is chosen (`top_bar`: `None` on a computer
@@ -34,8 +34,11 @@ bottom left, Society bottom right. Each realm has groups (navigation-redesign.md
 realm's table of contents on the Menu page. Beside the corners sit four bands: the clock on Life's
 slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP badge
 (`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
-`pages/play.rs` `enter_world`); and the notices bell on Society's. The corners' own design, cost
-and tests are navigation-redesign.md section 13. This document stays the design of the two rows,
+`pages/play.rs` `enter_world`); and the notices bell on Society's. Tab reads the two bars left to
+right, the top one first, and on a narrow window the clock gives way before the path loses a word.
+The website mirrors the corners from the same file (`web/shared/shell.js`, rung 8, 13.15), its door
+opening the download page and its bell staying in the chat page's header. The corners' own design,
+cost and tests are navigation-redesign.md section 13. This document stays the design of the two rows,
 the layers and Back and Forward, which the corners keep (`src/gui/pages/menu/corners.rs`,
 `bar.rs`).
 
