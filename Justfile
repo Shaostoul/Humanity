@@ -657,6 +657,15 @@ verify:
     # orphaned failed the verify at the very end (round six of organisation decisions). It runs
     # again inside `just lints`, a second at most.
     node scripts/check-unreferenced.js
+    # The doc checks CI's check + lints job runs (2026-12-18): twice in one day a landing passed
+    # `just verify` and still turned CI's Verify red on a doc naming a moved or deleted file
+    # (8fa8949e9, 1e61cea78), because they ran only in `just preflight`. Pure node, a few seconds.
+    node scripts/check-doc-paths.js
+    node scripts/check-doc-links.js
+    # The headless walk's route from the home's data (CI's "native build + headless sim runs" job):
+    # 1e61cea78 replaced the homestead and CI's walk found none of the rooms it walks. The route half
+    # is pure node and fails here first; the walk itself needs the exe (`just sim-walk`).
+    node scripts/sim-walk-route.js --out target/sim-walk-route.json
     node scripts/warnings-ratchet.js native
     # A time limit (2026-10-03): one library test hung during a combined
     # verify overnight (the run normally takes about 3 minutes once built) and
