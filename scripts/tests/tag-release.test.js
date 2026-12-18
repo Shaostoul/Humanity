@@ -45,7 +45,7 @@ function repo(version = '1.2.3') {
  * The fake runner. `world` says how origin and gh answer.
  */
 function fake(world = {}) {
-  const w = { remoteTags: '', remoteStatus: 0, onMain: 0, push: 0, gh: 0, ghVersion: 0, delivery: 0, deliveryOut: 'Delivery OK: HumanityOS.exe is v1.2.3 and holds exactly this tree\'s code', ...world };
+  const w = { remoteTags: '', remoteStatus: 0, onMain: 0, push: 0, gh: 0, ghVersion: 0, delivery: 0, deliveryOut: 'Delivery OK: HumanityOS.exe is v1.2.3 and holds exactly this tree\'s code', pathKinds: 0, pathKindsErr: '', ...world };
   const calls = [];
   const unexpected = [];
   const run = (cmd, args, opts) => {
@@ -53,6 +53,10 @@ function fake(world = {}) {
     // The delivery check (scripts/check-delivery.js, run as `node <path> [--fix]`): answered by the
     // test, never run, so no game is closed and no exe copied.
     if (cmd === 'node') {
+      // The path kinds check (scripts/check-path-kinds.js, BUG-431): answered by the test too.
+      if (/check-path-kinds\.js$/.test(args[0] || '')) {
+        return { status: w.pathKinds, stdout: w.pathKinds ? '' : '>> path kinds ok', stderr: w.pathKindsErr };
+      }
       if (!/check-delivery\.js$/.test(args[0] || '')) {
         unexpected.push(`node ${args.join(' ')}`);
         return { status: 128, stdout: '', stderr: 'not allowed in this test' };
@@ -255,6 +259,18 @@ test('the operator\'s exe is delivered BEFORE the tag exists', () => {
     assert.ok(deliver < tag, `the delivery came before the tag: ${res.calls.join(' | ')}`);
     assert.match(res.out, /delivered: the operator's exe holds exactly this tree's code/);
     assert.doesNotMatch(res.out, /deliver-release/, 'on Windows the PC was just delivered to');
+  });
+});
+
+// BUG-431 (2026-12-17): a release that turns a path once a file into a folder (or the reverse) can
+// never be moved in by a device holding the old one, so it is refused before anything is delivered,
+// tagged or pushed, with the check's own words. Red against tag-release.js before the check: it
+// delivered, tagged and pushed the release (code 0, "tagged v1.2.3 at ...").
+test('a release that changes a path from a file to a folder is refused, before the delivery', () => {
+  withRepo('1.2.3', (r) => {
+    const err = 'check-path-kinds: a release would change what kind of thing these paths are, and a device\n  data/x.ron  was a file, and is a folder now\nGive the new folder or file a name of its own. Nothing was tagged.';
+    const res = refused(r, { pathKinds: 1, pathKindsErr: err }, [], /data\/x\.ron +was a file, and is a folder now/);
+    assert.ok(!res.calls.some((c) => /check-delivery\.js/.test(c)), `nothing delivered: ${res.calls.join(' | ')}`);
   });
 });
 

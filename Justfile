@@ -1232,6 +1232,9 @@ preflight:
     node scripts/check-library-fresh.js
     node scripts/gen-every-page.js --check
     node scripts/check-doc-paths.js
+    # BUG-431 (2026-12-17): no path a release ever carried as a file is a folder now, nor the reverse
+    # (a device could never move such a release in). `just tag` runs it too.
+    node scripts/check-path-kinds.js
     node --test scripts/tests/help-topics.test.js
     node scripts/gen-map-pack-catalog.js --check
     node scripts/gen-third-party-notices.js --check

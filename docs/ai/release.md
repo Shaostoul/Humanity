@@ -211,6 +211,14 @@ and the manifest step refuses a pack missing or not matching the catalog at the 
 map-packs` builds a pack, commit it and run `node scripts/gen-map-pack-catalog.js` (the recipe does),
 or `just preflight` refuses the stale catalog.
 
+**A name keeps its kind (BUG-431, 2026-12-17).** A device moves a release's changed files in all or
+nothing (src/updater/data_sync.rs `move_in`), and a file cannot take a folder's place nor a folder's
+file be written over a file, so a release that made a path once carried as a file into a folder (or
+the reverse) could never be moved in by a device that holds the old one. `just tag` refuses such a
+release, and `just preflight` says so earlier (`node scripts/check-path-kinds.js`, against every path
+the release's folders ever held in git history, since a device keeps a file a later release
+dropped). Give the new folder or file a name of its own.
+
 **A desktop updates from the same list, and both show the signed notes (2026-11-29, docs/design/
 platforms.md "The rest of the approved list").** A desktop's update fetches the files that changed
 between its release and the new one (the two signed data manifests) beside the swapped exe, and
