@@ -1432,9 +1432,9 @@ window.HOS_I18N_EN = {
         "other": "held back {{n}} times"
       },
       "intro": "The other servers this one links with. A peer does nothing until its [[trust|trust_tier]] is 2 or more: below that, no link is made in either direction. Pause stops [[federating|federation]] with a peer for now and keeps it and its trust; Remove forgets it. Only the channels ticked below travel to peers.",
-      "key_hint": "Paste the other server's federation key here. Its admin finds it on its Host Node page.",
+      "key_hint": "Paste the other server's federation key here. Its admin finds it in Server settings, under Federation, as This server's federation key.",
       "key_length": "a server key is {{n}} hex characters",
-      "key_placeholder": "the key from its Host Node page",
+      "key_placeholder": "the key from its Server settings, Federation",
       "link_line": "Link: {{parts}}.",
       "linked": "linked",
       "linked_for": "linked for {{span}}",
@@ -2428,7 +2428,7 @@ window.HOS_I18N_EN = {
     "even_loudness_hint": "Plays each sound at the same loudness as others of its kind: voices with voices, sound effects with sound effects. A sound recorded too quiet or too loud no longer stands out. Your volume sliders still work on top.",
     "videos": "Videos",
     "video_start": "New videos start at",
-    "video_start_hint": "The volume a video starts at when you play it, in chat, on the Media page and on a screen in the world. Each video's own volume bar still turns it up or down.",
+    "video_start_hint": "The volume a video starts at when you play it, in chat, on the Files page and on a screen in the world. Each video's own volume bar still turns it up or down.",
     "video_start_last": "My last volume",
     "video_start_last_hint": "Each new video starts where you left the last video's volume, even after the app is closed and opened again.",
     "video_start_set": "A set volume",
@@ -5122,8 +5122,8 @@ window.HOS_I18N_EN = {
       "build_measured": "Measured over the last game day: {{list}}.",
       "build_none": "No systems to check yet: place a panel, a battery and a load.",
       "build_title": "Buildability",
-      "build_usage_grid": "Each machine at what it drew over its last game day, or its data's estimate until it has run one. The air handlers and the [[CO2 scrubber|scrubber]] are on your home's [[grid]] (Settings, Ship [[life support|life_support]]: Realistic).",
-      "build_usage_station": "Each machine at what it drew over its last game day, or its data's estimate until it has run one. The [[ship's reactor|ship_reactor]] supplies what your home does not make, the air handlers and the [[CO2 scrubber|scrubber]] included, metered (Settings, Ship [[life support|life_support]]: Station-supplied).",
+      "build_usage_grid": "Each machine at what it drew over its last game day, or its data's estimate until it has run one. The air handlers and the [[CO2 scrubber|scrubber]] are on your home's [[grid]] (Settings, Gameplay, Ship [[life support|life_support]]: Realistic).",
+      "build_usage_station": "Each machine at what it drew over its last game day, or its data's estimate until it has run one. The [[ship's reactor|ship_reactor]] supplies what your home does not make, the air handlers and the [[CO2 scrubber|scrubber]] included, metered (Settings, Gameplay, Ship [[life support|life_support]]: Station-supplied).",
       "build_usage_title": "Usage and self-sufficiency",
       "conduit_add_centre": "Add node (box centre)",
       "conduit_add_centre_hint": "Adds a junction node in the middle of this area. Move it with its numbers below.",
@@ -8419,7 +8419,7 @@ window.HOS_I18N_EN = {
     },
     "none_free": "none free",
     "not_a_choice": "'{{start}}' is not a home you can choose.",
-    "needs_identity": "A server keeps your home there under your identity: make one first (Settings > Identity).",
+    "needs_identity": "A server keeps your home there under your identity: make one first (Settings > Account > Identity).",
     "connect_first": "Connect to this server in Chat first."
   },
   "calls": {
@@ -10873,8 +10873,8 @@ window.HOS_I18N_EN = {
       "cc0": "Public domain ([[CC0]] 1.0): anyone may use, change and share these recordings for anything, with no credit needed.",
       "cc0_unlicense": "Public domain ([[CC0]] 1.0, and the Unlicense for the steel pan): anyone may use, change and share these recordings for anything, with no credit needed.",
       "unlicense": "Public domain (the Unlicense): anyone may use, change and share these recordings for anything, with no credit needed.",
-      "cc_by_epianos": "Free to use and share when the maker is credited (CC BY 4.0). Sampled by Greg Sullivan (www.sullivang.net), mapped by kinwie; the Credits page names them.",
-      "cc_by_choir": "Free to use and share when the makers are credited (CC BY 4.0). epic-choir by thepok, from VocalSet (Wilkins, Seetharaman, Wahl and Pardo, 2018); the Credits page names them."
+      "cc_by_epianos": "Free to use and share when the maker is credited (CC BY 4.0). Sampled by Greg Sullivan (www.sullivang.net), mapped by kinwie; Settings > Credits names them.",
+      "cc_by_choir": "Free to use and share when the makers are credited (CC BY 4.0). epic-choir by thepok, from VocalSet (Wilkins, Seetharaman, Wahl and Pardo, 2018); Settings > Credits names them."
     },
     "pack": {
       "core": "Comes with the app",
@@ -13639,7 +13639,7 @@ window.HOS_I18N_EN = {
     "chat_hint": "Opens the chat, where you can ask people for help.",
     "report": "If a link on this site brought you here, please tell us so we can fix it:",
     "report_link": "report a broken link",
-    "report_link_hint": "Opens the Bug Reports page, where you can say which link led here."
+    "report_link_hint": "Opens the Bugs page, where you can say which link led here."
   },
   "orgs": {
     "about": "About",
