@@ -4,6 +4,8 @@
 (`src/relay/handlers/federation_phase3_tests.rs`), the federation row's `link` object with its
 `flow`, `sending` and `bans` (`src/relay/handlers/federation_log.rs` `peer_view`), the shared-room
 ban message quoted in step 6, and the `/ban` and `/unban` commands are as this page says.
+**2026-12-19:** step 1 names the Channels table's one Save, at the end of its column titles (each
+row's own Save is gone).
 
 Written 2026-10-22 for the operator's pair, united-humanity.us (called A below) and public.guide
 (B), which already share #global and #announcements. It runs on the live servers the same check
@@ -36,8 +38,9 @@ nothing here lands in a room people read. Allow about 20 minutes.
 Do each step in a room both servers share; the first step makes one.
 
 1. **A test room on both.** On each server, Server Settings > Channels: add a channel with the
-   same id on both, for example `fed-test`, and tick Federated. The id must match exactly; the
-   name shown can differ.
+   same id on both, for example `fed-test`, tick Federated, then press **Save** at the end of the
+   column titles (one Save for the whole table; the line under the row says what it saved). The id
+   must match exactly; the name shown can differ.
 2. **A message.** Post in #fed-test on A. It appears in #fed-test on B within a few seconds.
    Post on B: it appears on A.
 3. **An edit.** Edit your message on A. B shows the new words (an app from before this release
