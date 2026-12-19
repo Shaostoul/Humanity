@@ -2284,6 +2284,89 @@
             container_type: None,
             model: None,
         ),
+        "trunk_power": (
+            shape: "box",
+            size: (0.4, 0.6, 0.12),
+            color: (0.55, 0.57, 0.6),
+            label: "Ship's power at the trunk",
+            category: "Power",
+            stats: [
+                (
+                    kind: "power",
+                    value: "up to 69 kVA from the ship: 400 V three-phase, 100 A",
+                    status: "ok",
+                ),
+            ],
+            // THE SHIP'S POWER, where it comes up the home's trunk (the ship generator's goal 3,
+            // 2026-12-18): the board the cell's power line ends at. docs/design/home-grid.md section
+            // 5 sizes the line: 400 V three-phase at 100 A on a 25 mm2 four-core armoured cable, 58 to
+            // 66 kVA of load by the US electrical code's dwelling method, the makers and the lift.
+            // A free source that is always on (fuel_lph 0): what the ship gives the home is what the
+            // line carries, sqrt(3) x 400 V x 100 A = 69,282 W, and the home draws what it uses of
+            // it. The ship's own plant (its reactors and its sunline) makes it; the cell does not.
+            power: Some(Generator(
+                watts: 69282.0,
+                fuel_lph: 0.0,
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: Out,
+                    label: "400 V three-phase, 100 A",
+                    watts: 69282.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "trunk_water": (
+            shape: "cylinder",
+            size: (0.225, 1.0, 0.225),
+            color: (0.72, 0.45, 0.25),
+            label: "Ship's water at the trunk",
+            category: "Water",
+            stats: [
+                (
+                    kind: "water",
+                    value: "the ship's main, 98 L/min, into a 150 L header tank",
+                    status: "ok",
+                ),
+            ],
+            // THE SHIP'S WATER, where it comes up the home's trunk (the ship generator's goal 3,
+            // 2026-12-18). docs/design/home-grid.md section 5 sizes the line: one 1 1/4 in copper
+            // pipe for the taps and the house's two sprinkler heads, 98 L/min, the larger of the two
+            // (the plumbing code sizes a shared pipe for the larger, not the sum). The header tank
+            // is the game's own figure, a cylinder 0.45 m across (a cylinder's size is its radius) and
+            // 1.0 m tall, 159 L (150 L to its overflow): every
+            // tap here draws from it and the main keeps it full. The ship recycles the water below
+            // deck; the home's own recycler waits for the home pod (home-grid.md section 3).
+            power: None,
+            ports: [
+                (
+                    utility: Water,
+                    dir: Out,
+                    label: "the ship's main, 1 1/4 in",
+                    watts: 0.0,
+                    flow_lpm: 98.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [
+                (
+                    utility: Water,
+                    capacity: 150.0,
+                ),
+            ],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
         "tuber_field": (
             shape: "box",
             size: (2.4, 0.18, 2.4),
@@ -3121,6 +3204,16 @@
             auto_recipe: None,
             container_type: None,
             model: Some("assets/models/furniture/bathroommirror/bathroommirror.gltf"),
+            // A REAL mirror since 2026-12-18 (docs/design/mirrors.md: "any machine catalog may carry
+            // one ... a bathroom cabinet"): the one-person home's only mirror is this one, over the
+            // wet corner's basin, so the reflection and the look editor's mirror are in every home.
+            // The glass is the box's front face inset by the cabinet's frame; one mirror reflects at
+            // a time, the nearest in view, so a home's several cost no more than one.
+            mirror: Some((
+                face: "front",
+                frame_m: 0.03,
+                tint: (0.86, 0.88, 0.86),
+            )),
         ),
         "nightstand": (
             shape: "box",

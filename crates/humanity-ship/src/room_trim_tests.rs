@@ -373,11 +373,12 @@ fn trim_triangles_face_their_normals() {
 }
 
 /// THE SHIPPED HOMES' TRIM, in budget (docs/design/room-finishes.md, "What it costs"): every
-/// shipped design bakes, and the homestead's full trim stays under the vertex budget the plan sets.
+/// shipped design bakes, and the homestead's full trim stays under the vertex budget the plan sets;
+/// so does the two-storey homestead, the largest home the tests hold (`crate::test_homes`).
 #[test]
 fn shipped_homes_bake_their_trim_within_budget() {
     let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/homes");
-    let mut seen = 0;
+    let mut designs = vec![(crate::test_homes::TWO_STOREY_KIND.to_string(), crate::test_homes::two_storey_homestead())];
     for entry in std::fs::read_dir(&dir).unwrap() {
         let path = entry.unwrap().path();
         let name = path.file_name().unwrap().to_string_lossy().to_string();
@@ -386,6 +387,10 @@ fn shipped_homes_bake_their_trim_within_budget() {
         }
         let text = std::fs::read_to_string(&path).unwrap();
         let Ok(design) = ron::from_str::<crate::ship_structure::HomeDesign>(&text) else { continue };
+        designs.push((name, design));
+    }
+    let mut seen = 0;
+    for (name, design) in designs {
         let t0 = std::time::Instant::now();
         let full: usize = bake_trim(&design.body, &[], TrimDetail::Full).iter().map(|g| g.verts.len()).sum();
         let ms = t0.elapsed().as_secs_f64() * 1e3;
@@ -396,8 +401,8 @@ fn shipped_homes_bake_their_trim_within_budget() {
         assert!(coarse <= TRIM_VERTEX_BUDGET / 4, "{name}: {coarse} coarse trim vertices");
         seen += 1;
     }
-    // The homestead and the cabin (eight designs until the room program's six drafts were deleted
-    // on 2026-12-11).
+    // The homestead and the two-storey one (the homestead and the cabin until 2026-12-18; eight
+    // designs until the room program's six drafts were deleted on 2026-12-11).
     assert!(seen >= 2, "read {seen} home designs");
 }
 

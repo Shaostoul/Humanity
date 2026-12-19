@@ -1,0 +1,92 @@
+// HumanityOS SHIP LOOKS: how each material of the generated ships is drawn in the MATERIALS LOOK
+// (the X key; Settings > Graphics > Ship look; docs/design/ship-generator.md section 6). The
+// operator's second goal, 2026-12-18: "Our second goal is to get them to render with proper
+// textures." The zone view's other look draws every surface flat in its zone kind's colour.
+// Read by crates/humanity-ship/src/ship_looks.rs; the running game reads it again when it changes.
+//
+// What a surface is made of is data/ship/drums.ron's `materials` (by its part's role, "hull" there
+// being the order's own hull material). Each row here says how one material looks; a material with
+// no row takes `fallback`. Change a colour, a plate size or a seam here and the ships change in the
+// running game: no code.
+//
+//   material   a material id (drums.ron's materials, gen_rules.ron's hull_materials)
+//   pattern    Plates  plates in rows, each row moved half a plate along (a running bond, as a
+//                      hull's strakes are laid), seam lines between them
+//              Grid    panels in a straight grid, lines between them (glass panes in their frames)
+//              Mottle  two colours in soft patches size_m.0 across and smaller (grass and soil)
+//              Smooth  one colour (water)
+//              Void    not drawn, and no solid at all: a cut shows the space empty (air)
+//   colour     sRGB 0 to 255, the plates', panels' or first patches' colour
+//   second     the lines' colour (Plates, Grid) or the other patches' (Mottle); left out, colour
+//   roughness  0 a mirror to 1 chalk          metallic   0 painted or non-metal, 1 bare metal
+//   size_m     a plate or panel (round the surface, along it), metres; for Mottle (patches, 0).
+//              Each must divide 3,000 m, the span the texture coordinates start again after
+//              (0.5, 1, 1.5, 2, 2.4, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 25, 30 ...), and a
+//              Plates row height must go into it an even number of times, or a seam shows every
+//              3 km (a test checks).
+//   line_mm    the lines' width, millimetres (a weld seam, a frame)
+//   variation  0 to 1: how much the colour and roughness wander plate to plate, patch to patch
+//   alpha      0 to 1: how much of the light behind it a plate or pane stops; below 1 it is
+//              see-through (glass) and its lines (the frames) solid. Left out: 1, solid.
+//
+// Where the numbers come from (2026-12-18):
+// - Heavy steel plate is rolled up to about 3 m wide and 12 to 18 m long; a hull is plated in
+//   strakes of such plates, butt welded. 12 by 2.5 m plates, a 12 mm seam once ground flush.
+// - A hull in space is painted for its heat balance (a light, high-emissivity coat, as on the
+//   station modules), so the hull is a light grey paint, not bare metal. Every order carries its
+//   water shield outside the hull, though, so what is seen from outside is the shield's tanks
+//   (drums.ron's `skin`), and the hull only where a cut opens the ship.
+// - The tanks' outer wall is painted white: a white thermal control paint such as AZ-93 (zinc
+//   oxide in a potassium silicate binder) absorbs about 15% of sunlight and gives back about 85%
+//   (AZ Technology's figure, 0.15 at 127 micrometres or more; samples flown on MISSE-2 read 0.14
+//   before flight and 0.15 after). 235 here is about 83% in linear light; the seams and the
+//   weathering take it a little lower.
+// - A carbon fibre hull is laid up in panels; seen from outside, a dark grey lacquered weave.
+// - The band roofs' ribs run every 2 m along each vault (gen_rules.ron, master plan 3.21.3), so
+//   the panes are 2 m between ribs; 4 m round, in 60 mm aluminium frames.
+// - Radiator panels are white for the same reason as the hull's paint, in 3 by 1.5 m panels.
+// Colours are judgement against those (a photograph's colours depend on its light); change them
+// here.
+(
+    looks: [
+        // The pressure hull of steel: light grey thermal paint over 12 x 2.5 m plates.
+        (material: "steel_s690ql", pattern: Plates, colour: (196, 198, 196), second: Some((150, 152, 150)), roughness: 0.55, size_m: (12.0, 2.5), line_mm: 12, variation: 0.25),
+        // The pressure hull of carbon fibre composite: dark lacquered panels.
+        (material: "carbon_t700s_composite", pattern: Grid, colour: (46, 48, 52), second: Some((28, 29, 31)), roughness: 0.3, size_m: (6.0, 3.0), line_mm: 8, variation: 0.15),
+        // The other hull materials gen_rules.ron offers, for an order that picks one.
+        (material: "maraging_c250", pattern: Plates, colour: (190, 192, 190), second: Some((145, 147, 145)), roughness: 0.55, size_m: (12.0, 2.5), line_mm: 12, variation: 0.25),
+        (material: "maraging_t250", pattern: Plates, colour: (190, 192, 190), second: Some((145, 147, 145)), roughness: 0.55, size_m: (12.0, 2.5), line_mm: 12, variation: 0.25),
+        (material: "ti_6al_4v", pattern: Plates, colour: (170, 168, 162), second: Some((130, 128, 124)), roughness: 0.4, metallic: 1.0, size_m: (6.0, 2.0), line_mm: 10, variation: 0.2),
+        (material: "al_li_2195_t8", pattern: Plates, colour: (206, 208, 210), second: Some((160, 162, 165)), roughness: 0.45, size_m: (10.0, 2.5), line_mm: 10, variation: 0.2),
+        (material: "al_2219_t87", pattern: Plates, colour: (206, 208, 210), second: Some((160, 162, 165)), roughness: 0.45, size_m: (10.0, 2.5), line_mm: 10, variation: 0.2),
+        (material: "basalt_epoxy", pattern: Grid, colour: (70, 62, 56), second: Some((48, 43, 39)), roughness: 0.35, size_m: (6.0, 3.0), line_mm: 8, variation: 0.15),
+        (material: "aramid_composite", pattern: Grid, colour: (196, 170, 90), second: Some((150, 130, 70)), roughness: 0.4, size_m: (6.0, 3.0), line_mm: 8, variation: 0.15),
+        // The radiation shield's tanks: their outer wall, the ship's outside, white thermal paint
+        // over 12 x 2.5 m plates.
+        (material: "painted_tank_wall", pattern: Plates, colour: (235, 236, 233), second: Some((182, 184, 182)), roughness: 0.6, size_m: (12.0, 2.5), line_mm: 12, variation: 0.2),
+        // The radiation shield's water, seen where a cut opens its tanks: deep water.
+        (material: "water", pattern: Smooth, colour: (18, 52, 70), roughness: 0.05),
+        // The band roofs: laminated glass panes 4 m round by 2 m along between the ribs, in
+        // aluminium frames. The panes let most of the light through (about four fifths, clear
+        // laminated glass's share at a slant), so the sky and the sun show from the floor; the
+        // frames are solid.
+        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((168, 172, 176)), roughness: 0.05, size_m: (4.0, 2.0), line_mm: 60, variation: 0.05, alpha: 0.2),
+        // The ground: grass and soil over the deck's plate, in patches up to 30 m.
+        (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6),
+        // The homes' cells: the homes themselves stand there (goal 3, 2026-12-18: your home and the
+        // other plots' homes, drawn from data/homes/), and a cell nobody has built on is open
+        // floor, so in this look the cells' layer is no solid (Void): the deck's soil shows. The zone
+        // colours still draw it, as the plan's homes layer. Mottle here draws it as a slab of
+        // gardens and roofs 3.2 m over the floor, the way goal 2 did.
+        (material: "homes_by_design", pattern: Void, colour: (86, 112, 66), second: Some((150, 146, 138)), roughness: 0.8, size_m: (30.0, 0.0), variation: 0.5),
+        // The space under the homes: air, so a cut shows it empty.
+        (material: "air", pattern: Void, colour: (0, 0, 0), roughness: 1.0),
+        // The floor zone under it: tanks and plant, blue-grey painted steel.
+        (material: "water_and_tanks", pattern: Plates, colour: (108, 124, 134), second: Some((80, 92, 100)), roughness: 0.6, size_m: (10.0, 2.5), line_mm: 10, variation: 0.3),
+        // Radiators: white heat-rejection panels.
+        (material: "radiator_panel", pattern: Grid, colour: (232, 232, 226), second: Some((176, 178, 176)), roughness: 0.5, size_m: (3.0, 1.5), line_mm: 20, variation: 0.1),
+        // Everything else (frames, spokes, the hub, the bearing, ribs, rails): painted steel.
+        (material: "steel_panel", pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: 10, variation: 0.3),
+    ],
+    fallback: (pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: 10, variation: 0.3),
+)

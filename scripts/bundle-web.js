@@ -18,6 +18,9 @@ const OUT = path.join(ROOT, 'app', 'web');
 // IMPORTANT: dest paths must mirror the VPS nginx layout so nav links work in both
 // browser (nginx rewrites) and Tauri (static file serving).
 const SOURCES = [
+  // The root's own scripts: the service worker, /sw.js (2026-12-18, BUG-545: a worker covers only
+  // its folder, so it sits at the root, as sync-web-root.sh puts it on the site).
+  { src: 'web',                               dest: '',                 exts: ['.js'] },
   { src: 'web/shared',                        dest: 'shared',           exts: ['.js', '.css', '.json'] },
   { src: 'web/shared/icons',                  dest: 'shared/icons',     exts: ['.png', '.svg', '.ico'] },
   { src: 'web/chat',                          dest: 'chat',             exts: ['.html', '.js', '.css', '.ico', '.png', '.svg'] },
@@ -148,30 +151,16 @@ try {
   version = conf.version || version;
 } catch { /* use fallback */ }
 
-// Create index.html redirect → chat (mirrors VPS nginx default).
-const indexHtml = `<!DOCTYPE html>
-<html>
-<head><meta http-equiv="refresh" content="0;url=/chat/index.html"><title>Redirecting...</title></head>
-<body><p>Redirecting to <a href="/chat/index.html">chat</a>...</p></body>
-</html>
-`;
-fs.writeFileSync(path.join(OUT, 'index.html'), indexHtml);
-
-// Add index.html to manifest.
-const indexContent = fs.readFileSync(path.join(OUT, 'index.html'));
-const indexStat = fs.statSync(path.join(OUT, 'index.html'));
-allFiles.push({
-  path: '/index.html',
-  hash: sha256(indexContent),
-  size: indexStat.size,
-  modified: Math.floor(indexStat.mtimeMs / 1000),
-});
+// /index.html is the homepage, web/pages/index.html, copied with the other pages above, as nginx's
+// `location = /` serves it on the site. Until 2026-12-18 (BUG-546) this wrote a redirect to the chat
+// over it (its comment said it mirrored the VPS nginx default, which it no longer did) and listed
+// /index.html a second time, so the manifest named the homepage's hash for a file no longer there.
 
 // Write manifest.
 const manifest = {
   version,
   files: allFiles,
-  total_size: totalSize + indexStat.size,
+  total_size: totalSize,
   file_count: allFiles.length,
 };
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2));

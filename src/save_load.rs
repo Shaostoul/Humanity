@@ -2963,15 +2963,14 @@ mod tests {
 
     /// The shipped starting kit parses and every item in it is a real item,
     /// so a new player never starts with a name that resolves to nothing. A
-    /// homestead player can plant at once; a cabin player carries water and
-    /// eats at the mess hall; a start that is not in the file gets the default's.
+    /// homestead player can plant at once; a start that is not in the file gets
+    /// the default's. (The cabin's kit, water and no seeds, was checked here
+    /// until the Cabin start went with the seed ship on 2026-12-18.)
     #[test]
     fn the_starting_kit_is_real_items() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let kit = starting_kit(&dir, "homestead");
         assert!(kit.iter().any(|(id, _)| id.starts_with("seed_")), "a new player can plant: {kit:?}");
-        let cabin = starting_kit(&dir, "cabin");
-        assert!(cabin.iter().any(|(id, _)| id == "water_purified_0") && !cabin.iter().any(|(id, _)| id.starts_with("seed_")), "{cabin:?}");
         assert_eq!(starting_kit(&dir, "palace"), kit, "an unknown start carries the default's kit");
         let items = humanity_systems::inventory::ItemRegistry::from_csv(include_bytes!(concat!(
             env!("HUMANITY_REPO_ROOT"),

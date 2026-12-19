@@ -48,8 +48,8 @@
  *
  * AFTER RUNNING: shell.js's bytes changed, so give it a fresh ?v= where a page loads it at one and
  * record it (node scripts/record-script-versions.js; scripts/tests/script-versions-web.test.js says
- * what is wrong). If a step's width stayed the same but its picture changed, also bump CACHE_NAME in
- * web/shared/sw.js: the service worker answers pictures from its cache first.
+ * what is wrong). The service worker (web/sw.js) asks the network first for pictures too, so a
+ * changed picture reaches the next page load without a CACHE_NAME bump (BUG-545).
  *
  * Usage: node scripts/gen-web-galaxy-bg.js [--source <png>]
  * Held by scripts/tests/space-bg-ladder-web.test.js.

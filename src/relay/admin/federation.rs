@@ -151,7 +151,7 @@ pub async fn add_key(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) ->
     let key = inputs.text("key").unwrap_or_default().to_lowercase();
     if !fed::is_server_key(&key) {
         return Err(Refusal::bad(format!(
-            "A server key is {} hex characters (copy it from the other node's Host Node page).",
+            "A server key is {} hex characters (copy it from the other server's Server settings, under Federation, as This server's federation key).",
             fed::SERVER_KEY_HEX_LEN
         )));
     }

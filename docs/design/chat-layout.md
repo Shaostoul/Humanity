@@ -168,7 +168,10 @@ More twice (once in each row) and the message box sharing its row with five butt
    primary row's More when a page has one tab.
 3. **The message box on its own full-width row.** The box takes the whole width, growing upward as
    today (`chat/composer.rs`); under it one row of Attach, one menu button (search, pins, the
-   slash-command help) and Send. The menu's items keep their hints by key.
+   slash-command help) and Send. The menu's items keep their hints by key. The chat box on a
+   computer's pages (2026-12-18, navigation-redesign.md 13.17) takes the same stacked bar when it
+   leaves the box under 200 points beside its tools (`composer.rs` `BOX_TEXT_MIN`; checked against
+   the code 2026-12-18).
 4. **At most a fifth of the screen above the messages.** On the operator's phone that is 168 of
    843 points: the two menu rows (88) and the compact header (about 64 with its description line)
    come to about 152. A test lays the page out at 412 x 915 with the bars and holds the rows above

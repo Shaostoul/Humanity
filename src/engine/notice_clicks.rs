@@ -3,7 +3,7 @@
 //! service's since base service piece 1e (2026-12-15, src/base/tray.rs); the game makes none.
 //!
 //! - **A click on a notice** (`notifications::toast::take_clicks`) opens its conversation through the
-//!   in-app list's own path (`gui/notice_panel.rs` `open_entry`) and shows the window. [`pump`] takes
+//!   in-app list's own path (`gui/pages/chat/notices.rs` `open_entry`) and shows the window. [`pump`] takes
 //!   them once per frame, and once per tick while hidden (engine/event_loop.rs). Until piece 1f moves
 //!   the notices into the base service, the game serves clicks on its own notices.
 //! - **The dev door** (`debug/notice_request.json`): what a rig cannot click, done through the same
@@ -165,7 +165,7 @@ fn open_click(state: &mut EngineState, launch: &str) {
         n::clicks::Click::Open(entry) => {
             log::info!("notifications: a click opens a {} notice's conversation", entry.kind);
             crate::engine::event_loop::show(state, true);
-            crate::gui::notice_panel::open_entry(&mut state.gui_state, &entry);
+            crate::gui::pages::chat::notices::open_entry(&mut state.gui_state, &entry);
         }
         n::clicks::Click::Window => crate::engine::event_loop::show(state, true),
     }

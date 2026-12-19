@@ -657,6 +657,15 @@ verify:
     # orphaned failed the verify at the very end (round six of organisation decisions). It runs
     # again inside `just lints`, a second at most.
     node scripts/check-unreferenced.js
+    # The doc checks CI's check + lints job runs (2026-12-18): twice in one day a landing passed
+    # `just verify` and still turned CI's Verify red on a doc naming a moved or deleted file
+    # (8fa8949e9, 1e61cea78), because they ran only in `just preflight`. Pure node, a few seconds.
+    node scripts/check-doc-paths.js
+    node scripts/check-doc-links.js
+    # The headless walk's route from the home's data (CI's "native build + headless sim runs" job):
+    # 1e61cea78 replaced the homestead and CI's walk found none of the rooms it walks. The route half
+    # is pure node and fails here first; the walk itself needs the exe (`just sim-walk`).
+    node scripts/sim-walk-route.js --out target/sim-walk-route.json
     node scripts/warnings-ratchet.js native
     # A time limit (2026-10-03): one library test hung during a combined
     # verify overnight (the run normally takes about 3 minutes once built) and
@@ -1232,6 +1241,9 @@ preflight:
     node scripts/check-library-fresh.js
     node scripts/gen-every-page.js --check
     node scripts/check-doc-paths.js
+    # BUG-431 (2026-12-17): no path a release ever carried as a file is a folder now, nor the reverse
+    # (a device could never move such a release in). `just tag` runs it too.
+    node scripts/check-path-kinds.js
     node --test scripts/tests/help-topics.test.js
     node scripts/gen-map-pack-catalog.js --check
     node scripts/gen-third-party-notices.js --check
@@ -1472,7 +1484,7 @@ sim-ladder *args:
     HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" ./target/release/{{game_exe}} --sim ladder {{args}}
 
 # The homestead entered and walked with no window and no GPU (the headless sim runner, increment 4):
-# the storeys rig's route (scripts/sim-walk-route.js writes it from the rig's plan), reported leg by
+# the cell homestead's route (scripts/sim-walk-route.js writes it, scripts/lib/cell-walk.js), reported leg by
 # leg: where the body went, the floors, the rooms, the walls met. --without-wall X,Z is the red run.
 sim-walk *args:
     @node scripts/check-fresh-exe.js --quiet

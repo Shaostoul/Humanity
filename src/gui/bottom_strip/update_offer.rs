@@ -26,10 +26,10 @@
 //! to it now; and when an update's files replaced files the person had edited, the line says once
 //! where their copies are kept.
 //!
-//! WHERE: in the bottom strip (bottom_strip.rs), above the unfinished-software warning and below
-//! the chat footer, so it never covers either and its height counts in [`super::height`]. On a phone
-//! it steps aside while a text box is typed in, as the warning and the folded chat footer do
-//! (2026-11-28): sideways with the keyboard up the line took room the box needed.
+//! WHERE: in the bottom strip (bottom_strip.rs), above the unfinished-software warning, so it never
+//! covers it and its height counts in [`super::height`] (the chat box stands on it, gui/chat_box.rs).
+//! On a phone it steps aside while a text box is typed in, as the warning does (2026-11-28):
+//! sideways with the keyboard up the line took room the box needed.
 //!
 //! THE WORDS are the same keys Settings > Updates shows (`app_update.*`, data/i18n/en.json):
 //! [`sentence`] and [`actions`] are shared, so the line and the page never say different things.

@@ -154,3 +154,26 @@ test('the website serves the script at the address the one line names', () => {
   assert.match(sync, /cp "\$SRC\/scripts\/install-linux\.sh" "\$DST\/install-linux\.sh"/,
     'scripts/sync-web-root.sh does not copy the script to the web root');
 });
+
+// GitHub issue 11 (2026-12-16): the dev-box ending told the person to look for "Open HumanityOS when
+// I sign in", a switch renamed on 2026-12-15. It now names the app's own words by key, read from
+// data/i18n/en.json in the code it just downloaded, so the two cannot drift apart again. Seen red
+// 2026-12-17 with the old literal line put back: "the dev-box ending names a literal setting".
+test('the dev-box ending names the sign-in setting in the app\'s own words', () => {
+  const en = JSON.parse(read('data/i18n/en.json'));
+  const repo = ROOT.replace(/\\/g, '/');
+  const words = (key) => inScript(`app_words ${key}`, { HUMANITY_REPO_DIR: repo }).out;
+  assert.strictEqual(words('settings.start_at_sign_in'), en.settings.start_at_sign_in);
+  assert.strictEqual(words('settings.start_at_sign_in_open'), en.settings.start_at_sign_in_open);
+  assert.strictEqual(words('chat.rows.group_empty').includes('[['), false, 'a glossary mark becomes plain words');
+  assert.match(words('chat.rows.group_empty'), /end-to-end encrypted/, 'the shown words of [[words|term]] are kept');
+  assert.strictEqual(words('no.such_key'), 'no.such_key', 'a key with no words says the key');
+  const script = read('scripts/install-linux.sh');
+  const line = script.split('\n').find((l) => l.includes('To open HumanityOS when you sign in'));
+  assert.ok(line, 'the dev-box ending still says how to open HumanityOS at sign-in');
+  assert.ok(!/'Open HumanityOS when I sign in'/.test(line), 'the dev-box ending names a literal setting');
+  for (const key of line.match(/app_words ([a-z_.]+)/g).map((m) => m.split(' ')[1])) {
+    const v = key.split('.').reduce((o, k) => o && o[k], en);
+    assert.strictEqual(typeof v, 'string', `${key} names no words in data/i18n/en.json`);
+  }
+});

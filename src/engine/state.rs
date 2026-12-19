@@ -275,9 +275,11 @@ pub(crate) struct EngineState {
     /// The station definition in force, from data. Held so the F11 panel can
     /// show and change it without re-reading the file every frame.
     pub(crate) station_def: humanity_ship::station::StationDef,
-    /// True while the player frame RIDES the station (within the aboard
-    /// radius): ship_world_pos advances by the station's orbital delta
-    /// each frame so every home-local system works unchanged.
+    /// True while the player frame RIDES the station: in its hull, or out
+    /// beside it within the reach of the ship's own frame (2026-12-18,
+    /// humanity_ship::station::ride). ship_world_pos is set to the station's
+    /// position by absolute pose each frame and render space is the hull
+    /// frame, so the camera's numbers are ship metres.
     pub(crate) station_ride: bool,
     /// One-shot: set at world load; the next frame snaps the player
     /// frame onto the station (the spawn room is aboard by definition).
@@ -286,7 +288,9 @@ pub(crate) struct EngineState {
     /// the whole home at this offset; ~zero while riding aboard.
     pub(crate) station_off: Vec3,
     /// Aboard flag for gating home-local physics (walls, floors,
-    /// elevators) - false when the home is far away in orbit.
+    /// elevators): inside the ship's hull. False when the home is far away
+    /// in orbit, and false out beside the ship too, where you still ride
+    /// (`station_ride`) but the hull's walls, floors and gravity do not reach.
     pub(crate) aboard_station: bool,
     /// Where the celestial loop placed the locked body this frame (its
     /// render-space centre and orientation), for drawing the pieces built on
@@ -740,17 +744,7 @@ pub(crate) struct EngineState {
     /// drawn exactly when the glass roof is (first person, not build mode) and left out of the map's
     /// cut like every lid. None under opaque roofs.
     pub(crate) homestead_roof_frame: Option<(usize, usize)>,
-    /// HULL WRAP plating mesh + material (ship-superstructure increment D): the generated
-    /// exterior shell around the whole zone cluster, lofted from data/blueprints/
-    /// hull_profile.ron with cutouts over glass roofs + glass corridor lids. Opaque pass,
-    /// gated by `gui_state.show_hull` (H key / Settings). Purely visual -- no collision.
-    /// Rebuilt by `rebuild_hull` whenever the ship structure rebuilds; the slot is reused
-    /// in place across rebuilds like every other homestead slot (no GPU-buffer leak).
-    pub(crate) homestead_hull: Option<(usize, usize)>,
-    /// The loaded hull profile (disk first, embedded fallback -- see HullProfile::load).
-    /// Loaded lazily on the first `rebuild_hull`; None only if BOTH copies fail to parse
-    /// (the hull is then simply absent).
-    pub(crate) hull_profile: Option<humanity_ship::hull::HullProfile>,
+
     /// The live homestead layout (v0.455). Held so the construction editor can mutate it
     /// (per-wall kinds, heights) and regenerate the meshes without a restart.
     pub(crate) homestead_layout: Option<humanity_ship::fibonacci::HomesteadLayout>,
@@ -944,6 +938,9 @@ pub(crate) struct EngineState {
     /// The ship's box, where "aboard" ends (increment 4, `ShipStructure::aboard_bounds`),
     /// refreshed with the meshes. None until the ship assembles.
     pub(crate) aboard_bounds: Option<humanity_ship::ship_space::Aabb>,
+    /// The ship generator's zone view: its loaded shell, its built patches and what the last frame
+    /// did (engine/zone_view.rs).
+    pub(crate) zone_view: crate::engine::zone_view::ZoneViewState,
     /// The game's half of the relay's speed check (engine/move_check.rs).
     pub(crate) moves: crate::engine::move_check::ClientMoves,
     /// The Maps page's world layer: its textures and when it last rendered (engine/map_view.rs).

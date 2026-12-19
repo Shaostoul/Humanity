@@ -1,0 +1,5088 @@
+{
+  "_note": [
+    "THE SEED WORLD, FROZEN (2026-12-18). The tree data the parked judges read from the seed ship and the 55 x 89 m acre,",
+    "which went on the operator's yes of 2026-12-18 (\"Yes, delete them\"): each block is what that judge's own reader",
+    "returned when run over the files of commit 047595262 (the last with data/blueprints/ship_structure.ron, the acre's",
+    "data/homes/homestead.ron and its family household data/machines/home.ron as the default start's). The judges'",
+    "tests build their made-up runs on it, so the judges' logic stays tested while their rigs are parked; the tests",
+    "that read the live tree for a parked scenario are skipped, each saying so. When a rig is re-staged on the",
+    "generated ring, its tests go back to reading the live tree (readTreeData(REPO)) and its block here is deleted.",
+    "storeys_tree: scripts/lib/storeys-judge.js readTreeData. falls_aboard: scripts/lib/falls-judge.js readTreeData's",
+    "stairs, ladder, floors and deck (its furniture is storeys_tree.furniture, the same footprints). starts_data:",
+    "scripts/lib/starts-judge.js readTreeData. respawn_data: scripts/lib/respawn-judge.js treeData."
+  ],
+  "commit": "047595262dbdde674fd148434b0790857d799164",
+  "storeys_tree": {
+    "home": {
+      "height": 6,
+      "spawn": [53.5, 40.5],
+      "structures": [
+        {
+          "id": "stairs-1",
+          "type_id": "stairs",
+          "pos": [38.75, 0, 38.65],
+          "rot_deg": 270
+        },
+        {
+          "id": "ramp-1",
+          "type_id": "ramp",
+          "pos": [48, 0, 17.4],
+          "rot_deg": 180
+        },
+        {
+          "id": "train-1",
+          "type_id": "train",
+          "pos": [48, 0, 10],
+          "rot_deg": 0
+        },
+        {
+          "id": "teleporter-1",
+          "type_id": "teleporter",
+          "pos": [22.5, 0, 20],
+          "rot_deg": 0
+        },
+        {
+          "id": "elevator-1",
+          "type_id": "elevator",
+          "pos": [31, 0, 26],
+          "rot_deg": 0
+        },
+        {
+          "id": "ladder-1",
+          "type_id": "ladder",
+          "pos": [33, 0, 28],
+          "rot_deg": 0
+        },
+        {
+          "id": "teleporter-2",
+          "type_id": "teleporter",
+          "pos": [31, 0, 80],
+          "rot_deg": 0
+        }
+      ],
+      "zones": [
+        {
+          "id": "room-power",
+          "origin": [0, 0, 0],
+          "size": [20, 3, 22],
+          "label": "Power terrace",
+          "room_type": "reactor"
+        },
+        {
+          "id": "room-vehicle",
+          "origin": [20, 0, 0],
+          "size": [35, 3, 22],
+          "label": "Vehicle bay",
+          "room_type": "garage"
+        },
+        {
+          "id": "room-serviceway",
+          "origin": [0, 0, 22],
+          "size": [34, 3, 8],
+          "label": "Service way",
+          "room_type": "hall"
+        },
+        {
+          "id": "room-court",
+          "origin": [34, 0, 22],
+          "size": [21, 3, 8],
+          "label": "Orchard court",
+          "room_type": "garden"
+        },
+        {
+          "id": "room-plant",
+          "origin": [0, 0, 30],
+          "size": [12, 3, 21],
+          "label": "Plant room",
+          "room_type": "life_support"
+        },
+        {
+          "id": "room-forge",
+          "origin": [12, 0, 30],
+          "size": [8, 3, 21],
+          "label": "Forge",
+          "room_type": "workshop"
+        },
+        {
+          "id": "room-workshop",
+          "origin": [20, 0, 30],
+          "size": [14, 3, 21],
+          "label": "Workshop",
+          "room_type": "workshop"
+        },
+        {
+          "id": "room-dining",
+          "origin": [34, 0, 30],
+          "size": [8, 3, 8],
+          "label": "Dining room",
+          "room_type": "dining"
+        },
+        {
+          "id": "room-bedroom-2",
+          "origin": [42, 0, 30],
+          "size": [8, 3, 8],
+          "label": "Second bedroom",
+          "room_type": "guest_bedroom"
+        },
+        {
+          "id": "room-shower",
+          "origin": [50, 0, 30],
+          "size": [5, 3, 4],
+          "label": "Shower room",
+          "room_type": "bathroom"
+        },
+        {
+          "id": "room-boot",
+          "origin": [50, 0, 34],
+          "size": [5, 3, 4],
+          "label": "Boot room",
+          "room_type": "entry"
+        },
+        {
+          "id": "room-hall",
+          "origin": [34, 0, 38],
+          "size": [18, 3, 5],
+          "label": "Hall",
+          "room_type": "hall"
+        },
+        {
+          "id": "room-entry",
+          "origin": [52, 0, 38],
+          "size": [3, 3, 5],
+          "label": "Entry",
+          "room_type": "entry"
+        },
+        {
+          "id": "room-pantry",
+          "origin": [34, 0, 43],
+          "size": [8, 3, 3],
+          "label": "Pantry",
+          "room_type": "storage"
+        },
+        {
+          "id": "room-kitchen",
+          "origin": [34, 0, 46],
+          "size": [8, 3, 5],
+          "label": "Kitchen",
+          "room_type": "kitchen"
+        },
+        {
+          "id": "room-common",
+          "origin": [42, 0, 43],
+          "size": [13, 3, 8],
+          "label": "Great room",
+          "room_type": "livingroom"
+        },
+        {
+          "id": "room-mushroom",
+          "origin": [0, 0, 51],
+          "size": [10, 3, 10],
+          "label": "Mushroom room",
+          "room_type": "garden"
+        },
+        {
+          "id": "room-aquaponics",
+          "origin": [0, 0, 61],
+          "size": [10, 3, 12],
+          "label": "Aquaponics",
+          "room_type": "hydroponics"
+        },
+        {
+          "id": "room-greenhouse",
+          "origin": [10, 0, 51],
+          "size": [45, 6, 22],
+          "label": "Greenhouse",
+          "room_type": "garden"
+        },
+        {
+          "id": "room-fields",
+          "origin": [0, 0, 73],
+          "size": [40, 3, 16],
+          "label": "Fields",
+          "room_type": "ranch"
+        },
+        {
+          "id": "room-barn",
+          "origin": [40, 0, 73],
+          "size": [15, 3, 16],
+          "label": "Barn",
+          "room_type": "depot"
+        },
+        {
+          "id": "room-bedroom",
+          "origin": [34, 3, 30],
+          "size": [8, 3, 8],
+          "label": "Bedroom",
+          "room_type": "bedroom"
+        },
+        {
+          "id": "room-dressing",
+          "origin": [42, 3, 30],
+          "size": [3, 3, 8],
+          "label": "Dressing room",
+          "room_type": "dressing"
+        },
+        {
+          "id": "room-bathroom",
+          "origin": [45, 3, 30],
+          "size": [5, 3, 4],
+          "label": "Bathroom",
+          "room_type": "bathroom"
+        },
+        {
+          "id": "room-wetroom",
+          "origin": [45, 3, 34],
+          "size": [5, 3, 4],
+          "label": "Wet room",
+          "room_type": "wetroom"
+        },
+        {
+          "id": "room-study",
+          "origin": [50, 3, 30],
+          "size": [5, 3, 8],
+          "label": "Study",
+          "room_type": "study"
+        },
+        {
+          "id": "room-upper-hall",
+          "origin": [34, 3, 38],
+          "size": [21, 3, 2.5],
+          "label": "Upper hall",
+          "room_type": "hall"
+        },
+        {
+          "id": "room-back-corridor",
+          "origin": [32, 3, 30],
+          "size": [2, 3, 10.5],
+          "label": "Back corridor",
+          "room_type": "hall"
+        },
+        {
+          "id": "room-lift-lobby",
+          "origin": [30, 3, 26.9],
+          "size": [4, 3, 3.1],
+          "label": "Lift lobby",
+          "room_type": "hall"
+        }
+      ],
+      "floors": [
+        {
+          "a": [0, 0],
+          "b": [20, 22],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Power terrace roof"
+        },
+        {
+          "a": [20, 0],
+          "b": [55, 22],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Vehicle bay roof"
+        },
+        {
+          "a": [0, 22],
+          "b": [30.1, 26.9],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Service way roof"
+        },
+        {
+          "a": [0, 26.9],
+          "b": [30, 30],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Service way roof, west of the lift lobby"
+        },
+        {
+          "a": [30.1, 22],
+          "b": [34, 25.1],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Service way roof, north of the shaft"
+        },
+        {
+          "a": [31.9, 25.1],
+          "b": [34, 26.9],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Service way roof, east of the shaft"
+        },
+        {
+          "a": [30, 26.9],
+          "b": [32.5, 30],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Solid",
+          "label": "Lift lobby floor"
+        },
+        {
+          "a": [32.5, 28.1],
+          "b": [34, 30],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Solid",
+          "label": "Lift lobby floor, by the hatch"
+        },
+        {
+          "a": [34, 22],
+          "b": [55, 30],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Orchard court roof"
+        },
+        {
+          "a": [0, 30],
+          "b": [12, 51],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Plant room roof"
+        },
+        {
+          "a": [12, 30],
+          "b": [20, 51],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Forge roof"
+        },
+        {
+          "a": [20, 30],
+          "b": [32, 51],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Workshop roof"
+        },
+        {
+          "a": [32, 30],
+          "b": [34, 40.5],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Solid",
+          "label": "Back corridor floor"
+        },
+        {
+          "a": [32, 40.5],
+          "b": [34, 51],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Workshop roof, east end"
+        },
+        {
+          "a": [34, 30],
+          "b": [55, 38],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Solid",
+          "label": "Upper floor, quiet wing"
+        },
+        {
+          "a": [34, 38],
+          "b": [36.5, 39.3],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Solid",
+          "label": "Upper floor, stair-top landing"
+        },
+        {
+          "a": [40.5, 38],
+          "b": [55, 39.3],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Solid",
+          "label": "Upper floor, hall east of the stairwell"
+        },
+        {
+          "a": [34, 39.3],
+          "b": [55, 40.5],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Solid",
+          "label": "Upper floor, gallery"
+        },
+        {
+          "a": [34, 40.5],
+          "b": [55, 51],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "House roof, south half"
+        },
+        {
+          "a": [0, 51],
+          "b": [10, 61],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Mushroom room roof"
+        },
+        {
+          "a": [0, 61],
+          "b": [10, 73],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Aquaponics roof"
+        },
+        {
+          "a": [0, 73],
+          "b": [40, 89],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Fields roof"
+        },
+        {
+          "a": [40, 73],
+          "b": [55, 89],
+          "top": 3,
+          "thickness": 0.25,
+          "material": "Glass",
+          "label": "Barn roof"
+        }
+      ],
+      "walls": [
+        {
+          "a": [0, 22],
+          "b": [34, 22],
+          "base": 0,
+          "height": 3,
+          "material": 1,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 9,
+              "width": 1.6,
+              "sill": 0,
+              "height": 2.4
+            },
+            {
+              "kind": "Door",
+              "at": 25,
+              "width": 3,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [34, 22],
+          "b": [55, 22],
+          "base": 0,
+          "height": 3,
+          "material": 4,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 16.5,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [20, 0],
+          "b": [20, 22],
+          "base": 0,
+          "height": 3,
+          "material": 1,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 10,
+              "width": 1.6,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [0, 30],
+          "b": [34, 30],
+          "base": 0,
+          "height": 3,
+          "material": 1,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 6,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Door",
+              "at": 15.5,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Door",
+              "at": 25,
+              "width": 3,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [34, 30],
+          "b": [55, 30],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Window",
+              "at": 1.5,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            },
+            {
+              "kind": "Door",
+              "at": 4.6,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Window",
+              "at": 6,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            },
+            {
+              "kind": "Window",
+              "at": 9.5,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            },
+            {
+              "kind": "Window",
+              "at": 12.5,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            },
+            {
+              "kind": "Window",
+              "at": 17.1,
+              "width": 1.4,
+              "sill": 1.7,
+              "height": 0.8
+            }
+          ]
+        },
+        {
+          "a": [12, 30],
+          "b": [12, 51],
+          "base": 0,
+          "height": 3,
+          "material": 2,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 10,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [20, 30],
+          "b": [20, 51],
+          "base": 0,
+          "height": 3,
+          "material": 2,
+          "openings": [
+            {
+              "kind": "Window",
+              "at": 4,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            },
+            {
+              "kind": "Door",
+              "at": 10,
+              "width": 1.6,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [34, 30],
+          "b": [34, 51],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 9,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [0, 51],
+          "b": [34, 51],
+          "base": 0,
+          "height": 3,
+          "material": 1,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 4.5,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Window",
+              "at": 15,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            },
+            {
+              "kind": "Door",
+              "at": 25,
+              "width": 3,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [34, 51],
+          "b": [55, 51],
+          "base": 0,
+          "height": 3,
+          "material": 4,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 3,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Door",
+              "at": 11,
+              "width": 3.6,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [34, 38],
+          "b": [50, 38],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 0.6,
+              "width": 1.6,
+              "sill": 0,
+              "height": 2.4
+            },
+            {
+              "kind": "Door",
+              "at": 13,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [50, 38],
+          "b": [55, 38],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 3,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [34, 43],
+          "b": [52, 43],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 2,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Door",
+              "at": 9,
+              "width": 4,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [52, 38],
+          "b": [52, 43],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 1.4,
+              "width": 2.2,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [52, 43],
+          "b": [55, 43],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 0.2,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [42, 30],
+          "b": [42, 38],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": []
+        },
+        {
+          "a": [50, 30],
+          "b": [50, 38],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 2,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [42, 43],
+          "b": [42, 51],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 5,
+              "width": 2.4,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [34, 46],
+          "b": [42, 46],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 3.5,
+              "width": 1.6,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [34, 22],
+          "b": [34, 30],
+          "base": 0,
+          "height": 3,
+          "material": 1,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 4,
+              "width": 1.6,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [10, 51],
+          "b": [10, 73],
+          "base": 0,
+          "height": 3,
+          "material": 8,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 5,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Door",
+              "at": 15,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [0, 61],
+          "b": [10, 61],
+          "base": 0,
+          "height": 3,
+          "material": 8,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 4.5,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [0, 73],
+          "b": [55, 73],
+          "base": 0,
+          "height": 3,
+          "material": 1,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 4,
+              "width": 1.2,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Door",
+              "at": 24,
+              "width": 4,
+              "sill": 0,
+              "height": 2.4
+            },
+            {
+              "kind": "Door",
+              "at": 46,
+              "width": 1.6,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [40, 73],
+          "b": [40, 89],
+          "base": 0,
+          "height": 3,
+          "material": 1,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 6,
+              "width": 4,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [50, 34],
+          "b": [55, 34],
+          "base": 0,
+          "height": 3,
+          "material": 2,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 2,
+              "width": 0.8,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [36.5, 39.3],
+          "b": [41, 39.3],
+          "base": 0,
+          "height": 3,
+          "material": 3,
+          "openings": []
+        },
+        {
+          "a": [34, 30],
+          "b": [55, 30],
+          "base": 3,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Window",
+              "at": 1.5,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            },
+            {
+              "kind": "Window",
+              "at": 6,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            },
+            {
+              "kind": "Window",
+              "at": 12.5,
+              "width": 1.4,
+              "sill": 1.7,
+              "height": 0.8
+            },
+            {
+              "kind": "Window",
+              "at": 17,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            }
+          ]
+        },
+        {
+          "a": [34, 26.9],
+          "b": [34, 40.5],
+          "base": 3,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 12.1,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [32, 40.5],
+          "b": [55, 40.5],
+          "base": 3,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Window",
+              "at": 12,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            },
+            {
+              "kind": "Window",
+              "at": 18,
+              "width": 1.4,
+              "sill": 0.9,
+              "height": 1.3
+            }
+          ]
+        },
+        {
+          "a": [34, 38],
+          "b": [50, 38],
+          "base": 3,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 7,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Door",
+              "at": 9.5,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            },
+            {
+              "kind": "Door",
+              "at": 13,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [50, 38],
+          "b": [55, 38],
+          "base": 3,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 3,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [42, 30],
+          "b": [42, 38],
+          "base": 3,
+          "height": 3,
+          "material": 3,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 5,
+              "width": 0.9,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [45, 30],
+          "b": [45, 38],
+          "base": 3,
+          "height": 3,
+          "material": 2,
+          "openings": []
+        },
+        {
+          "a": [45, 34],
+          "b": [50, 34],
+          "base": 3,
+          "height": 3,
+          "material": 2,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 2,
+              "width": 0.8,
+              "sill": 0,
+              "height": 2.1
+            }
+          ]
+        },
+        {
+          "a": [50, 30],
+          "b": [50, 38],
+          "base": 3,
+          "height": 3,
+          "material": 3,
+          "openings": []
+        },
+        {
+          "a": [32, 30],
+          "b": [32, 40.5],
+          "base": 3,
+          "height": 3,
+          "material": 3,
+          "openings": []
+        },
+        {
+          "a": [30, 26.9],
+          "b": [34, 26.9],
+          "base": 3,
+          "height": 3,
+          "material": 1,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 0.1,
+              "width": 1.8,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [30, 26.9],
+          "b": [30, 30],
+          "base": 3,
+          "height": 3,
+          "material": 1,
+          "openings": []
+        },
+        {
+          "a": [30, 30],
+          "b": [34, 30],
+          "base": 3,
+          "height": 3,
+          "material": 1,
+          "openings": [
+            {
+              "kind": "Door",
+              "at": 2.2,
+              "width": 1.6,
+              "sill": 0,
+              "height": 2.4
+            }
+          ]
+        },
+        {
+          "a": [30.1, 25.1],
+          "b": [31.9, 25.1],
+          "base": 3,
+          "height": 3,
+          "material": 1,
+          "openings": []
+        },
+        {
+          "a": [30.1, 25.1],
+          "b": [30.1, 26.9],
+          "base": 3,
+          "height": 3,
+          "material": 1,
+          "openings": []
+        },
+        {
+          "a": [31.9, 25.1],
+          "b": [31.9, 26.9],
+          "base": 3,
+          "height": 3,
+          "material": 1,
+          "openings": []
+        },
+        {
+          "a": [10, 51],
+          "b": [34, 51],
+          "base": 3,
+          "height": 3,
+          "material": 1,
+          "openings": []
+        },
+        {
+          "a": [34, 51],
+          "b": [55, 51],
+          "base": 3,
+          "height": 3,
+          "material": 4,
+          "openings": []
+        },
+        {
+          "a": [10, 51],
+          "b": [10, 73],
+          "base": 3,
+          "height": 3,
+          "material": 8,
+          "openings": []
+        },
+        {
+          "a": [10, 73],
+          "b": [55, 73],
+          "base": 3,
+          "height": 3,
+          "material": 1,
+          "openings": []
+        },
+        {
+          "a": [36.5, 39.3],
+          "b": [40.5, 39.3],
+          "base": 3,
+          "height": 1,
+          "material": 10,
+          "openings": []
+        },
+        {
+          "a": [40.5, 38],
+          "b": [40.5, 39.3],
+          "base": 3,
+          "height": 1,
+          "material": 10,
+          "openings": []
+        },
+        {
+          "a": [32.5, 26.9],
+          "b": [32.5, 28.1],
+          "base": 3,
+          "height": 1,
+          "material": 9,
+          "openings": []
+        },
+        {
+          "a": [32.5, 28.1],
+          "b": [32.6, 28.1],
+          "base": 3,
+          "height": 1,
+          "material": 9,
+          "openings": []
+        },
+        {
+          "a": [33.4, 28.1],
+          "b": [34, 28.1],
+          "base": 3,
+          "height": 1,
+          "material": 9,
+          "openings": []
+        }
+      ]
+    },
+    "types": {
+      "wall": {
+        "kind": "Wall",
+        "shape": "Box",
+        "size": [0.15, 3, 1],
+        "steps": 0
+      },
+      "stairs": {
+        "kind": "Stairs",
+        "shape": "Steps",
+        "size": [1.2, 3, 4.5],
+        "steps": 16
+      },
+      "stairs_house": {
+        "kind": "Stairs",
+        "shape": "Steps",
+        "size": [1, 3, 4.064],
+        "steps": 16
+      },
+      "ramp": {
+        "kind": "Stairs",
+        "shape": "Ramp",
+        "size": [1.8, 0.4, 6.8],
+        "steps": 0
+      },
+      "ladder": {
+        "kind": "Ladder",
+        "shape": "Ladder",
+        "size": [0.6, 3, 0.16],
+        "steps": 10
+      },
+      "elevator": {
+        "kind": "Elevator",
+        "shape": "Frame",
+        "size": [1.8, 3, 1.8],
+        "steps": 0
+      },
+      "teleporter": {
+        "kind": "Teleporter",
+        "shape": "Frame",
+        "size": [1.4, 2.6, 0.4],
+        "steps": 0
+      },
+      "train": {
+        "kind": "Train",
+        "shape": "Box",
+        "size": [3, 0.4, 8],
+        "steps": 0
+      },
+      "road": {
+        "kind": "Road",
+        "shape": "Slab",
+        "size": [4, 0.12, 6],
+        "steps": 0
+      },
+      "deck": {
+        "kind": "Deck",
+        "shape": "Slab",
+        "size": [4, 0.2, 4],
+        "steps": 0
+      },
+      "guard": {
+        "kind": "Guard",
+        "shape": "Balustrade",
+        "size": [1.2, 1, 0.06],
+        "steps": 0
+      },
+      "handrail": {
+        "kind": "Handrail",
+        "shape": "Handrail",
+        "size": [1.2, 0.93, 0.092],
+        "steps": 0
+      }
+    },
+    "room_names": {
+      "computer": "Computer Room",
+      "network": "Network Hub",
+      "respawner": "Respawn Chamber",
+      "wetroom": "Wet Room",
+      "bathroom": "Bathroom",
+      "bedroom": "Bedroom",
+      "dressing": "Dressing Room",
+      "dining": "Dining Room",
+      "guest_bedroom": "Second Bedroom",
+      "hall": "Hall",
+      "entry": "Entry",
+      "kitchen": "Kitchen",
+      "livingroom": "Living Room",
+      "study": "Study",
+      "garden": "Garden",
+      "laboratory": "Laboratory",
+      "garage": "Garage",
+      "depot": "Depot",
+      "hangar": "Hangar",
+      "ranch": "Ranch",
+      "workshop": "Workshop",
+      "armory": "Armory",
+      "reactor": "Reactor Room",
+      "airlock": "Airlock",
+      "storage": "Storage Room",
+      "gym": "Gymnasium",
+      "medbay": "Medical Bay",
+      "observatory": "Observatory",
+      "nursery": "Nursery",
+      "recycling": "Recycling Center",
+      "server_room": "Server Room",
+      "bridge": "Bridge",
+      "quarters": "Crew Quarters",
+      "cargo": "Cargo Bay",
+      "engineering": "Engineering",
+      "hydroponics": "Hydroponics Bay",
+      "commons": "Commons",
+      "brig": "Brig",
+      "life_support": "Life Support"
+    },
+    "guard_materials": [9, 10],
+    "gravity_m_s2": 9.81,
+    "head_m": 0.12,
+    "radius_m": 0.3,
+    "eye_m": 1.7,
+    "knee_m": 0.4,
+    "furniture": [
+      {
+        "id": "shelf_1",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-entry",
+        "centre": [52.348, 38.52],
+        "half": [0.45, 0.28],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "side_table_2",
+        "machine": "side_table",
+        "label": "Side table",
+        "room": "room-entry",
+        "centre": [54.4, 42],
+        "half": [0.66, 0.4],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.46
+      },
+      {
+        "id": "rug_3",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-entry",
+        "centre": [53.4, 40.4],
+        "half": [1.5, 1],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "wall_screen_1",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-entry",
+        "centre": [54.07, 42.92],
+        "half": [0.9, 0.03],
+        "yaw": 0,
+        "y0": 1.2,
+        "y1": 2.25
+      },
+      {
+        "id": "rug_1",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-hall",
+        "centre": [40, 40.5],
+        "half": [1.5, 1],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "rug_4",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-hall",
+        "centre": [46, 40.5],
+        "half": [1.5, 1],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "side_table_1",
+        "machine": "side_table",
+        "label": "Side table",
+        "room": "room-hall",
+        "centre": [39, 42.532],
+        "half": [0.66, 0.4],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.46
+      },
+      {
+        "id": "bookshelf_1",
+        "machine": "bookshelf",
+        "label": "Bookshelf",
+        "room": "room-hall",
+        "centre": [45.5, 38.353],
+        "half": [0.455, 0.285],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 2
+      },
+      {
+        "id": "bookshelf_4",
+        "machine": "bookshelf",
+        "label": "Bookshelf",
+        "room": "room-hall",
+        "centre": [49.4, 38.353],
+        "half": [0.455, 0.285],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 2
+      },
+      {
+        "id": "chair_7",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-hall",
+        "centre": [43.2, 39.6],
+        "half": [0.195, 0.195],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "tool_rack_3",
+        "machine": "tool_rack",
+        "label": "Tool rack",
+        "room": "room-hall",
+        "centre": [49.5, 42.6],
+        "half": [0.38, 0.1725],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.088
+      },
+      {
+        "id": "wall_screen_9",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-hall",
+        "centre": [50.9, 38.08],
+        "half": [0.9, 0.03],
+        "yaw": 3.141592653589793,
+        "y0": 1.2,
+        "y1": 2.25
+      },
+      {
+        "id": "desk_1",
+        "machine": "desk",
+        "label": "Desk",
+        "room": "room-study",
+        "centre": [50.6, 34.5],
+        "half": [0.7, 0.35],
+        "yaw": 4.71238898038469,
+        "y0": 3,
+        "y1": 3.75
+      },
+      {
+        "id": "chair_5",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-study",
+        "centre": [51.6, 34.5],
+        "half": [0.195, 0.195],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 3.9
+      },
+      {
+        "id": "desk_monitor_1",
+        "machine": "desk_monitor",
+        "label": "Desk monitor",
+        "room": "room-study",
+        "centre": [50.9, 34.5],
+        "half": [0.45, 0.025],
+        "yaw": 4.71238898038469,
+        "y0": 3.75,
+        "y1": 4.29
+      },
+      {
+        "id": "bookshelf_2",
+        "machine": "bookshelf",
+        "label": "Bookshelf",
+        "room": "room-study",
+        "centre": [50.355, 31.4],
+        "half": [0.455, 0.285],
+        "yaw": 4.71238898038469,
+        "y0": 3,
+        "y1": 5
+      },
+      {
+        "id": "bookshelf_3",
+        "machine": "bookshelf",
+        "label": "Bookshelf",
+        "room": "room-study",
+        "centre": [50.355, 32.5],
+        "half": [0.455, 0.285],
+        "yaw": 4.71238898038469,
+        "y0": 3,
+        "y1": 5
+      },
+      {
+        "id": "bookshelf_5",
+        "machine": "bookshelf",
+        "label": "Bookshelf",
+        "room": "room-study",
+        "centre": [54.665, 32],
+        "half": [0.455, 0.285],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 5
+      },
+      {
+        "id": "server_1",
+        "machine": "home_server",
+        "label": "Home server",
+        "room": "room-study",
+        "centre": [54.6, 36.4],
+        "half": [0.2, 0.25],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 3.6
+      },
+      {
+        "id": "uplink_1",
+        "machine": "network_uplink",
+        "label": "Network uplink (ISP drop)",
+        "room": "room-study",
+        "centre": [54.6, 36.4],
+        "half": [0.15, 0.125],
+        "yaw": 1.5707963267948966,
+        "y0": 3.62,
+        "y1": 3.8200000000000003
+      },
+      {
+        "id": "router_1",
+        "machine": "wifi_router",
+        "label": "WiFi router (wireless)",
+        "room": "room-study",
+        "centre": [54.6, 36.4],
+        "half": [0.125, 0.09],
+        "yaw": 1.5707963267948966,
+        "y0": 3.84,
+        "y1": 3.92
+      },
+      {
+        "id": "rug_5",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-study",
+        "centre": [52.5, 34],
+        "half": [1.5, 1],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.02
+      },
+      {
+        "id": "chair_8",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-study",
+        "centre": [53.4, 31.6],
+        "half": [0.195, 0.195],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.9
+      },
+      {
+        "id": "respawn_pod_1",
+        "machine": "respawn_pod",
+        "label": "Respawner",
+        "room": "room-bedroom",
+        "centre": [37.5, 30.518],
+        "half": [0.45, 0.45],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 5.2
+      },
+      {
+        "id": "bed_1",
+        "machine": "bed",
+        "label": "Bed",
+        "room": "room-bedroom",
+        "centre": [35.088, 34],
+        "half": [1.02, 0.865],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.68
+      },
+      {
+        "id": "nightstand_1",
+        "machine": "nightstand",
+        "label": "Nightstand",
+        "room": "room-bedroom",
+        "centre": [34.348, 32.9],
+        "half": [0.28, 0.225],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.55
+      },
+      {
+        "id": "nightstand_2",
+        "machine": "nightstand",
+        "label": "Nightstand",
+        "room": "room-bedroom",
+        "centre": [34.348, 35.1],
+        "half": [0.28, 0.225],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.55
+      },
+      {
+        "id": "rug_2",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-bedroom",
+        "centre": [38.5, 34],
+        "half": [1.5, 1],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.02
+      },
+      {
+        "id": "standing_mirror_1",
+        "machine": "standing_mirror",
+        "label": "Standing mirror",
+        "room": "room-bedroom",
+        "centre": [41.892, 32.5],
+        "half": [0.5, 0.04],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 5
+      },
+      {
+        "id": "profile_screen_1",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-bedroom",
+        "centre": [41.92, 31],
+        "half": [0.9, 0.03],
+        "yaw": 1.5707963267948966,
+        "y0": 4.2,
+        "y1": 5.25
+      },
+      {
+        "id": "desk_2",
+        "machine": "desk",
+        "label": "Desk",
+        "room": "room-bedroom",
+        "centre": [40.7, 31],
+        "half": [0.7, 0.35],
+        "yaw": 3.141592653589793,
+        "y0": 3,
+        "y1": 3.75
+      },
+      {
+        "id": "chair_6",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-bedroom",
+        "centre": [40.7, 32.1],
+        "half": [0.195, 0.195],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.9
+      },
+      {
+        "id": "shelf_6",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-bedroom",
+        "centre": [41.652, 34],
+        "half": [0.45, 0.28],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 3.9
+      },
+      {
+        "id": "chair_9",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-bedroom",
+        "centre": [36.6, 35.7],
+        "half": [0.195, 0.195],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.9
+      },
+      {
+        "id": "side_table_4",
+        "machine": "side_table",
+        "label": "Side table",
+        "room": "room-bedroom",
+        "centre": [37.9, 35.7],
+        "half": [0.66, 0.4],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.46
+      },
+      {
+        "id": "wardrobe_1",
+        "machine": "wardrobe",
+        "label": "Wardrobe",
+        "room": "room-dressing",
+        "centre": [44.637, 31.2],
+        "half": [0.47, 0.295],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 5
+      },
+      {
+        "id": "wardrobe_2",
+        "machine": "wardrobe",
+        "label": "Wardrobe",
+        "room": "room-dressing",
+        "centre": [44.637, 32.6],
+        "half": [0.47, 0.295],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 5
+      },
+      {
+        "id": "wardrobe_3",
+        "machine": "wardrobe",
+        "label": "Wardrobe",
+        "room": "room-dressing",
+        "centre": [44.637, 34],
+        "half": [0.47, 0.295],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 5
+      },
+      {
+        "id": "shelf_2",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-dressing",
+        "centre": [42.348, 31.5],
+        "half": [0.45, 0.28],
+        "yaw": 4.71238898038469,
+        "y0": 3,
+        "y1": 3.9
+      },
+      {
+        "id": "shelf_7",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-dressing",
+        "centre": [42.348, 33],
+        "half": [0.45, 0.28],
+        "yaw": 4.71238898038469,
+        "y0": 3,
+        "y1": 3.9
+      },
+      {
+        "id": "mirror_2",
+        "machine": "mirror",
+        "label": "Mirror",
+        "room": "room-dressing",
+        "centre": [44.817, 36.5],
+        "half": [0.2775, 0.133],
+        "yaw": 1.5707963267948966,
+        "y0": 4.1,
+        "y1": 4.8999999999999995
+      },
+      {
+        "id": "rug_6",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-dressing",
+        "centre": [43.5, 34.5],
+        "half": [1.5, 1],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 3.02
+      },
+      {
+        "id": "toilet_1",
+        "machine": "toilet",
+        "label": "Toilet",
+        "room": "room-bathroom",
+        "centre": [45.418, 31],
+        "half": [0.2025, 0.353],
+        "yaw": 4.71238898038469,
+        "y0": 3,
+        "y1": 4.038
+      },
+      {
+        "id": "bath_sink_1",
+        "machine": "bath_sink",
+        "label": "Bathroom sink",
+        "room": "room-bathroom",
+        "centre": [45.225, 32.4],
+        "half": [0.288, 0.175],
+        "yaw": 4.71238898038469,
+        "y0": 3.4,
+        "y1": 3.8609999999999998
+      },
+      {
+        "id": "mirror_1",
+        "machine": "mirror",
+        "label": "Mirror",
+        "room": "room-bathroom",
+        "centre": [45.183, 32.4],
+        "half": [0.2775, 0.133],
+        "yaw": 4.71238898038469,
+        "y0": 4.1,
+        "y1": 4.8999999999999995
+      },
+      {
+        "id": "shelf_3",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-bathroom",
+        "centre": [49.655, 32],
+        "half": [0.45, 0.28],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 3.9
+      },
+      {
+        "id": "shower_1",
+        "machine": "shower",
+        "label": "Shower",
+        "room": "room-wetroom",
+        "centre": [45.7, 34.8],
+        "half": [0.45, 0.45],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 5.1
+      },
+      {
+        "id": "washer_1",
+        "machine": "washer",
+        "label": "Washing machine",
+        "room": "room-wetroom",
+        "centre": [49.5, 34.6],
+        "half": [0.3, 0.3],
+        "yaw": 1.5707963267948966,
+        "y0": 3,
+        "y1": 3.85
+      },
+      {
+        "id": "shelf_8",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-wetroom",
+        "centre": [45.7, 37.67],
+        "half": [0.45, 0.28],
+        "yaw": 0,
+        "y0": 3,
+        "y1": 3.9
+      },
+      {
+        "id": "toilet_2",
+        "machine": "toilet",
+        "label": "Toilet",
+        "room": "room-shower",
+        "centre": [54.5, 31],
+        "half": [0.2025, 0.353],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 1.038
+      },
+      {
+        "id": "bath_sink_2",
+        "machine": "bath_sink",
+        "label": "Bathroom sink",
+        "room": "room-shower",
+        "centre": [54.795, 32.4],
+        "half": [0.288, 0.175],
+        "yaw": 1.5707963267948966,
+        "y0": 0.4,
+        "y1": 0.861
+      },
+      {
+        "id": "mirror_3",
+        "machine": "mirror",
+        "label": "Mirror",
+        "room": "room-shower",
+        "centre": [54.837, 32.4],
+        "half": [0.2775, 0.133],
+        "yaw": 1.5707963267948966,
+        "y0": 1.1,
+        "y1": 1.9000000000000001
+      },
+      {
+        "id": "shower_2",
+        "machine": "shower",
+        "label": "Shower",
+        "room": "room-shower",
+        "centre": [50.515, 30.515],
+        "half": [0.45, 0.45],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.1
+      },
+      {
+        "id": "dining_table_3",
+        "machine": "dining_table",
+        "label": "Dining table",
+        "room": "room-dining",
+        "centre": [38, 34],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.75
+      },
+      {
+        "id": "chair_16",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-dining",
+        "centre": [37.5, 33.1],
+        "half": [0.195, 0.195],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_17",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-dining",
+        "centre": [38.5, 33.1],
+        "half": [0.195, 0.195],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_18",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-dining",
+        "centre": [37.5, 34.9],
+        "half": [0.195, 0.195],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_19",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-dining",
+        "centre": [38.5, 34.9],
+        "half": [0.195, 0.195],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_20",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-dining",
+        "centre": [36.7, 34],
+        "half": [0.195, 0.195],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_21",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-dining",
+        "centre": [39.3, 34],
+        "half": [0.195, 0.195],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "rug_11",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-dining",
+        "centre": [38, 34],
+        "half": [1.5, 1],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "shelf_23",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-dining",
+        "centre": [41.652, 34],
+        "half": [0.45, 0.28],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "bed_2",
+        "machine": "bed",
+        "label": "Bed",
+        "room": "room-bedroom-2",
+        "centre": [43.088, 34],
+        "half": [1.02, 0.865],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.68
+      },
+      {
+        "id": "nightstand_3",
+        "machine": "nightstand",
+        "label": "Nightstand",
+        "room": "room-bedroom-2",
+        "centre": [42.348, 32.9],
+        "half": [0.28, 0.225],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.55
+      },
+      {
+        "id": "nightstand_4",
+        "machine": "nightstand",
+        "label": "Nightstand",
+        "room": "room-bedroom-2",
+        "centre": [42.348, 35.1],
+        "half": [0.28, 0.225],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.55
+      },
+      {
+        "id": "rug_12",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-bedroom-2",
+        "centre": [46.5, 34],
+        "half": [1.5, 1],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "wardrobe_4",
+        "machine": "wardrobe",
+        "label": "Wardrobe",
+        "room": "room-bedroom-2",
+        "centre": [49.637, 36.5],
+        "half": [0.47, 0.295],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 2
+      },
+      {
+        "id": "desk_5",
+        "machine": "desk",
+        "label": "Desk",
+        "room": "room-bedroom-2",
+        "centre": [47.2, 30.4],
+        "half": [0.7, 0.35],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.75
+      },
+      {
+        "id": "chair_22",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-bedroom-2",
+        "centre": [47.2, 31.1],
+        "half": [0.195, 0.195],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "shelf_24",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-boot",
+        "centre": [50.348, 36],
+        "half": [0.45, 0.28],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "wardrobe_5",
+        "machine": "wardrobe",
+        "label": "Wardrobe",
+        "room": "room-boot",
+        "centre": [54.657, 35.5],
+        "half": [0.47, 0.295],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 2
+      },
+      {
+        "id": "rug_13",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-boot",
+        "centre": [52.5, 36],
+        "half": [1.5, 1],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "pantry_cabinet_1",
+        "machine": "pantry_cabinet",
+        "label": "Pantry cabinet",
+        "room": "room-pantry",
+        "centre": [39, 43.515],
+        "half": [0.43, 0.45],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "pantry_cabinet_2",
+        "machine": "pantry_cabinet",
+        "label": "Pantry cabinet",
+        "room": "room-pantry",
+        "centre": [41, 43.515],
+        "half": [0.43, 0.45],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "pantry_cabinet_3",
+        "machine": "pantry_cabinet",
+        "label": "Pantry cabinet",
+        "room": "room-pantry",
+        "centre": [35.2, 45.485],
+        "half": [0.43, 0.45],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "shelf_9",
+        "machine": "steel_shelf",
+        "label": "Steel shelving",
+        "room": "room-pantry",
+        "centre": [34.372, 44.6],
+        "half": [0.46, 0.3075],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 2.438
+      },
+      {
+        "id": "freezer_1",
+        "machine": "freezer",
+        "label": "Freezer",
+        "room": "room-pantry",
+        "centre": [41.515, 45.5],
+        "half": [0.42, 0.285],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.8
+      },
+      {
+        "id": "kitchen_sink_1",
+        "machine": "kitchen_sink",
+        "label": "Kitchen sink",
+        "room": "room-kitchen",
+        "centre": [35.28, 46.295],
+        "half": [0.36, 0.2455],
+        "yaw": 3.141592653589793,
+        "y0": 0.7,
+        "y1": 0.9239999999999999
+      },
+      {
+        "id": "stove_1",
+        "machine": "stove",
+        "label": "Stove",
+        "room": "room-kitchen",
+        "centre": [34.415, 48.6],
+        "half": [0.4, 0.35],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "oven_1",
+        "machine": "oven",
+        "label": "Oven",
+        "room": "room-kitchen",
+        "centre": [34.44, 49.7],
+        "half": [0.4, 0.375],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "pantry_cabinet_4",
+        "machine": "pantry_cabinet",
+        "label": "Pantry cabinet",
+        "room": "room-kitchen",
+        "centre": [35.4, 50.5],
+        "half": [0.43, 0.45],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "grain_mill_1",
+        "machine": "grain_mill",
+        "label": "Grain mill",
+        "room": "room-kitchen",
+        "centre": [39.6, 50.5],
+        "half": [0.45, 0.45],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.1
+      },
+      {
+        "id": "dining_table_2",
+        "machine": "dining_table",
+        "label": "Dining table",
+        "room": "room-kitchen",
+        "centre": [38.4, 48.4],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.75
+      },
+      {
+        "id": "shelf_10",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-kitchen",
+        "centre": [41.655, 47.2],
+        "half": [0.45, 0.28],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "wall_screen_2",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-kitchen",
+        "centre": [40.4, 46.08],
+        "half": [0.9, 0.03],
+        "yaw": 3.141592653589793,
+        "y0": 1.2,
+        "y1": 2.25
+      },
+      {
+        "id": "couch_1",
+        "machine": "couch",
+        "label": "Couch",
+        "room": "room-common",
+        "centre": [49.4, 46.2],
+        "half": [0.85, 0.355],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.8
+      },
+      {
+        "id": "couch_2",
+        "machine": "couch",
+        "label": "Couch",
+        "room": "room-common",
+        "centre": [47.4, 45.2],
+        "half": [0.85, 0.355],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.8
+      },
+      {
+        "id": "side_table_5",
+        "machine": "side_table",
+        "label": "Side table",
+        "room": "room-common",
+        "centre": [49.4, 44.9],
+        "half": [0.66, 0.4],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.46
+      },
+      {
+        "id": "rug_7",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-common",
+        "centre": [48.9, 45.6],
+        "half": [1.5, 1],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "wall_screen_4",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-common",
+        "centre": [49.5, 43.08],
+        "half": [0.9, 0.03],
+        "yaw": 3.141592653589793,
+        "y0": 1.2,
+        "y1": 2.25
+      },
+      {
+        "id": "dining_table_1",
+        "machine": "dining_table",
+        "label": "Dining table",
+        "room": "room-common",
+        "centre": [44.6, 48.5],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.75
+      },
+      {
+        "id": "chair_1",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-common",
+        "centre": [43.8, 47.6],
+        "half": [0.195, 0.195],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_2",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-common",
+        "centre": [45.4, 47.6],
+        "half": [0.195, 0.195],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_3",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-common",
+        "centre": [43.8, 49.4],
+        "half": [0.195, 0.195],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_4",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-common",
+        "centre": [45.4, 49.4],
+        "half": [0.195, 0.195],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "rug_9",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-common",
+        "centre": [44.6, 48.5],
+        "half": [1.5, 1],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "bookshelf_6",
+        "machine": "bookshelf",
+        "label": "Bookshelf",
+        "room": "room-common",
+        "centre": [42.353, 44.4],
+        "half": [0.455, 0.285],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 2
+      },
+      {
+        "id": "bookshelf_7",
+        "machine": "bookshelf",
+        "label": "Bookshelf",
+        "room": "room-common",
+        "centre": [42.353, 45.5],
+        "half": [0.455, 0.285],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 2
+      },
+      {
+        "id": "desk_3",
+        "machine": "desk",
+        "label": "Desk",
+        "room": "room-common",
+        "centre": [54.5, 47],
+        "half": [0.7, 0.35],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.75
+      },
+      {
+        "id": "chair_10",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-common",
+        "centre": [53.4, 47],
+        "half": [0.195, 0.195],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "desk_monitor_2",
+        "machine": "desk_monitor",
+        "label": "Desk monitor",
+        "room": "room-common",
+        "centre": [54.2, 46.3],
+        "half": [0.45, 0.025],
+        "yaw": 1.5707963267948966,
+        "y0": 0.75,
+        "y1": 1.29
+      },
+      {
+        "id": "wall_screen_6",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-common",
+        "centre": [54.94, 47],
+        "half": [0.9, 0.03],
+        "yaw": 1.5707963267948966,
+        "y0": 1.2,
+        "y1": 2.25
+      },
+      {
+        "id": "wall_screen_3",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-common",
+        "centre": [54.94, 44.6],
+        "half": [0.9, 0.03],
+        "yaw": 1.5707963267948966,
+        "y0": 1.2,
+        "y1": 2.25
+      },
+      {
+        "id": "shelf_11",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-common",
+        "centre": [52.25, 49.6],
+        "half": [0.45, 0.28],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "rug_8",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-common",
+        "centre": [53.5, 48.6],
+        "half": [1.5, 1],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "apoth_1",
+        "machine": "aeroponic_tower_apothecary",
+        "label": "Apothecary tower",
+        "room": "room-court",
+        "centre": [37, 25],
+        "half": [0.16, 0.16],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.9
+      },
+      {
+        "id": "apoth_2",
+        "machine": "aeroponic_tower_apothecary",
+        "label": "Apothecary tower",
+        "room": "room-court",
+        "centre": [38.4, 25],
+        "half": [0.16, 0.16],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.9
+      },
+      {
+        "id": "courtbed_1",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-court",
+        "centre": [42.5, 24.5],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "courtbed_2",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-court",
+        "centre": [45.5, 24.5],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "courtbed_3",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-court",
+        "centre": [42.5, 27.5],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "courtbed_4",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-court",
+        "centre": [45.5, 27.5],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "chair_11",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-court",
+        "centre": [50.9, 26],
+        "half": [0.195, 0.195],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_12",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-court",
+        "centre": [53.9, 26],
+        "half": [0.195, 0.195],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "side_table_6",
+        "machine": "side_table",
+        "label": "Side table",
+        "room": "room-court",
+        "centre": [52.4, 26],
+        "half": [0.66, 0.4],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.46
+      },
+      {
+        "id": "composter_1",
+        "machine": "composter",
+        "label": "Composter",
+        "room": "room-court",
+        "centre": [35, 28.8],
+        "half": [0.35, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.55
+      },
+      {
+        "id": "workbench_1",
+        "machine": "workbench",
+        "label": "Workbench",
+        "room": "room-workshop",
+        "centre": [22, 32],
+        "half": [0.9, 0.3495],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.85
+      },
+      {
+        "id": "workbench_2",
+        "machine": "workbench",
+        "label": "Workbench",
+        "room": "room-workshop",
+        "centre": [24, 32],
+        "half": [0.9, 0.3495],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.85
+      },
+      {
+        "id": "wall_screen_5",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-workshop",
+        "centre": [23, 30.08],
+        "half": [0.9, 0.03],
+        "yaw": 3.141592653589793,
+        "y0": 1.2,
+        "y1": 2.25
+      },
+      {
+        "id": "ebench_1",
+        "machine": "electronics_bench",
+        "label": "Electronics bench",
+        "room": "room-workshop",
+        "centre": [20.7, 33.2],
+        "half": [0.9, 0.3495],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.85
+      },
+      {
+        "id": "sewing_1",
+        "machine": "sewing_machine",
+        "label": "Sewing machine",
+        "room": "room-workshop",
+        "centre": [20.6, 34.8],
+        "half": [0.45, 0.25],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.8
+      },
+      {
+        "id": "loom_1",
+        "machine": "loom",
+        "label": "Loom",
+        "room": "room-workshop",
+        "centre": [20.8, 36.6],
+        "half": [0.6, 0.4],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 1
+      },
+      {
+        "id": "chem_1",
+        "machine": "chemistry_set",
+        "label": "Chemistry set",
+        "room": "room-workshop",
+        "centre": [20.7, 38.4],
+        "half": [0.5, 0.3],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "tool_rack_1",
+        "machine": "tool_rack",
+        "label": "Tool rack",
+        "room": "room-workshop",
+        "centre": [33.763000000000005, 33],
+        "half": [0.38, 0.1725],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 1.088
+      },
+      {
+        "id": "tool_rack_2",
+        "machine": "tool_rack",
+        "label": "Tool rack",
+        "room": "room-workshop",
+        "centre": [33.763000000000005, 35],
+        "half": [0.38, 0.1725],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 1.088
+      },
+      {
+        "id": "shelf_4",
+        "machine": "steel_shelf",
+        "label": "Steel shelving",
+        "room": "room-workshop",
+        "centre": [33.628, 44],
+        "half": [0.46, 0.3075],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 2.438
+      },
+      {
+        "id": "shelf_12",
+        "machine": "steel_shelf",
+        "label": "Steel shelving",
+        "room": "room-workshop",
+        "centre": [33.628, 45.2],
+        "half": [0.46, 0.3075],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 2.438
+      },
+      {
+        "id": "shelf_13",
+        "machine": "steel_shelf",
+        "label": "Steel shelving",
+        "room": "room-workshop",
+        "centre": [20.373, 44],
+        "half": [0.46, 0.3075],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 2.438
+      },
+      {
+        "id": "desk_4",
+        "machine": "desk",
+        "label": "Desk",
+        "room": "room-workshop",
+        "centre": [32.4, 48.6],
+        "half": [0.7, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.75
+      },
+      {
+        "id": "chair_13",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-workshop",
+        "centre": [32.4, 47.5],
+        "half": [0.195, 0.195],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "rug_10",
+        "machine": "rug",
+        "label": "Rug",
+        "room": "room-workshop",
+        "centre": [27, 47],
+        "half": [1.5, 1],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.02
+      },
+      {
+        "id": "smelter_1",
+        "machine": "smelter",
+        "label": "Smelter",
+        "room": "room-forge",
+        "centre": [12.7, 33],
+        "half": [0.35, 0.35],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "forge_1",
+        "machine": "forge",
+        "label": "Forge",
+        "room": "room-forge",
+        "centre": [12.7, 34.3],
+        "half": [0.325, 0.325],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.75
+      },
+      {
+        "id": "kiln_1",
+        "machine": "kiln",
+        "label": "Kiln",
+        "room": "room-forge",
+        "centre": [12.8, 35.8],
+        "half": [0.45, 0.45],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 1.2
+      },
+      {
+        "id": "anvil_1",
+        "machine": "anvil_station",
+        "label": "Anvil",
+        "room": "room-forge",
+        "centre": [16, 34],
+        "half": [0.45, 0.25],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.8
+      },
+      {
+        "id": "fuel_1",
+        "machine": "fuel_refinery",
+        "label": "Fuel refinery",
+        "room": "room-forge",
+        "centre": [19.4, 33],
+        "half": [0.45, 0.45],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 1.1
+      },
+      {
+        "id": "sawmill_1",
+        "machine": "sawmill",
+        "label": "Sawmill",
+        "room": "room-forge",
+        "centre": [16, 46],
+        "half": [0.7, 0.4],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1
+      },
+      {
+        "id": "tool_rack_4",
+        "machine": "tool_rack",
+        "label": "Tool rack",
+        "room": "room-forge",
+        "centre": [19.6, 37],
+        "half": [0.38, 0.1725],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 1.088
+      },
+      {
+        "id": "shelf_14",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-forge",
+        "centre": [12.345, 45],
+        "half": [0.45, 0.28],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "wall_screen_7",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-forge",
+        "centre": [12.08, 35],
+        "half": [0.9, 0.03],
+        "yaw": 4.71238898038469,
+        "y0": 1.2,
+        "y1": 2.25
+      },
+      {
+        "id": "battery_1",
+        "machine": "battery_bank",
+        "label": "Battery bank",
+        "room": "room-plant",
+        "centre": [1.2, 33],
+        "half": [0.3, 0.25],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "battery_2",
+        "machine": "battery_bank",
+        "label": "Battery bank",
+        "room": "room-plant",
+        "centre": [2.1, 33],
+        "half": [0.3, 0.25],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "battery_3",
+        "machine": "battery_bank",
+        "label": "Battery bank",
+        "room": "room-plant",
+        "centre": [3, 33],
+        "half": [0.3, 0.25],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "battery_4",
+        "machine": "battery_bank",
+        "label": "Battery bank",
+        "room": "room-plant",
+        "centre": [3.9, 33],
+        "half": [0.3, 0.25],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "battery_5",
+        "machine": "battery_bank",
+        "label": "Battery bank",
+        "room": "room-plant",
+        "centre": [1.2, 34.2],
+        "half": [0.3, 0.25],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "battery_6",
+        "machine": "battery_bank",
+        "label": "Battery bank",
+        "room": "room-plant",
+        "centre": [2.1, 34.2],
+        "half": [0.3, 0.25],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "battery_7",
+        "machine": "battery_bank",
+        "label": "Battery bank",
+        "room": "room-plant",
+        "centre": [3, 34.2],
+        "half": [0.3, 0.25],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "battery_8",
+        "machine": "battery_bank",
+        "label": "Battery bank",
+        "room": "room-plant",
+        "centre": [3.9, 34.2],
+        "half": [0.3, 0.25],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "gen_1",
+        "machine": "generator_portable",
+        "label": "Generator (backup)",
+        "room": "room-plant",
+        "centre": [5.6, 33.4],
+        "half": [0.275, 0.225],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.45
+      },
+      {
+        "id": "air_recycler_1",
+        "machine": "air_recycler",
+        "label": "CO2 scrubber (molecular sieve)",
+        "room": "room-plant",
+        "centre": [7, 33.5],
+        "half": [0.4, 0.2],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.2
+      },
+      {
+        "id": "air_handler_g1",
+        "machine": "air_handler",
+        "label": "Air handler (condensing coil)",
+        "room": "room-greenhouse",
+        "centre": [21, 52.4],
+        "half": [0.9155, 0.28],
+        "yaw": 0,
+        "y0": 2.7,
+        "y1": 2.942
+      },
+      {
+        "id": "air_handler_g2",
+        "machine": "air_handler",
+        "label": "Air handler (condensing coil)",
+        "room": "room-greenhouse",
+        "centre": [43, 52.4],
+        "half": [0.9155, 0.28],
+        "yaw": 0,
+        "y0": 2.7,
+        "y1": 2.942
+      },
+      {
+        "id": "air_handler_c1",
+        "machine": "air_handler",
+        "label": "Air handler (condensing coil)",
+        "room": "room-court",
+        "centre": [44.5, 26],
+        "half": [0.9155, 0.28],
+        "yaw": 0,
+        "y0": 2.5,
+        "y1": 2.742
+      },
+      {
+        "id": "air_handler_h1",
+        "machine": "air_handler",
+        "label": "Air handler (condensing coil)",
+        "room": "room-plant",
+        "centre": [9, 40],
+        "half": [0.9155, 0.28],
+        "yaw": 0,
+        "y0": 2.5,
+        "y1": 2.742
+      },
+      {
+        "id": "air_handler_h2",
+        "machine": "air_handler",
+        "label": "Air handler (condensing coil)",
+        "room": "room-plant",
+        "centre": [9, 43],
+        "half": [0.9155, 0.28],
+        "yaw": 0,
+        "y0": 2.5,
+        "y1": 2.742
+      },
+      {
+        "id": "air_handler_h3",
+        "machine": "air_handler",
+        "label": "Air handler (condensing coil)",
+        "room": "room-plant",
+        "centre": [9, 46],
+        "half": [0.9155, 0.28],
+        "yaw": 0,
+        "y0": 2.5,
+        "y1": 2.742
+      },
+      {
+        "id": "air_handler_h4",
+        "machine": "air_handler",
+        "label": "Air handler (condensing coil)",
+        "room": "room-plant",
+        "centre": [9, 49],
+        "half": [0.9155, 0.28],
+        "yaw": 0,
+        "y0": 2.5,
+        "y1": 2.742
+      },
+      {
+        "id": "water_heater_1",
+        "machine": "water_heater",
+        "label": "Water heater",
+        "room": "room-plant",
+        "centre": [1.2, 37.4],
+        "half": [0.55, 0.55],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.5
+      },
+      {
+        "id": "pump_1",
+        "machine": "water_pump",
+        "label": "Water pump",
+        "room": "room-plant",
+        "centre": [2.6, 37.4],
+        "half": [0.175, 0.175],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.35
+      },
+      {
+        "id": "purifier_1",
+        "machine": "water_purifier",
+        "label": "Water purifier",
+        "room": "room-plant",
+        "centre": [3.6, 37.4],
+        "half": [0.28, 0.28],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.7
+      },
+      {
+        "id": "household_1",
+        "machine": "home_water_use",
+        "label": "Drinking water",
+        "room": "room-plant",
+        "centre": [4.6, 37.4],
+        "half": [0.15, 0.15],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "cistern_1",
+        "machine": "water_tank",
+        "label": "Cistern (8000 L)",
+        "room": "room-plant",
+        "centre": [1.8, 41.5],
+        "half": [0.9, 0.9],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.2
+      },
+      {
+        "id": "septic_tank_1",
+        "machine": "septic_tank",
+        "label": "Septic tank",
+        "room": "room-plant",
+        "centre": [2.2, 45.5],
+        "half": [0.8, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1
+      },
+      {
+        "id": "shelf_15",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-plant",
+        "centre": [11.655, 46],
+        "half": [0.45, 0.28],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "tool_rack_5",
+        "machine": "tool_rack",
+        "label": "Tool rack",
+        "room": "room-plant",
+        "centre": [11.763, 43],
+        "half": [0.38, 0.1725],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 1.088
+      },
+      {
+        "id": "solar_1",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [3, 17],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "solar_2",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [5, 17],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "solar_3",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [7, 17],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "solar_4",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [9, 17],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "solar_5",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [3, 19],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "solar_6",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [5, 19],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "solar_7",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [7, 19],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "solar_8",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [9, 19],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "solar_9",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [11, 17],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "solar_10",
+        "machine": "solar_panel",
+        "label": "Solar panel",
+        "room": "room-power",
+        "centre": [11, 19],
+        "half": [0.55, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.12
+      },
+      {
+        "id": "wind_1",
+        "machine": "wind_turbine_small",
+        "label": "Wind turbine",
+        "room": "room-power",
+        "centre": [14, 18],
+        "half": [0.1, 0.1],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "drone_hangar_1",
+        "machine": "drone_hangar",
+        "label": "Drone hangar",
+        "room": "room-vehicle",
+        "centre": [26, 8],
+        "half": [1.5, 1.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.2
+      },
+      {
+        "id": "vehicle_assembler_1",
+        "machine": "vehicle_assembler",
+        "label": "Vehicle assembler",
+        "room": "room-vehicle",
+        "centre": [24, 13.5],
+        "half": [1, 0.6],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.4
+      },
+      {
+        "id": "trading_1",
+        "machine": "trading_post",
+        "label": "Trading post",
+        "room": "room-vehicle",
+        "centre": [50, 18.6],
+        "half": [0.8, 0.4],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 1.1
+      },
+      {
+        "id": "turret_1",
+        "machine": "defense_turret",
+        "label": "Defense turret",
+        "room": "room-vehicle",
+        "centre": [53.4, 2.6000000000000014],
+        "half": [0.5, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.6
+      },
+      {
+        "id": "tool_rack_6",
+        "machine": "tool_rack",
+        "label": "Tool rack",
+        "room": "room-vehicle",
+        "centre": [54.6, 13],
+        "half": [0.38, 0.1725],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 1.088
+      },
+      {
+        "id": "shelf_16",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-vehicle",
+        "centre": [54.675, 15],
+        "half": [0.45, 0.28],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "shelf_17",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-serviceway",
+        "centre": [4, 22.348],
+        "half": [0.45, 0.28],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "shelf_18",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-serviceway",
+        "centre": [5.2, 22.348],
+        "half": [0.45, 0.28],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "shelf_19",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-serviceway",
+        "centre": [6.4, 22.348],
+        "half": [0.45, 0.28],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "tool_rack_7",
+        "machine": "tool_rack",
+        "label": "Tool rack",
+        "room": "room-serviceway",
+        "centre": [18, 22.5],
+        "half": [0.38, 0.1725],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 1.088
+      },
+      {
+        "id": "irrigation_1",
+        "machine": "irrigation_system",
+        "label": "Irrigation",
+        "room": "room-greenhouse",
+        "centre": [12.5, 52.5],
+        "half": [0.225, 0.225],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "exhaust_fan_1",
+        "machine": "exhaust_fan",
+        "label": "Exhaust fan (humidity)",
+        "room": "room-greenhouse",
+        "centre": [54.5, 62],
+        "half": [0.225, 0.155],
+        "yaw": 4.71238898038469,
+        "y0": 2.2,
+        "y1": 2.56
+      },
+      {
+        "id": "mushroom_fan_1",
+        "machine": "room_co2_fan",
+        "label": "Mushroom room CO2 fan",
+        "room": "room-mushroom",
+        "centre": [8.5, 60],
+        "half": [0.16, 0.1],
+        "yaw": 0,
+        "y0": 2.4,
+        "y1": 2.612
+      },
+      {
+        "id": "composter_2",
+        "machine": "composter",
+        "label": "Composter",
+        "room": "room-greenhouse",
+        "centre": [51, 71],
+        "half": [0.35, 0.35],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.55
+      },
+      {
+        "id": "camera_post_1",
+        "machine": "camera_post",
+        "label": "Camera post",
+        "room": "room-greenhouse",
+        "centre": [11.5, 65.2],
+        "half": [0.07, 0.07],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 1.7
+      },
+      {
+        "id": "workbench_3",
+        "machine": "workbench",
+        "label": "Workbench",
+        "room": "room-greenhouse",
+        "centre": [42, 54],
+        "half": [0.9, 0.3495],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.85
+      },
+      {
+        "id": "shelf_20",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-greenhouse",
+        "centre": [44, 52.5],
+        "half": [0.45, 0.28],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_14",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-greenhouse",
+        "centre": [49, 55],
+        "half": [0.195, 0.195],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "chair_15",
+        "machine": "chair",
+        "label": "Chair",
+        "room": "room-greenhouse",
+        "centre": [51.4, 55],
+        "half": [0.195, 0.195],
+        "yaw": 4.71238898038469,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "side_table_7",
+        "machine": "side_table",
+        "label": "Side table",
+        "room": "room-greenhouse",
+        "centre": [50.2, 55],
+        "half": [0.66, 0.4],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.46
+      },
+      {
+        "id": "wall_screen_10",
+        "machine": "wall_screen",
+        "label": "Wall screen",
+        "room": "room-greenhouse",
+        "centre": [43, 51.08],
+        "half": [0.9, 0.03],
+        "yaw": 3.141592653589793,
+        "y0": 1.2,
+        "y1": 2.25
+      },
+      {
+        "id": "aqua_1",
+        "machine": "aquaponic_tank",
+        "label": "Aquaponic tank",
+        "room": "room-aquaponics",
+        "centre": [2.6, 63.5],
+        "half": [0.8, 0.8],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1
+      },
+      {
+        "id": "aqua_2",
+        "machine": "aquaponic_tank",
+        "label": "Aquaponic tank",
+        "room": "room-aquaponics",
+        "centre": [2.6, 66],
+        "half": [0.8, 0.8],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1
+      },
+      {
+        "id": "shelf_21",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-aquaponics",
+        "centre": [9.67, 64.8],
+        "half": [0.45, 0.28],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "grain_field_1",
+        "machine": "grain_field",
+        "label": "Grain field",
+        "room": "room-fields",
+        "centre": [9, 78],
+        "half": [1.2, 1.2],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.18
+      },
+      {
+        "id": "tuber_field_1",
+        "machine": "tuber_field",
+        "label": "Tuber field",
+        "room": "room-fields",
+        "centre": [15, 78],
+        "half": [1.2, 1.2],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.18
+      },
+      {
+        "id": "legume_field_1",
+        "machine": "legume_field",
+        "label": "Legume field",
+        "room": "room-fields",
+        "centre": [9, 84],
+        "half": [1.2, 1.2],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.18
+      },
+      {
+        "id": "oilseed_field_1",
+        "machine": "oilseed_field",
+        "label": "Oilseed field",
+        "room": "room-fields",
+        "centre": [15, 84],
+        "half": [1.2, 1.2],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.18
+      },
+      {
+        "id": "silo_1",
+        "machine": "grain_silo",
+        "label": "Grain silo",
+        "room": "room-barn",
+        "centre": [52.3, 76],
+        "half": [0.6, 0.6],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.9
+      },
+      {
+        "id": "shelf_22",
+        "machine": "shelf",
+        "label": "Shelf unit",
+        "room": "room-barn",
+        "centre": [54.675, 80],
+        "half": [0.45, 0.28],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 0.9
+      },
+      {
+        "id": "tool_rack_8",
+        "machine": "tool_rack",
+        "label": "Tool rack",
+        "room": "room-barn",
+        "centre": [54.6, 84],
+        "half": [0.38, 0.1725],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 1.088
+      },
+      {
+        "id": "kitchen_counter_1",
+        "machine": "kitchen_counter",
+        "label": "Kitchen counter",
+        "room": "room-kitchen",
+        "centre": [35.58, 46.405],
+        "half": [1.511, 0.34],
+        "yaw": 3.141592653589793,
+        "y0": 0,
+        "y1": 0.927
+      },
+      {
+        "id": "mixer_tap_1",
+        "machine": "mixer_tap",
+        "label": "Mixer tap",
+        "room": "room-kitchen",
+        "centre": [35.28, 46.25],
+        "half": [0.0855, 0.0735],
+        "yaw": 3.141592653589793,
+        "y0": 0.927,
+        "y1": 1.0630000000000002
+      },
+      {
+        "id": "bench_vise_1",
+        "machine": "bench_vise",
+        "label": "Bench vise",
+        "room": "room-workshop",
+        "centre": [21.35, 31.85],
+        "half": [0.162, 0.1165],
+        "yaw": 0,
+        "y0": 0.85,
+        "y1": 1.031
+      },
+      {
+        "id": "extinguisher_stand_1",
+        "machine": "extinguisher_stand",
+        "label": "Fire extinguisher on its stand",
+        "room": "room-workshop",
+        "centre": [28.45, 30.7],
+        "half": [0.224, 0.227],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.206
+      },
+      {
+        "id": "workshop_cabinet_1",
+        "machine": "workshop_cabinet",
+        "label": "Workshop cabinet",
+        "room": "room-workshop",
+        "centre": [33.3, 38.2],
+        "half": [0.723, 0.357],
+        "yaw": 1.5707963267948966,
+        "y0": 0,
+        "y1": 2.05
+      },
+      {
+        "id": "potato_0",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [13, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_1",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [15.7, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_2",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [18.4, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_3",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [21.1, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_4",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [23.8, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_5",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [26.5, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_6",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [13, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_7",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [15.7, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_8",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [18.4, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_9",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [21.1, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_10",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [23.8, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_11",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [26.5, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_12",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [13, 58.4],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_13",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [15.7, 58.4],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_14",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [18.4, 58.4],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_15",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [21.1, 58.4],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_16",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [23.8, 58.4],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "potato_17",
+        "machine": "grow_bed",
+        "label": "Grow bed",
+        "room": "room-greenhouse",
+        "centre": [26.5, 58.4],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_0",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [30, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_1",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [32.7, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_2",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [35.4, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_3",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [38.1, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_4",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [40.8, 54],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_5",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [30, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_6",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [32.7, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_7",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [35.4, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_8",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [38.1, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "oilbed_9",
+        "machine": "oilseed_bed",
+        "label": "Oilseed bed",
+        "room": "room-greenhouse",
+        "centre": [40.8, 56.2],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.4
+      },
+      {
+        "id": "graintray_0",
+        "machine": "staple_grain_tray",
+        "label": "Grain tray",
+        "room": "room-greenhouse",
+        "centre": [30, 59.5],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "graintray_1",
+        "machine": "staple_grain_tray",
+        "label": "Grain tray",
+        "room": "room-greenhouse",
+        "centre": [32.7, 59.5],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "graintray_2",
+        "machine": "staple_grain_tray",
+        "label": "Grain tray",
+        "room": "room-greenhouse",
+        "centre": [35.4, 59.5],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "graintray_3",
+        "machine": "staple_grain_tray",
+        "label": "Grain tray",
+        "room": "room-greenhouse",
+        "centre": [38.1, 59.5],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "graintray_4",
+        "machine": "staple_grain_tray",
+        "label": "Grain tray",
+        "room": "room-greenhouse",
+        "centre": [30, 61.7],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "graintray_5",
+        "machine": "staple_grain_tray",
+        "label": "Grain tray",
+        "room": "room-greenhouse",
+        "centre": [32.7, 61.7],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "graintray_6",
+        "machine": "staple_grain_tray",
+        "label": "Grain tray",
+        "room": "room-greenhouse",
+        "centre": [35.4, 61.7],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "graintray_7",
+        "machine": "staple_grain_tray",
+        "label": "Grain tray",
+        "room": "room-greenhouse",
+        "centre": [38.1, 61.7],
+        "half": [1, 0.5],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.3
+      },
+      {
+        "id": "ntower_0",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [14, 62],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_1",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [16.2, 62],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_2",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [18.4, 62],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_3",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [20.6, 62],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_4",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [22.8, 62],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_5",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [25, 62],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_6",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [14, 64.2],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_7",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [16.2, 64.2],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_8",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [18.4, 64.2],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_9",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [20.6, 64.2],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_10",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [22.8, 64.2],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_11",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [25, 64.2],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_12",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [14, 66.4],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_13",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [16.2, 66.4],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_14",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [18.4, 66.4],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_15",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [20.6, 66.4],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_16",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [22.8, 66.4],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_17",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [25, 66.4],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_18",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [14, 68.6],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_19",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [16.2, 68.6],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_20",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [18.4, 68.6],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_21",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [20.6, 68.6],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_22",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [22.8, 68.6],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "ntower_23",
+        "machine": "aeroponic_tower_nutrition",
+        "label": "Variety tower",
+        "room": "room-greenhouse",
+        "centre": [25, 68.6],
+        "half": [0.3, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 2.4
+      },
+      {
+        "id": "mush_0",
+        "machine": "mushroom_rack",
+        "label": "Mushroom rack",
+        "room": "room-mushroom",
+        "centre": [2, 53],
+        "half": [0.6, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.8
+      },
+      {
+        "id": "mush_1",
+        "machine": "mushroom_rack",
+        "label": "Mushroom rack",
+        "room": "room-mushroom",
+        "centre": [4.6, 53],
+        "half": [0.6, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.8
+      },
+      {
+        "id": "mush_2",
+        "machine": "mushroom_rack",
+        "label": "Mushroom rack",
+        "room": "room-mushroom",
+        "centre": [2, 55.2],
+        "half": [0.6, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.8
+      },
+      {
+        "id": "mush_3",
+        "machine": "mushroom_rack",
+        "label": "Mushroom rack",
+        "room": "room-mushroom",
+        "centre": [4.6, 55.2],
+        "half": [0.6, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.8
+      },
+      {
+        "id": "mush_4",
+        "machine": "mushroom_rack",
+        "label": "Mushroom rack",
+        "room": "room-mushroom",
+        "centre": [2, 57.4],
+        "half": [0.6, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.8
+      },
+      {
+        "id": "mush_5",
+        "machine": "mushroom_rack",
+        "label": "Mushroom rack",
+        "room": "room-mushroom",
+        "centre": [4.6, 57.4],
+        "half": [0.6, 0.3],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 1.8
+      },
+      {
+        "id": "mushhum_0",
+        "machine": "tent_humidifier",
+        "label": "Tent humidifier (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [2, 53],
+        "half": [0.086, 0.086],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.357
+      },
+      {
+        "id": "mushhum_1",
+        "machine": "tent_humidifier",
+        "label": "Tent humidifier (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [4.6, 53],
+        "half": [0.086, 0.086],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.357
+      },
+      {
+        "id": "mushhum_2",
+        "machine": "tent_humidifier",
+        "label": "Tent humidifier (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [2, 55.2],
+        "half": [0.086, 0.086],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.357
+      },
+      {
+        "id": "mushhum_3",
+        "machine": "tent_humidifier",
+        "label": "Tent humidifier (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [4.6, 55.2],
+        "half": [0.086, 0.086],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.357
+      },
+      {
+        "id": "mushhum_4",
+        "machine": "tent_humidifier",
+        "label": "Tent humidifier (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [2, 57.4],
+        "half": [0.086, 0.086],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.357
+      },
+      {
+        "id": "mushhum_5",
+        "machine": "tent_humidifier",
+        "label": "Tent humidifier (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [4.6, 57.4],
+        "half": [0.086, 0.086],
+        "yaw": 0,
+        "y0": 0,
+        "y1": 0.357
+      },
+      {
+        "id": "mushfan_0",
+        "machine": "tent_co2_fan",
+        "label": "Tent CO2 fan (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [2, 53],
+        "half": [0.1515, 0.088],
+        "yaw": 0,
+        "y0": 1.6,
+        "y1": 1.788
+      },
+      {
+        "id": "mushfan_1",
+        "machine": "tent_co2_fan",
+        "label": "Tent CO2 fan (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [4.6, 53],
+        "half": [0.1515, 0.088],
+        "yaw": 0,
+        "y0": 1.6,
+        "y1": 1.788
+      },
+      {
+        "id": "mushfan_2",
+        "machine": "tent_co2_fan",
+        "label": "Tent CO2 fan (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [2, 55.2],
+        "half": [0.1515, 0.088],
+        "yaw": 0,
+        "y0": 1.6,
+        "y1": 1.788
+      },
+      {
+        "id": "mushfan_3",
+        "machine": "tent_co2_fan",
+        "label": "Tent CO2 fan (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [4.6, 55.2],
+        "half": [0.1515, 0.088],
+        "yaw": 0,
+        "y0": 1.6,
+        "y1": 1.788
+      },
+      {
+        "id": "mushfan_4",
+        "machine": "tent_co2_fan",
+        "label": "Tent CO2 fan (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [2, 57.4],
+        "half": [0.1515, 0.088],
+        "yaw": 0,
+        "y0": 1.6,
+        "y1": 1.788
+      },
+      {
+        "id": "mushfan_5",
+        "machine": "tent_co2_fan",
+        "label": "Tent CO2 fan (mushroom rack)",
+        "room": "room-mushroom",
+        "centre": [4.6, 57.4],
+        "half": [0.1515, 0.088],
+        "yaw": 0,
+        "y0": 1.6,
+        "y1": 1.788
+      }
+    ]
+  },
+  "falls_aboard": {
+    "stairs": {
+      "steps": 16,
+      "tread_m": 0.28125,
+      "top_tread_eye": [36.640625, 4.7, 38.65],
+      "down_yaw": -4.71238898038469,
+      "id": "stairs-1",
+      "type_id": "stairs",
+      "size": [1.2, 3, 4.5],
+      "rot_deg": 270,
+      "pos": [38.75, 0, 38.65],
+      "top_m": 3,
+      "foot": [42, 1.7, 38.65],
+      "yaw": -1.5707963267948966,
+      "placed_eye": [42, 4.7, 38.65],
+      "walk_m": 5.5
+    },
+    "ladder": {
+      "id": "ladder-1",
+      "type_id": "ladder",
+      "size": [0.6, 3, 0.16],
+      "rot_deg": 0,
+      "pos": [33, 0, 28],
+      "top_m": 3,
+      "stand": [33, 1.7, 28.6],
+      "yaw": 0,
+      "hang_eye_m": 4.9,
+      "reach_m": 1.2,
+      "hatch": {
+        "floor_m": 3,
+        "floor_eye_m": 4.7,
+        "stand": [33, 1.7, 27.4],
+        "yaw": 3.141592653589793,
+        "dir": [0, 1],
+        "step_m": 1.5,
+        "step_to": [33, 4.7, 29.5],
+        "walk_m": 2.1
+      }
+    },
+    "floors": [
+      {
+        "a": [0, 0],
+        "b": [20, 22],
+        "top": 3
+      },
+      {
+        "a": [20, 0],
+        "b": [55, 22],
+        "top": 3
+      },
+      {
+        "a": [0, 22],
+        "b": [30.1, 26.9],
+        "top": 3
+      },
+      {
+        "a": [0, 26.9],
+        "b": [30, 30],
+        "top": 3
+      },
+      {
+        "a": [30.1, 22],
+        "b": [34, 25.1],
+        "top": 3
+      },
+      {
+        "a": [31.9, 25.1],
+        "b": [34, 26.9],
+        "top": 3
+      },
+      {
+        "a": [30, 26.9],
+        "b": [32.5, 30],
+        "top": 3
+      },
+      {
+        "a": [32.5, 28.1],
+        "b": [34, 30],
+        "top": 3
+      },
+      {
+        "a": [34, 22],
+        "b": [55, 30],
+        "top": 3
+      },
+      {
+        "a": [0, 30],
+        "b": [12, 51],
+        "top": 3
+      },
+      {
+        "a": [12, 30],
+        "b": [20, 51],
+        "top": 3
+      },
+      {
+        "a": [20, 30],
+        "b": [32, 51],
+        "top": 3
+      },
+      {
+        "a": [32, 30],
+        "b": [34, 40.5],
+        "top": 3
+      },
+      {
+        "a": [32, 40.5],
+        "b": [34, 51],
+        "top": 3
+      },
+      {
+        "a": [34, 30],
+        "b": [55, 38],
+        "top": 3
+      },
+      {
+        "a": [34, 38],
+        "b": [36.5, 39.3],
+        "top": 3
+      },
+      {
+        "a": [40.5, 38],
+        "b": [55, 39.3],
+        "top": 3
+      },
+      {
+        "a": [34, 39.3],
+        "b": [55, 40.5],
+        "top": 3
+      },
+      {
+        "a": [34, 40.5],
+        "b": [55, 51],
+        "top": 3
+      },
+      {
+        "a": [0, 51],
+        "b": [10, 61],
+        "top": 3
+      },
+      {
+        "a": [0, 61],
+        "b": [10, 73],
+        "top": 3
+      },
+      {
+        "a": [0, 73],
+        "b": [40, 89],
+        "top": 3
+      },
+      {
+        "a": [40, 73],
+        "b": [55, 89],
+        "top": 3
+      }
+    ],
+    "deck": {
+      "type_id": "deck",
+      "size": [4, 0.2, 4],
+      "top_m": 3,
+      "room": "room-greenhouse",
+      "pos": [32.5, 2.8, 62],
+      "console": "add_structure deck 32.5 2.8 62 0",
+      "stand": [32.5, 4.7, 63],
+      "yaw": 3.141592653589793,
+      "edge_m": 1,
+      "walk_on_m": 1.5,
+      "placed_eye": [32.5, 4.7, 59]
+    }
+  },
+  "starts_data": {
+    "default_start": "homestead",
+    "chosen": "cabin",
+    "start_order": [
+      "cabin",
+      "apartment",
+      "homestead"
+    ],
+    "starts": {
+      "cabin": {
+        "id": "cabin",
+        "name": "Cabin",
+        "offered": true,
+        "design": "cabin",
+        "plot_kind": "cabin",
+        "opening": "gs_first_steps_cabin",
+        "households": [
+          "solo"
+        ],
+        "kit": {
+          "water_purified_0": 2,
+          "water_bottle_empty_0": 2,
+          "ors_sachet_0": 2
+        }
+      },
+      "apartment": {
+        "id": "apartment",
+        "name": "Apartment",
+        "offered": false,
+        "design": "apartment",
+        "plot_kind": "apartment",
+        "opening": null,
+        "households": [
+          "solo",
+          "family"
+        ],
+        "kit": {}
+      },
+      "homestead": {
+        "id": "homestead",
+        "name": "Homestead",
+        "offered": true,
+        "design": "homestead",
+        "plot_kind": "homestead",
+        "opening": "gs_first_steps",
+        "households": [
+          "family",
+          "solo"
+        ],
+        "kit": {
+          "seed_lettuce_0": 5,
+          "seed_tomato_0": 5,
+          "seed_potato_0": 5,
+          "seed_bean_0": 5,
+          "seed_carrot_0": 5,
+          "seed_wheat_0": 10,
+          "water_purified_0": 4,
+          "water_bottle_empty_0": 2,
+          "ration_basic_0": 3,
+          "ors_sachet_0": 4,
+          "food_thermometer_0": 1,
+          "egg_0": 6,
+          "canning_jar_0": 2,
+          "fruit_apple_0": 8,
+          "vegetable_carrot_0": 4,
+          "trowel_0": 1,
+          "hoe_0": 1,
+          "knife_utility_0": 1,
+          "hammer_0": 1,
+          "saw_hand_0": 1,
+          "screwdriver_flat_0": 1,
+          "wrench_adjustable_0": 1,
+          "pliers_0": 1
+        }
+      }
+    },
+    "plots": [
+      {
+        "id": "p1",
+        "kind": "homestead",
+        "origin": [0, 0, 0],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p2",
+        "kind": "homestead",
+        "origin": [0, 0, 99],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p3",
+        "kind": "homestead",
+        "origin": [0, 0, 198],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p4",
+        "kind": "homestead",
+        "origin": [0, 0, 297],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p5",
+        "kind": "homestead",
+        "origin": [0, 0, 396],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p6",
+        "kind": "homestead",
+        "origin": [0, 0, 495],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p7",
+        "kind": "homestead",
+        "origin": [0, 0, 594],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p8",
+        "kind": "homestead",
+        "origin": [0, 0, 693],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p9",
+        "kind": "homestead",
+        "origin": [0, 0, 792],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p10",
+        "kind": "homestead",
+        "origin": [0, 0, 891],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p11",
+        "kind": "homestead",
+        "origin": [0, 0, 990],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "p12",
+        "kind": "homestead",
+        "origin": [0, 0, 1089],
+        "size": [55, 6, 89]
+      },
+      {
+        "id": "c1",
+        "kind": "cabin",
+        "origin": [80.5, 0, 88],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c2",
+        "kind": "cabin",
+        "origin": [80.5, 0, 90.5],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c3",
+        "kind": "cabin",
+        "origin": [80.5, 0, 93],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c4",
+        "kind": "cabin",
+        "origin": [80.5, 0, 95.5],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c5",
+        "kind": "cabin",
+        "origin": [80.5, 0, 98],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c6",
+        "kind": "cabin",
+        "origin": [80.5, 0, 100.5],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c7",
+        "kind": "cabin",
+        "origin": [80.5, 0, 103],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c8",
+        "kind": "cabin",
+        "origin": [80.5, 0, 105.5],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c9",
+        "kind": "cabin",
+        "origin": [80.5, 0, 108],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c10",
+        "kind": "cabin",
+        "origin": [80.5, 0, 110.5],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c11",
+        "kind": "cabin",
+        "origin": [80.5, 0, 113],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c12",
+        "kind": "cabin",
+        "origin": [80.5, 0, 115.5],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c13",
+        "kind": "cabin",
+        "origin": [80.5, 0, 118],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c14",
+        "kind": "cabin",
+        "origin": [80.5, 0, 120.5],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c15",
+        "kind": "cabin",
+        "origin": [80.5, 0, 123],
+        "size": [3.15, 3, 2.5]
+      },
+      {
+        "id": "c16",
+        "kind": "cabin",
+        "origin": [80.5, 0, 125.5],
+        "size": [3.15, 3, 2.5]
+      }
+    ],
+    "default_plot": "p1",
+    "counter": {
+      "id": "counter_m1",
+      "zone": "commons",
+      "room": "mess-hall",
+      "centre": [66.6, 0, 20.6],
+      "size": [3.022, 0.927, 0.68],
+      "rotation": 180,
+      "front": [0, 0, 1],
+      "stand": [66.6, 1.7, 22.44],
+      "volume": {
+        "type_id": "mess_hall",
+        "min": [65, 0, 20],
+        "max": [95, 3, 28]
+      },
+      "store": {
+        "id": "mess-hall-stores",
+        "place": "mess-hall",
+        "at": [67, 0, 22]
+      }
+    },
+    "fillables": [
+      {
+        "empty": "water_bottle_empty_0",
+        "full": "water_bottle_0",
+        "litres": 0.5
+      },
+      {
+        "empty": "water_jerrycan_empty_0",
+        "full": "water_jerrycan_0",
+        "litres": 20
+      }
+    ],
+    "meal_good": "ration_basic_0",
+    "default_credits": 10000,
+    "opening": {
+      "quest": "gs_first_steps_cabin",
+      "objectives": [
+        {
+          "kind": "View",
+          "arg": "view: \"vitals\""
+        },
+        {
+          "kind": "Travel",
+          "arg": "destination: \"mess_hall\""
+        },
+        {
+          "kind": "Eat",
+          "arg": "quantity: 1"
+        },
+        {
+          "kind": "Travel",
+          "arg": "destination: \"recreation\""
+        },
+        {
+          "kind": "Travel",
+          "arg": "destination: \"front_door\""
+        }
+      ],
+      "walk": 1,
+      "eat": 2,
+      "after_walk": 2,
+      "after_meal": 3
+    },
+    "errors": []
+  },
+  "respawn_data": {
+    "bedroom": {
+      "min": [34, 3, 30],
+      "max": [42, 6, 38],
+      "floor": 3
+    },
+    "services": {
+      "min": [182, 0, 93],
+      "max": [200, 3, 141]
+    },
+    "pod": [37.5, 3, 30.518],
+    "servicesName": "General Services"
+  }
+}

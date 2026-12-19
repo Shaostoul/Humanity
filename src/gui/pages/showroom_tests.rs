@@ -103,13 +103,13 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
     );
 }
 
-/// The live server's answer in the operator's screenshot: no home there yet, 16 cabins and 10
-/// homesteads free, the Apartment not offered.
+/// The live server's answer in the operator's screenshot: no home there yet, 10 homesteads free.
+/// (The screenshot's 16 cabins and the Apartment not offered went with the seed ship on
+/// 2026-12-18.)
 pub(crate) fn operator_answer(starts: &Starts) -> HomeAnswer {
     let mut a = wyl::tests::guest_answer(starts);
     for o in a.starts.iter_mut() {
         o.free = match o.id.as_str() {
-            "cabin" => 16,
             "homestead" => 10,
             _ => 0,
         };
@@ -243,14 +243,18 @@ fn the_pickers_hint_says_each_server_keeps_its_own_save() {
 /// yet) the picker's new-home row reads "A new home"; selected, it shows the choice: its title and
 /// hint, then every start of data/homes/starts.ron in its order as a card, each with its first
 /// sentence (the whole is in the card's fold since the 2026-11-02 relayout), the default
-/// marked "Homestead (most people start here)", and the Apartment, not offered yet, GREYED (drawn
-/// muted, with no radio) with why. The Enter bar names the home Enter makes: "Enter as Wanderer ->
-/// a new Homestead (solo)" by default, "a new Cabin" once the Cabin is picked, and still the Cabin
-/// after a click on the Apartment, which cannot be chosen. Enter remembers the choice for your own
-/// home's save (`live_save::choice_for(Offline)`: a Cabin, just you, no place yet), which
+/// marked "Homestead (most people start here)". The Enter bar names the home Enter makes: "Enter
+/// as Wanderer -> a new Homestead (solo)". Enter remembers the choice for your own home's save
+/// (`live_save::choice_for(Offline)`: a Homestead, just you, no place yet), which
 /// `save_slot::follow` makes once the pairing is recorded. With a home of your own already saved,
 /// the row offers no choice (there is one save for your own home), says a new character moves into
 /// it, the Enter bar names that home, and Enter remembers nothing.
+///
+/// The picker reads the shipped starts file, which has one start since the seed ship's Cabin and
+/// the Apartment went on 2026-12-18; until then this test also picked the Cabin ("a new Cabin" on
+/// the Enter bar, remembered by Enter) and clicked the greyed Apartment, which could not be chosen.
+/// Those rules of the same choice (`where_you_live::draw_choice`) are drawn over made starts in
+/// where_you_live_tests.rs (`where_you_live_in_words`).
 ///
 /// Seen red 2026-10-12 with the Apartment selectable (where_you_live.rs `draw_choice`'s greyed
 /// branch skipped, `if false && !s.offered`, so every start got a radio): "the new-home row is
@@ -275,22 +279,14 @@ fn the_new_home_row_offers_the_starts_from_data() {
     }
     assert_eq!(missing(&out, &want), Vec::<String>::new(), "the new-home row is missing these");
     assert!(want.contains(&"Homestead (most people start here)".to_string()), "the default is marked: {want:?}");
-    let apartment = starts.get("apartment").expect("the apartment row");
-    assert!(!apartment.offered, "the data keeps the apartment for later");
-    assert_eq!(color_of(&out, &apartment.name), Some(theme.text_muted()), "the Apartment row is drawn as a choice");
-    assert_eq!(color_of(&out, "Cabin"), Some(theme.text_primary()), "the Cabin is a choice");
+    assert_eq!(color_of(&out, "Homestead (most people start here)"), Some(theme.text_primary()), "the Homestead is a choice");
     assert_eq!(enter_bar(&out), "Enter as Wanderer -> a new Homestead (solo)");
-
-    click(&ctx, &theme, &mut gs, "Cabin");
-    assert_eq!(enter_bar(&picker(&ctx, &theme, &mut gs, Vec::new())), "Enter as Wanderer -> a new Cabin (solo)");
-    click(&ctx, &theme, &mut gs, "Apartment");
-    assert_eq!(enter_bar(&picker(&ctx, &theme, &mut gs, Vec::new())), "Enter as Wanderer -> a new Cabin (solo)", "the Apartment cannot be chosen");
 
     click(&ctx, &theme, &mut gs, "Enter");
     assert!(gs.build.showroom_confirm, "Enter commits the pairing");
     assert_eq!(
         live_save::choice_for(&SaveSlot::Offline),
-        Some(live_save::Choice { start: "cabin".into(), household: "solo".into(), place: None }),
+        Some(live_save::Choice { start: "homestead".into(), household: "solo".into(), place: None }),
         "Enter remembers the new home for your own home's save"
     );
 
@@ -299,7 +295,11 @@ fn the_new_home_row_offers_the_starts_from_data() {
     gs.build.showroom_confirm = false;
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     assert_eq!(missing(&out, &[t("characters.new_home_taken").to_string()]), Vec::<String>::new());
-    assert_eq!(present(&out, &[t("where_you_live.title").to_string(), "Cabin".to_string()]), Vec::<String>::new(), "no choice over a home already saved");
+    assert_eq!(
+        present(&out, &[t("where_you_live.title").to_string(), "Homestead (most people start here)".to_string()]),
+        Vec::<String>::new(),
+        "no choice over a home already saved"
+    );
     assert_eq!(enter_bar(&out), "Enter as Wanderer -> My Homestead (solo)");
     assert_eq!(remember_new_home(&gs), None);
     OWN_HOME.with(|o| *o.borrow_mut() = None);
@@ -309,17 +309,20 @@ fn the_new_home_row_offers_the_starts_from_data() {
 /// is connected to, in Open Net, as the picker draws it:
 /// - opened with an answer kept from before (another server's, or an old one), it does not show it:
 ///   it asks this server (`game_home_request`, sent once) and says it is asking;
-/// - the server says you live in its cabin c2: "Where you live here: a Cabin, c2." with the note
-///   that a server starts you fresh, and NO choice (no title, no Choose, no free counts);
+/// - the server says you live in its homestead on p2: "Where you live here: a Homestead, p2." with
+///   the note that a server starts you fresh, and NO choice (no title, no Choose, no free counts);
 /// - the server says you hold none there: "You have no home on this server yet.", the choice with
-///   "15 free" for the Cabin and "none free" for the Homestead, and Choose; Choose on the Cabin
-///   sends `game_choose_home` for the cabin, and the card says it is asking until the reply;
+///   "15 free" for the Homestead, and Choose; Choose sends `game_choose_home` for the homestead,
+///   and the card says it is asking until the reply;
 /// - the reply that it was chosen: where you live there, and that it is chosen;
 /// - with no identity, the card says a server keeps your home under one, and asks nothing.
 ///
 /// Seen red 2026-10-12 with the choice shown while a home is held (where_you_live.rs
 /// `draw_server`'s held branch skipped, `held_line(starts, a).filter(|_| false)`, so a held home
 /// got the choice): "the held home's card", left: ["Where you live here: a Cabin, c2."].
+///
+/// Until 2026-12-18 the server's home was its cabin c2 and the guest's card offered 15 cabins and
+/// no homestead ("none free"); the shipped starts file has the Homestead alone since.
 #[test]
 fn a_server_card_shows_where_you_live_or_the_choice() {
     let starts = the_starts();
@@ -328,9 +331,10 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     HERE.with(|h| *h.borrow_mut() = HereCard::default());
     let (mut gs, rx) = server_state();
     let held = wyl::tests::held_answer(&starts);
-    let guest = wyl::tests::guest_answer(&starts);
-    let held_line = wyl::held_line(&starts, &held).expect("c2 is held");
-    assert_eq!(held_line, "Where you live here: a Cabin, c2.");
+    let mut guest = wyl::tests::guest_answer(&starts);
+    guest.starts.iter_mut().for_each(|o| o.free = 15);
+    let held_line = wyl::held_line(&starts, &held).expect("p2 is held");
+    assert_eq!(held_line, "Where you live here: a Homestead, p2.");
     let choice_words = vec![t("where_you_live.title").to_string(), t("where_you_live.choose").to_string(), "15 free".to_string(), t("where_you_live.no_home_here").to_string()];
 
     // An answer from before the card asked is not shown; the card asks this server.
@@ -354,11 +358,11 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     gs.homes.home_answer = Some(guest.clone());
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     let mut want = choice_words.clone();
-    want.extend(["none free".to_string(), t("where_you_live.server_note").to_string()]);
+    want.push(t("where_you_live.server_note").to_string());
     assert_eq!(missing(&out, &want), Vec::<String>::new(), "a guest's card");
     assert_eq!(present(&out, &[held_line.clone()]), Vec::<String>::new());
     click(&ctx, &theme, &mut gs, t("where_you_live.choose"));
-    assert_eq!(sent(&rx), vec![serde_json::json!({"type": "game_choose_home", "start": "cabin"})], "Choose on the Cabin asks for the cabin");
+    assert_eq!(sent(&rx), vec![serde_json::json!({"type": "game_choose_home", "start": "homestead"})], "Choose on the Homestead asks for a homestead");
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     assert_eq!(missing(&out, &[t("where_you_live.asking").to_string()]), Vec::<String>::new(), "asking until the reply");
 
@@ -506,9 +510,14 @@ fn click_at_size(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f3
 /// operator's picker at his 2000 x 1125, a click on each lands where it is drawn and does what it
 /// says. The public.guide card selects that server and the united-humanity.us card selects the
 /// live one back; Server details opens the server's address; a kind of home's "What it is like"
-/// opens its whole sentence under the row; the Homestead's "Just you" picks that household and its
-/// Choose asks the server for a homestead for just you; the My Homestead card selects your own
-/// home; Enter commits; "+ New character" makes a new one, and Edit look opens the editor.
+/// opens its whole sentence under the row; the Homestead's Choose asks the server for a homestead
+/// for just you; the My Homestead card selects your own home; Enter commits; "+ New character"
+/// makes a new one, and Edit look opens the editor.
+///
+/// Since 2026-12-18 the shipped starts file has the Homestead alone, with one household: the fold
+/// opened is the Homestead's (the Cabin's before), its Choose is the first (the second, after the
+/// Cabin's, before), and there is no "Just you" to click (the household is the start's only one;
+/// clicking a household is where_you_live_tests.rs's, over made starts).
 ///
 /// Seen red 2026-11-02 with the cards drawn but their click target sensing only the pointer
 /// passing over (`Sense::hover()` in `pick_card`): "the public.guide card selects that server",
@@ -524,7 +533,8 @@ fn every_control_on_the_picker_answers_a_click() {
         gs.chat.ws_client = Some(ws);
         rx
     };
-    let homestead_cabin = starts.get("cabin").expect("the cabin").sentence.clone();
+    let homestead_cabin = starts.get("homestead").expect("the homestead").sentence.clone();
+    assert_ne!(wyl::first_sentence(&homestead_cabin), homestead_cabin.as_str(), "the Homestead's sentence has more than its first");
 
     click_at_size(&ctx, &theme, &mut gs, w, h, "public.guide", 0);
     assert_eq!(gs.player.launcher_selected_server.as_deref(), Some("srv_https://public.guide"), "the public.guide card selects that server");
@@ -537,14 +547,13 @@ fn every_control_on_the_picker_answers_a_click() {
     let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
     assert_eq!(missing(&out, &[t("characters.address").to_string() + ":", "https://united-humanity.us".to_string()]), Vec::<String>::new(), "Server details opens the address");
 
-    assert_eq!(present(&out, &[homestead_cabin.clone()]), Vec::<String>::new(), "the Cabin's whole sentence is folded away at first");
+    assert_eq!(present(&out, &[homestead_cabin.clone()]), Vec::<String>::new(), "the Homestead's whole sentence is folded away at first");
     click_at_size(&ctx, &theme, &mut gs, w, h, t("where_you_live.more"), 0);
     let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
-    assert_eq!(missing(&out, &[homestead_cabin]), Vec::<String>::new(), "the Cabin's fold opens its whole sentence");
+    assert_eq!(missing(&out, &[homestead_cabin]), Vec::<String>::new(), "the Homestead's fold opens its whole sentence");
 
-    click_at_size(&ctx, &theme, &mut gs, w, h, "Just you", 0);
-    assert_eq!(wyl::draft_household(&starts, "homestead"), "solo", "the Homestead's household choice answers");
-    click_at_size(&ctx, &theme, &mut gs, w, h, t("where_you_live.choose"), 1);
+    assert_eq!(wyl::draft_household(&starts, "homestead"), "solo", "the Homestead's one household");
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("where_you_live.choose"), 0);
     assert_eq!(sent(&rx), vec![serde_json::json!({"type": "game_choose_home", "start": "homestead"})], "the Homestead's Choose asks for a homestead");
     assert_eq!(wyl::take_asked(), Some(("homestead".to_string(), "solo".to_string())), "for just you");
 

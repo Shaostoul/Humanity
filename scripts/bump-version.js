@@ -81,8 +81,8 @@ for (const dir of fs.readdirSync(path.join(ROOT, 'crates'))) {
 replaceInFile('Cargo.lock', /(name = "(humanity-[a-z-]+)"\r?\nversion = ")[^"]*(")/g,
   (whole, head, name, tail) => (ownVersioned.has(name) ? whole : `${head}${newVersion}${tail}`));
 
-// 3. web/shared/sw.js — CACHE_NAME bump
-const swPath = path.join(ROOT, 'web/shared/sw.js');
+// 3. web/sw.js — CACHE_NAME bump
+const swPath = path.join(ROOT, 'web/sw.js');
 if (fs.existsSync(swPath)) {
   const swContent = fs.readFileSync(swPath, 'utf8');
   const cacheMatch = swContent.match(/humanity-v(\d+)/);
@@ -90,8 +90,8 @@ if (fs.existsSync(swPath)) {
     const oldNum = parseInt(cacheMatch[1], 10);
     const newNum = oldNum + 1;
     fs.writeFileSync(swPath, swContent.replace(`humanity-v${oldNum}`, `humanity-v${newNum}`), 'utf8');
-    noteChanged('web/shared/sw.js');
-    console.log(`  updated web/shared/sw.js  (humanity-v${oldNum} -> humanity-v${newNum})`);
+    noteChanged('web/sw.js');
+    console.log(`  updated web/sw.js  (humanity-v${oldNum} -> humanity-v${newNum})`);
   }
 }
 

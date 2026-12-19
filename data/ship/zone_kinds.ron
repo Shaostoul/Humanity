@@ -1,0 +1,36 @@
+// HumanityOS ZONE KINDS: every kind of part a generated ship is made of, and the colour the zone view
+// paints it (docs/design/ship-generator.md, section 6). Read by the ship generator
+// (crates/humanity-ship/src/ship_gen/) and the Maps page's Compare ships view; Notepad edits them and
+// the page picks the change up on its next rebuild.
+//
+//   id          what a part's `kind` names (letters, digits and _). A part naming a kind not listed
+//               here is refused by the generator's tests.
+//   name_key    the kind's name, a key of data/i18n/en.json.
+//   covers_key  what the kind covers, a key of data/i18n/en.json (the legend's hint).
+//   color       red, green, blue, 0 to 255.
+//
+// THE COLOURS. The hues are Okabe and Ito's "Color Universal Design (CUD)" set
+// (https://jfly.uni-koeln.de/color/, dated 11.20.2002, modified 2.15.2008 and 9.24.2008), whose
+// section heading calls it a "Set of colors that is unambiguous both to colorblinds and
+// non-colorblinds". Its Fig. 16, "Colorblind barrier-free color pallet", gives each colour's
+// R,G,B (0-255); the values below were read from that figure on 2026-12-17:
+//   orange (230,159,0), sky blue (86,180,233), bluish green (0,158,115), yellow (240,228,66),
+//   blue (0,114,178), vermilion (213,94,0), reddish purple (204,121,167).
+// Brown, white and the two greys are judgement, added to the set's hues so the key has a colour for
+// each of its eleven kinds. Colour is never the only cue: the legend names every kind, and a click on
+// one shows that kind alone.
+(
+    kinds: [
+        (id: "homes", name_key: "ship_gen.kinds.homes", covers_key: "ship_gen.kinds.homes_covers", color: (0, 158, 115)),
+        (id: "open_land", name_key: "ship_gen.kinds.open_land", covers_key: "ship_gen.kinds.open_land_covers", color: (240, 228, 66)),
+        (id: "hull", name_key: "ship_gen.kinds.hull", covers_key: "ship_gen.kinds.hull_covers", color: (0, 114, 178)),
+        (id: "structure", name_key: "ship_gen.kinds.structure", covers_key: "ship_gen.kinds.structure_covers", color: (140, 140, 140)),
+        (id: "ways", name_key: "ship_gen.kinds.ways", covers_key: "ship_gen.kinds.ways_covers", color: (255, 255, 255)),
+        (id: "hangars", name_key: "ship_gen.kinds.hangars", covers_key: "ship_gen.kinds.hangars_covers", color: (230, 159, 0)),
+        (id: "works", name_key: "ship_gen.kinds.works", covers_key: "ship_gen.kinds.works_covers", color: (139, 90, 43)),
+        (id: "life_support", name_key: "ship_gen.kinds.life_support", covers_key: "ship_gen.kinds.life_support_covers", color: (86, 180, 233)),
+        (id: "power", name_key: "ship_gen.kinds.power", covers_key: "ship_gen.kinds.power_covers", color: (204, 121, 167)),
+        (id: "heat", name_key: "ship_gen.kinds.heat", covers_key: "ship_gen.kinds.heat_covers", color: (213, 94, 0)),
+        (id: "still", name_key: "ship_gen.kinds.still", covers_key: "ship_gen.kinds.still_covers", color: (200, 200, 200)),
+    ],
+)

@@ -1,8 +1,8 @@
 //! The Civilization dashboard's numbers (`get_civilization_stats`, served at `/api/civilization`):
 //! population, infrastructure, economy, resources, social and activity counts from the relay's
 //! tables.
-//! `total_follows` is always 0: there is no server-side follow graph to count, and a test keeps
-//! it that way.
+//! It counts no follows: there is no server-side follow graph to count, and a test keeps it
+//! that way.
 use super::Storage;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -51,7 +51,6 @@ pub struct ResourceStats {
 
 #[derive(Debug, Serialize)]
 pub struct SocialStats {
-    pub total_follows: u32,
     pub total_dms: u32,
 }
 
@@ -182,8 +181,8 @@ impl Storage {
         // query survived the deletion and returned 0 through `.unwrap_or(0)`,
         // which read as "nobody follows anybody" rather than as "not knowable".
         // Do not re-add the table to make this work; see the removed-tables note
-        // in CLAUDE.md.
-        let total_follows: u32 = 0;
+        // in CLAUDE.md. The answer carried a `total_follows` fixed at 0 until
+        // 2026-12-18; it went once neither app showed it.
         // Same story, twice over: the column is `channel_id`, not `channel`, and
         // DMs have not lived in `messages` since the sealed-sender cutover of
         // 2026-08-23. They are in `dm_mailbox`, which deliberately has no sender
@@ -238,7 +237,6 @@ impl Storage {
                 tasks_open,
             },
             social: SocialStats {
-                total_follows,
                 total_dms,
             },
             activity: ActivityStats {
@@ -325,20 +323,25 @@ mod civilization_counter_tests {
         assert_eq!(s.activity.most_active_channel, "feedback", "the busiest channel anyone may read");
     }
 
-    /// The relay CANNOT know a follow count, and must not pretend to.
+    /// The relay CANNOT know a follow count, so its answer carries none.
     ///
     /// `follows` was the last server-side social graph and it was deleted on
     /// 2026-08-24: following is sealed control DMs plus client-held friendship
     /// certificates verified statelessly. The old query survived the deletion
     /// and returned 0 through `.unwrap_or(0)`, which is indistinguishable from
-    /// a real zero. This pins the honest answer AND guards the privacy
-    /// property: if someone re-adds the table to make a number appear, the
-    /// grep in this test fails and they have to read why first.
+    /// a real zero, and a `total_follows` fixed at 0 stayed in the answer until
+    /// 2026-12-18, after both apps had stopped showing it. This pins both halves:
+    /// no follow count in what `/api/civilization` serves, and no `follows`
+    /// table, so whoever re-adds the table to make a number appear meets this
+    /// test and reads why first.
+    ///
+    /// Seen red 2026-12-18, before the field went: "the answer counts follows it
+    /// cannot know: {... \"social\":{\"total_follows\":0,\"total_dms\":0} ...}".
     #[test]
     fn there_is_no_server_side_follow_graph_to_count() {
         let db = test_storage();
-        let s = db.get_civilization_stats(0);
-        assert_eq!(s.social.total_follows, 0, "not knowable, by design");
+        let answer = serde_json::to_string(&db.get_civilization_stats(0)).unwrap();
+        assert!(!answer.contains("follow"), "the answer counts follows it cannot know: {answer}");
 
         let exists: i64 = db
             .conn

@@ -16,6 +16,8 @@ is in `src/gui/pages/maps/` (`camera.rs`, `you_layer.rs`, `bodies.rs`, `orbits.r
 `ship_view.rs`). Increments 4 to 8 carry no BUILT line, and increment 4's files
 (`src/gui/pages/maps/search.rs`, `crates/humanity-ship/src/route.rs`) do not exist.
 
+**Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
+
 The operator, verbatim (2026-10-20, with a screenshot of the Solar System view):
 
 > "Can we get the maps page to zoom in to where the ship the player is living on in
@@ -133,7 +135,7 @@ CARTO's CDN at run time while the native Planet view reads installed region file
 | Real body positions and orbits | `crates/humanity-core/src/cosmos.rs` (`sol_bodies`, `body_world_position_3d_au`, `sample_orbit_points`), `data/star_systems/sol.json` (70 bodies) |
 | The ship's position and attitude | `station::orbit::{propagate, over_its_longitude, attitude}`, `data/stations/*.ron`, `state.station_world_pos/rot` |
 | The real Earth, Moon, Mars, Pluto | albedo bins in `data/planets/`, the celestial pass with atmosphere and clouds (`src/renderer/celestial.rs`), vantage `blue-marble-12000km` (30 fps floor) |
-| The real ship | `ShipStructure` zones, corridors and plots (`crates/humanity-ship/src/ship_structure.rs`), the hull wrap (`crates/humanity-ship/src/hull.rs`, `data/blueprints/hull_profile.ron`), rebuilt live on edits (`rebuild_hull`) |
+| The real ship | `ShipStructure` zones, corridors and plots (`crates/humanity-ship/src/ship_structure.rs`), generated from `data/ship/` (`ring_plots::world_ship`), and its shell drawn by the zone view (`src/engine/zone_view.rs`, `ship_gen::shell`; the hull wrap was removed on 2026-12-18) |
 | Rendering from another camera | `render_view_onto` + `ViewPasses`, the camera's `Projection::Orthographic` (`src/renderer/camera.rs:554`) for plan views |
 | Storeys and rooms | increment 7's `FloorSlab` and `HomeStructure::storeys()`, `detect_rooms`, the `room_types` registry |
 | Places and ways through the ship | `crates/humanity-ship/src/door_points.rs`, `crates/humanity-ship/src/transit.rs`, `crates/humanity-ship/src/ship_space.rs` |

@@ -80,6 +80,10 @@ pub(crate) fn rebuild(world: &mut hecs::World, data: &mut DataStore, gui: &mut G
     view.home = HomeIdent { start: active.start, household: active.household, plot };
     view.version = HomeView::next_version(gui.homes.home_view.as_ref(), &view);
     gui.homes.home_view = Some(view);
+    // The grow areas' tiles, a tile per planted place, for the page's grow machine cards (the
+    // dashboard, rung D1): built beside the view from the same world at the same instant, kept
+    // apart from it because the view is the small summary a phone is sent whole (home_view::tiles).
+    gui.homes.home_tiles = home_view::tiles::build(world, data, now);
 }
 
 /// Once a frame, before the pages are drawn (engine/frame_ui_run.rs): build the view when a reader

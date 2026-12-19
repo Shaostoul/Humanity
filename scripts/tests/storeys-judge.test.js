@@ -15,6 +15,16 @@
 // reach the walk. The stair still climbs its sixteen treads to 3.0 m, and walking on past the top
 // drops the body 3 m back to the ground floor, where the HUD names the hall downstairs. Every unit
 // test over the synthetic two-storey home stays green in that state; this judge must not.
+//
+// PARKED (2026-12-18). The two-storey acre the rig walks went with the seed ship on the operator's
+// yes of 2026-12-18 ("Yes, delete them"); the homestead is now one storey of rooms on a cell of the
+// generated ring, so `verify-storeys` refuses as parked (after the freshness gate) until a
+// two-storey home is built there. Until then the made-up runs are built on the acre as the judge's
+// own reader read it before it went, frozen in scripts/tests/fixtures/seed-world.json
+// (`storeys_tree`), so every check of the judge keeps its red and green; the one test that reads
+// the live tree for the route is a visible skip saying so, and the readers are tested on the live
+// homestead.ron. Re-staging: point TREE back at SJ.readTreeData(REPO), un-skip, and delete the block
+// from the fixture.
 
 const { test } = require("node:test");
 const assert = require("node:assert");
@@ -26,7 +36,10 @@ const { spawnSync } = require("node:child_process");
 const SJ = require("../lib/storeys-judge.js");
 
 const REPO = path.join(__dirname, "..", "..");
-const TREE = SJ.readTreeData(REPO);
+/// Why the tests on the live tree are skipped (see the header).
+const PARKED = "PARKED 2026-12-18: the two-storey acre went with the seed ship, and the rig waits for a two-storey home on the generated ring";
+/// The acre as the judge's reader read it at commit 047595262 (the fixture's _note).
+const TREE = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "seed-world.json"), "utf8")).storeys_tree;
 const BUILT = SJ.buildPlan(TREE);
 const P = BUILT.plan;
 const UP = P.upper_m;
@@ -334,7 +347,14 @@ function noUpperFloor(run) {
 
 // ── The tests ───────────────────────────────────────────────────────────────────────────────────
 
-test("the tree's own data reads, and the route the rig walks fits the homestead as built", () => {
+// What re-staging must make pass again: the route planned on the live tree. Since 2026-12-18 the
+// live homestead has no stairs-1, no upper floor, no elevator-1 and no ladder-1.
+test.skip(`the live tree's own data reads, and the route the rig walks fits the homestead as built (${PARKED})`, () => {
+  const live = SJ.buildPlan(SJ.readTreeData(REPO));
+  assert.deepStrictEqual(live.problems, [], live.problems.join("\n"));
+});
+
+test("the seed acre's frozen data plans: the route the rig walks fits the acre as it was built", () => {
   assert.deepStrictEqual(BUILT.problems, [], BUILT.problems.join("\n"));
   assert.strictEqual(UP, 3.0, "the stair rises to the upper floor at 3.0 m");
   assert.deepStrictEqual(P.stairs.foot, [42, 38.65], "1 m before stairs-1's first step, in the hall");
@@ -351,21 +371,36 @@ test("the tree's own data reads, and the route the rig walks fits the homestead 
   assert.strictEqual(EYE, 1.7);
 });
 
+// The readers on the LIVE home design (re-pointed 2026-12-18: until then this read the acre's
+// U4 and its three doors): every wall with its openings, every slab, every zone and the spawn read
+// by this judge's own reader agree with the drawings' RON reader (scripts/draw-homes.js
+// `parseRon`, a full parse written separately), so the judge reads whatever home it is re-staged
+// on. On the acre the frozen fixture's home is what this reader returned.
 test("the readers read every piece of the home design", () => {
-  const h = TREE.home;
-  assert.strictEqual(h.height, 6.0);
-  assert.ok(h.walls.length > 40 && h.floors.length > 15 && h.zones.length > 25, `${h.walls.length} walls, ${h.floors.length} slabs, ${h.zones.length} zones`);
-  const u4 = h.walls.find((w) => w.base === 3 && w.a[0] === 34 && w.a[1] === 38 && w.b[0] === 50);
-  assert.ok(u4, "U4, the upper hall's north wall");
+  const text = fs.readFileSync(path.join(REPO, "data", "homes", "homestead.ron"), "utf8");
+  const h = SJ.readHomeDesign(text);
+  const d = require("../draw-homes.js").parseRon(text).body;
+  assert.ok(h.walls.length > 5 && h.floors.length > 0 && h.zones.length > 5, `${h.walls.length} walls, ${h.floors.length} slabs, ${h.zones.length} zones`);
+  assert.strictEqual(h.height, d.height);
+  assert.deepStrictEqual(h.spawn, d.spawn);
+  const pt = (p) => p.map(Number);
   assert.deepStrictEqual(
-    u4.openings.map((o) => [o.kind, o.at, o.width]),
-    [
-      ["Door", 7, 0.9],
-      ["Door", 9.5, 0.9],
-      ["Door", 13, 0.9],
-    ]
+    h.walls.map((w) => [pt(w.a), pt(w.b), w.base, w.height, w.material, w.openings.map((o) => [o.kind, o.at, o.width, o.sill, o.height])]),
+    d.walls.map((w) => [pt(w.a), pt(w.b), w.base || 0, w.height, w.material, (w.openings || []).map((o) => [o.kind, o.at, o.width, o.sill || 0, o.height])]),
+    "every wall and every opening in it"
   );
-  assert.ok(h.floors.some((f) => f.material === "Glass") && h.floors.some((f) => f.material === "Solid"), "glass lids and solid floors");
+  assert.deepStrictEqual(
+    h.floors.map((f) => [pt(f.a), pt(f.b), f.top, f.thickness, f.label]),
+    d.floors.map((f) => [pt(f.a), pt(f.b), f.top, f.thickness === undefined ? 0.25 : f.thickness, f.label === undefined ? null : f.label]),
+    "every floor slab"
+  );
+  assert.deepStrictEqual(
+    h.zones.map((z) => [z.id, pt(z.origin), pt(z.size), z.label, z.room_type]),
+    d.zones.map((z) => [z.id, pt(z.origin), pt(z.size), z.label, z.room_type === undefined ? null : z.room_type]),
+    "every zone"
+  );
+  // The frozen acre's floors were both kinds: glass lids and solid floors.
+  assert.ok(TREE.home.floors.some((f) => f.material === "Glass") && TREE.home.floors.some((f) => f.material === "Solid"), "glass lids and solid floors");
   assert.deepStrictEqual(SJ.readGuardMaterials('(id: 3, name: "Oak", default_thickness_m: 0.10),\n(id: 9, name: "Steel balustrade", form: Some("guard")),'), [9]);
   assert.strictEqual(SJ.readConst("pub const HEAD_ABOVE_EYE_M: f32 = 0.12;", "HEAD_ABOVE_EYE_M"), 0.12);
   assert.strictEqual(SJ.readConst("nothing", "HEAD_ABOVE_EYE_M"), null);

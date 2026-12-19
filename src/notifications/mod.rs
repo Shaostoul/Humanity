@@ -60,10 +60,9 @@ pub struct Runtime {
     pub test_requested: bool,
     /// Settings > Notifications > Play: the sound to play once, by its id in the data file.
     pub preview_sound: Option<String>,
-    /// The in-app list (rung 2): the last notices, behind the header's bell. Never saved.
+    /// The in-app list (rung 2): the last notices, the chat's Notices (gui/pages/chat/notices.rs,
+    /// since 2026-12-18; the header bell's panel before). Never saved.
     pub list: list::List,
-    /// The bell's panel is open.
-    pub panel_open: bool,
     /// The run's notices and the conversations a click on one opens (rung 2, part 2).
     pub targets: clicks::Targets,
     /// The in-world banner showing now, if any (rung 2, part 2).

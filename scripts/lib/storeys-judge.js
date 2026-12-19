@@ -1,3 +1,14 @@
+// PARKED (2026-12-18). The two-storey homestead of the 55 x 89 m acre that ROUTE walks (stairs-1,
+// the gallery and its guard G1, elevator-1, ladder-1's guarded hatch) went with the seed ship on the
+// operator's yes of 2026-12-18 ("Yes, delete them"): the homestead is now one storey of rooms on one
+// 21 x 34 m cell of the generated ring (crates/humanity-ship/src/ring_plots.rs). So the rig refuses
+// with PARKED below, after its freshness gate, and boots nothing. The judge itself is unchanged and
+// still tested (scripts/tests/storeys-judge.test.js builds its made-up runs on the acre as this
+// file's readTreeData read it, frozen in scripts/tests/fixtures/seed-world.json), and --dry-verdict
+// and --compare still judge saved runs, which carry their own plan. RE-STAGING needs a two-storey
+// home on the ring with a stair, a lift and a ladder through a guarded hatch onto its upper floor;
+// then move ROUTE's points onto it, set PARKED to null, and point the tests back at the live tree.
+//
 // THE STOREYS JUDGE (2026-10-21, `just verify-storeys`): in the RUNNING game, does the homestead's
 // upper floor work the way ship homes increment 7 built it? You walk in at the front door and up
 // the stair to a floor you stand on, the HUD names the room upstairs, a wall upstairs stops you
@@ -48,6 +59,9 @@
 // game reports is world metres; the judge takes the home's box corner (`origin`) off.
 
 "use strict";
+
+/** Why the rig refuses (see the note at the top of this file): null once it is re-staged. */
+const PARKED = "verify-storeys: PARKED - its legs were staged in the two-storey homestead of the 55 x 89 m acre (stairs-1, the gallery's guard, elevator-1, ladder-1's hatch), which went with the seed ship on 2026-12-18, and it waits to be re-staged on the generated ring, which needs a two-storey home there with a stair, a lift and a ladder through a guarded hatch onto its upper floor (scripts/lib/storeys-judge.js PARKED). Nothing was booted.";
 
 const path = require("path");
 const FJ = require("./falls-judge.js");
@@ -1181,6 +1195,7 @@ function compareRuns(runA, runB) {
 }
 
 module.exports = {
+  PARKED,
   LIMITS,
   ROUTE,
   ALL_LEGS,

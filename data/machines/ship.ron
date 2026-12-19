@@ -5,14 +5,15 @@
 // 16 it used).
 //
 // Positions are ZONE-LOCAL: offset x/z (and an array's origin) are metres from the min corner
-// of the zone the row names (`zone: "commons"`, whose box starts at ship (65, 0, 20); `zone:
-// "commons-2"`, the South Commons, at ship (77, 0, 770)), and y is up from that zone's deck. The
-// engine adds the zone's origin and keeps the machine inside the zone's box. `room` names the
-// labelled volume a row stands in (data/blueprints/ship_structure.ron: "mess-hall",
+// of the zone the row names (`zone: "commons"`, `zone: "commons-2"`, the South Commons, and
+// `zone: "general-services-1"`, each standing where the generated ring puts it since 2026-12-18:
+// data/ship/shared_places.ron, crates/humanity-ship/src/ring_plots.rs), and y is up from that
+// zone's deck. The engine adds the zone's origin and keeps the machine inside the zone's box.
+// `room` names the labelled volume a row stands in (data/ship/shared_places.ron: "mess-hall",
 // "recreation", "mess-hall-2"), or the zone itself.
 //
 // How it is loaded: every household file names this file (`ship_machines: Some("ship.ron")` in
-// data/machines/home.ron, home_solo.ron, cabin.ron and the rest) and gets these rows merged in
+// data/machines/home_cell.ron, home.ron, home_solo.ron and the rest) and gets these rows merged in
 // when it loads, and the editor writes them back here, not into the household file, and only in
 // the Dev play mode. These rows are the SHIP'S (2026-11-21, crates/humanity-ship/src/machines/owner.rs):
 // a household's figures (its loops, meters and food) count only its own machines, the ship's are
@@ -498,14 +499,6 @@
             offset: (16.5, 0.0, 3.5),
             rotation: 0.0,
             zone: "commons-2",
-        ),
-        (
-            id: "respawn_pod_cabins_1",
-            machine: "respawn_pod",
-            room: "cabins-1",
-            offset: (0.55, 0.0, 38.9),
-            rotation: 90.0,
-            zone: "cabins-1",
         ),
         (
             id: "respawn_pod_gs",

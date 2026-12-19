@@ -172,14 +172,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
                 if reason == "account_erased" {
                     crate::engine::save_slot::set_ship_place(state, None);
                 }
-                // Another ship: say so plainly when it is our data folder's copy that is old
-                // (the review of increment 4, P6).
-                let sentence = if reason == "other_ship" {
-                    crate::engine::home_plot::other_ship_sentence_here(&state.data_dir, v.get("ship").and_then(|s| s.get("hash")).and_then(|h| h.as_str()))
-                } else {
-                    sentence.to_string()
-                };
-                crate::engine::home_plot::refuse_shared_world(state, sentence, None);
+                crate::engine::home_plot::refuse_shared_world(state, sentence.to_string(), None);
                 return;
             }
             let msg = v.get("message").and_then(|x| x.as_str())

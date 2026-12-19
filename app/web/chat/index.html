@@ -27,9 +27,9 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/shared/theme.css?v=5">
+  <link rel="stylesheet" href="/shared/theme.css?v=6">
   <link rel="stylesheet" href="/chat/base.css?v=5">
-  <link rel="stylesheet" href="/chat/layout.css?v=10">
+  <link rel="stylesheet" href="/chat/layout.css?v=12">
   <link rel="stylesheet" href="/chat/sidebar.css?v=8">
   <link rel="stylesheet" href="/chat/messages.css?v=2026120802">
   <!-- A file's type, always shown just before its name (2026-10-17): the badge /shared/file-risk.js draws. -->
@@ -44,7 +44,7 @@
   <link rel="stylesheet" href="/chat/modals.css?v=7">
   <link rel="stylesheet" href="/chat/voice.css?v=5">
   <link rel="stylesheet" href="/chat/inputs.css?v=2026120802">
-  <link rel="stylesheet" href="/chat/phone.css?v=2026120801">
+  <link rel="stylesheet" href="/chat/phone.css?v=2026121801">
   <link rel="stylesheet" href="/chat/people.css?v=1">
   <link rel="stylesheet" href="/shared/over-limit.css?v=1">
   <link rel="stylesheet" href="/shared/logo-tile.css?v=1">
@@ -75,15 +75,15 @@
   <script src="/chat/index-preflight.js"></script>
 </head>
 <body>
-  <script src="/shared/icons.js?v=4"></script>
+  <script src="/shared/icons.js?v=5"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=1"></script>
-  <script src="/shared/shell.js?v=2026121701" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2026121807" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026121101"></script>
   <script src="/shared/defaults.js"></script>
-  <script src="/shared/settings.js?v=5"></script>
+  <script src="/shared/settings.js?v=6"></script>
   <!-- What volume a video posted in chat starts at (Settings > Audio & Video > Videos, 2026-11-06). -->
   <script src="/shared/video-volume.js?v=1"></script>
 
@@ -864,12 +864,15 @@
   <script src="/chat/pq.js?v=2026121301"></script>
   <!-- pq-relay-auth.js: the identity, storage and DM keys the organisation engine reads
        (window.getPqIdentity, getPqOrgsKey, getPqDmKeys), as on the Organisations page (rung 3g). -->
-  <script src="/shared/pq-relay-auth.js?v=20261210"></script>
+  <script src="/shared/pq-relay-auth.js?v=20261217"></script>
+  <!-- notes-store.js: your notes and log, sealed, which the own-device sync carries as they are
+       (chat-p2p.js NOTES_SYNC_KEY, 2026-12-18). -->
+  <script src="/shared/notes-store.js?v=2026121801"></script>
   <!-- chat-dm-store.js: local encrypted DM history (sealed-sender cutover,
        2026-08-23). The relay no longer stores readable DM history; this
        IndexedDB store, keyed from the seed, is the archive. Load before
        app.js so the dm_new/dm_batch handlers can use it. -->
-  <script src="/chat/chat-dm-store.js?v=20261208"></script>
+  <script src="/chat/chat-dm-store.js?v=20261217"></script>
   <!-- chat-key-cards.js: asks the server for people's key cards, checks each, pins them, and
        shows a key that changed (2026-10-22). The only source of the keys anything is sealed to.
        After chat-dm-store.js (the pins live there), before app.js (which hands it the frames). -->
@@ -912,7 +915,7 @@
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
   <script src="/chat/chat-room-history.js?v=2026120885"></script>
-  <script src="/chat/chat-dms.js?v=2026120801"></script>
+  <script src="/chat/chat-dms.js?v=2026121802"></script>
   <script src="/chat/chat-social.js?v=2026121431"></script>
   <script src="/chat/chat-groups-p2p.js?v=20261208"></script>
   <!-- Organisations rung 3g: each organisation's chat and announcements in this Chat. The engine
@@ -932,7 +935,7 @@
   <!-- sound-levels.js (2026-11-06): each notification sound at the person's level for it, set in
        Settings > Audio & Video > Sound levels; chat-notify.js plays through it. -->
   <script src="/shared/sound-levels.js?v=1"></script>
-  <script src="/chat/chat-notify.js?v=2026121421"></script>
+  <script src="/chat/chat-notify.js?v=2026121802"></script>
   <!-- The Calendar's reminders (organisations rung 3f, 2026-12-14): this tab rings them, one Chat tab
        at a time (chat-reminders.js). My events' sealed record (calendar-event.js, calendar-remind.js,
        calendar-mine.js); the identity's keys as the Calendar page reads them (pq-relay-auth.js) and the
@@ -947,7 +950,7 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026121420"></script>
+  <script src="/chat/chat-ui.js?v=2026121802"></script>
   <script src="/chat/chat-voice-rooms.js?v=2026120844"></script>
   <script src="/chat/chat-voice-calls.js?v=2026120844"></script>
   <script src="/chat/chat-voice-webrtc.js?v=2"></script>
@@ -998,7 +1001,7 @@
   <script src="/chat/chat-onboarding.js?v=2026120901"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->
   <script src="/shared/qrcode.js?v=4"></script>
-  <script src="/chat/chat-p2p.js?v=2026121431"></script>
+  <script src="/chat/chat-p2p.js?v=2026121801"></script>
 
   <!-- The chat on a phone (2026-11-27): the room bar's one row, its menu, and the message tools
        under the box (phone.css holds the layout; the desktop app's chat/phone_header.rs). -->

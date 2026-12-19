@@ -65,7 +65,9 @@ fn draw_reader(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_sites(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
         ui.vertical_centered(|ui| {
-            ui.set_max_width(1024.0);
+            // At most 1,024 points, and never wider than the screen: a wider max in a centred column
+            // grows out past both its sides (a phone upright drew this page from x -306, phone_path_tests.rs).
+            ui.set_max_width(ui.available_width().min(1024.0));
             ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                 draw_header(ui, theme, state);
                 ui.add_space(theme.spacing_md);

@@ -27,11 +27,15 @@ use humanity_systems::life_support::{self, LifeSupportData};
 /// the engine does not read for air: the greenhouse's zone was a storey tall
 /// (2,970 m3) while the room the game published rose to the 6 m glass roof
 /// (5,607 m3), so these tests measured a home the game did not run.
+///
+/// Since 2026-12-18 the households measured here (home.ron, home_solo.ron) stand in the frozen
+/// two-storey homestead they were made for (test_homes.rs), which was the shipped homestead until
+/// the generated ship's one-storey home took its place.
 fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
     let data_dir = root.join("data");
     let home = humanity_systems::grow_machines::load_home(&data_dir.join("machines").join(file)).expect("home parses");
-    let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data_dir, None).expect("the shipped ship assembles");
+    let ship = humanity_ship::test_homes::two_storey_ship();
     // The machines below stand where the world puts them (`placements` over the ship's zones:
     // the home zone's rows measured from the design's trunk since minimum-home rung 1), which is
     // in the rooms' frame because the home stands on p1, at the origin.
@@ -83,9 +87,11 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     for inst in &all {
         crate::engine::home_spawn::spawn_home_machine_entity(&mut world, inst, &home.catalog[&inst.machine], &power, &water, at.get(&inst.id).copied(), None);
     }
-    // As big as the shipped home (ship homes increment 4: each home its own air), the shipped
-    // design and not this checkout's own home, which a Save can change.
-    let shipped = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the shipped homestead");
+    // As big as the home whose rooms these are (ship homes increment 4: each home its own air):
+    // the two-storey homestead since 2026-12-18 (the shipped design until then, never this
+    // checkout's own home, which a Save can change). Seen that day with the shipped one-storey
+    // cell home's 348 m3 here under the two-storey rooms: "home.ron: home 0.5761957870443185".
+    let shipped = humanity_ship::test_homes::two_storey_homestead();
     let home_m3 = humanity_ship::ship_space::home_air_volume_m3(&shipped.body);
     crate::engine::home_spawn::spawn_home_air_space(&mut world, crate::engine::home_spawn::home_metabolic_kcal(&home), home_m3);
     for (area, plant, slot) in sow {
@@ -294,8 +300,7 @@ fn the_shipped_homes_hold_their_air_and_return_their_water() {
     let ld = life();
     let d = air();
     let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
-    let data_dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data_dir, None).expect("the shipped ship assembles");
+    let ship = humanity_ship::test_homes::two_storey_ship();
     let home_rooms = ship.zones[ship.home_zone_index()].body.detect_rooms().len();
     for file in ["home.ron", "home_solo.ron"] {
         let day = settle_home(file, |_| {});

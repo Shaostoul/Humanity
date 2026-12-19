@@ -1,5 +1,10 @@
 # The player's home
 
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them"): the home is the one-person homestead on one 21 x 34 m cell of the
+generated colony module's first ring ([home-grid.md](home-grid.md), [minimum-home.md](minimum-home.md)).
+The 55 x 89 m homestead this page designs is deleted with its starts, so what follows is the
+2026-09-19 design and its later passes as they were.
+
 **Checked against the code 2026-12-11:** where the home lives ("The footprint"): its own design
 file, `data/homes/homestead.ron`, 55 x 89 x 6 m, not a zone of `ship_structure.ron`. The "Files this
 touches" table records the 2026-09-19 pass as it was.
@@ -31,7 +36,7 @@ places at the player's plot as zone `home` ([home-and-ship-structure.md](home-an
 a box **55 m by 89 m by 6 m** in two 3 m storeys, with a ground floor of 4,895 square
 metres, which is 1.21 acres. That is already the operator's "1 acre or whatever it
 is for that specific ship design", so the shell was never the problem. (When this
-was written, 2026-09-19, the home was one zone in `data/blueprints/ship_structure.ron`
+was written, 2026-09-19, the home was one zone in `data/blueprints/ship_structure.ron` (removed)
 and the box was 3 m tall; it moved to its own file in ship homes increment 1a,
 2026-10-03, and gained its second storey in increment 7, 2026-10-20, see "The plan".)
 
@@ -588,7 +593,7 @@ carries only the bones.
 
 | File | What changed |
 |---|---|
-| `data/blueprints/ship_structure.ron` | The whole `home` zone: 27 interior walls, 43 placed lights, 7 structures, 23 room zones plus the 13 unchanged mothership districts. |
+| `data/blueprints/ship_structure.ron` (removed) | The whole `home` zone: 27 interior walls, 43 placed lights, 7 structures, 23 room zones plus the 13 unchanged mothership districts. |
 | `data/machines/home.ron` | Every instance repositioned and re-roomed; 5 new screens; the `standing_mirror` def; the arrays moved into the greenhouse and the mushroom room. |
 | `data/machines/home_solo.ron` | The one-person variant retargeted onto the same rooms, with three screens and the mirror. |
 | `data/rooms.ron` | New room types `dressing`, `hall`, `entry`; the appearance station moved from the wet room to the bedroom. |

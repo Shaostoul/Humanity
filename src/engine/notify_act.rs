@@ -110,8 +110,6 @@ fn play(state: &mut EngineState, id: &str) {
 /// a ringing call's sound and its withdrawal, and the game events the simulation raised; and the
 /// Calendar's reminders due (organisations rung 3f, engine/reminders.rs).
 pub(crate) fn pump(state: &mut EngineState) {
-    // The panel shuts on a page without the header (rung 2 part 1's leftover).
-    crate::gui::notice_panel::keep_to_header(&mut state.gui_state);
     if std::mem::take(&mut state.gui_state.updates.notify.test_requested) {
         let t = humanity_core::i18n::t;
         // A click on it shows the window (it leads to no conversation).

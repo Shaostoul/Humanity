@@ -59,6 +59,10 @@ rm -f "$DST/web.html" "$DST/pages/web-app.js" "$DST/admin.html" "$DST/pages/admi
 # "Where we stand", mission-app.js), and /mission stopped forwarding to the Library, so its
 # forwarder script went too; /civilization went with no redirect (CLAUDE.md 2026-10-19).
 rm -f "$DST/civilization.html" "$DST/pages/civilization-app.js" "$DST/pages/mission-redirect.js"
+# Retired 2026-12-18 (BUG-545): the service worker moved to the site root (sw.js, copied below), where it
+# covers every page; at shared/sw.js it covered only /shared/, where no page is. Removed by name so a
+# browser that registered the old one finds it gone at its next update check and lets it go.
+rm -f "$DST/shared/sw.js"
 # Retired 2026-07-30: three catalogs merged into data/external/catalog.json.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 
@@ -87,6 +91,10 @@ done
 for f in robots.txt sitemap.xml; do
   [ -f "$SRC/web/$f" ] && cp "$SRC/web/$f" "$DST/$f"
 done
+# The service worker, /sw.js (2026-12-18, BUG-545): a worker covers only the folder its script sits
+# in, so it lives at the root to be in charge of every page (web/sw.js says why). nginx's
+# `location /` serves it as a file.
+cp "$SRC/web/sw.js" "$DST/sw.js"
 # The one-line Linux setup (2026-12-16, docs/user/install-linux.md): the guide's line downloads
 # https://united-humanity.us/install-linux.sh, so the site serves the repo's own copy, current with
 # every deploy. nginx's `location /` serves it as a file.

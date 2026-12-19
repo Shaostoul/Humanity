@@ -27,10 +27,12 @@ fn overlap(a: &([f32; 3], [f32; 3]), b: &([f32; 3], [f32; 3])) -> bool {
 ///
 /// Seen red 2026-11-27 with the west wall's row lowered to 0.4 m over the floor: "home.ron:
 /// bedroom_chat overlaps nightstand_2".
+///
+/// Since 2026-12-18 the households stand in the frozen two-storey homestead they were made for
+/// (test_homes.rs), the shipped homestead until the generated ship's one-storey home took its place.
 #[test]
 fn shipped_bedroom_screen_walls_name_real_pages_and_overlap_nothing() {
-    let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let frame = humanity_ship::ship_structure::HomeDesign::load(&data, "homestead").expect("the homestead design").machine_frame();
+    let frame = humanity_ship::test_homes::two_storey_homestead().machine_frame();
     let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 6.0), frame }];
     for file in ["home.ron", "home_solo.ron"] {
         let path = Path::new(env!("HUMANITY_REPO_ROOT")).join("data/machines").join(file);

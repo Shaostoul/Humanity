@@ -409,7 +409,7 @@ test("probe-sweep waits for another rig's boot lock before it boots, and takes i
   const empty = path.join(tmpRoot, `no-processes-${n}.txt`);
   fs.writeFileSync(empty, "");
   const other = await otherRig(f);
-  const child = spawn(process.execPath, [path.join(REPO, "scripts", "probe-sweep.js"), "--exe", exe, "--rig", rig, "--only", "home-overview-noon"], {
+  const child = spawn(process.execPath, [path.join(REPO, "scripts", "probe-sweep.js"), "--exe", exe, "--rig", rig, "--only", "blue-marble-12000km"], {
     env: { ...process.env, HUMANITY_MACHINE_GUARD_FAKE: empty, HUMANITY_MACHINE_GUARD_POLL_MS: "300", HUMANITY_RIG_LOCK: f },
     windowsHide: true,
   });

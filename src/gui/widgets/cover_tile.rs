@@ -148,7 +148,9 @@ pub fn choice_pills(ui: &mut Ui, theme: &Theme, options: &[String], chosen: usiz
         let button = egui::Button::new(RichText::new(label).size(theme.font_size_small).color(text))
             .fill(fill)
             .stroke(Stroke::new(1.0_f32, if on { theme.accent() } else { theme.border() }))
-            .corner_radius(CornerRadius::same(theme.pill_radius.round().clamp(0.0, 255.0) as u8));
+            .corner_radius(CornerRadius::same(theme.pill_radius.round().clamp(0.0, 255.0) as u8))
+            // A finger's square at the least on a phone ("List" was 35 points wide, phone_path_tests.rs).
+            .min_size(super::touch::min(ui));
         let mut resp = ui.add(button);
         if let Some(tip) = tips.get(i) {
             resp = resp.on_hover_text(*tip);

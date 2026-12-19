@@ -1,0 +1,53 @@
+// YOUR HOME'S DASHBOARD (docs/design/companion-play.md, "The dashboard", rung D2, 2026-12-18).
+//
+// What the Your home page (under Play) shows and in what order. Edit it in any text editor and save:
+// the running app reads it again on the next frame. A copy it cannot read is refused, the log says
+// why, and the page keeps what it had. The page's Arrange control
+// (top right of the page) shows, hides and moves the widgets and writes this file the same way.
+//
+// widgets: the page's widgets, top to bottom (the status band and Needs you across the top, the
+//   crops the full width, the rest in a grid that fills the width in this order).
+//   id    which widget: status, needs, crops, water, power, air, animals, storage, machines,
+//         drone, loops. What each one draws is the app's; which show and where is yours.
+//         A widget the home has nothing for (no animals, no drone) is left out by itself.
+//   show  false hides it.
+//   icon  its picture on the status band and its heading: any emoji (drawn as the app's emoji
+//         pictures from assets/emoji/), or "" for none.
+//
+// tile_size: one place's tile in a grow machine's widget, points (a finger's size at least on a
+//   phone). card_width: the least width of a widget card, points; the cards stand in as many
+//   columns as fit, each under the one above it. stat_width: the least width of a status tile.
+//
+// air: each air reading's scale and the band where it is good, drawn as a bar with the band on it.
+//   The figures and where they come from:
+//   - oxygen, percent: OSHA calls air under 19.5% oxygen-deficient and over 23.5% oxygen-enriched
+//     (29 CFR 1910.146(b)). The game's own line for breathable air is 16% (atmosphere.rs).
+//   - co2, percent: OSHA's permissible exposure limit is 5,000 ppm, 0.5%, over an 8-hour day
+//     (29 CFR 1910.1000 Table Z-1); 5% is the game's line for toxic.
+//   - pressure, atm: the International Space Station's cabin design range, 97.9 to 102.7 kPa, 0.97
+//     to 1.01 atm (NASA, NTRS 20120015343, Table 1; read 2026-12-18).
+//   - temperature, Celsius: the station's cabin design range, 17.8 to 26.7 C (the same table).
+(
+    widgets: [
+        (id: "status", show: true, icon: ""),
+        (id: "needs", show: true, icon: "✋"),
+        (id: "crops", show: true, icon: "🌱"),
+        (id: "water", show: true, icon: "💧"),
+        (id: "power", show: true, icon: "⚡"),
+        (id: "air", show: true, icon: "🌬️"),
+        (id: "animals", show: true, icon: "🐔"),
+        (id: "storage", show: true, icon: "📦"),
+        (id: "machines", show: true, icon: "⚙️"),
+        (id: "drone", show: true, icon: "⛏️"),
+        (id: "loops", show: true, icon: "🔁"),
+    ],
+    tile_size: 30.0,
+    card_width: 540.0,
+    stat_width: 230.0,
+    air: (
+        oxygen: (scale: (15.0, 25.0), good: (19.5, 23.5)),
+        co2: (scale: (0.0, 1.0), good: (0.0, 0.5)),
+        pressure: (scale: (0.8, 1.2), good: (0.97, 1.01)),
+        temperature: (scale: (10.0, 35.0), good: (17.8, 26.7)),
+    ),
+)

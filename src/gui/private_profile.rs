@@ -25,7 +25,7 @@
 //!
 //! WHEN. Read the first frame a private section is drawn with the identity unlocked (and again if
 //! the identity changes: a restored recovery phrase is someone else's file); written on the frame
-//! the words change, as Notes and Calendar are (gui/personal_store.rs). Locked, nothing can be read
+//! the words change, as Notes and Calendar are (gui/notes_store.rs, gui/calendar_mine.rs). Locked, nothing can be read
 //! or written, and the page draws the boxes read-only with a line saying why.
 //!
 //! A FILE THAT DOES NOT OPEN IS NEVER WRITTEN OVER (the rule of humanity_core::sealed_file): it is

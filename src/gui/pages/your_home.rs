@@ -1,5 +1,5 @@
-//! YOUR HOME (companion play rung 1, 2026-11-28; docs/design/companion-play.md sections 7 and 11):
-//! the whole home in the game on one page, read only, under Play.
+//! YOUR HOME (companion play rung 1, 2026-11-28; the dashboard, 2026-12-18; docs/design/companion-play.md
+//! sections 7 and 11 and "The dashboard"): the whole home in the game on one page, under Play.
 //!
 //! WHY. The operator, 2026-11-24: "We also need to think of how players could do some gameplay
 //! stuff in a non-3D game wise. Like tending to crops, equipment, or something else." His answer
@@ -8,62 +8,84 @@
 //! Play). Today a home's parts are spread over Inventory (Garden, Mining), the Homes page (Animals,
 //! the loops), the walk-up cards and the HUD; this is the one place they all show.
 //!
-//! WHAT IT DRAWS: the home's view, `GuiState.homes.home_view` (humanity_systems::home_view, built by
-//! engine/home_view.rs from the world on this computer, at most once a second while this page or
-//! the Play hub shows). The top line says how the home is, where the view comes from and whether
-//! the world is running or held; "Needs you in the world" sits right under it (the hand jobs, each
-//! a line, never a button); then a tint section per domain (crops, animals, water, power, air,
-//! storage, machines and the drone, the loops), its header its state in words, opened for detail.
-//! One column under [`ONE_COLUMN_UNDER`] points (a phone; the operator's is 412 wide), two above.
-//! Animals are the Homes page's own cards (`herd::draw_rows_under_counts`: the header says how
-//! many, so the cards come without that count again) and the loops its own cards
-//! (`home_loops::draw_home_loops`), drawn by the code that draws them there, never a second way.
+//! THE DASHBOARD (2026-12-18). The operator: "This your home page is just a long list. We have so
+//! much empty space on the screen. ... Like each tower could be a widget with tower specs and 10
+//! tiles representing the 10 slots on that line. ... Let's make use of all of the widgets we sensibly
+//! can. Let's invent some new ones if we must." So the page is widgets across the whole width, in
+//! the order the layout file says (`layout`, data/gui/your_home.ron, which the Arrange panel at the
+//! top right edits):
+//! - the STATUS BAND: a tile for each part of the home (`widgets::stat_tile`), its picture, name, one
+//!   figure and its state in words; a click goes to that part's widget;
+//! - NEEDS YOU IN THE WORLD: the hand jobs, grouped by job and kind of machine ("Aeroponic tower
+//!   (16): 160 crops ripe to harvest"), each line going to its group on a click; never a button that
+//!   does the job (section 3: the panel never does what needs a body);
+//! - the CROPS, the whole width (`garden`): a group per kind of grow machine and a card per machine
+//!   with a tile for each of its places (`widgets::tile_grid`);
+//! - the rest in columns of cards that fill the width, each card under the one above: water (a tank's level,
+//!   `widgets::level`), power (a battery's, and a pie of where the power comes from), air (each
+//!   reading on its scale with its good band, `widgets::band_bar`), animals (the Homes page's own
+//!   cards, `herd::draw_rows_under_counts`), storage (bars), machines (with their controls), the drone
+//!   (its trip's steps) and the loops (the Homes page's own cards, `home_loops::draw_home_loops`).
 //!
-//! ITS CONTROLS (rung 2, 2026-11-29): in the Machines section, what each automated machine makes and
+//! WHAT IT DRAWS FROM: the home's view, `GuiState.homes.home_view`, and its grow areas' tiles,
+//! `GuiState.homes.home_tiles` (humanity_systems::home_view and its `tiles`, built by
+//! engine/home_view.rs from the world on this computer, at most once a second while this page or the
+//! Play hub shows).
+//!
+//! ITS CONTROLS (rung 2, 2026-11-29): in the Machines widget, what each automated machine makes and
 //! keeps, every switch and every thermostat, drawn by the same functions as the walk-up card's
 //! (gui/home_acts.rs) and sent with the view's version through the one judge
 //! (`humanity_systems::home_actions`), whose refusal shows under the top line. Only what the home's
-//! machines can do is here (the operator, 2026-11-28); each section where a person would look for a
+//! machines can do is here (the operator, 2026-11-28); each widget where a person would look for a
 //! hand job (harvesting, collecting, moving goods, refuelling) says it needs their character in the
-//! world. The section headers open and close, which changes only what is shown.
+//! world.
 //!
 //! ON A PHONE (CLAUDE.md, "Say plainly when a person's hardware cannot run something"): the 3D
 //! world does not run on a phone yet (platforms.md A1), and this rung reads the home from the world
 //! running on this device, so a phone has no home to show. The page says so, what works instead
 //! (the desktop app) and what is coming (a server's home, rung 6; your own computer's, rung 9),
-//! the way the Play hub shows the `Capability::World3d` notice.
+//! the way the Play hub shows the `Capability::World3d` notice. Laid out narrow (a desktop window
+//! made small), the grid is one column and the status band two.
 //!
-//! THE WEBSITE: not yet. It mirrors this page in rung 12 (section 7), from the same words and theme
-//! tokens, once the native page is proven and a server sends the view (docs/PAGES.md says so).
+//! THE WEBSITE: not yet. It mirrors this page in rung 12 (section 7), from the same words, theme
+//! tokens and layout file, once the native page is proven and a server sends the view (docs/PAGES.md
+//! says so); until then no web page has these widgets.
 //!
 //! THE SHIP STATUS PAGE folds into this page's power, water and air later (the operator,
-//! 2026-11-28: "Sure."), not in this rung; those sections already use its words.
+//! 2026-11-28: "Sure."), not in this rung; those widgets already use its words.
 
 use std::collections::HashMap;
 
-use egui::{RichText, Sense, Ui, Vec2};
-use humanity_core::i18n::{fill, t, t_marked, tf, tn};
+use egui::{Align, Align2, FontId, Layout as Lay, Rect, RichText, Sense, Ui, UiBuilder, Vec2};
+use humanity_core::i18n::{t, tf, tn};
 use humanity_core::platform::device::{self, Capability};
 use humanity_systems::crafting::auto_lines::AutoState;
-use humanity_systems::home_actions::{Act, Machines, SwitchFold};
-use humanity_systems::home_view::{AutoMachine, DronePhaseView, GrowArea, HomeView, Need, Rules};
+use humanity_systems::home_actions::Act;
+use humanity_systems::home_view::{AutoMachine, GrowArea, HomeView, Need, Rules};
 
 use crate::gui::home_acts::{self, Surface};
 use crate::gui::theme::Theme;
+use crate::gui::widgets::stat_tile::{self, Stat};
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, cards, Hint};
 use crate::gui::GuiState;
 
-/// Below this width, points, the page is one column (a phone); at and above it, two.
-pub const ONE_COLUMN_UNDER: f32 = 600.0;
+mod garden;
+pub mod layout;
+mod machines;
+mod systems;
 
-/// A battery charge under which the power section says the battery is low (the HUD's battery
+use layout::Layout;
+
+/// A battery charge under which the power widget says the battery is low (the HUD's battery
 /// line turns red at the same share, pages/hud.rs; the Ship status page's own).
 const BATTERY_LOW_PCT: f32 = 20.0;
 /// Days of stored water under which a home using more than it makes is running short.
 const WATER_SHORT_DAYS: f32 = 1.0;
+/// How long a widget the page jumped to stays outlined, seconds.
+const FLASH_S: f64 = 2.0;
 
-/// How a domain stands: its words' colour (never the colour alone: the words say it too).
+/// How a part of the home stands: its words' colour (never the colour alone: the words say it too).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Standing {
     Good,
@@ -79,7 +101,7 @@ fn colour(theme: &Theme, s: Standing) -> egui::Color32 {
     }
 }
 
-/// The page's sections, in the order they stand (in one column; two columns alternate them).
+/// The parts of the home a widget shows (the status band and Needs you are the page's own).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Domain {
     Crops,
@@ -89,13 +111,14 @@ pub enum Domain {
     Air,
     Storage,
     Machines,
+    Drone,
     Loops,
 }
 
 impl Domain {
-    pub const ALL: [Domain; 8] = [Domain::Crops, Domain::Animals, Domain::Water, Domain::Power, Domain::Air, Domain::Storage, Domain::Machines, Domain::Loops];
+    pub const ALL: [Domain; 9] = [Domain::Crops, Domain::Animals, Domain::Water, Domain::Power, Domain::Air, Domain::Storage, Domain::Machines, Domain::Drone, Domain::Loops];
 
-    /// Its id, for the open-or-closed state it keeps.
+    /// Its id: the layout file's, and the page's jump to it.
     pub fn id(self) -> &'static str {
         match self {
             Domain::Crops => "crops",
@@ -105,35 +128,31 @@ impl Domain {
             Domain::Air => "air",
             Domain::Storage => "storage",
             Domain::Machines => "machines",
+            Domain::Drone => "drone",
             Domain::Loops => "loops",
         }
     }
 
-    /// Its name, as its header shows it.
-    pub fn title(self) -> &'static str {
-        match self {
-            Domain::Crops => t("your_home.crops"),
-            Domain::Animals => t("your_home.animals"),
-            Domain::Water => t("ship_status.water"),
-            Domain::Power => t("ship_status.power"),
-            Domain::Air => t("ship_status.air"),
-            Domain::Storage => t("your_home.storage"),
-            Domain::Machines => t("your_home.machines"),
-            Domain::Loops => t("your_home.loops"),
-        }
+    /// The part a layout id names.
+    pub fn from_id(id: &str) -> Option<Domain> {
+        Domain::ALL.into_iter().find(|d| d.id() == id)
     }
 
-    /// Its colour: each its own beside its neighbours, in theme tokens.
+    /// Its name, as its widget's heading shows it.
+    pub fn title(self) -> &'static str {
+        layout::name(self.id())
+    }
+
+    /// Its widget's colour (the page's tint sections before the dashboard, kept so the parts read
+    /// apart at a glance; the heading always names it too).
     fn tint(self) -> Tint {
         match self {
-            Domain::Crops => Tint::Green,
+            Domain::Crops | Domain::Loops => Tint::Green,
             Domain::Animals => Tint::Yellow,
-            Domain::Water => Tint::Blue,
+            Domain::Water | Domain::Drone => Tint::Blue,
             Domain::Power => Tint::Red,
-            Domain::Air => Tint::Cyan,
+            Domain::Air | Domain::Machines => Tint::Cyan,
             Domain::Storage => Tint::Magenta,
-            Domain::Machines => Tint::Yellow,
-            Domain::Loops => Tint::Green,
         }
     }
 }
@@ -158,9 +177,13 @@ pub fn draw_and_send(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
 }
 
 fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState, sends: &mut Vec<Act>) {
-    widgets::section_header(ui, theme, t("your_home.title"));
+    let layout = layout::layout();
+    let arranging = title_row(ui, theme);
     widgets::glossary_note(ui, theme, "your_home.lead");
     ui.add_space(theme.spacing_sm);
+    if arranging {
+        arrange_panel(ui, theme, &layout);
+    }
     if !device::has(Capability::World3d) {
         widgets::alert(ui, theme, widgets::AlertKind::Info, t("your_home.phone"));
         return;
@@ -172,20 +195,243 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState, sends: &mut Vec<Act>)
     top_line(ui, theme, state, view);
     home_acts::draw_refusal(ui, theme, state, Surface::Page);
     ui.add_space(theme.spacing_sm);
-    needs(ui, theme, state, view);
-    ui.add_space(theme.spacing_sm);
-    let shown: Vec<Domain> = Domain::ALL.into_iter().filter(|d| present(*d, view, state)).collect();
-    let wide = ui.available_width() >= ONE_COLUMN_UNDER;
-    if wide {
-        ui.columns(2, |cols| {
-            for (i, d) in shown.iter().enumerate() {
-                section(&mut cols[i % 2], theme, state, view, *d, true, sends);
+    // The widgets in the layout file's order: the full-width ones where they stand, the others
+    // gathered into columns of cards until the next full-width one.
+    let mut grid: Vec<Domain> = Vec::new();
+    for slot in layout.widgets.iter().filter(|s| s.show) {
+        match slot.id.as_str() {
+            "status" => {
+                flush(ui, theme, state, view, &layout, &mut grid, sends);
+                status_band(ui, theme, state, view, &layout);
+            }
+            "needs" => {
+                flush(ui, theme, state, view, &layout, &mut grid, sends);
+                needs(ui, theme, state, view, &layout);
+            }
+            "crops" => {
+                flush(ui, theme, state, view, &layout, &mut grid, sends);
+                full_card(ui, theme, Domain::Crops.id(), Some(Domain::Crops.tint()), |ui| card(ui, theme, state, view, &layout, Domain::Crops, sends));
+            }
+            id => {
+                if let Some(d) = Domain::from_id(id).filter(|d| present(*d, view, state)) {
+                    grid.push(d);
+                }
+            }
+        }
+    }
+    flush(ui, theme, state, view, &layout, &mut grid, sends);
+}
+
+/// The page's title, with the Arrange button at its right. Returns whether the Arrange panel is open.
+fn title_row(ui: &mut Ui, theme: &Theme) -> bool {
+    let id = egui::Id::unique("your_home_arranging");
+    let mut open = ui.data(|m| m.get_temp::<bool>(id)).unwrap_or(false);
+    ui.horizontal(|ui| {
+        widgets::section_header(ui, theme, t("your_home.title"));
+        ui.with_layout(Lay::right_to_left(Align::Center), |ui| {
+            let words = if open { t("your_home.arrange_done") } else { t("your_home.arrange") };
+            if widgets::Button::secondary(words).hint("your_home.arrange_hint").show(ui, theme) {
+                open = !open;
+                ui.data_mut(|m| m.insert_temp(id, open));
             }
         });
-    } else {
-        for d in &shown {
-            section(ui, theme, state, view, *d, false, sends);
+    });
+    open
+}
+
+/// The Arrange panel: show, hide and move the widgets; each change is written to the layout file
+/// at once, and a write that fails says why.
+fn arrange_panel(ui: &mut Ui, theme: &Theme, layout: &Layout) {
+    let err_id = egui::Id::unique("your_home_arrange_error");
+    full_card(ui, theme, "arrange", None, |ui| {
+        ui.add(egui::Label::new(RichText::new(t("your_home.arrange_title")).size(theme.font_size_heading).strong().color(theme.text_primary())).selectable(false));
+        if let Some(next) = layout::arrange(ui, theme, layout) {
+            let result = layout::save(&humanity_core::storage::data_dir(), &next);
+            ui.data_mut(|m| match result {
+                Ok(()) => {
+                    m.remove::<String>(err_id);
+                }
+                Err(e) => {
+                    m.insert_temp(err_id, e);
+                }
+            });
         }
+        if let Some(e) = ui.data(|m| m.get_temp::<String>(err_id)) {
+            widgets::alert(ui, theme, widgets::AlertKind::Error, &tf("your_home.arrange_failed", &[("why", &e)]));
+        }
+    });
+}
+
+/// Draw the gathered grid widgets as cards in columns that fill the width (as many as fit at the
+/// layout's `card_width`), each card right under the one above it in its column, so a short card
+/// beside a tall one (the animals) leaves no hole under it; then empty the list. A card goes to the
+/// column that is shortest so far, so the layout's order reads across the top first.
+fn flush(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &Layout, grid: &mut Vec<Domain>, sends: &mut Vec<Act>) {
+    if grid.is_empty() {
+        return;
+    }
+    let list = std::mem::take(grid);
+    let gap = theme.spacing_md;
+    let width = ui.available_width().max(1.0);
+    let cols = cards::columns_for(width, layout.card_width, gap, 8).min(list.len()).max(1);
+    let col_w = ((width - gap * (cols as f32 - 1.0)) / cols as f32).floor().max(1.0);
+    // reuse: not a reuse: the height each card had on the last frame, egui's layout memory (the way
+    // its own Grid keeps its column widths), used only to choose a card's column. Every card is
+    // drawn in full every frame; a card's height depends on the column width alone, so the columns
+    // settle on the second frame.
+    let heights_id = egui::Id::unique(("your_home_card_heights", list[0].id()));
+    let mut heights: HashMap<String, f32> = ui.data(|m| m.get_temp(heights_id)).unwrap_or_default();
+    let mut tall = vec![0.0_f32; cols];
+    let mut columns: Vec<Vec<Domain>> = vec![Vec::new(); cols];
+    for d in &list {
+        let c = (0..cols).min_by(|a, b| tall[*a].total_cmp(&tall[*b])).unwrap_or(0);
+        tall[c] += heights.get(d.id()).copied().unwrap_or(300.0) + gap;
+        columns[c].push(*d);
+    }
+    let top = ui.cursor().min;
+    let mut bottom = top.y;
+    let mut moved = false;
+    for (c, column) in columns.iter().enumerate() {
+        let x = top.x + c as f32 * (col_w + gap);
+        let mut y = top.y;
+        for d in column {
+            // Each card in a region of its own, the column's width: a card whose words run wide
+            // (a defect the phone test names) cannot widen the cards under it.
+            let room = Rect::from_min_max(egui::pos2(x, y), egui::pos2(x + col_w, f32::INFINITY));
+            let mut cell = ui.new_child(UiBuilder::new().id_salt(("your_home_card", d.id())).max_rect(room).layout(Lay::top_down(Align::Min)));
+            let r = framed(&mut cell, theme, Some(d.tint()), |ui| card(ui, theme, state, view, layout, *d, sends));
+            mark_target(ui, theme, d.id(), r);
+            if heights.get(d.id()).is_none_or(|h| (h - r.height()).abs() > 0.5) {
+                heights.insert(d.id().to_string(), r.height());
+                moved = true;
+            }
+            y = r.max.y + gap;
+        }
+        bottom = bottom.max(y - gap);
+    }
+    ui.advance_cursor_after_rect(Rect::from_min_max(top, egui::pos2(top.x + width, bottom)));
+    ui.data_mut(|m| m.insert_temp(heights_id, heights));
+    if moved {
+        ui.ctx().request_repaint();
+    }
+    ui.add_space(theme.spacing_md);
+}
+
+/// A card's corners.
+fn corners(theme: &Theme) -> egui::CornerRadius {
+    egui::CornerRadius::same(theme.border_radius.round().clamp(0.0, 255.0) as u8)
+}
+
+/// A widget the whole width, in a card of its own, in `tint` when it has one; the page can jump to
+/// it by `id`.
+fn full_card(ui: &mut Ui, theme: &Theme, id: &str, tint: Option<Tint>, body: impl FnOnce(&mut Ui)) {
+    let r = framed(ui, theme, tint, body);
+    mark_target(ui, theme, id, r);
+    ui.add_space(theme.spacing_md);
+}
+
+/// What `body` draws in a card the width available, in `tint` when it has one. Returns the card.
+fn framed(ui: &mut Ui, theme: &Theme, tint: Option<Tint>, body: impl FnOnce(&mut Ui)) -> Rect {
+    let (fill, edge) = match tint {
+        Some(t) => {
+            let c = tint_section::color(theme, t);
+            (c.gamma_multiply(tint_section::SHADE), c)
+        }
+        None => (theme.bg_card(), theme.border()),
+    };
+    egui::Frame::NONE
+        .fill(fill)
+        .stroke(egui::Stroke::new(1.0, edge))
+        .corner_radius(corners(theme))
+        .inner_margin(egui::Margin::same(theme.card_padding.round().clamp(0.0, 127.0) as i8))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            body(ui);
+        })
+        .response
+        .rect
+}
+
+/// A widget's heading and body.
+fn card(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &Layout, d: Domain, sends: &mut Vec<Act>) {
+    let (s, words) = standing(d, view, state);
+    heading(ui, theme, layout.icon(d.id()), d.title(), &words, s);
+    ui.add_space(theme.spacing_xs);
+    match d {
+        Domain::Crops => garden::draw(ui, theme, state, view, layout),
+        // The heading already says how many animals and how many need care (`standing`), so the
+        // rows come without those two counts (BUG-428: "7 animals" twice).
+        Domain::Animals => {
+            super::herd::draw_rows_under_counts(ui, theme, &view.herd);
+            hands(ui, theme, "your_home.hands_animals");
+        }
+        Domain::Water => systems::water(ui, theme, state, view),
+        Domain::Power => systems::power(ui, theme, state, view),
+        Domain::Air => systems::air(ui, theme, view, layout),
+        Domain::Storage => systems::storage(ui, theme, view),
+        Domain::Machines => machines::machines(ui, theme, state, view, sends),
+        Domain::Drone => machines::drone(ui, theme, view, sends),
+        Domain::Loops => {
+            let figs = super::homes::loop_figures(state);
+            super::home_loops::draw_home_loops(ui, theme, &state.homes.homestead_loops, &figs.metered, figs.grown_kcal, figs.power_meter);
+        }
+    }
+}
+
+/// A widget's heading: its picture and name, and under them its state in words in its colour.
+fn heading(ui: &mut Ui, theme: &Theme, icon: &str, title: &str, words: &str, s: Standing) {
+    ui.horizontal(|ui| {
+        if !icon.is_empty() {
+            let size = theme.font_size_heading * 1.3;
+            let (r, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
+            widgets::emoji::text(ui.painter(), r.center(), Align2::CENTER_CENTER, icon, FontId::proportional(size * 0.86), theme.text_primary());
+        }
+        ui.add(egui::Label::new(RichText::new(title).size(theme.font_size_heading).strong().color(theme.text_primary())).selectable(false));
+    });
+    if !words.is_empty() {
+        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_body).color(colour(theme, s))).wrap());
+    }
+}
+
+// ── Going to a widget ───────────────────────────────────────────────────────────────────────
+
+/// Where a click on the status band or a need's line asked the page to go, and when.
+#[derive(Debug, Clone, PartialEq)]
+struct Jump {
+    to: String,
+    at: f64,
+    scrolled: bool,
+}
+
+fn jump_id() -> egui::Id {
+    egui::Id::unique("your_home_jump")
+}
+
+/// Ask the page to go to widget (or crops group) `to`: it scrolls there and outlines it a moment.
+fn jump_to(ctx: &egui::Context, to: &str) {
+    let at = ctx.input(|i| i.time);
+    ctx.data_mut(|m| m.insert_temp(jump_id(), Jump { to: to.to_string(), at, scrolled: false }));
+}
+
+/// Called with the rect of widget `id` just drawn: when the page was asked to go there, scroll it
+/// into view once and outline it in the accent for [`FLASH_S`].
+fn mark_target(ui: &Ui, theme: &Theme, id: &str, rect: Rect) {
+    let Some(mut j) = ui.ctx().data(|m| m.get_temp::<Jump>(jump_id())) else { return };
+    if j.to != id {
+        return;
+    }
+    if !j.scrolled {
+        ui.scroll_to_rect(rect, Some(Align::Min));
+        j.scrolled = true;
+        ui.ctx().data_mut(|m| m.insert_temp(jump_id(), j.clone()));
+    }
+    let now = ui.ctx().input(|i| i.time);
+    if now - j.at < FLASH_S {
+        let r = corners(theme);
+        ui.painter().rect_stroke(rect.expand(3.0), r, egui::Stroke::new(3.0, theme.accent()), egui::StrokeKind::Outside);
+        ui.ctx().request_repaint();
+    } else {
+        ui.ctx().data_mut(|m| m.remove::<Jump>(jump_id()));
     }
 }
 
@@ -203,14 +449,15 @@ pub fn present(d: Domain, view: &HomeView, state: &GuiState) -> bool {
             let p = &view.power;
             !p.generators.is_empty() || !p.batteries.is_empty() || p.ship.is_some() || p.using_w > 0.0 || p.making_w > 0.0
         }
-        Domain::Machines => !view.machines.is_empty() || !view.switches.is_empty() || view.drone.is_some(),
+        Domain::Machines => !view.machines.is_empty() || !view.switches.is_empty(),
+        Domain::Drone => view.drone.is_some(),
         Domain::Loops => super::homes::home_has_loops(state) && !state.homes.homestead_loops.is_empty(),
     }
 }
 
-// ── The top line and the hand jobs ──────────────────────────────────────────────────────────
+// ── The top line, the status band and the hand jobs ─────────────────────────────────────────
 
-/// How the whole home stands: the worst of its sections.
+/// How the whole home stands: the worst of its parts.
 pub fn overall(view: &HomeView, state: &GuiState) -> Standing {
     let mut worst = Domain::ALL.into_iter().filter(|d| present(*d, view, state)).map(|d| standing(d, view, state).0).max().unwrap_or(Standing::Good);
     if !view.needs.is_empty() {
@@ -235,24 +482,210 @@ fn top_line(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
     ui.add(egui::Label::new(RichText::new(format!("{} {rules}", t("your_home.source_here"))).size(theme.font_size_small).color(theme.text_muted())).wrap());
 }
 
-/// "Needs you in the world": the hand jobs, each a line (section 3), in a section of its own
-/// right under the top line, always open.
-fn needs(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
-    tint_section::show(ui, theme, Tint::Red, t("your_home.needs"), |ui| {
-        ui.set_min_width(ui.available_width());
-        if view.needs.is_empty() {
-            line(ui, theme, t("your_home.needs_none"), theme.text_secondary());
+/// The status band: a tile for each part of the home the layout shows, in its order; a click goes
+/// to that part's widget.
+fn status_band(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &Layout) {
+    let shown: Vec<Domain> = layout.widgets.iter().filter(|s| s.show).filter_map(|s| Domain::from_id(&s.id)).filter(|d| present(*d, view, state)).collect();
+    if shown.is_empty() {
+        return;
+    }
+    let gap = theme.spacing_sm;
+    // Two across at least on a narrow window, so the band stays a glance.
+    let min_w = layout.stat_width.min(((ui.available_width() - gap) / 2.0).floor()).max(120.0);
+    // One height for every tile: its name's row, its figure's, two rows of words (a tile cuts its
+    // words to two rows, the rest on hover), the spacing between them and its padding.
+    let row = |size: f32| ui.ctx().fonts_mut(|f| f.row_height(&FontId::proportional(size)));
+    let tile_h = (theme.font_size_heading * 1.5).max(row(theme.font_size_heading)) + row(theme.font_size_title) + 2.0 * row(theme.font_size_body) + 2.0 * ui.spacing().item_spacing.y + 2.0 * theme.card_padding + 3.0;
+    cards::Grid::new("your_home_status").min_width(min_w).plain().gap(gap).max_columns(shown.len()).show(ui, theme, shown.len(), |ui, i| {
+        let d = shown[i];
+        let (s, _) = standing(d, view, state);
+        let stat = Stat { icon: layout.icon(d.id()), name: d.title(), headline: headline(d, view, state), words: tile_words(d, view, state), colour: colour(theme, s) };
+        if stat_tile::show(ui, theme, ("your_home_stat", d.id()), &stat, ui.available_width(), tile_h, "your_home.stat_hint") {
+            jump_to(ui.ctx(), d.id());
+        }
+    });
+    ui.add_space(theme.spacing_md);
+}
+
+/// A part's one figure on the status band.
+fn headline(d: Domain, view: &HomeView, state: &GuiState) -> String {
+    match d {
+        Domain::Crops => garden::headline(state, view),
+        Domain::Animals => tn("home.animals_count", view.herd.iter().filter(|r| !r.dead).count() as i64, &[]),
+        Domain::Water => {
+            let w = &view.water;
+            if w.capacity_l > 0.0 {
+                tf("your_home.stat_full", &[("n", &format!("{:.0}", (w.stored_l / w.capacity_l * 100.0).clamp(0.0, 100.0)))])
+            } else {
+                tf("ship_status.lpm", &[("n", &lpm_text(w.making_lpm))])
+            }
+        }
+        Domain::Power => match battery_pct(view) {
+            Some(pct) => tf("your_home.stat_charged", &[("n", &format!("{pct:.0}"))]),
+            // Watts up to ten thousand, then kilowatts (a ship's feed reads "69.3 kW", not "69282 W").
+            None if view.power.making_w >= 10_000.0 => tf("your_home.stat_kw", &[("n", &format!("{:.1}", view.power.making_w / 1000.0))]),
+            None => tf("ship_status.watts", &[("n", &format!("{:.0}", view.power.making_w))]),
+        },
+        Domain::Air => {
+            if view.air.known {
+                tf("your_home.stat_oxygen", &[("n", &format!("{:.1}", view.air.o2_pct))])
+            } else {
+                t("your_home.stat_ship_air").to_string()
+            }
+        }
+        Domain::Storage => tn("your_home.stat_things", i64::from(view.storage.items), &[]),
+        Domain::Machines => {
+            let n: usize = view.machines.iter().map(|m| m.ids.len()).sum();
+            if n > 0 {
+                tn("your_home.stat_machines", n as i64, &[])
+            } else {
+                tn("your_home.stat_switches", view.switches.iter().map(|f| i64::from(f.count)).sum(), &[])
+            }
+        }
+        Domain::Drone => view.drone.as_ref().map(|d| machines::phase_word(&d.phase).to_string()).unwrap_or_default(),
+        Domain::Loops => {
+            let figs = super::homes::loop_figures(state);
+            let closed = state.homes.homestead_loops.iter().filter(|l| l.closes_given(figs.grown_kcal)).count();
+            tf("your_home.stat_loops", &[("closed", &closed), ("total", &state.homes.homestead_loops.len())])
+        }
+    }
+}
+
+/// A part's words on its status tile: how it stands, without the figure the tile's headline already
+/// says (the heading's words would say "7 animals" under "7 animals").
+fn tile_words(d: Domain, view: &HomeView, state: &GuiState) -> String {
+    match d {
+        Domain::Animals => {
+            let care = view.herd.iter().filter(|r| r.alert && !r.dead).count() as i64;
+            if care > 0 { tn("home.animals_need_care", care, &[]) } else { t("your_home.stat_cared").to_string() }
+        }
+        Domain::Power => t(power_state(view).1).to_string(),
+        Domain::Storage => {
+            if view.storage.items == 0 { t("your_home.storage_empty").to_string() } else { tn("your_home.stat_kinds", i64::from(view.storage.kinds), &[]) }
+        }
+        // What needs looking at, without the areas count (the headline counts the plants).
+        Domain::Crops => {
+            let (_, areas, parts) = crops_parts(state, view);
+            if parts.is_empty() { areas.unwrap_or_default() } else { parts.join(", ") }
+        }
+        Domain::Loops => {
+            let figs = super::homes::loop_figures(state);
+            let all = state.homes.homestead_loops.iter().all(|l| l.closes_given(figs.grown_kcal));
+            t(if all { "your_home.stat_loops_all" } else { "your_home.stat_loops_open" }).to_string()
+        }
+        _ => standing(d, view, state).1,
+    }
+}
+
+/// How the power stands and its words' key: making enough, the ship covering the rest, on the
+/// battery, or the battery low.
+fn power_state(view: &HomeView) -> (Standing, &'static str) {
+    let p = &view.power;
+    if p.balance_w >= 0.0 {
+        (Standing::Good, "ship_status.power_ok")
+    } else if p.ship.is_some() {
+        (Standing::Good, "ship_status.power_ship")
+    } else if battery_pct(view).is_none_or(|v| v > BATTERY_LOW_PCT) {
+        (Standing::Watch, "ship_status.power_battery")
+    } else {
+        (Standing::Act, "ship_status.power_low")
+    }
+}
+
+/// One line of Needs you: its words and where a click on it goes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NeedLine {
+    pub words: String,
+    pub to: String,
+}
+
+/// The hand jobs as lines, like jobs on like machines together: "Aeroponic tower (16): 160 crops
+/// ripe to harvest" for sixteen towers, the machine's own name for one. Crops in machines the home
+/// no longer has are left out: no hand can reach them (the crops widget says so).
+pub fn need_lines(state: &GuiState, view: &HomeView) -> Vec<NeedLine> {
+    let titles = garden::titles(state, view);
+    // (job, the area's group, a pest's name) -> (areas, count, the first area's name)
+    let mut groups: Vec<((u8, String, String), u32, u32, String)> = Vec::new();
+    let mut rest: Vec<NeedLine> = Vec::new();
+    for n in &view.needs {
+        let (job, area, count, pest) = match n {
+            Need::Harvest { area, count } => (0u8, area, *count, String::new()),
+            Need::Water { area, count } => (1, area, *count, String::new()),
+            Need::Pest { area, name, .. } => (2, area, 1, name.clone()),
+            Need::Collect { .. } | Need::AnimalCare { .. } => {
+                rest.push(NeedLine { words: need_words(n, &titles, state), to: Domain::Animals.id().into() });
+                continue;
+            }
+            Need::Refuel { .. } => {
+                rest.push(NeedLine { words: need_words(n, &titles, state), to: Domain::Power.id().into() });
+                continue;
+            }
+        };
+        if garden::is_older(state, view, area) {
+            continue;
+        }
+        let key = (job, garden::group_key(state, view, area), pest);
+        match groups.iter_mut().find(|g| g.0 == key) {
+            Some(g) => {
+                g.1 += 1;
+                g.2 += count;
+            }
+            None => groups.push((key, 1, count, titles.get(area).cloned().unwrap_or_default())),
+        }
+    }
+    let kinds: HashMap<String, String> = garden::groups(state, view).into_iter().map(|g| (format!("crops:{}", g.kind.key()), g.title)).collect();
+    let mut out: Vec<NeedLine> = groups
+        .into_iter()
+        .map(|((job, to, pest), areas, count, first)| {
+            let kind = kinds.get(&to).cloned().unwrap_or_default();
+            let place = if areas == 1 { first } else { tn("your_home.counted", i64::from(areas), &[("machine", &kind)]) };
+            let words = match job {
+                0 => tn("your_home.need_harvest", i64::from(count), &[("area", &place)]),
+                1 => tn("your_home.need_water", i64::from(count), &[("area", &place)]),
+                _ => tf("your_home.need_pest", &[("area", &place), ("pest", &pest)]),
+            };
+            NeedLine { words, to }
+        })
+        .collect();
+    out.extend(rest);
+    out
+}
+
+/// "Needs you in the world": the hand jobs, each a line that goes to its widget on a click.
+fn needs(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &Layout) {
+    let lines = need_lines(state, view);
+    full_card(ui, theme, "needs", Some(Tint::Red), |ui| {
+        let (s, words) = if lines.is_empty() { (Standing::Good, t("your_home.needs_none").to_string()) } else { (Standing::Watch, tn("your_home.needs_lines", lines.len() as i64, &[])) };
+        heading(ui, theme, layout.icon("needs"), t("your_home.needs"), &words, s);
+        if lines.is_empty() {
             return;
         }
         widgets::glossary_note(ui, theme, "your_home.needs_intro");
-        let titles = area_titles(state, view);
-        for n in &view.needs {
-            line(ui, theme, &need_words(n, &titles, state), theme.text_primary());
+        ui.add_space(theme.spacing_xs);
+        let least = widgets::touch::min(ui).y;
+        for (i, l) in lines.iter().enumerate() {
+            let row = ui.scope_builder(UiBuilder::new().id_salt(("your_home_need", i)).sense(Sense::click()), |ui| {
+                ui.set_min_height(least);
+                ui.set_min_width(ui.available_width());
+                ui.style_mut().interaction.selectable_labels = false;
+                ui.horizontal(|ui| {
+                    ui.set_min_height(least);
+                    ui.add(egui::Label::new(RichText::new(&l.words).size(theme.font_size_body).color(theme.text_primary())).wrap());
+                });
+            });
+            let resp = row.response.hint("your_home.need_hint");
+            if resp.hovered() {
+                ui.painter().rect_filled(resp.rect, corners(theme), theme.hover_over(theme.bg_card()).gamma_multiply(0.5));
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            }
+            if resp.clicked() {
+                jump_to(ui.ctx(), &l.to);
+            }
         }
     });
 }
 
-/// One hand job in words.
+/// One hand job in words, its area named as the page names it (`garden::titles`).
 pub fn need_words(n: &Need, titles: &HashMap<String, String>, state: &GuiState) -> String {
     let area = |a: &str| titles.get(a).cloned().unwrap_or_else(|| a.to_string());
     match n {
@@ -265,72 +698,12 @@ pub fn need_words(n: &Need, titles: &HashMap<String, String>, state: &GuiState) 
     }
 }
 
-// ── A section ───────────────────────────────────────────────────────────────────────────────
+// ── How each part stands ────────────────────────────────────────────────────────────────────
 
-fn section(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, d: Domain, wide: bool, sends: &mut Vec<Act>) {
-    let (s, words) = standing(d, view, state);
-    tint_section::frame(ui, theme, d.tint(), |ui| {
-        ui.set_min_width(ui.available_width());
-        if header(ui, theme, d, &words, s, wide) {
-            ui.add_space(theme.spacing_xs);
-            detail(ui, theme, state, view, d, sends);
-        }
-    });
-    ui.add_space(theme.spacing_sm);
-}
-
-/// A section's header: its name and, under it, its state in words in its colour; the whole of it
-/// opens and closes the detail (at least a finger's height on a phone). Open at first when the
-/// page is two columns wide, closed on a phone, where the headers alone are the glance.
-fn header(ui: &mut Ui, theme: &Theme, d: Domain, words: &str, s: Standing, wide: bool) -> bool {
-    let id = ui.make_persistent_id(("your_home_open", d.id()));
-    let first = ui.ctx().data(|m| m.get_temp::<bool>(egui::Id::unique(OPEN_ALL))).unwrap_or(wide);
-    let mut open = ui.data_mut(|m| *m.get_temp_mut_or(id, first));
-    let least = widgets::touch::min(ui).y;
-    let block = ui.vertical(|ui| {
-        ui.set_min_height(least);
-        ui.horizontal(|ui| {
-            let size = theme.font_size_heading;
-            let (tri, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
-            let c = tri.center();
-            let r = size * 0.28;
-            let pts = if open {
-                vec![c + Vec2::new(-r, -r * 0.6), c + Vec2::new(r, -r * 0.6), c + Vec2::new(0.0, r * 0.8)]
-            } else {
-                vec![c + Vec2::new(-r * 0.6, -r), c + Vec2::new(-r * 0.6, r), c + Vec2::new(r * 0.8, 0.0)]
-            };
-            ui.painter().add(egui::Shape::convex_polygon(pts, theme.text_secondary(), egui::Stroke::NONE));
-            ui.add(egui::Label::new(RichText::new(d.title()).size(size).strong().color(theme.text_primary())).selectable(false));
-        });
-        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_body).color(colour(theme, s))).selectable(false).wrap());
-    });
-    let resp = ui.interact(block.response.rect, id.with("row"), Sense::click()).hint("your_home.section_hint");
-    if resp.hovered() {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    if resp.clicked() {
-        open = !open;
-        ui.data_mut(|m| m.insert_temp(id, open));
-    }
-    open
-}
-
-/// Where a test or a snapshot asks every section to start open (or closed), whatever the width.
-const OPEN_ALL: &str = "your_home_open_all";
-
-/// Start every section open (`Some(true)`), closed (`Some(false)`), or by the width (`None`, the
-/// app's way): a snapshot shows the detail on a phone, a test measures it.
-pub fn open_all(ctx: &egui::Context, open: Option<bool>) {
-    ctx.data_mut(|m| match open {
-        Some(o) => _ = m.insert_temp(egui::Id::unique(OPEN_ALL), o),
-        None => m.remove::<bool>(egui::Id::unique(OPEN_ALL)),
-    });
-}
-
-/// A section's state in words, and how it stands.
+/// A part's state in words, and how it stands.
 pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, String) {
     match d {
-        Domain::Crops => crops_standing(view),
+        Domain::Crops => crops_standing(state, view),
         Domain::Animals => {
             let alive = view.herd.iter().filter(|r| !r.dead).count() as i64;
             let care = view.herd.iter().filter(|r| r.alert && !r.dead).count() as i64;
@@ -356,19 +729,9 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
             (s, parts.join(", "))
         }
         Domain::Power => {
-            let p = &view.power;
-            let pct = battery_pct(view);
-            let (s, key) = if p.balance_w >= 0.0 {
-                (Standing::Good, "ship_status.power_ok")
-            } else if p.ship.is_some() {
-                (Standing::Good, "ship_status.power_ship")
-            } else if pct.is_none_or(|v| v > BATTERY_LOW_PCT) {
-                (Standing::Watch, "ship_status.power_battery")
-            } else {
-                (Standing::Act, "ship_status.power_low")
-            };
+            let (s, key) = power_state(view);
             let mut parts = vec![t(key).to_string()];
-            if let Some(v) = pct {
+            if let Some(v) = battery_pct(view) {
                 parts.push(tf("your_home.battery_pct", &[("pct", &format!("{v:.0}"))]));
             }
             (s, parts.join(", "))
@@ -392,6 +755,10 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
             }
         }
         Domain::Machines => machines_standing(view),
+        Domain::Drone => {
+            let held = view.drone.as_ref().is_some_and(|d| d.held_launch.is_some());
+            (if held { Standing::Watch } else { Standing::Good }, machines::drone_words(view))
+        }
         Domain::Loops => {
             let figs = super::homes::loop_figures(state);
             let closed = state.homes.homestead_loops.iter().filter(|l| l.closes_given(figs.grown_kcal)).count();
@@ -402,16 +769,25 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
     }
 }
 
-fn crops_standing(view: &HomeView) -> (Standing, String) {
-    let areas = view.crops.iter().filter(|a| a.crops > 0).count() as i64;
+/// How the crops stand: the home's grow areas, leaving out crops in machines the home no longer has
+/// (no hand reaches them; the crops widget sums them in a line of their own).
+fn crops_standing(state: &GuiState, view: &HomeView) -> (Standing, String) {
+    let (s, areas, parts) = crops_parts(state, view);
+    (s, areas.into_iter().chain(parts).collect::<Vec<_>>().join(", "))
+}
+
+/// The crops' state in parts: how it stands, the grow areas planted (None when there are none) and
+/// the rest (ripe, short of water, dead; or that nothing is planted).
+fn crops_parts(state: &GuiState, view: &HomeView) -> (Standing, Option<String>, Vec<String>) {
+    let reach: Vec<&GrowArea> = view.crops.iter().filter(|a| !garden::is_older_area(state, a)).collect();
+    let areas = reach.iter().filter(|a| a.crops > 0).count() as i64;
+    let dead: u32 = reach.iter().map(|a| a.dead).sum();
     if areas == 0 {
-        let dead: u32 = view.crops.iter().map(|a| a.dead).sum();
-        return if dead > 0 { (Standing::Watch, tn("your_home.crops_dead", i64::from(dead), &[])) } else { (Standing::Good, t("your_home.crops_none").to_string()) };
+        return if dead > 0 { (Standing::Watch, None, vec![tn("your_home.crops_dead", i64::from(dead), &[])]) } else { (Standing::Good, None, vec![t("your_home.crops_none").to_string()]) };
     }
-    let ripe: u32 = view.crops.iter().map(|a| a.ripe).sum();
-    let thirsty: u32 = view.crops.iter().map(|a| a.thirsty).sum();
-    let dead: u32 = view.crops.iter().map(|a| a.dead).sum();
-    let mut parts = vec![tn("your_home.crops_areas", areas, &[])];
+    let ripe: u32 = reach.iter().map(|a| a.ripe).sum();
+    let thirsty: u32 = reach.iter().map(|a| a.thirsty).sum();
+    let mut parts = Vec::new();
     if ripe > 0 {
         parts.push(tn("your_home.crops_ripe", i64::from(ripe), &[]));
     }
@@ -422,7 +798,7 @@ fn crops_standing(view: &HomeView) -> (Standing, String) {
         parts.push(tn("your_home.crops_dead", i64::from(dead), &[]));
     }
     let s = if thirsty > 0 || dead > 0 { Standing::Watch } else { Standing::Good };
-    (s, parts.join(", "))
+    (s, Some(tn("your_home.crops_areas", areas, &[])), parts)
 }
 
 fn machines_standing(view: &HomeView) -> (Standing, String) {
@@ -454,12 +830,12 @@ fn machines_standing(view: &HomeView) -> (Standing, String) {
     if parts.is_empty() && !view.machines.is_empty() {
         parts.push(t("your_home.machines_unreported").to_string());
     }
-    if let Some(d) = &view.drone {
-        parts.push(t(match d.phase {
-            DronePhaseView::Docked => "your_home.drone_short_docked",
-            _ => "your_home.drone_short_out",
-        })
-        .to_string());
+    // A home with switches and no automated machine: how many are on, and where to set them.
+    if parts.is_empty() {
+        let on: u32 = view.switches.iter().filter_map(|f| f.on).sum();
+        if !view.switches.is_empty() {
+            parts.push(tf("your_home.switches_on", &[("n", &on)]));
+        }
     }
     let s = if waiting > 0 || stopped > 0 { Standing::Watch } else { Standing::Good };
     (s, parts.join(", "))
@@ -471,57 +847,7 @@ fn battery_pct(view: &HomeView) -> Option<f32> {
     (p.battery_capacity_wh > 0.0).then(|| (p.battery_wh / p.battery_capacity_wh * 100.0).clamp(0.0, 100.0))
 }
 
-// ── The detail ──────────────────────────────────────────────────────────────────────────────
-
-fn detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, d: Domain, sends: &mut Vec<Act>) {
-    match d {
-        Domain::Crops => {
-            crops_detail(ui, theme, state, view);
-            hands(ui, theme, "your_home.hands_crops");
-        }
-        // The section's header already says how many animals and how many need care (`standing`),
-        // so the rows come without those two counts (BUG-428: "7 animals" twice).
-        Domain::Animals => {
-            super::herd::draw_rows_under_counts(ui, theme, &view.herd);
-            hands(ui, theme, "your_home.hands_animals");
-        }
-        Domain::Water => water_detail(ui, theme, state, view),
-        Domain::Power => {
-            power_detail(ui, theme, state, view);
-            if view.power.generators.iter().any(|g| g.fuelled) {
-                hands(ui, theme, "your_home.hands_fuel");
-            }
-        }
-        Domain::Air => air_detail(ui, theme, view),
-        Domain::Storage => {
-            storage_detail(ui, theme, view);
-            hands(ui, theme, "your_home.hands_storage");
-        }
-        Domain::Machines => machines_detail(ui, theme, state, view, sends),
-        Domain::Loops => {
-            let figs = super::homes::loop_figures(state);
-            super::home_loops::draw_home_loops(ui, theme, &state.homes.homestead_loops, &figs.metered, figs.grown_kcal, figs.power_meter);
-        }
-    }
-}
-
-fn crops_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
-    if view.crops.is_empty() {
-        line(ui, theme, t("your_home.crops_none_detail"), theme.text_secondary());
-        return;
-    }
-    let titles = area_titles(state, view);
-    for (i, a) in view.crops.iter().enumerate() {
-        if i > 0 {
-            ui.separator();
-        }
-        let title = titles.get(&a.area).cloned().unwrap_or_else(|| a.area.clone());
-        ui.add(egui::Label::new(RichText::new(title).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
-        for (words, c) in area_lines(a, view) {
-            line(ui, theme, &words, c.map_or(theme.text_secondary(), |s| colour(theme, s)));
-        }
-    }
-}
+// ── Lines shared by the widgets ─────────────────────────────────────────────────────────────
 
 /// A grow area's lines: what grows there, ripe and when the next is, its health and water, its
 /// pests. Each with how it stands, where that matters (None: plain).
@@ -575,26 +901,7 @@ fn rows(ui: &mut Ui, theme: &Theme, salt: &str, rows: &[(&str, String)]) {
     });
 }
 
-fn water_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
-    let w = &view.water;
-    rows(
-        ui,
-        theme,
-        "water",
-        &[
-            (t("ship_status.making"), tf("ship_status.lpm", &[("n", &format!("{:.1}", w.making_lpm))])),
-            (t("ship_status.using"), tf("ship_status.lpm", &[("n", &format!("{:.1}", w.using_lpm))])),
-            (t("ship_status.stored"), tf("ship_status.litres_of", &[("n", &format!("{:.0}", w.stored_l)), ("cap", &format!("{:.0}", w.capacity_l))])),
-        ],
-    );
-    let (s, _) = standing(Domain::Water, view, state);
-    cards::gauge(ui, theme, w.stored_l, w.capacity_l, colour(theme, s));
-    for words in water_lines(state, w) {
-        line(ui, theme, &words, theme.text_secondary());
-    }
-}
-
-/// The Water section's lines under its gauge (BUG-428): each tank fold and what flows into it from
+/// The Water widget's lines under its tank (BUG-428): each tank fold and what flows into it from
 /// outside, the machines that bring water in, those that draw water and send it on changed (a
 /// heater), and the air handlers' coils as water given back from the air, saying so when a coil
 /// condenses nothing.
@@ -658,166 +965,11 @@ fn water_inlet_name(state: &GuiState, key: &str) -> Option<String> {
         .filter(|l| !l.trim().is_empty())
 }
 
-fn power_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
-    let p = &view.power;
-    let kwh = |wh: f32| format!("{:.1}", wh / 1000.0);
-    let mut r = vec![
-        (t("ship_status.making"), tf("ship_status.watts", &[("n", &format!("{:.0}", p.making_w))])),
-        (t("ship_status.using"), tf("ship_status.watts", &[("n", &format!("{:.0}", p.using_w))])),
-    ];
-    if let Some(pct) = battery_pct(view) {
-        r.push((t("ship_status.battery"), fill(t_marked("ship_status.kwh_of"), &[("n", &kwh(p.battery_wh)), ("cap", &kwh(p.battery_capacity_wh)), ("pct", &format!("{pct:.0}"))])));
-        r.push((t("ship_status.hours_left"), tf("ship_status.hours", &[("n", &format!("{:.1}", p.hours_left))])));
-    }
-    if let Some(ship) = &p.ship {
-        r.push((t("ship_status.drawing"), tf("ship_status.watts", &[("n", &format!("{:.0}", ship.drawn_w))])));
-        r.push((t("ship_status.returning"), tf("ship_status.watts", &[("n", &format!("{:.0}", ship.returned_w))])));
-    }
-    rows(ui, theme, "power", &r);
-    if let Some(pct) = battery_pct(view) {
-        let s = if pct > BATTERY_LOW_PCT { Standing::Good } else { Standing::Act };
-        cards::gauge(ui, theme, pct, 100.0, colour(theme, s));
-    }
-    for g in &p.generators {
-        let mut words = vec![tf("your_home.running_of", &[("running", &g.running), ("n", &g.count)]), tf("ship_status.watts", &[("n", &format!("{:.0}", g.watts))])];
-        if g.fuelled {
-            words.push(tn("your_home.fuel_units", i64::from(g.fuel_units), &[]));
-        }
-        line(ui, theme, &format!("{}: {}", machine_name(state, &g.machine), words.join(", ")), theme.text_secondary());
-    }
-    for b in &p.batteries {
-        let pct = if b.capacity_wh > 0.0 { b.charge_wh / b.capacity_wh * 100.0 } else { 0.0 };
-        let words = fill(t_marked("ship_status.kwh_of"), &[("n", &kwh(b.charge_wh)), ("cap", &kwh(b.capacity_wh)), ("pct", &format!("{pct:.0}"))]);
-        widgets::glossary_words(ui, theme, &format!("{}: {words}", counted(state, &b.machine, b.count)), theme.font_size_body, theme.text_secondary());
-    }
-}
-
-fn air_detail(ui: &mut Ui, theme: &Theme, view: &HomeView) {
-    let a = &view.air;
-    if a.known {
-        rows(
-            ui,
-            theme,
-            "air",
-            &[
-                (t("ship_status.oxygen"), tf("ship_status.percent", &[("n", &format!("{:.1}", a.o2_pct))])),
-                (t("ship_status.co2"), tf("ship_status.percent", &[("n", &format!("{:.2}", a.co2_pct))])),
-                (t("ship_status.pressure"), fill(t_marked("ship_status.atm"), &[("n", &format!("{:.2}", a.pressure_atm))])),
-                (t("ship_status.temperature"), tf("ship_status.celsius", &[("n", &format!("{:.1}", a.temp_c))])),
-            ],
-        );
-    } else {
-        line(ui, theme, t("your_home.air_ship_detail"), theme.text_secondary());
-    }
-    for r in &a.rooms {
-        let mut parts = vec![tf("your_home.room_humidity", &[("n", &format!("{:.0}", r.rh_pct))])];
-        if let Some(ppm) = r.co2_ppm {
-            parts.push(tf("your_home.room_co2", &[("n", &format!("{ppm:.0}"))]));
-        }
-        parts.push(tf("ship_status.celsius", &[("n", &format!("{:.1}", r.temp_c))]));
-        let name = if r.tent { tf("your_home.room_tent", &[("name", &r.name)]) } else { r.name.clone() };
-        line(ui, theme, &format!("{name}: {}", parts.join(", ")), theme.text_secondary());
-    }
-}
-
-fn storage_detail(ui: &mut Ui, theme: &Theme, view: &HomeView) {
-    let st = &view.storage;
-    if st.items == 0 {
-        line(ui, theme, t("your_home.storage_empty_detail"), theme.text_secondary());
-        return;
-    }
-    for item in &st.top {
-        line(ui, theme, &tf("your_home.stored_item", &[("name", &item.name), ("n", &item.count)]), theme.text_secondary());
-    }
-    let more = st.kinds as usize - st.top.len().min(st.kinds as usize);
-    if more > 0 {
-        line(ui, theme, &tn("your_home.stored_more", more as i64, &[]), theme.text_muted());
-    }
-}
-
 /// Where a person would look for a hand job's control, a line saying it needs their character in the
 /// world (section 3: hand jobs are never buttons here).
 fn hands(ui: &mut Ui, theme: &Theme, key: &'static str) {
     ui.add_space(theme.spacing_xs);
     widgets::glossary_note(ui, theme, key);
-}
-
-fn machines_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, sends: &mut Vec<Act>) {
-    for (i, m) in view.machines.iter().enumerate() {
-        if i > 0 {
-            ui.separator();
-        }
-        ui.add(egui::Label::new(RichText::new(counted(state, &m.machine, m.ids.len() as u32)).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
-        let (s, words) = auto_words(m);
-        line(ui, theme, &words, colour(theme, s));
-        // What it makes and keeps, set as the walk-up card sets it (gui/home_acts.rs), for every
-        // machine of the fold at once.
-        let salt = m.ids.join(",");
-        let options = home_acts::station_options(state, &m.machine);
-        let fold = || Machines::Ids(m.ids.clone());
-        if options.is_empty() {
-            line(ui, theme, &tf("your_home.machine_makes", &[("recipe", &m.recipe_name)]), theme.text_secondary());
-        } else if let Some(recipe) = home_acts::recipe_control(ui, theme, &salt, &m.recipe, &options) {
-            sends.push(Act::Makes { machines: fold(), recipe, keep: m.keep });
-        }
-        if let Some(keep) = home_acts::keep_control(ui, theme, &salt, m.keep) {
-            sends.push(Act::Makes { machines: fold(), recipe: m.recipe.clone(), keep });
-        }
-    }
-    if !view.switches.is_empty() {
-        if !view.machines.is_empty() {
-            ui.separator();
-        }
-        ui.add(egui::Label::new(RichText::new(t("your_home.switches")).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
-        for f in &view.switches {
-            switch_row(ui, theme, state, f, sends);
-        }
-    }
-    if let Some(d) = &view.drone {
-        if !view.machines.is_empty() || !view.switches.is_empty() {
-            ui.separator();
-        }
-        ui.add(egui::Label::new(RichText::new(t("your_home.drone")).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
-        let back = d.back_at.map(|at| when(at, view)).unwrap_or_default();
-        let place = match d.phase {
-            DronePhaseView::Docked => tf("your_home.drone_docked", &[("pct", &format!("{:.0}", d.pack_pct))]),
-            DronePhaseView::Outbound => tf("your_home.drone_outbound", &[("target", &d.target), ("when", &back)]),
-            DronePhaseView::Mining => tf("your_home.drone_mining", &[("target", &d.target), ("when", &back)]),
-            DronePhaseView::Returning => tf("your_home.drone_returning", &[("cargo", &d.cargo), ("cap", &d.capacity), ("when", &back)]),
-        };
-        line(ui, theme, &place, theme.text_secondary());
-        if let Some(target) = &d.keep_mining {
-            ui.horizontal_wrapped(|ui| {
-                line(ui, theme, &tf("your_home.drone_keep", &[("target", target)]), theme.text_secondary());
-                // Keep mining off, through the one judge as the Mining panel's Stop. A new trip is
-                // the Mining panel's for now: it needs the asteroids, which the view does not carry.
-                if widgets::Button::secondary(t("your_home.keep_mining_stop")).hint("your_home.keep_mining_stop_hint").show(ui, theme) {
-                    sends.push(Act::KeepMining { order: None });
-                }
-            });
-        }
-        if let Some(target) = &d.held_launch {
-            line(ui, theme, &tf("your_home.drone_held", &[("target", target)]), theme.text_secondary());
-        }
-        line(ui, theme, &tn("your_home.drone_trips", i64::from(d.trips_left), &[]), theme.text_muted());
-    }
-}
-
-/// A row of switches: one machine type, its switch for all of them (`Machines::Every`) and its
-/// thermostat, drawn as the walk-up card draws one machine's.
-fn switch_row(ui: &mut Ui, theme: &Theme, state: &GuiState, f: &SwitchFold, sends: &mut Vec<Act>) {
-    line(ui, theme, &counted(state, &f.machine, f.count), theme.text_secondary());
-    let every = || Machines::Every(f.machine.clone());
-    if let Some(on) = f.on {
-        if let Some(target) = home_acts::power_control(ui, theme, on, f.count) {
-            sends.push(Act::Power { machines: every(), on: target });
-        }
-    }
-    if let Some((set, lo, hi)) = f.setpoint {
-        if let Some(celsius) = home_acts::setpoint_control(ui, theme, &f.machine, set, lo, hi) {
-            sends.push(Act::Setpoint { machines: every(), celsius });
-        }
-    }
 }
 
 /// What an automated machine is doing, in words, and how that stands.
@@ -841,7 +993,7 @@ pub fn auto_words(m: &AutoMachine) -> (Standing, String) {
 
 // ── Words from the view's ids ───────────────────────────────────────────────────────────────
 
-/// A wrapping line of small text.
+/// A wrapping line of text.
 fn line(ui: &mut Ui, theme: &Theme, words: &str, c: egui::Color32) {
     ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_body).color(c)).wrap());
 }
@@ -887,32 +1039,6 @@ fn readable(id: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
-/// Each grow area's title as the Inventory's Garden titles its groups: a tower design's name, a
-/// garden area's label, a placed machine's name with its number, or "Planted by hand" for crops in
-/// none (gui/organize.rs `machine_crop_groups`).
-pub fn area_titles(state: &GuiState, view: &HomeView) -> HashMap<String, String> {
-    let mut out: HashMap<String, String> = HashMap::new();
-    let mut rest: Vec<&str> = Vec::new();
-    for a in view.crops.iter().map(|a| a.area.as_str()) {
-        if a.is_empty() {
-            out.insert(String::new(), t("your_home.by_hand").to_string());
-        } else if let Some(tower) = state.build.tower_configs.iter().find(|tc| tc.id == a) {
-            out.insert(a.to_string(), tower.name.clone());
-        } else if let Some(g) = state.homes.garden_areas.iter().find(|g| g.machine_id == a) {
-            out.insert(a.to_string(), g.label.clone());
-        } else {
-            rest.push(a);
-        }
-    }
-    if !rest.is_empty() {
-        let types = state.homes.home_machines.as_ref().map(|h| super::inventory::machine_types_of(h, &rest)).unwrap_or_default();
-        for (id, title) in crate::gui::machine_crop_groups(&rest, &[], &types, &state.homes.garden_areas) {
-            out.insert(id, title);
-        }
-    }
-    out
-}
-
 // ── The Play hub's card ─────────────────────────────────────────────────────────────────────
 
 /// What the Play hub's Your home card says (pages/play.rs): how the home is, its crops, and how
@@ -928,7 +1054,7 @@ pub fn hub_summary(state: &GuiState) -> Vec<String> {
     if view.rules == Rules::Held {
         out.push(t("your_home.hub_held").to_string());
     }
-    out.push(tf("your_home.hub_crops", &[("crops", &crops_standing(view).1)]));
+    out.push(tf("your_home.hub_crops", &[("crops", &crops_standing(state, view).1)]));
     let n = view.needs.len() as i64;
     out.push(if n == 0 { t("your_home.hub_no_needs").to_string() } else { tn("your_home.hub_needs", n, &[]) });
     out

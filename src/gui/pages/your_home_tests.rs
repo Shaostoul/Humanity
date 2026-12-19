@@ -59,6 +59,339 @@ pub(crate) fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect, egui::Re
     found
 }
 
+/// The grow areas of the operator's save on 2026-12-18 (his screenshot of the page that day; the
+/// dashboard section of docs/design/companion-play.md): the old acre's 24 towers, two apothecary
+/// towers, six mushroom racks, ten oilseed beds and four fields, beside the Commons' nine towers,
+/// two apothecary towers and rack. (tag, main plant, living crops, ripe, other plants.)
+pub(crate) fn operator_save_areas() -> Vec<(String, &'static str, u32, u32, u32)> {
+    let mut out: Vec<(String, &'static str, u32, u32, u32)> = Vec::new();
+    for i in 0..24 {
+        out.push((format!("ntower_{i}"), "lettuce", 10, if i == 0 { 9 } else { 10 }, 9));
+    }
+    for t in ["apoth_1", "apoth_2", "apoth_c1", "apoth_c2"] {
+        out.push((t.to_string(), "basil", 13, 11, 12));
+    }
+    for i in 0..9 {
+        out.push((format!("ctower_{i}"), "lettuce", 10, 10, 9));
+    }
+    for i in 0..6 {
+        out.push((format!("mush_{i}"), "oyster_mushroom", 2, 2, 0));
+    }
+    out.push(("mush_c1".to_string(), "oyster_mushroom", 2, 2, 0));
+    for i in 0..10 {
+        out.push((format!("oilbed_{i}"), "flax", 1, 0, 0));
+    }
+    for t in ["grain_field_1", "legume_field_1", "oilseed_field_1", "tuber_field_1"] {
+        out.push((t.to_string(), "wheat", 1, 1, 0));
+    }
+    out
+}
+
+/// The shipped ring home's own grow machines (data/machines/home_cell.ron; the ship's rows, which
+/// its file merges in, left out), each with its type, its places and what one is called, as the
+/// engine publishes them for the farm (engine/home_meshes.rs `publish_grow_plots`: a tower's cups
+/// from its design, a bed's plots from its grow medium).
+pub(crate) fn ring_home_grow_machines(state: &GuiState) -> Vec<(String, String, u32, &'static str)> {
+    let Some(home) = state.homes.home_machines.as_ref() else { return Vec::new() };
+    let mut out = Vec::new();
+    for i in home.all_instances() {
+        if humanity_ship::machines::MachineHome::is_ship_zone(&i.zone) {
+            continue;
+        }
+        let Some(m) = state.homes.grow_media.iter().find(|m| m.matches(&i.machine)) else { continue };
+        let tower = i.machine.strip_prefix("aeroponic_tower_").and_then(|k| state.build.tower_configs.iter().find(|t| t.id == k));
+        let (places, unit) = match tower {
+            Some(t) => (t.slots, "cup"),
+            None => (m.plots.max(1), if m.stacked { "shelf" } else { "plot" }),
+        };
+        out.push((i.id.clone(), i.machine.clone(), places, unit));
+    }
+    out.sort_by(|a, b| humanity_systems::home_view::natural_order(&a.0, &b.0));
+    out
+}
+
+/// A place's crop for the planted ring home: spread by a fixed rule, so the snapshot is the same
+/// every run (some empty, some dead, most growing, a share ripe, a few short of water).
+fn planted_cell(k: usize, slot: u32, plant: &str) -> Option<humanity_systems::home_view::tiles::Cell> {
+    use humanity_systems::home_view::tiles::Cell;
+    let h = ((k as u32).wrapping_mul(2_654_435_761) ^ slot.wrapping_mul(40_503)).wrapping_mul(2_246_822_519) % 100;
+    if h < 6 {
+        return None;
+    }
+    if h < 10 {
+        return Some(Cell { slot, plant: plant.to_string(), dead: true, ..Default::default() });
+    }
+    let growth = ((h * 7 + k as u32 * 13 + slot * 3) % 100) as u8;
+    let ripe = growth >= 85;
+    let thirsty = !ripe && h % 17 == 0;
+    Some(Cell {
+        slot,
+        plant: plant.to_string(),
+        growth: if ripe { 100 } else { growth },
+        health: (70 + h % 30) as u8,
+        water: if thirsty { 12 } else { (60 + h % 40) as u8 },
+        ripe,
+        thirsty,
+        dead: false,
+        ripe_at: (!ripe).then(|| 80_000.0 + f64::from(100 - growth) * 3_600.0),
+    })
+}
+
+/// A grow area's figures from its cells, as the view counts them (home_view's `crops`).
+fn area_from_cells(area: &str, machine: &str, places: u32, unit: &str, cells: &[humanity_systems::home_view::tiles::Cell]) -> GrowArea {
+    let living: Vec<_> = cells.iter().filter(|c| !c.dead).collect();
+    let mut by: Vec<(String, u32)> = Vec::new();
+    for c in &living {
+        match by.iter_mut().find(|b| b.0 == c.plant) {
+            Some(b) => b.1 += 1,
+            None => by.push((c.plant.clone(), 1)),
+        }
+    }
+    by.sort_by(|x, y| y.1.cmp(&x.1).then_with(|| x.0.cmp(&y.0)));
+    let n = living.len() as u32;
+    let mean = |f: &dyn Fn(&humanity_systems::home_view::tiles::Cell) -> u8| if n == 0 { 0 } else { (living.iter().map(|c| u32::from(f(c))).sum::<u32>() / n) as u8 };
+    GrowArea {
+        area: area.to_string(),
+        machine: machine.to_string(),
+        places,
+        unit: unit.to_string(),
+        plant: by.first().map(|b| b.0.clone()).unwrap_or_default(),
+        others: by.len().saturating_sub(1) as u32,
+        crops: n,
+        ripe: living.iter().filter(|c| c.ripe).count() as u32,
+        dead: cells.iter().filter(|c| c.dead).count() as u32,
+        thirsty: living.iter().filter(|c| c.thirsty).count() as u32,
+        // A crop is short of water only where nothing waters it (the view's rule), so an area with
+        // one is watered by hand.
+        by_hand: living.iter().any(|c| c.thirsty),
+        next_ripe_at: living.iter().filter_map(|c| c.ripe_at).reduce(f64::min),
+        health: mean(&|c| c.health),
+        water: mean(&|c| c.water),
+        ..Default::default()
+    }
+}
+
+/// The view and tiles of the operator's home on 2026-12-18, as the dashboard's view reads it:
+/// every grow machine of the ring home (planted when `planted`, each place by a fixed rule; empty
+/// as in his save otherwise), the crops his save keeps from the old acre as areas with no machine
+/// (the Commons' left out: the ship's), and the rest of the home as the shipped ring home runs (the
+/// ship's water main and 400 V feed up the trunk, seven chickens, a drone). Needs `state` filled
+/// with the household's files first (`fill_operator_state` does both).
+pub(crate) fn operator_view(state: &GuiState, planted: bool) -> (HomeView, Vec<humanity_systems::home_view::tiles::AreaTiles>) {
+    use humanity_systems::animal_care::HerdRow;
+    use humanity_systems::home_view::tiles::AreaTiles;
+    use humanity_systems::home_view::{Air, BatteryFold, DroneView, GeneratorFold, MakerFold, Power, RoomAirView, ShipFeed, Storage, StoredItem, TankFold, Water};
+    let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
+    let mut crops: Vec<GrowArea> = Vec::new();
+    let mut tiles: Vec<AreaTiles> = Vec::new();
+    for (k, (id, machine, places, unit)) in ring_home_grow_machines(state).into_iter().enumerate() {
+        if !planted {
+            crops.push(GrowArea { area: id, machine, places, unit: unit.to_string(), ..Default::default() });
+            continue;
+        }
+        // What the place grows: a tower's design's plantings, cup by cup; a bed's medium's crop.
+        let tower = machine.strip_prefix("aeroponic_tower_").and_then(|d| state.build.tower_configs.iter().find(|t| t.id == d));
+        let plants: Vec<String> = match tower {
+            Some(t) => t.plantings.iter().flat_map(|p| std::iter::repeat_n(p.plant.clone(), p.slots.max(1) as usize)).collect(),
+            None => state.homes.grow_media.iter().find(|m| m.matches(&machine)).and_then(|m| m.default_crop.clone()).into_iter().collect(),
+        };
+        // A rack's medium names no crop (its shelves grow mushrooms from spawn), so an oyster mushroom.
+        let plants = if !plants.is_empty() {
+            plants
+        } else if machine.contains("mushroom") {
+            vec!["oyster_mushroom".to_string()]
+        } else {
+            vec!["lettuce".to_string()]
+        };
+        let cells: Vec<_> = (0..places).filter_map(|s| planted_cell(k, s, &plants[s as usize % plants.len()])).collect();
+        crops.push(area_from_cells(&id, &machine, places, unit, &cells));
+        tiles.push(AreaTiles { area: id, cells });
+    }
+    let ship: std::collections::HashSet<String> = state
+        .homes
+        .home_machines
+        .as_ref()
+        .map(|h| h.all_instances().into_iter().filter(|i| humanity_ship::machines::MachineHome::is_ship_zone(&i.zone)).map(|i| i.id).collect())
+        .unwrap_or_default();
+    for (tag, plant, living, ripe, others) in operator_save_areas() {
+        if ship.contains(&tag) {
+            continue;
+        }
+        crops.push(GrowArea { area: tag, plant: plant.to_string(), others, crops: living, ripe, dead: 50u32.saturating_sub(living).min(40), health: 88, water: 91, ..Default::default() });
+    }
+    crops.sort_by(|a, b| humanity_systems::home_view::natural_order(&a.area, &b.area));
+    let mut needs: Vec<Need> = crops.iter().filter(|a| a.ripe > 0).map(|a| Need::Harvest { area: a.area.clone(), count: a.ripe }).collect();
+    needs.extend(crops.iter().filter(|a| a.thirsty > 0).map(|a| Need::Water { area: a.area.clone(), count: a.thirsty }));
+    needs.push(Need::Collect { kind: "Chicken".into(), count: 3 });
+    let registry = humanity_core::embedded_data::load_data_or_embedded(&data, "plants.csv", humanity_systems::farming::PlantRegistry::from_csv).ok();
+    let plant_names = crops
+        .iter()
+        .flat_map(|a| std::iter::once(a.plant.clone()))
+        .chain(tiles.iter().flat_map(|t| t.cells.iter().map(|c| c.plant.clone())))
+        .filter(|p| !p.is_empty())
+        .map(|p| {
+            let name = registry.as_ref().and_then(|r| r.get(&p)).map_or_else(|| p.clone(), |d| d.name.clone());
+            (p, name)
+        })
+        .collect();
+    let herd = (0..7)
+        .map(|i| HerdRow { title: format!("Chicken {}", i + 1), kind: "Chicken".into(), condition: "Fed and watered".into(), product: if i < 3 { "Egg ready to collect".into() } else { "Egg in 9 h".into() }, ready: i < 3, ..Default::default() })
+        .collect();
+    let view = HomeView {
+        version: 12,
+        as_of: 80_000.0,
+        time_speed: 1.0,
+        rules: Rules::Full,
+        crops,
+        plant_names,
+        herd,
+        water: Water {
+            stored_l: 3_975.6,
+            capacity_l: 8_000.0,
+            making_lpm: 0.48,
+            using_lpm: 0.24,
+            days_left: 11.5,
+            tanks: vec![TankFold { machine: "water_tank".into(), count: 2, litres: 3_975.6, capacity_l: 8_000.0, inflow_lpm: 0.0 }],
+            makers: vec![MakerFold { machine: "trunk_water".into(), count: 1, running: 1, lpm: 0.48 }],
+            from_air: vec![MakerFold { machine: "air_handler".into(), count: 2, running: 2, lpm: 0.21 }],
+            ..Default::default()
+        },
+        power: Power {
+            making_w: 1_840.0,
+            using_w: 1_310.0,
+            balance_w: 530.0,
+            battery_wh: 11_200.0,
+            battery_capacity_wh: 13_500.0,
+            hours_left: 8.5,
+            ship: Some(ShipFeed { drawn_w: 1_200.0, returned_w: 0.0, drawn_kwh: 14.2, returned_kwh: 0.0 }),
+            generators: vec![GeneratorFold { machine: "solar_panel".into(), count: 6, running: 6, watts: 640.0, solar: true, ..Default::default() }],
+            batteries: vec![BatteryFold { machine: "battery".into(), count: 1, charge_wh: 11_200.0, capacity_wh: 13_500.0 }],
+        },
+        air: Air {
+            known: true,
+            o2_pct: 20.8,
+            co2_pct: 0.07,
+            pressure_atm: 1.0,
+            temp_c: 21.4,
+            breathable: true,
+            rooms: vec![
+                RoomAirView { id: "room-warm".into(), name: "Warm greenhouse".into(), rh_pct: 74.0, co2_ppm: Some(620.0), temp_c: 26.1, tent: false },
+                RoomAirView { id: "room-tropical".into(), name: "Tropical greenhouse".into(), rh_pct: 81.0, co2_ppm: Some(640.0), temp_c: 28.3, tent: false },
+            ],
+        },
+        storage: Storage {
+            kinds: 23,
+            items: 412,
+            top: vec![
+                StoredItem { item: "lettuce".into(), name: "Lettuce".into(), count: 96 },
+                StoredItem { item: "basil".into(), name: "Basil".into(), count: 61 },
+                StoredItem { item: "egg".into(), name: "Egg".into(), count: 44 },
+                StoredItem { item: "wheat".into(), name: "Wheat".into(), count: 38 },
+                StoredItem { item: "fertilizer".into(), name: "Fertilizer".into(), count: 30 },
+            ],
+        },
+        drone: Some(DroneView { phase: humanity_systems::home_view::DronePhaseView::Mining, target: "Ceres fragment 7".into(), back_at: Some(83_600.0), cargo: 0, capacity: 40, pack_pct: 64.0, trips_left: 8, keep_mining: Some("Ceres fragment 7".into()), held_launch: None }),
+        needs,
+        ..Default::default()
+    };
+    (view, tiles)
+}
+
+/// The page's GuiState as the operator's game had it: the ring home's household (data/machines/
+/// home_cell.ron with the ship's file merged in), its garden areas, the grow media and the tower
+/// designs, then the view and tiles of `operator_view`, written into `state` (a snapshot's, which
+/// keeps its own Font Size).
+pub(crate) fn fill_operator_state(state: &mut GuiState, planted: bool) {
+    let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
+    let machines = data.join("machines").join("home_cell.ron");
+    state.homes.home_machines = humanity_systems::grow_machines::load_home(&machines);
+    state.homes.garden_areas = crate::gui::load_garden_areas(&machines, &data);
+    state.homes.grow_media = humanity_systems::grow_machines::load_grow_media(&data);
+    state.build.tower_configs = crate::gui::load_tower_configs(&data);
+    let (view, tiles) = operator_view(state, planted);
+    state.homes.home_view = Some(view);
+    state.homes.home_tiles = tiles;
+}
+
+/// The operator's page, its words in one frame on his screen's 2560 points (a desktop, every widget
+/// in sight).
+fn operator_words(planted: bool) -> (Vec<String>, GuiState) {
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    let mut state = GuiState::default();
+    fill_operator_state(&mut state, planted);
+    let (ctx, theme) = phone_ctx();
+    let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(2560.0, 9000.0))), ..Default::default() };
+    let _ = ctx.run_pass(input(), |ctx| draw(ctx, &theme, &mut state));
+    let out = ctx.run_pass(input(), |ctx| draw(ctx, &theme, &mut state));
+    humanity_core::platform::device::set_phone_preview_here(None);
+    (texts(&out).into_iter().map(|(w, _, _)| w).collect(), state)
+}
+
+/// THE OPERATOR'S PAGE NAMES EVERY MACHINE AND SHOWS NO ID (the dashboard, 2026-12-18): his page
+/// listed `apoth_1`, `mush_0` to `mush_5`, `ntower_0` to `ntower_22`, `grain_field_1` and
+/// `legume_field_1` as they were, and the Commons' towers as his. On his save as the view now
+/// reads it, no word on the page is one of those ids, each kind of the ring home's grow machines is
+/// a group named by the household's data with its count, and the old acre's crops are one line.
+#[test]
+fn the_operators_page_names_every_machine_and_shows_no_id() {
+    let (words, state) = operator_words(false);
+    let view = state.homes.home_view.as_ref().expect("the view");
+    let ids = ["ntower_", "apoth_", "mush_", "ctower_", "oilbed_", "_field_1"];
+    for w in &words {
+        assert!(!ids.iter().any(|id| w.contains(id)), "a raw id is on the page: {w:?}");
+    }
+    for g in super::garden::groups(&state, view).into_iter().filter(|g| matches!(g.kind, super::garden::Kind::Machine(_))) {
+        let heading = tn("your_home.counted", g.areas.len() as i64, &[("machine", &g.title)]);
+        assert!(words.iter().any(|w| *w == heading), "the {heading:?} group is drawn: {words:?}");
+    }
+    let older: u32 = view.crops.iter().filter(|a| a.machine.is_empty() && !a.area.is_empty()).map(|a| a.crops + a.dead).sum();
+    assert!(older > 0, "the save's old acre is in the fixture");
+    let line = tn("your_home.older_line", i64::from(older), &[]);
+    assert_eq!(words.iter().filter(|w| **w == line).count(), 1, "the old acre is one line: {line:?}");
+}
+
+/// LIKE JOBS ON LIKE MACHINES ARE ONE LINE (the dashboard): the planted ring home's ripe crops are a
+/// line per kind of grow machine ("Aeroponic tower (16): 400 crops ripe to harvest"), not one per
+/// machine, and the old acre's, which no hand can reach, are none.
+#[test]
+fn like_jobs_on_like_machines_are_one_line() {
+    let (_, state) = operator_words(true);
+    let view = state.homes.home_view.as_ref().expect("the view");
+    let lines = need_lines(&state, view);
+    let titles = super::garden::titles(&state, view);
+    let mut kinds = 0;
+    for g in super::garden::groups(&state, view).into_iter().filter(|g| matches!(g.kind, super::garden::Kind::Machine(_))) {
+        let ripe: Vec<_> = g.areas.iter().filter(|a| a.ripe > 0).collect();
+        if ripe.is_empty() {
+            continue;
+        }
+        kinds += 1;
+        let place = if ripe.len() == 1 { titles[&ripe[0].area].clone() } else { tn("your_home.counted", ripe.len() as i64, &[("machine", &g.title)]) };
+        let words = tn("your_home.need_harvest", i64::from(ripe.iter().map(|a| a.ripe).sum::<u32>()), &[("area", &place)]);
+        let to = format!("crops:{}", g.kind.key());
+        assert!(lines.iter().any(|l| l.words == words && l.to == to), "{words:?} going to {to:?} is a line: {lines:?}");
+    }
+    assert!(kinds > 1, "the planted fixture ripens in more than one kind");
+    assert!(lines.len() < view.needs.len(), "the lines group the view's {} needs: {lines:?}", view.needs.len());
+    assert!(!lines.iter().any(|l| l.words.contains(t("your_home.older_title"))), "no job on the old acre: {lines:?}");
+}
+
+/// A NEED'S LINE GOES TO ITS GROUP (the dashboard): a click on "Aeroponic tower (16): ... ripe to
+/// harvest" asks the page to go to that group, which scrolls there and outlines it.
+#[test]
+fn a_needs_line_goes_to_its_group() {
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    let mut state = GuiState::default();
+    fill_operator_state(&mut state, true);
+    let first = need_lines(&state, state.homes.home_view.as_ref().unwrap()).into_iter().next().expect("a need");
+    let (ctx, theme) = phone_ctx();
+    click_page(&ctx, &theme, &mut state, &first.words);
+    humanity_core::platform::device::set_phone_preview_here(None);
+    let jump = ctx.data(|m| m.get_temp::<Jump>(jump_id())).expect("the page was asked to go somewhere");
+    assert_eq!(jump.to, first.to, "the line goes to its group");
+    assert!(jump.to.starts_with("crops:m:"), "a crop job goes to its kind's group: {}", jump.to);
+}
+
 /// ON A PHONE the page says plainly why it has no home to show, what works instead and what is
 /// coming (CLAUDE.md, "Say plainly when a person's hardware cannot run something"; the Play hub's
 /// `Capability::World3d` notice), and draws no section: rung 1 reads the home from the world on
@@ -92,7 +425,7 @@ fn the_hub_card_says_how_the_home_is() {
     assert_eq!(hub_summary(&state), vec![t("your_home.hub_empty").to_string()], "no view yet");
     let view = HomeView {
         rules: Rules::Held,
-        crops: vec![GrowArea { area: "bed_1".into(), crops: 4, ripe: 2, ..Default::default() }],
+        crops: vec![GrowArea { area: "bed_1".into(), machine: "warm_bed".into(), places: 2, unit: "plot".into(), crops: 4, ripe: 2, ..Default::default() }],
         needs: vec![Need::Harvest { area: "bed_1".into(), count: 2 }],
         ..Default::default()
     };
@@ -118,14 +451,18 @@ fn the_animals_section_says_how_many_once() {
         .collect();
     state.homes.home_view = Some(HomeView { herd, ..Default::default() });
     let (ctx, theme) = phone_ctx();
-    open_all(&ctx, Some(true));
     let out = draw_on_phone(&ctx, &theme, &mut state, PHONE_WHOLE_PAGE, 3);
-    open_all(&ctx, None);
     humanity_core::platform::device::set_phone_preview_here(None);
-    let words: Vec<String> = texts(&out).into_iter().map(|(w, _, _)| w).collect();
+    let all = texts(&out);
+    let words: Vec<String> = all.iter().map(|(w, _, _)| w.clone()).collect();
+    // The widget: what is drawn from its heading down (the status band above it has its own tile
+    // for the animals, which says the count once and how they are in other words).
+    let top = all.iter().filter(|(w, _, _)| w == Domain::Animals.title()).map(|(_, r, _)| r.min.y).fold(f32::MIN, f32::max);
     let seven = tn("home.animals_count", 7, &[]);
-    let n = words.iter().filter(|w| **w == seven).count();
-    assert_eq!(n, 1, "{seven:?} is drawn {n} times: {words:?}");
+    let n = all.iter().filter(|(w, r, _)| *w == seven && r.min.y >= top).count();
+    assert_eq!(n, 1, "{seven:?} is drawn {n} times in the Animals widget: {words:?}");
+    let band = all.iter().filter(|(w, r, _)| *w == seven && r.min.y < top).count();
+    assert_eq!(band, 1, "the status band says {seven:?} once: {words:?}");
     let ready = tn("home.animals_ready", 1, &[]);
     assert!(words.iter().any(|w| *w == ready), "the count the header does not say still shows: {words:?}");
 }
@@ -194,7 +531,6 @@ fn the_pages_controls_send_through_the_one_judge_with_the_views_version() {
     let heaters = SwitchFold { machine: "heater".into(), count: 1, on: Some(1), setpoint: Some((24.0, 10.0, 30.0)) };
     state.homes.home_view = Some(HomeView { version: 7, switches: vec![heaters], ..Default::default() });
     let (ctx, theme) = phone_ctx();
-    open_all(&ctx, Some(true));
     click_page(&ctx, &theme, &mut state, t("home_acts.turn_off"));
     let every = || Machines::Every("heater".into());
     let off = Pending { from: Surface::Page, act: Act::Power { machines: every(), on: false }, seen_v: Some(7) };
@@ -202,7 +538,6 @@ fn the_pages_controls_send_through_the_one_judge_with_the_views_version() {
     state.homes.home_acts.queue.clear();
     click_page(&ctx, &theme, &mut state, "+");
     click_page(&ctx, &theme, &mut state, t("home_acts.set"));
-    open_all(&ctx, None);
     humanity_core::platform::device::set_phone_preview_here(None);
     let warmer = Pending { from: Surface::Page, act: Act::Setpoint { machines: every(), celsius: 25.0 }, seen_v: Some(7) };
     assert_eq!(state.homes.home_acts.queue, vec![warmer], "a degree warmer, then Set");

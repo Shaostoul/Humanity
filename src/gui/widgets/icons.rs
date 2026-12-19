@@ -23,8 +23,9 @@ pub fn paint_moon(painter: &egui::Painter, rect: Rect, color: Color32) {
     painter.add(egui::Shape::line(points, Stroke::new((r * 0.55).max(1.5), color)));
 }
 
-/// A bell inside `rect` (rung 2, 2026-10-31): the header's notices (docs/design/notifications.md,
-/// the in-app list). Stroked, so it reads at 12 px; the same outline as [`paint_bell_off`].
+/// A bell inside `rect` (rung 2, 2026-10-31): a notice (docs/design/notifications.md), on the
+/// in-world banner (widgets/notice_banner.rs); the header's bell became the chat button on
+/// 2026-12-18. Stroked, so it reads at 12 px; the same outline as [`paint_bell_off`].
 pub fn paint_bell(painter: &egui::Painter, rect: Rect, color: Color32) {
     let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
     let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);

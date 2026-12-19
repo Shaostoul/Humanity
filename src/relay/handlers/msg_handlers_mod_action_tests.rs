@@ -269,3 +269,54 @@ fn the_owner_lists_for_sale_and_runs_voice_channels_as_an_admin_does() {
     voice("owner_key", "delete", Some(id), None);
     assert!(room("Hall").is_none(), "the owner deletes it");
 }
+
+/// EVERY DOOR TO MODERATION IS IN THE ADMIN LOG (2026-12-17, BUG-535, GitHub issue 5). The action
+/// registry logged what it ran, but a typed `/ban` (handlers/broadcast.rs `mod_command`) and the
+/// profile's buttons (`handle_mod_action`, a report's decision too) wrote nothing, so a moderator
+/// could ban someone and the log showed nothing. Each now writes the registry's row: the action id,
+/// what was done and never to whom, whether it applied; a member's refused attempt writes nothing.
+/// Seen red 2026-12-17 without the two `log_moderation` calls: "/mute typed is in the log".
+#[test]
+fn every_door_to_moderation_is_in_the_admin_log() {
+    let st = fresh_state();
+    st.db.set_role("admin_key", "admin").unwrap();
+    st.db.set_role("mod_key", "mod").unwrap();
+    for (name, key) in [("Victim", "victim_key"), ("Other", "other_key")] {
+        st.db.register_name(name, key).unwrap();
+        st.db.join_server(key, name).unwrap();
+    }
+    let rows = || st.db.admin_log_recent(100).unwrap();
+    let logged = |action: &str, ok: bool| rows().iter().filter(|r| r.action == action && r.ok == ok).count();
+
+    // Typed in chat.
+    block(crate::relay::handlers::broadcast::mod_command(&st, "admin_key", "/mute", "Other"));
+    assert_eq!(logged("members.mute", true), 1, "/mute typed is in the log");
+    block(crate::relay::handlers::broadcast::mod_command(&st, "admin_key", "/ban", "Victim"));
+    assert!(st.db.is_banned("victim_key").unwrap(), "the ban itself still works");
+    assert_eq!(logged("members.ban", true), 1, "/ban typed is in the log");
+    block(crate::relay::handlers::broadcast::mod_command(&st, "admin_key", "/unban", "Victim"));
+    assert_eq!(logged("members.unban", true), 1, "/unban typed is in the log");
+    block(crate::relay::handlers::broadcast::mod_command(&st, "mod_key", "/ban", "Other"));
+    assert_eq!(logged("members.ban", false), 1, "a moderator's refused /ban is logged as not applied");
+    block(crate::relay::handlers::broadcast::mod_command(&st, "admin_key", "/kick", ""));
+    block(crate::relay::handlers::broadcast::mod_command(&st, "other_key", "/kick", "Victim"));
+    assert_eq!(rows().len(), 4, "a bare command and a member's attempt write nothing");
+
+    // The profile's buttons.
+    block(handle_mod_action(&st, "mod_key", "unmute", "other_key", "Other"));
+    assert_eq!(logged("members.unmute", true), 1, "the Unmute button is in the log");
+    block(handle_mod_action(&st, "mod_key", "ban", "other_key", "Other"));
+    assert_eq!(logged("members.ban", false), 2, "a moderator's refused Ban button is logged as not applied");
+    block(handle_mod_action(&st, "admin_key", "mod", "other_key", "Other"));
+    assert_eq!(logged("members.mod", true), 1, "the Make moderator button is in the log");
+    block(handle_mod_action(&st, "rando_key", "kick", "other_key", "Other"));
+    block(handle_mod_action(&st, "admin_key", "warn", "other_key", "Other"));
+    assert_eq!(rows().len(), 7, "a member's click and a warning (it keeps nothing) write nothing");
+
+    for r in rows() {
+        for whom in ["Victim", "Other", "victim_key", "other_key"] {
+            assert!(!r.summary.contains(whom), "{}: the log says what, never whom: {}", r.action, r.summary);
+        }
+        assert_ne!(r.admin_fingerprint, "admin_key", "the admin is a fingerprint, never the key");
+    }
+}

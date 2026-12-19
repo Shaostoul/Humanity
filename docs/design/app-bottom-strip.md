@@ -1,10 +1,11 @@
-# The bottom of the app screen: an unfinished-software warning, a chat footer, an Overview page
+# The bottom of the app screen: an unfinished-software warning, the chat on every page, an Overview page
 
 <!-- planned files: data/overview/demo_character.json data/overview/tiles.json -->
 
 **Status (2026-10-30):** planned whole; **rung 1 built** (the warning, both apps, its Library
 page); **its mute built 2026-11-02** (section 3.5, from his answer to decision 1); **the chat
-footer, rungs 2 and 3, built 2026-11-15 on the desktop** (section 4.7); **with the four corners the
+footer, rungs 2 and 3, built 2026-11-15 on the desktop** (section 4.7), **replaced on 2026-12-18 by
+the chat box on both apps** (section 4.8; docs/design/navigation-redesign.md 13.17); **with the four corners the
 warning is a WIP badge at the top right instead, since 2026-12-14** (section 3.7). The Overview page waits for
 the plan for the top menu (decision 5). Decisions for the operator are in section 7; nothing here is
 decided for him except where his own words say so.
@@ -61,8 +62,9 @@ and the Library; he is weighing an Overview page instead, or as well (section 5.
  |   the page                                                   |
  |                                                              |
  | (the page's own bottom panels: crafting queue, palette)      |
- +--------------------------------------------------------------+
- | chat footer: one line, or a short wide strip     (rung 2, 3) |
+ |                                   +--------------------------+
+ |                                   | the chat box, when open  |
+ |                                   | (2026-12-18, section 4.8)|
  +--------------------------------------------------------------+
  | unfinished-software warning: one line            (rung 1)    |
  +--------------------------------------------------------------+
@@ -71,15 +73,18 @@ and the Library; he is weighing an Overview page instead, or as well (section 5.
 
 - **One entry point**, `gui::bottom_strip::draw`, called once a frame by `lib.rs` after the top
   menu and before the page. egui stacks bottom panels in the order they are added, the first
-  outermost, so it adds the warning first and the chat footer after it; the page's own bottom panels
-  come later still and sit above both, and its side panels end where the strip begins.
+  outermost, so it adds the warning first (and the update line); the page's own bottom panels
+  come later and sit above it, and its side panels end where the strip begins. The chat box
+  (`gui/chat_box.rs`, section 4.8) is not a panel: it stands on the strip at the window's right,
+  over the page, on the footer's layer (`layers::Layer::Footer`). Until 2026-12-18 the chat footer
+  was the strip's second panel, across the whole window.
 - **Where it shows:** every page a person reads, the title screen included; never the
   first-person world (`GuiPage::None`); never an in-world screen (the dispatch table does not call
   it, so a monitor in the world stays part of the world).
 - **The website** builds the same layers in `shell.js`: the warning fixed at `bottom: 0`, the
   footer standing on it (`bottom: var(--hos-wip-h)`), and a spacer as the page's last element so
-  nothing is hidden under it (the chat page's message box included). A future chat footer would
-  stand on the warning the same way (section 4.6). **Every other element fixed or sticky at the
+  nothing is hidden under it (the chat page's message box included). The chat box stands on the
+  warning the same way (section 4.8). **Every other element fixed or sticky at the
   bottom of the window stands on it too** (2026-10-30): `bottom: var(--hos-wip-h, 0px)`, or
   `calc(<its offset> + var(--hos-wip-h, 0px))`, Settings' Save bar, the chat's phone drawers, the
   Tasks drawer, the dialogs' backdrops and the toasts among them; the one other answer is a layer
@@ -260,7 +265,10 @@ page; the update offer and the chat footer still stand at the bottom. The badge 
 gives back the strip's room, and the badge takes none of the page's), and it goes at version 1.0
 with the strip (`wip_shown`).
 
-## 4. The chat footer (rungs 2 and 3, BUILT 2026-11-15, desktop)
+## 4. The chat footer (rungs 2 and 3, BUILT 2026-11-15, desktop; REPLACED 2026-12-18)
+
+Sections 4.1 to 4.7 are the footer as it was planned and built; section 4.8 is the chat box that
+replaced it on 2026-12-18, on both apps.
 
 ### 4.1 What it is
 
@@ -292,7 +300,7 @@ footer back in the state it was in.
 
 ### 4.4 Code shape
 
-`src/gui/bottom_strip/chat_footer.rs`, drawn by `bottom_strip::draw` after the warning. The message
+`src/gui/bottom_strip/chat_footer.rs` (removed), drawn by `bottom_strip::draw` after the warning. The message
 rows and the composer must be the Chat page's own, not a second copy: rung 2 extracts the row
 renderer and the composer from `pages/chat.rs` (which is at its file-size budget) into
 `pages/chat/rows.rs` and `pages/chat/composer.rs` that both call. That extraction is why it waits
@@ -345,16 +353,47 @@ overrule):
 
 | Part | Where |
 |---|---|
-| The footer | `src/gui/bottom_strip/chat_footer.rs`, drawn by `bottom_strip::draw_at` after the warning |
+| The footer | `src/gui/bottom_strip/chat_footer.rs` (removed), drawn by `bottom_strip::draw_at` after the warning |
 | The rows and the composer, one copy each | `src/gui/pages/chat/rows.rs`, `src/gui/pages/chat/composer.rs` (moved whole out of `chat.rs`, 4_366 lines to 2_744) |
 | Setting | config.json `chat_footer` {`mode`, `height`}, read leniently; Settings > Appearance > Chat footer |
 | Key | `data/keymaps.ron` (`id`), `pages/keymap.rs` `shortcut` |
 | Words | `data/i18n/en.json` `chat_footer.*` (and the moved rows' and composer's words, `chat.*`) |
 | Tests | `chat_footer_tests.rs` (drawn on a page and not on Chat, the title screen, in the world or signed out; folded is one line; unfolded's box on screen above the warning and with it muted; a typed line through the Chat page's send path; the same draft; Off takes no room; the key; windows stand on it; the unread count; the lenient read), `keymap.rs` (every shortcut row reads) |
-| Pictures | `tests/snapshots/chat_footer_folded.png`, `chat_footer_unfolded.png` |
+| Pictures | `tests/snapshots/chat_footer_folded.png` (removed), `chat_footer_unfolded.png` (both removed with the footer) |
 
 **Left for later:** a channel picker in the footer itself (today Open in Chat changes channel); the
-Chat page's Attach, search and pins from the footer; the website (decision 4).
+Chat page's Attach, search and pins from the footer; the website (decision 4). All three came with
+the chat box (4.8): its rooms list, the composer's tools, and the website's box.
+
+### 4.8 Replaced by the chat box (2026-12-18, both apps)
+
+The operator, 2026-12-18, of the Society page: "I'm not liking how the current chat line spans the
+full width of the window." And: "we could just have a resizable box appear for the chat at the
+bottom right. Like the button expands. The top left of the box remains the chat icon but when
+expanded it collapses the chat window. This way the chat window can look the same in the society
+window too and all other pages." So the footer, its Settings row (Off, Folded, Unfolded) and its
+key went, and the chat on every page is the chat box, opened by the chat button (the bell's place
+in the top menu). The whole design is docs/design/navigation-redesign.md 13.17; what it means for
+this strip:
+
+- **It is not a strip.** The box stands on the warning (and the update line) at the window's
+  right, its bottom on `bottom_strip::room_above`, its top under the top menu, its size kept
+  (config.json `chat_box` {`open`, `width`, `height`}). `bottom_strip::height` is the warning
+  and the update line alone again; a window anchored to the bottom stands on them, not on the box.
+- **What carried over from the footer:** the Chat page's own rows and composer (`Place::Box`, with
+  the composer's tools now), one conversation and one draft shared with the Chat page, the unread
+  count, Open in Chat, Alt+C (`data/keybinds.toml` `chat_box`), and "never on Chat, the title
+  screen or in the world".
+- **The website** has it too, standing on the warning through `--hos-wip-h` as section 2 asks: the
+  Chat page itself in a frame (`/chat/?box=1`), so it is one chat, not a second.
+
+| Part | Where |
+|---|---|
+| The box | `src/gui/chat_box.rs` (tests `chat_box_tests.rs`); web `web/shared/shell.js` ("The chat button and the chat box") |
+| Its kept size | config.json `chat_box`, read leniently (`chat_box::read_kept`); web localStorage `hos_chat_box` |
+| Pictures | `tests/snapshots/chat_box.png`, `chat_box_wide.png`, `corners_chat_box.png` |
+
+Checked against the code 2026-12-18.
 
 ## 5. The Overview page (rungs 4 to 6, NOT BUILT)
 
@@ -421,11 +460,11 @@ active character changes; no file is read per frame; no cache is kept.
 1. **The warning** (BUILT 2026-10-30): both apps, its words, its token, its Library page, its
    tests, its snapshots. Checks: `just lints`, `just test-lib`, the relay check,
    `node --test scripts/tests/`, `node scripts/check-doc-links.js`, the snapshots read by eye.
-2. **The chat footer, folded** (BUILT 2026-11-15, section 4.7): extract the row renderer and
+2. **The chat footer, folded** (BUILT 2026-11-15, section 4.7; replaced 2026-12-18 by the chat box, 4.8): extract the row renderer and
    composer from `chat.rs`; the folded line; Open in Chat; the Settings row. Checks: a headless test
    that sending from the footer goes through the Chat page's send path, a snapshot folded over the
    Inventory page.
-3. **The chat footer, unfolded** (BUILT 2026-11-15): the strip, its resize, the composer, the
+3. **The chat footer, unfolded** (BUILT 2026-11-15; replaced with it): the strip, its resize, the composer, the
    keymap entry. Checks: the same draft on both views; a snapshot unfolded.
 4. **The Overview, Sim side, live:** the tiles from `tiles.json`, the readers, the demo
    character; reachable from the menu. Checks: snapshots with the demo state, a test that every

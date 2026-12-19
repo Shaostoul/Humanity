@@ -124,6 +124,13 @@ fn shipped_homes() -> Vec<Home> {
             }
         }
     }
+    // And the two-storey homestead with the acre's two households, its front door cut through its
+    // shell on the fixture ship's p1 (`crate::test_homes`, 2026-12-18).
+    let ship = crate::test_homes::two_storey_ship();
+    let cuts = ship.shell_cuts_for_zone(ship.home_zone_index());
+    for file in crate::test_homes::TWO_STOREY_HOUSEHOLDS {
+        out.push(Home { kind: crate::test_homes::TWO_STOREY_KIND.to_string(), design: crate::test_homes::two_storey_homestead(), file: file.to_string(), cuts: cuts.clone() });
+    }
     out
 }
 
@@ -190,6 +197,16 @@ fn doorways(body: &HomeStructure, cuts: &[ShellCut]) -> Vec<Doorway> {
         let u = (b - a) / len;
         for o in w.openings.iter().filter(|o| o.kind == OpeningKind::Door && o.style != "fixed") {
             let centre = a + u * (o.at + o.width * 0.5);
+            let n = Vec2::new(-u.y, u.x);
+            // A side whose room is a shaft, under 1.5 m across (the trunk's riser shaft, 2026-12-18:
+            // its lines are reached through its access door with an arm, not walked into), is no
+            // side a person comes through from: no clear zone, no step in. The 1.5 m is the width
+            // under which the room finder holds no room (home_structure.rs, the shipped home's
+            // rooms test).
+            let shaft = |side: f32| {
+                let p = centre + n * side * (w.resolved_thickness() * 0.5 + 0.2);
+                body.zones.iter().any(|z| (z.size.0 < 1.5 || z.size.2 < 1.5) && p.x > z.origin.0 && p.x < z.origin.0 + z.size.0 && p.y > z.origin.2 && p.y < z.origin.2 + z.size.2)
+            };
             out.push(Doorway {
                 name: format!("{:.2} m {} door at ({:.2}, {:.2})", o.width, o.style, centre.x, centre.y),
                 centre,
@@ -200,7 +217,7 @@ fn doorways(body: &HomeStructure, cuts: &[ShellCut]) -> Vec<Doorway> {
                 foot: w.base + o.sill,
                 top: w.base + o.sill + o.height,
                 swings: o.style == "swing",
-                sides: vec![1.0, -1.0],
+                sides: [1.0, -1.0].into_iter().filter(|&s| !shaft(s)).collect(),
             });
         }
     }
@@ -318,7 +335,9 @@ fn walk_problems(h: &Home, home: &MachineHome) -> Walk {
         let on_floor = |p: Vec2| floor.iter().any(|r| r.contains(p.x, p.y));
         let mesh = NavMesh::build(&NavInput { min: (0.0, 0.0), max: (b.width, b.depth), feet_y: st.floor, walls: &walls, footprints: &prints, floor: &floor, radius: PLAYER_RADIUS });
         let joined = |p: Vec2| mesh.poly_at(p).map(|q| mesh.component(q));
-        let rooms: Vec<(usize, &crate::home_structure::Zone)> = b.zones.iter().enumerate().filter(|(_, z)| b.storey_of_zone(z) == k).collect();
+        // A shaft under 1.5 m across (the trunk's riser shaft) is reached into, not walked into: no
+        // room of the walk (as `doorways` gives its side no step in).
+        let rooms: Vec<(usize, &crate::home_structure::Zone)> = b.zones.iter().enumerate().filter(|(_, z)| b.storey_of_zone(z) == k && z.size.0 >= 1.5 && z.size.2 >= 1.5).collect();
         // Each doorway's way in from each side: the room it is in, and which piece of walkable
         // floor a body standing there is on (a little either way along the doorway).
         let mut ways: Vec<(Option<usize>, Option<u32>)> = Vec::new();
@@ -415,14 +434,16 @@ fn moved(homes: &[Home], kind: &str, file: &str, id: &str, x: f32, z: f32, rot: 
 #[test]
 fn no_piece_stands_in_a_doorway() {
     let homes = shipped_homes();
-    // The homestead with each of its two households and the cabin (2026-12-11: 89 doorways).
+    // The shipped homestead with its household, and the two-storey one with each of its two
+    // (2026-12-11: the acre with its two and the cabin, 89 doorways).
     assert!(homes.len() >= 3, "every shipped design with its households is checked, got {}", homes.len());
     let doors: usize = homes.iter().map(|h| doorways(&h.design.body, &h.cuts).len()).sum();
     assert!(doors >= 85, "the homes' doorways are read: {doors}");
-    // The cabin's and the homestead's front doors are cut through the shell, and are doorways (a
-    // front garden open onto the street along an open span would not be).
-    let shell_doors = homes.iter().filter(|h| doorways(&h.design.body, &h.cuts).iter().any(|d| d.sides.len() == 1)).count();
-    assert!(shell_doors >= 3, "the cabin's and the homestead's front doors through the shell are doorways: {shell_doors} homes");
+    // The two-storey homestead's front door is cut through its shell, and is a doorway (a front
+    // garden open onto the street along an open span would not be). The shipped homestead stands
+    // in no shell: its front door is a door in its street wall.
+    let shell_doors = homes.iter().filter(|h| !h.cuts.is_empty() && doorways(&h.design.body, &h.cuts).iter().any(|d| d.name.contains("through the shell"))).count();
+    assert!(shell_doors >= 2, "the two-storey homestead's front door through the shell is a doorway: {shell_doors} homes");
     let mut out = Vec::new();
     for h in &homes {
         out.extend(zone_problems(h, &h.machines()));
@@ -430,13 +451,26 @@ fn no_piece_stands_in_a_doorway() {
     assert!(out.is_empty(), "{} piece(s) in a doorway's clear zone:\n{}", out.len(), out.join("\n"));
 
     // The kitchen counter back across the pantry's sliding door, where it stood that morning.
-    let (i, home) = moved(&homes, "homestead", "home.ron", "kitchen_counter_1", 37.0, 46.405, None);
+    let two = crate::test_homes::TWO_STOREY_KIND;
+    let (i, home) = moved(&homes, two, "home.ron", "kitchen_counter_1", 37.0, 46.405, None);
     let red = zone_problems(&homes[i], &home);
     assert!(red.iter().any(|m| m.contains("kitchen_counter_1") && m.contains("1.60 m slide door at (38.30, 46.00)")), "a counter across a door is caught: {red:?}");
-    // The cabin's bed back along its south wall, its foot by the front door through the shell.
-    let (i, home) = moved(&homes, "cabin", "cabin.ron", "bed_single_1", 2.102, 0.498, Some(0.0));
+    // A piece across the front door through the shell (the cabin's bed was the red check until
+    // the cabin was deleted, 2026-12-18): the kitchen counter, a ground-floor piece (the bedroom's
+    // bed is upstairs, over the entry), moved to the entry, at the door.
+    let shell = doorways(&homes[i].design.body, &homes[i].cuts).into_iter().find(|d| d.name.contains("through the shell")).expect("the two-storey homestead's front door through its shell");
+    let at = shell.step_in(shell.sides[0]);
+    let (i, home) = moved(&homes, two, "home.ron", "kitchen_counter_1", at.x, at.y, Some(0.0));
     let red = zone_problems(&homes[i], &home);
-    assert!(red.iter().any(|m| m.contains("bed_single_1") && m.contains("doorway through the shell")), "a bed in front of the front door is caught: {red:?}");
+    assert!(red.iter().any(|m| m.contains("kitchen_counter_1") && m.contains("doorway through the shell")), "a piece in front of the front door is caught: {red:?}");
+    // The trunk's shaft side of its access door gives no clear zone, and its room side does: the
+    // command seat moved in front of it is caught.
+    let trunk = doorways(&shipped_design("homestead").unwrap().body, &[]).into_iter().find(|d| d.name.contains("0.60 m swing")).expect("the trunk's access door");
+    assert_eq!(trunk.sides.len(), 1, "the trunk's access door is come through from its room side only: {trunk:?}");
+    let at = trunk.step_in(trunk.sides[0]);
+    let (i, home) = moved(&homes, "homestead", "home_cell.ron", "command_seat_1", at.x, at.y, None);
+    let red = zone_problems(&homes[i], &home);
+    assert!(red.iter().any(|m| m.contains("command_seat_1")), "a seat in front of the trunk's door is caught: {red:?}");
 }
 
 /// EVERY ROOM IS WALKED INTO ROUND ITS FURNITURE, in any of the shipped homes: a body stands a step
@@ -467,10 +501,11 @@ fn every_room_is_walked_into_round_its_furniture() {
     assert!(ways >= 170 && rooms >= 55, "the walk checked {ways} doorway sides and {rooms} rooms");
     assert!(out.is_empty(), "{} way(s) in blocked:\n{}", out.len(), out.join("\n"));
 
-    let (i, home) = moved(&homes, "homestead", "home.ron", "kitchen_counter_1", 37.0, 46.405, None);
+    let two = crate::test_homes::TWO_STOREY_KIND;
+    let (i, home) = moved(&homes, two, "home.ron", "kitchen_counter_1", 37.0, 46.405, None);
     let red = walk_problems(&homes[i], &home).problems;
     assert!(red.iter().any(|m| m.contains("no room to stand at (38.30, 46.45)")), "a counter across a door leaves no room to stand inside it: {red:?}");
-    let (i, home) = moved(&homes, "homestead", "home.ron", "wardrobe_1", 43.5, 34.0, Some(0.0));
+    let (i, home) = moved(&homes, two, "home.ron", "wardrobe_1", 43.5, 34.0, Some(0.0));
     let red = walk_problems(&homes[i], &home).problems;
     assert!(red.iter().any(|m| m.contains("room-dressing") && m.contains("is not walked to")), "a room whose middle is cut off is caught: {red:?}");
 }

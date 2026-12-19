@@ -288,23 +288,29 @@ mod tests {
         assert!(gone.iter().any(|(k, m)| k == "e11e00aa" && m["type"] == "game_out_of_view" && m["entity_id"] == b));
     }
 
-    /// THE CREW ARE IN VIEW ONLY NEAR THEM: with a 50 m view, a player at p2's door is sent no
-    /// crew member in their welcome (every one works the Commons, more than 60 m off) but is sent
-    /// themselves and every thing that does not move; walking into the Commons brings the crew
-    /// into view, each sent whole with the lines it says. Seen red 2026-10-04 with `snapshot_for`
+    /// THE CREW ARE IN VIEW ONLY NEAR THEM: with a 50 m view, a player at the door of a plot far
+    /// from the shared places (p2's on the seed ship; since 2026-12-18 the last plot's, at the far
+    /// end of the generated ship) is sent no crew member in their welcome (every one works a shared
+    /// place, more than 60 m off) but is sent themselves and every thing that does not move;
+    /// walking into the Commons (to where a guest arrives) brings the crew into view, each sent
+    /// whole with the lines it says. Seen red 2026-10-04 with `snapshot_for`
     /// listing everything: "no crew member in the far player's welcome" (left: 6).
     #[test]
     fn the_crew_are_in_view_only_near_them() {
         let mut world = GameWorld::new();
         world.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 50.0, out_of_view_m: 60.0 };
-        let p = world.spawn_player("e11e00cc", [53.5, 1.7, 139.5]);
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let last = world.ship_plots.plots.last().expect("the ship has plots").id.clone();
+        let far_door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some(&last)).unwrap().home_spawn_world().unwrap();
+        let p = world.spawn_player("e11e00cc", far_door.to_array());
         world.rejudge_view(p);
         let snap = world.snapshot_for(p);
         let crew_in = |snap: &[EntitySnapshot]| snap.iter().filter(|s| s.components.get("chore_agent").is_some()).count();
         assert_eq!(crew_in(&snap), 0, "no crew member in the far player's welcome");
         assert!(snap.iter().any(|s| s.entity_id == p), "the player is in their own welcome");
         assert!(snap.iter().any(|s| s.entity_type == "food_store"), "things that do not move are always listed");
-        let came = moved(&mut world, p, [80.0, 1.7, 50.0]);
+        let commons = humanity_ship::ship_structure::ShipStructure::load_ship_file(&data).unwrap().guest_spawn().expect("the ship has a Commons");
+        let came = moved(&mut world, p, commons.to_array());
         let msgs = world.view_messages(&came, None);
         let crew: Vec<&serde_json::Value> = msgs.iter().filter(|(_, m)| m["type"] == "game_in_view" && m["entity"]["components"].get("dialog").is_some()).map(|(_, m)| m).collect();
         assert!(crew.len() >= 5, "the crew came into view in the Commons: {}", crew.len());
@@ -332,6 +338,12 @@ mod tests {
     /// Seen red 2026-10-04 (the restated test) on the two-plot ship file: "the farthest two
     /// corners aboard, zone street-1 at [75, 4, 195] and plot p1 at [0, 0, 0], are 209.0 m apart:
     /// inside the 300 m it takes to go out of view, so everyone aboard still sees everyone".
+    ///
+    /// Since 2026-12-18 the ship is generated (crates/humanity-ship/src/ring_plots.rs): the twelve
+    /// plots stand along the ship's length, each on a street of its own off Main Street (the spine),
+    /// so a plot's neighbours are the plots beside it ALONG THE LENGTH (the ship file lists them
+    /// nearest the middle first, alternating fore and aft); and the cabins are gone with the seed
+    /// ship, so only homesteads neighbour each other.
     #[test]
     fn on_the_shipped_ship_neighbours_see_each_other_and_the_far_end_is_out_of_view() {
         use humanity_ship::ship_space::{tube_box, Aabb};
@@ -381,19 +393,17 @@ mod tests {
         world.despawn_player("e11e00dd");
         world.despawn_player("e11e00ee");
 
-        // Neighbours: each plot's door and the next plot of its kind's door, each with its own
-        // kind's shipped design (since ship homes increment 6 the ship holds sixteen cabins after
-        // the twelve homesteads, 2.5 m apart on their hall: the last homestead's neighbour is not
-        // the first cabin).
+        // Neighbours: each plot's door and the door of the plot beside it along the ship's length,
+        // each with the shipped design of its kind.
         let door_of = |p: &humanity_ship::ship_structure::Plot| {
             let design = HomeDesign::built_in_ref(&p.kind).unwrap_or_else(|| panic!("the shipped {} design", p.kind));
             (p.id.clone(), ShipStructure::plot_spawn(p, design))
         };
         let doors: Vec<(String, glam::Vec3)> = ship.plots.iter().filter(|p| p.kind == "homestead").map(door_of).collect();
-        let cabin_doors: Vec<(String, glam::Vec3)> = ship.plots.iter().filter(|p| p.kind == "cabin").map(door_of).collect();
-        assert!(doors.len() >= 12, "the twelve plots along First Street: {}", doors.len());
-        assert!(cabin_doors.len() >= 16, "the sixteen cabins: {}", cabin_doors.len());
-        for w in doors.windows(2).chain(cabin_doors.windows(2)) {
+        assert!(doors.len() >= 12, "the twelve plots: {}", doors.len());
+        let mut along = doors.clone();
+        along.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
+        for w in along.windows(2) {
             let ((ia, pa), (ib, pb)) = (&w[0], &w[1]);
             assert!(pa.distance(*pb) < view, "{ia}'s door and {ib}'s are {:.1} m apart, past the {view} m view", pa.distance(*pb));
             let a = world.spawn_player("e11e0d0a", pa.to_array());

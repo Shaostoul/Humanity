@@ -51,4 +51,22 @@
         pitch_deg: 0.0,
         roll_deg: 0.0,
     ),
+    // The ship's own frame reaches past its hull (2026-12-18, docs/design/world-frames-and-
+    // coordinates.md section 2.2a). Step or fly out of the hull and you still ride with the ship:
+    // stop, and it hangs where you left it; fly back in and you are aboard. Only past the reach (or
+    // down into a planet's surface band) does the planet's or Earth's frame take over, and then the
+    // ship goes on along its orbit without you.
+    //
+    //  * reach_radii: how far the frame reaches, in the ship's bounding radius (half the diagonal
+    //    of its aboard box). At 50 the ship is about 2.3 degrees across at the edge; the
+    //    generated world ship's frame reaches about 730 km.
+    //  * min_reach_m: never less than this, so a small ship's frame still reaches far enough to fly
+    //    round.
+    //  * release_factor: once you ride, the frame lets go only past the reach times this, so
+    //    hovering at the edge does not flicker in and out.
+    local_frame: (
+        reach_radii: 50.0,
+        min_reach_m: 2000.0,
+        release_factor: 1.25,
+    ),
 )

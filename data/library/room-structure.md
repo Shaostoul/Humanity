@@ -60,7 +60,7 @@ reference sheets about them: you read them, you do not edit them.
    live in `data/rooms/room_actions.ron`. **Both are read from your data
    folder**, so your edits count.
 2. **Where rooms are** (the walls, and which room type each room gets):
-   the ship file `data/blueprints/ship_structure.ron` and your home's
+   the ship file `data/blueprints/ship_structure.ron` (removed) and your home's
    design, `data/homes/<kind>.ron`. A room gets its type from a labelled
    zone covering it. [Changing your ship or home](/library#ship-and-home)
    explains these files.

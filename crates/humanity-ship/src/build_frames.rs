@@ -5,7 +5,7 @@
 //! A piece the server keeps (crates/humanity-systems/src/construction/shared.rs) is stored and sent in a FRAME,
 //! with its pose measured from the frame's corner rather than in ship metres. Two kinds:
 //! - `plot:<id>`, a household's plot: the box one home stands in (`Plot` in the ship file);
-//! - `zone:<id>`, one of the ship's shared spaces: the Commons, First Street.
+//! - `zone:<id>`, one of the ship's shared spaces: the Commons, a street, Main Street.
 //!
 //! `site:<id>` is kept for building on planets later; nothing here makes one, and a frame id that
 //! starts with it is not a frame of the ship.
@@ -238,9 +238,9 @@ mod tests {
 
     /// A FIGURE ABOVE A PLOT'S TOP IS NOT ON IT (ship homes increment 7): a frame holds a point
     /// over its floor plan only from a metre under its floor up to its top. Over p1, a 6 m
-    /// homestead plot, a point at 6.5 m is on no frame, one at 5.9 m (a person jumping on its upper
-    /// floor) and one at its floor are p1's; over c1, a 3 m cabin plot, 3.5 m is on none and 2.9 m
-    /// is c1's; 1.5 m under a floor is on none. Every point inside the boxes keeps its answer.
+    /// homestead plot on the ring at the world's origin (21 x 34 m, 2026-12-18), a point at 6.5 m
+    /// is on no frame, one at 5.9 m (a person jumping on a roof) and one at its floor are p1's;
+    /// 1.5 m under a floor is on none. Every point inside the boxes keeps its answer.
     ///
     /// Seen red 2026-10-20 with the rule before storeys (across the floor only): "a point 6.5 m
     /// over p1 is on Some(\"plot:p1\")".
@@ -248,16 +248,14 @@ mod tests {
     fn a_figure_above_a_plots_top_is_not_on_it() {
         let frames = BuildFrames::of_ship(&ShipStructure::ship_for_relay(&data_dir()).unwrap());
         let at = |x: f32, y: f32, z: f32| frames.frame_at(Vec3::new(x, y, z)).map(|f| f.id.clone());
-        assert_eq!(frames.get("plot:p1").unwrap().size.y, 6.0, "p1 is a two-storey plot");
-        let v = at(30.0, 6.5, 40.0);
+        assert_eq!(frames.get("plot:p1").unwrap().size.y, 6.0, "p1's box is 6 m tall");
+        let v = at(10.0, 6.5, 17.0);
         assert_eq!(v, None, "a point 6.5 m over p1 is on {v:?}");
-        assert_eq!(at(30.0, 5.9, 40.0).as_deref(), Some("plot:p1"), "jumping on p1's upper floor");
-        assert_eq!(at(30.0, 6.0, 40.0).as_deref(), Some("plot:p1"), "its top is its own");
-        assert_eq!(at(30.0, 0.0, 40.0).as_deref(), Some("plot:p1"), "its floor");
-        assert_eq!(at(30.0, -1.5, 40.0), None, "under its floor");
-        assert_eq!(at(82.0, 3.5, 89.0), None, "over a cabin's 3 m top");
-        assert_eq!(at(82.0, 2.9, 89.0).as_deref(), Some("plot:c1"), "inside a cabin");
-        assert!(box_holds(Vec3::ZERO, Vec3::new(55.0, 6.0, 89.0), Vec3::new(55.0, 6.0, 89.0)), "the box's far corner is inside it");
+        assert_eq!(at(10.0, 5.9, 17.0).as_deref(), Some("plot:p1"), "jumping on a roof of p1");
+        assert_eq!(at(10.0, 6.0, 17.0).as_deref(), Some("plot:p1"), "its top is its own");
+        assert_eq!(at(10.0, 0.0, 17.0).as_deref(), Some("plot:p1"), "its floor");
+        assert_eq!(at(10.0, -1.5, 17.0), None, "under its floor");
+        assert!(box_holds(Vec3::ZERO, Vec3::new(21.0, 6.0, 34.0), Vec3::new(21.0, 6.0, 34.0)), "the box's far corner is inside it");
     }
 
 }

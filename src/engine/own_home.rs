@@ -102,16 +102,16 @@ pub(crate) fn keep_editor_edits(gui: &mut GuiState, data_dir: &Path, machines_pa
 }
 
 /// The Dev mode's save (the editor's Save button and autosave until 2026-10-04, unchanged): the
-/// home design always, the ship file and the ship's machines only while the ship's structure is
-/// this session's to edit (`config::ship_editing_for`: offline, never in a shared world, ship
-/// homes increment 5), then the household's machines. Each is attempted; Err names what was not
-/// written.
+/// home design always (the ship itself is generated, never saved), the ship's machines only while
+/// the ship's structure is this session's to edit (`config::ship_editing_for`: offline, never in a
+/// shared world, ship homes increment 5), then the household's machines. Each is attempted; Err
+/// names what was not written.
 pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &Path) -> Result<String, String> {
     let mut errors: Vec<String> = Vec::new();
     let mut note = String::new();
     if let Some(ship) = gui.build.ship_structure.as_ref() {
         let ship_scope = crate::config::ship_editing_for(gui);
-        match ship.save_assembled(data_dir, ship_scope) {
+        match ship.save_assembled(data_dir) {
             Ok(n) => {
                 note = n;
                 if ship_scope {
@@ -383,13 +383,16 @@ mod tests {
     use humanity_ship::machines::MachineInstance;
     use humanity_ship::ship_structure::ShipStructure;
 
-    /// A throwaway data dir holding the tree's ship file and machine files and the SHIPPED
+    /// A throwaway data dir holding the tree's ship files and machine files and the SHIPPED
     /// homestead design (never the developer's own data/homes/homestead.ron, which an editor
-    /// Save rewrites).
+    /// Save rewrites). Since 2026-12-18 the ship's files are the generated ship's
+    /// (`ring_plots::world_ship_files`) and the household the shipped one, home_cell.ron (the seed
+    /// ship's blueprints/ship_structure.ron and the acre's home.ron before).
     fn data_dir(tag: &str) -> humanity_core::test_temp::TempPath {
         let repo = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let dir = humanity_core::test_temp::path(&format!("own_home_{tag}"));
-        for rel in ["blueprints/ship_structure.ron", "machines/home.ron", "machines/ship.ron"] {
+        humanity_ship::ring_plots::copy_world_ship_files(&repo, &dir).expect("the world ship's files are copied");
+        for rel in ["machines/home_cell.ron", "machines/ship.ron", "machines/catalog.ron"] {
             let to = dir.join(rel);
             std::fs::create_dir_all(to.parent().unwrap()).unwrap();
             std::fs::copy(repo.join(rel), &to).unwrap();
@@ -399,9 +402,16 @@ mod tests {
         dir
     }
 
+    /// The generated ship's own file of places (the seed ship's whole file was
+    /// blueprints/ship_structure.ron until 2026-12-18).
+    const SHIP_FILE: &str = "ship/shared_places.ron";
+
+    /// The shipped household's file, under the data dir.
+    const HOUSEHOLD: &str = "machines/home_cell.ron";
+
     /// The files an editor save may write, as bytes (absent = None).
     fn data_files(dir: &Path) -> Vec<(String, Option<Vec<u8>>)> {
-        ["blueprints/ship_structure.ron", "homes/homestead.ron", "machines/home.ron", "machines/ship.ron"]
+        [SHIP_FILE, "homes/homestead.ron", HOUSEHOLD, "machines/ship.ron"]
             .iter()
             .map(|rel| (rel.to_string(), std::fs::read(dir.join(rel)).ok()))
             .collect()
@@ -412,7 +422,7 @@ mod tests {
         let mut gui = GuiState::default();
         gui.prefs.settings.play_mode = mode;
         gui.build.ship_structure = Some(ShipStructure::load_and_assemble(dir, None).expect("the ship assembles"));
-        gui.homes.home_machines = humanity_systems::grow_machines::load_home(&dir.join("machines").join("home.ron"));
+        gui.homes.home_machines = humanity_systems::grow_machines::load_home(&dir.join(HOUSEHOLD));
         gui
     }
 
@@ -463,7 +473,7 @@ mod tests {
     #[test]
     fn a_normal_mode_placement_is_kept_in_the_save_not_the_data_files_and_comes_back() {
         let dir = data_dir("normal");
-        let machines_path = dir.join("machines").join("home.ron");
+        let machines_path = dir.join(HOUSEHOLD);
         let mut gui = session(&dir, PlayMode::Normal);
         let before = data_files(&dir);
         let walls_before = walls(gui.build.ship_structure.as_ref().unwrap());
@@ -501,7 +511,7 @@ mod tests {
     }
 
     /// A DEV-MODE PLACEMENT STILL GOES TO THE DATA FILES: the operator authors the default home
-    /// in-game, so the same edit in Dev is written to data/machines/home.ron and
+    /// in-game, so the same edit in Dev is written to the household's file (data/machines/home_cell.ron) and
     /// data/homes/homestead.ron, the character's save gets no home of its own, and nothing paid
     /// is written into a shared file.
     ///
@@ -511,18 +521,18 @@ mod tests {
     #[test]
     fn a_dev_mode_placement_still_goes_to_the_data_files() {
         let dir = data_dir("dev");
-        let machines_path = dir.join("machines").join("home.ron");
+        let machines_path = dir.join(HOUSEHOLD);
         let mut gui = session(&dir, PlayMode::Dev);
         let walls_before = walls(gui.build.ship_structure.as_ref().unwrap());
         let id = place_and_build(&mut gui, Some("smelter_0"));
         let kept = keep_editor_edits(&mut gui, &dir, &machines_path).expect("written");
         assert!(matches!(kept, Kept::DataFiles(_)), "a Dev-mode edit is written to the data files: {kept:?}");
         assert!(gui.world.own_home.is_none(), "the Dev mode gives the character no home of their own");
-        let written = humanity_systems::grow_machines::load_home(&machines_path).expect("home.ron loads");
-        assert!(written.instances.iter().any(|i| i.id == id), "the smelter is in data/machines/home.ron");
+        let written = humanity_systems::grow_machines::load_home(&machines_path).expect("home_cell.ron loads");
+        assert!(written.instances.iter().any(|i| i.id == id), "the smelter is in data/machines/home_cell.ron");
         assert!(written.paid.is_empty(), "a payment is never written into a shared file");
         let text = std::fs::read_to_string(&machines_path).unwrap();
-        assert!(!text.contains("paid"), "home.ron carries no payments");
+        assert!(!text.contains("paid"), "home_cell.ron carries no payments");
         let design = HomeDesign::load(&dir, "homestead").expect("the home design loads");
         assert_eq!(design.body.walls.len(), walls_before + 1, "the wall is in data/homes/homestead.ron");
     }
@@ -532,7 +542,10 @@ mod tests {
     /// (`config::ship_editing_for`), so the Dev mode's save keeps the home as it always did (the
     /// design, a wall drawn across it, in data/homes/homestead.ron) and writes neither the ship
     /// file nor the ship's machines, whatever was changed in them: here the Commons relabelled and
-    /// its fish tank moved. Offline the same save writes both: there the Dev mode keeps everything.
+    /// its fish tank moved. Offline the same save writes the ship's machines: there the Dev mode
+    /// keeps everything it can. Since 2026-12-18 the ship itself is generated
+    /// (crates/humanity-ship/src/ring_plots.rs) and never saved, so its file of places is left as it
+    /// was offline too (offline the seed ship's file took the Commons' new label until then).
     ///
     /// Seen red 2026-10-05 with own_home.rs's ship scope still asking the play mode alone
     /// (`gui.settings.play_mode.allows(Capability::ShipStructureEditing)` in `write_data_files`):
@@ -540,7 +553,7 @@ mod tests {
     #[test]
     fn a_dev_save_in_a_shared_world_writes_the_home_and_not_the_ship_file() {
         let dir = data_dir("dev_shared");
-        let machines_path = dir.join("machines").join("home.ron");
+        let machines_path = dir.join(HOUSEHOLD);
         let mut gui = session(&dir, PlayMode::Dev);
         gui.world_people.copresence_active = true;
         let walls_before = walls(gui.build.ship_structure.as_ref().unwrap());
@@ -554,7 +567,7 @@ mod tests {
 
         let kept = keep_editor_edits(&mut gui, &dir, &machines_path).expect("written");
         assert!(matches!(kept, Kept::DataFiles(_)), "the Dev mode still writes the data files: {kept:?}");
-        for (rel, was) in before.iter().filter(|(rel, _)| rel == "blueprints/ship_structure.ron" || rel == "machines/ship.ron") {
+        for (rel, was) in before.iter().filter(|(rel, _)| rel == SHIP_FILE || rel == "machines/ship.ron") {
             assert!(*was == file(rel), "a Dev save in a shared world wrote {rel}");
         }
         let design = HomeDesign::load(&dir, "homestead").expect("the home design loads");
@@ -563,8 +576,8 @@ mod tests {
         gui.world_people.copresence_active = false;
         let ship_machines_before = file("machines/ship.ron");
         keep_editor_edits(&mut gui, &dir, &machines_path).expect("written offline");
-        let ship_text = std::fs::read_to_string(dir.join("blueprints/ship_structure.ron")).unwrap();
-        assert!(ship_text.contains("Relabelled in a shared world"), "offline, the Dev mode's save writes the ship file");
+        let ship_text = std::fs::read_to_string(dir.join(SHIP_FILE)).unwrap();
+        assert!(!ship_text.contains("Relabelled in a shared world"), "the generated ship is never saved, offline either");
         assert!(file("machines/ship.ron") != ship_machines_before, "offline, the Dev mode's save writes the ship's machines");
     }
 
@@ -574,7 +587,7 @@ mod tests {
     #[test]
     fn a_saved_home_applies_outside_dev_only() {
         let dir = data_dir("dev_skips");
-        let machines_path = dir.join("machines").join("home.ron");
+        let machines_path = dir.join(HOUSEHOLD);
         let mut normal = session(&dir, PlayMode::Normal);
         let id = place_and_build(&mut normal, None);
         keep_own_home(&mut normal).unwrap();

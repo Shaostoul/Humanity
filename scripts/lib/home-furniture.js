@@ -19,8 +19,9 @@
 // screen resized in the build editor (`screen_size_m`) is read at its catalog size; the homes in
 // data/ have none.
 //
-// Each reader takes a file's text, except `readShippedHome`, which reads the three files from the
-// tree. Tested in scripts/tests/home-furniture.test.js.
+// Each reader takes a file's text, except `readShippedHome`, which reads its files from the tree
+// (the default start in data/homes/starts.ron names the design and the household). Tested in
+// scripts/tests/home-furniture.test.js.
 
 "use strict";
 
@@ -174,7 +175,7 @@ function readTrunk(designText) {
 
 /**
  * A machine home (data/machines/<home>.ron): { catalog: { name: { shape, size, label, model?, model_yaw? } },
- * placements: [{ id, machine, offset: [x, y, z], rotation, zone }] } with its arrays expanded
+ * placements: [{ id, machine, offset: [x, y, z], rotation, zone, room }] } with its arrays expanded
  * (`MachineHome::all_instances`: row r, column c at origin + (c * spacing.0, 0, r * spacing.1),
  * id `<prefix>_<index>`, unturned).
  *
@@ -194,6 +195,7 @@ function readMachineHome(text, ctx = {}) {
     offset: home(scalar(it, "zone") || "", numbers(bracketed(it, "offset"))),
     rotation: scalar(it, "rotation") || 0,
     zone: scalar(it, "zone") || "",
+    room: scalar(it, "room") || "",
   }));
   for (const arr of items(bracketed(root, "arrays"))) {
     const origin = numbers(bracketed(arr, "origin"));
@@ -209,6 +211,7 @@ function readMachineHome(text, ctx = {}) {
           offset: home(scalar(arr, "zone") || "", [origin[0] + c * spacing[0], origin[1], origin[2] + r * spacing[1]]),
           rotation: 0,
           zone: scalar(arr, "zone") || "",
+          room: scalar(arr, "room") || "",
         });
       }
     }
@@ -217,20 +220,48 @@ function readMachineHome(text, ctx = {}) {
 }
 
 /**
+ * The default start of data/homes/starts.ron, as a new player gets it: { id, design, machines },
+ * `design` the home design it builds (data/homes/shipped/<design>.ron) and `machines` its FIRST
+ * household's machine file (data/machines/<machines>), the household a new player is given
+ * (crates/humanity-ship/src/starts.rs). Null when the file names no default or the default is not
+ * among its starts.
+ */
+function readDefaultStart(text) {
+  const root = rootOf(text);
+  const id = scalar(root, "default");
+  const start = items(bracketed(root, "starts")).find((s) => scalar(s, "id") === id);
+  if (!start) return null;
+  const first = items(bracketed(start, "households"))[0];
+  return { id, design: scalar(start, "design"), machines: first ? scalar(first, "machines") : null };
+}
+
+/**
  * A shipped household's machines as the game resolves them: data/machines/<file> over the one
  * catalog, its rows measured from the home's corner (the trunk of data/homes/shipped/<kind>.ron
- * added back). The homestead's family home by default, what the walking rigs keep clear of.
+ * added back). By default the household a new player is given, the default start's first
+ * (data/homes/starts.ron, `readDefaultStart`), on that start's design: what the walking rigs keep
+ * clear of. Until 2026-12-18 the default was named here, the acre's family home (home.ron); the
+ * ship generator's one start put the one-person cell's household (home_cell.ron) on a homestead
+ * design 21 x 34 m, and home.ron's rows measured from the new design's trunk landed nowhere near its
+ * rooms, so the default is read from the file the game reads it from.
  * `readFile(path)` reads one file (fs.readFileSync by default, as the judges' tree readers take it).
  */
-function readShippedHome(repo, readFile = (p) => fs.readFileSync(p, "utf8"), file = "home.ron", kind = "homestead") {
+function readShippedHome(repo, readFile = (p) => fs.readFileSync(p, "utf8"), file = null, kind = null) {
   const rd = (...p) => readFile(path.join(repo, ...p));
+  if (!file || !kind) {
+    const start = readDefaultStart(rd("data", "homes", "starts.ron"));
+    if (!start || !start.design || !start.machines) throw new Error("data/homes/starts.ron names no default start with a design and a household");
+    file = file || start.machines;
+    kind = kind || start.design;
+  }
   return readMachineHome(rd("data", "machines", file), { catalog: readCatalog(rd("data", "machines", "catalog.ron")), trunk: readTrunk(rd("data", "homes", "shipped", `${kind}.ron`)) });
 }
 
 /**
- * Each placement's footprint, `Footprint::of_placed`: { id, machine, label, centre: [x, z],
- * half: [hx, hz], yaw, y0, y1 } in the home's metres. A placement whose machine the catalog does
- * not have is left out, as `MachineHome::placements` leaves it.
+ * Each placement's footprint, `Footprint::of_placed`: { id, machine, label, room, centre: [x, z],
+ * half: [hx, hz], yaw, y0, y1 } in the home's metres (`room`: the zone id its row names). A
+ * placement whose machine the catalog does not have is left out, as `MachineHome::placements`
+ * leaves it.
  */
 function footprints(machineHome) {
   const out = [];
@@ -241,7 +272,7 @@ function footprints(machineHome) {
     const [x, y, z] = p.offset;
     const [half, y0, y1] =
       def.shape === "sphere" ? [[sx, sx], y, y + 2 * sx] : def.shape === "cylinder" ? [[sx, sx], y, y + sy] : def.shape === "pyramid" ? [[sx / 2, sx / 2], y, y + sy] : [[sx / 2, sz / 2], y, y + sy];
-    out.push({ id: p.id, machine: p.machine, label: def.label || p.machine, centre: [x, z], half, yaw: (p.rotation * Math.PI) / 180, y0, y1 });
+    out.push({ id: p.id, machine: p.machine, label: def.label || p.machine, room: p.room || "", centre: [x, z], half, yaw: (p.rotation * Math.PI) / 180, y0, y1 });
   }
   return out;
 }
@@ -319,4 +350,4 @@ function clearance(fp, p, q = p) {
   return best;
 }
 
-module.exports = { stripComments, readCatalog, readTrunk, readMachineHome, readShippedHome, footprints, corners, distance, stopsBody, clearance };
+module.exports = { stripComments, readCatalog, readTrunk, readDefaultStart, readMachineHome, readShippedHome, footprints, corners, distance, stopsBody, clearance };

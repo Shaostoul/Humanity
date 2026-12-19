@@ -7,6 +7,82 @@
 #[allow(unused_imports)]
 use crate::gui::*;
 
+/// The ship generator's ZONE VIEW (engine/zone_view.rs, docs/design/ship-generator.md section 6):
+/// the world ship the home stands on, alone or with every size of ship beside it, whole or cut open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ZoneView {
+    /// The world ship alone, whole.
+    #[default]
+    Ship,
+    /// Every size beside it, whole.
+    Whole,
+    /// Cut in half along its spin axis, the cut facing +z.
+    Half,
+    /// Cut across where the first ring's floor is lowest.
+    Across,
+}
+
+impl ZoneView {
+    /// Every view, in the order the Z key steps through them.
+    pub const ALL: [ZoneView; 4] = [ZoneView::Ship, ZoneView::Whole, ZoneView::Half, ZoneView::Across];
+
+    /// Its id: the showcase verb's word, and its name's key (`graphics.zone_view_choice.<id>`).
+    pub fn id(self) -> &'static str {
+        match self {
+            ZoneView::Ship => "ship",
+            ZoneView::Whole => "whole",
+            ZoneView::Half => "half",
+            ZoneView::Across => "across",
+        }
+    }
+
+    /// The view an id names, or None.
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|v| v.id() == id.trim())
+    }
+
+    /// The next one round (the Z key).
+    pub fn next(self) -> Self {
+        let i = Self::ALL.iter().position(|v| *v == self).unwrap_or(0);
+        Self::ALL[(i + 1) % Self::ALL.len()]
+    }
+}
+
+/// How the zone view draws its ships (engine/zone_view.rs, goal 2 of 2026-12-18): each surface flat
+/// in its zone kind's colour, or as what it is made of (data/ship/looks.ron: welded plates, glass
+/// panes, grass and soil, water), lit and shadowed. The X key swaps them; the Maps page's layer is
+/// always zone colours.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ZoneLook {
+    Zones,
+    #[default]
+    Materials,
+}
+
+impl ZoneLook {
+    /// Both, in the order the X key steps through them.
+    pub const ALL: [ZoneLook; 2] = [ZoneLook::Zones, ZoneLook::Materials];
+
+    /// Its id: the showcase verb's word, and its name's key (`graphics.zone_look_choice.<id>`).
+    pub fn id(self) -> &'static str {
+        match self {
+            ZoneLook::Zones => "zones",
+            ZoneLook::Materials => "materials",
+        }
+    }
+
+    /// The look an id names, or None.
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|v| v.id() == id.trim())
+    }
+
+    /// The other one (the X key).
+    pub fn next(self) -> Self {
+        let i = Self::ALL.iter().position(|v| *v == self).unwrap_or(0);
+        Self::ALL[(i + 1) % Self::ALL.len()]
+    }
+}
+
 pub struct WorldArea {
     pub show_hud: bool,
     /// What blocks sight for the HUD's labels and the walk-up target (v0.975; in three
@@ -137,12 +213,13 @@ pub struct WorldArea {
     /// (stars + the real solar system) stays visible from inside; toggle on for atmosphere
     /// tests or a sealed look.
     pub show_roof: bool,
-    /// Hull wrap (ship-superstructure increment D): show the generated exterior hull around
-    /// the whole zone cluster. Default ON so the ship reads as a vessel from outside; toggle
-    /// off (H in-world, or the Settings checkbox) for unobstructed interior screenshots or a
-    /// clear top-down build view. Glass roofs keep their starlight either way (the hull top is
-    /// cut open above them).
-    pub show_hull: bool,
+    /// The ship generator's zone view (engine/zone_view.rs): the world ship alone, or every size
+    /// beside it, whole or cut open. The Z key steps it; never saved.
+    pub zone_view: ZoneView,
+    /// How the zone view draws: zone colours or materials (the X key); never saved.
+    pub zone_look: ZoneLook,
+    /// A showcase pin over drums.ron's world ship (`zone_view_ship`): a rig's vantage per size.
+    pub zone_view_ship: Option<String>,
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
     /// ocean's character is wind-driven, so this is how the sea gets reviewed.
     pub show_weather_panel: bool,
@@ -277,7 +354,10 @@ impl Default for WorldArea {
             air_temp_c: 0.0,
             air_breathable: false,
             show_roof: false,
-            show_hull: true,
+
+            zone_view: ZoneView::Ship,
+            zone_look: ZoneLook::Materials,
+            zone_view_ship: None,
             show_weather_panel: false,
             weather_manual: false,
             weather_pick_condition: humanity_systems::weather::WeatherCondition::Clear,

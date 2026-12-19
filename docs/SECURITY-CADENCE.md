@@ -238,7 +238,7 @@ quiet server can still suggest a pair.
 
 6. **Insider** (a future moderator turns hostile, an AI agent goes rogue).
    - **Mitigations**: admin/owner protection (a mod can't action an admin), role caps enforced server-side, name-only target gates fixed v0.247.0.
-   - **Residual risk**: a malicious admin can do a lot of damage (mass-ban, delete-as-admin). Audit log review is the safety net: since 2026-10-22 the admin log (`src/relay/storage/admin_log.rs`, Server Settings) records every change made through the admin action registry, when and by which admin (a keyed fingerprint, shown by name while they hold the role), the newest 2,000 rows. It does not cover the chat commands `/kick`, `/ban`, `/mute` and their undoing (`src/relay/handlers/broadcast.rs` writes no admin-log row; only `/name-release` and `/name-unhold` among the chat commands do), and anyone with access to the server can still delete the log.
+   - **Residual risk**: a malicious admin can do a lot of damage (mass-ban, delete-as-admin). Audit log review is the safety net: since 2026-10-22 the admin log (`src/relay/storage/admin_log.rs`, Server Settings) records every change made through the admin action registry, when and by which admin (a keyed fingerprint, shown by name while they hold the role), the newest 2,000 rows. Since 2026-12-17 it covers the same moderation typed as a chat command (`/kick`, `/ban`, `/mute` and their undoing, `/mod`, `/unmod`, `/verify`, `/unverify`, `/donor`, `/name-release`, `/name-unhold`) or clicked on a profile (BUG-535, `src/relay/admin/members.rs` `log_moderation`). Anyone with access to the server can still delete the log.
 
 ### Adversaries we explicitly do NOT defend against (yet)
 

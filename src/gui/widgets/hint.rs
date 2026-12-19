@@ -14,7 +14,7 @@
 //! use crate::gui::widgets::hint::Hint;
 //! ui.button(t("notes.new")).hint("notes.new_hint");                 // any Response
 //! Button::primary(t("notes.save")).hint("notes.save_hint").show(ui, theme);
-//! with_hint(ui, "settings.dark_mode_hint", |ui| widgets::toggle(ui, theme, label, &mut v));
+//! with_hint(ui, "settings.nav_preview_desc", |ui| widgets::toggle(ui, theme, label, &mut v));
 //! ```
 //!
 //! `with_hint` is for the project's helpers that return `bool` rather than a

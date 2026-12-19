@@ -287,17 +287,14 @@ export async function openManifest(m, kyberSecret, pkg, sealed) {
 //
 // A grant (a signed action's object id) sits in the held items log and a part is sealed to the
 // owner and the successor, so a grant alone never hands out a part: every request to a held part
-// route carries its caller's key, the time, and a Dilithium3 signature over `purpose\ntime`, and
-// the relay serves the part only to the key the grant belongs to. The purpose starts with its own
-// domain line.
-// NOT YET CLOSED, said plainly (the owner branch's third review, S6, 2026-11-21): the domain line alone
-// does not keep a signed chat line out today, because a chat message's content may hold a
-// newline, so a chat line whose content is this very purpose is signed over the same
-// `purpose\ntime` and broadcast to everyone, who could replay it within the five minutes. What
-// closes it is the relay refusing every chat line that begins with a `hum/` domain line, which
-// arrives with the signed-requests branch (src/relay/signed_request.rs, round 2); once both
-// branches are merged, the held caller moves onto that request scheme. NOTE to whoever merges the
-// second of the two: make that move then (it is not done here).
+// route carries its caller's key, the time, and a Dilithium3 signature, and the relay serves the
+// part only to the key the grant belongs to. The signature is the signed request's
+// (`hum/request/v2\n{audience}\n{purpose}\n{time}`, window.pqRequestPreimage), and the purpose
+// starts with its own domain line.
+// CLOSED 2026-11-22 (BUG-374, the owner branch's third review, S6): the caller used to sign
+// `purpose\ntime`, a chat line's shape, so a chat line whose content was the purpose was signed over
+// the same bytes and broadcast. Both apps now sign the v2 request, which no chat line can equal, and
+// the relay refuses every chat line that begins with a `hum/` domain line.
 // The twin of core held_seal's
 // CALLER_KEY, CALLER_TIME, CALLER_SIG, CALLER_DOMAIN and caller_purpose; web/chat/chat-held.js
 // `callerHeaders` signs. scripts/tests/fixtures/held-owner-v2.json holds both sides to the same

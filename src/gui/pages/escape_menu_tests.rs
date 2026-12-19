@@ -485,14 +485,14 @@ fn a_hint_never_covers_the_secondary_row() {
         let mut spots: Vec<(String, egui::Pos2)> = texts(&out).into_iter().filter(|(_, rect)| rect.center().y > ph && rect.center().y < ph + sh).map(|(s, rect)| (s, rect.center())).collect();
         assert!(spots.len() >= 2, "the secondary row is drawn: {spots:?}");
         // Back and Forward (arrows painted, no words), every word of the primary row, and the
-        // bell (an icon).
+        // chat button (an icon).
         let bh = th.nav_primary_button_height.min(ph);
         spots.push(("Back".into(), egui::pos2(8.0 + bh / 2.0, ph / 2.0)));
         spots.push(("Forward".into(), egui::pos2(8.0 + bh + 3.0 + bh / 2.0, ph / 2.0)));
         spots.extend(texts(&out).into_iter().filter(|(_, rect)| rect.center().y < ph).map(|(s, rect)| (s, rect.center())));
-        let bell = crate::gui::notice_panel::BELL_SIZE;
-        let bell_x = size.x - 8.0 - crate::gui::pages::keymap::HELP_TOGGLE_SIZE - crate::gui::notice_panel::BELL_GAP - bell / 2.0;
-        spots.push(("the bell".into(), egui::pos2(bell_x, corner_y(&r.ctx, th, bell) + bell / 2.0)));
+        let bell = crate::gui::pages::keymap::HELP_TOGGLE_SIZE;
+        let bell_x = size.x - 8.0 - crate::gui::pages::keymap::HELP_TOGGLE_SIZE - CORNER_GAP - bell / 2.0;
+        spots.push(("the chat button".into(), egui::pos2(bell_x, corner_y(&r.ctx, th, bell) + bell / 2.0)));
         for (name, spot) in spots {
             r.move_to(away);
             r.wait(0.5);

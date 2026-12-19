@@ -179,17 +179,106 @@ fn the_prompt_names_the_ships_real_places() {
     }
     // And since 2026-11-21 General Services, beside the Medical Bay (game-setting-and-intro.md rung 2).
     // (Row Street, its alleys and its green stood here from 2026-11-13 until the draft homes were
-    // deleted on 2026-12-11.)
-    for zone in ["the Commons", "First Street", "Cabin Block A", "the South Commons", "General Services"] {
+    // deleted on 2026-12-11; First Street and Cabin Block A until the seed ship went on 2026-12-18.)
+    for zone in ["the Commons", "the South Commons", "General Services", "Main Street"] {
         assert!(a.contains(zone), "the prompt names the zone {zone:?}: {a}");
     }
-    assert!(a.contains("The Commons joins First Street; First Street joins Cabin Block A, the South Commons and General Services."), "and how they join: {a}");
-    // What it costs the prompt: counted 2026-11-13 as 333 characters, 56 words (an estimate of about
-    // 85 tokens at four characters a token; no tokenizer runs in the tests).
+    // Every zone by its own name, or (since 2026-12-18) in the run of numbered places said as one
+    // that holds it ("Streets 90 to 104": the generated ship's numbered streets, `PlaceMap::folds`).
+    let folds = places.folds();
+    assert!(!folds.is_empty(), "the generated ship's numbered streets are said as one: {a}");
+    for zone in &ship.zones {
+        let said = humanity_systems::quests::in_a_sentence(zone);
+        match folds.iter().find(|f| f.places.contains(&said)) {
+            Some(f) => assert!(a.contains(&f.said), "the prompt names {said:?} in {:?}: {a}", f.said),
+            None => assert!(a.contains(&said), "the prompt names the zone {said:?}: {a}"),
+        }
+    }
+    // And how they join (until 2026-12-18: "The Commons joins First Street; First Street joins Cabin
+    // Block A, the South Commons and General Services.").
+    let line = places.prompt_lines();
+    assert!(a.contains(&line), "the prompt carries the map whole: {a}");
+    for (from, to) in &ship.joins {
+        let (from, to) = (humanity_systems::quests::in_a_sentence(from), humanity_systems::quests::in_a_sentence(to));
+        // A folded place's join to its run's place is the run's: "Streets 90 to 104 each join Main
+        // Street". Its other joins are said by its own name, below.
+        if let Some(f) = folds.iter().find(|f| (f.places.contains(&from) && f.joins == to) || (f.places.contains(&to) && f.joins == from)) {
+            assert!(line.contains(&format!("{} each join {}", f.said, f.joins)), "the map says {:?} each join {}: {line}", f.said, f.joins);
+            continue;
+        }
+        let said = line.split(['.', ';']).any(|part| {
+            let part = part.trim().to_lowercase();
+            part.starts_with(&format!("{} joins", from.to_lowercase())) && part.contains(&to.to_lowercase())
+        });
+        assert!(said, "the map says {from} joins {to}: {line}");
+    }
+}
+
+/// THE PLACE MAP STAYS COMPACT: what the places cost the prompt, counted 2026-11-13 as 333
+/// characters, 56 words (an estimate of about 85 tokens at four characters a token; no tokenizer runs
+/// in the tests), held to 600 characters. Split from `the_prompt_names_the_ships_real_places` on
+/// 2026-12-18. Seen red that day, before the numbered streets were said as one (`PlaceMap::folds`):
+/// the generated ship's fifteen streets, each listed and each joining Main Street, made the map about
+/// 970 characters (971 and 972 in two runs: "Street 94, Street 97, ... Street 104 and Main Street. ...
+/// Street 94 joins Main Street; Street 97 joins Main Street; ...").
+#[test]
+fn the_place_map_stays_compact() {
+    let (_, _, places) = shipped_places();
     let line = places.prompt_lines();
     let (chars, words) = (line.chars().count(), line.split_whitespace().count());
     eprintln!("the places add {chars} characters, {words} words: about {} tokens", chars.div_ceil(4));
     assert!(chars <= 600, "the map stays compact: {chars} characters: {line}");
+}
+
+/// A RUN OF NUMBERED PLACES IS SAID AS ONE (2026-12-18, `PlaceMap::folds`): three or more places
+/// named one word and a number, each joining the same place, read as the word made plural and the
+/// numbers as runs, where the run's first place stood, with one join sentence; a member's other join
+/// is still said by its own name; two of a kind, and one joining only somewhere else, are listed as
+/// before. Every place keeps its own name for the filter. Seen red that day on the shipped ship,
+/// before a member's other joins were allowed: the three streets of the shared places (each joining
+/// its place and Main Street) stayed out of the run, "Street 94, Street 97, Street 101, Streets 90 to
+/// 93, 95 to 96, 98 to 100 and 102 to 104", 613 characters.
+#[test]
+fn a_run_of_numbered_places_is_said_as_one() {
+    let s = |x: &str| x.to_string();
+    let map = PlaceMap {
+        zones: vec![
+            (s("the Commons"), vec![s("the mess hall")]),
+            (s("Street 5"), vec![]),
+            (s("Street 1"), vec![]),
+            (s("Main Street"), vec![]),
+            (s("Street 2"), vec![]),
+            (s("Street 3"), vec![]),
+            (s("Street 9"), vec![]),
+            (s("Lane 1"), vec![]),
+            (s("Lane 2"), vec![]),
+        ],
+        joins: vec![
+            (s("the Commons"), s("Street 9")),
+            (s("the Commons"), s("Street 2")),
+            (s("Street 5"), s("Main Street")),
+            (s("Street 1"), s("Main Street")),
+            (s("Main Street"), s("Street 2")),
+            (s("Street 3"), s("Main Street")),
+            (s("Lane 1"), s("Main Street")),
+            (s("Lane 2"), s("Main Street")),
+        ],
+        ..PlaceMap::default()
+    };
+    let folds = map.folds();
+    assert_eq!(folds.len(), 1, "one run: {folds:?}");
+    assert_eq!(folds[0].said, "Streets 1 to 3 and 5");
+    assert_eq!(folds[0].places, ["Street 5", "Street 1", "Street 2", "Street 3"]);
+    assert_eq!(folds[0].joins, "Main Street");
+    assert_eq!(
+        map.prompt_lines(),
+        "the Commons (with the mess hall), Streets 1 to 3 and 5, Main Street, Street 9, Lane 1 and Lane 2. The Commons joins Street 9 \
+         and Street 2; Lane 1 joins Main Street; Lane 2 joins Main Street; Streets 1 to 3 and 5 each join Main Street."
+    );
+    let names = map.names();
+    for street in ["Street 1", "Street 2", "Street 3", "Street 5", "Street 9"] {
+        assert!(names.iter().any(|n| n == street), "{street} keeps its own name for the filter: {names:?}");
+    }
 }
 
 /// A LINE NAMING A PLACE THAT DOES NOT EXIST IS STOPPED (the same answer): with the card's map, the
@@ -203,15 +292,18 @@ fn a_line_naming_a_place_that_does_not_exist_is_stopped() {
     let (_, _, places) = shipped_places();
     let f = Filter::current().knowing(&places.names());
     let place = Err(FilterHit { why: "place".into() });
-    for bad in ["Take Second Street, past the docks.", "Head down Main Street to the plaza.", "It is by the old wharf, near the Harbour."] {
+    // (Main Street is real since the generated ship of 2026-12-18: the made-up street is Market Street.)
+    for bad in ["Take Second Street, past the docks.", "Head down Market Street to the plaza.", "It is by the old wharf, near the Harbour."] {
         assert_eq!(f.check(bad), place, "stopped: {bad:?}");
     }
+    // The real places of the generated ship since 2026-12-18 (until then First Street, Cabin Block A,
+    // and the seed ship's districts, Hangar Bay 1 and the Concourse).
     for ok in [
-        "The mess hall is in the Commons, off First Street.",
+        "The mess hall is in the Commons, off Main Street.",
         "Walk down the street to the South Commons.",
         "The south mess hall serves the far end.",
-        "Cabin Block A has a washroom.",
-        "Hangar Bay 1 is out past the Concourse.",
+        "General Services has a medbay.",
+        "Your front door is past the recreation room.",
         "Try the berry thicket, or the flax hollow.",
         "Seeds, soil, light and patience.",
     ] {

@@ -9,6 +9,7 @@
 //! orbit could not be changed without a recompile.
 
 pub mod orbit;
+pub mod ride;
 pub mod station_keeping;
 
 pub use orbit::{AttitudeMode, OrbitDef, PeriodSpec, StationDef};
@@ -143,6 +144,7 @@ pub fn default_home() -> StationDef {
             epoch_game_seconds: 0.0,
         },
         attitude: AttitudeMode::default(),
+        local_frame: ride::LocalFrameDef::default(),
     }
 }
 
@@ -175,6 +177,14 @@ mod tests {
         assert!(
             matches!(def.attitude, AttitudeMode::Lvlh { .. }),
             "the home must fly nadir-pointing, or its lighting stops tracking the clock"
+        );
+        // The ship's own frame is written out in the file (2026-12-18), so it is the file's rule
+        // and a modder's to change, and it is the one the fallback carries.
+        assert!(text.contains("local_frame"), "home.ron writes its local_frame out");
+        assert_eq!(def.local_frame, default_home().local_frame, "the fallback reaches as far as the shipped ship");
+        assert!(
+            def.local_frame.reach_radii > 1.0 && def.local_frame.release_factor > 1.0,
+            "the frame reaches past the hull and lets go past where it joins"
         );
     }
 

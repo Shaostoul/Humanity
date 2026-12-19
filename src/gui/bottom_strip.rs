@@ -1,5 +1,7 @@
-//! The bottom of every app page: the unfinished-software warning, and the chat footer above it
-//! ([`chat_footer`], 2026-11-15) (docs/design/app-bottom-strip.md, 2026-10-30).
+//! The bottom of every app page: the unfinished-software warning and, when there is a new version to
+//! offer, the update line on it (docs/design/app-bottom-strip.md, 2026-10-30). The chat footer that
+//! stood above them (2026-11-15) became the chat box at the bottom right on 2026-12-18 (gui/chat_box.rs,
+//! which stands on this strip).
 //!
 //! The operator, 2026-10-30: "I feel we should slap an anchored warning somewhere on the menu
 //! pages not fps mode camera, that explains this software is wip and not to trust it with your
@@ -9,7 +11,7 @@
 //! development."
 //!
 //! THE STACK, bottom up: the warning, then the update line when there is a new version to offer
-//! ([`update_offer`], 2026-11-27), then the chat footer (rungs 2 and 3), then the page.
+//! ([`update_offer`], 2026-11-27), then the page (the chat box floats over its bottom right).
 //! egui stacks bottom panels in the order they are added, the first one outermost, so [`draw`]
 //! adds the warning first and anything above it after. lib.rs calls [`draw`] once a frame, after
 //! the top menu and BEFORE the page draws, so the page's own bottom panels (the crafting queue,
@@ -53,14 +55,13 @@ use crate::gui::{GuiPage, GuiState, VERSION};
 
 pub mod mute;
 pub use mute::WipMute;
-pub mod chat_footer;
 pub mod update_offer;
 
 /// The Library document the warning's link opens (`docs/user/rights/unfinished_software.md`; the
 /// slug is its file name, `scripts/build-library.js` `slugOf`). A test checks the shipped Library has it.
 pub const DETAILS_SLUG: &str = "unfinished-software";
 
-/// The warning's panel, by id. The chat footer has its own (chat_footer.rs), added after this one.
+/// The warning's panel, by id.
 const WARNING_PANEL: &str = "hos_wip_strip";
 
 /// Where the strip notes its height for the frame it drew in: (the context's pass number, height).
@@ -68,11 +69,11 @@ fn height_key() -> egui::Id {
     egui::Id::unique(WARNING_PANEL).with("height")
 }
 
-/// How tall the bottom strip is on this frame, in points: the warning, the update line and the chat
-/// footer on it together, and under them the four corners' bottom bar when the top menu is the four
-/// corners (pages/menu/corners.rs, which adds its height before the strip draws); 0 when none drew (the first-person world, a 1.0 build or a mute in force
-/// with no update to offer and the footer off, or a phone with a text box typed in and the footer
-/// folded) or the strip has not drawn yet this frame.
+/// How tall the bottom strip is on this frame, in points: the warning and the update line on it
+/// together, and under them the four corners' bottom bar when the top menu is the four corners
+/// (pages/menu/corners.rs, which adds its height before the strip draws); 0 when none drew (the
+/// first-person world, a 1.0 build or a mute in force with no update to offer, or a phone with a
+/// text box typed in) or the strip has not drawn yet this frame.
 ///
 /// For a window or area anchored to the bottom of the screen (2026-10-30): egui anchors to the
 /// whole screen (`screen_rect`), not to the room the bottom panels leave, so such a window adds
@@ -158,27 +159,11 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
         }
     }
     // A new version of HumanityOS, when there is one to offer (update_offer.rs, 2026-11-27): on
-    // the warning, under the chat footer. On a phone it steps aside with the warning while a text box
+    // the warning. On a phone it steps aside with the warning while a text box
     // is typed in, in every step of it (2026-11-28; red without it, update_offer_tests.rs: sideways
     // with the keyboard up, a waiting update's line took about half the room left above it).
     let offer = update_offer::draw(ctx, theme, state, typing_on_phone);
     add_height(ctx, offer);
-    // The chat footer stands on the warning (on the window's bottom while the warning is muted).
-    // Folded, it holds no text box, so on a phone it steps aside with the warning while a box on
-    // the page is typed in, as the website's footer tab does (web/shared/theme.css); unfolded, it
-    // holds its own box and stays. Red without it (gui/phone_path_tests.rs, a joined tester's
-    // state, 2026-11-27): turned sideways with the keyboard up, the folded line took the room the
-    // Bugs page's form needed, and its description box showed only 56 of its 72 points.
-    let footer_aside = typing_on_phone && state.chat.chat_footer.mode == chat_footer::Mode::Folded;
-    let footer = if footer_aside {
-        if chat_footer::shows(state) {
-            step_aside(ctx);
-        }
-        0.0
-    } else {
-        chat_footer::draw(ctx, theme, state)
-    };
-    add_height(ctx, footer);
     if details_window_open(ctx) {
         if in_first_run_setup(state) {
             draw_details_window(ctx, theme, state);
@@ -265,7 +250,7 @@ fn warning_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, vers
 }
 
 /// Add a layer's height to the strip's for this frame ([`height`]): the four corners' bottom bar
-/// (pages/menu/corners.rs, drawn first, so outermost), then the warning's, then the footer's.
+/// (pages/menu/corners.rs, drawn first, so outermost), then the warning's, then the update line's.
 pub(crate) fn add_height(ctx: &egui::Context, h: f32) {
     let total = height(ctx) + h;
     let pass = ctx.cumulative_pass_nr();

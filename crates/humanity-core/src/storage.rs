@@ -543,16 +543,15 @@ const MIGRATE_DIRS: &[&str] = &["data", "saves", "logs", "backups", "cache", "ai
 /// folder ([`carry_person_files`]; BUG-480, 2026-12-09). Each is written by a store that finds its
 /// file from `AppConfig::config_path()`, so it follows the mode: the identity (identity.json,
 /// config/identity_file.rs, since BUG-445), the copy a settings save kept of an identity
-/// (config/identity_kept.rs), the key file (config/keybinds_file.rs), the personal store, the
-/// protected setup, Files' "from here" list and the file picker's memory. A switch that left
-/// identity.json behind started with NO identity. The engine's `config_path_stores_are_carried`
-/// test holds this list to those stores' own paths.
+/// (config/identity_kept.rs), the key file (config/keybinds_file.rs), the protected setup, Files'
+/// "from here" list and the file picker's memory. A switch that left identity.json behind started
+/// with NO identity. The engine's src/config/person_files_tests.rs holds this list to those stores'
+/// own paths.
 pub const PERSON_FILES: &[&str] = &[
     "config.json",
     "identity.json",
     "config.identity-kept.json",
     "keybinds.toml",
-    "personal.json",
     "protected_setup.json",
     "media_from_here.json",
     "file_picker.json",
@@ -565,8 +564,8 @@ pub const PERSON_FILE_PREFIXES: &[&str] = &["identity.kept-", "keybinds.kept-"];
 
 /// Folders beside config.json that are the person's own: the private profile, organisations,
 /// tasks, the desktop's own relay (its database and keys), music (favourites, own scores), your
-/// stuff, my own calendar events and the synced folders' state and kept copies.
-pub const PERSON_DIRS: &[&str] = &["profile", "orgs", "tasks", "relay", "music", "stuff", "calendar", "synced"];
+/// stuff, my own calendar events, your notes and the synced folders' state and kept copies.
+pub const PERSON_DIRS: &[&str] = &["profile", "orgs", "tasks", "relay", "music", "stuff", "calendar", "notes", "synced"];
 
 /// Is `name` beside config.json one of the person's own files or folders?
 fn is_person_entry(name: &str, is_dir: bool) -> bool {
@@ -881,7 +880,6 @@ pub(crate) mod tests {
             ("config.identity-kept.json", "kept-by-a-settings-save"),
             ("keybinds.toml", "[movement]\njump = [\"J\"]\n"),
             ("keybinds.kept-1.toml", "jump = [\"Spce\"]\n"),
-            ("personal.json", "{}"),
             ("protected_setup.json", "{}"),
             ("media_from_here.json", "[]"),
             ("file_picker.json", "{}"),
@@ -891,6 +889,7 @@ pub(crate) mod tests {
             ("relay/relay.db", "db"),
             ("music/favourites.json", "m"),
             ("stuff/0a1b2c.stuff", "sealed"),
+            ("notes/0a1b2c.notes", "sealed"),
             ("synced/0a1b2c.state", "y"),
         ];
         for (name, text) in files {

@@ -16,7 +16,8 @@ fn the_file() -> Starts {
 }
 
 /// The starts are data, every offered one can be built and lived in, and none is called a
-/// tier: three rows with unique ids, the default offered, every offered row's design built
+/// tier: one row since 2026-12-18 (three, Cabin, Apartment and Homestead, until the Cabin and the
+/// Apartment went with the seed ship that day), unique ids, the default offered, every offered row's design built
 /// into the exe with the kind of its plots, every household file loading with every machine
 /// it places defined and every one of its own standing inside the design, every kit item a
 /// real item, every opening a real quest, every storage seed a places file with the backpack
@@ -28,11 +29,12 @@ fn the_file() -> Starts {
 #[test]
 fn the_starts_are_data_and_none_is_called_a_tier() {
     let starts = the_file();
-    // Cabin, Apartment and Homestead for players. (The room program's six draft homes for developers,
-    // `dev`, stood here from 2026-11-13 until the operator deleted them on 2026-12-11.)
-    assert_eq!(starts.starts.iter().filter(|s| !s.dev).count(), 3, "Cabin, Apartment and Homestead");
+    // The Homestead for players since 2026-12-18 (Cabin, Apartment and Homestead until the seed ship
+    // went that day). (The room program's six draft homes for developers, `dev`, stood here from
+    // 2026-11-13 until the operator deleted them on 2026-12-11.)
+    assert_eq!(starts.starts.iter().filter(|s| !s.dev).count(), 1, "the Homestead");
     let ids: std::collections::BTreeSet<&str> = starts.starts.iter().map(|s| s.id.as_str()).collect();
-    assert_eq!(ids.len(), 3, "the ids are unique: {ids:?}");
+    assert_eq!(ids.len(), starts.starts.len(), "the ids are unique: {ids:?}");
     assert!(starts.default_start().offered, "the default start is offered");
     assert_eq!(starts.default_start().id, starts.default);
 

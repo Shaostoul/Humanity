@@ -305,7 +305,7 @@ labels here. Text drawn by egui's own widgets still shows the box, which is why
   server's menu heading (`chat/left_panel.rs`), a group's heading (`chat/rows.rs`), a conversation's
   and a group's heading, the in-game chat's room, conversation and group switcher
   (`emoji::selectable_label`) and its lines' names (`pages/chat.rs`), the conversation's name in
-  the bottom strip (`bottom_strip/chat_footer.rs`).
+  the chat box (`gui/chat_box.rs`, the bottom strip's chat footer until 2026-12-18).
 - Elsewhere: an organisation's name, its members' names, an invitation's and a handover's words
   (`pages/orgs.rs`); your name on the profile (`pages/profile.rs`); the people you blocked or
   reported (`pages/safety.rs`); banned and muted people, the member search and the owner's name

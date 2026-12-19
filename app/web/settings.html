@@ -1487,7 +1487,7 @@
         <div class="setting-row danger-row">
           <div class="setting-label">
             <strong>Clear All Local Data</strong>
-            <span>Wipe skills, inventory, logbook and quests from this device</span>
+            <span>Wipe skills, inventory, notes, log and quests from this device</span>
           </div>
           <button class="btn-danger" data-on-click="clearAllData()">Clear Data</button>
         </div>
@@ -1942,24 +1942,10 @@
         <div class="settings-group-title" style="color:var(--danger);">Clear Individual Modules</div>
         <div class="setting-row danger-row">
           <div class="setting-label">
-            <strong>Clear Notes</strong>
-            <span>Remove all local encrypted notes</span>
-          </div>
-          <button class="btn-danger" data-on-click="clearModule('hos_notes_v1','notes')">Clear</button>
-        </div>
-        <div class="setting-row danger-row">
-          <div class="setting-label">
             <strong>Clear Inventory</strong>
             <span>Remove all inventory items</span>
           </div>
           <button class="btn-danger" data-on-click="clearModule('hos_inventory_v1','inventory')">Clear</button>
-        </div>
-        <div class="setting-row danger-row">
-          <div class="setting-label">
-            <strong>Clear Logbook</strong>
-            <span>Remove all journal entries</span>
-          </div>
-          <button class="btn-danger" data-on-click="clearModule('hos_logbook_v1','logbook')">Clear</button>
         </div>
       </div>
     </section>
@@ -2429,7 +2415,9 @@
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->
 <script src="/chat/pq.js?v=2026121301"></script>
-<script src="/shared/pq-relay-auth.js?v=20261210"></script>
+<script src="/shared/pq-relay-auth.js?v=20261217"></script>
+<!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
+<script src="/shared/notes-store.js?v=2026121801"></script>
 <script src="/shared/key-card.js?v=2026121501"></script>
 <script src="/shared/own-fingerprint.js?v=2"></script>
 <!-- The wallet key, derived from the identity seed under its own label (Wallet section) -->
@@ -2458,6 +2446,6 @@
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026121204"></script>
+<script src="/pages/settings-app.js?v=2026121802"></script>
 </body>
 </html>

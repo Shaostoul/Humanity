@@ -1,0 +1,16 @@
+// HumanityOS SHIP ORDER: the colony module of 10,000 (master plan 3.19): a pair of the 1 km bulk
+// drums, 15,882 homes, and a locomotive 200 m across. The fields are explained in sector_car.ron.
+(
+    name_key: "ship_gen.orders.colony_10k",
+    // The 1 km bulk drum (master plan 3.16 and 3.19.2), a decided size rather than a search: the
+    // smallest radius holding its 7,941 homes is 995 m.
+    size: Radius(1000.0),
+    rings_per_car: 2,
+    cars: 1,
+    shape: Drum,
+    gravity_g: 1.0,
+    shield: OnRing,
+    // Master plan 3.20.3 recommends high-strength steel of the S690QL class at 1 km.
+    hull_material: "steel_s690ql",
+    head: Locomotive(diameter_m: 200.0, parking: InLocomotive),
+)

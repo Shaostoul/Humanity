@@ -204,10 +204,11 @@ pub fn sky_body_params(draws: &[BodyDraw], air: Option<&CameraAir>) -> Vec<(usiz
 
 /// What the shader's `body_sun()` returns for a fragment: the sky body's own
 /// sunlight when its material carries one, otherwise the camera's sun. The
-/// cloud deck (type 15) uses `params2` for its slab and is never a sky body.
+/// cloud deck (type 15) uses `params2` for its slab and a ship look (type 29,
+/// engine/zone_view.rs) for its pattern, so neither is ever a sky body.
 pub fn celestial_sun_for(params2: [f32; 4], material_type: f32, camera_rgb: [f32; 3], camera_i: f32) -> ([f32; 3], f32) {
-    let cloud = (14.5..15.5).contains(&material_type);
-    if params2[3] > 0.0 && !cloud {
+    let own_data = (14.5..15.5).contains(&material_type) || (28.5..29.5).contains(&material_type);
+    if params2[3] > 0.0 && !own_data {
         ([params2[0], params2[1], params2[2]], params2[3])
     } else {
         (camera_rgb, camera_i)
@@ -431,6 +432,12 @@ mod sky_body_tests {
         // The ground keeps the camera's sun, and the cloud deck never reads params2 as a sky body.
         assert_eq!(celestial_sun_for(sky_body_sun(true, Some(los)), 12.0, cam_rgb, cam_i), (cam_rgb, cam_i));
         assert_eq!(celestial_sun_for([1.0, 1.0, 1.0, 4.0], 15.0, cam_rgb, cam_i), (cam_rgb, cam_i));
+        // A ship look's pattern (type 29, engine/zone_view.rs MATERIAL_TYPE_SHIP_LOOK) is no
+        // sunlight either: the steel hull's row of data/ship/looks.ron packs plates, 12 mm seams,
+        // 12 x 2.5 m and its second colour (150, 152, 150) into w (`Look::shader_params2`), which
+        // lit the generated ships solid red when it was read as one (2026-12-18).
+        let hull = [1012.225, 12.0, 2.5, ((150u32 << 16) | (152 << 8) | 150) as f32];
+        assert_eq!(celestial_sun_for(hull, 29.0, cam_rgb, cam_i), (cam_rgb, cam_i));
     }
 
     /// Which drawn material gets which sun. From the ground: Earth's own

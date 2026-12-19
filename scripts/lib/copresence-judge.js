@@ -1,3 +1,14 @@
+// PARKED (2026-12-18). The walk's stage (scripts/verify-copresence.js POSE in the home's vehicle
+// bay, SPAWN in the middle of plot p2) and the --plots run's plots (readShipPlots over
+// data/blueprints/ship_structure.ron) were the seed ship's First Street of 55 x 89 m acres, which
+// went on the operator's yes of 2026-12-18 ("Yes, delete them"): homes now stand on 21 x 34 m
+// cells of the generated ring (crates/humanity-ship/src/ring_plots.rs). So both refuse with
+// PARKED below, after the rig's freshness gate, and boot nothing; --dry-verdict still judges a
+// saved run. The judge's checks are unchanged and still tested on made-up samples. RE-STAGING
+// needs a pose inside the game's own home cell and where the relay now puts the second player
+// (read from the ring, not typed in), and for --plots the plots read from where the game makes
+// them; then set the mode's PARKED to null.
+//
 // THE CO-PRESENCE JUDGE: did a real game draw a second player walking past
 // smoothly? Pure: it reads samples and returns checks, so it can be tested
 // with made-up samples (scripts/tests/copresence-judge.test.js, in `just
@@ -37,6 +48,12 @@
 //     and the walker, so any other is a ghost or the game drawing itself).
 
 "use strict";
+
+/** Why the walk and --plots refuse (see the note at the top of this file): null once re-staged. */
+const PARKED = {
+  walk: "verify-copresence: PARKED - its stage was the seed ship's 55 x 89 m acre (the camera in the home's vehicle bay, the second player arriving in the middle of plot p2), which went on 2026-12-18, and it waits to be re-staged on the generated ring, which needs a pose inside the game's own home cell there and the place the relay now puts the second player, read from the ring rather than typed in (scripts/lib/copresence-judge.js PARKED). Nothing was booted.",
+  plots: "verify-copresence --plots: PARKED - it read the ship's plots from data/blueprints/ship_structure.ron (the seed ship's First Street of 55 x 89 m acres), which went on 2026-12-18, and it waits to be re-staged on the generated ring, which needs the plots read from where the game now makes them (crates/humanity-ship/src/ring_plots.rs) and its places and routes moved onto the ring's cells (scripts/lib/copresence-judge.js PARKED). Nothing was booted.",
+};
 
 const HF = require("./home-furniture.js");
 
@@ -2342,6 +2359,7 @@ function furnitureNearTargets(targets, furniture, body, slackM = 0.1) {
 }
 
 module.exports = {
+  PARKED,
   furnitureNearTargets,
   turnInPlace,
   TURN_IN_PLACE_M,

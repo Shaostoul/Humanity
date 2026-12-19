@@ -1,6 +1,6 @@
 //! The chat's composer, one copy for every view of a conversation: the Chat page's input bar and
-//! the chat footer's on the other pages (gui/bottom_strip/chat_footer.rs, docs/design/
-//! app-bottom-strip.md section 4). Moved out of `chat.rs` whole on 2026-11-15: the reply banner,
+//! the chat box's on the other pages (gui/chat_box.rs, docs/design/navigation-redesign.md 13.17;
+//! the chat footer's before it). Moved out of `chat.rs` whole on 2026-11-15: the reply banner,
 //! the typing line, who can read the channel, the line limit's counter, the text box that grows
 //! upward, the @mention list, and Send through the Chat page's own send path
 //! (`send_composed_content`), so line limits, the send limiter, replies and the protected setup
@@ -11,15 +11,15 @@ use super::*;
 #[path = "composer_hint.rs"]
 mod hint;
 
-/// Where a composer is drawn: the Chat page, or the chat footer on the other pages. The two keep
+/// Where a composer is drawn: the Chat page, or the chat box on the other pages. The two keep
 /// their measurements apart (each bar has its own width, so its own heights), and share the text
 /// box itself ([`INPUT_ID`]): the draft (`chat_input`), its caret and a request for focus follow
-/// the person from one to the other. Only one of them draws in a frame: the footer is off on the
-/// Chat page.
+/// the person from one to the other. Only one of them draws in a frame: the box is not drawn on the
+/// Chat page. Both have the page's tools (search, the pins, the help, Attach): the box is the chat.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Place {
     Page,
-    Footer,
+    Box,
 }
 
 impl Place {
@@ -28,16 +28,16 @@ impl Place {
     pub(crate) fn id(self, key: &str) -> egui::Id {
         match self {
             Place::Page => egui::Id::unique(key),
-            Place::Footer => egui::Id::unique(key).with("chat_footer"),
+            Place::Box => egui::Id::unique(key).with("chat_box"),
         }
     }
 
     /// The most of its area the bar may take: on the Chat page 60%, the messages keeping the rest;
-    /// in the footer's short strip 80%, so the box is never pushed out of a strip at its lowest.
+    /// in the chat box 70%, so the box you type in is never pushed out of a box at its smallest.
     fn max_share(self) -> f32 {
         match self {
             Place::Page => 0.6,
-            Place::Footer => 0.8,
+            Place::Box => 0.7,
         }
     }
 }
@@ -120,7 +120,15 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
     // (One row only on a wide screen, where the box keeps two thirds of the bar beside Attach, the
     // tools and Send, about 200 points: a narrow one stacks even then.)
     let short = phone && input_rect.width() >= 600.0 && super::phone::typing_on_short_screen(ui.ctx(), theme, crate::gui::GuiPage::Chat);
-    let stacked = phone && !short;
+    // IN THE CHAT BOX too narrow for the box and its tools in one row (gui/chat_box.rs, 2026-12-18),
+    // the phone's stacked bar: the box across the width, Attach, the tools' menu and Send in a row
+    // under it. Judged by the row's measured width of everything but the box (`chat_composer_overhead`,
+    // measured only while the row is one, so the choice holds still as the box is resized). At the
+    // box's first size, 440 points, one row left the text box 150 points beside search, pins,
+    // the help, Attach and Send (chat_box_tests.rs, the send path's test, holds the stacked width).
+    let beside_box = ui.ctx().data(|d| d.get_temp::<f32>(place.id("chat_composer_overhead"))).unwrap_or(COMPOSER_OVERHEAD_GUESS);
+    let narrow_box = place == Place::Box && input_rect.width() - COMPOSER_MARGINS - beside_box < BOX_TEXT_MIN;
+    let stacked = (phone && !short) || narrow_box;
     ui.ctx().data_mut(|d| d.insert_temp(place.id(SHORT_ID), short));
     // (A short screen's box grows no taller than its row of tools, a finger tall, then scrolls.)
     let composer_cap = if short { (theme.touch_target - COMPOSER_ONE_LINE_H).max(0.0) } else { composer_cap };
@@ -193,7 +201,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                 org_chat::draw_composer_extras(ui, theme, state); // the announcement tick, lines waiting (rung 3g)
                 // Who can read this channel, and what I may post here (chat/access.rs); on a phone
                 // it stands in the row under the box instead.
-                if !phone {
+                if !phone && !stacked {
                     access::draw_audience_line(ui, theme, state);
                 }
                 // How long the line is against the server's limit, near and past it, as the
@@ -231,7 +239,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     let composer_overhead = ui
                         .ctx()
                         .data(|d| d.get_temp::<f32>(composer_overhead_id))
-                        .unwrap_or(210.0);
+                        .unwrap_or(COMPOSER_OVERHEAD_GUESS);
                     let composer_text_w = if stacked { composer_row_w } else { (composer_row_w - composer_overhead).max(120.0) };
                     // Stable id (v0.972, operator: the "is typing" indicator
                     // appearing made the box lose focus): egui auto-ids
@@ -521,10 +529,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         && response.has_focus()
                         && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift);
 
-                    // The Chat page's own tools (search, pins, the help, Attach) open its own panels;
-                    // the footer leaves them out, Open in Chat beside it (gui/bottom_strip/chat_footer.rs).
-                    // A phone has them in the row under the box (chat/composer_tools.rs).
-                    if place == Place::Page && !phone {
+                    // The chat's own tools (search, pins, the help, Attach), on the Chat page and in
+                    // the chat box alike (its windows are drawn by both, chat.rs `windows`). A phone
+                    // has them in the row under the box (chat/composer_tools.rs).
+                    if !phone && !stacked {
                         super::composer_tools::inline(ui, theme, state, input_rect.top());
                     }
                     if short {
@@ -613,6 +621,14 @@ fn send_typed(state: &mut GuiState, response: &egui::Response) {
 
 /// Where a place keeps whether its bar was drawn as one row for a phone's short screen.
 const SHORT_ID: &str = "chat_input_bar_short";
+/// The first frame's guess at the composer row's width beside its box (the tools and Send), before
+/// it is measured (`chat_composer_overhead`).
+const COMPOSER_OVERHEAD_GUESS: f32 = 210.0;
+/// The bar's side margins and the box's own (16 and 12 points each side).
+pub(crate) const COMPOSER_MARGINS: f32 = 2.0 * (16.0 + 12.0);
+/// The least width the chat box's text box keeps beside its tools before the bar stacks, in points:
+/// about 25 characters of the body text.
+const BOX_TEXT_MIN: f32 = 200.0;
 
 /// Where the chat's input bar keeps its height as last drawn WITHOUT its text box (toolbar,
 /// margins, reply banner, typing line), so the reservation fits the bar at any text size.

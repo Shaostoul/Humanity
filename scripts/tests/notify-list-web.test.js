@@ -1,5 +1,5 @@
 // Notifications rung 2 on the website, part 1 (2026-10-31, docs/design/notifications.md): the
-// in-app list behind the chat header's bell, the quiet-hours exceptions, the conversation mute,
+// in-app list (the chat's Notices since 2026-12-18), the quiet-hours exceptions, the conversation mute,
 // the room's level, the reply / contact-request / Commons kinds, and Settings' Muted list and
 // exception switches. The decision itself is the shared cases' (notify-rules-web.test.js); this
 // holds the chat's glue to it.
@@ -19,6 +19,12 @@
 //  6. A shared room's line notifies only while live and from someone not blocked.
 //  7. Settings: the unread Do Not Disturb section and "Notification Sound" are gone, the two
 //     exceptions are there, and the Muted list unmutes.
+//  9. The chat button's counts (the notices not opened, the conversations unread) count rooms AND
+//     direct messages, as the desktop's chat_box.rs does (2026-12-18).
+// 10. The Notices are a place in the chat's list (2026-12-18, the desktop's chat/notices.rs): the
+//     row stands just under the scratch pad's with the count; opening it shows the list where a
+//     conversation would be and marks them seen; opening a room closes it; an entry opens its
+//     conversation.
 //
 // Red first, 2026-10-31, each by breaking the code and watching the named assertion fail:
 //  1: listAdd without the fold ("a burst is one entry"); the text kept for 'name' ("who, never
@@ -27,6 +33,8 @@
 //     `where.reply_from` alone ("a reply to someone else's line"); 5: receiveContactRequest
 //     ignoring `live` ("a page of old requests never notifies"); 6: the wrapper without its age
 //     check ("a link catching up"); 7: the Muted list's Unmute leaving the mute ("Unmute clears it").
+//  9 (2026-12-18): unreadChats counting rooms alone, as it did ("an unread DM: one conversation").
+// 10 (2026-12-18): see the test's own comment.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -58,8 +66,9 @@ function slice(src, start, endMark) {
   return src.slice(a, b + endMark.length);
 }
 
-/** The chat page's notification pieces over stand-ins, with notifyNewMessage and its globals. */
-function chatPage(stored) {
+/** The chat page's notification pieces over stand-ins, with notifyNewMessage and its globals;
+ *  `setup(ctx)` runs before chat-notify.js loads (the page's other scripts come first). */
+function chatPage(stored, setup) {
   const sent = [];
   const notices = [];
   const ctx = {
@@ -84,6 +93,7 @@ function chatPage(stored) {
   vm.runInContext(read('shared/events.js'), ctx, { filename: 'events.js' });
   vm.runInContext(read('shared/notify-rules.js'), ctx, { filename: 'notify-rules.js' });
   ctx.HosNotifyRules.use(notificationsFile);
+  if (setup) setup(ctx);
   vm.runInContext(read('chat/chat-notify.js'), ctx, { filename: 'chat-notify.js' });
   vm.runInContext(slice(read('chat/chat-ui.js'), 'function notifyNewMessage(', '\n}\n'), ctx, { filename: 'chat-ui.js#notifyNewMessage' });
   return { ctx, sent, notices };
@@ -314,4 +324,124 @@ test('8. a click on the browser notice focuses the tab and opens its conversatio
   assert.strictEqual(made.length, 2);
   made[1].onclick();
   assert.deepStrictEqual(plain(opened[1]), ['room', 'news'], 'opens the room');
+});
+
+test('9. the chat button counts unread rooms and direct messages, as the desktop does', () => {
+  const told = [];
+  const { ctx } = chatPage({}, (c) => {
+    // What the shell's chat button listens for (shell.js, 'hos-chat-counts').
+    c.CustomEvent = function (type, init) { this.type = type; this.detail = init.detail; };
+    c.dispatchEvent = (e) => told.push(e);
+  });
+  // chat-ui.js keeps the unread rooms (markUnread); it is not loaded here.
+  ctx.unreadChannelCounts = {};
+  const N = ctx.HosChatNotify;
+  const last = () => plain(told[told.length - 1]);
+  N.refreshCounts();
+  assert.deepStrictEqual(last(), { type: 'hos-chat-counts', detail: { unseen: 0, chats: 0 } }, 'nothing unread');
+  // chat-dms.js keeps its list as a top-level let, which the page's other scripts read by name.
+  vm.runInContext('let dmConversations = [{ partner_key: "k1", unread_count: 0 }];', ctx);
+  N.refreshCounts();
+  assert.strictEqual(last().detail.chats, 0, 'a DM read: none');
+  vm.runInContext('dmConversations[0].unread_count = 2;', ctx);
+  N.refreshCounts();
+  assert.strictEqual(last().detail.chats, 1, 'an unread DM: one conversation, however many lines');
+  ctx.unreadChannelCounts.news = 3;
+  N.refreshCounts();
+  assert.strictEqual(last().detail.chats, 2, 'a room and a DM: two conversations');
+  vm.runInContext('dmConversations[0].unread_count = 0;', ctx);
+  delete ctx.unreadChannelCounts.news;
+  N.refreshCounts();
+  assert.strictEqual(last().detail.chats, 0, 'all read again');
+});
+
+/** A small stand-in page: elements with children, classes, attributes and clicks, enough for the
+ *  Notices' row and list (chat-notify.js mountRow, openNotices, renderNotices). */
+function stubDom() {
+  const all = [];
+  function el(tag) {
+    const e = { tagName: String(tag).toUpperCase(), id: '', type: '', className: '', title: '', children: [], parentNode: null, attrs: {}, classes: new Set(), listeners: {}, text: '', html: '' };
+    e.classList = {
+      add: (c) => e.classes.add(c),
+      remove: (c) => e.classes.delete(c),
+      contains: (c) => e.classes.has(c),
+      toggle: (c, on) => { if (on === undefined) on = !e.classes.has(c); if (on) e.classes.add(c); else e.classes.delete(c); return on; },
+    };
+    e.setAttribute = (k, v) => { e.attrs[k] = String(v); };
+    e.addEventListener = (type, fn) => { (e.listeners[type] = e.listeners[type] || []).push(fn); };
+    e.click = () => (e.listeners.click || []).forEach((fn) => fn({ stopPropagation() {} }));
+    e.appendChild = (c) => e.insertBefore(c, null);
+    e.insertBefore = (c, ref) => {
+      if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1);
+      const i = ref ? e.children.indexOf(ref) : -1;
+      if (i < 0) e.children.push(c); else e.children.splice(i, 0, c);
+      c.parentNode = e;
+      return c;
+    };
+    const sib = (d) => () => { const p = e.parentNode; return p ? p.children[p.children.indexOf(e) + d] || null : null; };
+    Object.defineProperty(e, 'nextSibling', { get: sib(1) });
+    Object.defineProperty(e, 'previousSibling', { get: sib(-1) });
+    Object.defineProperty(e, 'textContent', { get: () => e.text + e.children.map((c) => c.textContent).join(' '), set: (v) => { e.text = String(v); e.children = []; } });
+    Object.defineProperty(e, 'innerHTML', { get: () => e.html, set: (v) => { e.html = String(v); e.children = []; } });
+    all.push(e);
+    return e;
+  }
+  const body = el('body');
+  const attached = (e) => { for (let n = e; n; n = n.parentNode) if (n === body) return true; return false; };
+  return { el, body, byId: (id) => all.find((e) => e.id === id && attached(e)) || null };
+}
+
+test('10. the Notices: a row under the scratch pad, the list where a conversation would be', () => {
+  // Red first, 2026-12-18, each by breaking chat-notify.js and running this test:
+  //  - mountRow inserting before the scratch row (`after`, not `after.nextSibling`): fails at
+  //    'the row stands just under the scratch pad's';
+  //  - openNotices without markSeen(): fails at 'shown: none waits';
+  //  - wireOpeners left out of wire(): fails at 'opening a room closes the Notices'.
+  const dom = stubDom();
+  let chatArea, scratch;
+  const opened = [];
+  const { ctx } = chatPage({}, (c) => {
+    c.document.getElementById = dom.byId;
+    c.document.createElement = dom.el;
+    c.document.body = dom.body;
+    // The chat's list as chat-ui.js builds it (the scratch pad's row first) and the chat area.
+    const unified = dom.el('div');
+    dom.body.appendChild(unified);
+    scratch = dom.el('button');
+    scratch.id = 'unified-scratch-row';
+    unified.appendChild(scratch);
+    unified.appendChild(dom.el('div'));
+    chatArea = dom.el('div');
+    chatArea.id = 'chat-area';
+    dom.body.appendChild(chatArea);
+    const messages = dom.el('div');
+    messages.id = 'messages';
+    chatArea.appendChild(messages);
+    // The page's openers, which the Notices wrap so leaving them closes the list.
+    vm.runInContext('function switchChannel(id) { opened.push(["room", id]); } function openDmConversation(k, n) { opened.push(["dm", k, n]); }', Object.assign(c, { opened }));
+  });
+  const N = ctx.HosChatNotify;
+  N.prefsData(PREFS);
+  assert.strictEqual(N.decide(dm('k1', 'hi'), AWAY).list, true);
+  const row = dom.byId('unified-notices-row');
+  assert.ok(row, 'the row is in the list');
+  assert.strictEqual(row.previousSibling, scratch, "the row stands just under the scratch pad's");
+  assert.match(row.innerHTML, /notice-count">1</, 'its count: one not opened');
+  row.click();
+  assert.ok(N.noticesOpen() && chatArea.classes.has('notices-open'), 'the list shows in the chat area');
+  const view = dom.byId('notices-view');
+  assert.ok(view && view.parentNode === chatArea, 'where a conversation would be');
+  assert.strictEqual(N.unseen(), 0, 'shown: none waits');
+  assert.ok(row.classes.has('active'), 'its row lit');
+  assert.ok(!/notice-count/.test(row.innerHTML), 'no count once seen');
+  assert.match(view.textContent, /notifications\.channel/, 'its name');
+  const entries = view.children.filter((c) => c.className === 'notice-entry');
+  assert.strictEqual(entries.length, 1, 'the one entry');
+  ctx.switchChannel('news');
+  assert.ok(!N.noticesOpen() && !chatArea.classes.has('notices-open'), 'opening a room closes the Notices');
+  assert.deepStrictEqual(plain(opened), [['room', 'news']]);
+  row.click();
+  entries[0].click();
+  assert.ok(!N.noticesOpen(), 'an entry closes the list');
+  assert.deepStrictEqual(plain(opened[1]), ['dm', 'k1', 'Ben'], 'and opens its conversation');
 });
