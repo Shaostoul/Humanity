@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2084 Rust files (990,818 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (128,528 lines) under `web/`.
+2084 Rust files (990,926 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (128,528 lines) under `web/`.
 
 ## Folders
 
@@ -373,7 +373,7 @@
 - `conduits.rs` (336): Procedural CONDUIT ROUTING (v0.535): the realistic routed pipes/cords the operator asked for -- "the straight lines that pass through everything for the pipes is wrong. Main items: ConduitKind, ConduitFitting, FittingKind, ConduitRoute, route_conduit, add_slab_passthroughs.
 - `door_panels.rs` (649): Door/window PANEL PLACEMENT (v0.537): the static, world-space geometry of the panel that fills each opening cut into a wall. Main items: ResolvedLock, PanelPlacement, ship_panel_placements, neighbour_panel_placements, feet_reach_door, door_actor_distance, corridor_panel_placements, panel_placements (+4 more).
 - `door_points.rs` (430): DOOR POINTS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"): the ship's places and every corridor's door points, computed by the Rust corridor geometry, so a rig tha... Main items: RoutePlace, RouteDoor, StoreyWalls, DoorPoints, door_points, STEP_IN_M.
-- `drums.rs` (258): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, Lineup, RoleMaterial, Drums, DRUMS_FILE.
+- `drums.rs` (334): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, Lineup, RoleMaterial, Drums, DRUMS_FILE.
 - `fibonacci.rs` (2022): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `home_structure.rs` (4276): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, InteriorWall, SurfaceLayer, FloorSlab (+38 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
@@ -432,7 +432,7 @@
 
 - `mod.rs` (708): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, Roof, RingShape, Shield, Parking, Head, Order (+30 more).
 - `parts.rs` (309): The parts every ring, hub and head is made of (docs/design/ship-generator.md, section 4). Main items: PATH_DEPTH_M.
-- `shell.rs` (1473): A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9, rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file. Main items: Cutaway, SurfaceShape, Cut, ShellSurface, Shell, PatchMesh, UV_WRAP_M.
+- `shell.rs` (1497): A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9, rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file. Main items: Cutaway, Face, SurfaceShape, Cut, ShellSurface, Shell, PatchMesh, UV_WRAP_M.
 - `sizing.rs` (524): The ship generator's arithmetic, ported from the sizing research's scripts (docs/reference/research/2026-12-15-ship-sizing/: ring-sizes.js, colony-module.js, colony-any-size.js, colony-locomotive.j... Main items: RingGrid, HullFigure, MassFigures, PowerFigures, LocomotiveFigure, Figures, ring_length, radius_for_homes (+8 more).
 - tests: `tests.rs`
 
@@ -932,7 +932,7 @@
 - `world_load.rs` (1009): Entering the 3D world: `load_world` builds the player's home on its plot with what its start carries, and the star sky, planets, sun and home station. Main items: place_avatar, build_star_sky, load_world, place_decorations, build_hologram, clear_hologram, hologram_spot, refresh_home_content (+5 more).
 - `world_prep.rs` (540): When the 3D world is prepared: the desktop starts PAGES-FIRST, and builds the world when Play is pressed (the default) or beside the pages, gradually (2026-11-20; docs/design/platforms.md A1, rende... Main items: Frames, WorldPrep, View, after_first_frame, drawn, at_boot, ready_to_enter, frame (+4 more).
 - `world_sim.rs` (615): The home's simulation at world entry, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5): the ship assembled with this player's home o... Main items: Parts, Spawn, MachinesPlaced, WorldSim, build, spawn_herd, spawn_wilds.
-- `zone_view.rs` (573): The ship generator's ZONE VIEW in the world (docs/design/ship-generator.md sections 6 and 9, rung 1): the generated ship's shell, every surface flat in its zone kind's colour and unlit, so what is... Main items: ZoneViewState, ZoneReport, aboard_bounds, probe_json, push, MATERIAL_TYPE_FLAT_ZONE, MATERIAL_TYPE_SHIP_LOOK.
+- `zone_view.rs` (581): The ship generator's ZONE VIEW in the world (docs/design/ship-generator.md sections 6 and 9, rung 1): the generated ship's shell, every surface flat in its zone kind's colour and unlit, so what is... Main items: ZoneViewState, ZoneReport, aboard_bounds, probe_json, push, MATERIAL_TYPE_FLAT_ZONE, MATERIAL_TYPE_SHIP_LOOK.
 - tests: `animation_feet_tests.rs`, `animation_interact_tests.rs`, `animation_look_tests.rs`, `animation_tests.rs`, `app_voice_sweep_tests.rs`, `calendar_notes_tests.rs`, `choice_tests.rs`, `connection_only_tests.rs`, `death_pack_tests.rs`, `dm_pace_tests.rs`, `editor_storeys_tests.rs`, `file_transfer_tests.rs`, `fleet_tests.rs`, `frame_keys_tests.rs`, `frame_sim_tests.rs`, `frame_water_tests.rs`, `friend_code_tests.rs`, `fruiting_tent_tests.rs`, `garden_mirror_tests.rs`, `group_report_tests.rs`, `home_meshes_tests.rs`, `home_probe_page_tests.rs`, `home_reload_tests.rs`, `home_view_tests.rs`, `household_tests.rs`, `key_cards_tests.rs`, `map_feed_tests.rs`, `map_rig_tests.rs`, `map_tiles_tests.rs`, `map_view_tests.rs`, `mess_hall_tests.rs`, `mine_tasks_tests.rs`, `mirrors_tests.rs`, `music_tests.rs`, `org_chat_tests.rs`, `org_mail_tests.rs`, `owner_tests.rs`, `planet_floor_tests.rs`, `protected_tests.rs`, `put_answer_devices_tests.rs`, `put_answer_tests.rs`, `registry_reload_tests.rs`, `reminders_tests.rs`, `room_history_tests.rs`, `save_slot_home_tests.rs`, `save_slot_tests.rs`, `screens_sound_tests.rs`, `sfx_tests.rs`, `shared_build_tests.rs`, `skills_mirror_tests.rs`, `synced_folders_tests.rs`, `wake_tests.rs`, `world_hold_tests.rs`, `world_load_tests.rs`, `world_sim_tests.rs`
 
 ## src/engine/crossing_tests/
