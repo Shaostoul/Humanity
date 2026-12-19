@@ -2376,14 +2376,18 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.end_row();
 
             for svc in &services {
+                // The row's name in our words; the relay's own label for a row we have no words for.
+                let name = match svc.id.as_str() {
+                    "p2p" => t("server_settings.page.svc_p2p_name").to_string(),
+                    _ => svc.label.clone(),
+                };
                 ui.label(
-                    RichText::new(&svc.label)
+                    RichText::new(name)
                         .size(theme.font_size_body)
                         .color(theme.text_primary()),
                 );
                 // Soft gate → the shared draft field for this service.
                 match (svc.id.as_str(), draft.as_mut()) {
-                    ("voice", Some(draft)) => { ui.checkbox(&mut draft.voice_channels_enabled, "").hint("server_settings.page.svc_voice_hint"); }
                     ("p2p", Some(draft)) => { ui.checkbox(&mut draft.p2p_distribution_enabled, "").hint("server_settings.page.svc_p2p_hint"); }
                     _ => {
                         // A dash for "no switch": the v0.364 em-dash sweep had turned the old one into ", ".
@@ -2393,6 +2397,19 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 .color(theme.text_muted()),
                         );
                     }
+                }
+                // A program this server does not have (BUG-555): said in words, nothing to start or
+                // stop. Since the August 2026 rebuild that is the release seeder on our servers.
+                if !svc.daemon_installed {
+                    ui.label(
+                        RichText::new(t("server_settings.page.svc_not_installed"))
+                            .size(theme.font_size_small)
+                            .color(theme.text_muted()),
+                    );
+                    ui.label("");
+                    ui.label("");
+                    ui.end_row();
+                    continue;
                 }
                 // Live daemon status (from the relay's snapshot).
                 let (txt, col) = if svc.daemon_active {
@@ -2973,6 +2990,9 @@ fn short_key(key: &str) -> String {
 
 #[cfg(test)]
 mod status_tests;
+
+#[cfg(test)]
+mod services_tests;
 
 #[cfg(test)]
 mod tests {

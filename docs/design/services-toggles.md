@@ -23,6 +23,22 @@ code has not caught up: `src/relay/services.rs` `ALLOWLIST` still lists `("voice
 start and stop `coturn.service`. The coturn passages below are the record of the v0.262.16
 design.
 
+**Checked against the code 2026-12-19 (BUG-555, GitHub issue 6): the code has caught up.** The
+coturn row is gone from `ALLOWLIST` and its two lines from the sudoers drop-in, so the relay may
+run exactly two commands as root: `systemctl start` and `stop` of `transmission-daemon.service`.
+The test `the_sudoers_drop_in_grants_exactly_the_allowlist` (`src/relay/services.rs`) fails when
+the two lists differ, so "add a row here AND two lines to the drop-in" no longer rests on memory.
+The one row left is the release seeder, named "Release seeding (transmission)". No server has
+installed it since the August 2026 rebuild. The operator keeps torrent seeding (2026-12-17,
+`docs/admin/torrent-infrastructure.md`), and restoring it is planned separately as server work.
+The status probe now also asks systemd for the unit's LoadState (`systemctl show -p LoadState
+--value`, no privilege). Only "loaded" counts as installed, and `ServiceInfo` carries it as
+`daemon_installed`. The panel then says "not installed on this server" with no Start or Stop, and
+`services::control` refuses such a unit in words before sudo. Voice keeps its soft gate,
+`voice_channels_enabled`, in the Server master row only. `p2p_distribution_enabled` is still the
+no-op gate of section 2: its hint now says that nothing reads it until release seeding is set up
+again.
+
 ---
 
 ## 1. Why

@@ -2419,16 +2419,18 @@ Server analytics for admins. Users, messages, channels, federation, game state.
 - Server: `src/relay/api.rs` (`POST /api/admin/stats`, `post_admin_stats`: a signed request in the body)
 
 ### Server → Services (feature + daemon toggles)
-Operator one-click control of features backed by OS daemons (coturn
-voice/video relay; future P2P distribution via transmission) from the
-native Server Settings page, no SSH. Two layers: a soft
+Operator one-click control of features backed by OS daemons from the
+native Server Settings page, no SSH. One row since 2026-12-19 (BUG-555): release seeding
+(transmission), shown as "not installed on this server" with nothing to start while a server
+lacks it, as ours have since the August 2026 rebuild. The coturn row left with the voice daemon,
+banned since 2026-08-07, and a test holds the sudoers drop-in to the allowlist. Two layers: a soft
 `server_settings` gate (relay stops offering instantly) + an
 allowlisted privilege bridge that start/stops the daemon. Non-root
 relay + tightly-scoped sudoers + compile-time allowlist (no shell, no
 client strings as args); security-reviewed (no HIGH/MEDIUM). v0.262.16.
 - Server: `src/relay/services.rs`, `src/relay/relay.rs`
   (`service_control`/`service_state`), `scripts/sudoers.d/humanity-relay-services`
-- Native: `src/gui/pages/server_settings.rs` (Services panel)
+- Native: `src/gui/pages/server_settings.rs` (Services panel; `server_settings/services_tests.rs`)
 - Design: `docs/design/services-toggles.md`
 
 ### Projects Page

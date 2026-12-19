@@ -558,13 +558,16 @@ fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel
     });
     ui.add_space(theme.spacing_md);
 
-    ui.label(RichText::new("Auxiliary services")
+    // The helper programs beside the relay (BUG-555): the release seeder is the only one since
+    // coturn (TURN, voice) was banned on 2026-08-07; Server settings, Services, starts and stops it
+    // and says when a server does not have it.
+    ui.label(RichText::new(humanity_core::i18n::t("relay_control.helpers_title"))
         .size(theme.font_size_small).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
-    ui.label(RichText::new("Start/stop the TURN (voice) and torrent services under Server Settings, Services.")
+    ui.label(RichText::new(humanity_core::i18n::t("relay_control.helpers_body"))
         .size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_xs);
-    if widgets::Button::secondary("Open Server Settings").show(ui, theme) {
+    if widgets::Button::secondary(humanity_core::i18n::t("relay_control.open_server_settings")).hint("relay_control.open_server_settings_hint").show(ui, theme) {
         state.go(GuiPage::ServerSettings, crate::gui::How::From);
     }
 }

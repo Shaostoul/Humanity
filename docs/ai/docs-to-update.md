@@ -60,6 +60,11 @@ column of Inventory, or the website Inventory's Crafting tab):
   "Crafting page" in `docs/design/`; crafting.md, PAGES.md, FEATURES.md,
   ui-navigation-map.md and top-menu-and-game-pages.md section 8 are updated).
 
+### 2026-12-19, "The Server page stops offering coturn and says when a server lacks the release seeder" (BUG-555, GitHub issue 6)
+
+- **What changed:** the desktop Server page's Services section lists one helper program, release seeding (transmission). On a server without it, which is every server today, it says "not installed on this server" and offers no Start. The coturn (voice) row is gone, since coturn is banned, and so is the relay's permission to start it. The Server dashboard's line about "TURN (voice) and torrent services" now names the one real helper. `docs/design/services-toggles.md` and `docs/FEATURES.md` are updated in the same commit.
+- **Out of date:** any admin guide that shows the Services panel with a voice row or calls its switches "soft gates". Grep `docs/admin/` and `data/help/` for "Services", "coturn" and "TURN". `docs/admin/torrent-infrastructure.md` and `distribution-mirrors.md` stay right: seeding is still not serving.
+
 ### 2026-12-19, "The music block-budget gate holds on every CPU it runs on" (BUG-554, issue 46) and "Comments name the documents that replaced the deleted ones" (issue 43)
 
 - **What changed:** nothing a person sees. A music test that failed CI on some GitHub runners (retro FM costing 1.27 times the orchestra there, 0.87 times on the dev machine) now allows 1.5 times; `docs/design/music-page.md` (the block budget) says why, in the same commit. Four code comments that named deleted docs now name their successors.

@@ -10,11 +10,13 @@
 //! The relay runs as the **non-root** user `humanity`. A repo-versioned
 //! sudoers drop-in (`scripts/sudoers.d/humanity-relay-services`,
 //! installed by the deploy pipeline) grants that user NOPASSWD for
-//! EXACTLY four invocations and nothing else:
-//!     /usr/bin/systemctl start  coturn.service
-//!     /usr/bin/systemctl stop   coturn.service
+//! EXACTLY two invocations and nothing else:
 //!     /usr/bin/systemctl start  transmission-daemon.service
 //!     /usr/bin/systemctl stop   transmission-daemon.service
+//! (coturn, the voice daemon this was built for, left both lists on 2026-12-19, BUG-555: it is
+//! banned since the 2026-08-07 incident and calls go through the relay's own call forwarder, so
+//! the relay could start a program the server must never run again. The test
+//! `the_sudoers_drop_in_grants_exactly_the_allowlist` keeps the two lists one.)
 //!
 //! Defence in depth — every layer independently prevents escalation:
 //!
@@ -34,7 +36,7 @@
 //!    wrong, it fails IMMEDIATELY instead of hanging a relay thread on a
 //!    password prompt (fails closed, relay unaffected).
 //! 5. **Kernel/sudoers** — even if 1–4 all somehow failed, the box's
-//!    sudoers grants only those 4 exact commands; nothing else is
+//!    sudoers grants only those 2 exact commands; nothing else is
 //!    possible for the relay user.
 //!
 //! Status queries (`is-active`/`is-enabled`) are unprivileged (any user
@@ -53,8 +55,10 @@ use std::process::Command;
 /// compile-time constant. To extend: add a row here AND two lines to
 /// `scripts/sudoers.d/humanity-relay-services`, then security-review.
 pub const ALLOWLIST: &[(&str, &str, &str)] = &[
-    ("voice", "coturn.service", "Voice/Video relay (coturn)"),
-    ("p2p", "transmission-daemon.service", "P2P distribution (transmission)"),
+    // The release seeder (docs/admin/torrent-infrastructure.md): not installed on the servers since
+    // the August 2026 rebuild, kept because the operator keeps torrent seeding (2026-12-17); the
+    // panel says "not installed on this server" until it is (BUG-555, GitHub issue 6).
+    ("p2p", "transmission-daemon.service", "Release seeding (transmission)"),
 ];
 
 /// The only privileged actions. Anything else is rejected before any
@@ -81,6 +85,9 @@ impl ServiceAction {
 /// Live daemon state for the Services UI.
 #[derive(Debug, Clone, Copy)]
 pub struct DaemonStatus {
+    /// systemd knows the unit (it is installed on this server). A unit it does not know is
+    /// neither running nor startable, and the panel says so instead of offering Start.
+    pub installed: bool,
     pub active: bool,
     pub enabled: bool,
 }
@@ -96,6 +103,9 @@ pub struct ServiceInfo {
     /// feature (instant, no restart). Sourced from server_settings;
     /// the operator flips it through the normal server_settings path.
     pub soft_enabled: bool,
+    /// Backing daemon installed on this server (systemd knows its unit). When false the panel
+    /// says "not installed on this server" and offers no Start or Stop (BUG-555).
+    pub daemon_installed: bool,
     /// Backing daemon currently running.
     pub daemon_active: bool,
     /// Backing daemon set to start at boot.
@@ -111,7 +121,6 @@ pub fn snapshot(settings: &crate::relay::storage::ServerSettings) -> Vec<Service
         .iter()
         .map(|(id, _unit, label)| {
             let soft_enabled = match *id {
-                "voice" => settings.voice_channels_enabled,
                 "p2p" => settings.p2p_distribution_enabled,
                 _ => false,
             };
@@ -120,6 +129,7 @@ pub fn snapshot(settings: &crate::relay::storage::ServerSettings) -> Vec<Service
                 id: (*id).to_string(),
                 label: (*label).to_string(),
                 soft_enabled,
+                daemon_installed: st.map(|s| s.installed).unwrap_or(false),
                 daemon_active: st.map(|s| s.active).unwrap_or(false),
                 daemon_enabled: st.map(|s| s.enabled).unwrap_or(false),
             }
@@ -157,7 +167,12 @@ pub fn control(caller_role: &str, service: &str, action: &str) -> Result<String,
         Some(a) => a,
         None => return Err(format!("invalid action '{action}' (start|stop only)")),
     };
-    // 4. Exec WITHOUT a shell. sudo -n: never block on a password —
+    // 4. A program this server does not have is refused in words, before sudo (systemctl's own
+    //    "Unit ... not found" would read as a fault in the bridge).
+    if !status(service).map(|s| s.installed).unwrap_or(false) {
+        return Err(format!("{label}: not installed on this server"));
+    }
+    // 5. Exec WITHOUT a shell. sudo -n: never block on a password —
     //    fail fast if the sudoers rule is missing. Both `sub` and
     //    `unit` are &'static constants resolved above.
     let out = Command::new("sudo")
@@ -209,10 +224,25 @@ pub fn status(service: &str) -> Option<DaemonStatus> {
             })
             .unwrap_or(false)
     };
+    // `show -p LoadState --value` answers "loaded" for a unit systemd has, "not-found" for one it
+    // does not (exit 0 either way); a masked unit cannot be started either.
+    let load_state = Command::new("/usr/bin/systemctl")
+        .args(["show", "-p", "LoadState", "--value", unit])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default();
     Some(DaemonStatus {
+        installed: unit_is_installed(&load_state),
         active: q("is-active"),
         enabled: q("is-enabled"),
     })
+}
+
+/// Whether systemd's LoadState for a unit means it is there to start: "loaded" only. "not-found"
+/// is a program the server does not have, "masked" one it must not start, and anything else
+/// (no systemd, a failed query) is read as not installed, failing closed for display.
+pub fn unit_is_installed(load_state: &str) -> bool {
+    load_state.trim() == "loaded"
 }
 
 #[cfg(test)]
@@ -221,8 +251,52 @@ mod tests {
 
     #[test]
     fn allowlist_resolves_only_exact_known_ids() {
-        assert_eq!(resolve("voice").unwrap().1, "coturn.service");
         assert_eq!(resolve("p2p").unwrap().1, "transmission-daemon.service");
+        // coturn is banned since 2026-08-07 (BUG-555): the relay can no longer start it.
+        assert!(resolve("voice").is_none(), "the coturn row is gone");
+    }
+
+    /// THE SUDOERS DROP-IN GRANTS EXACTLY THE ALLOWLIST (BUG-555, 2026-12-19): the relay may run
+    /// `systemctl start` and `stop` of each allowlisted unit and nothing else, and every unit the
+    /// panel offers can actually be started. The two lists were kept in step by hand ("add a row
+    /// here AND two lines to the sudoers drop-in"); coturn stayed in both for four months after it
+    /// was banned. Seen RED 2026-12-19 with coturn's two lines put back in the drop-in alone:
+    /// "the drop-in grants more than the allowlist: /usr/bin/systemctl start coturn.service".
+    #[test]
+    fn the_sudoers_drop_in_grants_exactly_the_allowlist() {
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/sudoers.d/humanity-relay-services");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let alias = text
+            .lines()
+            .map(str::trim)
+            .find_map(|l| l.strip_prefix("Cmnd_Alias HUMANITY_SVC ="))
+            .expect("the drop-in names its commands in one Cmnd_Alias HUMANITY_SVC line");
+        let mut granted: Vec<String> = alias.split(',').map(|c| c.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+        let mut wanted: Vec<String> = ALLOWLIST
+            .iter()
+            .flat_map(|(_, unit, _)| ["start", "stop"].map(|a| format!("/usr/bin/systemctl {a} {unit}")))
+            .collect();
+        granted.sort();
+        wanted.sort();
+        for g in &granted {
+            assert!(wanted.contains(g), "the drop-in grants more than the allowlist: {g}");
+        }
+        for w in &wanted {
+            assert!(granted.contains(w), "the allowlist offers what the drop-in does not grant: {w}");
+        }
+        // And the alias is the only thing granted, to the relay's user only.
+        let grants: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with("Cmnd_Alias")).collect();
+        assert_eq!(grants, ["humanity ALL=(root) NOPASSWD: HUMANITY_SVC"], "one grant, to the relay's user");
+    }
+
+    /// A unit systemd does not have reads as not installed, so the panel offers no Start
+    /// (BUG-555): on the servers since the August rebuild, transmission's LoadState is "not-found".
+    #[test]
+    fn only_a_loaded_unit_counts_as_installed() {
+        assert!(unit_is_installed("loaded\n"));
+        for no in ["not-found\n", "masked\n", "", "error", "bad-setting"] {
+            assert!(!unit_is_installed(no), "{no:?} is not installed");
+        }
     }
 
     #[test]
@@ -231,6 +305,7 @@ mod tests {
         // case variants — all must be None (fail closed).
         for bad in [
             "",
+            "voice",
             " voice",
             "voice ",
             "VOICE",
@@ -263,12 +338,13 @@ mod tests {
     #[test]
     fn control_fails_closed_for_non_admin_and_unknown() {
         // Non-admin is rejected BEFORE any allowlist/exec.
-        assert!(control("verified", "voice", "start").is_err());
-        assert!(control("", "voice", "start").is_err());
+        assert!(control("verified", "p2p", "start").is_err());
+        assert!(control("", "p2p", "start").is_err());
         // Admin but unknown service / bad action → still error, no exec
         // of anything (resolve/parse reject before Command).
         assert!(control("admin", "sshd", "start").is_err());
-        assert!(control("admin", "voice", "restart").is_err());
+        assert!(control("admin", "p2p", "restart").is_err());
+        assert!(control("admin", "voice", "start").is_err(), "coturn can no longer be started");
         assert!(control("owner", "../x", "stop").is_err());
     }
 }
