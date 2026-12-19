@@ -1193,6 +1193,11 @@ Once connected with your admin key, you have access to:
 | `/server-add <url>` | Add a federated server |
 | `/server-trust <server_id> <0-3>` | Set federation trust tier |
 
+Since 2026-12-18 (BUG-535) a kick, ban or mute and their undoing, whether typed here, pressed on a
+profile's buttons or decided on a report, and the typed `/verify`, `/unverify` and `/donor`, each
+write a row in **Server Settings > ADMIN > Every admin action > Admin log**: what was done, never to
+whom. Before that, only what Server Settings itself ran was logged.
+
 ---
 
 ## Updating

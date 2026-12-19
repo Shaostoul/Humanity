@@ -491,8 +491,10 @@ Fairly](trading_fairly.md) covers the rest of how trading works.
 
 **Outside the game, HumanityOS's Governance page is how a group writes
 down a decision.** On a server you are connected to, a proposal has a
-title and a full text, a kind (a local rule, a change to one of the
-server's settings, or an amendment to the Humanity Accord), and a
+title and a full text, a kind (the form lists every kind the server
+takes: among them a local rule, a change to one of the server's
+settings, a grant from its treasury, and an amendment to the Humanity
+Accord or a reading of one of its articles), and a
 voting window you set between 1 and 30 days. Votes are signed with
 your identity, and the page says beside the voting buttons that votes
 are final and cannot be changed. Each kind of proposal carries its own
