@@ -1752,3 +1752,10 @@ Left for later rungs, and what each waits for:
 6. The reclaimer makes the urine trade-off (water or nitrogen) the player's choice on its card
    (2.1, `water_reclaim`).
 7. Wild food is built last, after its own refutation pass (2.2).
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/quest_engine_architecture.md`.
+
+- `game/quest_engine_architecture.md` (at 1e9c3e1c5): a plan-to-quest compiler (player plans turned into quest graphs), never built and in no current plan.

@@ -619,3 +619,14 @@ moves the crafting notices, and drop "RF" from the stressed-harvest notice.
 | `src/engine/sim_boot.rs` | registration and the DataStore channels |
 | `src/engine/garden_mirror.rs`, `src/gui/pages/inventory.rs` | the Garden page |
 | `src/save_load.rs` | save, load, `catch_up_world` |
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/farming.md`.
+
+- `game/farming.md` (at 1e9c3e1c5): the abstract farming spec of March 2026, written before any of it was built.
+- `game/farming/README.md` (at 1e9c3e1c5): the index of that spec's folder, with its states and processes pages.
+- `game/farming/states.md` (at 1e9c3e1c5): the crop state fields first planned (`biomass_index`, `root_index`, `canopy_index`, six stress accumulators, a nine-stage enum); none was built: the code keeps `CropInstance`, `CropSoil`, `SoilMemory` and the per-species stages of plants.csv.
+- `game/farming/processes.md` (at 1e9c3e1c5): the March 2026 process spec (prepare_plot, transplant and prune were never built).
+- `game/gardening.md` (at 1e9c3e1c5): the March 2026 idea of teaching real gardening through gameplay; the quests that teach it are in [quest-chains.md](quest-chains.md).

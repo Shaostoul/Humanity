@@ -414,9 +414,9 @@ accord_url = ""
 ## Relationship to Other Specs
 
 - **Identity** (`design/identity.md`): Identity is the key, not the server. Profiles replicate to linked servers.
-- **Social Graph** (`social_graph.md`): Following and friendship are held by people's apps, not by servers (the relay's `follows` table was dropped 2026-08-24); a friendship pass names the server it was made for (`docs/reference/cryptography.md`, "Friendship passes"). DMs are not sent peer to peer: each is sealed and left in the recipient's mailbox on a server (`dm_put`, `src/relay/relay.rs`).
+- **Social Graph** ([direct-messages.md](../design/direct-messages.md)): Following and friendship are held by people's apps, not by servers (the relay's `follows` table was dropped 2026-08-24); a friendship pass names the server it was made for (`docs/reference/cryptography.md`, "Friendship passes"). DMs are not sent peer to peer: each is sealed and left in the recipient's mailbox on a server (`dm_put`, `src/relay/relay.rs`).
 - **Voice/Video** (`voice_video_streaming.md`): WebRTC signaling goes through the current server. Cross-server calls are not built: the server's call forwarder joins only allocations of one room on that server (`src/relay/call_forwarder.rs`).
-- **File Sharing** (`file_sharing.md`): device-to-device big files (`src/net/file_link.rs`) go through one server's call forwarder under a file pass that names that server, so both people use the same server.
+- **File Sharing** ([file-transfer-at-scale.md](../design/file-transfer-at-scale.md)): device-to-device big files (`src/net/file_link.rs`) go through one server's call forwarder under a file pass that names that server, so both people use the same server.
 - **Realtime Protocol**: each server runs the same WebSocket protocol independently (`RelayMessage` in `src/relay/relay.rs`); the old `realtime_relay_protocol.md` was removed 2026-06-30.
 - **Wallet** (`design/wallet.md`): Identity key (Dilithium3) is decoupled from the optional Solana wallet (Ed25519, its key derived from the recovery phrase's seed under its own label, `hum/ed25519-wallet/v1`, since 2026-11-19; `docs/reference/cryptography.md`, "Solana wallet").
 

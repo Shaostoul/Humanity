@@ -473,3 +473,10 @@ The two habitats stop being separate ideas and become one object.
 - [crowd-simulation.md](crowd-simulation.md), the promotion-boundary pattern this
   borrows for loose objects
 - [infinite-of-x.md](infinite-of-x.md), why locomotion aids are rows
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/first_person_controller_contract.md`.
+
+- `game/first_person_controller_contract.md` (at 1e9c3e1c5): the first-person controller contract; walking, floors, stairs, ladders and jumping are built in `src/engine/footing.rs`.

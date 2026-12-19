@@ -235,3 +235,10 @@ bars on the HUD** (which bars show and when; the needs underneath are the same a
    further level, seen red first.
 4. The level reaches the system through `SettingsState::level` (engine/survival_env.rs publishes
    the survival ones each frame, engine/garden_levels.rs the garden's and the ship's).
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/native/visual_downgrade_matrix.md`.
+
+- `native/visual_downgrade_matrix.md` (at 1e9c3e1c5): the 2026-03 plan of five global quality tiers.

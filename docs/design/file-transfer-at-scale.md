@@ -91,7 +91,7 @@ same "contribute what you can" rule as the rest of the project.
 - The call forwarder that keeps addresses private (`src/relay/call_forwarder.rs`; its port opens
   when the operator opens it).
 - An earlier forward design for content-addressed P2P file sharing,
-  [network/file_sharing.md](../network/file_sharing.md) (`file_manifest`, `block_have`,
+  `network/file_sharing.md` (deleted 2026-12-19; see the end of this doc) (`file_manifest`, `block_have`,
   `block_request`): not built. It is the first draft of layers 1 to 3 here; when they are built,
   reconcile the two (its Ed25519 signing becomes Dilithium3, its hashes BLAKE3).
 - A BitTorrent seeder for release downloads ([torrent-infrastructure.md](../admin/torrent-infrastructure.md)),
@@ -107,3 +107,10 @@ same "contribute what you can" rule as the rest of the project.
 3. Group swarms (layer 3), the biggest saving for the server.
 4. Fair shares that follow the pool (the operator's million-user question).
 5. Public Media seeding (layer 4) and the contribution ledger.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/network/file_sharing.md`.
+
+- `network/file_sharing.md` (at 1e9c3e1c5): the first content-addressed peer-to-peer file sharing design (`file_manifest`, `block_have`), the first draft of this doc's layers 1 to 3.

@@ -576,3 +576,10 @@ The operator, 2026-11-14: "Are there any other things we should make their own c
   only code that loads the key, the signing policy, the duties and the tool-window host. A module
   (`src/base/`) first, then a crate beside humanity-engine under a thin top that starts either; the game's
   crates may never reference it. This moves the program file (`main.rs`) out of humanity-engine.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/native/custom_rust_wgpu_runtime_plan.md`.
+
+- `native/custom_rust_wgpu_runtime_plan.md` (at 1e9c3e1c5): the 2026 scaffold plan for `core-*` and `engine-*` crates, which were never made.

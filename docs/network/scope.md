@@ -27,8 +27,8 @@ Humanity Network (implementation name). Part of Humanity OS.
 ### Messaging
 - Channels
 - Direct messages: sealed-sender v2, left in the recipient's mailbox on the server (`dm_put`,
-  `src/relay/relay.rs`; `src/relay/storage/dms.rs`). [social_graph.md](social_graph.md) holds
-  the friendship principles; its DM model is out of date
+  `src/relay/relay.rs`; `src/relay/storage/dms.rs`). The first
+  friendship principles are kept at the end of [direct-messages.md](../design/direct-messages.md)
 - Presence
 - Notifications
 
@@ -36,8 +36,7 @@ Humanity Network (implementation name). Part of Humanity OS.
 - Attachments (`POST /api/upload`, server-stored), and device-to-device big files, built
   2026-10-11: a WebRTC data channel through the server's call forwarder, nothing stored on the
   server (`src/net/file_link.rs`; the design is
-  [docs/design/file-transfer-at-scale.md](../design/file-transfer-at-scale.md), whose first
-  draft was [file_sharing.md](file_sharing.md))
+  [docs/design/file-transfer-at-scale.md](../design/file-transfer-at-scale.md))
 - Signed-objects substrate for P2P groups, governance, and credentials (see
   [object_format.md](object_format.md))
 

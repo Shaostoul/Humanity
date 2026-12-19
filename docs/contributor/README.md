@@ -1,7 +1,7 @@
 # For contributors
 
 **Checked against the code 2026-12-11:** added the ordered path as the place to begin; replaced
-the superseded `development_loop.md` and `validate_data.md` with `dev-loop.md` and
+the superseded `development_loop.md` (deleted) and `validate_data.md` (deleted) with `dev-loop.md` and
 `checks-and-lints.md`; corrected what CLAUDE.md holds; "Before you push" no longer sends
 contributors to the operator's version-bump steps.
 
@@ -59,8 +59,6 @@ These numbered docs are a reading sequence for understanding the project:
   these replaced is kept as a record in docs/history/2026-04-01-engine-reference.md.)
 - **[library-writer-brief.md](library-writer-brief.md)** the standing brief for writing a guide
   for the in-app Library.
-- Kept as records, superseded on 2026-12-11: [development_loop.md](development_loop.md) (by
-  dev-loop.md) and [validate_data.md](validate_data.md) (by checks-and-lints.md).
 
 ## The single source of truth
 

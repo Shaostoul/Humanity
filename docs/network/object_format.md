@@ -33,7 +33,7 @@ Define the canonical data formats used for:
 
 All shareable content is represented as immutable signed objects.
 Large attachments (voice/file transfer) use separate mechanisms; see
-[native_voice.md](native_voice.md) and [file_sharing.md](file_sharing.md).
+[native_voice.md](native_voice.md) and [file-transfer-at-scale.md](../design/file-transfer-at-scale.md).
 
 ## Normative standards
 Canonical encoding is implemented in `crates/humanity-protocol/src/encoding.rs` (Rust) and

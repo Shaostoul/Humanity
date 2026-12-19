@@ -9,7 +9,7 @@ restart. **Checked against the code 2026-12-11** (the Justfile, `scripts/lib-tes
 Before this page: set up ([setup-windows.md](/library#setup-windows) or [setup-linux.md](/library#setup-linux)) and build
 and run the app once ([first-build-and-run.md](/library#first-build-and-run)).
 
-Replaces [development_loop.md](https://github.com/Shaostoul/Humanity/blob/main/docs/contributor/development_loop.md), which is kept as a record. What every check
+Replaces `development_loop.md` (deleted; see the end of this page). What every check
 looks at in detail: [checks-and-lints.md](/library#checks-and-lints). Getting a change merged:
 [first-pull-request.md](/library#first-pull-request). The words and docs rules:
 [words-and-docs.md](/library#words-and-docs).
@@ -218,3 +218,10 @@ new reuse that does not ask the switch fails `tests/reuse_switch_lint.rs`.
 - [../ai/mcp.md](https://github.com/Shaostoul/Humanity/blob/main/docs/ai/mcp.md) and [../ai/game-boots.md](https://github.com/Shaostoul/Humanity/blob/main/docs/ai/game-boots.md): the dev MCP and the rigs.
 - [../../CLAUDE.md](https://github.com/Shaostoul/Humanity/blob/main/CLAUDE.md): the project's working rules, which win where this page and they
   differ.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 047b80fa1:docs/contributor/development_loop.md`.
+
+- `contributor/development_loop.md` (at 047b80fa1): the older continuous-development cycle (edit, check, commit), replaced by this page's edit, check and run loop.

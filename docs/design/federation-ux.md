@@ -189,3 +189,10 @@ graph; it never walks it for you.
 - docs/admin/site-resilience.md (why federation is the anti-single-point
   strategy; Cloudflare declined)
 - tests/federation_two_relays.rs (the definition of federation working)
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/network/unified_comms_sidebar_plan.md`.
+
+- `network/unified_comms_sidebar_plan.md` (at 1e9c3e1c5): the first plan for a left and right collapsible chat sidebar; the chat page today is described in [chat-layout.md](chat-layout.md).

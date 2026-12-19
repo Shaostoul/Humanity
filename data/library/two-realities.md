@@ -105,3 +105,10 @@ form the relay operator can read; never let one user's backup consume another's 
 The split is clean: Life is who you really are, Play is who you are in the game, and you
 move between them by navigating, not by flipping a switch. Both are first-class; the Real
 side is the one we owe the most work.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/world_resources.md`.
+
+- `game/world_resources.md` (at 1e9c3e1c5): the February 2026 idea of mirroring real-world production and reserves in the game, with a list of free data sources. Its game-integration parts were a Real/Sim toggle, which CLAUDE.md forbids, and none of it was built.
