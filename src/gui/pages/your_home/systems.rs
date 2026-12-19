@@ -27,7 +27,7 @@ use egui::{Color32, RichText, Ui, Vec2};
 
 use humanity_core::i18n::{fill, t, t_marked, tf, tn};
 use humanity_systems::home_view::history::Sample;
-use humanity_systems::home_view::HomeView;
+use humanity_systems::home_view::{HomeView, Power};
 
 use super::layout::{Band, Layout};
 use super::{battery_pct, colour, counted, lpm_text, machine_name, rows, standing, water_inlet_name, water_lines, Domain, Standing, BATTERY_LOW_PCT};
@@ -226,7 +226,7 @@ pub(super) fn power(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeVie
     let p = &view.power;
     let kwh = |wh: f32| format!("{:.1}", wh / 1000.0);
     let balance = tf("home_systems.watts", &[("n", &format!("{:+.0}", p.balance_w))]);
-    let ink = if p.balance_w >= 0.0 { theme.success() } else { theme.warning() };
+    let ink = balance_ink(theme, p);
     figures(
         ui,
         theme,
@@ -293,10 +293,42 @@ pub(super) fn power(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeVie
 
 /// The ship's power and the home's in one chart: each kind of generator, the ship's feed and the
 /// battery (while it gives) on the left; the home's loads, the battery (while it takes) and what
-/// goes back to the ship on the right, each band as wide as its watts. The battery's share is what
-/// the rest leaves: made and drawn, less used and given back (systems/electrical.rs puts each
-/// island's surplus in its batteries first and sends only what they cannot take to the ship).
+/// goes back to the ship on the right, each band as wide as its watts.
 fn power_flow(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
+    let (sources, sinks) = power_ends(theme, state, view);
+    flow::show(ui, theme, &sources, t("your_home.flow_middle"), &sinks);
+}
+
+/// The balance figure's colour. The balance is what the home makes less what it uses. Below
+/// nothing, the ship covering the rest is no warning: it is how a ship-fed home runs (since
+/// 2026-12-19 the feed is its one supply, so a home with no generator of its own reads "Making
+/// 0 W"). So the figure takes the ship's colour, as the ship's band in the flow chart does, and
+/// amber only when no ship covers it (the card's standing says the same, your_home.rs
+/// `power_state`).
+pub(super) fn balance_ink(theme: &Theme, p: &Power) -> Color32 {
+    if p.balance_w >= 0.0 {
+        theme.success()
+    } else if p.ship.is_some() {
+        theme.info()
+    } else {
+        theme.warning()
+    }
+}
+
+/// Below this many watts the chart's battery band is the four figures' rounding, not power: each of
+/// made, drawn, used and given back is rounded to the watt (home_view's `power`), so what they
+/// leave can be off by up to 2 W with nothing flowing.
+pub(super) const ROUNDING_W: f32 = 2.5;
+
+/// The power chart's two sides (pure, for the tests). The battery's share is what the rest leaves:
+/// made and drawn, less used and given back. That is exact because systems/electrical.rs counts the
+/// loads' use without the batteries' charging and meters the charging as drawn (on a fed island the
+/// ship's line tops the batteries up, 2026-12-19, "the ship's power is counted once"), so drawn
+/// less used is what the batteries take, and each watt is on each side once. On a fed home a
+/// remainder is always the batteries charging: what they cannot take goes back to the ship, never
+/// to waste, and a store a hair from full is still filling. Off the ship, a remainder with the
+/// batteries full is made and not used.
+pub(super) fn power_ends(theme: &Theme, state: &GuiState, view: &HomeView) -> (Vec<End>, Vec<End>) {
     let p = &view.power;
     let w = |n: f32| tf("home_systems.watts", &[("n", &format!("{n:.0}"))]);
     let palette = [theme.warning(), theme.success(), theme.accent(), theme.danger()];
@@ -312,18 +344,18 @@ fn power_flow(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
     }
     let net = p.making_w + drawn - p.using_w - returned;
     let mut sinks = vec![End::new(t("your_home.used_here"), p.using_w, w(p.using_w), theme.accent())];
-    let room = p.battery_capacity_wh > 0.0 && p.battery_wh < p.battery_capacity_wh * 0.999;
-    if net > 0.5 && room {
+    let room = p.battery_capacity_wh > 0.0 && (p.ship.is_some() || p.battery_wh < p.battery_capacity_wh * 0.999);
+    if net > ROUNDING_W && room {
         sinks.push(End::new(t("your_home.into_battery"), net, w(net), theme.success()));
-    } else if net > 0.5 {
+    } else if net > ROUNDING_W {
         sinks.push(End::new(t("your_home.spare_power"), net, w(net), theme.text_muted()));
-    } else if net < -0.5 && p.battery_wh > 0.0 {
+    } else if net < -ROUNDING_W && p.battery_wh > 0.0 {
         sources.push(End::new(t("your_home.from_battery"), -net, w(-net), theme.success()));
     }
     if returned > 0.0 {
         sinks.push(End::new(t("your_home.to_ship"), returned, w(returned), theme.info()));
     }
-    flow::show(ui, theme, &sources, t("your_home.flow_middle"), &sinks);
+    (sources, sinks)
 }
 
 /// One air reading: its name and value in words (saying whether it is in its good band), and the

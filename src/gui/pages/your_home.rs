@@ -531,7 +531,8 @@ fn headline(d: Domain, view: &HomeView, state: &GuiState) -> String {
         }
         Domain::Power => match battery_pct(view) {
             Some(pct) => tf("your_home.stat_charged", &[("n", &format!("{pct:.0}"))]),
-            // Watts up to ten thousand, then kilowatts (a ship's feed reads "69.3 kW", not "69282 W").
+            // What the home's own generators make (never the ship's feed, since 2026-12-19): watts
+            // up to ten thousand, then kilowatts ("12.4 kW", not "12400 W").
             None if view.power.making_w >= 10_000.0 => tf("your_home.stat_kw", &[("n", &format!("{:.1}", view.power.making_w / 1000.0))]),
             None => tf("home_systems.watts", &[("n", &format!("{:.0}", view.power.making_w))]),
         },

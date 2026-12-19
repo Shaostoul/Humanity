@@ -845,7 +845,15 @@ section 11, and the new widgets' web twins (the CSS classes of the widget regist
 
 #### The dashboard, as built (2026-12-18)
 
-Checked against the code 2026-12-18. D1 to D12 are built; D13 is planned.
+Checked against the code 2026-12-18. D1 to D12 are built; D13 is planned. The power chart checked
+again 2026-12-19, after the ship's power was counted once (the feed taps are the home's one supply,
+and what the home draws includes its batteries charging while what it uses does not): the battery's
+band is made and drawn less used and given back, so the ship's feed in is what the home uses plus
+what goes into the battery, each watt once. On a fed home that remainder is always the batteries
+filling (what they cannot take goes back to the ship), a remainder under 2.5 W is the four rounded
+figures and draws nothing, and a balance below nothing that the ship covers shows in the ship's
+colour, not amber (`your_home/systems.rs` `power_ends`, `balance_ink`; the test
+`the_power_chart_counts_the_ships_power_once`).
 
 - **The view** (`crates/humanity-systems/src/home_view/mod.rs`). `HomeGrow::read` reads the
   home's grow places as the farm does (`farming::sowing::places` over the engine's "grow_plots" and

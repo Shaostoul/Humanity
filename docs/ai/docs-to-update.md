@@ -27,6 +27,21 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, Your home's power chart after the ship's power was counted once
+
+What a person sees: on Your home's Power card (and Play's home section), a ship-fed home with no
+generator of its own reads "Making 0 W"; its balance below nothing now shows in the ship's blue,
+not amber, since the ship covering it is how the home runs. The flow chart's battery band is the
+batteries charging: for about the first hour in the cell home, "From the ship" is about 2 kW more
+than "Used in your home", and the difference is "Into the battery". A store a hair from full on the
+ship's line still reads "Into the battery", never "Made, not used", and a watt or two of rounding
+draws no band.
+
+- **Updated here:** docs/design/companion-play.md ("The dashboard, as built", a checked line),
+  docs/FEATURES.md (the ship's status in Your home: `power_ends`, `balance_ink`, the test).
+- **Left for the duet:** any player guide that describes the Power card's colours or its bands
+  (none found by a search of docs/user).
+
 ### 2026-12-19, the title screen opens where it settles
 
 The title screen no longer jumps from the top of the window to the middle just after it opens. Its

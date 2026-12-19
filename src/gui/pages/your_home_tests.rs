@@ -587,3 +587,86 @@ fn no_water_line_prints_a_zero_rate_for_something_flowing() {
     assert_eq!(lines[3], format!("Spare pump: {}", tf("your_home.running_of", &[("running", &0), ("n", &1)])), "not running: no rate");
     assert!(lines[4].starts_with("Water heater") && lines[4].ends_with(t("your_home.none_flowing")), "the heater, nothing through it: {lines:?}");
 }
+
+/// A home's Power figures for the chart tests: made, used, the store and the ship's meter.
+fn power_view(making: f32, using: f32, battery: (f32, f32), ship: Option<(f32, f32)>) -> HomeView {
+    use humanity_systems::home_view::{Power, ShipFeed};
+    HomeView {
+        power: Power {
+            making_w: making,
+            using_w: using,
+            balance_w: making - using,
+            battery_wh: battery.0,
+            battery_capacity_wh: battery.1,
+            ship: ship.map(|(drawn_w, returned_w)| ShipFeed { drawn_w, returned_w, ..Default::default() }),
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+/// The chart's two sides as (words, watts), and that they come to the same, but for the rounding
+/// the chart leaves undrawn (`systems::ROUNDING_W`).
+fn power_sides(view: &HomeView) -> (Vec<(String, f32)>, Vec<(String, f32)>) {
+    let theme = load_theme();
+    let (sources, sinks) = systems::power_ends(&theme, &GuiState::default(), view);
+    let side = |ends: &[crate::gui::widgets::flow::End]| ends.iter().map(|e| (e.label.clone(), e.value)).collect::<Vec<_>>();
+    let (left, right) = (side(&sources), side(&sinks));
+    let sum = |v: &[(String, f32)]| v.iter().map(|(_, w)| w).sum::<f32>();
+    assert!((sum(&left) - sum(&right)).abs() <= systems::ROUNDING_W, "the bands add up: in {left:?}, out {right:?}");
+    (left, right)
+}
+
+/// THE POWER CHART COUNTS THE SHIP'S POWER ONCE (the ship generator lane's power fix, 2026-12-19:
+/// the feed taps are the home's one supply, and what the home draws includes its store charging,
+/// while what it uses does not). The ship's feed in is what the home uses plus what goes into the
+/// battery, the battery's band shows the charging, and nothing is on either side twice. A store a
+/// hair from full on the ship's line is still filling, not power made and not used; with the store
+/// full the feed is exactly what the home uses; a watt of rounding draws no band. Off the ship, a
+/// remainder with the store full is made and not used, and a shortfall comes from the battery.
+/// And a balance below nothing that the ship covers is in the ship's colour, not amber.
+///
+/// Seen red 2026-12-19 with the fed store's label rule back to "below 99.9% full" and the band's
+/// floor back to 0.5 W: "a store a hair from full on the ship's line is filling", left: [("Used in
+/// your home", 42.0), ("Made, not used", 100.0)]. The run stopped there, so the rounding case was
+/// not seen red on its own (at 0.5 W, 43 drawn against 42 used draws a 1 W band).
+#[test]
+fn the_power_chart_counts_the_ships_power_once() {
+    let (used, into, spare, ship, back, from_battery) = (
+        t("your_home.used_here").to_string(),
+        t("your_home.into_battery").to_string(),
+        t("your_home.spare_power").to_string(),
+        t("your_home.from_ship").to_string(),
+        t("your_home.to_ship").to_string(),
+        t("your_home.from_battery").to_string(),
+    );
+    // The cell home in its first hour: nothing of its own, 42 W of loads, the pod battery filling at
+    // 2 kW, so the ship's meter reads 2,042 W drawn.
+    let (left, right) = power_sides(&power_view(0.0, 42.0, (1_000.0, 3_000.0), Some((2_042.0, 0.0))));
+    assert_eq!(left, vec![(ship.clone(), 2_042.0)], "the ship's feed is the one supply");
+    assert_eq!(right, vec![(used.clone(), 42.0), (into.clone(), 2_000.0)], "used in the home, then the charging");
+    // The last watt-hours: 2,998 of 3,000 Wh, the store taking 100 W.
+    let (_, right) = power_sides(&power_view(0.0, 42.0, (2_998.0, 3_000.0), Some((142.0, 0.0))));
+    assert_eq!(right, vec![(used.clone(), 42.0), (into.clone(), 100.0)], "a store a hair from full on the ship's line is filling");
+    // Full: the feed is what the home uses.
+    let (left, right) = power_sides(&power_view(0.0, 42.0, (3_000.0, 3_000.0), Some((42.0, 0.0))));
+    assert_eq!((left, right), (vec![(ship.clone(), 42.0)], vec![(used.clone(), 42.0)]), "with the store full, drawn is used");
+    // Each figure rounded to the watt: 43 drawn against 42 used is rounding.
+    let (_, right) = power_sides(&power_view(0.0, 42.0, (3_000.0, 3_000.0), Some((43.0, 0.0))));
+    assert!(right.iter().all(|(w, _)| *w != into && *w != spare), "a watt of rounding draws no band: {right:?}");
+    // Panels making more than the home uses and the store takes: the rest goes back to the ship.
+    let (left, right) = power_sides(&power_view(1_840.0, 1_310.0, (11_200.0, 13_500.0), Some((0.0, 150.0))));
+    assert_eq!(left.len(), 1, "made here, nothing drawn: {left:?}");
+    assert_eq!(right, vec![(used.clone(), 1_310.0), (into.clone(), 380.0), (back, 150.0)]);
+    // Off the ship (the Realistic mode): a full store and a surplus, then a shortfall.
+    let (_, right) = power_sides(&power_view(500.0, 300.0, (3_000.0, 3_000.0), None));
+    assert_eq!(right, vec![(used.clone(), 300.0), (spare, 200.0)], "off the ship, made and not used");
+    let (left, _) = power_sides(&power_view(0.0, 300.0, (1_000.0, 3_000.0), None));
+    assert_eq!(left, vec![(from_battery, 300.0)], "off the ship, the battery carries the home");
+    // The balance figure: below nothing with the ship covering it is the ship's colour.
+    let theme = load_theme();
+    let ink = |v: HomeView| systems::balance_ink(&theme, &v.power);
+    assert_eq!(ink(power_view(0.0, 42.0, (1_000.0, 3_000.0), Some((2_042.0, 0.0)))), theme.info(), "the ship covers it");
+    assert_eq!(ink(power_view(0.0, 300.0, (1_000.0, 3_000.0), None)), theme.warning(), "nothing covers it");
+    assert_eq!(ink(power_view(500.0, 300.0, (3_000.0, 3_000.0), None)), theme.success(), "made more than used");
+}
