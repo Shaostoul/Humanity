@@ -195,28 +195,6 @@ and the crate cards were updated in the commit. Still out of date:
 - **The release note**: the home pod with its machines and stores, the lift that rides 18 m, Maps'
   Basement 1; First Steps finishes at home.
 
-### 2026-12-18, Your home is a dashboard
-
-Your home (under Play) is no longer one long list. Across the top, a tile for each part of the
-home (crops, animals, water, power, air, storage, machines, the drone, the loops) gives one figure
-and how it stands; a click goes to that part. "Needs you in the world" is a line per job on one
-kind of machine ("Aeroponic tower (16): 160 crops ripe to harvest"), and a click goes there. The
-crops are a group per kind of grow machine, each machine a card with a small tile per cup, plot or
-shelf: the plant's picture, how far along it is, ripe, dead or short of water, and its details on
-hover (a click keeps them). Water shows its tank, power its battery and where the power comes from,
-air each reading against its good range. The page's Arrange button shows, hides and moves the
-widgets, and saves the choice in `data/gui/your_home.ron`, which Notepad can edit too (the page
-picks a saved change up at once). Machine names replace the internal ids the page used to show,
-and the ship's Commons garden is no longer counted as your home's. Docs left out of date:
-- `docs/user/every-page.md`, the Your home row: say it is a dashboard of widgets you can arrange;
-- `docs/user/creating/modding-basics.md` (the table of files a person may edit) and
-  `docs/user/creating/tuning-numbers.md`: add `data/gui/your_home.ron` (which widgets show, their
-  order and pictures, the tile and card sizes, the air readings' good ranges and their sources) and
-  `data/garden/plant_icons.json` (each plant's picture);
-- `data/help/topics.json`, if it has a Your home topic: the Arrange panel and the tiles' hover.
-
-The design is `docs/design/companion-play.md`, "The dashboard"; check it against the code it names.
-
 ### 2026-12-18, (BUG-548): the ship no longer flies away from someone who steps or flies outside it
 
 The ship's own frame now reaches past its hull (`data/stations/home.ron` `local_frame`; the design

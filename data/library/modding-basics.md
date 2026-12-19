@@ -1,7 +1,8 @@
 # Modding basics: changing HumanityOS with a text editor
 
 **Checked against the code 2026-12-11 (version 0.1589.7); again 2026-12-11 (hot reload): the game's
-lists are now read again when you save one, or refused with the reason on screen.** Start here:
+lists are now read again when you save one, or refused with the reason on screen; again 2026-12-19
+(version 0.1593.0): Your home's two files added, the hull file gone with the seed ship.** Start here:
 every other guide in this folder assumes what this page explains.
 
 HumanityOS keeps almost everything that makes up its world in plain text files: the items, the
@@ -219,15 +220,16 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `game.csv`, only the gravity row and the walking, running and crouching speeds | gravity aboard your home, how fast you move | [tuning-numbers.md](/library#tuning-numbers) |
 | `planets/<name>.ron` | a planet's colours, terrain and sea level | [planet.md](/library#planet) |
 | `plants_visual.ron` | how the grown plants look | [plant.md](/library#plant) |
-| `blueprints/hull_profile.ron` | the shape of the ship's hull | [ship-and-home.md](/library#ship-and-home) |
 | `gui/navigation.json` | the app's top menu | [top-menu.md](/library#top-menu) |
+| `gui/your_home.ron` | the Your home page: which widgets show, their order and pictures, the tile and card sizes, and each air reading's good range (with its source) | [tuning-numbers.md](/library#tuning-numbers) |
+| `garden/plant_icons.json` | the picture each plant's tile shows on Your home | |
 | `social/sites.json` | the websites your Profile's links recognise | |
 | anything under `characters/` | bodies, the way they walk, their colours | [characters.md](/library#characters) |
 | pictures in `assets/emoji/` and `assets/icons/brands/` (beside the data folder) | the emoji and the website logos | |
 
 If you save one of these with a mistake in it, the key files say so on screen (section 4); the
 others say so only in the log. The top menu and the key files keep what they had until the file
-reads again; the hull goes back to its built-in shape.
+reads again.
 
 **For programmers:** the parts of the main 3D shader in `assets/shaders/pbr/` also reload live,
 checked once a second. Every start uses the shader built into the program, though, so a shader edit
