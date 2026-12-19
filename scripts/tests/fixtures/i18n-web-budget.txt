@@ -48,8 +48,6 @@
 9 web/pages/hi.html
 2 web/pages/how-to-app.js
 1 web/pages/how-to.html
-28 web/pages/identity-app.js
-7 web/pages/identity.html
 31 web/pages/library-app.js
 8 web/pages/library.html
 55 web/pages/maps-app.js

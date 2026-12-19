@@ -5,7 +5,7 @@ score, v0.103.0 governance weighting, v0.110.0 the liveness schema, v0.111.0 to 
 selective-disclosure verifier, v0.117.0 issuer trust, v0.118.0 the agent dashboard routes, all
 2026-04-24 to 2026-04-26 by `git log`). **Much of it has no caller.** Two parts are live for
 people: DID resolution (the add-a-person link in both apps) and the trust score (it weights every
-governance vote, and the website's Directory page shows it). No app issues a credential, nothing
+governance vote, and both apps' People page shows it under Look someone up). No app issues a credential, nothing
 calls the selective-disclosure or liveness routes, and three storage parts are written or served
 but never read by anything a person reaches (section 6). Whether to keep, finish or remove the
 unused parts is the operator's decision.
@@ -59,7 +59,9 @@ key was proven at sign-in, so the answer about the key is sound; only the histor
 
 **Callers:** the add-a-person link and QR code in both apps resolve a code to a key this way
 (`src/gui/pages/chat/people/add_link.rs:175`, `web/shared/add-link.js`, `web/chat/chat-people.js:431`),
-and the website's Directory page (`web/pages/identity-app.js`).
+and both apps' People page, Look someone up (`src/gui/pages/people/look_up.rs` through
+`identity_lookup.rs`, and `web/pages/people-app.js`; until 2026-12-19 the Identity page and the
+website's `/identity`).
 
 ### 2.3 Credentials (relay only; no app issues one)
 
@@ -107,9 +109,9 @@ The weights are constants in the file (`W_VCS` and the rest, `WEIGHTS_VERSION` 1
 when a `vote_v1` is stored, capped at 0.95 (`MAX_VOTE_WEIGHT`), and tallies sum the weights
 (`yes_weight`, `no_weight`, `abstain_weight`). Governance voting is live in both apps, so unless
 someone posted credentials by hand, every vote today weighs under 0.25 (the activity and age parts
-together), set by how long someone has been a member and how many kinds of object they published. The website's Directory page shows the score
-and its inputs for a typed DID; the desktop's Identity page (`src/gui/pages/identity.rs`) shows
-only text naming the four endpoints and fetches nothing.
+together), set by how long someone has been a member and how many kinds of object they published. Both apps' People
+page shows the score and its inputs for a typed DID, or for a directory row's DID (Look someone up;
+checked against the code 2026-12-19).
 
 ### 2.5 Issuer trust (written, never read)
 
@@ -209,8 +211,6 @@ of those, only `resolveDid` and `enrichDid` have a caller.
   "pending". [kiss-pass.md](kiss-pass.md) (2026-11-29, "Wire shapes nothing parses") already
   lists `api_v2_liveness::AttestedSessionPayload` and `api_v2_zk::StarkPresentationPayload`.
 - **`POST /api/v2/liveness/attest`** is described in `api_v2_liveness.rs` but not routed.
-- **The desktop's Identity page fetches nothing**: it is a static description of the endpoints,
-  so the two apps' Directory pages differ (web fetches, native does not), a dual-UI parity gap.
 - **`data/identity/trust_weights.ron` and `schemas.ron` are unread**, and the first claims to be
   hot-reloadable; `docs/STATUS.md` (its "Multi-layer trust score" row) also says the weights are
   tunable there.
@@ -243,5 +243,6 @@ not a current document.
 - `src/relay/api_v2_zk.rs`, `crates/humanity-protocol/src/merkle_disclosure.rs`: disclosure.
 - `src/relay/api_v2_liveness.rs`, `src/relay/api_v2_ai.rs`, `src/relay/api_v2_agents.rs`,
   `src/relay/storage/agent_sessions.rs`, `src/relay/storage/reputation.rs`: the rest.
-- Callers: `web/shared/pq-identity.js`, `web/pages/identity-app.js`, `web/shared/add-link.js`,
-  `src/gui/pages/chat/people/add_link.rs`, `src/gui/pages/identity.rs`.
+- Callers: `web/shared/pq-identity.js`, `web/pages/people-app.js`, `web/shared/add-link.js`,
+  `src/gui/pages/chat/people/add_link.rs`, `src/gui/pages/identity_lookup.rs` (People's Look
+  someone up, `src/gui/pages/people/look_up.rs`).

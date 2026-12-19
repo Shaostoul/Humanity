@@ -373,8 +373,9 @@ fn live_numbers(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     });
 }
 
-/// A stat tile: its label, the number large, a trend, and a progress bar when there is one.
-fn stat_card(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &str, trend: &str, progress: f32) {
+/// A stat tile: its label, the number large, a trend, and a progress bar when there is one (the
+/// People page's counts use it too).
+pub(crate) fn stat_card(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &str, trend: &str, progress: f32) {
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(180.0);
         // The tile owns its layout (v0.684): inside a Grid cell it inherited left-to-right, and the

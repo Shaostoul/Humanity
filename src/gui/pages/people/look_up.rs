@@ -1,12 +1,15 @@
-//! Identity hub page: your DID, and a look-up of any DID on the server you are on (its key, its
-//! trust score, the credentials issued to it, its AI status). Mirrors web/pages/identity.html.
+//! People > Look someone up (moved in from the Identity page on 2026-12-19, when People took in
+//! the Directory; docs/design/navigation.md section 8): your own DID, and a look-up of any DID on
+//! the server you are on (its key, its trust score, the credentials issued to it, its AI status).
+//! The website's twin is the same part of web/pages/people.html (people-app.js), with the same
+//! words by key (`identity.*`: the words name an identity's look-up, which is what this part is).
 //!
 //! A read-only viewer: credentials are issued elsewhere (Profile for self-issued ones, Settings for
 //! recovery). Since 2026-12-17 (BUG-435) Look up asks the server, through identity_lookup.rs, and
-//! shows what came back or why nothing did; until then it set a flag nothing read and the page drew
-//! the same cards for any text typed.
+//! shows what came back or why nothing did. A directory row's Look up (people.rs) puts that
+//! person's DID in the box and asks at once, through [`ask`].
 
-use egui::{RichText, ScrollArea};
+use egui::RichText;
 use humanity_core::i18n::{t, t_marked, tf};
 
 use crate::gui::pages::identity_lookup::{self, Found, Lookup, Part};
@@ -14,52 +17,56 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Button, Hint};
 use crate::gui::GuiState;
 
-pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    identity_lookup::poll(&mut state.identity.identity_lookup, ctx);
-    ctx.root_ui(|root| egui::CentralPanel::default()
-        .frame(widgets::page_frame(theme))
-        .show(root, |ui| {
-            ScrollArea::vertical().show(ui, |ui| {
-                widgets::section_header(ui, theme, t("identity.title"));
-                // The intro marks its jargon for the glossary cards, so it is drawn with its marks.
-                widgets::glossary_words(ui, theme, t_marked("identity.intro"), theme.font_size_small, theme.text_muted());
-                ui.add_space(theme.spacing_md);
+/// Put `did` in the box and ask the server about it (Look up, or a directory row's Look up).
+pub(crate) fn ask(state: &mut GuiState, did: &str) {
+    let people = &mut state.governance.people;
+    people.look_up_did = did.to_string();
+    people.look_up = identity_lookup::start(&state.servers.server_url, did);
+}
 
-                draw_your_did(ui, theme, state);
+/// The part: its heading and intro, your DID, the box and Look up, and what came back.
+pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    identity_lookup::poll(&mut state.governance.people.look_up, ui.ctx());
+    super::part(ui, theme, t("people.look_up_title"), |ui| {
+        // The intro marks its jargon for the glossary cards, so it is drawn with its marks.
+        widgets::glossary_words(ui, theme, t_marked("identity.intro"), theme.font_size_small, theme.text_muted());
+        ui.add_space(theme.spacing_sm);
 
-                // The look-up row: Enter in the box or the button asks.
-                let mut asked = false;
+        draw_your_did(ui, theme, state);
+
+        // The look-up row: Enter in the box or the button asks.
+        let mut asked = false;
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(t("identity.did_label")).color(theme.text_secondary()));
+            let field = ui
+                .add_sized(
+                    [(ui.available_width() - 120.0).max(120.0), theme.input_height],
+                    egui::TextEdit::singleline(&mut state.governance.people.look_up_did).hint_text("did:hum:..."), // i18n-exempt: the shape of every DID, the same in every language
+                )
+                .hint("identity.did_field_hint");
+            asked |= field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            asked |= Button::primary(t("identity.look_up")).hint("identity.look_up_hint").show(ui, theme);
+        });
+        if asked {
+            let did = state.governance.people.look_up_did.clone();
+            ask(state, &did);
+        }
+        ui.add_space(theme.spacing_sm);
+
+        match &state.governance.people.look_up {
+            Lookup::Idle => {
+                ui.label(RichText::new(t("identity.enter_did")).color(theme.text_muted()));
+            }
+            Lookup::Refused(why) => widgets::alert(ui, theme, widgets::AlertKind::Warning, why),
+            Lookup::Asking { .. } => {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(t("identity.did_label")).color(theme.text_secondary()));
-                    let field = ui
-                        .add_sized(
-                            [ui.available_width() - 120.0, theme.input_height],
-                            egui::TextEdit::singleline(&mut state.identity.identity_lookup_did).hint_text("did:hum:..."), // i18n-exempt: the shape of every DID, the same in every language
-                        )
-                        .hint("identity.did_field_hint");
-                    asked |= field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    asked |= Button::primary(t("identity.look_up")).hint("identity.look_up_hint").show(ui, theme);
+                    ui.spinner();
+                    ui.label(RichText::new(tf("identity.asking", &[("server", &state.servers.server_url)])).color(theme.text_muted()));
                 });
-                if asked {
-                    state.identity.identity_lookup = identity_lookup::start(&state.servers.server_url, &state.identity.identity_lookup_did);
-                }
-                ui.add_space(theme.spacing_md);
-
-                match &state.identity.identity_lookup {
-                    Lookup::Idle => {
-                        ui.label(RichText::new(t("identity.enter_did")).color(theme.text_muted()));
-                    }
-                    Lookup::Refused(why) => widgets::alert(ui, theme, widgets::AlertKind::Warning, why),
-                    Lookup::Asking { .. } => {
-                        ui.horizontal(|ui| {
-                            ui.spinner();
-                            ui.label(RichText::new(tf("identity.asking", &[("server", &state.servers.server_url)])).color(theme.text_muted()));
-                        });
-                    }
-                    Lookup::Done(found) => draw_found(ui, theme, found),
-                }
-            });
-        }));
+            }
+            Lookup::Done(found) => draw_found(ui, theme, found),
+        }
+    });
 }
 
 /// Your own DID, derived here from your key: a DID is base58 of the first 16 bytes of BLAKE3 over

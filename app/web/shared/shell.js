@@ -429,7 +429,7 @@
     else if (p.startsWith('/files'))     active = 'files';
     else if (p.startsWith('/watch'))     active = 'watch';
     else if (p.startsWith('/profile'))   active = 'profile';
-    else if (p.startsWith('/identity'))   active = 'identity';
+    else if (p.startsWith('/people'))     active = 'people';
     else if (p.startsWith('/governance')) active = 'governance';
     else if (p.startsWith('/laws'))       active = 'laws';
     // Recovery through trusted people is a part of Settings in the app (2026-10-20).
@@ -1399,7 +1399,7 @@
     ] },
     { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "directory", href: "/identity", icon: "key", label: "Directory", key: "humanity.nav_directory", hint: "Shows your identity here: your key, what others have vouched for, and your trust score.", hintKey: "humanity.nav_directory_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" }, // i18n-exempt: en.json's words for its key
       { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
       { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" }, // i18n-exempt: en.json's words for its key
       { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
@@ -1557,8 +1557,8 @@
     ] },
     { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
       { id: "groups", label: "Groups", key: "realm.group_groups", items: [ // i18n-exempt: en.json's words for its key
-        { id: "directory", href: "/identity", icon: "key", label: "Directory", key: "humanity.nav_directory", hint: "Shows your identity here: your key, what others have vouched for, and your trust score.", hintKey: "humanity.nav_directory_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
+        { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "humanityos", label: "HumanityOS itself", key: "realm.group_humanityos", items: [ // i18n-exempt: en.json's words for its key
         { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" }, // i18n-exempt: en.json's words for its key
@@ -2682,7 +2682,9 @@
       mobileLink('/governance', 'Governance') +
       mobileLink('/rules',     'Rules and appeals') +
       mobileLink('/laws',      'Laws') +
-      mobileLink('/identity',  'Identity') +
+      // People (2026-12-19): the counts, who looks after the server, the member directory, Look
+      // someone up (the Identity page until then) and who builds HumanityOS.
+      mobileLink('/people',    'People') +
       mobileLink('/roadmap',   'Roadmap') +
     '</div>' +
     '<div class="mobile-hub-group group-blue"><h4>Tools and system</h4>' +

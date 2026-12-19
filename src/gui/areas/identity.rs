@@ -130,11 +130,6 @@ pub struct IdentityArea {
     /// too old to have the setting. Settings > Account says the sentence only when this is
     /// known (review finding 6): a client must not promise what a server may not do.
     pub erase_memory_days: Option<i64>,
-    /// DID being looked up on the Identity page.
-    pub identity_lookup_did: String,
-    /// The Identity page's look-up of that DID on the server (BUG-435): idle, refused, asking or
-    /// answered. Memory only.
-    pub(crate) identity_lookup: crate::gui::pages::identity_lookup::Lookup,
     /// Settings > Account > Recovery through trusted people: choosing them and
     /// sending the pieces, helping someone back in, and asking for help on a
     /// new device (pages/settings/recovery.rs). Memory only, never saved.
@@ -185,8 +180,6 @@ impl Default for IdentityArea {
             account_delete_confirm_input: String::new(),
             admin_erase: Default::default(),
             erase_memory_days: None,
-            identity_lookup_did: String::new(),
-            identity_lookup: Default::default(),
             recovery: Default::default(),
         }
     }

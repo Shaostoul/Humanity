@@ -1007,7 +1007,7 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         P::Wallet      => paint_wallet,
         P::Donate      => paint_heart,
         P::Profile     => paint_person,
-        P::Identity    => paint_key,
+        P::People      => paint_users,
         P::Governance  => paint_scroll,
         // 2026-10-20: the Recovery page became a part of Settings > Account
         // (paint_lifebuoy is pub and stays for it or another page).

@@ -142,6 +142,17 @@ function showSection(id) {
   if (sec) sec.classList.add('active');
 }
 
+// The section an address names (2026-12-19): /settings#privacy opens Privacy, as the People page's
+// "Your listing" and the chat's notifications link (/settings#notifications) mean it to. Until then
+// the page always opened on Appearance whatever the address said. A name that is not a section is
+// left alone.
+function showSectionFromAddress() {
+  const id = String(location.hash || '').replace(/^#/, '');
+  if (/^[a-z-]+$/.test(id) && document.getElementById('sec-' + id)) showSection(id);
+}
+showSectionFromAddress();
+window.addEventListener('hashchange', showSectionFromAddress);
+
 // ── Accessibility bridge ──────────────────────────────────────────────────
 // The Accessibility toggles used to only write into the `humanity_settings`
 // blob, which NOTHING read, so they were inert. The real engine is

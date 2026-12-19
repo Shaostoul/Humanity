@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_titles.people">People, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="page_meta.people" content="The people on this server: how many are here, who looks after it, its member directory, looking someone up by their DID, and the people who build HumanityOS.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.people" content="People, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.people" content="The people on this server: how many are here, who looks after it, its member directory, looking someone up by their DID, and the people who build HumanityOS.">
+  <meta property="og:url" content="https://united-humanity.us/people">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <style>
+    /* The People page (2026-12-19), the desktop's People page mirrored (src/gui/pages/people.rs):
+       the counts, who looks after this server, the member directory, Look someone up, and who
+       builds HumanityOS, one card each, in that order. Every colour is a theme token. */
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .pp-wrap { flex: 1; max-width: 900px; width: 100%; margin: 0 auto; padding: var(--space-xl) var(--space-xl) var(--space-3xl); }
+    .pp-wrap h1 { font-size: var(--text-3xl); font-weight: 800; margin-bottom: var(--space-xs); }
+    .pp-intro { color: var(--text-muted); margin-bottom: var(--space-lg); }
+    .pp-wrap a { color: var(--accent); }
+    .pp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-lg); margin-bottom: var(--space-md); }
+    .pp-card h2 { font-size: var(--text-xl); font-weight: 700; margin-bottom: var(--space-sm); }
+    .pp-card h3 { font-size: var(--text-base); font-weight: 700; margin: var(--space-sm) 0 var(--space-xs); }
+    .pp-muted { color: var(--text-muted); font-size: var(--text-sm); }
+    .pp-note { color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-sm); }
+    .pp-warn { color: var(--warning); }
+    .pp-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
+    .pp-btn { display: inline-block; padding: var(--space-xs) var(--space-md); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-input); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; text-decoration: none; }
+    .pp-wrap a.pp-btn { color: var(--text); }
+    .pp-btn:hover, .pp-btn:focus-visible { border-color: var(--accent); }
+    .pp-btn-primary, .pp-wrap a.pp-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+    .pp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-sm); }
+    .pp-tile { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-md); }
+    .pp-tile-label { color: var(--text-muted); font-size: var(--text-sm); }
+    .pp-tile-value { color: var(--accent); font-size: var(--text-2xl); font-weight: 700; }
+    .pp-rows { list-style: none; padding: 0; margin: 0; }
+    .pp-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm); padding: var(--space-xs) 0; border-bottom: 1px solid var(--border); }
+    .pp-row:last-child { border-bottom: none; }
+    .pp-name { font-weight: 700; color: var(--accent); }
+    .pp-role { color: var(--text); font-size: var(--text-sm); }
+    .pp-search { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-sm) 0; }
+    .pp-search input, .pp-did-row input { flex: 1; min-width: 12rem; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-input); color: var(--text); font: inherit; }
+    .pp-did-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; margin: var(--space-sm) 0; }
+    .pp-mine { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); margin: var(--space-sm) 0; }
+    .pp-mine code, .pp-kv .v { word-break: break-all; }
+    .pp-found { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-sm); margin-top: var(--space-sm); }
+    .pp-found .pp-card { margin-bottom: 0; }
+    .pp-found h3 { color: var(--accent); }
+    .pp-kv { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-md); font-size: var(--text-sm); }
+    .pp-kv .k { color: var(--text-muted); }
+    .pp-total { color: var(--accent); font-size: var(--text-2xl); font-weight: 700; }
+    .pp-entry { margin-bottom: var(--space-sm); }
+    .pp-entry-by { font-weight: 700; color: var(--accent); }
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/shell.js" data-active="people"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/settings.js"></script>
+<!-- Look someone up: pq-identity.js turns a public key into its DID (the same BLAKE3 and base58 as
+     the desktop's humanity_protocol::did::did_for_pubkey); pq.js and pq-relay-auth.js read this
+     browser's own key, for "Your DID". -->
+<script src="/shared/pq-identity.js"></script>
+<script src="/chat/pq.js?v=2026121301"></script>
+<script src="/shared/pq-relay-auth.js?v=20261217"></script>
+<main id="page-app" class="pp-wrap">
+  <!-- The desktop's twin is its People page (src/gui/pages/people.rs, 2026-12-19): the same words by key, in the same order (scripts/tests/people-web.test.js holds the order), from the same answers of this server. people-app.js draws every answer with textContent. -->
+  <h1 data-i18n="people.title">People</h1>
+  <p class="pp-intro" data-i18n="people.intro">Who is on this server, who looks after it, how to look someone up, and the people who build HumanityOS.</p>
+
+  <section class="pp-card">
+    <h2 data-i18n="people.counts_title">On this server</h2>
+    <!-- GET /api/server-info: member_count (the directory), users_online (connected), game_players (in the world). -->
+    <div id="people-counts" aria-live="polite"></div>
+  </section>
+
+  <section class="pp-card">
+    <h2 data-i18n="people.staff_title">Who looks after this server</h2>
+    <h3 class="pp-muted" data-i18n="people.runs_it">Runs this server</h3>
+    <!-- GET /api/server-operator: who the server's owner said is responsible. -->
+    <p id="people-runs-it" aria-live="polite"></p>
+    <h3 class="pp-muted" data-i18n="people.staff_listed">Admins and moderators</h3>
+    <!-- GET /api/members?staff=true: the listed admins and moderators, with their roles. -->
+    <div id="people-staff" aria-live="polite"></div>
+    <div class="pp-buttons"><a class="pp-btn" href="/rules" data-i18n="people.staff_rules" data-i18n-tip="people.staff_rules_hint" data-tip-desc="Opens this server's rules: what admins and moderators can do, whether it can be undone, how to report someone and how to appeal.">What each can do, and how to appeal</a></div>
+  </section>
+
+  <section class="pp-card">
+    <h2 data-i18n="people.directory_title">The member directory</h2>
+    <p class="pp-note" data-i18n="people.directory_note">Only members who chose to be listed are here. Anyone can read this list, on this page or on the web.</p>
+    <div class="pp-buttons"><a class="pp-btn" href="/settings#privacy" id="people-listing" data-i18n="people.directory_listing" data-i18n-tip="people.directory_listing_hint" data-tip-desc="Opens Settings &gt; Privacy, where &quot;List me in the public member directory&quot; puts you in this list or takes you out of it.">Your listing</a></div>
+    <form class="pp-search" id="people-search-form" role="search">
+      <input type="search" id="people-search" data-i18n-aria-label="people.search" data-i18n-placeholder="people.search_placeholder" data-i18n-tip="people.search_hint" autocomplete="off" placeholder="Search by name" aria-label="Search" data-tip-desc="Type part of a name, then press Enter or Search to find people in the member directory.">
+      <button type="submit" class="pp-btn pp-btn-primary" data-i18n="people.search" data-i18n-tip="people.search_button_hint" data-tip-desc="Finds the people in the member directory whose name holds what you typed. With the box empty it lists everyone listed.">Search</button>
+    </form>
+    <!-- GET /api/members?limit=50&search=: the members who chose to be listed. -->
+    <div id="people-directory" aria-live="polite"></div>
+  </section>
+
+  <section class="pp-card" id="look-up">
+    <h2 data-i18n="people.look_up_title">Look someone up</h2>
+    <p class="pp-note" data-i18n="identity.intro">Look up any <span data-term="did">DID</span> to see what this server knows of it: its <span data-term="public key">public key</span>, its <span data-term="trust_score">trust score</span> and every part of it, the <span data-term="verifiable_credential">credentials</span> issued to it, and whether it says it is an AI. Every input is shown, never a hidden reputation.</p>
+    <div class="pp-mine" id="people-my-did" hidden>
+      <div class="pp-muted" data-i18n="identity.your_did">Your DID</div>
+      <div class="pp-did-row"><code id="people-my-did-value"></code><button type="button" class="pp-btn" id="people-my-did-copy" data-i18n="identity.copy" data-i18n-tip="identity.copy_hint" data-tip-desc="Copies your DID, so you can paste it to someone who wants to look you up.">Copy</button></div>
+      <p class="pp-muted" data-i18n="identity.your_did_note">This is yours and it is valid offline: it is a hash of your public key. A server can look it up once you are a member there or have published something signed.</p>
+    </div>
+    <form class="pp-did-row" id="people-look-up-form">
+      <label class="pp-muted" for="people-did" data-i18n="identity.did_label">DID:</label>
+      <input type="text" id="people-did" data-i18n-tip="identity.did_field_hint" autocomplete="off" spellcheck="false" data-tip-desc="Type or paste a DID, which starts with did:hum: and goes on with about 22 letters and numbers.">
+      <button type="submit" class="pp-btn pp-btn-primary" data-i18n="identity.look_up" data-i18n-tip="identity.look_up_hint" data-tip-desc="Asks the server you are on what it knows of this DID: its key, its trust score, the credentials issued to it and whether it says it is an AI.">Look up</button>
+    </form>
+    <div id="people-found" aria-live="polite"><p class="pp-muted" data-i18n="identity.enter_did">Type a DID above and press Look up. A DID looks like did:hum: followed by about 22 letters and numbers.</p></div>
+  </section>
+
+  <section class="pp-card">
+    <h2 data-i18n="people.builders_title">Who builds HumanityOS</h2>
+    <h3 data-i18n="credits.contributors_heading">People who built it</h3>
+    <p class="pp-note" data-i18n="credits.contributors_intro">Things people gave to HumanityOS that are now part of it, each with the name they chose. Anyone listed can ask to be taken off.</p>
+    <!-- /data/contributions.json: the contributions log, newest first, as the desktop reads it. -->
+    <div id="people-contributions" aria-live="polite"></div>
+    <!-- The desktop's second button, Licences and attributions, opens its Settings > Credits: the
+         licences of what is compiled into the app. The website has no such list to show. -->
+    <div class="pp-buttons"><a class="pp-btn" href="/library#credits" data-i18n="people.credits_open" data-i18n-tip="people.credits_open_hint" data-tip-desc="Opens the full credits in the Library: who started HumanityOS, who makes it possible, the AI partners and the testers.">Credits and Thanks</a></div>
+  </section>
+</main>
+<script src="/pages/people-app.js"></script>
+</body>
+</html>

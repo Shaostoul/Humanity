@@ -27,6 +27,34 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, People on both apps (navigation.md section 8, rung 7)
+
+The Humanity row's Directory became **People**, on the desktop and the website (`/people`): this
+server's counts (in the directory, connected, in the world), who runs it and its listed admins and
+moderators (with one press to Rules), the member directory (only members who chose to be listed,
+searchable by name; a name opens the person card on the desktop; each row's Look up fills the box
+below), Look someone up (your DID, and any DID's key, trust score, AI status and credentials: the
+Identity page until now), and who builds HumanityOS (the contributions log, moved out of Settings >
+Credits, and Credits and Thanks in the Library; the licences stay in Settings > Credits). The desktop's
+Identity page and the website's `/identity` are deleted, no redirect. The directory now names each
+person's real role (it showed everyone as a member, BUG-557). On the website, the front door's "Restore
+from recovery phrase" opens the chat's restore form (BUG-558), and `/settings#privacy` opens Privacy
+(BUG-559).
+Updated in the commit: `docs/design/navigation.md` (sections 8, 9, 14 and the status), PAGES.md,
+FEATURES.md (People, the contributions entry), `docs/design/web-native-parity.md`,
+`docs/design/contributions.md`, `docs/design/credentials-and-trust.md`, `docs/design/mobile-pilot.md`,
+`docs/reference/ui-navigation-map.md`, `docs/user/every-page.md` (generated), CREDITS.md and its Library
+copy, the help topic `people` and the `identity` topic's look-up sentence (`data/help/topics.json`), the Organisations invite hint (it sent a person to
+the Directory page for their key; Settings > Account has it, with Copy) and the glossary's "endpoint"
+(it said the Identity page prints them). Still out of date, for a cloud thread:
+- `docs/UI-AUDIT.md`'s deferred item about the native Identity page (its look-up works since BUG-435,
+  and the page is People's Look someone up now);
+- any user guide or how-to that sends a person to the Identity page or `/identity` to see their DID
+  (grep "Identity page", "/identity" and "Directory" in `docs/user/`, `data/how_to/` and
+  `data/help/`): it is People > Look someone up now;
+- `docs/ai/onboarding.md`'s route table: `/api/members` takes `?staff=true` (the listed owners,
+  admins and moderators alone), and each entry's role is the one the server enforces.
+
 ### 2026-12-19, "The steel ship is the world ship, on the 34 x 55 m plot" (master plan 1.12 and 1.14)
 
 - **What changed:** the ship you live on is the steel ship: two bare rings of S690QL steel, each

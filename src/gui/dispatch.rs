@@ -21,7 +21,7 @@
 
 use super::pages::{
     apps, bugs, calculator, calendar, chat, cheats, devlog, donate, governance,
-    dev_tab, homes, how_to, humanity, identity, laws, library, maps, market, mission, music, notes, orgs, play, profile_page,
+    dev_tab, homes, how_to, humanity, laws, library, maps, market, mission, music, notes, orgs, people, play, profile_page,
     files, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
     wallet, watch, websites, your_home,
 };
@@ -74,7 +74,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Homes => homes::draw(ctx, theme, state),
         GuiPage::ServerSettings => server_settings::draw(ctx, theme, state),
         GuiPage::RelayControl => relay_control::draw(ctx, theme, state),
-        GuiPage::Identity => identity::draw(ctx, theme, state),
+        GuiPage::People => people::draw(ctx, theme, state),
         GuiPage::Governance => governance::draw(ctx, theme, state),
         GuiPage::Laws => laws::draw(ctx, theme, state),
         GuiPage::Devlog => devlog::draw(ctx, theme, state),
@@ -133,7 +133,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Homes => "homes",
         GuiPage::ServerSettings => "server_settings",
         GuiPage::RelayControl => "relay_control",
-        GuiPage::Identity => "identity",
+        GuiPage::People => "people",
         GuiPage::Governance => "governance",
         GuiPage::Laws => "laws",
         GuiPage::Devlog => "devlog",
@@ -191,7 +191,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Homes,
     GuiPage::ServerSettings,
     GuiPage::RelayControl,
-    GuiPage::Identity,
+    GuiPage::People,
     GuiPage::Governance,
     GuiPage::Laws,
     GuiPage::Devlog,

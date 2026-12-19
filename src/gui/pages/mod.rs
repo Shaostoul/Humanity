@@ -137,7 +137,10 @@ pub mod donate_figures;
 pub mod funding_admin;
 // The fleet ledger (2026-10-04): Play > The fleet, and Server Settings > ADMIN > Fleet supply.
 pub mod fleet_ledger;
-pub mod identity;
+/// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server, who looks
+/// after it, its member directory, Look someone up and who builds HumanityOS. Took in the Identity page.
+pub mod people;
+/// The People page's Look someone up asks the server through this (BUG-435).
 pub(crate) mod identity_lookup;
 pub mod governance;
 pub mod laws;

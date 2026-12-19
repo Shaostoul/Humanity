@@ -1,15 +1,17 @@
-//! Settings > Credits, "People who built it" (2026-12-11, docs/design/contributions.md): the
-//! project's contributions log, data/contributions.json, loaded with the other credits at start
-//! (humanity_core::credits `load_contributions`). Child of settings.rs.
+//! People > Who builds HumanityOS, "People who built it" (2026-12-11, docs/design/contributions.md;
+//! moved here from Settings > Credits on 2026-12-19, when the People page was built: navigation.md
+//! section 8). The project's contributions log, data/contributions.json, loaded with the other
+//! credits at start (humanity_core::credits `load_contributions`). Child of people.rs.
 //!
 //! Each entry is the thing given, the name its giver chose (or that they asked not to be named),
 //! when it was added, the first version that carries it, and how it came in, in plain words. The
 //! agreement it came under is in the log file itself for anyone who asks. The log is written by
 //! `just intake --accept` when a gift lands (scripts/intake-contribution.js); the gift itself comes
-//! from the Donate page's "Give something you made" (pages/give_made.rs).
+//! from the Donate page's "Give something you made" (pages/give_made.rs). Settings > Credits keeps
+//! the licences and the attributions: they are the program's legal notices, not a list of people.
 //!
-//! WEB: the website has no Credits page at all (the dual-UI parity rule asks that this be said);
-//! CREDITS.md on GitHub points at the same log.
+//! The website's twin is the same part of web/pages/people.html (people-app.js), reading the same
+//! file (/data/contributions.json) with the same words by key (`credits.contributors_*`).
 
 use egui::RichText;
 use humanity_core::credits::Contribution;
@@ -35,9 +37,10 @@ pub(crate) fn by_line(c: &Contribution) -> String {
     tf("credits.contributors_by", &[("title", &c.title), ("name", &name)])
 }
 
-/// The section, drawn after the project's own licences.
+/// The contributions log, under People's "Who builds HumanityOS": its heading, what it is, and one
+/// entry a line pair (who made what, then when and how it came in), or that there are none yet.
 pub(crate) fn draw_contributors(ui: &mut egui::Ui, theme: &Theme, log: &[Contribution]) {
-    ui.label(RichText::new(t("credits.contributors_heading")).size(theme.font_size_heading).strong().color(theme.text_primary()));
+    ui.label(RichText::new(t("credits.contributors_heading")).size(theme.font_size_body).strong().color(theme.text_primary()));
     ui.label(RichText::new(t("credits.contributors_intro")).size(theme.font_size_small).color(theme.text_secondary()));
     ui.add_space(theme.spacing_sm);
     if log.is_empty() {
@@ -48,9 +51,6 @@ pub(crate) fn draw_contributors(ui: &mut egui::Ui, theme: &Theme, log: &[Contrib
         ui.label(RichText::new(detail_line(c)).size(theme.font_size_small).color(theme.text_muted()));
         ui.add_space(theme.spacing_xs);
     }
-    ui.add_space(theme.spacing_md);
-    ui.separator();
-    ui.add_space(theme.spacing_sm);
 }
 
 #[cfg(test)]

@@ -53,8 +53,8 @@ contributors asked not to be named at all. Their work is in here anyway.
 
 Since 2026-12-11 the list is kept as data, `data/contributions.json`, one entry
 per piece of work taken in (what it is, the name its author chose, when, and
-the terms it came in under), and the app shows it in Settings > Credits,
-"People who built it". Work given from the app (the Donate page, "Give
+the terms it came in under), and the People page shows it, in the app and
+on the website, as "People who built it". Work given from the app (the Donate page, "Give
 something you made") and pull requests are logged the same way
 (docs/design/contributions.md).
 

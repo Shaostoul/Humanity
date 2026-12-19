@@ -1483,9 +1483,46 @@ fn the_lookup_answers_not_found_for_a_withdrawal_and_an_unlisted_account() {
 /// listed; `search` is its `?search=`.
 fn directory(st: &Arc<RelayState>, search: Option<&str>) -> (i64, Vec<String>) {
     use axum::extract::{Query, State};
-    let query = crate::relay::api::MembersQuery { limit: None, offset: None, search: search.map(str::to_string) };
+    let query = crate::relay::api::MembersQuery { limit: None, offset: None, search: search.map(str::to_string), staff: false };
     let body = block(crate::relay::api::get_members(State(st.clone()), Query(query))).0;
     (body.total, body.members.into_iter().filter_map(|m| m.name).collect())
+}
+
+/// `GET /api/members?staff=true` (2026-12-19, the People page's "Who looks after this server"):
+/// the address as a page asks it, parsed the way the route parses it, then answered. Ann, a listed
+/// admin, and Ben, a listed moderator, are its answer; Cat, a listed member, is not, and the plain
+/// directory still lists all three. A query without the word is the plain directory.
+///
+/// Seen red 2026-12-19 with the route ignoring `staff`: "only the listed admins and moderators:
+/// left: ["Ann", "Ben", "Cat"]".
+#[test]
+fn the_directory_narrowed_to_staff_names_the_listed_admins_and_moderators() {
+    use axum::extract::{Query, State};
+    let st = fresh_state();
+    for (n, name, role) in [(7, "Ann", "admin"), (8, "Ben", "mod"), (9, "Cat", "")] {
+        let key = key_of(n);
+        sign_in(&st, &key, name);
+        st.db.save_profile_extended(name, "", "{}", "", "", "", "", "", "{\"directory\":\"listed\"}", None, None).unwrap();
+        if !role.is_empty() {
+            st.db.set_role(&key, role).unwrap();
+        }
+    }
+    let ask = |address: &str| {
+        let query = Query::<crate::relay::api::MembersQuery>::try_from_uri(&address.parse().unwrap()).expect("the route parses the address");
+        let body = block(crate::relay::api::get_members(State(st.clone()), query)).0;
+        let mut names: Vec<(String, String)> = body.members.into_iter().filter_map(|m| m.name.map(|n| (n, m.role))).collect();
+        names.sort();
+        (body.total, names)
+    };
+    let staff = ask("http://relay/api/members?staff=true");
+    assert_eq!(
+        staff.1.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(),
+        vec!["Ann", "Ben"],
+        "only the listed admins and moderators"
+    );
+    assert_eq!(staff.0, 2, "and its total counts them");
+    assert_eq!(staff.1, vec![("Ann".to_string(), "admin".to_string()), ("Ben".to_string(), "mod".to_string())], "each with the role the relay enforces");
+    assert_eq!(ask("http://relay/api/members").1.len(), 3, "the plain directory lists all three");
 }
 
 /// `GET /api/members/{key}` finds the member.

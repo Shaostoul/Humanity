@@ -7,8 +7,9 @@
 flags a gift), `src/gui/pages/chat/attach_view.rs` (`GivenFrom`, the lines under the card,
 `given_note_path`, `given_note_json`), `src/gui/drop_files.rs` (`register_with_folders`),
 `src/engine/reach.rs` (`file_if_refused_in`, `takes_gifts`), `src/relay/handlers/reach.rs`
-(`DmAsk::Gift`, `gift_receivers`), `src/gui/pages/settings/contributors.rs` (Settings > Credits, "People
-who built it"), `crates/humanity-core/src/credits.rs` (`Contribution`, `GiveSetup`, `load_give_setup`,
+(`DmAsk::Gift`, `gift_receivers`), `src/gui/pages/people/credits.rs` (the People page's Who builds HumanityOS,
+"People who built it"; Settings > Credits until 2026-12-19), `web/pages/people-app.js` (the same on
+the website), `crates/humanity-core/src/credits.rs` (`Contribution`, `GiveSetup`, `load_give_setup`,
 `parse_give_setup`), `scripts/intake-contribution.js` (`just intake`), `web/pages/donate.html` (the
 card saying it is in the desktop app).
 **Data:** `data/contributions.json` (who receives, what a packed folder leaves out, and the log),
@@ -18,8 +19,9 @@ card saying it is in the desktop app).
 (`a_place_that_takes_folders_gets_them_as_dropped`), `src/engine/reach.rs`
 (`a_gift_to_a_receiver_is_kept_and_nothing_else_is`), `src/relay/handlers/msg_handlers_reach_tests.rs`
 (`a_gift_reaches_a_receiver_and_no_one_else`), `src/relay/relay_wire_tests.rs`,
-`src/gui/pages/settings/contributors.rs` and `crates/humanity-core/src/credits.rs` (their tests),
-`scripts/tests/intake-contribution.test.js`.
+`src/gui/pages/people/credits.rs` and `crates/humanity-core/src/credits.rs` (their tests),
+`src/gui/pages/people_tests.rs`, `scripts/tests/intake-contribution.test.js`,
+`scripts/tests/people-web.test.js`.
 **Legal finding:** [2026-12-11-contributions-outside-pull-requests.md](../reference/findings/2026-12-11-contributions-outside-pull-requests.md).
 Written 2026-12-11 with rung 1; rebuilt 2026-12-12 for people new to computers (section 2).
 
@@ -154,7 +156,8 @@ agreed, blake3, received, taken_in, landed_in, release}`, keeping every other ke
 was. It refuses a gift whose fingerprint or agreement does not check (the report says why; ask for it
 again from the app) and one already logged. Work sent through GitHub is logged with `just intake
 --accept-pr --title "..." [--name "..."] --commits <sha>` (`via: "github"`, `agreed:
-"inbound=outbound"`). Settings > Credits shows the log as "People who built it": each work, by whom as
+"inbound=outbound"`). The People page shows the log on both apps as "People who built it", under Who
+builds HumanityOS (checked against the code 2026-12-19): each work, by whom as
 they chose, when it was added, its first release, and how it came in ("Given from the app" or "Sent
 through GitHub").
 
@@ -234,8 +237,6 @@ any gift's promise can always be read exactly.
   person there can send a file and write their promise in words; `just intake` then reports "no note"
   and `--accept` refuses until they give it from the app. The web chat also does not yet show a gift's
   lines under a file card, nor set the `gift` flag, nor keep a stranger's gift from Requests.
-- **The website has no Credits page** at all, so "People who built it" is native-only; CREDITS.md points
-  at the log for the web.
 - **One file, up to the private file limit** (6 MB by default, each server sets its own). A folder is
   packed small (build leftovers left out, compressed), and the step says when it is still too big.
 - **"Sent" means the server took the message.** If the relay then turns it away (the receiver switched

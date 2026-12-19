@@ -5,7 +5,7 @@
     { "id": "governance", "name": "nav.governance", "desc": "humanity.card_governance_desc", "hint": "humanity.shape_rules_hint", "page": "governance", "web": "/governance" },
     { "id": "laws", "name": "nav.laws", "desc": "humanity.card_laws_desc", "hint": "humanity.see_laws_hint", "page": "laws", "web": "/laws" },
     { "id": "rules", "name": "nav.rules", "desc": "humanity.card_rules_desc", "hint": "nav.rules_hint", "page": "rules", "web": "/rules" },
-    { "id": "directory", "name": "humanity.nav_directory", "desc": "humanity.card_directory_desc", "hint": "humanity.nav_directory_hint", "page": "identity", "web": "/identity" },
+    { "id": "people", "name": "nav.people", "desc": "humanity.card_people_desc", "hint": "nav.people_hint", "page": "people", "web": "/people" },
     { "id": "donate", "name": "nav.donate", "desc": "humanity.card_donate_desc", "hint": "humanity.fund_work_hint", "page": "donate", "web": "/donate" },
     { "id": "roadmap", "name": "nav.roadmap", "desc": "humanity.card_roadmap_desc", "hint": "nav.roadmap_hint", "page": "roadmap", "web": "/roadmap" },
     { "id": "devlog", "name": "nav.devlog", "desc": "humanity.card_devlog_desc", "hint": "nav.devlog_hint", "page": "devlog", "web": "/devlog" },

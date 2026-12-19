@@ -29,7 +29,6 @@
 6 web/pages/files-folder.js
 2 web/pages/governance-app.js
 4 web/pages/home-app.js
-1 web/pages/identity-app.js
 2 web/pages/index-app.js
 3 web/pages/laws-app.js
 6 web/pages/library-app.js

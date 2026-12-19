@@ -4,7 +4,9 @@
 # The public pages are free to read, copy and index (their licences: LICENSING.md), and /sitemap.xml lists them
 # (data/site/public_pages.json). Kept out: the server's API (people's posts, names and keys, the
 # app's internals), the files people uploaded, the release binaries, and the pages that are a
-# person's own (their settings, identity, profile, notes, wallet) or the admins' and developers'.
+# person's own (their settings, profile, notes, wallet), the member directory (/people: its names
+# come from the API, and only crawlers that ignore these lines would see them), and the admins' and
+# developers'.
 # robots.txt only ASKS a crawler not to fetch. The server also answers every /api/ request, every
 # uploaded file and a Files item's page with "X-Robots-Tag: noindex", which keeps a linked address
 # out of a search index even so (src/relay/mod.rs, keep_out_of_search).
@@ -22,7 +24,7 @@ Disallow: /uploads/
 Disallow: /releases/
 Disallow: /chat
 Disallow: /settings
-Disallow: /identity
+Disallow: /people
 Disallow: /recovery
 Disallow: /profile
 Disallow: /notes

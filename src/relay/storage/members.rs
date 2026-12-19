@@ -35,6 +35,12 @@ pub struct MemberRecord {
 const MEMBER_DIR_JOIN: &str = " FROM server_members m LEFT JOIN profiles p ON m.name = p.name COLLATE NOCASE \
      AND EXISTS (SELECT 1 FROM registered_names r WHERE r.public_key = m.public_key AND r.name = m.name COLLATE NOCASE) ";
 const MEMBER_DIR_VISIBLE: &str = "(json_extract(p.privacy, '$.directory') = 'listed')";
+/// A directory member's role, as the relay enforces it (2026-12-19): the role table
+/// (`user_roles`, what `set_role` writes and `get_role` reads) first, and the member row's own
+/// `role` only for a key the role table has nothing for. The member row's `role` is written once,
+/// as 'member', when someone joins, and nothing updates it, so until this the directory called every
+/// admin and moderator a member. A subquery, not a join: `user_roles` has one row per key at most.
+const MEMBER_DIR_ROLE: &str = "COALESCE(NULLIF((SELECT ur.role FROM user_roles ur WHERE ur.public_key = m.public_key), ''), m.role)";
 
 impl Storage {
     // ── Server Membership methods ──
@@ -203,7 +209,7 @@ impl Storage {
             if let Some(q) = search {
                 let pattern = format!("%{}%", q);
                 let sql = format!(
-                    "SELECT m.public_key, m.name, m.role, m.joined_at, m.last_seen{MEMBER_DIR_JOIN}\
+                    "SELECT m.public_key, m.name, {MEMBER_DIR_ROLE}, m.joined_at, m.last_seen{MEMBER_DIR_JOIN}\
                      WHERE (m.name LIKE ?1 OR m.public_key LIKE ?1) AND {MEMBER_DIR_VISIBLE} \
                      ORDER BY m.joined_at DESC LIMIT ?2 OFFSET ?3"
                 );
@@ -220,7 +226,7 @@ impl Storage {
                 rows.collect()
             } else {
                 let sql = format!(
-                    "SELECT m.public_key, m.name, m.role, m.joined_at, m.last_seen{MEMBER_DIR_JOIN}\
+                    "SELECT m.public_key, m.name, {MEMBER_DIR_ROLE}, m.joined_at, m.last_seen{MEMBER_DIR_JOIN}\
                      WHERE {MEMBER_DIR_VISIBLE} \
                      ORDER BY m.joined_at DESC LIMIT ?1 OFFSET ?2"
                 );
@@ -239,6 +245,33 @@ impl Storage {
         })
     }
 
+    /// The listed admins and moderators (`/api/members?staff=1`, 2026-12-19): the People page's
+    /// "Who looks after this server" (docs/design/navigation.md section 8). The same directory
+    /// rule as [`Storage::get_members`], so a moderator who chose to stay out of the directory is
+    /// not named here either; the roles are the relay's staff roles (`is_staff_role`: owner and
+    /// admin, mod and moderator). Admins first, then moderators, each by name; at most `limit`.
+    pub fn get_listed_staff(&self, limit: usize) -> Result<Vec<MemberRecord>, rusqlite::Error> {
+        self.with_read_conn(|conn| {
+            let sql = format!(
+                "SELECT m.public_key, m.name, {MEMBER_DIR_ROLE}, m.joined_at, m.last_seen{MEMBER_DIR_JOIN}\
+                 WHERE {MEMBER_DIR_ROLE} IN ('owner', 'admin', 'mod', 'moderator') AND {MEMBER_DIR_VISIBLE} \
+                 ORDER BY CASE WHEN {MEMBER_DIR_ROLE} IN ('owner', 'admin') THEN 0 ELSE 1 END, m.name COLLATE NOCASE \
+                 LIMIT ?1"
+            );
+            let mut stmt = conn.prepare(&sql)?;
+            let rows = stmt.query_map(params![limit as i64], |row| {
+                Ok(MemberRecord {
+                    public_key: row.get(0)?,
+                    name: row.get(1)?,
+                    role: row.get(2)?,
+                    joined_at: row.get(3)?,
+                    last_seen: row.get(4)?,
+                })
+            })?;
+            rows.collect()
+        })
+    }
+
     /// Get a single member by public key.
     pub fn get_member(&self, public_key: &str) -> Result<Option<MemberRecord>, rusqlite::Error> {
         // Read-only single-row lookup. Read pool. Honors the directory: a member not listed
@@ -246,7 +279,7 @@ impl Storage {
         // None -> 404. For a name whatever the directory says, `current_name_for_key`.
         self.with_read_conn(|conn| {
             let sql = format!(
-                "SELECT m.public_key, m.name, m.role, m.joined_at, m.last_seen{MEMBER_DIR_JOIN}\
+                "SELECT m.public_key, m.name, {MEMBER_DIR_ROLE}, m.joined_at, m.last_seen{MEMBER_DIR_JOIN}\
                  WHERE m.public_key = ?1 AND {MEMBER_DIR_VISIBLE}"
             );
             conn.query_row(
@@ -538,6 +571,44 @@ mod directory_optout_tests {
         db.join_server("KEY_EVE_PHONE", "dave").unwrap();
         db.revoke_device("KEY_EVE", "dave", "KEY_EVE_P").unwrap();
         assert!(db.get_member("KEY_EVE_PHONE").unwrap().is_none(), "nor by a revoked device's key");
+    }
+
+    /// THE DIRECTORY'S ROLES ARE THE ROLES THE RELAY ENFORCES, AND ITS STAFF ARE THE LISTED ADMINS
+    /// AND MODERATORS (2026-12-19, the People page's "Who looks after this server"). Ann is made an
+    /// admin and Ben a moderator through `set_role`, as /admin and /mod do; Cat is a member; Dan is a
+    /// moderator who stayed out of the directory. The directory names Ann's and Ben's real roles,
+    /// and the staff list is Ann then Ben, with Dan left out as the directory leaves him out.
+    ///
+    /// Seen red 2026-12-19 with the directory reading the member row's own role (`m.role`, written
+    /// once as 'member' at joining): "Ann's role is the one set_role gave her: left: Some("member"),
+    /// right: Some("admin")".
+    #[test]
+    fn the_directory_names_real_roles_and_lists_the_listed_staff() {
+        let db = test_storage();
+        let listed = "{\"directory\":\"listed\"}";
+        for (key, name, privacy) in [("KEY_ANN", "ann", listed), ("KEY_BEN", "ben", listed), ("KEY_CAT", "cat", listed), ("KEY_DAN", "dan", "{}")] {
+            db.register_name(name, key).unwrap();
+            db.join_server(key, name).unwrap();
+            db.save_profile_extended(name, "", "{}", "", "", "", "", "", privacy, None, None).unwrap();
+        }
+        db.set_role("KEY_ANN", "admin").unwrap();
+        db.set_role("KEY_BEN", "mod").unwrap();
+        db.set_role("KEY_DAN", "mod").unwrap();
+
+        let role_of = |key: &str| db.get_members(100, 0, None).unwrap().into_iter().find(|m| m.public_key == key).map(|m| m.role);
+        assert_eq!(role_of("KEY_ANN").as_deref(), Some("admin"), "Ann's role is the one set_role gave her");
+        assert_eq!(role_of("KEY_BEN").as_deref(), Some("mod"), "Ben's role is the one set_role gave him");
+        assert_eq!(role_of("KEY_CAT").as_deref(), Some("member"), "Cat, with no role set, is a member");
+        assert_eq!(db.get_member("KEY_ANN").unwrap().map(|m| m.role).as_deref(), Some("admin"), "the lookup by key says the same");
+        assert_eq!(
+            db.get_members(100, 0, Some("an")).unwrap().into_iter().find(|m| m.public_key == "KEY_ANN").map(|m| m.role).as_deref(),
+            Some("admin"),
+            "and the search"
+        );
+
+        let staff: Vec<String> = db.get_listed_staff(50).unwrap().into_iter().filter_map(|m| m.name).collect();
+        assert_eq!(staff, vec!["ann".to_string(), "ben".to_string()], "the listed admins first, then the listed moderators; Dan stayed out");
+        assert_eq!(db.get_listed_staff(1).unwrap().len(), 1, "at most the limit");
     }
 
     /// Presence privacy (2026-08-23): new members join hidden with no

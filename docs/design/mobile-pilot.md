@@ -328,7 +328,7 @@ Ranked by how much each stops a person using it as their everyday chat.
 ### C6. Finding and adding people in the village (medium)
 
 - **Exists.** On the desktop, the people column lists Friends and the server's Members
-  (`src/gui/pages/chat/right_panel.rs`). The Directory page (the desktop's Identity page) is in the
+  (`src/gui/pages/chat/right_panel.rs`). The People page (its member directory and Look someone up, 2026-12-19) is in the
   phone's menu. A stranger's message is refused with "send a contact request" (5 a day), which the
   other person accepts or ignores. Groups invite by a 7-day ticket (`p2p_groups.rs`
   `mint_and_copy_p2p_invite`). The only QR code is for moving your own identity to another device

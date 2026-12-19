@@ -8766,7 +8766,7 @@ he noticed the "2+ hour task".
 ## BUG-435: the Identity page's "Look up" button does nothing (FIXED 2026-12-17, found 2026-11-29)
 
 - **Reported**: found by the first Keep It Stupid Simple pass (docs/design/kiss-pass.md), looking for settings and state fields that nothing reads.
-- **Cause**: `src/gui/pages/identity.rs` sets `GuiState::identity_lookup_pending = true` when "Look up" is pressed, and nothing in the app reads that flag, so no fetch is ever made. Below the box the page shows the same static cards for any text typed (the DID as typed, "ml-dsa-65", and the server routes `GET /api/v2/did/{did}` and `GET /api/v2/trust/{did}` as text), so it reads as a result when nothing was looked up.
+- **Cause**: `src/gui/pages/identity.rs` (moved: `src/gui/pages/people/look_up.rs` since 2026-12-19) sets `GuiState::identity_lookup_pending = true` when "Look up" is pressed, and nothing in the app reads that flag, so no fetch is ever made. Below the box the page shows the same static cards for any text typed (the DID as typed, "ml-dsa-65", and the server routes `GET /api/v2/did/{did}` and `GET /api/v2/trust/{did}` as text), so it reads as a result when nothing was looked up.
 - **Fix (2026-12-17, the bug lane)**: Look up (the button, or Enter in the box) first checks the text is a `did:hum:` DID (`humanity_protocol::did::parse_did_hum`); anything else is refused on the page and never sent. Then the connected server is asked, off the frame, its four public routes for that DID: `/api/v2/did/{did}` (the start of its key, its suite, where the server found it, first and last seen, how many objects), `/api/v2/trust/{did}` (the score and its parts), `/api/v2/ai-status/{did}` (an AI or not, and its operator) and `/api/v2/credentials?subject={did}` (the credentials issued to it, by whom, ended or not). Each part shows what came back, that the server knows nothing of it (404), or why not: the server's status, an answer it could not read, or no answer within 15 seconds. The flag is replaced by the look-up's state (`src/gui/pages/identity_lookup.rs`), the static cards that read as a result are gone, and the page's words are keys in `data/i18n/en.json` (`identity.*`, its jargon marked for the glossary) with a hint on each control, so its entries leave the words and hint budgets.
 - **Held by**: `src/gui/pages/identity_lookup_tests.rs`, against a relay on loopback (the answers its own routes serve, not shapes written down beside them): `a_members_did_is_looked_up_through_the_server`, `a_did_nobody_has_is_nothing_and_a_server_that_does_not_answer_says_why` and `only_a_did_hum_is_ever_sent_and_each_answer_says_what_went_wrong`. Seen red 2026-12-17 with `ask` answering nothing without asking (the page as it was): `a_members_did_is_looked_up_through_the_server` ("a member's DID resolves through the server: Nothing") and `a_did_nobody_has_is_nothing_and_a_server_that_does_not_answer_says_why` (Nothing where the server's empty list of credentials was due). The third holds the refusal before anything is sent and the words for each answer, code that did not exist before.
 
@@ -9768,3 +9768,25 @@ he noticed the "2+ hour task".
   - with the firewall rule built outside its `if`: "no seeding port unless chosen".
   - The relay's side: `server_info_says_whether_this_server_seeds_releases` (`src/relay/services.rs`), seen RED 2026-12-19 with the field served as `false` whatever the switch: "the switch turned on is served".
 - **Design**: `docs/admin/torrent-infrastructure.md` (status block rewritten: rung 1 built, rung 2 waits), `docs/design/services-toggles.md` (the P2P gate is read), `docs/admin/distribution-mirrors.md`.
+
+## BUG-557: the member directory showed every admin and moderator as a member (FIXED 2026-12-19, found 2026-12-19)
+
+- **Found by**: building the People page's "Who looks after this server" (docs/design/navigation.md section 8), which lists the directory's admins and moderators.
+- **Seen**: `GET /api/members` answered `"role": "member"` for everyone, the server's owner, admins and moderators included, so a list of the staff drawn from it would have been empty.
+- **Cause**: the directory read `server_members.role`, which is written once, as `member`, when someone joins, and never changed. The roles the server enforces (`/mod`, `/admin` and the rest) live in `user_roles` (`Storage::set_role`, `get_role`). `storage/civilization.rs` counts roles from the same stale column for `/api/civilization`'s population figures, which neither app shows (a follow-up).
+- **Fix (2026-12-19)**: every directory query reads the role from `user_roles`, falling back to `server_members.role` for someone with none (`MEMBER_DIR_ROLE` in `src/relay/storage/members.rs`), and `GET /api/members?staff=true` lists the listed owners, admins and moderators alone, owners and admins first (`Storage::get_listed_staff`).
+- **Held by**: `src/relay/storage/members.rs` `the_directory_names_real_roles_and_lists_the_listed_staff` and `src/relay/handlers/profile_tests.rs` `the_directory_narrowed_to_staff_names_the_listed_admins_and_moderators`, each seen red as its comment quotes.
+
+## BUG-558: the website's front door sent "Restore from recovery phrase" to the Identity page, which cannot restore (FIXED 2026-12-19, found 2026-12-19)
+
+- **Found by**: moving the Identity page into People.
+- **Seen**: the front door's "Already have an account on another device? Restore from recovery phrase" opened `/identity`, a page for looking up a DID with no way to type a recovery phrase, while its hint promised "the page where you type your 24-word recovery phrase".
+- **Fix (2026-12-19)**: the link opens `/chat#restore`, and the chat opens its restore form (the recovery phrase tab) at once for a browser with no account yet (`web/chat/chat-ui.js` `restoreWanted`, `openRestoreFromAddress`); a browser that already has one connects as before. The address is cleaned so a reload does not open the form again.
+- **Held by**: `scripts/tests/people-web.test.js` test 6.
+
+## BUG-559: the website's Settings page ignored the section in its address (FIXED 2026-12-19, found 2026-12-19)
+
+- **Found by**: the People page's "Your listing" button, which opens Settings > Privacy (the directory switch).
+- **Seen**: `/settings#privacy` and the chat's own `/settings#notifications` link (the sound menu's "Which sound each notice plays") both opened Settings on Appearance.
+- **Fix (2026-12-19)**: `web/pages/settings-app.js` `showSectionFromAddress` opens the section the address names, on load and when the address changes; a name that is not a section is left alone.
+- **Held by**: `scripts/tests/people-web.test.js` test 2.

@@ -104,8 +104,9 @@ fn every_page_in_the_rows_exists() {
         // Stuff (2026-12-10, docs/design/stuff.md): Files from Chat, Wallet and Market from Life.
         ("stuff", vec!["files", "wallet", "market"]),
         ("chat", vec!["watch", "studio", "orgs"]),
-        // Mission, Rules, Roadmap and Devlog joined on 2026-12-17, when each got its desktop page.
-        ("humanity", vec!["mission", "directory", "governance", "laws", "rules", "donate", "roadmap", "devlog"]),
+        // Mission, Rules, Roadmap and Devlog joined on 2026-12-17, when each got its desktop page;
+        // People took the Directory's place on 2026-12-19, taking in its look-up.
+        ("humanity", vec!["mission", "people", "governance", "laws", "rules", "donate", "roadmap", "devlog"]),
         ("apps", vec!["notes", "calendar", "calculator", "music", "websites"]),
         ("library", vec!["how_to"]),
         // Crafting folded into Inventory on 2026-12-19 (its Crafting column), then Characters, Quests
@@ -133,7 +134,7 @@ fn every_page_in_the_rows_exists() {
     // What waits for rung 7, named so a change to it is deliberate.
     let mut waiting: Vec<&str> = new.iter().copied().collect();
     waiting.sort_unstable();
-    assert_eq!(waiting, ["people", "servers", "worlds"]);
+    assert_eq!(waiting, ["servers", "worlds"]);
 }
 
 /// The entry `id` in a file read as JSON (a category, an item, or one outside the rows).
@@ -194,8 +195,8 @@ fn a_malformed_row_fails_loudly() {
         }, "the entry `governance` opens nothing on either app"),
         ("an address without its slash", |v| entry(v, "tasks")["web"] = "tasks".into(), "the website address `tasks` does not start with /"),
         ("a page not built yet standing in", |v| {
-            entry(v, "people")["page"] = "notes".into();
-        }, "the entry `people` is a page not built yet (`new`), so it opens no desktop page"),
+            entry(v, "servers")["page"] = "notes".into();
+        }, "the entry `servers` is a page not built yet (`new`), so it opens no desktop page"),
         ("a colour that is not a token", |v| entry(v, "chat")["colour"] = "nav_cat_chatt".into(), "the category `chat`: `nav_cat_chatt` is not a theme token"),
         ("a category with no page", |v| entry(v, "library")["page"] = serde_json::Value::Null, "the category `library` opens no whole desktop page"),
         // A name no picture will ever have: "grid" stood here until a grid picture was drawn (2026-12-10).
@@ -255,7 +256,7 @@ fn place_of_finds_each_page_in_its_row() {
     let (dev, play, humanity) = (cat("dev"), cat("play"), cat("humanity"));
     assert_eq!(menu.place_of(GuiPage::Play, ""), Some((play, None)));
     assert_eq!(menu.place_of(GuiPage::YourHome, ""), Some((play, Some(item(play, "your_home")))));
-    assert_eq!(menu.place_of(GuiPage::Identity, ""), Some((humanity, Some(item(humanity, "directory")))));
+    assert_eq!(menu.place_of(GuiPage::People, ""), Some((humanity, Some(item(humanity, "people")))));
     assert_eq!(menu.place_of(GuiPage::Dev, "claude"), Some((dev, Some(item(dev, "claude")))));
     assert_eq!(menu.place_of(GuiPage::Dev, "dev"), Some((dev, None)));
     assert_eq!(menu.place_of(GuiPage::BugReport, "claude"), Some((dev, Some(item(dev, "bugs")))));

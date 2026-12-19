@@ -408,9 +408,10 @@ pub enum GuiPage {
     // subsection of Server Settings > ADMIN (game_admin::draw_section), so the
     // nav has one fewer button. The two ban systems stay structurally separate
     // (disjoint tables + a distinct subsection with the free-speech disclaimer).
-    /// Identity hub: DID, Verifiable Credentials, trust score, AI status.
-    /// Mirrors the web `/identity` page.
-    Identity,
+    /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server,
+    /// who looks after it, its member directory, Look someone up (the old Identity page's DID
+    /// look-up, moved in) and who builds HumanityOS. Mirrors the web `/people` page.
+    People,
     /// Local + civilization-scope governance: proposals, votes, tally.
     /// Mirrors the web `/governance` page.
     Governance,

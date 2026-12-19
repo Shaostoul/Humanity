@@ -56,8 +56,6 @@ mod calls;
 /// Settings > Credits, its first section (2026-11-14, LICENSING.md): HumanityOS's own licences, and
 /// buttons to the licence map, the source code and the policy for the name.
 mod own_licence;
-// Settings > Credits, "People who built it": the contributions log (2026-12-11).
-mod contributors;
 /// Settings > Credits, its second section (2026-11-20): the notices of every package the program
 /// links, read from THIRD-PARTY-NOTICES.txt beside it (scripts/gen-third-party-notices.js).
 mod third_party;
@@ -4003,7 +4001,17 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
 /// audit of whether we are honouring them.
 pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     own_licence::draw_own_licence(ui, theme);
-    contributors::draw_contributors(ui, theme, &state.prefs.credits.contributions);
+    // The people who build HumanityOS, the contributions log among them, moved to the People page
+    // on 2026-12-19 (navigation.md section 8); this section keeps the program's legal notices.
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(humanity_core::i18n::t("settings.credits.people_moved")).size(theme.font_size_small).color(theme.text_secondary()));
+        if widgets::Button::secondary(humanity_core::i18n::t("settings.credits.open_people")).hint("settings.credits.open_people_hint").show(ui, theme) {
+            state.go(crate::gui::GuiPage::People, crate::gui::How::From);
+        }
+    });
+    ui.add_space(theme.spacing_md);
+    ui.separator();
+    ui.add_space(theme.spacing_sm);
     third_party::draw_third_party(ui, theme);
     ui.label(
         RichText::new(humanity_core::i18n::t("credits.others_heading"))

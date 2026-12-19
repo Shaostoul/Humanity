@@ -236,10 +236,13 @@ pub(super) fn scene_state_from(mut state: GuiState, scene: &Scene) -> GuiState {
 /// the Market's signed directory (rows, as united-humanity.us has; its snapshot rows, kept on this
 /// thread). The Files page is seeded in its own scene (`seed_files`): its list belongs to the
 /// server the scene connects to. Since 2026-12-17 the live numbers are the Mission page's
-/// (page_mission), and the Devlog, the Roadmap and the Rules page ask too (`seed_releases_and_rules`).
+/// (page_mission), and the Devlog, the Roadmap and the Rules page ask too (`seed_releases_and_rules`);
+/// since 2026-12-19 the People page asks for its counts, who looks after the server and the directory
+/// (`people::tests::seed`, the page's own tests' answers).
 fn server_answers(s: &mut GuiState) {
     seed_civilization(s);
     seed_releases_and_rules(s);
+    crate::gui::pages::people::tests::seed(s);
     s.governance.governance_fetched_for = s.servers.server_url.trim_end_matches('/').to_string();
     seed_bugs();
     crate::gui::pages::market_directory::seed_for_snapshot();

@@ -1531,6 +1531,24 @@ function takeRecoveredPhrase() {
     sessionStorage.removeItem('hum_restore_name');
   } catch (_) { /* no session storage: nothing was handed over */ }
   if (words) openLoginRestoreModal({ tab: 'seed', words, name });
+  else openRestoreFromAddress();
+}
+
+/**
+ * /chat#restore (2026-12-19): the front door's "Restore from recovery phrase" opens the restore
+ * form at once, for someone whose key is not in this browser yet. Until then that link went to the
+ * Identity page, which could look a DID up but never restore anything. The address is cleaned so a
+ * reload does not open it again; a browser that already holds a key connects as before.
+ */
+function restoreWanted(hash, savedName) {
+  return hash === '#restore' && !savedName;
+}
+function openRestoreFromAddress() {
+  let saved = null;
+  try { saved = localStorage.getItem('humanity_name'); } catch (_) { /* storage blocked: nobody saved */ }
+  if (!restoreWanted(location.hash, saved)) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (_) { /* the hash stays */ }
+  openLoginSeedRecovery();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', takeRecoveredPhrase);
 else takeRecoveredPhrase();

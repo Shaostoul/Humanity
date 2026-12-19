@@ -2,9 +2,9 @@
 
 <!-- planned files: web/shared/history.js -->
 
-**Status (checked against the code 2026-12-11; the Humanity row's pages checked 2026-12-17): rungs 1
-to 4 and 8 built; rung 5 in part; rung 6 not started; rung 7 in part, Mission, Rules, Roadmap and
-Devlog on the desktop and Mission on the website (section 14).** Built: the menu's words, by key (`nav.*`, `front_door.q_*` in
+**Status (checked against the code 2026-12-11; the Humanity row's pages checked 2026-12-17, People
+2026-12-19): rungs 1 to 4 and 8 built; rung 5 in part; rung 6 not started; rung 7 in part, Mission,
+Rules, Roadmap and Devlog on the desktop, Mission on the website, and People on both (section 14).** Built: the menu's words, by key (`nav.*`, `front_door.q_*` in
 `data/i18n/en.json`); **rung 1, the menu as data, `data/gui/navigation.json`** (2026-11-03), which
 both apps draw from; **rung 2, the double menu on the desktop** (2026-11-03; Play's press-and-hold
 was taken out on 2026-11-11, so a press on Play opens its hub); **rung 3, the one layer order**
@@ -17,7 +17,8 @@ from the same file; the website's two rows and `web/shared/history.js` do not ex
 px the website keeps its single row. **Not built:** rung 6 (`widgets::layout`, no such file) and
 rung 7's new pages in part: Roadmap, Devlog, Rules and Mission were built on the desktop on
 2026-12-17 (the website's Mission with them, and the Humanity page became the row's hub of cards on
-both apps); People, Servers and Worlds have no `GuiPage` yet. The throwaway
+both apps); People on both apps on 2026-12-19 (`GuiPage::People`, `/people`), which took in the
+Identity page and the Directory; Servers and Worlds have no `GuiPage` yet. The throwaway
 mock-up that drew this design's pictures (section 15) was deleted with rung 2. The questions that
 are his are in section 16, each with a recommendation; his answers are 16.1. How the frame and
 page model works as built: [gui-architecture.md](gui-architecture.md).
@@ -577,12 +578,52 @@ three are new (Who, Where, and on the desktop When).
   shows that member, from the same source, each with their role and with AI participants listed and
   labelled as AI (the mission counts every human and every AI). Who looks after this server: its
   admins and moderators and what each can do, in the words the Rules page publishes (one source).
-  Look someone up: the Directory (today's Identity page: a key, credentials, the trust score).
+  Look someone up: a key, credentials, the trust score (the Identity page until 2026-12-19).
   People you follow (follow and unfollow, never "friend"). Who builds HumanityOS: `CREDITS.md`,
   moved here from Settings > Credits, whose own rule holds ("Everyone named here asked to be
   here"). **Safe by default:** the page adds no list a reader could not already see; a visitor to
   the website who is not signed in sees the counts, the moderators and the credits, never a member
   list.
+
+  **As planned in rungs (2026-12-19).** Rung 1, on both apps:
+  1. **On this server:** members, online now and in the world (`/api/server-info`), asked on each
+     visit as the Rules page asks.
+  2. **Who looks after this server:**
+     - who runs it (`/api/server-operator`, the answer the Rules page reads);
+     - the admins and moderators who chose to be listed (`/api/members?staff=true`, the member
+       directory narrowed to those roles, owners and admins first);
+     - one press to the Rules page for what each can do, so the powers table keeps one home.
+  3. **The directory:** the server's member directory (`/api/members`), searchable by name, each
+     person with their role. Only people who chose "List me in the public member directory" are in
+     it, and anyone could already read it, so it adds no list a reader could not see. The chat's
+     own people column stays the place for who is online now. That is why rung 1 lists the
+     directory rather than the chat's member list: a page on the website has no chat connection to
+     read that list from, and both apps can read the directory the same way.
+  4. **Look someone up:** your own DID and the DID look-up, moved in from the Identity page. The
+     desktop's Identity page and the website's `/identity` are deleted, with no redirect. Each
+     directory row's Look up fills the box with that person's DID.
+  5. **Who builds HumanityOS:** the contributions log, moved from Settings > Credits, and the
+     Library's Credits and Thanks (`CREDITS.md`). The licences and the attributions stay in
+     Settings > Credits: they are the program's legal notices, some of them licence obligations
+     (`draw_credits_content`), not a list of people.
+
+  **Rung 1 built 2026-12-19, checked against the code that day:** the desktop's
+  `src/gui/pages/people.rs` (its look-up in `people/look_up.rs`, the contributions log in
+  `people/credits.rs`) and the website's `web/pages/people.html` and `people-app.js`, the same
+  words by key in the same order (`scripts/tests/people-web.test.js` holds the order). Two
+  differences, each with its reason: on the website a name is words, because the person card (Add,
+  Follow, Message) is the chat's and needs the chat's connection, so a row's Look up is the way in;
+  and the website has no Licences and attributions button, because those are the notices of what is
+  compiled into the desktop app. Found and fixed on the way: the directory showed everyone as a
+  member (it read `server_members.role`, written once at joining; it now reads `user_roles`, the
+  roles the server enforces), the website's Settings page now opens the section its address names
+  (`/settings#privacy`, which also mends the chat's `/settings#notifications` link), and the
+  front door's "Restore from recovery phrase" opens the chat's restore form (`/chat#restore`)
+  instead of the Identity page, which never could restore.
+
+  Rung 2, on both apps: People you follow, and AI participants labelled as AI. The member answers
+  would carry each person's AI status (`ai_status`). On the website, the follows need the chat's
+  message store opened on the page. The six question cards are rung 7's own increment (section 14).
 - **Servers (Where).** 4d's D1 page: the servers you are in (status, people, description, the
   Accord, your home there), the servers you run (today's RelayControl, desktop only: SSH and a node
   on this PC), and Find more, the Federation Directory planned in federation-ux.md, each server
@@ -656,8 +697,7 @@ says where it goes and why (CLAUDE.md, "Dual-UI parity": a gap is documented, ne
 **Website pages whose desktop twin has another name or shape** (both exist; listed so nothing
 reads as a gap): `/server-settings` is Server Settings > ADMIN (one name for both since 2026-12-11, question 11); `/websites` is the
 Websites page (one name for both since 2026-12-11, question 11); `/accord` is the Library's Accord shelf (the
-permalink stays the website's, an address to share); `/identity` is the Humanity page's Directory
-(both become People's Look someone up); `/recovery` is Settings > Account > Recovery through
+permalink stays the website's, an address to share); `/recovery` is Settings > Account > Recovery through
 trusted people; `/widgets` is Settings > Widgets' test bench (the website lists it under Dev);
 `/humanity` is the Humanity page (the overview on both); `/chat/read` (built 2026-11-02,
 chat-access.md) is the chat for a visitor with no key, which the desktop never is after its setup:
@@ -891,10 +931,9 @@ own painted pictures, each the one its page wore in the single row); a part (`se
 one its page has (the world's `picker`, the Dev page's parts); and a page not built yet (`new`)
 never opens a desktop page, so **a row shows only pages that exist and never one under another
 page's name**. That is why the rows as drawn differ from section 3's table: the Humanity row is
-Directory (the Identity page, under the side list's word, standing where People will be),
-Governance, Laws, Donate, and since 2026-12-17 Mission (the Mission Dashboard left the Humanity
-page, which became the row's hub of cards), Rules, Roadmap and Devlog; People, Worlds and Servers
-wait for rung 7 (the Relay Control page, Servers' future Yours
+Mission (since 2026-12-17: the Mission Dashboard left the Humanity page, which became the row's hub
+of cards), People (since 2026-12-19, where the Directory stood: it took in the Identity page),
+Governance, Laws, Rules, Donate, Roadmap and Devlog; Worlds and Servers wait for rung 7 (the Relay Control page, Servers' future Yours
 part, opens from the chat's sidebar as before and is in `outside`). The own-life category's word is
 "Life", a working name the operator may change (16.1). Play is a page of its own
 (`GuiPage::Play`, `src/gui/pages/play.rs`): who and where was played last and Enter the world; a
@@ -993,7 +1032,8 @@ finding.
 6. **The three layouts.** `widgets::layout` and `.layout-1/2/3`, then the pages onto them, a few
    at a time (or as each page is next touched). *Gate:* each page's snapshots at three widths.
 7. **The pages the audit needs.** Desktop Roadmap, Devlog (with the front door's rung 5 update
-   card) and Rules; People on both (Credits and the Directory moved in); Servers on both
+   card) and Rules; People on both (Credits and the Directory moved in; **built 2026-12-19**,
+   section 8); Servers on both
    (RelayControl its Yours part; Find more); Worlds on the desktop; the website's Mission and the
    Civilization merge; the Wallet guide into help; the six question cards on the front door and on
    the Humanity overview (with app-bottom-strip.md's rungs 4 and 5, the overview's bands). One

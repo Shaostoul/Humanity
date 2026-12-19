@@ -1356,6 +1356,11 @@ pub struct MembersQuery {
     pub limit: Option<usize>,
     pub offset: Option<usize>,
     pub search: Option<String>,
+    /// `?staff=true` (2026-12-19): only the listed admins and moderators, admins first, for the
+    /// People page's "Who looks after this server" (`Storage::get_listed_staff`). `search` and
+    /// `offset` do not apply to it: a server's staff fit one answer.
+    #[serde(default)]
+    pub staff: bool,
 }
 
 /// Response entry for a server member.
@@ -1383,8 +1388,13 @@ pub async fn get_members(
     let limit = params.limit.unwrap_or(50).min(200);
     let offset = params.offset.unwrap_or(0);
     let search = params.search.as_deref();
-    let members = state.db.get_members(limit, offset, search).unwrap_or_default();
-    let total = state.db.get_member_count(search).unwrap_or(0);
+    let (members, total) = if params.staff {
+        let staff = state.db.get_listed_staff(limit).unwrap_or_default();
+        let total = staff.len() as i64;
+        (staff, total)
+    } else {
+        (state.db.get_members(limit, offset, search).unwrap_or_default(), state.db.get_member_count(search).unwrap_or(0))
+    };
     let entries: Vec<MemberEntry> = members.into_iter().map(|m| MemberEntry {
         public_key: m.public_key,
         name: m.name,

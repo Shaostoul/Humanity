@@ -55,11 +55,11 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Studio            -> Studio page
 |   |- Organisations     -> Orgs page
 |- Humanity       -> Humanity page (the Mission Dashboard)
-|   |- Directory         -> Identity page
+|   |- People            -> People page (2026-12-19: the Directory and the Identity page folded in)
 |   |- Governance        -> Governance page
 |   |- Laws              -> Laws page
 |   |- Donate            -> Donate page
-|   |  (planned, `new`, not drawn: Mission, People, Rules, Roadmap, Devlog)
+|   |  (Mission, Rules, Roadmap and Devlog since 2026-12-17; People since 2026-12-19)
 |- Apps           -> Apps page
 |   |- Notes | Calendar | Calculator | Music | Websites
 |- Library        -> Library page
@@ -121,8 +121,8 @@ that opens `/download`), then the Help chapter and How buttons show. The notices
 in this bar: on the website it lives in the chat page's own header.
 
 **The menu file's website addresses**, by category (an item without one is desktop-only or not
-built): Humanity `/humanity` (`/mission`, `/identity`, `/governance`, `/laws`, `/rules`, `/donate`,
-`/roadmap`, `/devlog`; all on the desktop too since 2026-12-17); Play `/download`
+built): Humanity `/humanity` (`/mission`, `/people`, `/governance`, `/laws`, `/rules`, `/donate`,
+`/roadmap`, `/devlog`; all on the desktop too since 2026-12-17, People since 2026-12-19); Play `/download`
 (`/inventory`, with the recipe book as its Crafting tab since 2026-12-19); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
 `/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
 `/calculator`, `/music`, `/websites`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
@@ -185,9 +185,8 @@ The 2026-08-16 list, re-checked 2026-12-11. Closed items are kept one line each 
 - **5. Untitled native pages** (Testing and Browser leading with taglines): not re-checked.
 - **6. Heading diverges from label** (Governance "Civic Participation", Donate "Support
   HumanityOS"): not re-checked.
-- **8. Directory or Identity:** the menu says "Directory" (it opens the Identity page) while the
-  website's drawer and its page say "Identity". Still open; the file's note says People will take
-  the Directory's place (rung 7).
+- **8. Directory or Identity:** closed 2026-12-19: People took the place of both, one name on the
+  menu, the drawer and the page.
 - **9. The drawer is still hand-written:** `#mobile-hub-drawer` in `shell.js` lists pages by hand
   and has drifted from the file: it has no Stuff, Music or Menu entry, and calls `/bugs` "Bug
   Reports" where the menu says "Bugs" (its "Bookmarks" for the Websites page and "Admin" for Server

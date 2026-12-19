@@ -62,7 +62,7 @@ test("1. robots.txt keeps every crawler off the API, the uploads and a person's 
   const off = [
     "/api/messages?channel=global", "/api/front-door", "/api/profile/abc", "/api/files/file/3",
     "/uploads/a.png", "/ws", "/releases/HumanityOS-windows-x64.exe",
-    "/chat", "/chat/index.html", "/settings", "/settings.html", "/identity", "/recovery", "/profile?key=ab",
+    "/chat", "/chat/index.html", "/settings", "/settings.html", "/people", "/recovery", "/profile?key=ab",
     "/notes", "/wallet", "/server-settings", "/ops", "/dev", "/dev.html", "/bugs", "/widgets",
   ];
   for (const u of off) assert.strictEqual(allowed(RULES, u), false, u + " must be off limits");

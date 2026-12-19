@@ -2941,8 +2941,9 @@ fn current_user_role(state: &GuiState) -> String {
         .unwrap_or_default()
 }
 
-/// The words for a role id (a custom role's id is shown as it is: the server names it).
-fn role_label(role: &str) -> String {
+/// The words for a role id (a custom role's id is shown as it is: the server names it). The People
+/// page names each person's role with it too.
+pub(crate) fn role_label(role: &str) -> String {
     match role {
         "owner" => t("server_settings.page.role_owner").into(),
         "admin" => t("server_settings.page.role_admin").into(),

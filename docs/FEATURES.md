@@ -2172,8 +2172,27 @@ is the same file written as plain HTML (a rules page must read with JavaScript o
 - Data: `data/rules/page.json`, its words `rules.*` in `data/i18n/en.json`
 - Tests: `src/gui/pages/rules_tests.rs`, `scripts/tests/rules-web.test.js`
 
+### People (who is on this server, who looks after it, who builds HumanityOS)
+The people on the connected server, in five parts: its counts (in the directory, connected, in the world;
+`GET /api/server-info`); who looks after it (who runs it, from `GET /api/server-operator`, and the admins
+and moderators who chose to be listed, `GET /api/members?staff=true`, with their real roles, and one press
+to Rules for what each can do); the member directory (`GET /api/members`: only members who chose to be
+listed, searchable by name; a name opens the chat's person card on the desktop, and each row's Look up
+fills the box below); Look someone up (your own DID, then a DID's key, trust score, AI status and
+credentials from the four `/api/v2` questions); and who builds HumanityOS (the contributions log from
+`data/contributions.json`, Credits and Thanks in the Library). Its own page on both apps since 2026-12-19:
+it took in the Identity page (desktop) and `/identity` (website), the Humanity row's Directory, and
+Settings > Credits' contributions log (the licences stay there).
+- Desktop: `src/gui/pages/people.rs`, `people/look_up.rs`, `people/credits.rs` (in the Humanity row)
+- Web: `web/pages/people.html`, `web/pages/people-app.js`
+- Server: `src/relay/api.rs` (`get_members`, `?staff=true`), `src/relay/storage/members.rs`
+  (`get_listed_staff`; every directory row's role read from `user_roles`, the roles the server enforces)
+- Tests: `src/gui/pages/people_tests.rs`, `scripts/tests/people-web.test.js` (the same words in the same
+  order, the same answers drawn the same way), `src/relay/storage/members.rs` and
+  `src/relay/handlers/profile_tests.rs` (the roles and the staff list)
+
 ### The Humanity page (the row's hub)
-What the H opens: one card per page of the Humanity row (Mission, Governance, Laws, Rules, the Directory,
+What the H opens: one card per page of the Humanity row (Mission, Governance, Laws, Rules, People,
 Donate, the Roadmap, the Devlog, the Humanity Accord), each saying what its page is for and opening it.
 The same cards on both apps from one file since 2026-12-17; a page added to the row is one more card in
 the file (a test fails while a page of the row has none).
@@ -4365,8 +4384,8 @@ the project" on the Bugs page). Design: `docs/design/contributions.md`; legal fi
   out links, checks the BLAKE3 and agreement, and writes `.intake/<id>/` (git-ignored) with INTAKE.md:
   binaries, scripts and build hooks, dependencies, licences, possible secrets, web addresses.
 - **Logging:** `just intake --accept .intake/<id> --commits <sha>` (or `--accept-pr` for work sent
-  through GitHub) appends to `data/contributions.json`, refusing an unchecked gift; Settings > Credits
-  shows the log as "People who built it". The log holds only the title, the chosen name, how (app or
+  through GitHub) appends to `data/contributions.json`, refusing an unchecked gift; the People page
+  shows the log on both apps as "People who built it" (Settings > Credits until 2026-12-19). The log holds only the title, the chosen name, how (app or
   github) and on what terms it came in, the fingerprint, the days, the commits and the release: no key,
   no address.
 - Native: `src/gui/pages/give_made.rs`, `src/gui/pages/give_pack.rs`, `src/net/dm_pq.rs` (`Given`,
@@ -4374,15 +4393,16 @@ the project" on the Bugs page). Design: `docs/design/contributions.md`; legal fi
   (`give_job`, `start_give`, `send_dm_to`), `src/gui/pages/chat/attach_view.rs` (`GivenFrom`,
   `draw_given`, `given_note_path`), `src/gui/drop_files.rs` (`register_with_folders`),
   `src/engine/reach.rs` (`takes_gifts`), `src/relay/handlers/reach.rs` (`DmAsk::Gift`,
-  `gift_receivers`), `src/gui/pages/settings/contributors.rs`, `crates/humanity-core/src/credits.rs`
+  `gift_receivers`), `src/gui/pages/people/credits.rs`, `crates/humanity-core/src/credits.rs`
   (`Contribution`, `GiveSetup`, `load_give_setup`)
 - Tests: `src/gui/pages/give_made_tests.rs`, `give_pack.rs`'s tests, `src/gui/pages/chat/attach_give_tests.rs`,
   `drop_files_tests.rs`, `engine/reach.rs` and `relay/handlers/msg_handlers_reach_tests.rs` (the gift
-  lane), `relay_wire_tests.rs`, the tests in `settings/contributors.rs` and `credits.rs`,
+  lane), `relay_wire_tests.rs`, the tests in `people/credits.rs` and `credits.rs`, `people_tests.rs`,
   `scripts/tests/intake-contribution.test.js`
 - Web: the Donate page has a card saying it is in the desktop app, with the download link (rung 2 is
   sending from the website). The website's chat sends a file in a DM encrypted the same way, but
-  without the note; the website has no Credits page.
+  without the note. The website's People page shows the log (`people-app.js`, from
+  `/data/contributions.json`; `scripts/tests/people-web.test.js`).
 
 ### Donate Page
 Donation page. As of v0.659 native fetches the CONNECTED server's real funding info

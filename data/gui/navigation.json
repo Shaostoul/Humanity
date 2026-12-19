@@ -50,10 +50,8 @@
       "items": [
         { "id": "mission", "label": "nav.mission", "hint": "nav.mission_hint", "icon": "star", "page": "mission", "web": "/mission",
           "_note": "Built 2026-12-17 (section 8): the Mission Dashboard moved out of the Humanity page into pages/mission.rs, and the website's /mission became its mirror, taking in /civilization's live numbers; both link the Library's essay." },
-        { "id": "people", "label": "nav.people", "hint": "nav.people_hint", "icon": "users", "page": null, "web": null, "new": true,
-          "_note": "New on both apps (section 8, rung 7). Until it is built, the Directory (next) is shown under its own name; it becomes People's Look someone up part." },
-        { "id": "directory", "label": "humanity.nav_directory", "hint": "humanity.nav_directory_hint", "icon": "key", "page": "identity", "web": "/identity",
-          "_note": "The Directory (the desktop's Identity page, the website's /identity): in the Humanity side list until rung 2, in this row until People takes it in (rung 7)." },
+        { "id": "people", "label": "nav.people", "hint": "nav.people_hint", "icon": "users", "page": "people", "web": "/people",
+          "_note": "Built 2026-12-19 (section 8): the counts, who looks after the server, the member directory, Look someone up (the Directory, which was the Identity page and /identity, both deleted) and who builds HumanityOS (the contributions log, from Settings > Credits)." },
         { "id": "governance", "label": "nav.governance", "hint": "humanity.nav_governance_hint", "icon": "check", "page": "governance", "web": "/governance" },
         { "id": "laws", "label": "nav.laws", "hint": "humanity.nav_laws_hint", "icon": "shield", "page": "laws", "web": "/laws" },
         { "id": "rules", "label": "nav.rules", "hint": "nav.rules_hint", "icon": "info", "page": "rules", "web": "/rules",
@@ -195,7 +193,7 @@
       {
         "id": "society", "label": "realm.society", "hint": "realm.society_hint", "icon": "users", "colour": "realm_society", "corner": "bottom_right",
         "groups": [
-          { "id": "groups", "label": "realm.group_groups", "items": ["directory", "orgs", "people"] },
+          { "id": "groups", "label": "realm.group_groups", "items": ["orgs", "people"] },
           { "id": "humanityos", "label": "realm.group_humanityos", "items": ["devlog", "donate", "humanity", "mission", "roadmap"] },
           { "id": "rules", "label": "realm.group_rules", "items": ["governance", "laws", "rules"] },
           { "id": "share", "label": "realm.group_share", "items": ["studio", "watch"] },

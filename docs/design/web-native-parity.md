@@ -148,8 +148,23 @@ coloured by hand), was folded in and deleted. What differs, and why:
 **Humanity** (`src/gui/pages/humanity.rs`, `web/pages/humanity.html` with `humanity-app.js`). The row's
 hub on both apps: one card per page of the Humanity row from `data/humanity/cards.json` (a
 `tests/page_parity_lint.rs` pair), each card's words and hint by key. A card names the page it opens on
-each app (`page` or `library` for the desktop, `web` for the website), since the Directory is the
-desktop's Identity page and the Accord a Library page there.
+each app (`page` or `library` for the desktop, `web` for the website), since the Accord is a Library
+page there.
+
+**People** (`src/gui/pages/people.rs` with `people/look_up.rs` and `people/credits.rs`,
+`web/pages/people.html` with `people-app.js`; built 2026-12-19, navigation.md section 8). The same five
+parts, words by key in the same order (`scripts/tests/people-web.test.js` compares them): this server's
+counts (`GET /api/server-info`), who runs it (`GET /api/server-operator`) and its listed admins and
+moderators (`GET /api/members?staff=true`), the member directory (`GET /api/members`, only those who
+chose to be listed), Look someone up (the four `/api/v2` questions about a DID, read the same way),
+and the contributions log (`data/contributions.json`, which the website serves at
+`/data/contributions.json`). It took in the desktop's Identity page and the website's `/identity`
+(deleted, no redirect) and Settings > Credits' contributions log. What differs, and why:
+- A name opens the person card (Add, Follow, Message) on the desktop and is words on the website: the
+  card is the chat's and needs the chat's connection, which the website's page does not open. A row's
+  Look up works on both.
+- The desktop has Licences and attributions (to Settings > Credits); the website does not: those are
+  the notices of what is compiled into the desktop app.
 
 ## Earlier documents this replaces
 

@@ -71,6 +71,10 @@ rm -f "$DST/crafting.html"
 # when the desktop's Inventory, Crafting and Quests pages folded into Play; /inventory went with no
 # redirect (CLAUDE.md 2026-10-19).
 rm -f "$DST/inventory.html" "$DST/pages/inventory-app.js"
+# Retired 2026-12-19: the Identity page (its look-up of a DID) became a part of People (people.html,
+# "Look someone up", people-app.js), beside the member directory; /identity went with no redirect
+# (CLAUDE.md 2026-10-19).
+rm -f "$DST/identity.html" "$DST/pages/identity-app.js"
 # Retired 2026-07-30: three catalogs merged into data/external/catalog.json.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 

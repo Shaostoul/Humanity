@@ -4800,6 +4800,21 @@ fn snapshot_rules() {
     });
 }
 
+/// People (2026-12-19): the counts, who looks after the server, the directory and its rows, Look
+/// someone up and who builds HumanityOS, from the page's own tests' answers (people_tests.rs `seed`).
+/// The window is tall enough for the whole page. No network: the answers are put in place as the
+/// server's would be.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_people() {
+    render_page_png("people", 1280, 1900, |ctx, theme, state| {
+        state.servers.server_url = "http://127.0.0.1:9".into();
+        state.prefs.credits = humanity_core::credits::Credits::load(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").as_path());
+        crate::gui::pages::people::tests::seed(state);
+        crate::gui::pages::people::draw(ctx, theme, state);
+    });
+}
+
 /// The Devlog (2026-12-17): six releases as the server would answer, the newest and the fourth
 /// signed (the verified colour's band and wash, the Signed mark), one headline long enough to be cut
 /// at five lines, and Load older releases under them. No network: the list is put in place as an
@@ -7095,7 +7110,6 @@ fn snapshot_library_things_phone_entry() {
 }
 // snapshot_governance is a hand-written test above (needs injected proposal
 // state to show the real feed; the bare macro version rendered an empty page).
-page_snapshot!(snapshot_identity, "identity", identity, 1280, 900);
 page_snapshot!(snapshot_wallet, "wallet", wallet, 1280, 900);
 /// The Play page opened at its Quests section (the Quests page folded into Play, 2026-12-19), in a
 /// window with room for three columns: You, Your home and the quests side by side, Crafting under

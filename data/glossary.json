@@ -1579,7 +1579,7 @@
     "endpoint": {
       "term": "Endpoint",
       "category": "platform",
-      "definition": "One address inside a server's API that does one job, such as looking up a profile or listing files. The Identity page prints the endpoint behind each panel so you can see exactly where the information came from."
+      "definition": "One address inside a server's API that does one job, such as looking up a profile or listing files."
     },
     "websocket": {
       "term": "WebSocket",

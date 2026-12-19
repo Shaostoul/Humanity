@@ -19,6 +19,8 @@ pub struct GovernanceArea {
     pub roadmap: crate::gui::pages::roadmap::RoadmapState,
     /// The Rules page's legal-notices answer (pages/rules.rs, 2026-12-17).
     pub rules: crate::gui::pages::rules::RulesState,
+    /// The People page's answers, its directory search and its look-up (pages/people.rs, 2026-12-19).
+    pub people: crate::gui::pages::people::PeopleState,
     /// Dynamic donation addresses configured LOCALLY in Settings (persisted to
     /// AppConfig -- this is a self-hosting operator's own list).
     pub donate_addresses: Vec<DonateAddress>,
@@ -137,6 +139,7 @@ impl Default for GovernanceArea {
             devlog: Default::default(),
             roadmap: Default::default(),
             rules: Default::default(),
+            people: Default::default(),
             donate_addresses: Vec::new(),
             donate_addresses_server: Vec::new(),
             donate_funding_goal: None,

@@ -1,6 +1,7 @@
-//! THE IDENTITY PAGE'S LOOK UP (BUG-435, 2026-12-17): what the server you are on knows of a DID,
-//! asked in the background the way the website's page asks (web/pages/identity-app.js through
-//! `HumOS.pq.enrichDid`, web/shared/pq-identity.js), four questions at once:
+//! LOOK SOMEONE UP, ON THE PEOPLE PAGE (BUG-435, 2026-12-17; the Identity page's until it moved into
+//! People on 2026-12-19, pages/people/look_up.rs): what the server you are on knows of a DID, asked
+//! in the background as the website's People page asks (web/pages/people-app.js, reading each
+//! answer the same way), four questions at once:
 //!
 //! - the resolution, `GET /api/v2/did/{did}` (src/relay/api_v2_did.rs): its current key and
 //!   suite, and when the server first and last saw it sign something (a member found on the

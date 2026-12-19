@@ -8,8 +8,17 @@
         "Your identity on HumanityOS is a cryptographic keypair generated on your device the first time you open the chat. No sign-up: no username, no password, no email.",
         "The key is <strong>self-custody</strong>: only you have it. Losing it means losing access, so back it up with the 24-word recovery phrase in Settings.",
         "Your wallet is made from the same recovery phrase, under a label of its own, so one phrase backs up both, yet the wallet's key is never your identity's.",
-        "<strong>Look up</strong> on the Identity page (in the desktop app): type someone's DID (their identity's address, starting did:hum:) and press Look up or Enter to see what the server knows of it: its public key, its trust score and what makes it up, the credentials issued to it, and whether it says it is an AI.",
+        "<strong>Look someone up</strong>, on the People page (in the desktop app and on the website): type someone's DID (their identity's address, starting did:hum:) and press Look up or Enter to see what the server knows of it: its public key, its trust score and what makes it up, the credentials issued to it, and whether it says it is an AI.",
         "You can move between servers, reinstall the app, or switch devices: enter your recovery phrase and you are yourself again."
+      ]
+    },
+    "people": {
+      "title": "People",
+      "body": [
+        "People shows who is on this server: how many are in its member directory, connected now and in the world, who runs it, and which admins and moderators chose to be listed.",
+        "The member directory lists only members who chose to be listed. To put yourself in it or take yourself out, use Settings > Privacy, \"List me in the public member directory\". A name opens that person's card, where you can add them, follow them or send them a message.",
+        "Look someone up asks this server what it knows of a DID: its key, its trust score, the credentials others gave it, and whether it says it is a person or an AI. Your own DID is shown there too, ready to copy.",
+        "Who builds HumanityOS lists the things people gave to HumanityOS, each with the name they chose, and opens the full Credits and Thanks in the Library."
       ]
     },
     "wallet": {
@@ -491,10 +500,6 @@
       "humanity",
       "humanity-accord"
     ],
-    "/identity": [
-      "identity",
-      "recovery-phrase"
-    ],
     "/laws": [
       "laws"
     ],
@@ -529,6 +534,10 @@
     ],
     "/orgs": [
       "orgs"
+    ],
+    "/people": [
+      "people",
+      "identity"
     ],
     "/play": [
       "play",
