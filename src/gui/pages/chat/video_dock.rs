@@ -101,9 +101,12 @@ pub(crate) fn origin_here(state: &GuiState) -> Origin {
 }
 
 /// A conversation's name as a person reads it: "#room" (a Commons room by its room), a person by
-/// the name the DMs show, a group by its name. The dock's "From ..." line and the chat footer's.
+/// the name the DMs show, a group by its name, the Notices by theirs. The dock's "From ..." line and
+/// the chat box's header (gui/chat_box.rs).
 pub(crate) fn conversation_name(state: &GuiState, channel: &str) -> String {
-    if let Some(room) = commons_room_of(channel) {
+    if super::notices::is(channel) {
+        humanity_core::i18n::t("notifications.channel").to_string()
+    } else if let Some(room) = commons_room_of(channel) {
         format!("#{room}")
     } else if let Some(key) = channel.strip_prefix("dm:") {
         crate::engine::dm::dm_display_name(state, key)

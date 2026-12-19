@@ -12,6 +12,15 @@ fn shipped() -> (ShipStructure, Vec<RoomBounds>) {
     (ship, rooms)
 }
 
+/// The two-storey homestead's world (test_homes.rs) and its rooms: the shipped ship until
+/// 2026-12-18, for the rules that need an upstairs.
+fn two_storey() -> (ShipStructure, Vec<RoomBounds>) {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = humanity_ship::test_homes::two_storey_ship();
+    let rooms = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
+    (ship, rooms)
+}
+
 /// The page as opening it leaves it: the feed of the shipped home, following you.
 fn opened() -> MapsState {
     let me = feed_at(3600.0, DVec3::ZERO);
@@ -30,9 +39,12 @@ fn opened() -> MapsState {
 ///
 /// Seen red 2026-10-22 with a room's level found from the TOP of its box: "the ground: []" (every
 /// room's top is at or over the upper floor's 3 m, so the ground level had no room at all).
+///
+/// Since 2026-12-18 on the frozen two-storey homestead's world (`two_storey`): the shipped
+/// homestead is one storey since then.
 #[test]
 fn the_bedroom_is_upstairs_and_the_dining_room_under_it_is_not() {
-    let (ship, rooms) = shipped();
+    let (ship, rooms) = two_storey();
     let levels = levels::ship_levels(&ship);
     let names = |i: usize| rooms_on_level(&rooms, &levels, i).iter().map(|r| r.display_name.clone()).collect::<Vec<_>>();
     let (ground, upstairs) = (names(0), names(1));
@@ -47,7 +59,10 @@ fn the_bedroom_is_upstairs_and_the_dining_room_under_it_is_not() {
 /// shipped ship's ground level the corridor tubes (`corridor_0`) are not named, the Commons' floor
 /// (`commons:room_1`) is "The Commons" (since 2026-11-21 a zone's floor reads as the zone, by key;
 /// until then it showed its id and was left unnamed), and the Dining Room is named. Only the zone's
-/// floor counts as `zone_floor`, which the map names once however many pockets it has.
+/// floor counts as `zone_floor`, which the map names once however many pockets it has. Since
+/// 2026-12-18 on the generated ship: the street floor is p1's own street's (First Street's,
+/// "street-1:home", until then) and the named room of the home any of the shipped homestead's (the
+/// two-storey homestead's Dining Room until then).
 ///
 /// Seen red 2026-10-23 with every room named: "corridor_0 is named on the map" (the first rig run
 /// showed "corridor_0" and "commons:room_1" over the Commons and its corridors). Seen red again
@@ -55,13 +70,21 @@ fn the_bedroom_is_upstairs_and_the_dining_room_under_it_is_not() {
 /// is not its id: "corridor_0 is named on the map".
 #[test]
 fn a_corridor_is_not_named_and_a_zones_floor_is_named_as_its_zone() {
-    let (_, rooms) = shipped();
+    let (ship, rooms) = shipped();
     let by_id = |id: &str| rooms.iter().find(|r| r.id == id).unwrap_or_else(|| panic!("no room {id}"));
     assert!(!room_is_named(by_id("corridor_0")), "corridor_0 is named on the map");
     let floor = by_id("commons:room_1");
     assert!(room_is_named(floor) && floor.display_name == "The Commons", "the Commons' floor: {:?}", floor.display_name);
-    assert!(zone_floor(floor) && zone_floor(by_id("street-1:home")));
-    let dining = rooms.iter().find(|r| r.display_name == "Dining Room").expect("the Dining Room");
+    let street = ship.plots.iter().find(|p| p.id == "p1").expect("the ship has p1").door.zone.clone();
+    let street_floor = rooms
+        .iter()
+        .find(|r| r.id.starts_with(&format!("{street}:")))
+        .unwrap_or_else(|| panic!("no room of {street}: {:?}", rooms.iter().map(|r| r.id.as_str()).collect::<Vec<_>>()));
+    assert!(zone_floor(floor) && zone_floor(street_floor), "{} is its zone's floor", street_floor.id);
+    let dining = rooms
+        .iter()
+        .find(|r| r.id.starts_with("room-") && room_is_named(r))
+        .unwrap_or_else(|| panic!("a named room of the home: {:?}", rooms.iter().map(|r| r.id.as_str()).collect::<Vec<_>>()));
     assert!(room_is_named(dining) && !zone_floor(dining));
     assert!(!zone_floor(by_id("corridor_0")));
 }
@@ -175,7 +198,7 @@ fn web_ship_plan() -> serde_json::Value {
         })
         .collect();
     serde_json::json!({
-        "_generated": "By the app (src/gui/pages/maps/ship_view_tests.rs, `the_web_ship_plan_is_current`) from data/blueprints/ship_structure.ron, data/homes/ and data/rooms.ron. Do not edit by hand: run HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan_is_current to write it again after a change to the ship.",
+        "_generated": "By the app (src/gui/pages/maps/ship_view_tests.rs, `the_web_ship_plan_is_current`) from the ship generated from data/ship/, data/homes/ and data/rooms.ron. Do not edit by hand: run HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan_is_current to write it again after a change to the ship.",
         "ship": ship.id,
         "name": humanity_ship::station::home(&humanity_ship::station::load_all(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"))).name,
         "home_plot": ship.home_plot().map(|p| p.id.clone()),

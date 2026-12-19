@@ -106,14 +106,10 @@ mod tests {
     use super::*;
     use crate::home_structure::{HomeStructure, PlacedStructure};
 
-    fn data() -> std::path::PathBuf {
-        std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data")
-    }
-
-    /// The shipped homestead, its structures read through the same loader every home goes
-    /// through.
+    /// The two-storey homestead (`crate::test_homes`), whose teleporters, ladder and stairs these
+    /// tests pair: the shipped home has none of them since 2026-12-18.
     fn shipped_home() -> HomeStructure {
-        crate::ship_structure::HomeDesign::built_in("homestead").expect("the shipped homestead").body
+        crate::test_homes::two_storey_homestead().body
     }
 
     /// THE WEST TELEPORTER JUMPS TO THE EAST ONE, NEVER TO THE LADDER: in the shipped homestead,
@@ -124,7 +120,7 @@ mod tests {
     /// teleporter's pair was the ladder, so it had no way through at all).
     #[test]
     fn the_west_teleporter_jumps_to_the_east_one() {
-        let ship = ShipStructure::load_and_assemble_shipped(&data(), None).expect("the shipped ship assembles");
+        let ship = crate::test_homes::two_storey_ship();
         let links: Vec<TransitLink> = ship.transit_links().into_iter().filter(|l| l.zone == "home").collect();
         assert_eq!(links.len(), 2, "one link each way: {links:?}");
         let home = &ship.zones[ship.home_zone_index()].body;
@@ -164,51 +160,6 @@ mod tests {
         // And it saves in the new form: ids, pairs by id.
         let text = ron::ser::to_string(&old).expect("it serializes");
         assert!(text.contains("pair:Some(\"teleporter-2\")") || text.contains("pair:Some(\"teleporter-1\")"), "pairs are written as ids: {}", humanity_core::text::prefix(&text, 200));
-    }
-
-    /// THE REPO'S OWN HOME STILL READS IN AN OLDER BUILD (ship homes increment 4 review, P3). An
-    /// exe built before increment 4 reads `pair` as a list index (`Option<usize>`, the struct
-    /// below is its PlacedStructure field for field) and moves a home it cannot parse aside as
-    /// homestead.invalid-<time>.ron, so launching the previous archive from this checkout would
-    /// have "deleted" the tracked data/homes/homestead.ron and kept that session out of the shared
-    /// world. So the repo's own home keeps list-index pairs (the loader of this increment settles
-    /// them into ids, `a_home_saved_with_index_pairs_loads`, and the next editor Save writes ids);
-    /// the shipped design is built into the exe, so no older build reads this tree's copy of it.
-    /// The indexes it keeps are the repaired pairing (the west teleporter, index 3, with the east
-    /// one, index 6), which an older build reads the same way.
-    ///
-    /// Seen red 2026-10-04 on the file before the fix (`pair: Some("teleporter-2")`): "an older
-    /// build cannot read the repo's own home: 1442:28: Expected integer".
-    #[test]
-    fn the_repos_own_home_still_reads_in_an_older_build() {
-        #[derive(serde::Deserialize)]
-        #[allow(dead_code)]
-        struct OldPiece {
-            type_id: String,
-            pos: (f32, f32, f32),
-            #[serde(default)]
-            rot_deg: f32,
-            #[serde(default)]
-            pair: Option<usize>,
-        }
-        #[derive(serde::Deserialize)]
-        struct OldBody {
-            structures: Vec<OldPiece>,
-        }
-        #[derive(serde::Deserialize)]
-        struct OldDesign {
-            body: OldBody,
-        }
-        let text = std::fs::read_to_string(data().join("homes").join("homestead.ron")).expect("the repo's own home");
-        let old: OldDesign = ron::from_str(&text).unwrap_or_else(|e| panic!("an older build cannot read the repo's own home: {e}"));
-        let index_of = |ty: &str, n: usize| old.body.structures.iter().enumerate().filter(|(_, s)| s.type_id == ty).nth(n).map(|(i, _)| i);
-        let (west, east) = (index_of("teleporter", 0).expect("the west teleporter"), index_of("teleporter", 1).expect("the east one"));
-        assert_eq!((old.body.structures[west].pair, old.body.structures[east].pair), (Some(east), Some(west)), "an older build pairs the two teleporters");
-        // This build reads it with the shipped design's pieces and pairs (never through
-        // `HomeDesign::load`, which would move the repo's file aside if it did not parse).
-        let now: HomeStructure = ron::from_str::<crate::ship_structure::HomeDesign>(&text).expect("this build reads it").body;
-        let pairs = |h: &HomeStructure| -> Vec<(String, Option<String>)> { h.structures.iter().map(|s| (s.id.clone(), s.pair.clone())).collect() };
-        assert_eq!(pairs(&now), pairs(&shipped_home()), "the repo's own home settles to the shipped pairs");
     }
 
     /// A ONE-WAY PAIR STAYS ONE-WAY (ship homes increment 4 review, P1). The editor's pair box

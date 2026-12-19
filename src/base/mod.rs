@@ -806,7 +806,7 @@ impl BaseApp {
             }
             if let (Some(crate::notifications::clicks::Click::Open(entry)), Some(links)) = (target, self.links.as_mut()) {
                 log::info!("[Base] a click opens a {} notice's conversation", entry.kind);
-                crate::gui::notice_panel::open_entry(&mut links.gs, &entry);
+                crate::gui::pages::chat::notices::open_entry(&mut links.gs, &entry);
                 self.redraw_chat();
             }
         }

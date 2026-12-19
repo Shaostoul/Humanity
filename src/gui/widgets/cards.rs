@@ -48,12 +48,20 @@ pub struct Grid {
     stretch: bool,
     edge: Option<Color32>,
     gap: Option<f32>,
+    keep_w: bool,
 }
 
 impl Grid {
     /// A grid of cards, each at least 320 points wide, as many to a row as fit.
     pub fn new(id_salt: impl egui::AsIdSalt) -> Self {
-        Self { id: Id::unique(id_salt), min_w: 320.0, max_cols: 8, cards: true, stretch: true, edge: None, gap: None }
+        Self { id: Id::unique(id_salt), min_w: 320.0, max_cols: 8, cards: true, stretch: true, edge: None, gap: None, keep_w: false }
+    }
+
+    /// Fewer cards than a row holds keep one column's width each, rather than stretching across it
+    /// (Your home's one mushroom rack beside a group of sixteen towers: one card, not a band).
+    pub fn keep_column_width(mut self) -> Self {
+        self.keep_w = true;
+        self
     }
 
     /// Each card only as tall as its own contents, tops in line (for cards that open to very
@@ -130,8 +138,10 @@ impl Grid {
         }
         let gap = self.gap.unwrap_or(theme.spacing_md);
         let width = ui.available_width().max(1.0);
-        let cols = columns_for(width, self.min_w, gap, self.max_cols).min(count);
-        let cell_w = ((width - gap * (cols as f32 - 1.0)) / cols as f32).floor().max(1.0);
+        let fit = columns_for(width, self.min_w, gap, self.max_cols);
+        let cols = fit.min(count);
+        let across = if self.keep_w { fit } else { cols };
+        let cell_w = ((width - gap * (across as f32 - 1.0)) / across as f32).floor().max(1.0);
         let pad = if self.cards { theme.card_padding } else { 0.0 };
         let corners = egui::CornerRadius::same(theme.border_radius.round().clamp(0.0, 255.0) as u8);
         let edge = self.edge.unwrap_or_else(|| theme.border());

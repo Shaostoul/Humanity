@@ -268,16 +268,24 @@ pub fn purpose_words(id: &str, def: &RoomTypeDef) -> String {
 /// The name a person reads for the ship's zone `id` (2026-11-21, General Services' hall): the
 /// words of the key `ship_zones.<id>` (its hyphens as underscores, the way every key is written:
 /// `ship_zones.general_services_1`) in data/i18n/en.json when it has one (the ELI5 mandate: words
-/// by key, so they translate), else the zone's own `label` from data/blueprints/ship_structure.ron,
-/// which is also what the build editor writes. The HUD names a shared zone's own floor by it
-/// (`ShipStructure::generate_meshes`), and the death screen a respawner's place
-/// (`respawners::respawners_in`). The server build has no word source, so there it is the label.
+/// by key, so they translate); a street of the generated ring, as many as its pairs, by the one key
+/// `ship_zones.street_n` with its number (`ring_plots::street_number`, 2026-12-18); else the zone's
+/// own `label` (data/ship/shared_places.ron, or the ring's), which is also what the build editor
+/// writes. The HUD names a shared zone's own floor by it (`ShipStructure::generate_meshes`), and
+/// the death screen a respawner's place (`respawners::respawners_in`). The server build has no
+/// word source, so there it is the label.
 pub fn zone_words(id: &str, label: &str) -> String {
     #[cfg(feature = "native")]
     {
         let key = format!("ship_zones.{}", id.replace('-', "_"));
         if humanity_core::i18n::has(&key) {
             return humanity_core::i18n::t_dyn(&key).to_string();
+        }
+        if let Some(n) = crate::ring_plots::street_number(id) {
+            return humanity_core::i18n::tf("ship_zones.street_n", &[("n", &n)]);
+        }
+        if crate::ring_plots::pod_plot(id).is_some() {
+            return humanity_core::i18n::t("ship_zones.home_pod").to_string();
         }
     }
     let _ = id;
@@ -286,8 +294,11 @@ pub fn zone_words(id: &str, label: &str) -> String {
 
 /// The key of the name of room `room` (an inner zone's id) in the ship's shared zone `zone`:
 /// `ship_rooms.<zone>.<room>`, hyphens as underscores (`ship_rooms.general_services_1.gs_medbay`).
-/// Keyed by both, because an inner zone's id is only unique within its zone.
+/// Keyed by both, because an inner zone's id is only unique within its zone. Every home pod is the
+/// same room under every plot (`ring_plots::HomePod`), so the pods share one set of words:
+/// `ship_rooms.home_pod.<room>` (2026-12-18).
 pub fn room_key(zone: &str, room: &str) -> String {
+    let zone = if crate::ring_plots::pod_plot(zone).is_some() { "home_pod" } else { zone };
     format!("ship_rooms.{}.{}", zone.replace('-', "_"), room.replace('-', "_"))
 }
 
@@ -397,7 +408,7 @@ mod tests {
         let bad: Vec<String> = rooms.iter().filter(|r| id_like(&r.display_name)).map(|r| format!("{} reads {:?}", r.id, r.display_name)).collect();
         assert!(bad.is_empty(), "rooms that read as an id: {}", bad.join("; "));
         // Every room a shared zone's builder named reads its own name by key, never its room
-        // type's (the cabin block's washroom read "Bathroom"), and a new one without a key fails
+        // type's (the cabin block's washroom read "Bathroom", until the cabins went on 2026-12-18), and a new one without a key fails
         // here rather than showing words no translation can reach. Seen red 2026-11-21 before
         // `room_words`, the keys already written: "named rooms not read by key: cabins-1:washroom-1
         // reads \"Bathroom\" (key ship_rooms.cabins_1.washroom_1); general-services-1:gs-medbay
@@ -418,16 +429,22 @@ mod tests {
             })
             .collect();
         assert!(named.is_empty(), "named rooms not read by key: {}", named.join("; "));
-        // General Services, room by room: x 182..200, z 93..141 (medbay 93..111, barracks 111..127,
-        // the hall with the public pod 127..141).
+        // General Services, room by room, metres from its corner: x 0..18, z 0..48 (medbay 0..18,
+        // barracks 18..34, the hall with the public pod 34..48); x 182, z 93 on the seed ship,
+        // where the ring puts it since 2026-12-18.
+        let gs = ship.zones.iter().find(|z| z.id == "general-services-1").expect("General Services").origin;
         let at = |x: f32, z: f32| {
+            let (x, z) = (gs.0 + x - 182.0, gs.2 + z - 93.0);
             rooms
                 .iter()
-                .find(|r| r.id.starts_with("general-services-1") && x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z && r.min.y < 1.0)
+                .find(|r| r.id.starts_with("general-services-1") && x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z && r.min.y < gs.1 + 1.0)
                 .unwrap_or_else(|| panic!("a General Services room at ({x}, {z})"))
         };
         assert_eq!(at(191.0, 134.0).display_name, humanity_core::i18n::t("ship_zones.general_services_1"), "the hall is General Services, by key");
         assert_eq!(at(191.0, 134.0).display_name, "General Services");
+        // The ring's streets read their numbers, by one key, and its spine its name.
+        let street = rooms.iter().find(|r| r.id.starts_with("street-")).expect("a street of the ring is a room");
+        assert!(street.display_name.starts_with("Street "), "a street reads {:?}", street.display_name);
         // Its medbay and barracks read their own names, by key (2026-11-21 follow-up): their room
         // types' names ("Medical Bay", "Crew Quarters") are the Medical Bay district's next door
         // and a crew word. Seen red 2026-11-21 before the keys and `room_words`: "the medbay, by
@@ -438,13 +455,20 @@ mod tests {
         assert_eq!(at(191.0, 119.0).display_name, "Barracks");
         let gs_rooms: Vec<&str> = rooms.iter().filter(|r| r.id.starts_with("general-services-1")).map(|r| r.id.as_str()).collect();
         assert_eq!(gs_rooms.len(), 3, "General Services is three rooms: {gs_rooms:?}");
-        // The corridor from First Street to it names both.
+        // The corridor from its street to it names both (from First Street until 2026-12-18): the
+        // street by its number, by one key.
+        let street_of = |to: &str| ship.corridors.iter().find(|c| c.to_zone == to).map(|c| c.from_zone.clone()).expect("a corridor runs to it");
+        let gs_street = zone_words(&street_of("general-services-1"), "");
+        assert!(gs_street.starts_with("Street ") && !gs_street.contains('{'), "General Services' street reads {gs_street:?}");
         let corridor = rooms.iter().find(|r| r.display_name.contains("General Services") && r.id.starts_with("corridor_")).map(|r| r.display_name.clone());
-        assert_eq!(corridor.as_deref(), Some("Corridor between First Street and General Services"));
+        assert_eq!(corridor, Some(format!("Corridor between {gs_street} and General Services")));
         // The home's door corridor names the home as the person reads it (`ship_zones.home`), not
-        // the editor's "Player Home".
-        let door = rooms.iter().find(|r| r.id == "corridor_0").map(|r| r.display_name.clone());
-        assert_eq!(door.as_deref(), Some("Corridor between your home and The Commons"));
+        // the editor's "Player Home", and its street.
+        let i = ship.corridors.iter().position(|c| ship.is_plot_door(c)).expect("the home's door corridor");
+        let p1_street = zone_words(&ship.home_plot().expect("the home is on p1").door.zone, "");
+        let door = rooms.iter().find(|r| r.id == format!("corridor_{i}")).map(|r| r.display_name.clone());
+        let named = [format!("Corridor between your home and {p1_street}"), format!("Corridor between {p1_street} and your home")];
+        assert!(door.as_ref().is_some_and(|d| named.contains(d)), "the home's door corridor reads {door:?}");
     }
 
     #[test]

@@ -18,7 +18,6 @@ fn page_ends_at(set: impl Fn(&mut GuiState)) -> f32 {
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
     state.shell.active_page = GuiPage::Humanity;
-    state.chat.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
     set(&mut state);
     let mut bottom = 0.0;
     for _ in 0..2 {
@@ -82,7 +81,6 @@ fn phone_sideways_strip(set: impl Fn(&mut GuiState), typing: bool) -> f32 {
     theme.touch_style(&ctx);
     let mut state = GuiState::default();
     state.shell.active_page = GuiPage::Humanity;
-    state.chat.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
     set(&mut state);
     let covered = Covered { left: 0.0, top: 24.0, right: 48.0, bottom: if typing { 190.0 } else { 0.0 } };
     let a_box = egui::Id::unique("a bug report's description");
@@ -107,7 +105,7 @@ fn phone_sideways_strip(set: impl Fn(&mut GuiState), typing: bool) -> f32 {
 }
 
 /// ON A PHONE THE LINE STEPS ASIDE WHILE A TEXT BOX IS TYPED IN, in every step of it, as the
-/// unfinished-software warning and the folded chat footer do (2026-11-28, the phone tester path's
+/// unfinished-software warning does (and the folded chat footer did; 2026-11-28, the phone tester path's
 /// finding and the batch critic's): a tester typing a bug report sideways, with an update downloaded
 /// and not installed, lost a line or two of the 198 points the keyboard leaves. With the keyboard
 /// down it takes its room again.
@@ -225,7 +223,6 @@ fn drawn(set: impl Fn(&mut GuiState)) -> String {
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
     state.shell.active_page = GuiPage::Humanity;
-    state.chat.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
     state.updates.updater.target = UpdateTarget::Desktop;
     set(&mut state);
     let mut words = String::new();

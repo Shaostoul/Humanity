@@ -428,6 +428,26 @@ pub async fn handle_mod_command(
     }
 }
 
+/// A moderation command typed in chat (`/kick`, `/ban`, `/unban`, `/mod`, `/unmod`, `/mute` or
+/// `/unmute`, then a name) from `me`: run it ([`handle_mod_command`]), put it in the admin log, tell
+/// `me` what happened, and send the lists again. Moved out of relay.rs's chat arm on 2026-12-17 so
+/// the log has a test (BUG-535, GitHub issue 5): the typed commands never reached the admin log, so
+/// a moderator could ban someone and the log showed nothing. The row is the one the action registry
+/// writes for the same action (admin/members.rs `log_moderation`).
+pub async fn mod_command(state: &Arc<RelayState>, me: &str, cmd: &str, target_name: &str) {
+    if target_name.is_empty() {
+        let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: format!("Usage: {cmd} <name>") });
+        return;
+    }
+    let role = state.db.get_role(me).unwrap_or_default();
+    let answer = handle_mod_command(state, cmd, &role, target_name, me).await;
+    crate::relay::admin::members::log_moderation(state, me, cmd, !crate::relay::admin::members::is_refusal(&answer));
+    let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: answer });
+    // The peer and user lists again, after a role or status changed.
+    broadcast_peer_list(state).await;
+    broadcast_full_user_list(state).await;
+}
+
 /// Build the voice channel list message (persistent channels + active participants).
 pub async fn build_voice_channel_list_msg(state: &Arc<RelayState>) -> RelayMessage {
     // Voice is per TEXT channel (the voice_enabled flag), v0.493. Report every

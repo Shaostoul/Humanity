@@ -32,7 +32,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // attitude that rotates once per orbit - which is how real
     // crewed stations fly and what sweeps the sun across the deck.
     {
-        use humanity_ship::station::orbit;
+        use humanity_ship::station::{orbit, ride};
         // The F11 station card writes attitude here. Applied before
         // propagation so a change takes effect on the same frame it is
         // made - dragging a trim slider should move the light now, not
@@ -91,79 +91,128 @@ pub(crate) fn run(state: &mut EngineState) {
         state.station_world_pos = new_pos;
         state.station_world_rot = new_rot;
 
-        let cam_local = glam::DVec3::new(
-            state.camera.position.x as f64,
-            state.camera.position.y as f64,
-            state.camera.position.z as f64,
+        // -- The ride (2026-12-18; humanity_ship::station::ride, docs/design/world-frames-and-
+        // coordinates.md section 2.2a) --
+        //
+        // Operator, 2026-12-18: "When I use dev flight and move barely far enough away from the
+        // ship to see the whole old small ship, it suddenly flies away from me, then I can never
+        // get close enough to lock back into flow with the station." Leaving the ship's box used
+        // to let go of the station on the spot: the camera stopped dead in the Earth frame while
+        // the ship flew on at its orbital speed, and boarding again needed the camera inside a box
+        // that moved tens of metres a frame. Now the ship's own frame reaches past its hull
+        // (`station_def.local_frame`): out there you still RIDE (the render frame is the hull
+        // frame, `ship_world_pos` the station) and only `aboard_station` (the hull's walls,
+        // floors, gravity) ends, so the ship hangs where you left it and flying back in boards it.
+        //
+        // What the old comments here guarded still holds, inside the step:
+        //  * RIDE BY ABSOLUTE POSE, never by adding deltas: one drag of the hour slider is up to a
+        //    full orbit in a frame, and integrating that flings the player frame.
+        //  * Leaving is measured in the ship's own frame (the camera's hull position against the
+        //    reach), so the slider and a hitchy frame, which move the station and never the
+        //    camera's place on it, cannot make anyone leave (the v0.881 bug).
+        //  * A REAL departure is still noticed: dev travel, the probe rig and bookmarks move
+        //    ship_world_pos directly, and the step lets go when the origin is not where the ride
+        //    left it, keeping the pose they wrote. Re-asserting the station there dragged the
+        //    camera straight back for one build (blue-marble-12000km came back as empty starfield
+        //    with the hull in the corner).
+        //  * Every change of frame keeps the view: the camera's world position and its look are
+        //    re-expressed in the new frame's axes. Riding, the render frame is the hull's body
+        //    frame; off the ship it is world-aligned. No compensation is applied WHILE riding, on
+        //    purpose: someone on a turning station turns with it and watches the stars sweep past.
+        let bounds = crate::engine::zone_view::aboard_bounds(state);
+        let reach = state.station_def.local_frame.reach(bounds);
+        // The look in render space: the yaw and pitch's own direction, or the planet's tangent
+        // basis while surface mode holds the camera.
+        let look = if state.camera.surface_mode {
+            state.camera.forward().as_dvec3()
+        } else {
+            humanity_core::dev_travel::look_dir(state.camera.yaw, state.camera.pitch)
+        };
+        let sim_t = state.clock.sim_epoch_s; // the frame's clock (frame_sim::FrameClock)
+        // A hand-over parks the camera where every teleport does: just above the home's hull in
+        // the outer frame's numbers (frame_bridges.rs, the bookmark restore), off its rooms.
+        let hull_top = state.homestead_bounds.map(|(_, mx)| mx.y).unwrap_or(20.0);
+        let rest = glam::DVec3::new(0.0, f64::from(hull_top) + 30.0, 0.0);
+        let rode = ride::step(
+            &ride::RideIn {
+                riding: state.station_ride,
+                aboard: state.aboard_station,
+                spawn_snap: state.station_spawn_snap,
+                origin: state.ship_world_pos,
+                station_then: prev_pos,
+                rot_then: prev_rot,
+                station: new_pos,
+                rot: new_rot,
+                camera: state.camera.position.as_dvec3(),
+                look,
+                rest,
+                bounds,
+                reach,
+            },
+            &|world| crate::engine::frame_lock::in_surface_band(world, sim_t),
         );
-        let cam_world = state.ship_world_pos + cam_local;
-        // Aboard is inside the ship's bounds (ship homes increment 4,
-        // ship/ship_space.rs): a 400 m sphere let go of a player a fifth of
-        // the way along the first drum.
-        let aboard = humanity_ship::ship_space::aboard_at(state.aboard_bounds, cam_world - new_pos);
-        // Departure is measured against where the station was when the
-        // frame was last synced to it, NOT against where it has since
-        // moved. Two different things break if you get this wrong:
-        //
-        //  * a hitchy frame or a scrub of the hour slider advances the
-        //    station a long way in one step (at synchronous speed that
-        //    is 3 km/s, and a slider drag is unbounded), which against
-        //    the NEW position reads as the player having teleported off
-        //    their own home. That is the v0.881 bug the original
-        //    comment describes, and the game clock makes it far worse.
-        //  * conversely it must still notice a REAL departure: dev
-        //    travel and the probe rig move ship_world_pos directly, and
-        //    if riding just re-asserts the station pose every frame it
-        //    drags the camera straight back and no vantage away from
-        //    the home can ever be reached. (It did exactly that for one
-        //    build: blue-marble-12000km came back as empty starfield
-        //    with the hull in the corner.)
-        //
-        // Measuring against prev_pos answers only "did the player move
-        // relative to the home", which is the actual question.
-        let departed = !humanity_ship::ship_space::aboard_at(state.aboard_bounds, cam_world - prev_pos)
-            && prev_pos != glam::DVec3::ZERO;
-        let was_riding = state.station_ride;
-
-        if state.station_spawn_snap {
-            // World load: the spawn room IS aboard.
-            state.ship_world_pos = new_pos;
-            state.station_ride = true;
-            state.station_spawn_snap = false;
-        } else if state.station_ride {
-            if departed {
-                // Left under our own power (or was teleported by dev
-                // travel). Let go and leave the frame where it is.
-                state.station_ride = false;
-            } else {
-                // RIDE by absolute pose, not by accumulating a
-                // per-frame delta. The delta form was fine at a
-                // wall-clock crawl but is a hazard on a clock the
-                // operator can SCRUB: one drag of the hour slider is up
-                // to a full orbit in a single frame, and integrating
-                // that flings the player frame. Riding aboard simply
-                // means the ship frame IS the station.
-                state.ship_world_pos = new_pos;
+        state.station_spawn_snap = false;
+        state.ship_world_pos = rode.origin;
+        state.camera.position = rode.camera.as_vec3();
+        state.station_ride = rode.riding;
+        state.aboard_station = rode.aboard;
+        if let Some(l) = rode.look {
+            // The basis changed under the camera: hold the look. A planet's tangent basis is
+            // dropped first (joining the ship's frame from a planet's upper band), so the yaw and
+            // pitch are written in plain render axes.
+            state.camera.clear_surface();
+            let (yaw, pitch) = humanity_core::dev_travel::look_angles(l);
+            state.camera.yaw = yaw;
+            state.camera.pitch = pitch;
+            // A rig's camera park holds its numbers after the walk (frame_probe_hold.rs): they
+            // were re-expressed in the new frame, so the hold moves with them, or it would write
+            // the old frame's numbers back and jump the camera (the 2026-12-18 review).
+            if let Some((pos, _)) = state.probe_hold.as_mut() {
+                *pos = state.camera.position;
             }
-        } else if aboard {
-            // BOARDING: adopt the station as the frame origin while
-            // preserving the camera's world position, so local coords
-            // become exact home coords with no visual pop.
-            //
-            // Drop any planet frame-lock on the way in (v0.1225).
-            // Aboard we are not standing on a surface, and the
-            // auto-release is gated off while riding, so a lock that
-            // survives boarding stays engaged forever and fights this
-            // block for ownership of ship_world_pos.
-            state.frame_lock_body = None;
-            state.frame_lock_anchor = glam::DVec3::ZERO;
-            state.ship_world_pos = new_pos;
-            let rel = cam_world - new_pos;
-            state.camera.position =
-                Vec3::new(rel.x as f32, rel.y as f32, rel.z as f32);
-            state.station_ride = true;
         }
-        state.aboard_station = state.station_ride;
+        match rode.change {
+            ride::Change::Joined => {
+                // Drop any planet frame-lock on the way in (v0.1225). In the ship's frame we are
+                // not standing on a surface, and the lock's auto-switch is gated off while riding,
+                // so a lock that survives joining stays engaged forever and fights the ride for
+                // ownership of ship_world_pos.
+                state.frame_lock_body = None;
+                state.frame_lock_anchor = glam::DVec3::ZERO;
+                if rode.aboard {
+                    home_again(state);
+                } else {
+                    state.gui_state.world_dev.cheat_travel_away = true;
+                }
+            }
+            // Out of the hull, or out of the ship's frame altogether: Dev travel's Return home is
+            // offered (it lands you aboard, engine/frame_bridges.rs), and the camera is no longer
+            // in the hull for anything that joins the shared world (home_plot::aboard).
+            ride::Change::LeftHull | ride::Change::Released | ride::Change::ToSurface => {
+                state.gui_state.world_dev.cheat_travel_away = true;
+            }
+            // Back in the hull under your own power: home.
+            ride::Change::EnteredHull => home_again(state),
+            ride::Change::None | ride::Change::Snapped | ride::Change::Relocated => {}
+        }
+        if rode.change != ride::Change::None {
+            // Where the camera is in the ship's metres, measured as the reach measures it, so the
+            // log says how far out a change happened and where the frame ends.
+            let on_ship = if rode.riding {
+                rode.camera
+            } else {
+                new_rot.inverse() * (rode.origin + rode.camera - new_pos)
+            };
+            log::info!(
+                "[Ride] {:?}: riding {}, aboard {}; {:.0} m from the ship's middle (its frame reaches {:.0} m, lets go at {:.0} m)",
+                rode.change,
+                rode.riding,
+                rode.aboard,
+                reach.distance(on_ship),
+                reach.join_m,
+                reach.release_m
+            );
+        }
 
         // One-line orbit summary for the F11 card. Recomputed each
         // frame but only formatted when the panel is open, since it
@@ -186,42 +235,18 @@ pub(crate) fn run(state: &mut EngineState) {
             );
         }
 
-        // Keep the VIEW still across a ride transition. While riding,
-        // the render frame is the hull's body frame; off the station
-        // it is world-aligned. Boarding or departing therefore swaps
-        // the basis under the camera, and without this the sky would
-        // lurch at the hatch. Re-expressing the look direction in the
-        // new basis holds it exactly (roll is not represented in a
-        // yaw/pitch camera, so a rolled station still turns the
-        // horizon - correct, and it is what the hull is doing).
-        //
-        // No compensation is applied WHILE riding, on purpose: someone
-        // standing on a turning station turns with it and watches the
-        // stars sweep past. That sweep is the entire point.
-        if state.station_ride != was_riding {
-            let look = humanity_core::dev_travel::look_dir(
-                state.camera.yaw,
-                state.camera.pitch,
-            );
-            let adjusted = if state.station_ride {
-                new_rot.inverse() * look
-            } else {
-                prev_rot * look
-            };
-            let (yaw, pitch) = humanity_core::dev_travel::look_angles(adjusted);
-            state.camera.yaw = yaw;
-            state.camera.pitch = pitch;
-        }
-
         let off = new_pos - state.ship_world_pos;
         state.station_off =
             Vec3::new(off.x as f32, off.y as f32, off.z as f32);
         // Target marker (v0.885): the station's render-space
         // position IS station_off (render origin = the ship
-        // frame). Shown when tracked and not aboard.
+        // frame). Shown when tracked and out of the hull, at its
+        // distance from the CAMERA: out in the ship's frame the
+        // ship's origin is the render origin and the camera is
+        // what moved away from it (2026-12-18).
         state.gui_state.world.target_markers.clear();
-        let station_dist = off.length();
-        if state.gui_state.prefs.settings.track_station && station_dist > 1_000.0 {
+        let station_dist = (off - state.camera.position.as_dvec3()).length();
+        if state.gui_state.prefs.settings.track_station && !state.aboard_station && station_dist > 1_000.0 {
             state.gui_state.world.target_markers.push((
                 state.station_def.name.clone(),
                 state.station_off,
@@ -236,4 +261,42 @@ pub(crate) fn run(state: &mut EngineState) {
     // (BUG-132): its camera_done is a reading, not an echo.
     crate::engine::ipc::advance_station_park(state);
 
+}
+
+/// Back in the hull, by your own flight or a join straight into it: the Dev trip and the pose it
+/// saved for Return home are over, and the camera is in the hull again for the shared world
+/// (`home_plot::aboard`).
+///
+/// A trip that stepped out of the shared world keeps Return home offered: it is the in-world way
+/// back in (engine/frame_bridges.rs), and from inside the hull it only ends the trip, leaving you
+/// where you are. Hiding it here left the session solo until a relaunch (the 2026-12-18 review).
+fn home_again(state: &mut EngineState) {
+    if state.cheat_travel_stepped_out {
+        return;
+    }
+    state.gui_state.world_dev.cheat_travel_away = false;
+    state.cheat_travel_home = None;
+}
+
+/// Save where you are for Dev travel's Return home, once a trip, and only from inside the hull:
+/// riding and aboard, the camera's numbers are ship metres, which is what Return home puts back
+/// (`ride::home_landing`). A pose taken anywhere else is in another frame's axes, or out beside the
+/// ship, and read as ship metres it could land you at the wrong place in the hull, so none is saved
+/// and Return home lands at the home's arrival point (2026-12-18). Every departure calls this: a
+/// teleport, a body or station park, a bookmark jump, the fast flight.
+pub(crate) fn save_home_pose(state: &mut EngineState) {
+    if state.cheat_travel_home.is_none() && state.station_ride && state.aboard_station {
+        state.cheat_travel_home =
+            Some((state.ship_world_pos, state.camera.position, state.camera.yaw, state.camera.pitch));
+    }
+}
+
+/// The camera's world position, Earth-centred metres: the render origin plus the camera's render
+/// position turned out of the hull frame while riding (render space IS the hull frame then, so the
+/// camera's numbers are hull axes, never world axes). After the station block it is exact for this
+/// frame; the fast flight's approach governor reads it (frame_house_power.rs).
+pub(crate) fn camera_world(state: &EngineState) -> glam::DVec3 {
+    state.ship_world_pos
+        + humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot)
+            * state.camera.position.as_dvec3()
 }

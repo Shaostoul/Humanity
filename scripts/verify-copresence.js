@@ -1,4 +1,14 @@
 #!/usr/bin/env node
+// PARKED (2026-12-18). Every mode was staged in the seed ship: the walk in the vehicle bay of a
+// 55 x 89 m acre with the second player arriving in plot p2's middle, --plots reading the plots
+// from data/blueprints/ship_structure.ron, --build and --household building and walking at acre
+// metres (48, 0, 36 and the great room), --starts choosing the Cabin. The seed ship went on the
+// operator's yes of 2026-12-18 ("Yes, delete them"), so after the freshness gate each mode refuses
+// with its judge's PARKED sentence and boots nothing (copresence-judge.js PARKED.walk and .plots,
+// shared-build-judge.js, household-judge.js and starts-judge.js PARKED; each judge's note says what
+// re-staging that mode on the generated ring needs). --dry-verdict still judges a saved run. What
+// follows is the rig as it was staged.
+//
 // verify-copresence: proves, in the REAL game with nobody at the keyboard,
 // that a second player is drawn and walks smoothly.
 //
@@ -335,6 +345,9 @@ const SP = require("./second-player.js");
 const { judgeSharedBuild } = require("./lib/shared-build-judge.js");
 // --household (ship homes increment 5b): its judge, and the one reader of the probe's household block.
 const HJ = require("./lib/household-judge.js");
+// Why the walk and --plots are parked (2026-12-18); the other modes' sentences are their judges'.
+const { PARKED: COPRESENCE_PARKED } = require("./lib/copresence-judge.js");
+const { PARKED: BUILD_PARKED } = require("./lib/shared-build-judge.js");
 // --starts (ship homes increment 6): its judge, and the readers of the tree's data it judges against.
 const SJ = require("./lib/starts-judge.js");
 // The freshness gate, run through its one runner so --allow-other-build reaches
@@ -589,6 +602,19 @@ if (DRY) {
             : printVerdict;
   const result = printer("DRY VERDICT (nothing was booted): ", m, path.dirname(manifest));
   process.exit(exitFor(result));
+}
+
+// ── PARKED (2026-12-18) ──────────────────────────────────────────────────────
+// The mode's stage went with the seed ship (the header): the freshness gate first, so an exe that
+// is not this tree's build is refused for that (scripts/tests/rig-boot.test.js), then the mode's
+// sentence, before the machine is planned or waited for, since nothing will boot.
+{
+  const parked = PLOTS ? COPRESENCE_PARKED.plots : BUILD ? BUILD_PARKED : HOUSEHOLD ? HJ.PARKED : STARTS ? SJ.PARKED : COPRESENCE_PARKED.walk;
+  if (parked) {
+    if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
+    if (runFreshGate(EXE, args, { cwd: REPO }).status !== 0) refuse(["verify-copresence: REFUSED - see the freshness failure above. Nothing was booted."]);
+    refuse([parked]);
+  }
 }
 
 // ── Preconditions ────────────────────────────────────────────────────────────

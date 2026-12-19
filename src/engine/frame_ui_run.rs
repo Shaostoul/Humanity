@@ -76,6 +76,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // unfinished-software warning; gui/bottom_strip.rs), added before the
         // page so egui stacks the page's own bottom panels above it.
         crate::gui::bottom_strip::draw(ctx, &state.theme, &mut state.gui_state);
+        // The chat box, standing on the strip at the bottom right of every page but Chat while open
+        // (gui/chat_box.rs), then the four corners' tint, which splits round it (pages/menu/corners.rs).
+        crate::gui::chat_box::draw(ctx, &state.theme, &mut state.gui_state);
+        crate::gui::pages::menu::corners::tint(ctx, &state.theme, &state.gui_state);
 
         // Draw active full-screen page. The engine-bound
         // arms (title screen, in-game None) stay here; every

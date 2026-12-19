@@ -7,12 +7,25 @@
 // Seen red 2026-11-21: the "woke at the front door" case below is what the game did before
 // respawners (Respawn stood the player at the Entry, (53.5, 1.7, 40.5), on the ground floor), and
 // it fails home_upstairs, home_in_bedroom, home_hud_names_bedroom and home_at_the_pod.
+//
+// PARKED (2026-12-18). The tree data the judge reads (the acre's upstairs bedroom and its pod,
+// General Services' box in data/blueprints/ship_structure.ron) went with the seed ship on the
+// operator's yes of 2026-12-18 ("Yes, delete them"), so `verify-respawn` refuses as parked. The
+// made-up runs below are judged against that data as RJ.treeData read it before it went, frozen in
+// scripts/tests/fixtures/seed-world.json (`respawn_data`), so every check keeps its red and green;
+// the test that the live tree has what the rig judges is a visible skip saying so. Re-staging (the
+// judge's note): DATA back to RJ.treeData(REPO), un-skip, and delete the fixture's block.
 const { test } = require("node:test");
 const assert = require("node:assert");
+const fs = require("node:fs");
 const path = require("node:path");
 const RJ = require(path.join(__dirname, "..", "lib", "respawn-judge.js"));
 
-const DATA = RJ.treeData(path.join(__dirname, "..", ".."));
+const REPO = path.join(__dirname, "..", "..");
+/// Why the test on the live tree is skipped (see the header).
+const PARKED = "PARKED 2026-12-18: the bedroom upstairs and General Services' box went with the seed ship, and the rig waits to be re-staged on the generated ring";
+/// The seed world as RJ.treeData read it (the header).
+const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "seed-world.json"), "utf8")).respawn_data;
 const WAKE_HOME = [37.5, 4.7, 31.468];
 const WAKE_GS = [183.6, 1.7, 133];
 
@@ -34,7 +47,14 @@ function run(over = {}) {
 
 const failed = (r) => r.checks.filter((c) => !c.ok).map((c) => c.id);
 
-test("the tree has what the rig judges", () => {
+// What re-staging must make pass again: the live tree has what the rig judges.
+test.skip(`the live tree has what the rig judges (${PARKED})`, () => {
+  const live = RJ.treeData(REPO);
+  assert.ok(live.services.max[0] > live.services.min[0]);
+  assert.ok(live.servicesName);
+});
+
+test("the seed world's frozen data has what the rig judged: the bedroom upstairs, General Services, the pod", () => {
   assert.deepEqual(DATA.bedroom.floor, 3);
   assert.ok(DATA.services.max[0] > DATA.services.min[0]);
   assert.deepEqual(DATA.pod.slice(0, 2), [37.5, 3]);

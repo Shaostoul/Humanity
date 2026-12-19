@@ -774,6 +774,11 @@ mod shipped {
     /// their data/library copies, in data/garden/humidity.ron, and in
     /// data/machines/home.ron and home_solo.ron, which also quoted the mushroom
     /// room's "256.5 m3 (room-mushroom)".
+    ///
+    /// Since 2026-12-18 the shipped ship is the generated one and its homestead the one-storey home
+    /// round its lift (greenhouses room-temperate, room-tropical, room-warm and room-cool, a coop and
+    /// open grass): the scan's own check quotes the first of the home's rooms, where it quoted the
+    /// two-storey homestead's room-greenhouse until then.
     #[test]
     fn no_guide_or_data_comment_quotes_a_shipped_rooms_volume() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
@@ -793,10 +798,9 @@ mod shipped {
             .collect();
         let shipped = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the shipped homestead");
         volumes.push(("the home's own air".into(), f64::from(humanity_ship::ship_space::home_air_volume_m3(&shipped.body))));
-        assert!(volumes.iter().any(|(id, _)| id == "room-greenhouse"), "the ship publishes the greenhouse: {volumes:?}");
-        // The scan can fail: a sentence quoting the greenhouse as computed is caught.
-        let (_, greenhouse) = volumes.iter().find(|(id, _)| id == "room-greenhouse").unwrap();
-        let sample = format!("it rises to the 6 m roof ({} m3)", volume_spellings(*greenhouse).last().unwrap());
+        // The scan can fail: a sentence quoting one of the home's rooms as computed is caught.
+        let (_, room) = volumes.iter().find(|(id, _)| id.starts_with("room-")).unwrap_or_else(|| panic!("the ship publishes the home's rooms: {volumes:?}"));
+        let sample = format!("it rises to the roof ({} m3)", volume_spellings(*room).last().unwrap());
         assert!(!quoted_volumes(&sample, &volumes).is_empty(), "the scan finds a quoted volume in {sample:?}");
 
         let mut files: Vec<std::path::PathBuf> = Vec::new();

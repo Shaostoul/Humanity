@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+// PARKED (2026-12-18). The two-storey homestead of the 55 x 89 m acre these legs walk went with the
+// seed ship on the operator's yes of 2026-12-18 ("Yes, delete them"), so after the freshness gate
+// the rig refuses with scripts/lib/storeys-judge.js PARKED and boots nothing, until a two-storey home
+// stands on the generated ring (that file's note says what re-staging needs). --dry-verdict and
+// --compare still judge saved runs. What follows is the rig as it was staged.
+//
 // verify-storeys: proves in the RUNNING game that the homestead's upper floor works (ship homes
 // increment 7, 2026-10-21, `just verify-storeys`): docs/design/ship-homes-increment-7-plan.md
 // section 3 "Rig (V)"; the layout as built: docs/design/homestead-upper-floor.md.
@@ -235,6 +241,14 @@ if (DRY) {
 // ── refusals, before anything is touched ─────────────────────────────────────────────────────────
 if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
 if (SANDBOX && !fs.existsSync(path.join(SANDBOX, "homes", "homestead.ron"))) refuse([`--data ${SANDBOX}: no homes/homestead.ron there; point it at a copy of the whole data/ folder`]);
+// The freshness gate first, so an exe that is not this tree's build is refused for that whatever
+// else is wrong (scripts/tests/rig-boot.test.js: every rig refuses an unchecked exe on the gate).
+const FRESH = runFreshGate(EXE, args, { cwd: REPO });
+if (FRESH.status !== 0) refuse(["verify-storeys: REFUSED - see the freshness failure above. Nothing was booted."]);
+const OTHER_BUILD = FRESH.other_build;
+// PARKED (2026-12-18): the two-storey acre the route walks went with the seed ship, and the rig
+// waits to be re-staged on the generated ring (scripts/lib/storeys-judge.js, its note and PARKED).
+if (SJ.PARKED) refuse([SJ.PARKED]);
 let TREE;
 let PLAN;
 try {
@@ -251,9 +265,6 @@ try {
 } catch (e) {
   refuse([`verify-storeys: REFUSED - the tree's data could not be read: ${e.message}`]);
 }
-const FRESH = runFreshGate(EXE, args, { cwd: REPO });
-if (FRESH.status !== 0) refuse(["verify-storeys: REFUSED - see the freshness failure above. Nothing was booted."]);
-const OTHER_BUILD = FRESH.other_build;
 
 // How this run boots: full graphics, or low impact beside the operator's program (lib/rig-needs.js).
 // A headless run has no picture and no GPU: nothing to plan and nothing to wait for.

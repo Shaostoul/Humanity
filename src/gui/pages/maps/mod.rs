@@ -46,7 +46,10 @@ mod controls;
 mod diagram;
 mod galaxy_view;
 mod labels;
+pub mod lineup_view;
 mod night_sky;
+mod numbers;
+use numbers::{format_km, format_with_commas, titlecase};
 mod orbits;
 pub mod overlays;
 mod panes;
@@ -125,6 +128,8 @@ pub enum MapView {
     Galactic,
     /// Earth-centered celestial sphere (RA / Dec) with constellation lines.
     NightSky,
+    /// Every colony ship order side by side, cut along its spin axis (lineup_view.rs).
+    CompareShips,
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -166,8 +171,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(Color32::from_rgb(8, 8, 14)).inner_margin(0.0))  // theme-exempt: deep-space backdrop — domain aesthetic, not theme
         .show(root, |ui| {
-            // Header bar with view tabs + scale info.
-            ui.horizontal(|ui| {
+            // Header bar with view tabs + scale info. Wrapped (2026-12-18): on a phone the tabs
+            // take two lines instead of running off the side (phone_path_tests).
+            ui.horizontal_wrapped(|ui| {
                 ui.add_space(theme.spacing_md);
                 // "Maps" is the page name (matches the nav button; the old
                 // "Cosmos" heading was a third name for the same page). The
@@ -185,6 +191,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 view_tab(ui, theme, state, MapView::System,    "Solar System",    "Sol, Sun + planets + moons in 3D. Drag to rotate, scroll to zoom, shift+drag to pan.");
                 view_tab(ui, theme, state, MapView::Galactic,  "Galaxy",          "Sol-centered map of real catalog stars, light-year scale (2D top-down).");
                 view_tab(ui, theme, state, MapView::NightSky,  "Night Sky",       "Earth-centered celestial sphere with constellation lines (2D RA/Dec projection).");
+                lineup_view::tab(ui, theme, state);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_space(theme.spacing_md);
                     let hint = match state.tools.maps.view {
@@ -192,6 +199,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         MapView::System    => "3D camera · drag to turn · scroll to zoom · Home: back to me",
                         MapView::Galactic  => "2D top-down · scroll to zoom · click-drag to pan",
                         MapView::NightSky  => "2D celestial sphere · scroll to zoom · click-drag to pan",
+                        MapView::CompareShips => humanity_core::i18n::t("maps.compare_ships_controls"),
                     };
                     // Truncated to the room left beside the view tabs (full
                     // text on hover). Untruncated it ran leftward over the
@@ -217,14 +225,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 MapView::System    => system_view::draw_system_view(ui, theme, state),
                 MapView::Galactic  => galaxy_view::draw_galactic_view(ui, theme, state),
                 MapView::NightSky  => night_sky::draw_night_sky_view(ui, theme, state),
+                MapView::CompareShips => lineup_view::draw_lineup_view(ui, theme, state),
             }
         }));
-}
-
-fn format_km(km: f64) -> String {
-    if km >= 1.0e6 { format!("{:.2} million km", km / 1.0e6) }
-    else if km >= 1.0e3 { format!("{} km", format_with_commas(km as i64)) }
-    else { format!("{:.1} km", km) }
 }
 
 fn view_tab(
@@ -332,23 +335,4 @@ impl MapFooter {
         );
         paint.galley(self.text_rect.min, self.galley, theme.text_muted());
     }
-}
-
-fn titlecase(s: &str) -> String {
-    let mut chars = s.chars();
-    match chars.next() {
-        None => String::new(),
-        Some(c) => c.to_uppercase().chain(chars).collect(),
-    }
-}
-
-fn format_with_commas(n: i64) -> String {
-    let s = n.abs().to_string();
-    let mut out = String::with_capacity(s.len() + s.len() / 3);
-    for (i, ch) in s.chars().rev().enumerate() {
-        if i > 0 && i % 3 == 0 { out.push(','); }
-        out.push(ch);
-    }
-    if n < 0 { out.push('-'); }
-    out.chars().rev().collect()
 }

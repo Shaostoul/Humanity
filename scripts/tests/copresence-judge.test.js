@@ -12,6 +12,13 @@
 // line (at least walking speed, at most 4 s, as makeWalk does), then the line
 // at walking speed, drawn 150 ms behind (INTERP_DELAY_S), sampled on frames
 // whose times vary the way a background game's do.
+//
+// PARKED (2026-12-18). The rig's stage and plots were the seed ship's (scripts/lib/copresence-judge.js,
+// its note), which went on the operator's yes of 2026-12-18 ("Yes, delete them"), so every mode of
+// `verify-copresence` refuses as parked. The samples here are made up and keep running; the two
+// tests that read the seed ship's files are now a visible skip (the ship file's plots: its reader is
+// tested on made-up text instead) and the seed acre frozen in scripts/tests/fixtures/seed-world.json
+// (the furniture round the --household walk's end).
 
 const { test } = require("node:test");
 const assert = require("node:assert");
@@ -494,7 +501,33 @@ test("plots: unknown plots fail rather than pass unchecked", () => {
   assert.equal(plotsRun({ plots: [] }).pass, false);
 });
 
-test("plots: the ship file's plots read the way the game has them", () => {
+// The reader on made-up text in the ship file's shape: each plot's id, kind, box, in order, the door
+// block between them skipped, nothing past default_plot.
+test("plots: readShipPlots reads each plot's id, kind and box from text in the ship file's shape", () => {
+  const text = `(
+    zones: [(id: "commons", origin: (0.0, 0.0, 0.0))],
+    plots: [
+        (
+            id: "p1",
+            kind: "homestead",
+            origin: (0.0, 0.0, 0.0),
+            size: (55.0, 6.0, 89.0),
+            door: (zone: "commons", lat: 40.0, width: 3.0),
+        ),
+        (id: "c1", kind: "cabin", origin: (80.5, 0.0, 88.0), size: (3.15, 3.0, 2.5)),
+    ],
+    default_plot: "p1",
+    other: [(id: "x9", kind: "not-a-plot", origin: (1.0, 2.0, 3.0), size: (4.0, 5.0, 6.0))],`;
+  assert.deepEqual(readShipPlots(text), [
+    { id: "p1", kind: "homestead", origin: [0, 0, 0], size: [55, 6, 89] },
+    { id: "c1", kind: "cabin", origin: [80.5, 0, 88], size: [3.15, 3, 2.5] },
+  ]);
+  assert.deepEqual(readShipPlots("(zones: [])"), [], "no plots block: no plots");
+});
+
+// What re-staging must make pass again, against wherever the ring's plots are then read from: the
+// seed ship's file (data/blueprints/ship_structure.ron) went on 2026-12-18.
+test.skip("plots: the ship file's plots read the way the game has them (PARKED 2026-12-18: the ship file went with the seed ship, and --plots waits to read the plots of the generated ring)", () => {
   const fs = require("fs");
   const path = require("path");
   const text = fs.readFileSync(path.join(__dirname, "..", "..", "data", "blueprints", "ship_structure.ron"), "utf8");
@@ -674,8 +707,10 @@ test("respawn: judged like a rejoin, under its own check ids", () => {
 //
 // The rig walks the game and the walker on the door points the game reports
 // (crates/humanity-ship/src/door_points.rs). These tests route on a copy of that report for the
-// shipped ship, seen from p1 (fixtures/door-points-p1.json); the Rust test
-// door_points::the_rigs_fixture_is_what_the_game_reports keeps the copy true.
+// seed ship, seen from p1 (fixtures/door-points-p1.json), frozen when the seed ship was deleted
+// (2026-12-18): the judge's routing is tested on it while the copresence rig is parked. Staging the
+// rig on the ring rewrites it (door_points::write_the_rigs_fixture) and these tests' points, and
+// unparks door_points::the_rigs_fixture_is_what_the_game_reports, which keeps the copy true.
 const { doorRoute, routeClear, routeWalls, groundWalls, farPlaces, farthestFrom, placeAt, judgeMeet, judgeReboot, inViewM, FAR_VIEW_MARGIN_M, farPlacesAlong, farPlaceInView } = require("../lib/copresence-judge.js");
 const DOORS = require("./fixtures/door-points-p1.json");
 /** The ground storey's walls of that report: every route here walks the deck. */
@@ -1948,16 +1983,31 @@ test("RED: what a verdict adds up to: contaminated is shown as such and is never
 // THE FURNITURE AT A WALK'S END (2026-11-14, after BUG-306): the walk stops at every placed piece, so
 // the household run refuses before its boots when a piece stands where its walk into her home ends
 // (HOUSE_INSIDE, (49, 44) in a homestead's great room, ground floor). RED first: with
-// `furnitureNearTargets` returning [] the crate on the spot below is not named.
+// `furnitureNearTargets` returning [] the crate on the spot below is not named. Since 2026-12-18
+// (PARKED, the header) the great room is the seed acre's, frozen in scripts/tests/fixtures/
+// seed-world.json: the live homestead is a 21 x 34 m cell, so (49, 44) is off it and would be clear
+// of anything, a check that could not fail.
 const { furnitureNearTargets } = require("../lib/copresence-judge.js");
 const HF = require("../lib/home-furniture.js");
 const { readBody } = require("../lib/falls-judge.js");
-test("RED: furniture where a walk ends refuses before the boot; the homestead's spot is clear", () => {
+// What re-staging --household must make pass again: its walk's end inside the live home, clear.
+test.skip("the --household walk's end stands inside the live homestead, clear of its furniture (PARKED 2026-12-18: the acre's great room went with the seed ship, and --household waits for a spot on the generated ring)", () => {
   const fs = require("node:fs");
   const path = require("node:path");
   const repo = path.join(__dirname, "..", "..");
   const body = readBody(fs.readFileSync(path.join(repo, "crates", "humanity-ship", "src", "wall_collision.rs"), "utf8"));
   const furniture = HF.footprints(HF.readShippedHome(repo));
+  const spot = { what: "the walk into her home's end", at: [49, 44], floor: 0 };
+  assert.ok(furniture.some((f) => Math.abs(f.centre[0] - spot.at[0]) < 8 && Math.abs(f.centre[1] - spot.at[1]) < 8), "the spot is inside the home, among its furniture");
+  assert.deepStrictEqual(furnitureNearTargets([spot], furniture, body), [], "the spot is clear of the homestead's furniture");
+});
+test("RED: furniture where a walk ends refuses before the boot; the seed acre's spot was clear", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const repo = path.join(__dirname, "..", "..");
+  const body = readBody(fs.readFileSync(path.join(repo, "crates", "humanity-ship", "src", "wall_collision.rs"), "utf8"));
+  const furniture = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "seed-world.json"), "utf8")).storeys_tree.furniture;
+  assert.ok(furniture.length > 250, `the seed acre's furniture: ${furniture.length} pieces`);
   const spot = { what: "the walk into her home's end", at: [49, 44], floor: 0 };
   assert.deepStrictEqual(furnitureNearTargets([spot], furniture, body), [], "the great room's spot is clear of the homestead's furniture");
   const crate = { id: "crate_test", machine: "crate", label: "Crate", centre: [49.2, 44], half: [0.3, 0.3], yaw: 0, y0: 0, y1: 0.6 };

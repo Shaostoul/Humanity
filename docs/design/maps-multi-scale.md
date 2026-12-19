@@ -447,5 +447,5 @@ The zoom slider bar at top shows the full scale range (galaxy to street) with th
 1. **Tile provider choice:** CartoDB Dark Matter fits the theme but has usage limits. Self-hosting tiles on the VPS would remove limits but requires ~80 GB storage for a full planet tileset. Start with CartoDB, monitor usage.
 2. **Mars tiles:** Should we render Mars at tile level? USGS provides WMS but latency may be high. Could pre-render a low-res Mars tileset (~z0-z6) from MOLA data.
 3. **Fantasy mode:** celestial.js has a reality/fantasy toggle. The fantasy layer (game world overlay) needs its own tile source or procedural generation. Defer to game engine design.
-4. **Offline support:** The service worker (`shared/sw.js`) could cache visited tiles for offline use. Tile cache strategy TBD.
+4. **Offline support:** The service worker (`web/sw.js`) could keep visited tiles for offline use, asking the network first as it does for every file (BUG-545). Tile cache strategy TBD.
 5. **3D globe interaction:** Should the globe rotate with mouse drag, or stay fixed with pan? Mouse drag rotation feels more natural but complicates the flatten-to-tiles transition.

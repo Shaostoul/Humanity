@@ -86,7 +86,7 @@ fn a_ten_minute_reminder_rings_once_at_its_time_and_not_again_after_a_restart() 
     assert_eq!(rung.len(), 1, "the one with a reminder rings at its time");
     let c = &rung[0].0;
     assert_eq!(c.conversation, "cal:mine/2026-12-19/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/0");
-    // A click on it opens my calendar on that day (gui/notice_panel.rs).
+    // A click on it opens my calendar on that day (gui/pages/chat/notices.rs open_entry).
     let day = humanity_protocol::calendar::parse_date("2026-12-19").unwrap();
     assert_eq!(crate::gui::calendar_orgs::reminder_day(&c.conversation), Some(("mine", day)), "the day a click opens");
     assert_eq!(crate::gui::calendar_orgs::reminder_day("cal:../2026-12-19/x/0"), None, "only a calendar's id");

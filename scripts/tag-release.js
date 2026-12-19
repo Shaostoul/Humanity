@@ -234,6 +234,14 @@ function tagRelease({ cwd, argv = [], run = defaultRun, log = () => {}, platform
       );
     }
 
+    // 7b. No path changes kind (BUG-431, 2026-12-17): a device holding a path as a file can never
+    //     move in a release where it is a folder, nor the reverse, so such a release is refused
+    //     here (scripts/check-path-kinds.js, against every path the release's folders ever held).
+    const kinds = run('node', [path.join(cwd, 'scripts', 'check-path-kinds.js')], { cwd });
+    if (kinds.status !== 0) {
+      throw new Refusal(String(kinds.stderr || kinds.stdout || '').trim() || 'scripts/check-path-kinds.js did not pass. Nothing was tagged.');
+    }
+
     // 8. The operator's exe holds exactly this tree's code BEFORE the tag exists: a waiting
     //    release build is archived into his taskbar copy, and a missing or stale one refuses.
     const delivery = path.join(cwd, 'scripts', 'check-delivery.js');

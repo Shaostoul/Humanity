@@ -123,6 +123,9 @@ the generator and a 2-D lineup, needs no renderer and no game boot; the 3D rungs
 The operator, 2026-12-16: "After the reset on Thursday I'll prompt the orchestrator to build the procedural
 ships of each size." So it starts after the 2026-12-17 reset, at his prompt. The player's home defaults onto
 the 1,000,000 colony module (master plan 1.10), so the 3D rungs build that ring first.
+Started 2026-12-17 in a lane session; rung 0 (the generator, its tests, Maps > Compare ships) built that day. Rung 1 built 2026-12-18: every size at full scale in the world's zone view, side by side for F9 flight
+(the operator's first goal that day). His order next: proper textures, then the homestead round its lift pillar
+(the home moves onto the 1,000,000 module then); plot size is open (his wish: 1597 x 987 m, 47 x 47 cells).
 
 
 Strict rank. Take the top item that is not marked CLAIMED. Everything below
@@ -284,7 +287,8 @@ In order:
    notices, built in shared code that also compiles into the server (a later rung: systems speak in
    keys and arguments); and, found on the way, **desktop calendar events are not saved at
    all**: FIXED 2026-10-24 together with the desktop Notes, which were not saved either:
-   both are kept in personal.json beside config.json (src/gui/personal_store.rs).
+   both were kept in personal.json beside config.json, since sealed per identity (the calendar
+   2026-12-10, `src/gui/calendar_mine.rs`; the notes 2026-12-17, `src/gui/notes_store.rs`).
 4. **FarmingSystem and the untimed frame** (`docs/design/sim-frame-cost.md`): DONE 2026-10-30,
    built and measured (the timers, increment 0, F1, F2, the Garden mirror gated as S1, S3 and S6;
    S5 was not worth doing). That doc names S1b, the wall screen's own page draw, as the next cut.

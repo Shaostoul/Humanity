@@ -499,8 +499,8 @@ pub mod fixtures {
     /// One machine as the game places it: (id, room, label anchor, foot), ship frame.
     pub type Placed = (String, String, Vec3, f32);
 
-    /// THE HOMESTEAD AS THE GAME WALKS IT: the shipped ship with the shipped homestead on its
-    /// default plot, its sight blockers as lib.rs builds them (the ship's sight spans with every
+    /// THE TWO-STOREY HOMESTEAD AS THE GAME WALKS IT: the test world of `crate::test_homes` (the
+    /// two-storey homestead on p1 at the origin, opening into the Commons), its sight blockers as lib.rs builds them (the ship's sight spans with every
     /// door open, and its solid slabs), and every machine of data/machines/home.ron where the
     /// game places it, its label 0.4 m over its top (engine/home_meshes.rs, world_load.rs).
     pub struct Aboard {
@@ -518,7 +518,7 @@ pub mod fixtures {
 
     pub fn aboard() -> Aboard {
         let root = Path::new(env!("HUMANITY_REPO_ROOT"));
-        let ship = ShipStructure::load_and_assemble_shipped(&root.join("data"), None).expect("the shipped ship assembles");
+        let ship = crate::test_homes::two_storey_ship();
         let hz = &ship.zones[ship.home_zone_index()];
         let origin = Vec3::new(hz.origin.0, hz.origin.1, hz.origin.2);
         let blockers = SightBlockers { walls: ship_sight_segments(&ship), slabs: ship_solid_slabs(&ship).collect(), pieces: ship_solid_pieces(&ship).collect() };

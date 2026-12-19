@@ -34,14 +34,18 @@ fn registries() -> DataStore {
 ///
 /// Seen red 2026-10-12 with `spawn_herd` ignoring `carries` (the herd spawned for every home, as
 /// before increment 6): "a cabin home has the homestead's world: herd 7, wilds 0, creatures 7".
+///
+/// Since 2026-12-18 the one shipped start, the one-person Homestead on a cell of the generated
+/// ship, carries none of that world (its `home_content` is empty: the herd and the wilds stood on
+/// the acre, which went with the seed ship, and the Cabin with it), so the home that carries all
+/// of it is a list made here, and the shipped start's own list is held to spawning nothing.
 #[test]
-fn a_cabin_home_spawns_none_of_the_homesteads_world() {
+fn a_home_that_carries_none_of_the_homesteads_world_spawns_none_of_it() {
     let starts = Starts::load(&repo_data());
-    let content = |start: &str| starts.get(start).unwrap_or_else(|| panic!("the {start} start")).home_content.clone();
-    let (homestead, cabin) = (content("homestead"), content("cabin"));
-    for c in [HomeContent::Herd, HomeContent::WildSpawns, HomeContent::Decorations, HomeContent::ShowcaseGarden, HomeContent::Hologram] {
-        assert!(homestead.contains(&c), "the homestead carries {c:?}");
-        assert!(!cabin.contains(&c), "a cabin carries {c:?}");
+    let all = vec![HomeContent::Herd, HomeContent::WildSpawns, HomeContent::Decorations, HomeContent::ShowcaseGarden, HomeContent::Hologram];
+    let (homestead, shipped) = (all.clone(), starts.default_start().home_content.clone());
+    for c in &all {
+        assert!(!shipped.contains(c), "the shipped start carries {c:?}");
     }
     let data = registries();
     // Every machine the herd is placed near, standing in the home.
@@ -57,14 +61,14 @@ fn a_cabin_home_spawns_none_of_the_homesteads_world() {
     let wilds = spawn_wilds(&mut world, &data, 0.0, homestead.contains(&HomeContent::WildSpawns));
     assert!(herd > 0, "a homestead home has its herd");
     assert!(wilds > 0, "a homestead home has its wilds (the berry bushes, the wild flax, the clay pit)");
-    // A cabin's: the same spawns take every one of them away and put none back.
-    let herd = spawn_herd(&mut world, &data, &anchors, cabin.contains(&HomeContent::Herd));
-    let wilds = spawn_wilds(&mut world, &data, 0.0, cabin.contains(&HomeContent::WildSpawns));
+    // The shipped start's: the same spawns take every one of them away and put none back.
+    let herd = spawn_herd(&mut world, &data, &anchors, shipped.contains(&HomeContent::Herd));
+    let wilds = spawn_wilds(&mut world, &data, 0.0, shipped.contains(&HomeContent::WildSpawns));
     let creatures = world.query::<&humanity_core::ecs::components::Creature>().iter().count();
     assert_eq!(
         (herd, wilds, creatures),
         (0, 0, 0),
-        "a cabin home has the homestead's world: herd {herd}, wilds {wilds}, creatures {creatures}"
+        "the shipped home has the homestead's world: herd {herd}, wilds {wilds}, creatures {creatures}"
     );
 }
 

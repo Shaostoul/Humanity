@@ -3,11 +3,13 @@
 //! delete with confirmation.
 
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke};
+use crate::gui::notes_store;
 use crate::gui::{GuiNote, GuiState};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use humanity_core::i18n::{t, tf, tn};
-use crate::gui::widgets::{Hint, with_hint};
+use humanity_core::sealed_file::Problem;
+use crate::gui::widgets::{AlertKind, Hint, with_hint};
 use std::cell::RefCell;
 
 /// Page-local state for delete confirmation and other transient UI.
@@ -34,10 +36,42 @@ fn with_local<R>(f: impl FnOnce(&mut NotesPageState) -> R) -> R {
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    // Notes are kept between sessions in personal.json (2026-10-24): read once, written on change.
-    crate::gui::personal_store::ensure_loaded(state);
+    // Notes are kept on this device encrypted per identity (notes_store, BUG-533): read once per
+    // identity, written on the frame they change. Locked, they cannot be read, and the page says so.
+    notes_store::sync(state);
+    if !notes_store::ready(state) {
+        draw_locked(ctx, theme);
+        return;
+    }
     draw_page(ctx, theme, state);
-    crate::gui::personal_store::save_if_changed(state);
+    notes_store::save_if_changed(state);
+}
+
+/// The page while the identity is locked: the notes open with it.
+fn draw_locked(ctx: &egui::Context, theme: &Theme) {
+    ctx.root_ui(|root| egui::CentralPanel::default()
+        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
+        .show(root, |ui| {
+            ui.label(RichText::new(t("notes.title")).size(theme.font_size_title).color(theme.text_primary()));
+            ui.add_space(theme.spacing_sm);
+            widgets::alert(ui, theme, AlertKind::Info, t("notes.locked"));
+        }));
+}
+
+/// What went wrong with the notes' file, said above the editor: kept aside, unreadable, not saved.
+fn draw_problems(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    match &state.tools.notes_file.problem {
+        Some(Problem::KeptAside(path)) => {
+            widgets::alert(ui, theme, AlertKind::Warning, &tf("notes.kept_aside", &[("path", &path.display())]));
+        }
+        Some(Problem::Unreadable(why)) => {
+            widgets::alert(ui, theme, AlertKind::Error, &tf("notes.unreadable", &[("why", why)]));
+        }
+        None => {}
+    }
+    if let Some((_, why)) = &state.tools.notes_file.failed {
+        widgets::alert(ui, theme, AlertKind::Error, &tf("notes.not_saved", &[("why", why)]));
+    }
 }
 
 fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -124,6 +158,12 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                         frame.show(ui, |ui| {
                             let resp = ui.vertical(|ui| {
+                                // The card's words are the card, not text to select: a selectable
+                                // label takes the press, and the card under its words never saw a
+                                // click, so a note opened only from the gaps between its lines
+                                // (2026-12-18, click_trap_tests.rs; docs/design/ui-system.md,
+                                // "Interaction tests", rule 3).
+                                ui.style_mut().interaction.selectable_labels = false;
                                 ui.label(
                                     RichText::new(&note_title)
                                         .size(theme.font_size_body)
@@ -168,6 +208,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
+            draw_problems(ui, theme, state);
             if let Some(sel_id) = state.tools.notes_selected {
                 if let Some(note) = state.tools.notes.iter_mut().find(|n| n.id == sel_id) {
                     // Toolbar

@@ -37,6 +37,17 @@
         kind: Elevator, shape: Frame, size: (1.8, 3.0, 1.8), color: (0.45, 0.5, 0.6), steps: 0,
         note: "An elevator: step onto the car and it rides to the other floor; wait in the shaft to recall it. Place a deck at the top to step off.",
     ),
+    // A home's lift (2026-12-18, docs/design/home-grid.md section 4): a 1,600 kg lift with no
+    // machine room, its car 1.4 x 2.4 m inside, at 1.0 m/s. It stands in the home pod on the
+    // underside's floor (data/ship/home_pod.ron) and rises 18 m to the house on the plot over it;
+    // its frame is that travel and the car's 2.4 m, so the house's roof 3 m over its floor is no
+    // stop (ship/lifts.rs takes a stop from every floor the frame reaches).
+    (
+        id: "home_lift", label: "Home lift", category: "Structure",
+        kind: Elevator, shape: Frame, size: (1.4, 20.4, 2.4), color: (0.55, 0.57, 0.6), steps: 0,
+        note: "A home's lift: from the home pod below deck up to the house, 18 m in 18 seconds. Step into the car: Space goes up a stop, Shift down; at a landing it comes to you.",
+        speed_m_s: Some(1.0),
+    ),
     (
         id: "teleporter", label: "Teleporter", category: "Structure",
         kind: Teleporter, shape: Frame, size: (1.4, 2.6, 0.4), color: (0.3, 0.8, 0.9), steps: 0,

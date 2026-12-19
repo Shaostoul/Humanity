@@ -148,7 +148,7 @@ pub fn pile_positions(zones: &[(Vec3, Vec3)], count: u32) -> Vec<Vec3> {
 /// up, each deck filled from its back edge forward.
 pub fn rack_slots(origin: Vec3, size: Vec3, filler: &humanity_ship::structure::ZoneFiller) -> Vec<Vec3> {
     use humanity_ship::structure::{rack_deck_levels, RACK_DECK_M, RACK_POST_M};
-    let (fw, fd) = filler.footprint;
+    let (fw, fd) = filler.footprint_in(size.x, size.z);
     let cells = filler.cells(origin.x, origin.z, size.x, size.z);
     let levels = rack_deck_levels(filler.built_height(size.y));
     let step_x = CRATE_SIZE.x + GAP_M;
@@ -188,15 +188,17 @@ fn storage_rooms_of(gui: &crate::gui::GuiState) -> Vec<String> {
     let Some(ship) = gui.build.ship_structure.as_ref() else {
         return Vec::new();
     };
-    let Some(home) = ship.zones.get(ship.home_zone_index()) else {
-        return Vec::new();
-    };
-    home.body
-        .zones
-        .iter()
+    home_zones(ship)
+        .flat_map(|home| home.body.zones.iter())
         .filter(|z| z.type_id == "storage" && !z.label.is_empty())
         .map(|z| z.label.clone())
         .collect()
+}
+
+/// The zones the home's stores stand in: the home's own, and the pod under its plot (2026-12-18,
+/// docs/design/home-grid.md section 3: the cell's stores are below, in the home pod).
+fn home_zones(ship: &humanity_ship::ship_structure::ShipStructure) -> impl Iterator<Item = &humanity_ship::ship_structure::ShipZone> {
+    ship.zones.get(ship.home_zone_index()).into_iter().chain(ship.home_pod_index().and_then(|i| ship.zones.get(i)))
 }
 
 /// True when an organize-pool container PATH ("1/1", the index scheme the
@@ -457,12 +459,8 @@ fn home_storage_slots(state: &crate::engine::state::EngineState, count: u32) -> 
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
         return Vec::new();
     };
-    let Some(home) = ship.zones.get(ship.home_zone_index()) else {
-        return Vec::new();
-    };
-    let base = home.origin_vec();
     let mut out = Vec::new();
-    for z in home.body.zones.iter().filter(|z| z.type_id == "storage") {
+    for (base, z) in home_zones(ship).flat_map(|home| home.body.zones.iter().map(move |z| (home.origin_vec(), z))).filter(|(_, z)| z.type_id == "storage") {
         let origin = base + Vec3::new(z.origin.0, z.origin.1, z.origin.2);
         let size = Vec3::new(z.size.0, z.size.1, z.size.2);
         let left = count.saturating_sub(out.len() as u32);
@@ -774,19 +772,27 @@ mod tests {
     /// The Barn's crates sit ON the rack decks the mesh bake builds: every
     /// slot is inside a rack's footprint, resting on a deck's top surface,
     /// under the ceiling, and no two crates overlap. The bottom decks fill
-    /// first.
+    /// first. Both in a ship's big store (its pallet racks) and in the home pod's
+    /// 1.8 m strip of stores (its shelves, the filler's `narrow` unit, 2026-12-18).
     #[test]
     fn crates_sit_on_the_racks_that_were_built() {
+        let big = (Vec3::new(40.0, 0.0, 73.0), Vec3::new(15.0, 3.0, 16.0), 200);
+        let pod_stores = (Vec3::new(6.0, -18.0, 26.0), Vec3::new(5.8, 3.0, 1.8), 40);
+        for (origin, size, least) in [big, pod_stores] {
+            crates_sit_on_the_racks_in(origin, size, least);
+        }
+    }
+
+    fn crates_sit_on_the_racks_in(origin: Vec3, size: Vec3, least: usize) {
         use humanity_ship::structure::{rack_deck_levels, zone_filler, RACK_DECK_M};
         let f = zone_filler("storage").expect("storage filler in zone_filler.ron");
         assert_eq!(f.mesh_kind, "rack");
-        let (origin, size) = (Vec3::new(40.0, 0.0, 73.0), Vec3::new(15.0, 3.0, 16.0));
         let slots = rack_slots(origin, size, f);
         let cells = f.cells(origin.x, origin.z, size.x, size.z);
         let levels = rack_deck_levels(f.built_height(size.y));
         assert!(!cells.is_empty() && levels.len() >= 3, "{} racks, {} decks", cells.len(), levels.len());
-        assert!(slots.len() >= 200, "a barn holds a few hundred crates: {}", slots.len());
-        let (fw, fd) = f.footprint;
+        assert!(slots.len() >= least, "a store {size} holds at least {least} crates: {}", slots.len());
+        let (fw, fd) = f.footprint_in(size.x, size.z);
         for p in &slots {
             let on_rack = cells.iter().any(|&(cx, cz)| {
                 p.x - CRATE_SIZE.x * 0.5 >= cx && p.x + CRATE_SIZE.x * 0.5 <= cx + fw

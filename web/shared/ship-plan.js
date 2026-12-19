@@ -31,6 +31,16 @@
     return k === on || (k > on && k < storeys.length && wall[5] > storeys[k][0] + STOREY_EPS);
   }
 
+  /** How far apart two floors are one level, metres (wall_collision.rs STEP_UP_M). */
+  const STEP_UP_M = 0.6;
+
+  /** Whether a body stands on a level (ship/levels.rs body_on_level): the level's floor within
+   *  its height, a step either way. A body wholly above or below is not drawn on that level. */
+  function bodyOnLevel(b, level) {
+    const oy = b.origin[1];
+    return level.floor > oy - STEP_UP_M && level.floor < oy + b.size[1] - STEP_UP_M;
+  }
+
   /** Which level (an index into `levels`) height y is on (ship/levels.rs level_at). */
   function levelAt(levels, y) {
     if (!levels.length) return null;
@@ -52,6 +62,7 @@
     const out = [];
     for (const raw of plan.bodies) {
       const b = resolve(plan, raw);
+      if (!bodyOnLevel(b, level)) continue;
       const [ox, oy, oz] = b.origin;
       const k = storeyIndex(b.storeys, level.floor - oy);
       for (const w of b.walls) if (wallInStorey(b.storeys, w, k)) out.push([ox + w[0], oz + w[1], ox + w[2], oz + w[3]]);
@@ -110,10 +121,12 @@
       ctx.fillStyle = c;
       ctx.fillRect(sx(r.min[0]), sz(r.min[1]), (r.max[0] - r.min[0]) * view.scale, (r.max[1] - r.min[1]) * view.scale);
     }
-    // Every body's outline; yours in the accent colour.
+    // Every body's outline on the level (every one for the whole ship); yours in the accent colour.
     ctx.lineWidth = 1.5;
+    const level = ordinal === null ? null : plan.levels.find((l) => l.ordinal === ordinal);
     for (const raw of plan.bodies) {
       const b = resolve(plan, raw);
+      if (level && !bodyOnLevel(b, level)) continue;
       ctx.strokeStyle = b.id === 'home' ? colours.accent : colours.edge;
       ctx.strokeRect(sx(b.origin[0]), sz(b.origin[2]), b.size[0] * view.scale, b.size[2] * view.scale);
     }
@@ -162,7 +175,7 @@
     return fetch('/data/maps/ship_plan.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`ship_plan.json: ${r.status}`))));
   }
 
-  const api = { storeyIndex, wallInStorey, levelAt, wallsAt, roomsOn, roomIsNamed, zoneFloor, bounds, draw, loadPlan };
+  const api = { storeyIndex, wallInStorey, bodyOnLevel, levelAt, wallsAt, roomsOn, roomIsNamed, zoneFloor, bounds, draw, loadPlan };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

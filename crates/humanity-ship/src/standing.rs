@@ -628,11 +628,10 @@ mod tests {
     use super::fixtures::*;
     use super::*;
 
-    /// The shipped homestead (data/homes/homestead.ron), as the game loads it.
+    /// The two-storey homestead (`crate::test_homes`): the shipped home has one storey since
+    /// 2026-12-18, and these tests are of what a taller home has.
     fn homestead() -> HomeStructure {
-        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/homes/homestead.ron");
-        let text = std::fs::read_to_string(&path).expect("the homestead design");
-        ron::from_str::<crate::ship_structure::HomeDesign>(&text).expect("the homestead parses").body
+        crate::test_homes::two_storey_homestead().body
     }
 
     /// THE HOMESTEAD'S GLASS LIDS ARE NO PLACE TO STAND, ITS UPSTAIRS ROOMS ARE. Upstairs (storey

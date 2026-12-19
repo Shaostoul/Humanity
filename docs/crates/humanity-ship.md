@@ -10,23 +10,26 @@ rooms (`home_structure`, `rooms`, `room_types`), the ship's zones, corridors and
 `wall_collision`, `ship_space`, `moves`), the starts a new player can choose (`starts`), the
 machines a home holds and what they drew over a day (`machines`), the rules, fittings, anchors and
 benders that runs (pipes, hoses, cables) are checked and built by (`run_rules`, `run_fittings`,
-`run_anchors`, `run_benders`, data/piping/; spline routing rung 0), and the homestead station's orbit
-(`station`). It is plain data and geometry with no GPU in it, and the server compiles it too, so the
+`run_anchors`, `run_benders`, data/piping/; spline routing rung 0), the homestead station's orbit
+(`station`), and the ship generator, which turns an order in data/ship/orders/ into a plan of named
+parts with zone kinds and the master plan's figures (`ship_gen`; docs/design/ship-generator.md, rung
+0 built 2026-12-17). It is plain data and geometry with no GPU in it, and the server compiles it too, so the
 shared ship's rules are the same on both sides.
 
 ## At a glance (generated)
 
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-ship/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
-  - no gate (every build): `crates/humanity-ship/src/assembly.rs`, `crates/humanity-ship/src/build_frames.rs`, `crates/humanity-ship/src/conduits.rs`, `crates/humanity-ship/src/pipe_materials.rs`, `crates/humanity-ship/src/run_rules.rs`, `crates/humanity-ship/src/run_fittings.rs`, `crates/humanity-ship/src/run_anchors.rs`, `crates/humanity-ship/src/run_benders.rs`, `crates/humanity-ship/src/pipe_marking.rs`, `crates/humanity-ship/src/door_panels.rs`, `crates/humanity-ship/src/door_points.rs`, `crates/humanity-ship/src/fibonacci.rs`, `crates/humanity-ship/src/home_structure.rs`, `crates/humanity-ship/src/levels.rs`, `crates/humanity-ship/src/lifts.rs`, `crates/humanity-ship/src/hull.rs`, `crates/humanity-ship/src/layout.rs`, `crates/humanity-ship/src/lock_types.rs`, `crates/humanity-ship/src/moves.rs`, `crates/humanity-ship/src/neighbours.rs`, `crates/humanity-ship/src/ship_space.rs`, `crates/humanity-ship/src/transit.rs`, `crates/humanity-ship/src/rooms.rs`, `crates/humanity-ship/src/room_finishes.rs`, `crates/humanity-ship/src/room_trim.rs`, `crates/humanity-ship/src/room_casings.rs`, `crates/humanity-ship/src/ship_structure.rs`, `crates/humanity-ship/src/standing.rs`, `crates/humanity-ship/src/storey_edits.rs`, `crates/humanity-ship/src/starts.rs`, `crates/humanity-ship/src/structure.rs`, `crates/humanity-ship/src/sight.rs`, `crates/humanity-ship/src/wall_collision.rs`, `crates/humanity-ship/src/crowd_nav/`, `crates/humanity-ship/src/room_types.rs`, `crates/humanity-ship/src/respawners.rs`, `crates/humanity-ship/src/machines.rs` + `crates/humanity-ship/src/machines/`, `crates/humanity-ship/src/station/`
+  - no gate (every build): `crates/humanity-ship/src/assembly.rs`, `crates/humanity-ship/src/build_frames.rs`, `crates/humanity-ship/src/conduits.rs`, `crates/humanity-ship/src/pipe_materials.rs`, `crates/humanity-ship/src/run_rules.rs`, `crates/humanity-ship/src/run_fittings.rs`, `crates/humanity-ship/src/run_anchors.rs`, `crates/humanity-ship/src/run_benders.rs`, `crates/humanity-ship/src/pipe_marking.rs`, `crates/humanity-ship/src/door_panels.rs`, `crates/humanity-ship/src/door_points.rs`, `crates/humanity-ship/src/fibonacci.rs`, `crates/humanity-ship/src/home_structure.rs`, `crates/humanity-ship/src/levels.rs`, `crates/humanity-ship/src/lifts.rs`, `crates/humanity-ship/src/layout.rs`, `crates/humanity-ship/src/lock_types.rs`, `crates/humanity-ship/src/moves.rs`, `crates/humanity-ship/src/neighbours.rs`, `crates/humanity-ship/src/ship_space.rs`, `crates/humanity-ship/src/transit.rs`, `crates/humanity-ship/src/rooms.rs`, `crates/humanity-ship/src/room_finishes.rs`, `crates/humanity-ship/src/room_trim.rs`, `crates/humanity-ship/src/room_casings.rs`, `crates/humanity-ship/src/ship_structure.rs`, `crates/humanity-ship/src/ship_gen/`, `crates/humanity-ship/src/drums.rs`, `crates/humanity-ship/src/ship_looks.rs`, `crates/humanity-ship/src/ring_plots.rs`, `crates/humanity-ship/src/standing.rs`, `crates/humanity-ship/src/storey_edits.rs`, `crates/humanity-ship/src/starts.rs`, `crates/humanity-ship/src/structure.rs`, `crates/humanity-ship/src/sight.rs`, `crates/humanity-ship/src/wall_collision.rs`, `crates/humanity-ship/src/crowd_nav/`, `crates/humanity-ship/src/room_types.rs`, `crates/humanity-ship/src/respawners.rs`, `crates/humanity-ship/src/machines.rs` + `crates/humanity-ship/src/machines/`, `crates/humanity-ship/src/station/`
   - test builds only: `crates/humanity-ship/src/homestead_layout_tests.rs`, `crates/humanity-ship/src/home_program_tests.rs`, `crates/humanity-ship/src/furniture_fit_tests.rs`, `crates/humanity-ship/src/doorway_tests.rs`, `crates/humanity-ship/src/home_vantage_tests.rs`, `crates/humanity-ship/src/open_shell_tests.rs`, `crates/humanity-ship/src/respawners_tests.rs`, `crates/humanity-ship/src/crossing_tests.rs`
-- **Size:** 41,842 lines in 65 files, 4,719 of them in 15 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 184 of 200.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 8, `test-support` 5.
+  - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
+- **Size:** 45,555 lines in 74 files, 5,595 of them in 16 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 197 of 200.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 8, `test-support` 6.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 68.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 393, gui 175, relay 45, systems 29.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 405, gui 178, relay 45, systems 29.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 447 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 481 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship
@@ -36,23 +39,23 @@ just test-lib --crate humanity-ship
 
 | Item | References | From |
 |---|---:|---|
-| `ship_structure::ShipStructure` | 28 | engine 19, gui 4, systems 3, relay 2 |
+| `ship_structure::ShipStructure` | 29 | engine 20, gui 4, systems 3, relay 2 |
 | `machines::MachineHome` | 21 | engine 16, gui 4, systems 1 |
 | `room_types::RoomBounds` | 18 | gui 13, engine 4, systems 1 |
 | `lock_types::LockState` | 15 | engine 8, gui 7 |
+| `ship_structure` | 14 | engine 12, gui 1, relay 1 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `machines::PlacedMachine` | 13 | engine 13 |
-| `ship_structure` | 13 | engine 11, gui 1, relay 1 |
 | `structure::structure_type` | 11 | engine 6, gui 4, relay 1 |
 | `door_panels::PanelPlacement` | 10 | engine 10 |
-| `home_structure::HomeStructure` | 10 | engine 9, gui 1 |
 | `wall_collision::WallSegment` | 10 | engine 10 |
+| `home_structure::HomeStructure` | 9 | engine 8, gui 1 |
 | `machines::MachinePower` | 9 | gui 6, systems 2, engine 1 |
+| `ship_space::Aabb` | 9 | engine 8, relay 1 |
 | `home_structure` | 8 | gui 6, engine 2 |
 | `machines::RoomGeom` | 8 | engine 8 |
-| `ship_space::AirSpaces` | 8 | engine 8 |
 
-And 215 more items, 447 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 223 more items, 460 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules
@@ -92,6 +95,11 @@ And 215 more items, 447 references (`node scripts/crate-cards.js --interface hum
   [spline-routing.md](../design/spline-routing.md), sections 5.3 and 7.1.
 - **The station's orbit is planet-scale math:** positions and directions stay in f64 to the sampler.
   Source: [renderer.md](../ai/renderer.md), "f32 at planet scale".
+- **Riding the ship is decided by `station::ride::step`, and only there:** the ship's own frame
+  reaches past its hull, every change of frame keeps the camera's world position and look, and
+  leaving is measured in the ship's frame, so the hour slider never makes anyone leave. The engine
+  applies what it returns (`src/engine/frame_station.rs`). Source:
+  [world-frames-and-coordinates.md](../design/world-frames-and-coordinates.md), section 2.2a.
 - **Moving aboard is checked on the state a player reaches,** in a booted game, one game at a time
   and never taking focus. Source: [CLAUDE.md](../../CLAUDE.md), "The operator's machine", and
   [game-boots.md](../ai/game-boots.md).

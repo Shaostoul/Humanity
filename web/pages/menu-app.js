@@ -6,6 +6,12 @@
  * page the Menu was opened over, from data/help/topics.json, and Report a problem) and How buttons
  * show (the button style, the breadcrumb's separator, which top bar).
  *
+ * With the four corners (the top bar's third choice on a computer, 2026-12-17) the pages are listed
+ * by realm instead, as the app's realm_chapters: /menu#life (a corner's address) holds that realm
+ * alone, its groups and their pages A to Z in the language shown (Intl.Collator), each group under a
+ * line in its realm's colour; /menu with no realm holds all four, Life, System, Play, Society.
+ * Desktop-only pages are dimmed and open /download, as Cheats does in the categories.
+ *
  * It draws from window.hosNav, which web/shared/shell.js builds from the same generated copy of the
  * menu file its top bar uses (scripts/gen-navigation.js), so the two can never list different
  * pages. The choices are kept in the website's settings store under the app's config names
@@ -90,13 +96,48 @@
     root.appendChild(sec);
     return sec;
   }
-  nav.tree.forEach(function (c) {
-    var sec = chapter('cat-' + c.id, nav.word(c));
-    var list = el('ul', 'menu-rows');
-    list.appendChild(row(c));
-    c.items.forEach(function (i) { list.appendChild(row(i)); });
-    sec.appendChild(list);
-  });
+  // The pages, by category (the two rows' and the phone's order), or by realm with the corners.
+  var pages = el('div');
+  root.appendChild(pages);
+  function chapterIn(parent, id, title, hint) {
+    var sec = chapter(id, title, hint);
+    parent.appendChild(sec);
+    return sec;
+  }
+  // The language shown decides A to Z (ui-system.md principle 7: "Sort in the language being shown,
+  // not by key").
+  var collator = window.Intl && Intl.Collator ? new Intl.Collator(document.documentElement.lang || undefined, { sensitivity: 'base' }) : null;
+  function byWords(a, b) { return collator ? collator.compare(a.words, b.words) : (a.words < b.words ? -1 : a.words > b.words ? 1 : 0); }
+  function listPages() {
+    pages.textContent = '';
+    var realms = nav.topBar() === 'corners' ? (nav.realms || []) : [];
+    if (!realms.length) {
+      nav.tree.forEach(function (c) {
+        var sec = chapterIn(pages, 'cat-' + c.id, nav.word(c));
+        var list = el('ul', 'menu-rows');
+        list.appendChild(row(c));
+        c.items.forEach(function (i) { list.appendChild(row(i)); });
+        sec.appendChild(list);
+      });
+      return;
+    }
+    var one = realms.filter(function (r) { return '#' + r.id === location.hash; })[0];
+    if (!one) pages.appendChild(el('p', 'menu-note', t('realm.all_note')));
+    (one ? [one] : realms).forEach(function (r) {
+      var sec = chapterIn(pages, 'realm-' + r.id, nav.word(r));
+      sec.classList.add('menu-realm');
+      sec.style.setProperty('--realm', 'var(' + r.colour + ')');
+      if (one) sec.appendChild(el('p', 'menu-note', t('realm.view_note', { realm: nav.word(r) })));
+      r.groups.map(function (g) { return { g: g, words: nav.word(g) }; }).sort(byWords).forEach(function (x) {
+        sec.appendChild(el('h3', 'menu-group', x.words));
+        var list = el('ul', 'menu-rows');
+        x.g.items.map(function (i) { return { i: i, words: nav.word(i) }; }).sort(byWords).forEach(function (y) { list.appendChild(row(y.i)); });
+        sec.appendChild(list);
+      });
+    });
+  }
+  listPages();
+  window.addEventListener('hashchange', listPages);
 
   // ── Help: the guidance for the page you were on, then Report a problem ──
   function helpChapter(c) {
@@ -177,12 +218,19 @@
       if (nav.refreshBar) nav.refreshBar();
       sayWhere();
     });
-    choice(sec, 'nav_top_bar', 'nav.top_bar', '', [
+    // The four corners are a computer's (the app's bar_choices): not offered on a phone's screen.
+    // A to Z in the language shown, as the app lists them.
+    var bars = [
       { value: 'menu', label: t('nav.top_bar_menu'), hint: t('nav.top_bar_menu_hint') },
       { value: 'rows', label: t('nav.top_bar_rows'), hint: t('nav.top_bar_rows_hint') },
-    ], nav.topBar(), function (v) {
+    ];
+    var phone = window.matchMedia && window.matchMedia('(max-width: ' + nav.phoneWidth + 'px)').matches;
+    if (!phone) bars.push({ value: 'corners', label: t('nav.top_bar_corners'), hint: t('nav.top_bar_corners_hint') });
+    bars = bars.map(function (b) { b.words = b.label; return b; }).sort(byWords);
+    choice(sec, 'nav_top_bar', 'nav.top_bar', '', bars, nav.topBar(), function (v) {
       nav.setPref('nav_top_bar', v);
       if (nav.refreshBar) nav.refreshBar();
+      listPages();
     });
   }
 

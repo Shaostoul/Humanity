@@ -1,0 +1,558 @@
+// THE ONE-PERSON HOMESTEAD ON A CELL: its household's machines, one person on one cell of the ship's
+// floor (2026-12-18, the ship generator's goal 3; the design is data/homes/homestead.ron, the start
+// data/homes/starts.ron). The acre's two households (home.ron for a family, home_solo.ron for one)
+// stay beside this file as they were: they are laid out for the 55 x 89 m acre, which went with the
+// seed ship on the operator's yes of 2026-12-18, and no start names them now.
+// Every position is measured from the home's TRUNK, (5.5, 24.35) in the design: the shaft at the
+// pillar's foot where every line from the ship comes up (home-grid.md section 5).
+//
+// WHAT IS HERE: the house's furniture and fixtures (home-grid.md section 2's "Living" row: the bed,
+// the wardrobe, the kitchen with its cold store, a table and chair, the command seat, the wet corner),
+// the home's server cabinet (section 6), the respawn pod by the lift, and the greenhouses' beds and
+// towers; and, 18 m below in the HOME POD under the plot (zone `home-pod`, data/ship/home_pod.ron;
+// section 3), the cell's makers, battery, air scrubber, reserve water, greywater recycler, composter
+// and stores.
+//
+// THE SHIP'S LINES. The ship's water and power come up the trunk (home-grid.md section 5) into its
+// shaft: `trunk_water`, the main's header tank every tap draws from, and `trunk_power`, the board
+// every socket and lamp draws from (data/machines/catalog.ron gives their figures).
+//
+// WHAT IS NOT YET. The pod's machines stand without their pipes and cables: `loops` is empty and
+// `connections` holds one cable (the trunk's board to the pod's battery), so the Home page shows no
+// loops for this home, and the trunk's lines as pipe
+// rows come with them (home-grid.md section 5). The hens wait for their coop's birds (the acre's
+// flock, home_solo.ron). The rest of section 2's machines wait: the electrolyser, the printers,
+// the mill and the shredder have no catalog rows yet, and the kiln has no room on the pod's floor.
+//
+// The overrides below are the one-person fixtures' own definitions, kept whole from the acre's solo
+// household (minimum-home rung 1, 2026-12-12).
+(
+    // The ship's shared machines (the Commons' and General Services'), merged in as every household
+    // file merges them (data/machines/ship.ron).
+    ship_machines: Some("ship.ron"),
+    overrides: {
+        "exhaust_fan": (
+            shape: "box",
+            size: (0.45, 0.36, 0.31),
+            color: (0.62, 0.64, 0.66),
+            label: "Exhaust fan (humidity)",
+            category: "Food",
+            // A 12 inch EC inline exhaust fan with a humidity controller (AC
+            // Infinity CLOUDLINE T12: "Total Airflow: 1604 CFM" = 2,725 m3/h,
+            // "Max Power Draw: 250 W", 31.2 x 45.0 x 35.7 cm). While powered it
+            // exchanges the air of the grow room it stands in with the home's,
+            // as fast as it takes to hold the room at 80% humidity, drawing its
+            // watts at the cube of its speed (data/garden/humidity.ron, which
+            // also shows why the 3-person greenhouse needs one: its crops
+            // breathe out more water than its leakage can carry away).
+            ventilation_m3_h: 2725.0,
+            stats: [
+                (
+                    kind: "power",
+                    value: "~30 W holding a full greenhouse, 250 W flat out",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "holds the grow room at 80% humidity",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 250.0,
+                priority: 4,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "humidifier": (
+            shape: "box",
+            size: (0.26, 0.52, 0.26),
+            color: (0.9, 0.9, 0.88),
+            label: "Humidifier (mushroom room)",
+            category: "Food",
+            // An ultrasonic grow-room humidifier with a humidity controller (AC
+            // Infinity CLOUDFORGE T7: "Output Rate: 43.95 fl oz/h (1300 ml/h)",
+            // "Power Consumption: 100 W", 26.0 x 26.0 x 52.1 cm, an "Automatic
+            // water valve with tubing refills from an external water source").
+            // While powered, and while the garden has water, it puts vapour
+            // into the grow room it stands in, as much as holds the room at 90%
+            // humidity (oyster mushrooms fruit at 85 to 95%), drawing its watts
+            // in proportion to its output and its litres from the home's tanks
+            // with the irrigation (data/garden/humidity.ron has the balance).
+            // For a whole grow room; this home places none, because its two
+            // mushroom racks fruit in tents (the tent humidifier below): held
+            // whole, the room took this unit flat out (100 W, 2.4 kWh and 31 L
+            // a day) and still settled near 88%.
+            humidifies_l_h: 1.3,
+            stats: [
+                (
+                    kind: "power",
+                    value: "100 W flat out for a 300 m3 room",
+                    status: "warn",
+                ),
+                (
+                    kind: "water",
+                    value: "~31 L a day from the tanks for a 300 m3 room",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "holds a grow room near 90% humidity",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 100.0,
+                priority: 4,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "room_co2_fan": (
+            shape: "box",
+            size: (0.32, 0.212, 0.2),
+            color: (0.62, 0.64, 0.66),
+            label: "Mushroom room CO2 fan",
+            category: "Food",
+            // A 6 inch inline fan (AC Infinity CLOUDLINE S6: "Airflow" "425 CFM"
+            // = 722 m3/h, "Max Power Draw" "70 W", 21.2 x 32.0 x 20.0 cm, the same
+            // speed memory as the S4) on an AC Infinity CO2 controller (AC-CTC7).
+            // High on the mushroom room's wall, it exchanges the room's air with
+            // the home's while the room holds more than 600 ppm of carbon dioxide,
+            // so the racks' tents draw air their own fans can hold at 900 without
+            // outrunning their humidifiers: on for the share of the time that
+            // holds it, off below, drawing its 70 W for that share
+            // (data/garden/humidity.ron, THE CO2 FANS). 600 ppm is a GAME CHOICE
+            // from the model's balance (docs/design/ship-life-support.md), the
+            // family home's setpoint. Here two racks lift the room only about 210
+            // ppm over the home on its own leakage (half the air inside its walls an
+            // hour, as the game measures the room), so while a new game's air is near 400 to 420
+            // ppm the room just touches 600 and the fan runs about 2% of the time;
+            // as the home's air settles it runs more.
+            ventilation_m3_h: 722.1,
+            co2_setpoint_ppm: 600.0,
+            stats: [
+                (
+                    kind: "power",
+                    value: "70 W while on, on part of the time",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "holds the mushroom room under 600 ppm of CO2",
+                    status: "ok",
+                ),
+            ],
+            // average_watts: the power meter's estimate for a day until it has run one (then what
+            // it drew, crates/humanity-systems/src/day_energy.rs), about 1.6 W, on
+            // about 2% of the time, measured by crates/humanity-systems/src/farming/life_support_tests.rs (which
+            // holds this figure to the measured draw) on the rooms the game publishes (2026-10-21).
+            // It idled (0 W) when the test read the room's zone; the room inside its walls is
+            // smaller, so the racks lift it a little higher.
+            power: Some(Consumer(
+                watts: 70.0,
+                priority: 4,
+                average_watts: Some(1.6),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "water_tank": (
+            shape: "cylinder", size: (0.9, 2.2, 0.9), color: (0.20, 0.45, 0.75),
+            label: "Cistern (8000 L)",
+            category: "Water",
+            stats: [(kind: "storage", value: "62 days (dry season, net draw ~128 L/d)", status: "ok"), (kind: "water", value: "rain + well fed", status: "ok")],
+            // One person's net demand is the 85 L household plus the garden's net 43 L a day
+            // (the Water loop, 2026-09-27; it said 80 L and ~100 days before the garden's water
+            // was a real loop), so the same 8000 L tank the 3-person home holds for ~23 days
+            // gives ONE person ~62 (over-provisioned buffer is a feature -- self-sufficiency.md:
+            // dry-season storage is the binding constraint).
+            storage: [(utility: Water, capacity: 8000.0)],
+            ports: [(utility: Water, dir: Out, label: "rain catchment", flow_lpm: 0.1)],
+        ),
+        "water_pump": (
+            shape: "box", size: (0.35, 0.35, 0.35), color: (0.30, 0.50, 0.60),
+            label: "Water pump",
+            category: "Water",
+            stats: [(kind: "power", value: "-0.06 kWh/d", status: "ok"), (kind: "water", value: "2 L/min", status: "ok")],
+            power: Some(Consumer(watts: 10.0, priority: 2)),
+            ports: [
+                (utility: Electricity, dir: In, label: "motor", watts: 10.0),
+                (utility: Water, dir: Out, label: "well lift", flow_lpm: 2.0),
+            ],
+        ),
+        "water_purifier": (
+            shape: "cylinder", size: (0.28, 0.7, 0.28), color: (0.35, 0.65, 0.78),
+            label: "Water purifier",
+            category: "Water",
+            stats: [(kind: "water", value: "+240 L/d potable", status: "ok"), (kind: "power", value: "-0.08 kWh/d", status: "ok")],
+            power: Some(Consumer(watts: 13.0, priority: 2)),
+            // Water leaving the purifier is drinking water: its lines carry ISO 14726's potable-water marker (2026-10-04, data/piping/marking_schemes.ron).
+            outlet_media: {"water": "potable_water"},
+        ),
+        "home_water_use": (
+            shape: "box", size: (0.3, 0.3, 0.3), color: (0.40, 0.60, 0.78),
+            label: "Drinking water",
+            category: "Water",
+            household_use: true,
+            // v0.1027 (homestead increment 3): the fixtures below carve the
+            // old -80 L/d aggregate into real per-room draws; this node
+            // keeps only drinking/cooking water (~5 L/d).
+            stats: [(kind: "water", value: "-5 L/d (drinking)", status: "ok")],
+            ports: [(utility: Water, dir: In, label: "taps", flow_lpm: 0.0035)],
+        ),
+        // ── Homestead plumbing fixtures (v0.1027, homestead.md section 5.2;
+        // per-day flows sized for ONE person, expressed as L/min averages).
+        // water_heater is the FIRST HotWater producer - Utility::HotWater
+        // existed end-to-end with zero producers until this entry. ──
+        // THE HOT WATER (2026-09-27): each fixture's hot share is the measured share of its water
+        // that is hot, from the Water Research Foundation's Residential End Uses of Water,
+        // Version 2 (DeOreo et al. 2016, 94 homes), as tabled by Lawrence Berkeley National
+        // Laboratory for the EPA (Chen et al. 2020, Table 2, https://www.osti.gov/servlets/purl/1619186,
+        // read 2026-09-27): "Showers ... 66.2", "Faucets ... 57.0", "Clothes washers ... 20.0"
+        // percent. home.ron carries the same list for three and quotes the checks. So 36.8 L of
+        // hot water a day (it was 27 L, split by no source), 43% of this home's 85 L.
+        "kitchen_sink": (
+            shape: "box", size: (0.6, 0.85, 0.5), color: (0.75, 0.78, 0.80),
+            label: "Kitchen sink + counter",
+            category: "Water",
+            household_use: true,
+            stats: [(kind: "water", value: "-15 L/d, 57% of it hot", status: "ok")],
+            ports: [
+                (utility: Water, dir: In, label: "cold", flow_lpm: 0.00448),
+                (utility: HotWater, dir: In, label: "hot", flow_lpm: 0.00594),
+            ],
+        ),
+        "bath_sink": (
+            shape: "box", size: (0.5, 0.8, 0.4), color: (0.85, 0.87, 0.88),
+            label: "Bathroom sink",
+            category: "Water",
+            household_use: true,
+            stats: [(kind: "water", value: "-5 L/d for the household, shared by its basins; 57% of it hot", status: "ok")],
+            ports: [
+                (utility: Water, dir: In, label: "cold", flow_lpm: 0.00149),
+                (utility: HotWater, dir: In, label: "hot", flow_lpm: 0.00198),
+            ],
+        ),
+        "shower": (
+            shape: "box", size: (0.9, 2.1, 0.9), color: (0.70, 0.82, 0.86),
+            label: "Shower",
+            category: "Water",
+            household_use: true,
+            stats: [(kind: "water", value: "-35 L/d for the household, shared by its showers; 66% of it hot", status: "ok"), (kind: "water", value: "the big hot draw", status: "warn")],
+            ports: [
+                (utility: Water, dir: In, label: "cold", flow_lpm: 0.00822),
+                (utility: HotWater, dir: In, label: "hot", flow_lpm: 0.01609),
+            ],
+        ),
+        "toilet": (
+            shape: "box", size: (0.45, 0.75, 0.65), color: (0.90, 0.90, 0.92),
+            label: "Toilet",
+            category: "Water",
+            household_use: true,
+            stats: [(kind: "water", value: "-14 L/d of flushing for the household, shared by its toilets", status: "ok")],
+            ports: [
+                (utility: Water, dir: In, label: "fill", flow_lpm: 0.0097),
+                (utility: Waste, dir: Out, label: "black water", flow_lpm: 0.0097),
+            ],
+        ),
+        "washer": (
+            shape: "box", size: (0.6, 0.85, 0.6), color: (0.82, 0.82, 0.86),
+            label: "Washing machine",
+            category: "Water",
+            household_use: true,
+            stats: [(kind: "water", value: "-11 L/d avg, 20% of it hot", status: "ok"), (kind: "power", value: "-0.13 kWh/d (US survey average, one person)", status: "ok")],
+            // Energy (2026-09-27; it was a 12 W continuous-equivalent, 0.29 kWh a day, from no
+            // source). EIA, 2020 Residential Energy Consumption Survey, Table CE5.3a (released June
+            // 2023, revised March 2024, https://www.eia.gov/consumption/residential/data/2020/c&e/xls/ce5.3a.xlsx,
+            // read 2026-09-27): clothes washers, "1 member", 46 kWh a year per household using
+            // one, 5.25 W averaged: the motor only, as RECS counts the wash water under water
+            // heating (home.ron's washer has the definitions). RECS Table HC3.4 (final release
+            // March 2023, read 2026-09-27) finds 21.04 million one-person homes washing "1 to 4
+            // loads per week" and 2.45 million more; at the bins' midpoints (a game estimate)
+            // about 3 loads a week, so about 0.3 kWh a load. This file's convention: the Consumer
+            // and its port both carry the continuous-equivalent the electrical sim draws around
+            // the clock; `average_watts` states it as the meter's estimate, as home.ron's does.
+            // Its water (2026-09-27; it had only a cold fill): a hot and a cold hose, mixed for a
+            // warm wash, "Clothes washers ... 20.0" percent of it hot (above).
+            power: Some(Consumer(watts: 5.25, priority: 4, average_watts: Some(5.25))),
+            ports: [
+                (utility: Water, dir: In, label: "cold fill", flow_lpm: 0.00611),
+                (utility: HotWater, dir: In, label: "hot fill", flow_lpm: 0.00153),
+                (utility: Electricity, dir: In, label: "motor (5.25 W averaged)", watts: 5.25),
+            ],
+        ),
+        "water_heater": (
+            shape: "cylinder", size: (0.55, 1.5, 0.55), color: (0.88, 0.84, 0.70),
+            label: "Water heater (150 L)",
+            category: "Water",
+            // Energy (2026-09-27). It was ~1.2 kWh/day, a continuous-equivalent 50 W: the heat in
+            // 26 L warmed about 40 C with nothing lost, which leaves out the tank's standby loss.
+            // Now the real figure: EIA, 2020 Residential Energy Consumption Survey, Table CE5.3a
+            // "Detailed household site electricity end-use consumption, part 1 - averages"
+            // (released June 2023, revised March 2024,
+            // https://www.eia.gov/consumption/residential/data/2020/c&e/xls/ce5.3a.xlsx, read
+            // 2026-09-27): water heating, "1 member", 1,427 kWh a year per household that heats
+            // its water with electricity, 3.91 kWh a day, 162.9 W averaged. This file's convention:
+            // the Consumer and its port both carry the continuous-equivalent the electrical sim
+            // draws around the clock (it has no thermostat); `average_watts` states it as the
+            // meter's estimate, as home.ron's does. Its water (2026-09-27): the 36.8 L a day the
+            // fixtures draw hot; warmed 35.8 C (LBNL's national 60.5 F inlet to its 125 F
+            // setpoint) that is 1.5 kWh of heat, well under the RECS figure, which carries the
+            // tank's standby loss and a US single's larger draw.
+            stats: [(kind: "power", value: "-3.9 kWh/d (US survey average, one person)", status: "warn"), (kind: "water", value: "hot 37 L/d", status: "ok")],
+            power: Some(Consumer(watts: 162.9, priority: 3, average_watts: Some(162.9))),
+            storage: [(utility: HotWater, capacity: 150.0)],
+            ports: [
+                (utility: Electricity, dir: In, label: "element (162.9 W averaged)", watts: 162.9),
+                (utility: Water, dir: In, label: "cold feed", flow_lpm: 0.02554),
+                (utility: HotWater, dir: Out, label: "hot supply", flow_lpm: 0.02554),
+            ],
+        ),
+        "septic_tank": (
+            shape: "cylinder", size: (1.2, 1.0, 1.2), color: (0.35, 0.32, 0.28),
+            label: "Septic tank (2000 L)",
+            category: "Water",
+            stats: [(kind: "storage", value: "black water", status: "ok")],
+            storage: [(utility: Waste, capacity: 2000.0)],
+            ports: [(utility: Waste, dir: In, label: "inlet", flow_lpm: 0.0097)],
+        ),
+        "freezer": (
+            shape: "box",
+            // SIZE: an upright freezer or a counter-depth refrigerator: 1.8 m tall, 0.84 m (33 in) wide, about
+            // 0.6 m (24 in) deep to sit flush with the kitchen cabinets. kitchenfridge.gltf at 1.8 m tall
+            // is 0.84 x 0.57 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.00 x 0.70 m.
+            size: (0.84, 1.80, 0.57),
+            color: (0.88, 0.90, 0.92),
+            label: "Freezer",
+            category: "Kitchen",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "frozen food",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "1.5 kWh a day for one person (US survey average)",
+                    status: "ok",
+                ),
+            ],
+            // Its power (2026-09-27; it had none). EIA, 2020 Residential Energy Consumption Survey,
+            // Table CE5.3b (released June 2023, revised March 2024,
+            // https://www.eia.gov/consumption/residential/data/2020/c&e/xls/ce5.3b.xlsx, read
+            // 2026-09-27): separate freezers, "1 member", 539 kWh a year per household using one,
+            // 61.5 W averaged. No power role, so its port carries that continuous-equivalent for
+            // the meter, as home.ron's freezer does.
+            power: None,
+            ports: [(utility: Electricity, dir: In, label: "compressor (61.5 W averaged)", watts: 61.5)],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("freezer_chest"),
+            model: Some("assets/models/furniture/kitchenfridge/kitchenfridge.gltf"),
+        ),
+        "desk_monitor": (
+            shape: "box", size: (0.6, 0.36, 0.04), color: (0.08, 0.08, 0.1),
+            label: "Desk monitor",
+            category: "Displays",
+            stats: [(kind: "display", value: "1024 x 600 touchscreen", status: "ok")],
+            screen: Some((source: "page:inventory", px: (1024, 600), face: "front", bezel_m: 0.015, brightness: 1.2)),
+        ),
+        "air_handler": (
+            shape: "box", size: (1.831, 0.242, 0.56), color: (0.78, 0.8, 0.82),
+            label: "Air handler (condensing coil)",
+            category: "Life support",
+            // A ducted chilled-water fan coil (Carrier 42CT size 14: at 50 Pa of
+            // static pressure its "High" speed moves "1084" CFM, 1,842 m3/h, on
+            // "325" W of "Power Input"; its cabinet is 1,831 x 560 x 242 mm), hung
+            // under the ceiling with its coil on the station's cooling loop. While
+            // powered it holds the air it stands in, a grow room's at 75% humidity
+            // or the home's own at 50%, by condensing the water out of it on the
+            // cold coil, and sends every litre back to the tanks through its water
+            // line: the loop a closed habitat closes (data/life_support.ron has the
+            // numbers and sources, docs/design/ship-life-support.md the balance).
+            // The heat its coil takes goes to the station's radiators, which the
+            // game does not model yet.
+            dehumidifies_m3_h: 1842.0,
+            stats: [(kind: "power", value: "325 W flat out, about 0.19 W per m3/h on its Low speed", status: "ok"), (kind: "water", value: "condensate back to the tanks", status: "ok"), (kind: "air", value: "holds a grow room at 75% humidity, the home's air at 50%", status: "ok")],
+            // average_watts: the power meter's estimate for a day until it has run one (then what
+            // it drew, crates/humanity-systems/src/day_energy.rs), about 192 W a unit
+            // over a day at full planting (the five: greenhouse, court, home), measured by
+            // crates/humanity-systems/src/farming/life_support_tests.rs (which holds this figure to the measured
+            // draw) on the rooms the game publishes (2026-10-21; 201.1 W on 2026-09-27).
+            power: Some(Consumer(watts: 325.0, priority: 2, average_watts: Some(192.3))),
+            ports: [
+                (utility: Electricity, dir: In, label: "fan", watts: 325.0),
+                (utility: Water, dir: Out, label: "condensate"),
+            ],
+            // Water leaving the coil is condensate, not drinking water: its line to the cistern carries ISO 14726's condensate marker (2026-10-04).
+            outlet_media: {"water": "condensate"},
+        ),
+        "irrigation_system": (
+            shape: "box", size: (0.45, 0.3, 0.45), color: (0.30, 0.55, 0.65),
+            label: "Irrigation",
+            category: "Water",
+            irrigates: true, // waters every grow area while powered (2026-09-25)
+            stats: [(kind: "water", value: "20 L/d to plants", status: "ok"), (kind: "power", value: "-0.05 kWh/d", status: "ok")],
+            power: Some(Consumer(watts: 7.0, priority: 3)),
+            ports: [
+                (utility: Electricity, dir: In, label: "pump", watts: 7.0),
+                (utility: Water, dir: In, label: "to garden", flow_lpm: 0.17),
+            ],
+        ),
+        "grain_silo": (
+            shape: "cylinder", size: (0.6, 1.9, 0.6), color: (0.70, 0.60, 0.35),
+            label: "Grain silo",
+            category: "Food",
+            stats: [(kind: "food", value: "750 days stored", status: "ok"), (kind: "storage", value: "85%", status: "ok")],
+        ),
+        "workbench": (
+            shape: "box", size: (1.2, 0.9, 0.6), color: (0.45, 0.35, 0.22),
+            label: "Workbench",
+            category: "Production",
+            // Where a person works at it (character animation rung 2b,
+            // data/characters/interactions.ron): a box 0.9 m high and 0.6 m deep, not the home's
+            // 0.85 m table, so a row of its own.
+            anchors: ["box_bench_front"],
+            stats: [(kind: "progress", value: "auto-crafting", status: "ok")],
+            auto_recipe: Some("craft_hammer"),
+            auto_keep: Some(2),
+        ),
+    },
+
+    // Placed instances: the cell home's furniture, fixtures and growing (the header above).
+    // OFFSETS are metres from the design's trunk, (5.5, 24.35) in data/homes/homestead.ron (the
+    // header above).
+    instances: [
+        // The ship's lines in the trunk's shaft: the water main's header tank, and the power board
+        // on the shaft's wall.
+        (id: "trunk_water_1", machine: "trunk_water", room: "room-trunk", offset: (-0.2, 0.0, -0.03), rotation: 0.0, zone: "home"),
+        (id: "trunk_power_1", machine: "trunk_power", room: "room-trunk", offset: (0.25, 1.2, 0.24), rotation: 0.0, zone: "home"),
+        // The bed against the coop side, by the street window.
+        (id: "bed_1", machine: "bed", room: "room-living", offset: (-4.34, 0.0, -2.392), rotation: 0.0, zone: "home"),
+        (id: "nightstand_1", machine: "nightstand", room: "room-living", offset: (-3.0, 0.0, -3.032), rotation: 0.0, zone: "home"),
+        // Against the wet corner's wall.
+        (id: "wardrobe_1", machine: "wardrobe", room: "room-living", offset: (-0.863, 0.0, -0.48), rotation: 90.0, zone: "home"),
+        // Under the kitchen window.
+        (id: "kitchen_sink_1", machine: "kitchen_sink", room: "room-living", offset: (-4.44, 0.0, 1.307), rotation: 0.0, zone: "home"),
+        (id: "pantry_1", machine: "pantry_cabinet", room: "room-living", offset: (-3.57, 0.0, 1.107), rotation: 0.0, zone: "home"),
+        // The cold store.
+        (id: "freezer_1", machine: "freezer", room: "room-living", offset: (-2.63, 0.0, 1.272), rotation: 0.0, zone: "home"),
+        // The table: the desk's 1.4 x 0.7 m top, a one-person table, its chair pushed in under it so
+        // the way in from the front door, between it and the bed, stays 0.88 m wide.
+        (id: "table_1", machine: "desk", room: "room-living", offset: (-3.45, 0.0, -0.05), rotation: 0.0, zone: "home"),
+        (id: "chair_1", machine: "chair", room: "room-living", offset: (-3.45, 0.0, -0.45), rotation: 0.0, zone: "home"),
+        // The command seat, facing the trunk's screens (the screen walls below).
+        (id: "command_seat_1", machine: "chair", room: "room-command", offset: (0.2, 0.0, 1.1), rotation: 0.0, zone: "home"),
+        // The home's server, on the wall beside the trunk (home-grid.md section 6).
+        (id: "home_server_1", machine: "home_server", room: "room-command", offset: (-0.235, 0.0, 1.31), rotation: 0.0, zone: "home"),
+        // The urine-diverting toilet, its back to the back wall.
+        (id: "toilet_1", machine: "toilet", room: "room-wet", offset: (2.1, 0.0, -2.85), rotation: 270.0, zone: "home"),
+        // In the corner by the pillar.
+        (id: "shower_1", machine: "shower", room: "room-wet", offset: (1.975, 0.0, -0.85), rotation: 0.0, zone: "home"),
+        // The basin hung on the coop-side wall, its rim at 0.86 m as the acre's basins hang, and the
+        // mirror over it (its glass from 1.1 to 1.9 m, flush on the wall, facing into the room): a
+        // real reflection (the catalog's `mirror`) and the look editor's station (rooms.ron's
+        // wetroom, `customize_appearance`).
+        (id: "bath_sink_1", machine: "bath_sink", room: "room-wet", offset: (0.4, 0.4, -3.075), rotation: 0.0, zone: "home"),
+        (id: "mirror_1", machine: "mirror", room: "room-wet", offset: (0.4, 1.1, -3.142), rotation: 180.0, zone: "home"),
+        (id: "washer_1", machine: "washer", room: "room-wet", offset: (1.25, 0.0, -2.975), rotation: 0.0, zone: "home"),
+        // Beside the lift's tower, in the warm glass's corner.
+        (id: "respawn_1", machine: "respawn_pod", room: "room-warm", offset: (5.7, 0.0, 1.05), rotation: 0.0, zone: "home"),
+        // The composter, in the run's corner by the house.
+        (id: "composter_1", machine: "composter_small", room: "room-coop", offset: (-4.5, 0.0, -4.05), rotation: 0.0, zone: "home"),
+        // ---- THE HOME POD, below (zone `home-pod`: the pod under the home's plot, data/ship/home_pod.ron;
+        // 2026-12-18). Offsets are from the pod's corner, its lift's car at (5.28, 4.445). The cell's makers
+        // along the fore wall, its power and air by the trunk, its greywater and compost beside the
+        // lift's shaft, and along the far wall its reserve tank in the corner (its model 1.8 m across,
+        // too wide for the 1.18 m between the shaft and the aft wall) and its stores (the Barn: the household's stock is filed there,
+        // data/places/seed.json). home-grid.md section 2's machines, those the catalog has: the
+        // workbench, the smelter (the refinery's stand-in, minimum-home.md section 7 row 11), the
+        // electronics bench, the mushroom cabinet, the battery, the CO2 scrubber, the 1,000 L reserve
+        // tank, the greywater recycler and the composter.
+        (id: "pod_workbench", machine: "workbench", room: "pod-works", offset: (1.0, 0.0, 0.52), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_smelter", machine: "smelter", room: "pod-works", offset: (2.35, 0.0, 0.57), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_electronics", machine: "electronics_bench", room: "pod-works", offset: (3.8, 0.0, 0.564), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_mushrooms", machine: "mushroom_rack", room: "pod-works", offset: (5.75, 0.0, 0.52), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_battery", machine: "battery_bank", room: "pod-works", offset: (0.47, 0.0, 1.7), rotation: 90.0, zone: "home-pod"),
+        (id: "pod_air", machine: "air_recycler", room: "pod-works", offset: (0.42, 0.0, 2.5), rotation: 90.0, zone: "home-pod"),
+        (id: "pod_tank", machine: "water_tank", room: "pod-water", offset: (1.1, 0.0, 6.9), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_purifier", machine: "water_purifier", room: "pod-services", offset: (7.5, 0.0, 4.4), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_composter", machine: "composter", room: "pod-services", offset: (7.435, 0.0, 5.3), rotation: 0.0, zone: "home-pod"),
+        // THE GARDEN ARRAY'S IRRIGATION (2026-12-18): the drip lines and their nutrient dosing, at the
+        // warm greenhouse's wall with the cool one (x 8.4, z 28, clear of its sliding door at z 30 to
+        // 31.2), drawing from the trunk's header tank. minimum-home.md section 7 puts the garden
+        // array, "beds and towers, lamps, irrigation with nutrient dosing", in the warm greenhouse on
+        // the surface. Without it nothing watered the beds and towers and every crop died of thirst
+        // inside a day (farming/outlook.rs `WaterSupply::holds` needs a running irrigator; the
+        // engine's `a_game_day_passes_with_no_gpu`, seen that day: 4 crops grew 143,470 s of 345,600).
+        (id: "irrigation_1", machine: "irrigation_system", room: "room-warm", offset: (2.9, 0.0, 3.65), rotation: 90.0, zone: "home"),
+        // A seat in the sun.
+        (id: "seat_1", machine: "chair", room: "room-grass", offset: (-2.5, 0.0, -18.35), rotation: 90.0, zone: "home"),
+        (id: "side_table_1", machine: "side_table", room: "room-grass", offset: (-1.3, 0.0, -18.35), rotation: 90.0, zone: "home"),
+    ],
+    arrays: [
+        // The warm glass: three rows of three beds clear of the lift's corner.
+        (machine: "grow_bed", room: "room-warm", origin: (7.5, 0.0, 3.25), rows: 3, cols: 3, spacing: (2.8, 2.2), id_prefix: "warm_bed", zone: "home"),
+        // And four more toward the temperate and tropical doors.
+        (machine: "grow_bed", room: "room-warm", origin: (10.3, 0.0, -1.15), rows: 2, cols: 2, spacing: (2.8, 2.2), id_prefix: "warm_front_bed", zone: "home"),
+        // The temperate glass: its beds clear of the doors from the grass and to the tropical glass.
+        (machine: "grow_bed", room: "room-temperate", origin: (1.75, 0.0, -9.55), rows: 3, cols: 2, spacing: (3.45, 2.2), id_prefix: "temperate_bed", zone: "home"),
+        // The tropical glass: towers.
+        (machine: "aeroponic_tower_nutrition", room: "room-tropical", origin: (9.1, 0.0, -9.75), rows: 4, cols: 4, spacing: (1.6, 1.6), id_prefix: "tropical_tower", zone: "home"),
+        // The cool glass.
+        (machine: "grow_bed", room: "room-cool", origin: (-3.5, 0.0, 3.25), rows: 3, cols: 2, spacing: (3.6, 2.2), id_prefix: "cool_bed", zone: "home"),
+    ],
+    // THE COMMAND CENTER'S SCREENS (2026-12-18): every page of the game at once round the command
+    // seat, the battlestation the operator asked for (2026-11-21: "We can treat the bedroom as the
+    // battlestation/command center for one player. So, we can setup multiple TVs to cover all the
+    // game menu pages."), which the acre put in its bedroom and the one-person home puts round its
+    // pillar (minimum-home.md section 5.1: "one swivel seat facing the trunk's screens, every page of
+    // the game on them at once"). The same ten pages the acre's bedroom showed (in-world-screens.md
+    // section 6), each picture 0.80 x 0.45 m (36 inches), two rows from 0.77 to 1.84 m over the
+    // floor: a page's body text reads from about 0.7 m, where the seat is (that section's reading
+    // rule, 14 px x 0.45 / 0.72 m = 8.75 px). The trunk's east face keeps its access door clear, so
+    // its wall carries none. Origins are the first cell's base centre, from the trunk like every row.
+    screen_walls: [
+        // On the trunk's north face (z 24.75), in front of the seat: the map and the ship's status.
+        (
+            id_prefix: "command", machine: "wall_screen", zone: "home", room: "room-command",
+            origin: (0.05, 1.33, 0.43), along: (1.0, 0.0, 0.0), rotation: 180.0,
+            size_m: Some((0.80, 0.45)), gap_m: 0.05, rows: 2,
+            pages: ["maps", "ship_status"],
+        ),
+        // On the back wall (x 7.925), facing west: what you carry, make, are asked and own.
+        (
+            id_prefix: "command", machine: "wall_screen", zone: "home", room: "room-command",
+            origin: (2.395, 1.33, 0.1825), along: (0.0, 0.0, 1.0), rotation: 90.0,
+            size_m: Some((0.80, 0.45)), gap_m: 0.05, rows: 2,
+            pages: ["inventory", "crafting", "quests", "homes"],
+        ),
+        // On the north wall (z 25.925), behind the seat, past the home server: the people and the
+        // days, and your own page.
+        (
+            id_prefix: "command", machine: "wall_screen", zone: "home", room: "room-command",
+            origin: (1.895, 1.33, 1.545), along: (-1.0, 0.0, 0.0), rotation: 0.0,
+            size_m: Some((0.80, 0.45)), gap_m: 0.05, rows: 2,
+            pages: ["chat", "tasks", "calendar", "profile"],
+        ),
+    ],
+    // The one cable so far: the ship's line at the trunk charges the pod's battery, 18 m down the
+    // shaft, the home's store for when the ship's power is cut (home-grid.md section 3). Every other
+    // machine is still fed straight from the ship (a feed on its own circuit) until the home's
+    // cables go in with its loops (WHAT IS NOT YET, above).
+    connections: [
+        (from: "trunk_power_1", to: "pod_battery", kind: "power", spec: None),
+    ],
+    loops: [],
+)

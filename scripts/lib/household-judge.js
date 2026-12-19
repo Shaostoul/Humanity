@@ -1,3 +1,11 @@
+// PARKED (2026-12-18). The --household run's spots are the seed ship's metres (scripts/verify-copresence.js
+// HOUSE_OURS at 48, 0, 36 and HOUSE_INSIDE at 49, 1.7, 44, in a 55 x 89 m acre's great room),
+// which went on the operator's yes of 2026-12-18 ("Yes, delete them"): a home is now a 21 x 34 m
+// cell of the generated ring, with no great room. So `verify-copresence --household` refuses
+// with PARKED below, after its freshness gate, and boots nothing; --dry-verdict still judges a
+// saved run, and the judge is still tested on made-up runs. RE-STAGING needs those spots, and
+// the walk into the permitted home, moved onto a home cell on the ring; then set PARKED to null.
+//
 // THE HOUSEHOLD JUDGE (ship homes increment 5b, "the household page, and walking into a permitted
 // plot", 2026-10-12; docs/design/ship-homes-increment-5b-plan.md section 6, with the orchestrator's
 // amendments in its section 8, which win where they differ): did a real game, a real relay and one
@@ -53,6 +61,9 @@
 // --build piece lines.
 
 "use strict";
+
+/** Why the rig refuses (see the note at the top of this file): null once it is re-staged. */
+const PARKED = "verify-copresence --household: PARKED - its spots were in the seed ship's metres (the pieces at 48, 0, 36 and the walk's end at 49, 1.7, 44 in a 55 x 89 m acre's great room), which went on 2026-12-18, and it waits to be re-staged on the generated ring, which needs those spots and the walk into the permitted home moved onto a 21 x 34 m home cell there (scripts/lib/household-judge.js PARKED). Nothing was booted.";
 
 const { judgeWalks, relayCorrections } = require("./copresence-judge.js");
 // One copy of the piece maths, the wood tint and the relay's piece lines: the --build judge's.
@@ -722,6 +733,7 @@ function judgeHousehold(run, evidence = {}) {
 }
 
 module.exports = {
+  PARKED,
   PROBE,
   WORDS,
   LIMITS,

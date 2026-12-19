@@ -45,6 +45,10 @@
 //  BUG-466 (2026-12-08): a live DM moves the read position only to the very next number; one past
 //    it (a row skipped on the way) fetches the mailbox again, whose page brings and draws the
 //    skipped row; the day's first envelope costs one fetch; a duplicate moves nothing.
+//  The store's saves (2026-11-01, BUG-528), which every rule waiting across a reload or a
+//    connection stands on: the state saved last is the state made last, whichever encryption
+//    finishes first; a load reads what the save still going saves; a change saved while the store
+//    loads saves none of the half-loaded state.
 // (N5, every pass's self-copy held until dm_put_ok again, and the N4 rule for echoes, are in
 // reach-web.test.js beside the 10l and 10m tests they replaced. N8, the scratch pad, is in
 // private-files-web.test.js beside the other scratch pad tests.)
@@ -127,22 +131,29 @@ function fakeStorage() {
   };
 }
 
-// Just enough IndexedDB for chat-dm-store.js: requests answer on the next turn.
+// Just enough IndexedDB for chat-dm-store.js: requests answer on the next turn, and each is work
+// in flight until it has answered (settle). `onGet`, a test's hook, hears each read as it is made.
+let idbInFlight = 0;
 function fakeIndexedDB() {
   const stores = { msgs: new Map(), meta: new Map() };
+  const idb = { onGet: null };
   const req = (result) => {
     const r = { result: undefined, onsuccess: null, onerror: null };
-    setImmediate(() => { r.result = result; if (r.onsuccess) r.onsuccess(); });
+    idbInFlight++;
+    setImmediate(() => {
+      try { r.result = result; if (r.onsuccess) r.onsuccess(); } finally { idbInFlight--; }
+    });
     return r;
   };
   const objectStore = (name) => ({
-    get: (k) => req(stores[name].get(k)),
+    get: (k) => { const r = req(stores[name].get(k)); if (idb.onGet) idb.onGet(name, k); return r; },
     put: (v) => { stores[name].set(v.k ?? v.scope, v); return req(undefined); },
     delete: (k) => { stores[name].delete(k); return req(undefined); },
     index: () => ({ getAll: (scope) => req([...stores[name].values()].filter((v) => v.scope === scope)) }),
   });
   const db = { objectStoreNames: { contains: () => true }, transaction: (name) => ({ objectStore: () => objectStore(name) }) };
-  return { open: () => req(db) };
+  idb.open = () => req(db);
+  return idb;
 }
 
 function fakeSocket() {
@@ -167,16 +178,42 @@ const WITH_CALL = "call,invite,message,trade,voice_message";
 const NO_TRADE = "invite,message,voice_message";
 const NO_TICKS = { message: false, call: false, trade: false };
 
-// Wait until the page is idle: its asynchronous work is WebCrypto (the store hashes and encrypts
-// every record) and the stand-in IndexedDB; settle() waits for 12 idle turns in a row.
+// Wait until the page is idle, and let WebCrypto finish its calls in no particular order.
+//
+// The page's asynchronous work is WebCrypto (the store hashes and encrypts every record) and the
+// stand-in IndexedDB; settle() (below) waits until neither has anything in flight.
+//
+// WebCrypto promises no order between its calls, and a loaded machine shows it: two saves of the
+// store landing in the wrong order put old state back on the next load (chat-dm-store.js
+// `_metaSaving`). So every other call here finishes three turns late, on every run, and
+// holdCrypto() lets a test choose the order itself.
 let cryptoInFlight = 0;
+let cryptoHeld = 0; // calls done whose answer holdCrypto() holds: not work in flight
+let cryptoCalls = 0;
+let holding = null; // while holdCrypto() holds: {left, made, waiting: [{n, go}]}
+const turns = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 const countedSubtle = new Proxy(globalThis.crypto.subtle, {
   get(t, prop) {
     const v = t[prop];
     if (typeof v !== "function") return v;
     return (...args) => {
       cryptoInFlight++;
-      return Promise.resolve(v.apply(t, args)).finally(() => { cryptoInFlight--; });
+      const n = cryptoCalls++;
+      const hold = holding;
+      if (hold) {
+        hold.made++;
+        if (--hold.left === 0) holding = null;
+      }
+      const answer = async () => {
+        if (hold) {
+          cryptoHeld++;
+          await new Promise((go) => hold.waiting.push({ n, go }));
+          cryptoHeld--;
+        } else if (n % 2 === 0) await turns(3);
+      };
+      return new Promise((resolve) => resolve(v.apply(t, args)))
+        .then(async (r) => { await answer(); return r; }, async (e) => { await answer(); throw e; })
+        .finally(() => { cryptoInFlight--; });
     };
   },
 });
@@ -185,6 +222,19 @@ const countedCrypto = {
   getRandomValues: (a) => globalThis.crypto.getRandomValues(a),
   randomUUID: () => globalThis.crypto.randomUUID(),
 };
+/**
+ * Hold the next `count` WebCrypto calls (every one made until release, by default): each does its
+ * work, and its answer waits. The function returned answers them newest first, once all are done.
+ * settle() counts a held call as done, so a test can let everything else finish meanwhile.
+ */
+function holdCrypto(count = Infinity) {
+  const hold = (holding = { left: count, made: 0, waiting: [] });
+  return async () => {
+    if (holding === hold) holding = null;
+    while (hold.waiting.length < hold.made) await new Promise((r) => setImmediate(r));
+    for (const { go } of hold.waiting.sort((x, y) => y.n - x.n)) go();
+  };
+}
 //
 // The wait ends by TIME, 30 s, never by a count of turns (2026-11-15): "10o O1" failed in full runs
 // on a loaded machine and passed alone (docs/PRIORITIES.md, 2026-10-24; the brief of 2026-11-14).
@@ -194,13 +244,15 @@ const countedCrypto = {
 // every WebCrypto call held 40 ms: 18 of these 24 tests failed with the count of turns, "10o O1"
 // among them, and all 24 passed with the deadline in time. A page that never goes idle fails
 // in words instead of being read half done.
+// Since 2026-12-17 (BUG-528) it also waits for the stand-in IndexedDB's requests, and a call
+// holdCrypto() holds counts as done, so a test can let everything else finish meanwhile.
 async function settle() {
   const until = Date.now() + 30000;
   let idle = 0;
   while (idle < 12) {
-    if (Date.now() > until) throw new Error(`the page was still busy after 30 s (${cryptoInFlight} WebCrypto calls in flight)`);
+    if (Date.now() > until) throw new Error(`the page was still busy after 30 s (${cryptoInFlight - cryptoHeld} WebCrypto calls and ${idbInFlight} IndexedDB requests in flight)`);
     await new Promise((r) => setImmediate(r));
-    idle = cryptoInFlight === 0 ? idle + 1 : 0;
+    idle = cryptoInFlight - cryptoHeld === 0 && idbInFlight === 0 ? idle + 1 : 0;
   }
 }
 
@@ -1207,6 +1259,67 @@ test("10o O7: the echo of my own contact request does not bring the follow back 
   assert.equal(a.store.following.has(ANN), false, "the echo does not follow her again");
   assert.equal(a.fn("isFollowing")(ANN), false, "not in the member list's marks either");
 });
+
+// ── The store's saves (2026-11-01) ───────────────────────────────────────
+// Every rule above that waits across a reload or a connection stands on these two: each connection
+// loads the store again from what it last saved.
+
+test("the store: what it saved last is the state made last, whichever save's encryption finishes first", async () => {
+  const a = await loadDevice();
+  // Three changes, each saving the meta box; their encryptions answer newest first.
+  const release = holdCrypto();
+  a.store.setFollowing(ANN, true);
+  a.store.setFollowing(BEN, true);
+  a.store.setFollowing(CY, true);
+  await release();
+  await settle();
+  assert.ok(await a.store.init(ME, "localhost"), "the store loads again");
+  assert.deepEqual([ANN, BEN, CY].filter((k) => a.store.following.has(k)), [ANN, BEN, CY], "the last change is what was saved, not the save whose encryption finished last");
+});
+
+test("the store: a load reads what the save still going saves", async () => {
+  const a = await loadDevice();
+  const release = holdCrypto(1);
+  a.store.setFollowing(ANN, true); // its save's encryption is held
+  const loading = a.store.init(ME, "localhost"); // a new connection loads the store meanwhile
+  await settle();
+  await release();
+  assert.ok(await loading, "the store loads again");
+  assert.ok(a.store.following.has(ANN), "with the change whose save was still going");
+});
+
+test("the store: a change saved while it loads saves none of the half-loaded state", async () => {
+  const a = await loadDevice();
+  befriend(a, ANN);
+  await a.fn("blockKey")(BEN);
+  await settle();
+  assert.ok(a.store.isBlocked(BEN) && a.store.following.has(ANN), "set up: Ben blocked, Ann followed");
+  // The store loads again, as on every connection; while its record is being read, I open Ann's
+  // conversation, which saves my read mark.
+  a.ctx.indexedDB.onGet = (store) => {
+    if (store !== "meta") return;
+    a.ctx.indexedDB.onGet = null;
+    a.store.markRead(ANN, Date.now());
+  };
+  assert.ok(await a.store.init(ME, "localhost"), "the store loads again");
+  await settle();
+  assert.ok(await a.store.init(ME, "localhost"), "and once more");
+  assert.ok(a.store.isBlocked(BEN), "Ben is still blocked: no save wrote the half-loaded, empty block list");
+  assert.ok(a.store.following.has(ANN), "and I still follow Ann");
+});
+
+// Seen red, 2026-11-01 (the store's saves, BUG-528, made under the number BUG-222, which another bug took). Against web/ as at 3edb4d00e (`git archive
+// 3edb4d00e web`, through HOS_WEB_DIR), on every run: "the last change is what was saved, not the
+// save whose encryption finished last", "with the change whose save was still going", "Ben is
+// still blocked: no save wrote the half-loaded, empty block list", and, with the stand-in finishing
+// every other WebCrypto call late, 10o O1 ("only now the sweep runs, and gives Ben a pass carrying
+// my choice") and O5 with cert_revoked ("the note and a withdrawal go"). Before that stand-in this
+// file failed there in 11 runs of 96, 16 at a time beside 4 busy processes
+// (scripts/test-under-load.js), across N3, O3/O4, O5 and the sequences; with the store fixed, 0 of
+// 96, and 0 of 60 at 20 at a time beside 10. The fixed store broken one part at a time: saves no
+// longer one at a time failed the first test (and O1, O5); a load not waiting for them, the second;
+// saves not held back while it loads, the third. settle() was caught the same way: made to throw
+// at its old limit of 5000 turns, it hit it once in 60 runs (20 at a time beside 10, store fixed).
 
 // Seen red, 2026-10-10 (10o). Against web/ as at d283cffc5 (`git archive d283cffc5 web`, through
 // HOS_WEB_DIR), each of these failed on the assertion named:

@@ -1,5 +1,5 @@
-//! Wallet page — SOL balance, address with copy, network selector,
-//! send form with MAX button, transaction history, token list.
+//! Wallet page — SOL balance, address with copy, network selector, a send card that names the
+//! website's Wallet page (the desktop cannot send yet, BUG-541), transaction history, token list.
 //!
 //! Layout: a responsive two-column split (v0.499) — balance / address / send on
 //! the left, transaction history + tokens on the right when the panel is wide
@@ -7,7 +7,7 @@
 //! instead of hugging the left edge.
 
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
-use crate::gui::{GuiState, WalletNetwork, WalletTransaction};
+use crate::gui::{GuiState, WalletNetwork};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use humanity_core::i18n::{t, tf};
@@ -91,8 +91,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }));
 }
 
-/// Left pane: balance, address + QR, and the send form (mutates wallet state).
-fn pane_balance_send(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+/// Left pane: balance, address + QR, and the send card.
+fn pane_balance_send(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     // Balance card
     widgets::card(ui, theme, |ui| {
         ui.label(
@@ -168,59 +168,26 @@ fn pane_balance_send(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.add_space(theme.spacing_md);
 
-    // Send form
+    // Send. The desktop cannot build, sign and send a Solana payment yet (the wallet design's
+    // phase 2 is built only on the website, web/shared/wallet.js sendSOL), so this card says so and
+    // names the website's Wallet page, which sends from this same wallet. Until 2026-12-17 a form
+    // stood here whose Send button only wrote a "Sent" line into the history and took the amount off
+    // the balance shown (BUG-541, GitHub issue 24): no page may show money as sent that was not.
+    // Held by wallet_tests.rs.
     widgets::card_with_header(ui, theme, t("wallet.send_sol"), |ui| {
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(t("wallet.to_label")).color(theme.text_secondary()).size(theme.font_size_body));
-            ui.add(
-                egui::TextEdit::singleline(&mut state.market.wallet_send_to)
-                    .desired_width(320.0)
-                    .hint_text(t("wallet.recipient_placeholder")),
-            ).hint("wallet.send_to_hint");
-        });
-        ui.add_space(theme.spacing_xs);
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(t("wallet.amount_label")).color(theme.text_secondary()).size(theme.font_size_body));
-            ui.add(
-                egui::TextEdit::singleline(&mut state.market.wallet_send_amount)
-                    .desired_width(140.0)
-                    .hint_text("0.0"),
-            ).hint("wallet.send_amount_hint");
-            ui.label(RichText::new("SOL").color(theme.text_muted())); // i18n-exempt: the SOL unit symbol
-            // MAX button
-            if with_hint(ui, "wallet.max_hint", |ui| widgets::secondary_button(ui, theme, t("wallet.max"))) {
-                state.market.wallet_send_amount = format!("{:.4}", state.market.wallet_balance);
-            }
-        });
-        ui.add_space(theme.spacing_sm);
-        let amount = state.market.wallet_send_amount.parse::<f64>().unwrap_or(0.0);
-        let can_send = !state.market.wallet_send_to.is_empty()
-            && amount > 0.0
-            && amount <= state.market.wallet_balance;
-        ui.add_enabled_ui(can_send, |ui| {
-            if widgets::Button::primary(t("wallet.send")).hint("wallet.send_hint").show(ui, theme) {
-                let amount_val = state.market.wallet_send_amount.parse().unwrap_or(0.0);
-                let to = state.market.wallet_send_to.clone();
-                state.market.wallet_transactions.insert(0, WalletTransaction {
-                    signature: format!("tx_{}", state.market.wallet_transactions.len() + 1),
-                    direction: "Sent".to_string(),
-                    amount: amount_val,
-                    counterparty: to,
-                    timestamp: t("wallet.just_now").to_string(),
-                });
-                state.market.wallet_balance -= amount_val;
-                state.market.wallet_send_to.clear();
-                state.market.wallet_send_amount.clear();
-            }
-        });
-        if !can_send && amount > state.market.wallet_balance && amount > 0.0 {
-            ui.label(
-                RichText::new(t("wallet.insufficient"))
-                    .size(theme.font_size_small)
-                    .color(theme.danger()),
-            );
-        }
+        ui.label(
+            RichText::new(tf("wallet.send_not_built", &[("website", &website_wallet(state))]))
+                .size(theme.font_size_body)
+                .color(theme.text_secondary()),
+        );
     });
+}
+
+/// The website's Wallet page on the server this app is on: the website chat's address there
+/// (call_gate::website_chat_here, the official server's when none is set) with /wallet for /chat.
+fn website_wallet(state: &GuiState) -> String {
+    let chat = crate::gui::pages::chat::call_gate::website_chat_here(state);
+    chat.strip_suffix("/chat").map(|origin| format!("{origin}/wallet")).unwrap_or(chat)
 }
 
 /// Right pane: transaction history + token list (read-only display).

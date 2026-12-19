@@ -1,17 +1,25 @@
 # The ship generator: every size from one order, colour-coded, side by side
 
-<!-- planned files: src/gui/pages/maps/lineup_view.rs data/ship/zone_kinds.ron data/ship/gen_rules.ron
-data/ship/drums.ron data/ship/orders/ -->
-
-**Status (2026-12-16):** plan; nothing of it is built. Written for the orchestrator to dispatch
-from, rung by rung (section 9). The operator will start the build after the usage reset of
-2026-12-17, and the player's home defaults onto the 1,000,000 module (master plan 1.10).
-**Code (planned):** a `ship_gen` module in `crates/humanity-ship/src/` (the generator: no GPU, no
-game, tested on its own); `src/gui/pages/maps/lineup_view.rs` (the side-by-side view on the Maps
-page); from rung 1, a flat zone-colour pass in the renderer.
-**Data (planned):** `data/ship/orders/<name>.ron` (one file per size), `data/ship/zone_kinds.ron`
-(every kind of part and its colour), `data/ship/gen_rules.ron` (the rules' numbers). It reads
-`data/ship/space_program.toml` (the per-person rows) and `data/homes/` (the home designs).
+**Status (2026-12-18):** rungs 0 and 1 built, and rung 2's first part (section 9): the generator, its
+data and its tests, the Compare ships view on the Maps page, every size in 3D at full scale for
+flying round with F9 (the operator's first goal), their materials (the second), and the player's
+home on a cell of the 1,000,000 module's floor, the hand-built seed ship deleted (the third: section
+9, rung 2). The rest of rung 2 (walking the curved floor, the underside, the other rows) and rungs 3
+to 5 are planned.
+**Code:** the `ship_gen` module in `crates/humanity-ship/src/ship_gen/` (`mod.rs` the order, the
+rules and the plan; `sizing.rs` the master plan's arithmetic; `parts.rs` the layout; `tests.rs`
+the master plan's numbers pinned; no GPU, no game); `src/gui/pages/maps/lineup_view.rs` (the
+side-by-side view on the Maps page); `ship_gen/shell.rs` (rung 1: the plan's surfaces for the
+patch tree, the cutaways, the lift openings) and `crates/humanity-ship/src/drums.rs` (the world's
+ship, the lineup, the patch settings, each surface's material); `crates/humanity-core/src/surface_patches.rs`
+(the patch tree, generalised from the planet's); `src/engine/zone_view.rs` (the zone view in the
+world) and the flat zone-colour material, type 28 (`MATERIAL_TYPE_FLAT_ZONE`, 90-fragment-main.wgsl);
+`crates/humanity-ship/src/ring_plots.rs` (rung 2: the world ship's plots, streets and shared places
+on its first ring's grid).
+**Data:** `data/ship/orders/<name>.ron` (one file per size), `data/ship/zone_kinds.ron` (every
+kind of part and its colour), `data/ship/gen_rules.ron` (the rules' numbers). It reads
+`data/ship/space_program.toml` (the per-person rows) and, from rung 2, `data/ship/shared_places.ron`
+(the shared places on the ring) and the shipped homestead design's door (`data/homes/shipped/`).
 **Related:** [ship-geometry.md](ship-geometry.md) (the recipes this writes),
 [habitat-generation.md](habitat-generation.md) (one generator, a curvature parameter),
 [home-grid.md](home-grid.md) (the cells, paths, lifts and underside),
@@ -58,8 +66,7 @@ colours, at true scale or each fitted. Section 7 is the real version of that ske
 | The stack: 5 m deck, 13 m underside, 2 m floor zone, then the hull | home-grid.md section 7 | the radii of the floor, deck, underside and hull |
 | One lift per cell; shared ramps; freight lifts at the landings | home-grid.md sections 4 and 8; `crates/humanity-ship/src/lifts.rs` (lifts as data) | places them by rule |
 | Shapes written as recipes, not triangles | ship-geometry.md section 3 (planned; rung 1 is `data/ship/drums.ron`) | its output, from rung 1 |
-| Zones and plots in today's ship | `crates/humanity-ship/src/ship_structure.rs` (`ShipZone.purpose`, `Plot`) | untouched until rung 2 (section 9) |
-| The hull wrap round today's seed ship | `crates/humanity-ship/src/hull.rs` | stays for the seed ship; generated ships get recipe hulls |
+| Zones and plots of the world ship | `crates/humanity-ship/src/ship_structure.rs` (`ShipZone.purpose`, `Plot`) | made by `ring_plots.rs` from the plan since rung 2 (section 9) |
 | Colours as data | `data/rooms.ron`'s `default_color`, which the Maps page's ship view fills rooms with | `data/ship/zone_kinds.ron` works the same way |
 | The per-person rows: bays, halls, works, parking | `data/ship/space_program.toml` | sizes the hubs and the locomotive |
 | The f64 camera, labels that never overlap, the level picker, the cutaway | the Maps page (`src/gui/pages/maps/camera.rs`, `src/gui/widgets/label_placer.rs`, `ship_view.rs`, `src/engine/map_cut.rs`) | the lineup is drawn with these |
@@ -165,15 +172,21 @@ the structural solver or the operator to correct).
 6. **Hubs.** The still part between the two rings of a pair: 60 m across and 40 m long at the
    sector car (3.17.3), with the docking collars, couplers, transfer cars, the pair's motors, the
    data room and the zero-g works. How hubs grow with the ring is judgement (`hub_scale`).
-7. **The locomotive and its hangars.** The space program's bow rows, times 1.4 for circulation and
-   1.1 for structure, on decks 15 m apart in a cylinder at 70% usable. Parking is 200 m2 a craft,
-   one craft per 20 people (master plan 3.19.3; `colony-locomotive.js`):
+7. **The locomotive and its hangars.** The space program's bow rows, with its allowances (1.4 for
+   circulation, 1.1 for structure) on a row it marks `net = true` (the bridge alone), on decks 15 m
+   apart in a cylinder at 70% usable. Parking is 200 m2 a craft, one craft per 20 people (master
+   plan 3.19.3; `colony-locomotive.js`):
 
    | Order | Bays and halls, gross | Parking, gross | The locomotive |
    |---|---|---|---|
-   | Colony 10,000 | 77,600 m2 | 244,900 m2 (795 craft) | 200 m across, about 220 m long |
-   | Colony 100,000 | 419,000 m2 | 1.54 km2 (5,000 craft) | 300 m across x 594 m, or 500 m x about 214 m |
-   | Colony 1,000,000 | 4.16 km2 | 15.4 km2 (50,000 craft) | 1 km across x about 534 m, or the craft berth in the end caps |
+   | Colony 10,000 | 50,800 m2 | 159,000 m2 (795 craft) | 200 m across, about 143 m long |
+   | Colony 100,000 | 273,000 m2 | 1.0 km2 (5,000 craft) | 300 m across x about 386 m, or 500 m x about 139 m |
+   | Colony 1,000,000 | 2.71 km2 | 10.0 km2 (50,040 craft) | 1 km across x about 347 m, or the craft berth in the end caps |
+
+   *Corrected 2026-12-17 (rung 0):* this table, master plan 3.19.3 and `colony-locomotive.js` had
+   applied the allowances to every row; the space program marks every bay row and the parking row
+   `net = false`, their areas being the whole deck already. The generator reads the rows from the
+   TOML and follows its flag.
 
    The order's `parking` field picks where the craft go. At the 1,000,000 size, the end caps,
    15.5 km across, have the room (derived).
@@ -242,6 +255,49 @@ judgement, added to the set's hues so that the key has a colour for each of its 
   place (the Maps page's cutaway, maps-zoom-to-anything.md 5.7). The half cut shows the floor, the
   deck and the underside in profile, the way the chat sketch did.
 
+**The materials look (goal 2, built 2026-12-18).** The operator's second goal: "Our second goal is
+to get them to render with proper textures." The zone view has two looks, swapped with X or in
+Settings, Graphics, "Ship look":
+- **Zone colours,** above: flat and unlit, for reading the plan.
+- **Materials,** the default: each surface drawn as what it is made of, in sunlight and shadow.
+  What a surface is made of is `data/ship/drums.ron`'s `materials`, by its part's role; how each
+  material looks is `data/ship/looks.ron`, one row a material:
+  - its pattern: plates in a running bond (a steel hull's strakes), a grid of panels (glass panes
+    in their frames, composite panels, radiators), mottle (grass and soil), smooth (water), or
+    void (air, left out of the shell so a cut shows the space empty);
+  - its colours, roughness and metallic;
+  - the plate's size, the seam's width and how much plate to plate varies.
+
+  A material that cannot stand bare has a `skin` in `drums.ron`: what holds it, drawn on every
+  face of the part but a cut (where the material itself shows) and the faces its `shows` lists
+  (`ship_gen::shell::Face`: inner, outer, side, cut; `Drums::face_material`). A shield's water is
+  held in tanks, so from outside every ship is its shield tanks' wall, white thermal paint, and the
+  water shows only where a cut opens them; a deck shows its grass and soil on top and its steel
+  plate underneath. Why (2026-12-18): every order carries its water shield outside its hull, so
+  the shield is the outermost layer, and its outside was drawn as deep water: the operator saw the
+  ships as "dark, near-black blue cylinders with little plating visible". The white is a real
+  thermal control paint's: AZ-93 gives back about 85% of sunlight (looks.ron cites it), where the
+  grey hull paint gives back about 55%. A drums.ron edit that changes only what a face is made of
+  rebuilds that face's patches (the zone view's reuse compares the materials as well as the
+  shapes).
+
+  The patterns are made on the graphics card (material type 29, `ship_look` in
+  `90-fragment-main.wgsl`), from each vertex's place on its surface in metres
+  (`ship_gen::shell::UV_WRAP_M`). Every line and plate is filtered by its size on screen, so a
+  12 mm weld seam on a hull seen from kilometres away is part of the plate's grey, never a shimmer.
+  Why made in the shader and not image textures: the ships are kilometres across, so an image
+  would repeat thousands of times and show its grid from afar, while these never repeat and take
+  no video memory. Scanned textures for the last metre under the eye are the next rung, a download
+  the operator chooses. The glass lets the light through (its `alpha` in looks.ron), drawn in the
+  transparent list with its frames solid. The Maps page's layer is always zone colours.
+  (Checked against the code 2026-12-18: `engine/zone_view.rs`, `drums.rs`, `ship_gen/shell.rs`.)
+
+  The pattern's numbers ride in the material's `params2`, the second colour in its `w`. The shared
+  shader tail reads a material with `params2.w` above zero as a body in the sky lit by its own sun
+  (`is_sky_body`, for the Moon), so type 29 is kept out of that rule beside the cloud deck, and its
+  Rust twin `key_lights::celestial_sun_for` with it. Before that, the first build drew every ship
+  solid red: lit by a "sun" of (1012, 12, 2.5).
+
 **How far each part reads** (derived by `zone-view-distances.js`). The arithmetic assumes the
 operator's screen: 2,560 pixels across, with a 60 degree view (the view angle is judgement). A part
 reads as a coloured shape at about 20 pixels and is still a dot of its colour at 2:
@@ -285,6 +341,16 @@ kilometres away, the 1,000,000 module from thousands, and single homes from a fe
     does, the website runs the same generator. If it does not, rung 0 writes the gap and the reason
     into this section, never silently.
   - **Never:** a second generator written in JS. Two copies of the rules would drift apart.
+  - **The gap, written down 2026-12-17 (rung 0):** the website does not show the lineup yet.
+    `humanity-ship` is a plain dependency of the root package, so the generator is in the `wasm`
+    feature's build; it is pure Rust and reads its files through `std::fs`, which a browser build
+    would replace with the files fetched. But nothing on the website loads a wasm module today: no
+    page imports one (`src/wasm_entry.rs` has no loader), CI builds none, and this machine has no
+    wasm32 target to check the build with. So the mirror waits for the website's first wasm
+    loader. Until then the website's Maps page (`web/pages/maps.html`) has no Compare ships view.
+    A route without wasm, if that loader stays far off: a test writes the generator's plans as
+    JSON into `web/shared/`, checked fresh the way `check-library-fresh.js` checks the Library,
+    and the website draws them. The rules stay in one place either way.
 
 ## 8. Budgets
 
@@ -294,15 +360,24 @@ kilometres away, the 1,000,000 module from thousands, and single homes from a fe
   beyond the page itself.
 - **The 3D zone view (rung 1 on):** one flat, unlit colour a surface, which costs less than the
   normal lit draw. It sits behind its own switch; with the switch off, the frame is the same, bit
-  for bit.
+  for bit. Bounded by data/ship/drums.ron (2026-12-18):
+  - **Draws:** at most `max_leaves` (2,000) a frame.
+  - **Roots:** every size together, whole, is 777 (tested at under half the leaves).
+  - **Patch size:** about 20 KB a patch (357 points and 2,304 indices at grid 16).
+  - **Video memory:** up to about 120 MB kept (three budgets' worth) and about 40 MB in view.
+  - **CPU:** up to `build_ms` (2 ms) a frame while building, then the selection alone.
+  - **Measured:** at the vantages in rung 1.
 - **Memory:** a plan is kilobytes. The far field of a 15 km ring is ship-geometry's rung 6.
 - **Network:** none. Orders are local data files. A server's generated ship will send its order,
   a few hundred bytes, never its triangles.
 - **No caches across runs** (CLAUDE.md's no-caches rule):
   - Every load generates the plan again from its order.
   - The plan in memory is rebuilt whenever the order file's version changes.
-  - It obeys the one "turn off all reuse" switch (`HUMANITY_NO_REUSE=1`; the reuse rule) and is
-    listed in `crates/humanity-core/src/reuse.rs`.
+  - It obeys the one "turn off all reuse" switch (`HUMANITY_NO_REUSE=1`; the reuse rule), and
+    each place that keeps something says so where it is declared, with a `// reuse: site:` comment
+    (the lineup's loaded plans, the zone view's shell and its built patches); `reuse.rs` keeps only
+    the rule (checked against the code 2026-12-18: `tests/reuse_switch_lint.rs` fails a site list
+    written back into it).
 
 ## 9. Rungs
 
@@ -329,20 +404,141 @@ Each rung is a piece of the final system, never a stand-in to throw away.
    - **The palette:** its hex values read from the source figure.
    - **The website mirror,** or the gap written down (section 7).
    - **Proof:** `just snapshot` of the view.
-1. **The shell in 3D, the 1,000,000 ring first** (the player's home goes there).
-   - **The recipes:** the plan writes ship-geometry's recipes. This rides on ship-geometry's rung 1
-     (`data/ship/drums.ron`, the drum shell the real way) and waits for it.
-   - **The zone view:** a Maps layer, a toggle in the world, and a showcase verb `zone_view` for
-     rigs, with the three cutaways.
-   - **Checks:** `just verify-runtime`, and a vantage per size.
+   - **Built 2026-12-17.** `crates/humanity-ship/src/ship_gen/`, the data above and
+     `src/gui/pages/maps/lineup_view.rs`; 16 tests in `ship_gen/tests.rs`, each seen red (its
+     header says how); `ship_gen_data_parses` runs in `just validate-data`; the snapshots are
+     `maps_compare_ships` and `maps_compare_ships_fitted`. The calls made on the way, each
+     changeable in data or code without a new design:
+     - The sector car and the 10,000 module order a radius (250 m and 1 km, as 3.17 and 3.19 do);
+       the 100,000 and 1,000,000 modules order homes and the generator searches the radius
+       (2,465 m and 7,765 m). A search for 7,941 homes finds 995 m, not 1 km.
+     - The 100,000 and 1,000,000 orders are bands with the glass roof (3.21's proposal); `shape:
+       Drum` in the order makes them drums, and the tests pin both.
+     - Radiators stand on each drum's outer end caps until rung 5 places them for good; a band's
+       roof is its radiator, so a band has no separate radiator part.
+     - A hub's inside is split into power, works and hangars by judgement (3.17.3 names what is
+       there, not where).
+     - The band's hull skin is worked at the hull radius with walls from the crown down to the
+       hull: 2.18 m2 a m2 of floor. 3.21.7 used the floor radius and 66 m walls (989 km2 against
+       the generator's 993 km2 at the 1,000,000 size).
+     - The structure's mass is not reported until rung 4's solver sizes the members.
+     - Corrections found by the tests: the steel wall of 3.19.2 (6.9 t/m2 at 355 MPa, not 7.0) and
+       the locomotive (section 4.7), both noted in the master plan with the date.
+     - **Cost:** a plan of any size is under 300 parts and generates in under 10 ms (both tested);
+       the view keeps the five plans between frames, tagged with the files' stamp (checked once a
+       second, every frame with `HUMANITY_NO_REUSE=1`), and paints only what is on the canvas.
+       No GPU work beyond the page's own shapes.
+**The order of work (the operator, 2026-12-18, answering what needs models).** Verbatim, in order:
+"Getting the ships to spawn as the simple colors in their full size close together so I can easily
+look at them with the f9 dev flight cheat." Then: "Our second goal is to get them to render with
+proper textures." Then: "Then we can start building the homestead design around a centralized
+pillar for each home aka the elevator with utility lines." On models: "I'm fully open to creating
+placeholder models just so we can get everything tested and in game. Simplicity is great.
+Especially if we make it easy for people to modify the procedural shapes too." Plot size is open
+(his wish: "possibly even 1597 by 987 per homestead", 47 x 47 cells), so a plot stays data, so many
+cells across and along, never one size in code. Rung 2 below waits for the third goal.
+
+1. **The shell in 3D, every size at full scale side by side.**
+   - **Built 2026-12-18**, together with ship-geometry's rung 1:
+     - **The shell** (`ship_gen/shell.rs`): every solid of revolution's faces from the plan in f64
+       (rings, end caps, shields, the hull, the decks, the band's vault roof), the cutaways (whole,
+       half along the axis, across), each surface with its plate's depth and, through
+       `data/ship/drums.ron`'s `materials`, its material.
+     - **The lift openings** in each end cap, cut exactly, with their walls.
+     - **Faces that lie on one another settled exactly** (`resolve_coplanar_faces`). The plan's
+       parts overlap: the radiators on an end cap's face, the cap over the layers' ends, the
+       bearing inside the cap. Coplanar faces flickered against each other at the 10,000-home
+       ring's edge. On each shared plane, cylinder or cut face:
+       - **Two solids touch:** both faces go.
+       - **Both faces point the same way:** the later part shows, as Maps paints it, and the other
+         is cut back round it.
+       A test checks every size and cut pair by pair.
+     - **Stable keys** so a saved change rebuilds only the surfaces it touched.
+     - **The patch tree** (`humanity_core::surface_patches`): split by screen error, f32 offsets
+       from f64 anchors, skirts at the seams.
+   - **The lineup** (`data/ship/drums.ron`'s `lineup`): every order in `data/ship/orders/` side by
+     side along +z, smallest first, floors level with the world ship's floor, starting past its hull
+     (since rung 2; it started past the hand-built ship's far end before); a new order file joins the
+     row by itself. One ship alone where the home's ship stands, for rigs, with the `zone_view_ship`
+     pin.
+   - **The zone view in the world** (`src/engine/zone_view.rs`):
+     - **Switching it:** the Z key steps your ship alone, every size beside it, cut in half, cut
+       across (since rung 2 the world ship is always drawn, so there is no "off"; before it, Z
+       stepped off, whole, half, across). The same choice is in Settings, Graphics, as "Ship zone
+       view", with its cost. The Maps page has a "Ship zones"
+       layer, and rigs have the `zone_view` and `zone_view_ship` showcase verbs.
+     - **What it draws:** each surface in its zone kind's flat colour, unlit (material type 28),
+       casting no shadow; or, in the materials look (goal 2, the X key, section 6), as what it is
+       made of, lit and shadowed (material type 29, `data/ship/looks.ron`).
+     - **Always**, "aboard" reaches the drawn ships' box, so flying among them keeps the ship's
+       frame, and the scene's far plane reaches past the farthest drawn ship. Without that, the
+       Render distance setting (500 m unless changed) cut every ship off a few hundred metres out,
+       found at the first boot (2026-12-18); the setting's hint now says your ship always draws
+       whole.
+   - **Checks:** the shell's tests (patches on their surfaces, the cutaways, faces outward, the
+     openings exact holes, keys, placement, the tree's budget), the lineup's, `just
+     verify-runtime`, and a vantage per size (`zones-<size>-half`, `zones-colony-1m-floor`,
+     `zones-lineup`).
+   - **Cost:** see section 8's zone view line.
 2. **The floor, and the player's home on the 1,000,000 ring:**
-   - cells, paths, lifts, ramps and the underside's lanes;
-   - near the camera, the real home designs from `data/homes/`, and coloured cells beyond;
-   - the starts file points at `colony_1m`, and the player's home stands on its cell there;
-   - walking the 9.3 km floor in f64 frames (CLAUDE.md's planet-scale rule).
-   - **A proposal for this rung, the operator's to decide when it comes:** the hand-made seed ship's
-     places (the Commons, the mess hall) become cells and buildings on the generated ring, so the
-     ship has one source instead of two.
+   - **Built 2026-12-18 (the operator's third goal):** the hand-made seed ship is gone on his yes
+     ("Yes, delete them"): `data/blueprints/ship_structure.ron` (removed; mothership-1, First Street, the
+     cabin block, the districts), both 55 x 89 m homesteads, the cabin and apartment starts, the hull
+     wrap (`hull.rs`, `hull_profile.ron`, the H key). In their place:
+     - **The world ship's places** (`crates/humanity-ship/src/ring_plots.rs`), made again from the
+       files at every load, on the game and the relay alike: the ship `drums.ron` names
+       (`world_ship`, colony_1m) is planned, and its first ring's grid holds the seed ship's shared
+       places (`data/ship/shared_places.ron`: the Commons with its mess hall, General Services and
+       the South Commons, keeping their zone ids so the data keyed to them still finds them),
+       twelve homestead plots on the row pairs nearest halfway along (p1 nearest), each pair's
+       street (its round path, read "Street N") and the spine (the cross path at the floor's lowest
+       point, read "Main Street") joining every street. General Services stands on the pair nearest
+       halfway, the Commons three pairs fore and the South Commons four aft, so both mess halls
+       stand among the homes and none is more than four pairs from one (the five-minute walk rule,
+       ship-homes-and-logistics.md 2.9). Open spans join zones a step apart (0.6 m or less) and the
+       Maps levels merge floors within a step, because a place two cells round stands 0.24 m over
+       the spine: the ring is walked from a home to its street, along Main Street and up to the
+       Commons with no corridor between the ways. Each plot and place stands on the path's top at its far edge round, the
+       floor's highest point under it (9 cm over the grass at column 0's far edge). The plots
+       use the SHIPPED design's door, so every computer and the relay make the same ship hash.
+     - **The home:** `data/homes/homestead.ron`, one person on one cell (21 x 34 m): a 5 x 8 m
+       house round the pillar at the eye of the Fibonacci spiral (a 3 x 2 m command center holding
+       the trunk's shaft, the command seat and the spiral stair's well, with a 1,600 kg lift's shaft
+       just outside the back wall), four greenhouses, a hens' coop and open grass (minimum-home.md
+       5.1, home-grid.md sections 3 and 4). The living room is a studio (a room type of its own:
+       living, kitchen and bed, its station the wardrobe), the mirror over the wet corner's basin
+       reflects and is the look editor's station, and the command seat has every page of the game
+       round it on ten 36-inch screens (the acre bedroom's battlestation, in-world-screens.md
+       section 6). Its household is `data/machines/home_cell.ron`: the furniture, the respawn pod by the
+       lift, the greenhouses' beds and towers, and the ship's water main and 400 V feed where they
+       come up the trunk (`trunk_water`, `trunk_power` in the catalog). One start.
+     - **The home pod and the lift** (the same day, the end of goal 3): a pod under every plot,
+       18 m down on the underside's floor (`data/ship/home_pod.ron`, `ring_plots::HomePod`, zone
+       `pod-<plot>` after the shared places and the streets), the one under the home furnished by its
+       household (zone `home-pod`): the workbench, smelter, electronics bench, mushroom cabinet,
+       battery, CO2 scrubber, cistern, greywater recycler, composter and the stores, so First Steps
+       is walked to its end in the home. The lift (`home_lift`, 1.0 m/s, home-grid.md section 4)
+       stands in the pod and rises 18 m in a concrete shaft to the house; its stops are its own
+       body's floors and those of every zone its shaft rises into (`lifts::stops_through`), and the
+       footing lets the car carry its rider through the house's lift-room floor
+       (`Footing::shaft_over`). The Maps page gains Basement 1, the pods' level.
+     - **The zone view** draws the world ship always, round the home, in its materials; Z steps
+       your ship alone, every size beside it (the row now starts past the world ship's hull), and
+       the cuts. The glass is see-through (`looks.ron`'s `alpha`), and in the materials look the
+       cells' layer is open floor (Void), so the homes stand on the soil.
+     - **Why these calls:** column 0 of the even rows because cells at the same place round stand
+       level, column 0 curves least, and one design then fits every plot without turning (the odd
+       rows wait for a mirrored design); twelve plots, as the seed ship had; the generator's files
+       are built into the exe (`embedded_data.rs`), so an install that unpacks only those copies
+       still has its ship and its home.
+   - Still to build: the underside's floor and lanes as places to walk (the pod's roller door stays
+     shut), the spiral stair down the pillar, the opening over each lift's shaft in the deck and the house's floor (the car rides through
+     both, and a landing's gate bars it while the car is away, but both are drawn whole: the shell cuts
+     only the end caps' discs so far, and a cylinder's cut is the same clipping in its own (x, arc)
+     frame); walking the whole 9.3 km
+     floor in f64 frames (the floor is flat under each zone today, fine near the lowest point;
+     CLAUDE.md's planet-scale rule); the odd rows and the cells further round; coloured cells and
+     other homes beyond the camera.
 3. **The far side overhead:** the 15 km ring's far side as cluster levels of detail and impostors
    (ship-geometry.md rung 6). This is what makes the default home look grand, so it comes straight
    after the floor.
@@ -353,8 +549,8 @@ Each rung is a piece of the final system, never a stand-in to throw away.
 
 ## 10. Risks
 
-- **Two sources of truth until rung 2.** The hand-made seed ship (`data/blueprints/ship_structure.ron`)
-  and the generated orders describe ships separately. Rung 2's proposal ends that.
+- **Two sources of truth: ended 2026-12-18.** The hand-made seed ship is deleted, and the world's
+  places are made from the generator's plan (rung 2).
 - **The parked minimum-home branch** (`refs/heads/home-data-model`) edits many files in
   `crates/humanity-ship/src/`, its `lib.rs` among them. Rung 0 adds a new module and touches
   existing files only to register it, so expect a one-line merge in `lib.rs`. Dispatch it in its own

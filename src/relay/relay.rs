@@ -4573,29 +4573,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                             let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
                                         }
                                         // ── Moderation commands ──
+                                        // Logged in the admin log (handlers/broadcast.rs `mod_command`, BUG-535).
                                         "/kick" | "/ban" | "/unban" | "/mod" | "/unmod" | "/mute" | "/unmute" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            let target_name = trimmed.split_whitespace().nth(1).unwrap_or("").to_string();
-
-                                            if target_name.is_empty() {
-                                                let private = RelayMessage::Private {
-                                                    to: my_key_for_recv.clone(),
-                                                    message: format!("Usage: {} <name>", cmd),
-                                                };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let result = handle_mod_command(
-                                                    &state_clone, &cmd, &role, &target_name, &my_key_for_recv
-                                                ).await;
-                                                let private = RelayMessage::Private {
-                                                    to: my_key_for_recv.clone(),
-                                                    message: result,
-                                                };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                                // Refresh peer list after role/status changes.
-                                                broadcast_peer_list(&state_clone).await;
-                                                broadcast_full_user_list(&state_clone).await;
-                                            }
+                                            let target_name = trimmed.split_whitespace().nth(1).unwrap_or("");
+                                            crate::relay::handlers::broadcast::mod_command(&state_clone, &my_key_for_recv, &cmd, target_name).await;
                                         }
                                         // Reports (handlers/reports.rs): /report says how reports are made now, /reports reads
                                         // reports_v2, /reports-clear deletes the decided ones.
@@ -4865,8 +4846,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         // node behind a router has no URL to fetch, but it can
                                         // dial OUT; pinning its key here lets its inbound hello
                                         // verify, and the peering rides the socket it opens.
-                                        // The key is shown copyable on that node's Host Node
-                                        // page. url is a non-http marker so the outbound
+                                        // The key is shown copyable in that server's Server
+                                        // settings, under Federation. url is a non-http marker so the outbound
                                         // dialer skips this row (it only dials http/https).
                                         "/server-add-key" => {
                                             let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
@@ -4880,7 +4861,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                 // Dilithium3 since 2026-09-06; 64 (Ed25519) refused every current key.
                                                 let key_ok = crate::relay::handlers::federation::is_server_key(&key);
                                                 if !key_ok {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /server-add-key <server-key> [name]\nA server key is 3,904 hex characters: copy it from the other node's Host Node page (Federation key, Copy).".to_string() };
+                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /server-add-key <server-key> [name]\nA server key is 3,904 hex characters: copy it from the other server's Server settings, under Federation (This server's federation key, Copy).".to_string() };
                                                     let _ = state_clone.broadcast_tx.send(private);
                                                 } else {
                                                     let display_name = name.unwrap_or_else(|| format!("node-{}", humanity_core::text::prefix(&key, 8)));

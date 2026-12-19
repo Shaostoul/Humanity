@@ -11,10 +11,12 @@ status; what each app has today, read from the code:
 | Phase | Website (`web/pages/wallet-app.js` on `web/shared/wallet.js`) | Desktop (`src/gui/pages/wallet.rs`) |
 |---|---|---|
 | 1, view | Address, QR, SOL and token balances, history (`getSignaturesForAddress`) | Derived address and QR. No balance is fetched: nothing outside the snapshot test sets `wallet_balance` |
-| 2, send | `sendSOL`, `sendSPLToken` | A send form whose Send button only adds a "Sent" line to the local list and lowers the shown balance; no transaction is built or sent |
+| 2, send | `sendSOL`, `sendSPLToken` | None: the send card says the desktop cannot send yet and names the website's Wallet page on this app's server. (Until 2026-12-17 a send form stood there whose Send button only added a "Sent" line to the local list and lowered the shown balance; removed as BUG-541, GitHub issue 24, held by `src/gui/pages/wallet_tests.rs`.) |
 | 3, swaps | Jupiter (`getSwapQuote`, `executeSwap`) | None |
 | 4, staking | `stakeSOL`, stake accounts, unstake | None |
 | 5, NFTs | An NFTs tab (`getNFTs`, Metaplex metadata) | None |
+
+**Checked against the code 2026-12-17** (BUG-541): the desktop's phase 2 row above.
 
 The desktop page is behind the website in every phase, against the rule that native leads (CLAUDE.md,
 "Web MIRRORS native"). The relay also has a read-only balance route,

@@ -5,7 +5,7 @@
 //
 // Usage:
 //   node scripts/draw-homes.js <out folder> [kind ...]        shipped designs (data/homes/shipped/<kind>.ron);
-//                                                             no kind draws every shipped design but the cabin
+//                                                             no kind draws every shipped design
 //   node scripts/draw-homes.js <out folder> --file <x.ron> [--terrace N] [--prefix p]
 //                                                             a draft in the same shape (a row house before it
 //                                                             is data), N side by side as a terrace
@@ -545,7 +545,7 @@ function main(argv) {
     jobs.push([design, { copies, prefix, title, source: `Drawn from ${path.basename(file)} (a draft, not yet game data) by scripts/draw-homes.js` }]);
   } else {
     const dir = path.join(ROOT, 'data/homes/shipped');
-    const kinds = rest.length ? rest : fs.readdirSync(dir).filter((n) => n.endsWith('.ron')).map((n) => n.slice(0, -4)).filter((k) => k !== 'cabin');
+    const kinds = rest.length ? rest : fs.readdirSync(dir).filter((n) => n.endsWith('.ron')).map((n) => n.slice(0, -4));
     for (const kind of kinds) {
       const design = parseRon(fs.readFileSync(path.join(dir, `${kind}.ron`), 'utf8'));
       jobs.push([design, { copies, prefix, title, machines: machinesFor(kind, design) }]);

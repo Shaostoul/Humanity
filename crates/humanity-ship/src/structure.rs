@@ -158,6 +158,11 @@ pub struct StructureType {
     /// them is the feet's (rung 2a), riding an elevator is standing.
     #[serde(default)]
     pub anchors: Vec<String>,
+    /// How fast an Elevator's car travels, metres a second; None for the game's default
+    /// (engine/footing.rs `ELEVATOR_SPEED_M_S`). The home's lift names its own, 1.0, the 1,600 kg
+    /// lift's (docs/design/home-grid.md section 4; 2026-12-18).
+    #[serde(default)]
+    pub speed_m_s: Option<f32>,
 }
 
 /// The structural-type registry, parsed once + embedded at compile time (same pattern as
@@ -245,6 +250,32 @@ pub struct ZoneFiller {
     /// flag exists so a future entry can opt out without a struct change.)
     #[serde(default = "default_true_filler")]
     pub color_from_zone_type: bool,
+    /// A smaller unit for a zone too small for one `footprint` with its `inset` (2026-12-18: the
+    /// home pod's stores are a 1.8 m strip, the ship's pallet racks 4 m deep with a 1.5 m walkway
+    /// round them). Tiled the same way but from the zone's FAR corner (its greatest x and z), so a
+    /// strip's units stand against its far wall and leave their aisle on its near side. None: a
+    /// zone too small for the footprint stays empty.
+    #[serde(default)]
+    pub narrow: Option<NarrowFiller>,
+}
+
+/// [`ZoneFiller::narrow`]: the unit a zone too small for the filler's own footprint gets, its
+/// fields meaning what the filler's do.
+#[derive(Debug, Clone, Deserialize)]
+pub struct NarrowFiller {
+    pub footprint: (f32, f32),
+    pub spacing: f32,
+    pub inset: f32,
+}
+
+/// How many units (fw, fd) metres, `spacing` apart and `inset` from the walls, tile a zone floor
+/// zw x zd metres: (across x, deep z), and the step between neighbours (x, z).
+fn filler_grid(fw: f32, fd: f32, spacing: f32, inset: f32, zw: f32, zd: f32) -> (u32, u32, f32, f32) {
+    let step_x = (fw + spacing).max(0.5);
+    let step_z = (fd + spacing).max(0.5);
+    let usable_w = (zw - 2.0 * inset).max(0.0);
+    let usable_d = (zd - 2.0 * inset).max(0.0);
+    ((usable_w / step_x).floor() as u32, (usable_d / step_z).floor() as u32, step_x, step_z)
 }
 
 fn default_true_filler() -> bool {
@@ -277,22 +308,38 @@ impl ZoneFiller {
     /// The (x, z) MIN CORNERS of every instance this filler tiles into a zone floor whose min
     /// corner is (ox, oz) and whose extent is (zw, zd): a grid kept `inset` from the walls with
     /// `spacing` between instances. Shared by the mesh bake and the stock piles, so the crates sit
-    /// on the racks that were actually built.
+    /// on the racks that were actually built. Each is [`Self::footprint_in`] the zone.
     pub fn cells(&self, ox: f32, oz: f32, zw: f32, zd: f32) -> Vec<(f32, f32)> {
-        let (fw, fd) = self.footprint;
-        let step_x = (fw + self.spacing).max(0.5);
-        let step_z = (fd + self.spacing).max(0.5);
-        let usable_w = (zw - 2.0 * self.inset).max(0.0);
-        let usable_d = (zd - 2.0 * self.inset).max(0.0);
-        let nx = (usable_w / step_x).floor() as u32;
-        let nz = (usable_d / step_z).floor() as u32;
+        let ((fw, fd), spacing, inset, far) = self.unit_in(zw, zd);
+        let (nx, nz, step_x, step_z) = filler_grid(fw, fd, spacing, inset, zw, zd);
         let mut out = Vec::with_capacity((nx * nz) as usize);
         for iz in 0..nz {
             for ix in 0..nx {
-                out.push((ox + self.inset + ix as f32 * step_x, oz + self.inset + iz as f32 * step_z));
+                let (dx, dz) = (ix as f32 * step_x, iz as f32 * step_z);
+                out.push(if far {
+                    (ox + zw - inset - fw - dx, oz + zd - inset - fd - dz)
+                } else {
+                    (ox + inset + dx, oz + inset + dz)
+                });
             }
         }
         out
+    }
+
+    /// The (width X, depth Z) of each unit [`Self::cells`] tiles into a zone zw x zd metres: the
+    /// filler's `footprint` where one fits, else its `narrow` unit's.
+    pub fn footprint_in(&self, zw: f32, zd: f32) -> (f32, f32) {
+        self.unit_in(zw, zd).0
+    }
+
+    /// The unit a zone zw x zd metres gets: (footprint, spacing, inset, tiled from the far corner).
+    fn unit_in(&self, zw: f32, zd: f32) -> ((f32, f32), f32, f32, bool) {
+        let (fw, fd) = self.footprint;
+        let (nx, nz, _, _) = filler_grid(fw, fd, self.spacing, self.inset, zw, zd);
+        match &self.narrow {
+            Some(n) if nx == 0 || nz == 0 => (n.footprint, n.spacing, n.inset, true),
+            _ => (self.footprint, self.spacing, self.inset, false),
+        }
     }
 }
 

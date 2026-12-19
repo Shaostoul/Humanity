@@ -110,6 +110,8 @@
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
+  /* In the chat box no help button stands at the window's top right (shell.js hides it there). */
+  :root[data-in-chat-box] #room-bar { padding-right: var(--space-xs); }
   #room-bar #channel-header { display: none !important; }
   #room-bar-rooms,
   #room-bar-menu {

@@ -74,6 +74,19 @@ DEVELOP_GB=25
 BOLD="" YELLOW="" RED="" PLAIN=""
 say()  { printf '\n%s== %s%s\n' "$BOLD" "$*" "$PLAIN"; }
 note() { printf '   %s\n' "$*"; }
+
+# The app's own words for a key of data/i18n/en.json (dotted: settings.start_at_sign_in), read from
+# the code in $REPO_DIR, so what this script tells a person to click is what the app shows: the
+# dev-box ending named a switch that had been renamed (GitHub issue 11, 2026-12-16). Glossary marks
+# ([[term]], [[words|term]]) become plain words. The key itself if the words cannot be read.
+app_words() {
+  ( cd "$REPO_DIR" 2>/dev/null && node -e '
+    let v = require("./data/i18n/en.json");
+    for (const k of process.argv[1].split(".")) v = v && v[k];
+    if (typeof v !== "string") process.exit(1);
+    process.stdout.write(v.replace(/\[\[(?:([^\]|]*)\|)?([^\]]*)\]\]/g, (m, words, term) => words || term));
+  ' "$1" ) 2>/dev/null || printf '%s' "$1"
+}
 warn() { printf '   %sNOTE:%s %s\n' "$YELLOW" "$PLAIN" "$*"; }
 fail() { printf '\n   %sSTOPPED:%s %s\n' "$RED" "$PLAIN" "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -511,7 +524,7 @@ finish() {
     note "- On the Windows PC, in the Claude app: a new SSH environment for $USER@$(hostname -I | awk '{print $1}'), folder $REPO_DIR."
     note "- Claude's memory from the Windows PC belongs in:"
     note "  $HOME/.claude/projects/$(printf '%s' "$REPO_DIR" | tr '/' '-')/memory/"
-    note "- To open HumanityOS when you sign in: start it, then Settings > Account > 'Open HumanityOS when I sign in'."
+    note "- To open HumanityOS when you sign in: start it, then in Settings > Account, under '$(app_words settings.start_at_sign_in)', choose '$(app_words settings.start_at_sign_in_open)'."
   fi
   say "Everything development needs, checked (just doctor)"
   ( cd "$REPO_DIR" && just doctor ) || note "(The lines marked MISSING above say how to fix each one; the sign-ins are expected until you do them.)"

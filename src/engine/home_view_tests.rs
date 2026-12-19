@@ -1,4 +1,4 @@
-//! The home's view against each system's own numbers, on the shipped family homestead entered with
+//! The home's view against each system's own numbers, on the shipped homestead entered with
 //! no GPU (engine/sim_home.rs `enter`, as world_sim_tests.rs does), and its build schedule
 //! (companion play rung 1, 2026-11-28; docs/design/companion-play.md section 11's gates).
 use super::*;
@@ -21,7 +21,8 @@ fn scratch_saves(tag: &str) -> std::path::PathBuf {
     dir
 }
 
-/// The family homestead (the default start's first household), entered, its first tower planted,
+/// The shipped homestead (the default start's first household; the acre's family household until
+/// 2026-12-18), entered, its first tower planted,
 /// and stepped `secs` game seconds a second at a time, so every system has published its status.
 pub(crate) fn homestead(tag: &str, secs: usize) -> Homestead {
     let mut home = sim_home::enter(&data_dir(), scratch_saves(tag));
@@ -64,6 +65,18 @@ pub(crate) fn page_state(home: &mut Homestead) -> crate::gui::GuiState {
 #[test]
 fn the_views_numbers_are_each_systems_own() {
     let mut home = homestead("numbers", 5);
+    // Since 2026-12-18 the shipped home (data/machines/home_cell.ron) places no automated machine of
+    // its own (the acre's household had a smelter and a workbench), so one grain mill is set down
+    // in it here, as a household file places one, and the home stepped once more so the crafting
+    // tick reports it; the automated machines' check below then has a machine to read.
+    {
+        use humanity_core::ecs::components::{AutoRefine, MachineInstanceId, MachineType};
+        let world = &mut home.sim.game_world.world;
+        if world.query::<&AutoRefine>().iter().next().is_none() {
+            world.spawn((AutoRefine { recipe_id: "grind_flour".into(), keep: Some(5) }, MachineInstanceId("grain_mill_view_check".into()), MachineType("grain_mill".into())));
+        }
+    }
+    home.step(1.0);
     let view = view_of(&mut home);
     let world = &home.sim.game_world.world;
     let data = &home.sim.data_store;
@@ -83,9 +96,14 @@ fn the_views_numbers_are_each_systems_own() {
         assert!((fold.litres - litres).abs() <= 0.05, "the {} fold holds {} L, its tanks {litres} L", fold.machine, fold.litres);
     }
 
-    // Power: the battery's charge, and the folds against the batteries.
+    // Power: the battery's charge, and the folds against the batteries. Since 2026-12-18 the
+    // shipped home has no battery of its own: its power comes up the trunk from the ship
+    // (data/machines/home_cell.ron's `trunk_power`), so the number held against a number that is
+    // not zero is what it draws from the ship. (Until then the acre's household held 16,000 Wh.)
     let ps = *data.get::<std::sync::Mutex<humanity_systems::electrical::PowerStatus>>("power_status").unwrap().lock().unwrap();
-    assert!(ps.battery_wh > 0.0, "the homestead's batteries hold nothing: {ps:?}");
+    assert!(ps.ship.fed && ps.ship.drawn_w > 0.0, "the homestead draws nothing from the ship: {ps:?}");
+    let feed = view.power.ship.as_ref().expect("the view folds the ship's feed");
+    assert!((feed.drawn_w - ps.ship.drawn_w).abs() <= 0.5, "the view draws {} W from the ship, electrical {} W", feed.drawn_w, ps.ship.drawn_w);
     assert!((view.power.battery_wh - ps.battery_wh).abs() <= 0.5, "the view's battery holds {} Wh, electrical's {} Wh", view.power.battery_wh, ps.battery_wh);
     let banks: f32 = world.query::<&Battery>().iter().map(|b| b.charge_wh).sum();
     let folded: f32 = view.power.batteries.iter().map(|b| b.charge_wh).sum();
@@ -154,6 +172,9 @@ fn the_views_numbers_are_each_systems_own() {
 fn the_family_homesteads_view_is_at_most_16_kb() {
     let cap = humanity_systems::home_view::JSON_CAP_BYTES;
     let mut home = homestead("size", 5);
+    // Every grow machine is an area since the dashboard (rung D1), planted or not, so the view is
+    // measured with the farm's grow places published as the drawn world publishes them.
+    publish_grow_places(&mut home);
     let view = view_of(&mut home);
     let json = view.to_json();
     println!("home view: {} bytes of JSON ({} grow areas, {} animals, {} machine rows, {} needs)", json.len(), view.crops.len(), view.herd.len(), view.machines.len(), view.needs.len());
@@ -201,6 +222,35 @@ fn the_family_homesteads_view_is_at_most_16_kb() {
     println!("home view, every grow machine planted: {} bytes of JSON ({} grow plots, {} grow areas)", json.len(), plots.len(), full.crops.len());
     assert!(plots.len() > 1, "the family homestead publishes {} grow plots", plots.len());
     assert!(json.len() <= cap, "with every grow machine planted the view is {} KB of JSON, over the {} KB cap", json.len() / 1024, cap / 1024);
+}
+
+/// The farm's grow places for the homestead's every grow machine, as the drawn world publishes them
+/// (engine/home_meshes.rs `publish_grow_plots`: a tower's cups from its design, a bed's plots from
+/// its grow medium), which a headless home does not: the view's areas come from them (rung D1).
+fn publish_grow_places(home: &mut Homestead) {
+    use humanity_systems::farming::lighting::GrowPlot;
+    let media = humanity_systems::grow_machines::load_grow_media(&data_dir());
+    let towers = crate::gui::load_tower_configs(&data_dir());
+    let mut plots: Vec<GrowPlot> = Vec::new();
+    let mut instances: std::collections::HashMap<String, Vec<(String, u32)>> = std::collections::HashMap::new();
+    for i in home.gui.homes.home_machines.as_ref().map(|h| h.all_instances()).unwrap_or_default() {
+        let Some(m) = media.iter().find(|m| m.matches(&i.machine)) else { continue };
+        let tower = i.machine.strip_prefix("aeroponic_tower_").and_then(|k| towers.iter().find(|t| t.id == k));
+        plots.push(GrowPlot {
+            id: i.id.clone(),
+            aliases: tower.map(|t| vec![t.id.clone()]).unwrap_or_default(),
+            pos: [0.0; 3],
+            footprint_m2: 1.0,
+            cups: tower.map_or(0, |t| t.slots),
+            outdoors: false,
+            enclosure: m.enclosure.clone(),
+        });
+        if tower.is_none() {
+            instances.entry(i.machine.clone()).or_default().push((i.id.clone(), m.plots.max(1)));
+        }
+    }
+    home.sim.data_store.insert("grow_plots", plots);
+    home.sim.data_store.insert("grow_instances", instances);
 }
 
 /// A section's JSON size, for the size test's breakdown.
@@ -252,9 +302,9 @@ fn the_version_holds_while_nothing_changed() {
 /// THE PAGE FITS A PHONE (section 11's gate, in the manner of `the_recovery_phrase_card_fits_a_phone`):
 /// the family homestead's view at the operator's phone's 412 points wide (tall enough to draw the
 /// whole page at once, `your_home::tests::PHONE_WHOLE_PAGE`), Android's bars off the screen, the phone's touch sizes
-/// on, every section open: one column, no word drawn past the side of the screen or cut off by what
-/// holds it (a phone has no sideways scrolling), and every header a finger can hit (at least the
-/// theme's touch target, 44 points, each way).
+/// on: one column of widgets, no word drawn past the side of the screen or cut off by what holds it
+/// (a phone has no sideways scrolling), and every control a finger can hit (at least the theme's
+/// touch target, 44 points, each way: the status tiles, a need's line, a grow machine's tiles).
 ///
 /// Seen red 2026-11-28 with the detail lines laid out without wrapping (`line`'s `.wrap()` as
 /// `.extend()`): "FIT: \"Waiting for 10 more Crude Oil in its drum or home storage\" at x 13..458
@@ -265,12 +315,11 @@ fn the_page_fits_a_phone() {
     let mut home = homestead("phone_fit", 5);
     let mut state = page_state(&mut home);
     let (ctx, theme) = phone_ctx();
-    your_home::open_all(&ctx, Some(true));
     let out = draw_on_phone(&ctx, &theme, &mut state, PHONE_WHOLE_PAGE, 24);
     let visible = ctx.content_rect();
     let mut faults = Vec::new();
     let words = texts(&out);
-    // Every section the home has was drawn, and an open one's rows: the whole page was measured.
+    // Every widget the home has was drawn, and a widget's rows: the whole page was measured.
     let view = state.homes.home_view.as_ref().expect("the view");
     for d in your_home::Domain::ALL.into_iter().filter(|d| your_home::present(*d, view, &state)) {
         assert!(words.iter().any(|(w, _, _)| w == d.title()), "the {} section was not drawn", d.title());

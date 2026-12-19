@@ -254,7 +254,9 @@ inside the frame.
 ### 2.9 Whose a machine is
 
 `machines/owner.rs`: a row is the **ship's** when its layout links a ship file and the row stands in
-any zone but "home"; every other row is the **household's**. That is the same rule the save uses to
+any zone but "home" and "home-pod" (the household's pod under its plot, since 2026-12-18:
+[home-grid.md](home-grid.md) section 3; `MachineHome::is_ship_zone`, checked against the code
+2026-12-18); every other row is the **household's**. That is the same rule the save uses to
 send a row back to `ship.ron`, so whose a machine is and which file holds it cannot disagree. A
 household's food, loops, meters, grow-light meter and buildability report count only its own rows
 (`instances_of(Owner::Household)`); the ship's are counted apart (`ship_share`). A wire from a

@@ -215,7 +215,9 @@ and dated session notes and superseded plans in `docs/history/`.
 
    **File paths in backticks** (`` `src/gui/pages/files.rs` ``) are checked too, by
    `node scripts/check-doc-paths.js` (CI, since 2026-12-16): a path that resolves to nothing fails,
-   whether the file went, was renamed or has not been made yet. Point it at the file as it is now. A
+   whether the file went, was renamed or has not been made yet. Point it at the file as it is now,
+   with its name's exact case: Windows finds "src/Gui/mod.rs" for `src/gui/mod.rs`, Linux and CI do
+   not, so the check fails it on every computer (BUG-530). A
    file you name on purpose gets a word in brackets right after it: `` `src/foo.rs` (planned) ``, or
    (removed), (deleted), (renamed), (moved), (gone), (never made); a path right after "not ", "no ",
    "old ", "then ", "formerly " or "upstream " (another project's file) passes too. A design that

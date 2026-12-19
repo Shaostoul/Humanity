@@ -107,8 +107,10 @@ game_actions! {
     BuildEditor => "build_editor",
     /// Show or hide the home's roof; turns a built piece in hand a quarter (engine/build_place.rs).
     ToggleRoof => "toggle_roof",
-    /// Show or hide the ship's hull wrap.
-    ToggleHull => "toggle_hull",
+    /// Step the ship generator's zone view: your ship, every size, cut in half, cut across.
+    ToggleZoneView => "toggle_zone_view",
+    /// Swap the zone view's look: zone colours or materials.
+    ShipLook => "ship_look",
     /// The walk-up creature editor (Dev play mode and cheats only).
     CreatureEditor => "creature_editor",
     // The construction editor
@@ -133,8 +135,8 @@ game_actions! {
     FontLarger => "font_larger",
     FontSmaller => "font_smaller",
     FontReset => "font_reset",
-    /// Fold or unfold the chat footer (gui/bottom_strip/chat_footer.rs).
-    ChatFooterFold => "chat_footer_fold",
+    /// Open or close the chat box on a page, as its button does (gui/chat_box.rs).
+    ChatBox => "chat_box",
     /// Paste a clipboard image on the Chat page.
     PasteImage => "paste_image",
     /// Held: talk in a call in push-to-talk or push-to-mute (Settings > Audio > Voice).

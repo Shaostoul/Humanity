@@ -16,6 +16,9 @@ rate classes, replay parity, copresence headless).
 [crate-split.md](crate-split.md) ("The file-size split"), [sim-frame-cost.md](sim-frame-cost.md)
 (what each stage costs), [dev-ipc.md](dev-ipc.md), the engine's card
 [humanity-engine.md](../crates/humanity-engine.md).
+
+**Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
+
 **Checked against the code 2026-12-11 (fact-checked):** what stages 10 and 11 do (the dev tools are
 `frame_bridges`'); the step's three counted GPU uses; how the timing spans are named; the dev IPC in
 stage 31; the hot-reload gates' files.
@@ -173,7 +176,7 @@ directly, as the lib tests in `frame_sim_tests.rs` do. `just sim-soak` runs a 7-
 
 The loop has no data file of its own. What it reads each frame comes from other systems' files:
 the frame-rate caps from Settings (config.json), the hot-reload gates in stage 3 from the files
-they watch (`data/planets/*.ron`, `data/plants_visual.ron`, `data/blueprints/hull_profile.ron`,
+they watch (`data/planets/*.ron`, `data/plants_visual.ron`,
 `data/gui/navigation.json`, `data/social/sites.json`, `data/game.csv`, `data/characters/`, the key
 files; `src/engine/hot_reload_gates.rs` is the list, [hot-reload.md](hot-reload.md) the table). A modder changes what the loop does by
 changing those files; changing the order of stages is a code change under the rules in section 5.

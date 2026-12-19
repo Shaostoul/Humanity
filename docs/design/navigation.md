@@ -10,7 +10,8 @@ both apps draw from; **rung 2, the double menu on the desktop** (2026-11-03; Pla
 was taken out on 2026-11-11, so a press on Play opens its hub); **rung 3, the one layer order**
 (`src/gui/layers.rs`, 2026-11-04); **rung 4, Back and Forward on the desktop**
 (`src/gui/history.rs`, 2026-11-04); **rung 8, the footer chat** on layer 30
-(`src/gui/bottom_strip/chat_footer.rs`, 2026-11-15). **Rung 5 in part:** the website's phone bar
+(`src/gui/bottom_strip/chat_footer.rs` (removed), 2026-11-15; since 2026-12-18 the chat box on the
+same layer, `src/gui/chat_box.rs`, navigation-redesign.md 13.17). **Rung 5 in part:** the website's phone bar
 and `/menu` page came from [navigation-redesign.md](navigation-redesign.md) on 2026-12-01, drawn
 from the same file; the website's two rows and `web/shared/history.js` do not exist, so above 768
 px the website keeps its single row. **Not built:** rung 6 (`widgets::layout`, no such file) and
@@ -21,8 +22,8 @@ mock-up that drew this design's pictures (section 15) was deleted with rung 2. T
 are his are in section 16, each with a recommendation; his answers are 16.1. How the frame and
 page model works as built: [gui-architecture.md](gui-architecture.md).
 
-**The four corners (checked against the code 2026-12-16, after
-[navigation-redesign.md](navigation-redesign.md) 13.14).** Since 2026-12-14 a computer has a third
+**The four corners (checked against the code 2026-12-17, after
+[navigation-redesign.md](navigation-redesign.md) 13.15).** Since 2026-12-14 a computer has a third
 choice of top bar beside this document's two rows and the one-row Menu bar: **Four corners**
 (`src/gui/pages/menu/prefs.rs` `TopBar::Corners`; a phone that has it saved shows its Menu bar).
 The two rows are still a computer's default when nothing is chosen (`top_bar`: `None` on a computer
@@ -34,8 +35,11 @@ bottom left, Society bottom right. Each realm has groups (navigation-redesign.md
 realm's table of contents on the Menu page. Beside the corners sit four bands: the clock on Life's
 slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP badge
 (`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
-`pages/play.rs` `enter_world`); and the notices bell on Society's. The corners' own design, cost
-and tests are navigation-redesign.md section 13. This document stays the design of the two rows,
+`pages/play.rs` `enter_world`); and the notices bell on Society's. Tab reads the two bars left to
+right, the top one first, and on a narrow window the clock gives way before the path loses a word.
+The website mirrors the corners from the same file (`web/shared/shell.js`, rung 8, 13.15), its door
+opening the download page and its bell staying in the chat page's header. The corners' own design,
+cost and tests are navigation-redesign.md section 13. This document stays the design of the two rows,
 the layers and Back and Forward, which the corners keep (`src/gui/pages/menu/corners.rs`,
 `bar.rs`).
 
@@ -992,8 +996,9 @@ finding.
    the Humanity overview (with app-bottom-strip.md's rungs 4 and 5, the overview's bands). One
    increment each. *Gate:* each page's own tests and snapshots, `docs/PAGES.md`, the parity pairs.
 8. **The footer chat** (app-bottom-strip.md rungs 2 and 3, the chat's renamed channels) takes layer
-   30, the slot this design keeps for it. **Built 2026-11-15** (`src/gui/bottom_strip/chat_footer.rs`,
-   `Layer::Footer` in `src/gui/layers.rs`).
+   30, the slot this design keeps for it. **Built 2026-11-15** (`src/gui/bottom_strip/chat_footer.rs` (removed),
+   `Layer::Footer` in `src/gui/layers.rs`); **replaced 2026-12-18 by the chat box** on the same
+   layer (`src/gui/chat_box.rs`, navigation-redesign.md 13.17). Checked against the code 2026-12-18.
 
 Rungs 1 to 3 change shared files (`escape_menu.rs`, `shell.js`, `lib.rs`'s frame, `theme.ron`), so
 they go one at a time; rung 7's pages can go in parallel once rung 2 has landed.

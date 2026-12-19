@@ -73,10 +73,14 @@ pub struct GovernanceArea {
     /// Proposals joined from GET /api/v2/proposals + each object's payload +
     /// tally, loaded on a background thread (see pages/governance.rs).
     pub governance_proposals: Vec<crate::gui::pages::governance::ProposalView>,
+    /// The proposal kinds the server takes, from GET /api/v2/proposal-types with the proposals
+    /// (GitHub issue 15): the New proposal form lists these. Empty until they arrive, or when the
+    /// server did not say; then the form says so and cannot be sent.
+    pub governance_kinds: Vec<crate::gui::pages::governance::ProposalKind>,
     /// In-flight proposal fetch, tagged with the server URL it targets so a
     /// late result from a previous server is discarded (same staleness rule as
     /// `donate_info_rx`).
-    pub governance_rx: Option<(String, std::sync::mpsc::Receiver<Result<Vec<crate::gui::pages::governance::ProposalView>, String>>)>,
+    pub governance_rx: Option<(String, std::sync::mpsc::Receiver<Result<crate::gui::pages::governance::Feed, String>>)>,
     /// Which server URL `governance_proposals` BELONGS TO (the data-origin tag,
     /// same rule as `donate_funding_server`): when it doesn't match the current
     /// server, the page clears the list immediately -- another server's
@@ -105,8 +109,8 @@ pub struct GovernanceArea {
     /// New-proposal form fields.
     pub governance_new_title: String,
     pub governance_new_body: String,
-    pub governance_new_type_idx: usize,
-    pub governance_new_scope_idx: usize,
+    /// The chosen kind's id (one of `governance_kinds`); its scope is the kind's own.
+    pub governance_new_kind: String,
     pub governance_new_days: f32,
     /// Selected jurisdiction id ("silverdale", "usa", ...). Empty => default to
     /// the most-local jurisdiction in the data on first draw.
@@ -150,6 +154,7 @@ impl Default for GovernanceArea {
             governance_scope_tab: 0,
             governance_proposals: Vec::new(),
             governance_rx: None,
+            governance_kinds: Vec::new(),
             governance_fetched_for: String::new(),
             governance_refresh: false,
             governance_error: String::new(),
@@ -160,8 +165,7 @@ impl Default for GovernanceArea {
             governance_show_propose: false,
             governance_new_title: String::new(),
             governance_new_body: String::new(),
-            governance_new_type_idx: 0,
-            governance_new_scope_idx: 0,
+            governance_new_kind: String::new(),
             governance_new_days: 7.0,
             laws_location: String::new(),
             laws_search: String::new(),

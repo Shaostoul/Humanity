@@ -610,6 +610,10 @@
     }
     #log-empty .empty-icon { font-size: 3rem; }
     #log-empty p { font-size: 0.92rem; }
+    /* Locked, and what went wrong with the record (notes-app.js, BUG-534). */
+    .notice { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); background: var(--bg-card); margin: var(--space-sm) 0; }
+    .notice.error { border-color: var(--danger); }
+    .notice[hidden] { display: none; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -623,10 +627,12 @@
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple" data-i18n="notes.eli5_simple">Write notes or keep a daily log. They stay in this browser, and a note you lock with a <span data-term="passphrase">passphrase</span> is <span data-term="encryption">encrypted</span> so only you can read it.</div>
-  <div class="eli5-expert" data-i18n="notes.eli5_expert">Dual-mode journal: Notes use AES-256-GCM client-side encryption with a per-note passphrase via Web Crypto API. Log entries are unencrypted timestamped records with tag categorization and word count tracking. Both persist in localStorage (hos_notes_v1, hos_logbook_v1).</div>
+  <div class="eli5-simple" data-i18n="notes.eli5_simple">Write notes or keep a daily log. They stay in this browser, <span data-term="encryption">encrypted</span> under your key, and a note you also lock with a <span data-term="passphrase">passphrase</span> needs that passphrase too.</div>
+  <div class="eli5-expert" data-i18n="notes.eli5_expert">Dual-mode journal: notes and log entries are one record per identity in IndexedDB (humanity_notes), sealed with AES-256-GCM under an HKDF-SHA-256 key from your identity's seed. A note can also be locked with a passphrase of its own (PBKDF2-SHA-256 at 600,000 rounds, then AES-256-GCM, through the Web Crypto API). Log entries carry tags and word counts.</div>
 </div>
 <p class="page-hint" id="hint-notes" data-i18n="notes.page_hint_notes">Your notes. Write anything you want to remember: ideas, lists, plans. Lock a note with a <span data-term="passphrase">passphrase</span> and only you can read it.</p>
+<p class="notice" id="notes-locked" role="status" hidden data-i18n="notes.locked">Your notes are locked. Unlock your key to see and change them.</p>
+<p class="notice error" id="notes-problem" role="alert" hidden></p>
 <p class="page-hint" id="hint-log" style="display:none" data-i18n="notes.page_hint_log">Your personal journal. Write about your day, track your thoughts, and look back on what you've done. Only you can see your entries.</p>
 
 <!-- ── Tab bar ── -->
@@ -705,7 +711,7 @@
     <div id="empty-state">
       <div class="big"><span class="pg-ico" data-icon="edit" data-size="48"></span></div>
       <p data-i18n="notes.empty_select">Select a note or create one.</p>
-      <p style="font-size:.75rem" data-i18n="notes.empty_storage">Notes are kept in this browser. A note you lock is <span data-term="encryption">encrypted</span> with AES-256-GCM.</p>
+      <p style="font-size:.75rem" data-i18n="notes.empty_storage">Notes are kept in this browser, <span data-term="encryption">encrypted</span> under your key. A note you also lock with a <span data-term="passphrase">passphrase</span> needs that passphrase to open.</p>
     </div>
   </div>
 </div>
@@ -752,6 +758,10 @@
 </div>
 
 <script src="/shared/hold-confirm.js?v=1"></script>
-<script src="/pages/notes-app.js"></script>
+<script src="/shared/pq-identity.js"></script>
+<script src="/chat/pq.js?v=2026121301"></script>
+<script src="/shared/pq-relay-auth.js?v=20261217"></script>
+<script src="/shared/notes-store.js?v=2026121801"></script>
+<script src="/pages/notes-app.js?v=20261217"></script>
 </body>
 </html>

@@ -415,6 +415,18 @@
         note: "Meshing the ground you are walking toward. Wired from the frame loop.",
     ),
     (
+        // The ship generator's zone view (2026-12-18, engine/zone_view.rs): choosing the shell's
+        // patches and building their meshes, the builds held to data/ship/drums.ron's build_ms.
+        id: "cpu_zone_view",
+        display: "Ship zone view",
+        category: "cpu",
+        sources: ["cpu.zone_view"],
+        locked: false,
+        base_frac: 0.02,
+        color: "badge_donor",
+        note: "Choosing and building the generated ship's shell patches while the zone view is on (the Z key). Off, it takes nothing.",
+    ),
+    (
         id: "cpu_vegetation",
         display: "Trees, grass + garden plants",
         category: "cpu",

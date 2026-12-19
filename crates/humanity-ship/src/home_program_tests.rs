@@ -24,13 +24,15 @@
 //! - the house stair's risers, goings and width to the stairs finding.
 //!
 //! Each check is a function returning its problems. The space standard and the lights hold for
-//! every shipped design today (the homestead with each of its households, and the cabin), so those
+//! every design a household is checked on today (the cell homestead, and the two-storey fixture with
+//! each of the acre's households, `crate::test_homes`), so those
 //! two run on the shipped data (none) and on a copy broken on purpose (the problem named): the
 //! second half is the check seen RED, kept so it stays able to fail. The others are written to the
 //! room program's conventions, which the older designs do not keep (seen 2026-12-11: the homestead's
 //! upstairs lift lobby stands over the lift's open shaft, its train ramp counts as a stair that
 //! climbs to no room, its greenhouse air handlers hang at 2.7 m in a 6 m room; the flood fill finds
-//! the cabin's one room as the home itself, not as room-cabin), so they run on drafts through
+//! the cabin's one room as the home itself, not as room-cabin; the cabin was deleted on 2026-12-18),
+//! so they run on drafts through
 //! `a_draft_passes_every_check` until a shipped design keeps them. A ZONE is one box of a room; a
 //! room drawn as several boxes (an L-shaped greenhouse or orchard) has its primary zone, which
 //! carries the room type, and parts named "<primary>-part-<n>" with the same label, joined to it
@@ -43,12 +45,14 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 const EPS: f32 = 1e-3;
 type Rect = (f32, f32, f32, f32);
 
-/// The shipped designs and their household machine files (data/homes/starts.ron): the homestead
-/// with each of its households, and the cabin.
-const SHIPPED: [(&str, &str); 3] = [("homestead", "home.ron"), ("homestead", "home_solo.ron"), ("cabin", "cabin.ron")];
+/// The shipped designs and their household machine files (data/homes/starts.ron): the homestead on
+/// a cell of the ring with its household (2026-12-18), and the two-storey homestead with the acre's
+/// two (`crate::test_homes`; until that day the shipped homestead, with the cabin beside it).
+const SHIPPED: [(&str, &str); 3] = [("homestead", "home_cell.ron"), (crate::test_homes::TWO_STOREY_KIND, "home.ron"), (crate::test_homes::TWO_STOREY_KIND, "home_solo.ron")];
 
-/// The designs drawn with no double bedroom (the cabin: one single room).
-const NO_DOUBLE: [&str; 1] = ["cabin"];
+/// The designs drawn with no double bedroom: the cell homestead, whose bed stands in its studio
+/// (room type "studio", 2026-12-18), which no bedroom standard reads.
+const NO_DOUBLE: [&str; 1] = ["homestead"];
 
 fn repo() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT"))
@@ -57,6 +61,9 @@ fn repo() -> std::path::PathBuf {
 /// The shipped design as the checkout holds it (so a check reruns on an edited file without a
 /// rebuild); `the_shipped_files_are_what_the_exe_embeds` holds that it is the built-in copy.
 fn design(kind: &str) -> HomeDesign {
+    if kind == crate::test_homes::TWO_STOREY_KIND {
+        return crate::test_homes::two_storey_homestead();
+    }
     let p = repo().join("data").join("homes").join("shipped").join(format!("{kind}.ron"));
     let text = std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
     ron::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
@@ -427,16 +434,20 @@ fn the_shipped_files_are_what_the_exe_embeds() {
 fn every_bedroom_meets_the_space_standard() {
     for (kind, file) in SHIPPED {
         let h = design(kind);
-        let (_, doubles) = machine_problems(&h, file);
+        // A double bed counts where it stands in a bedroom (a studio's bed is no bedroom's).
+        let (_, beds) = machine_problems(&h, file);
+        let doubles: BTreeSet<String> = beds.into_iter().filter(|z| h.body.zones.iter().any(|zn| zn.id == *z && zn.room_type.as_deref() == Some("bedroom"))).collect();
         assert_eq!(doubles.is_empty(), NO_DOUBLE.contains(&kind), "{kind} / {file}: a double bed stands in a bedroom, unless it is drawn with none");
         let p = bedroom_problems(&h, &doubles);
         assert!(p.is_empty(), "{kind} / {file}:\n{}", p.join("\n"));
     }
-    let mut h = design("homestead");
+    // The broken copies are the two-storey homestead's bedroom since 2026-12-18.
+    let two = crate::test_homes::TWO_STOREY_KIND;
+    let mut h = design(two);
     h.body.zones.iter_mut().find(|z| z.id == "room-bedroom").unwrap().size.0 = 1.9;
     let p = bedroom_problems(&h, &BTreeSet::new());
     assert!(p.iter().any(|p| p.starts_with("room-bedroom is") && p.contains("wide inside its walls")), "a narrow bedroom is caught: {p:?}");
-    let mut h = design("homestead");
+    let mut h = design(two);
     let bed = h.body.zones.iter_mut().find(|z| z.id == "room-bedroom").unwrap();
     bed.size.0 = 2.5;
     bed.size.2 = 3.5;
@@ -448,11 +459,11 @@ fn every_bedroom_meets_the_space_standard() {
     // 2.75 m wide inside its walls (the widest is 2.65 m)". Since 2026-12-11 on the homestead's
     // bedroom as its one double.
     let double: BTreeSet<String> = ["room-bedroom".to_string()].into_iter().collect();
-    let mut h = design("homestead");
+    let mut h = design(two);
     h.body.zones.iter_mut().find(|z| z.id == "room-bedroom").unwrap().size.2 = 2.5;
     let p = bedroom_problems(&h, &double);
     assert!(p.iter().any(|p| p.starts_with("room-bedroom is a double") && p.contains("under the standard's 2.55 m")), "a narrow double is caught: {p:?}");
-    let mut h = design("homestead");
+    let mut h = design(two);
     h.body.zones.iter_mut().find(|z| z.id == "room-bedroom").unwrap().size.2 = 2.7;
     let p = bedroom_problems(&h, &double);
     assert!(p.iter().any(|p| p.starts_with("no double is 2.75 m wide")), "no double 2.75 m wide is caught: {p:?}");
@@ -468,7 +479,7 @@ fn every_room_is_lit_and_every_light_is_inside_a_room() {
         let p = light_problems(&design(kind));
         assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
     }
-    let mut h = design("homestead");
+    let mut h = design(crate::test_homes::TWO_STOREY_KIND);
     let kitchen = h.body.zones.iter().find(|z| z.id == "room-kitchen").map(rect).unwrap();
     let mushroom = h.body.zones.iter().find(|z| z.id == "room-mushroom").map(rect).unwrap();
     h.body.lights.iter_mut().filter(|l| inside(kitchen, l.pos.0, l.pos.2)).for_each(|l| l.pos.1 = -0.5);

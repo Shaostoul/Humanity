@@ -73,12 +73,20 @@ body aboard:
 
 `src/engine/footing.rs` `Footing::floor_under` (`:129`) answers "where is the floor under this
 body" in two parts:
-1. **The room's floor:** of the rooms over the point on a body's ground, the highest floor no
-   higher than the feet plus a step up.
+1. **The room's floor:** of the rooms over the point on a body's ground, and the decks of the zones
+   whose footprint holds it, the highest floor no higher than the feet plus a step up. A zone's deck
+   counts everywhere in its footprint but where a lift's shaft passes up through it (the car is the
+   floor there).
 2. **Raised** to the highest surface there no more than `STEP_UP_M` (0.6 m) above where the body
    last rested: a floor slab's top, a stair tread, ramp, deck or platform
    (`structure::walk_surface`), an elevator car, or the top of a finished built piece. Going down is
-   always allowed. With no room over the point (a doorway) the highest such surface is the floor.
+   always allowed.
+
+**Checked against the code 2026-12-18:** a doorway's cells belong to no room, and since the home
+pod stands 18 m under every plot the rooms over a doorway of the house were the pod's, so a body
+standing in one dropped onto the pod's ceiling (the headless walk caught it). The zones' decks
+were added to part 1 for that; `a_body_standing_in_a_doorway_stays_on_its_own_deck` in footing.rs
+stands a body in every door of the house and of p1's pod.
 
 An upstairs room has no floor of its own, only its slabs, so a stairwell or shaft inside its box is
 a hole you fall through. A body just placed somewhere (a teleport, the build editor's close, a

@@ -186,6 +186,8 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add(
             egui::TextEdit::singleline(&mut state.tools.watch_input)
                 .desired_width(200.0)
+                // A finger tall on a phone (phone_path_tests.rs: 22 points was too short to tap).
+                .min_size(widgets::touch::min(ui))
                 .hint_text("stream name"),
         );
         let name = state.tools.watch_input.trim().to_lowercase();

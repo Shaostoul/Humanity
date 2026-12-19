@@ -52,21 +52,57 @@ pub struct TallyView {
     pub passing: Option<bool>,
 }
 
-/// Proposal types the form offers, by wire id; their words are `type_label`.
-const PROPOSAL_TYPES: [&str; 3] = ["local_rule", "parameter_change", "accord_amendment"];
-/// Scopes the form offers, by wire id; their words are `scope_label`.
-const SCOPES: [&str; 2] = ["local", "civilization"];
+/// One kind of proposal the server takes, as GET /api/v2/proposal-types serves it (GitHub issue 15,
+/// 2026-12-17): the rows of the server's data/governance/proposal_types.ron. The form listed three
+/// kinds written here while the file has nine, so a kind a server owner added showed nowhere; the
+/// form now lists what the server says, and a kind's scope is its own (no separate Scope choice,
+/// which could only pair a kind with the wrong group of voters).
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+pub struct ProposalKind {
+    pub id: String,
+    pub scope: String,
+    /// The server's own words for it, shown when our words file has none for this id.
+    #[serde(default)]
+    pub description: String,
+    /// The voting window the kind starts with, in milliseconds.
+    #[serde(default)]
+    pub default_duration_ms: i64,
+}
 
-/// The words for a proposal type the form offers.
-fn type_label(id: &str) -> &'static str {
-    match id {
-        "local_rule" => t("governance.type_local_rule"),
-        "parameter_change" => t("governance.type_parameter_change"),
-        _ => t("governance.type_accord_amendment"),
+/// What one fetch brings: the proposals, joined, and the kinds the server takes.
+pub struct Feed {
+    pub proposals: Vec<ProposalView>,
+    pub kinds: Vec<ProposalKind>,
+}
+
+/// The words for a kind of proposal, by its wire id: `governance.type_<id>` from the words file,
+/// else the server's own description of it (a kind a server owner added), else the id itself.
+fn type_words(id: &str, kinds: &[ProposalKind]) -> String {
+    let key = format!("governance.type_{id}");
+    if humanity_core::i18n::has(&key) {
+        return humanity_core::i18n::t_dyn(&key).to_string();
+    }
+    match kinds.iter().find(|k| k.id == id) {
+        Some(k) if !k.description.trim().is_empty() => k.description.trim().to_string(),
+        _ => id.to_string(),
     }
 }
 
-/// The words for a scope the form offers.
+/// A kind's voting window in whole days, inside the form's 1 to 30.
+fn default_days(kind: &ProposalKind) -> f32 {
+    ((kind.default_duration_ms as f64 / 86_400_000.0).round() as f32).clamp(1.0, 30.0)
+}
+
+/// The kinds a server serves, or an empty list when it says nothing readable (the form says so).
+fn kinds_from(text: &str) -> Vec<ProposalKind> {
+    #[derive(serde::Deserialize)]
+    struct Served {
+        types: Vec<ProposalKind>,
+    }
+    serde_json::from_str::<Served>(text).map(|s| s.types).unwrap_or_default()
+}
+
+/// The words for a scope.
 fn scope_label(id: &str) -> &'static str {
     match id {
         "local" => t("governance.scope_local"),
@@ -153,10 +189,11 @@ fn payload_texts(payload_b64: &str) -> Option<(String, String)> {
     Some((title, body))
 }
 
-/// Blocking: list proposals then join each with its payload title/body + tally.
-/// Individual object/tally failures degrade gracefully (untitled / no tally)
-/// rather than failing the whole list.
-fn fetch_proposals_blocking(base: &str) -> Result<Vec<ProposalView>, String> {
+/// Blocking: the kinds the server takes, then the proposals, each joined with its payload
+/// title/body + tally. Individual object/tally failures degrade gracefully (untitled / no
+/// tally) rather than failing the whole list, and kinds the server does not serve leave the
+/// list empty (the form says so).
+fn fetch_proposals_blocking(base: &str) -> Result<Feed, String> {
     #[derive(serde::Deserialize)]
     struct IndexRow {
         proposal_object_id: String,
@@ -194,6 +231,7 @@ fn fetch_proposals_blocking(base: &str) -> Result<Vec<ProposalView>, String> {
             .into_body().read_to_string()
             .map_err(|e| e.to_string())
     };
+    let kinds = get(&format!("{base}/api/v2/proposal-types")).map(|s| kinds_from(&s)).unwrap_or_default();
     let rows: Vec<IndexRow> = serde_json::from_str(&get(&format!("{base}/api/v2/proposals?limit=50"))?)
         .map_err(|e| format!("proposal list: {e}"))?;
     // Circuit breaker (adversarial review 2026-07-01): the join is up to 2 GETs
@@ -251,7 +289,7 @@ fn fetch_proposals_blocking(base: &str) -> Result<Vec<ProposalView>, String> {
             tally,
         });
     }
-    Ok(out)
+    Ok(Feed { proposals: out, kinds })
 }
 
 /// Build + Dilithium-sign a `vote_v1` object referencing `proposal_id`.
@@ -336,6 +374,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // the Donate money-routing fix follows.
     if !state.governance.governance_fetched_for.is_empty() && state.governance.governance_fetched_for != base {
         state.governance.governance_proposals.clear();
+        state.governance.governance_kinds.clear();
         state.governance.governance_fetched_for.clear();
         state.governance.governance_error.clear();
     }
@@ -352,8 +391,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // against a failing server; Refresh retries explicitly).
                     state.governance.governance_fetched_for = from_url;
                     match res {
-                        Ok(props) => {
-                            state.governance.governance_proposals = props;
+                        Ok(feed) => {
+                            state.governance.governance_proposals = feed.proposals;
+                            // A chosen kind this server does not take gives way to its first, with
+                            // that kind's own voting window.
+                            if !feed.kinds.iter().any(|k| k.id == state.governance.governance_new_kind) {
+                                if let Some(first) = feed.kinds.first() {
+                                    state.governance.governance_new_kind = first.id.clone();
+                                    state.governance.governance_new_days = default_days(first);
+                                }
+                            }
+                            state.governance.governance_kinds = feed.kinds;
                             state.governance.governance_error.clear();
                         }
                         Err(e) => state.governance.governance_error = tf("governance.load_failed", &[("error", &e)]),
@@ -523,27 +571,33 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         .response.response
                         .hint("governance.body_hint");
                         ui.add_space(theme.spacing_xs);
+                        // The kinds this server takes (GitHub issue 15): the chosen one's scope is
+                        // its own, said beside it.
+                        let kinds = state.governance.governance_kinds.clone();
+                        let chosen = kinds.iter().find(|k| k.id == state.governance.governance_new_kind).cloned();
+                        if kinds.is_empty() {
+                            ui.label(RichText::new(t("governance.no_kinds")).color(theme.text_muted()).size(theme.font_size_small));
+                        }
                         ui.horizontal(|ui| {
-                            egui::ComboBox::from_id_salt("gov_new_type")
-                                .selected_text(type_label(PROPOSAL_TYPES[state.governance.governance_new_type_idx.min(2)]))
-                                .show_ui(ui, |ui| {
-                                    for (i, id) in PROPOSAL_TYPES.iter().enumerate() {
-                                        ui.selectable_value(&mut state.governance.governance_new_type_idx, i, type_label(id))
-                                            .hint("governance.type_option_hint");
-                                    }
-                                })
-                                .response
-                                .hint("governance.type_hint");
-                            egui::ComboBox::from_id_salt("gov_new_scope")
-                                .selected_text(scope_label(SCOPES[state.governance.governance_new_scope_idx.min(1)]))
-                                .show_ui(ui, |ui| {
-                                    for (i, id) in SCOPES.iter().enumerate() {
-                                        ui.selectable_value(&mut state.governance.governance_new_scope_idx, i, scope_label(id))
-                                            .hint("governance.scope_option_hint");
-                                    }
-                                })
-                                .response
-                                .hint("governance.scope_hint");
+                            if let Some(chosen) = &chosen {
+                                egui::ComboBox::from_id_salt("gov_new_type")
+                                    .selected_text(type_words(&chosen.id, &kinds))
+                                    .show_ui(ui, |ui| {
+                                        for k in &kinds {
+                                            if ui.selectable_label(k.id == chosen.id, type_words(&k.id, &kinds)).hint("governance.type_option_hint").clicked() {
+                                                state.governance.governance_new_kind = k.id.clone();
+                                                state.governance.governance_new_days = default_days(k);
+                                            }
+                                        }
+                                    })
+                                    .response
+                                    .hint("governance.type_hint");
+                                ui.label(
+                                    RichText::new(tf("governance.kind_scope", &[("scope", &scope_label(&chosen.scope))]))
+                                        .color(theme.text_secondary())
+                                        .size(theme.font_size_small),
+                                );
+                            }
                             widgets::slider(
                                 ui,
                                 theme,
@@ -557,6 +611,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         });
                         ui.add_space(theme.spacing_sm);
                         let ready = can_sign
+                            && chosen.is_some()
                             && state.servers.server_connected
                             && state.governance.governance_propose_rx.is_none()
                             && !state.governance.governance_new_title.trim().is_empty()
@@ -572,11 +627,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 let words = [state.governance.governance_new_title.clone(), state.governance.governance_new_body.clone()];
                                 if crate::engine::warnings::guard_stops(state, &[&words[0], &words[1]]) {
                                     // Step F's guard: nothing is signed or sent, and the text stays.
-                                } else if let Some(keys) = state.identity.identity_keys.clone() {
+                                } else if let (Some(keys), Some(kind)) = (state.identity.identity_keys.clone(), chosen.clone()) {
                                     let (tx, rx) = std::sync::mpsc::channel();
                                     let url = base.clone();
-                                    let ptype = PROPOSAL_TYPES[state.governance.governance_new_type_idx.min(2)].to_string();
-                                    let scope = SCOPES[state.governance.governance_new_scope_idx.min(1)].to_string();
+                                    let (ptype, scope) = (kind.id, kind.scope);
                                     let title = state.governance.governance_new_title.trim().to_string();
                                     let body = state.governance.governance_new_body.trim().to_string();
                                     let days = state.governance.governance_new_days;
@@ -677,7 +731,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             ui.label(
                                 RichText::new(tf(
                                     "governance.type_proposer",
-                                    &[("type", &p.proposal_type), ("proposer", &p.proposer_did)],
+                                    &[("type", &type_words(&p.proposal_type, &state.governance.governance_kinds)), ("proposer", &p.proposer_did)],
                                 ))
                                     .color(theme.text_muted())
                                     .size(theme.font_size_small),
@@ -956,5 +1010,37 @@ mod tests {
         let (open, label) = fmt_window(now + 3 * 24 * hour, now + 10 * 24 * hour, now);
         assert!(!open, "not open before opens_at");
         assert_eq!(label, "opens in 3d");
+    }
+
+    /// THE FORM LISTS THE KINDS THE SERVER TAKES (GitHub issue 15, 2026-12-17): through a relay on
+    /// loopback, the fetch brings every kind its data/governance/proposal_types.ron lists, each with
+    /// its scope and window, with the proposals; a kind's words are ours when we have them, else the
+    /// server's own description (a kind a server owner added), else its id; and its window starts at
+    /// its own default inside the form's 1 to 30 days. Seen red 2026-12-17 with the fetch not asking
+    /// (the form's three written kinds): "the server's kinds arrive with the proposals" (0 of 9).
+    #[tokio::test]
+    async fn the_form_lists_the_kinds_the_server_takes() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+        let _state = crate::relay::serve_relay(crate::relay::storage::Storage::open_temp("governance_kinds"), listener).await;
+        let feed = tokio::task::spawn_blocking(move || fetch_proposals_blocking(&base)).await.unwrap().expect("the feed loads");
+        let shipped = crate::relay::api_v2_governance::ProposalTypeRegistry::from_ron(
+            &std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/governance/proposal_types.ron")).unwrap(),
+        )
+        .unwrap();
+        let ids: Vec<&str> = feed.kinds.iter().map(|k| k.id.as_str()).collect();
+        let want: Vec<&str> = shipped.types.iter().map(|k| k.id.as_str()).collect();
+        assert_eq!(ids, want, "the server's kinds arrive with the proposals ({} of {})", ids.len(), want.len());
+        for (k, s) in feed.kinds.iter().zip(&shipped.types) {
+            assert_eq!((k.scope.as_str(), k.default_duration_ms), (s.scope.as_str(), s.default_duration_ms), "{}", k.id);
+            assert!(humanity_core::i18n::has(&format!("governance.type_{}", k.id)), "{}: a shipped kind has our words", k.id);
+        }
+        let added = ProposalKind { id: "garden_rule".into(), scope: "local".into(), description: " A rule for the shared garden ".into(), default_duration_ms: 3 * 86_400_000 };
+        let kinds = vec![added.clone()];
+        assert_eq!(type_words("garden_rule", &kinds), "A rule for the shared garden", "the server's own words for a kind it added");
+        assert_eq!(type_words("unheard_of", &kinds), "unheard_of", "else the id itself");
+        assert_eq!(default_days(&added), 3.0);
+        assert_eq!(default_days(&ProposalKind { default_duration_ms: 60 * 86_400_000, ..added.clone() }), 30.0, "inside the form's 30");
+        assert_eq!(default_days(&ProposalKind { default_duration_ms: 0, ..added }), 1.0, "and its 1");
     }
 }

@@ -69,7 +69,10 @@ picture). Two mirrors facing each other therefore show each other as plain silve
 ## 2. A mirror is data
 
 `humanity_ship::machines::MachineDef::mirror: Option<MirrorDef>`, the infinite-of-X rule: any piece
-in any machine catalog may carry one (a standing mirror, a wardrobe door, a bathroom cabinet):
+in any machine catalog may carry one (a standing mirror, a wardrobe door, a bathroom cabinet). Two
+do (checked against the code 2026-12-18): the acre's `standing_mirror`, and the bathroom `mirror`
+over a basin, which became one when the one-person home on the generated ring (data/machines/
+home_cell.ron) made it that home's only mirror:
 
 ```ron
 mirror: Some((
@@ -173,7 +176,7 @@ the scene pass already uses.
 ## 6. Budget, measured
 
 The target: well under 2 ms at 2560 x 1440 on the operator's RTX 4070 with a mirror in view, nothing
-without. Measured 2026-11-21 with the rig (`home-bedroom-mirror` and its twins, the RTX 4070 at
+without. Measured 2026-11-21 with the rig (`home-bedroom-mirror` and its twins, the acre bedroom's mirror then, the RTX 4070 at
 2560 x 1387, `HUMANITY_FRAME_COSTS=1`), the standing mirror 2.25 m away filling about 290 x 560
 pixels of the window:
 
@@ -204,11 +207,11 @@ rooms rather than by the frustum alone), and the first thing to measure again on
   reflection leaves out its own glass and the eye's folded body and nothing else; the bedroom has a
   real mirror and still a Profile screen, in both homes.
 - `scripts/tests/mirror-check.test.js`: the rig's judge.
-- The rig (`tests/visual/vantages.json`): `home-bedroom-mirror` (a pass on every frame, counted by the
+- The rig (`tests/visual/vantages.json`; re-staged 2026-12-18 on the wet corner's mirror of the one-person homestead, renamed from `home-bedroom-mirror` and its twins): `home-mirror` (a pass on every frame, counted by the
   game's mirror probe from the passes the renderer drew; and the player's body in the glass, by the
-  shown/hidden picture method, showcase `mirror_me` 0), `home-bedroom-mirror-nobody` (the figure
+  shown/hidden picture method, showcase `mirror_me` 0), `home-mirror-nobody` (the figure
   check's red twin on real pixels: the player left out of both pictures, the check must fail),
-  `home-bedroom-mirror-away` (turned round: not one pass), `home-bedroom-mirror-off` (Off: not one pass), `home-bedroom-mirror-low` (Low: a smaller
+  `home-mirror-away` (turned round: not one pass), `home-mirror-off` (Off: not one pass), `home-mirror-low` (Low: a smaller
   picture).
 
 Showcase keys: `{"mirror":"0"}` (no reflection, the red twin), a level id pins it, `"auto"` hands it

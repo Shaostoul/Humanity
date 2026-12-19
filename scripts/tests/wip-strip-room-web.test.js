@@ -53,6 +53,12 @@ const EXEMPT = {
   '.hos-wip-strip': 'the strip itself',
   '#hos-space-bg': 'the starfield painted behind every page (z-index -1)',
   '.files-edit-foot': 'sticky to the foot of the Files page\'s own scrolling pane, not the window; the pane is page content, which the strip\'s spacer clears',
+  // The four corners (2026-12-17): with them the strip is hidden and the WIP badge on System's
+  // corner says it, the bottom bar stands where the strip stood (--hos-wip-h is its height then, so
+  // the footer and the page's end stand on it), and the bars' ground and the tint are paint under
+  // the page's furniture that no pointer reaches.
+  '.hos-corners-bottom': 'the four corners\' bottom bar, in the strip\'s place while the strip is hidden',
+  '.hos-corners-ground, .hos-corners-tint': 'paint-only layers of the four corners (no pointer events), under the page\'s furniture',
 };
 
 const SKIP_DIRS = new Set(['dist', 'node_modules', 'vendor']);

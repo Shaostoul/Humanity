@@ -14,7 +14,10 @@ road and rail graphs' cars. Planned work is in section 7.
 `sight.rs`, `standing.rs`, `door_panels.rs`, `ship_space.rs`, `levels.rs`, `neighbours.rs`,
 `room_types.rs`, `starts.rs`, `storey_edits.rs`, `hull.rs`; the engine's `src/engine/home_meshes.rs`,
 `world_sim.rs`, `home_plot.rs`, `save_slot.rs`, `own_home.rs`, `frame_save_editor.rs`.
-**Data:** `data/blueprints/ship_structure.ron`, `data/homes/<kind>.ron`, `data/homes/shipped/<kind>.ron`,
+
+**Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
+
+**Data:** `data/ship/` (the generated ship), `data/homes/<kind>.ron`, `data/homes/shipped/<kind>.ron`,
 `data/homes/starts.ron`, `data/rooms.ron`, `data/rooms/room_actions.ron`, and the catalogs in
 `data/blueprints/` (section 3). **Related:** [the crate card](../crates/humanity-ship.md),
 [world-load-sequence.md](world-load-sequence.md), [world-frames-and-coordinates.md](world-frames-and-coordinates.md),
@@ -40,13 +43,14 @@ editor and by an AI or a modder in a text editor.
 
 ### 2.1 Two files in one frame
 
-- **The ship file**, `data/blueprints/ship_structure.ron`, read into `ShipStructure { zones,
-  corridors, plots, default_plot, districts, id }`. One frame for the whole ship: metres, y up, the
-  origin at plot p1's corner (its header, lines 3-4). As shipped it holds 5 zones (the Commons, First
-  Street, the cabin hall, the South Commons, General Services), 4 corridors (the home's own is added
-  when it is assembled), 28 plots (homesteads p1 to p12, cabins c1 to c16), 13 districts, `default_plot: Some("p1")` and `id: "mothership-1"`. Its header,
-  lines 8-10: "Homes are NOT zones here: each player's home is a design file (data/homes/<kind>.ron)
-  that the loader places at that player's plot as zone "home"."
+- **The ship**, generated at every load from `data/ship/` (the generated ship: `drums.ron`, `gen_rules.ron`, `zone_kinds.ron`, `space_program.toml`, `orders/`, `shared_places.ron`, `home_pod.ron`) by `ring_plots::world_ship` into
+  `ShipStructure { zones, corridors, plots, default_plot, districts, id }` (since 2026-12-18; the
+  hand-made seed ship's file is removed). One frame for the whole ship: metres, y up, the origin at
+  plot p1's corner (drums.ron's `home_at`). It holds the shared places (the Commons, General
+  Services, the South Commons), each row pair's street and Main Street, 12 homestead plots (p1 to
+  p12, one cell each, 21 x 34 m), a home pod under every plot, no districts, `default_plot:
+  Some("p1")` and `id: "colony_1m"`. Homes are not zones of it: each player's home is a design file
+  (data/homes/<kind>.ron) that the loader places at that player's plot as zone "home".
 - **A home design**, `data/homes/<kind>.ron`, read into `HomeDesign { kind, door, body }`. It carries
   no position: `door` is the (x, z) point on its shell where a plot's corridor arrives, and `body` is
   the box in home-local metres from its min corner.
@@ -171,7 +175,7 @@ corridors that do not resolve and keeps every zone; anything worse moves the fil
 | Air and "aboard" | `ship_space::AirSpaces`, `aboard_at`, `home_air_volume_m3`: the ship's own box grown by a margin, and whose air each place breathes | `survival_env::ship_spaces`, `frame_station` |
 | Levels | `levels::ship_levels`: every distinct storey floor of every body, in ship metres | the Maps page |
 | Neighbours | `neighbours.rs`: every plot but your own drawn as its kind's shipped design, with its corridor | the home's meshes |
-| Hull | `hull::generate_hull` from `data/blueprints/hull_profile.ron`; visual only, no collision | `home_meshes::rebuild_hull` |
+| Shell | `ship_gen::shell`: the generated ship's surfaces in its zone kinds' colours or materials (`data/ship/zone_kinds.ron`); visual only, no collision (the hull wrap and `hull_profile.ron` were removed on 2026-12-18) | the zone view (`src/engine/zone_view.rs`) |
 | Build frames | `build_frames.rs`: `plot:<id>` and `zone:<id>` boxes a built piece is kept in | the game and the relay |
 | Door points | `door_points.rs`: every place and corridor mouth, for rigs | the dev IPC |
 | Introspection | `HomeStructure::to_introspection_json`, written to `debug/home_snapshot.json` on every rebuild | an AI reading what is being built |
@@ -203,12 +207,11 @@ See logs/game.log." (`world_sim.rs`).
 
 | File | What it holds | Read | After an edit |
 |---|---|---|---|
-| `data/blueprints/ship_structure.ron` | zones, corridors, plots, districts, ship id | world entry; the relay at start (`ship_for_relay`) | restart the game (and the relay); no file watch |
+| `data/ship/` | the generated ship: its zones, streets, plots, home pods and ship id | world entry; the relay at start (`ship_for_relay`) | restart the game (and the relay); offline, a save to `shared_places.ron` rebuilds the home live (`home_reload.rs`) |
 | `data/homes/<kind>.ron` | your home of that kind | world entry, a save switch | restart; no file watch |
 | `data/homes/shipped/<kind>.ron` | the default every newcomer, neighbour and server gets | compiled in | rebuild the exe (it is in `build.rs` `FINGERPRINT_INPUTS`, so a rig refuses an older exe) |
 | `data/homes/starts.ron` | the starts: design, plot kind, households, kit, opening, `own_air`, `home_content` | world entry, the relay | restart |
 | `data/rooms.ron`, `data/rooms/room_actions.ron` | room types and their walk-up actions | the first world entry and every home rebuild | the next home rebuild picks it up (a build-editor edit, switching character or server); its header says "Hot-reloadable", but no file watch reads it |
-| `data/blueprints/hull_profile.ron` | the hull's silhouette | first draw | **live**: `src/engine/hot_reload_gates.rs` regrows the hull next frame |
 | `data/blueprints/wall_materials.ron`, `structure_types.ron`, `zone_types.ron`, `zone_filler.ron`, `extrusion_profiles.ron`, `road_types.ron`, `lock_types.ron`, `room_finishes.ron`, `opening_styles.ron`, `data/lighting/light_types.ron` | the catalogs a body's ids point into | compiled in with `include_str!` | rebuild the exe |
 
 The live-reload picture across the whole game is in [hot-reload.md](hot-reload.md).

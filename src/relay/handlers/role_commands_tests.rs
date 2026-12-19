@@ -150,3 +150,27 @@ fn a_link_code_redeemed_by_the_owner_keeps_the_owner() {
     assert_eq!(st.db.delete_account(&own, "Owen"), vec![("owner_FAILED".to_string(), 1)]);
     assert_eq!(st.db.get_role(&own).unwrap(), "owner", "the owner's row is never erased");
 }
+
+/// THE ROLE AND NAME COMMANDS ARE LOGGED WITHOUT THE PERSON (2026-12-17, BUG-535): `/verify`,
+/// `/unverify` and `/donor` wrote no admin-log row, and `/name-release`'s row was the answer, which
+/// names the person (storage/admin_log.rs: never a person's key or name, which would outlive their
+/// account erase). Seen red 2026-12-17 with the summary put back as the answer: "says what, never
+/// whom".
+#[test]
+fn the_role_and_name_commands_are_logged_without_the_person() {
+    let (st, _own, adm, _mia) = server("role_log");
+    let st = std::sync::Arc::new(st);
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    for cmd in ["/verify", "/unverify", "/donor", "/name-release"] {
+        rt.block_on(name_command(&st, &adm, cmd, "Mia"));
+    }
+    rt.block_on(name_command(&st, &adm, "/verify", "Nobody"));
+    let rows = st.db.admin_log_recent(50).unwrap();
+    for action in ["members.verify", "members.unverify", "members.donor", "members.name_release"] {
+        assert!(rows.iter().any(|r| r.action == action && r.ok), "{action} is in the admin log");
+    }
+    assert!(rows.iter().any(|r| r.action == "members.verify" && !r.ok), "a /verify that found nobody is logged as not applied");
+    for r in &rows {
+        assert!(!r.summary.contains("Mia") && !r.summary.contains("Nobody"), "{}: says what, never whom: {}", r.action, r.summary);
+    }
+}

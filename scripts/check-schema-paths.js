@@ -39,6 +39,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { existsExact } = require('./lib/exact-path');
 
 const DEAD_PREFIXES = ['native/src/', 'server/src/'];
 const ALSO_DOCS = process.argv.includes('--docs');
@@ -73,9 +74,11 @@ function sourcePaths(text) {
 // A path in prose may name a file, a directory, or a module whose file and
 // directory forms are interchangeable. Resolve generously; the point is to
 // catch paths that resolve to NOTHING.
+// With exactly this case (scripts/lib/exact-path.js, BUG-530): Windows finds `src/Gui/` for
+// `src/gui/`, and Linux CI does not.
 function exists(p) {
   return [p, p + '.rs', p.replace(/\/$/, '') + '.rs', p.replace(/\/$/, '')]
-    .some(x => fs.existsSync(x));
+    .some(x => existsExact(process.cwd(), x));
 }
 
 function scan(file, crates) {

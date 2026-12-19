@@ -1239,14 +1239,12 @@ mod tests {
 
     /// AN OPEN PLOT LETS ITS PERMIT HOLDER WALK IN, AND A CLOSED ONE DOES NOT (ship homes increment
     /// 5b, plan section 5 lane 1B; section 3.7's table). The home on p2, so p1 is a neighbour's,
-    /// its corridor running from its door (x 55, z 40) to the Commons' west wall (x 65). From the
-    /// Commons, (67, 40), toward (40, 40) inside p1's home: with p1 OPEN (`ShipStructure::open`)
-    /// the walk ends there; closed, the Commons' wall stops it at x 65 or more, as before 5b. Open,
-    /// p1's walls stop this player too (its corridor's side walls, and its home's walls off its
-    /// door), and the eye's segments are the same open or closed. The walk starts at x 67, not the
-    /// plan's 70: the Commons' own inner wall at x 69 (local x 4, z 9 to 29) is solid at z 40, so
-    /// (70, 40) is in the hallway beyond it, and the corridor mouth opens into the 4 m strip
-    /// between that wall and the west wall (the first try, from 70, stopped at x 69.35 open or not).
+    /// its corridor the metre of verge from its street's aft wall to its front door, in the home's
+    /// x = 0 wall (on the generated ring since 2026-12-18; from the Commons' west wall, x 65, to
+    /// the acre's door, x 55, before). From p1's street toward a point inside p1's living room:
+    /// with p1 OPEN (`ShipStructure::open`) the walk ends there; closed, the street's wall stops it,
+    /// as before 5b. Open, p1's walls stop this player too (its corridor's side walls, and its
+    /// home's walls off its door), and the eye's segments are the same open or closed.
     /// Seen red 2026-10-12 with the open plot's zone cut not added to the walking path
     /// (`zone_cuts_of` skipped in `ship_segments_impl`): "open p1: the walk from the Commons ends
     /// at Vec3(65.33, 1.7, 40.0), not in p1's home at (40, 40)" failed.
@@ -1257,26 +1255,31 @@ mod tests {
         let closed = ShipStructure::load_and_assemble_shipped(&data, Some("p2")).expect("the shipped ship assembles");
         let mut open = closed.clone();
         open.open = OpenPlots { plots: ["p1".to_string()].into_iter().collect(), lit: None };
-        let (from, to) = (Vec3::new(67.0, 1.7, 40.0), Vec3::new(40.0, 1.7, 40.0));
+        let plot = |id: &str| closed.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("plot {id}")).clone();
+        let p1 = plot("p1");
+        let (x0, y, lat) = (p1.origin.0, p1.origin.1 + 1.7, p1.door.lat);
+        let street_wall = x0 - 1.0;
+        let (from, to) = (Vec3::new(street_wall - 1.0, y, lat), Vec3::new(x0 + 2.5, y, lat));
 
         let shut = walk(from, to, &ship_wall_segments(&closed));
-        assert!(shut.x >= 65.0, "closed p1: the walk from the Commons got to x {} (past its wall at 65)", shut.x);
+        assert!(shut.x <= street_wall, "closed p1: the walk from its street got to x {} (past the street's wall at {street_wall})", shut.x);
         let walls = ship_wall_segments(&open);
         let end = walk(from, to, &walls);
-        assert!((end - to).length() < 0.1, "open p1: the walk from the Commons ends at {end:?}, not in p1's home at (40, 40)");
+        assert!((end - to).length() < 0.1, "open p1: the walk from its street ends at {end:?}, not in p1's home at {to:?}");
 
         // Open, p1's corridor sides and home walls stand for this player: pressed into the
-        // corridor's north side (z 41.5), or into the home's east wall off its door (x 55, z 20),
-        // they are pushed off. Closed, nothing of p1 collides (render only).
+        // corridor's side (1.5 m off its middle), or into the house's street wall 2 m off the
+        // door, they are pushed off. Closed, nothing of p1 collides (render only).
         let pushed = |p: Vec3, w: &[WallSegment]| (resolve(p, p, PLAYER_RADIUS, w, &[]) - p).length() > 0.1;
-        for (p, what) in [(Vec3::new(60.0, 1.7, 41.5), "the corridor's side wall"), (Vec3::new(55.0, 1.7, 20.0), "the home's east wall")] {
+        for (p, what) in [(Vec3::new(x0 - 0.5, y, lat + 1.5), "the corridor's side wall"), (Vec3::new(x0, y, lat + 2.0), "the house's street wall")] {
             assert!(pushed(p, &walls), "open p1: {what} at {p:?} stops nobody");
             assert!(!pushed(p, &ship_wall_segments(&closed)), "closed p1: {what} at {p:?} collides");
         }
         // Another neighbour stays render only, and the eye sees the same either way.
         let flat = |s: Vec<WallSegment>| s.into_iter().map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect::<Vec<_>>();
         assert_eq!(flat(ship_sight_segments(&open)), flat(ship_sight_segments(&closed)), "opening p1 changed the sight lines");
-        let p3_door = Vec3::new(60.0, 1.7, 238.0);
+        let p3 = plot("p3");
+        let p3_door = Vec3::new(p3.origin.0 - 0.5, p3.origin.1 + 1.7, p3.door.lat);
         assert!(!pushed(p3_door + Vec3::new(0.0, 0.0, 1.5), &walls), "p3, not open, collides");
     }
 

@@ -434,15 +434,26 @@ window, no event loop and no wgpu Instance:
 - **Home storage at the start** is `sim_boot::seed_home_storage`, called by both drivers.
 - **`HumanityOS --sim walk --route FILE [--without-wall X,Z]`** (`just sim-walk`,
   `src/engine/sim_walk.rs`): boots with `EngineState::boot(opts, None)`, enters through
-  `load_world`, and walks a route: the storeys rig's, written as data by
-  `scripts/sim-walk-route.js` from the plan scripts/verify-storeys.js walks (14 legs; the three
-  screenshots left out). Each leg is placed as the rig's `cam` and `walk` verbs place it, turned as
+  `load_world`, and walks a route written as data by `scripts/sim-walk-route.js`. Until 2026-12-18
+  that was the storeys rig's (the plan scripts/verify-storeys.js walks, 14 legs, the three
+  screenshots left out); since the two-storey homestead went with the seed ship it is the cell
+  homestead's (`scripts/lib/cell-walk.js`, 11 legs): in at the front door into the wet corner, a
+  hold into the house's street wall, a jump under the roof and one on the open grass, and the home
+  lift, called from its landing in the warm greenhouse (the hold toward its shut door must not
+  cross the door's line while the car is 18 m down), ridden down to the home pod, the pod walked to
+  its stores and back, ridden up. Each point is checked against the home's and the pod's data
+  before the walk runs (no wall but by a door, the body's radius and 0.1 m clear of the furniture,
+  each landing in the lift's call reach and outside its car). Each leg is placed as the rig's `cam` and `walk` verbs place it, turned as
   its `face` verb turns, and walked with its constants (the walk's speed, 0.25 m arrival, up to ten
   holds a point, 0.8 s after a hold, 1.5 s standing), keys held through
   `engine::input::apply_game_action` for simulation seconds. The report reads the recorder's own
   block (`storey_probe::frame_json`) every step: where the body ended, every floor stood on, every
   room the HUD would name, the fastest step, the holds a wall cut short and whether the eye crossed
   the leg's wall line. CLI debt in docs/design/in-app-ops.md.
+  **Checked against the code 2026-12-18:** the cell route, release build: 11 legs, 5,917 steps of
+  1/60 s (98.6 s of the world) in 4.25 s of wall time (23x real time), the homestead entered in
+  1.44 s; every leg stayed on its side of its wall line and went on to its end, the lift's two
+  rides taking the body from the house's floor to the pod's 18 m down and back.
 
 **Measured** (release build, i7-8700K, 2026-11-15):
 

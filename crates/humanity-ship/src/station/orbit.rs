@@ -143,6 +143,11 @@ pub struct StationDef {
     pub orbit: OrbitDef,
     #[serde(default)]
     pub attitude: AttitudeMode,
+    /// How far the ship's own frame reaches past its hull: out there you still ride with it, so it
+    /// hangs where you left it (`super::ride`, docs/design/world-frames-and-coordinates.md section
+    /// 2.2a). A station file without it gets the shipped rule.
+    #[serde(default)]
+    pub local_frame: super::ride::LocalFrameDef,
 }
 
 /// Semi-major axis in metres for this orbit around a parent with the given mu

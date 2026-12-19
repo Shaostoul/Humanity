@@ -40,8 +40,8 @@ pub struct ToolsArea {
     /// My own events, encrypted on this device per identity (`calendar_mine`, rung 3a). The form's
     /// half-typed event lives with the page (pages/calendar.rs).
     pub calendar: crate::gui::calendar_mine::Keep,
-    /// personal.json (the notes) has been read this run (`personal_store`).
-    pub personal_loaded: bool,
+    /// How the notes' encrypted file was read and written (`notes_store`); the notes are `notes`.
+    pub notes_file: crate::gui::notes_store::Keep,
     pub notes: Vec<GuiNote>,
     pub notes_selected: Option<u64>,
     pub notes_next_id: u64,
@@ -151,7 +151,7 @@ impl Default for ToolsArea {
             cal_month,
             cal_selected_day,
             calendar: Default::default(),
-            personal_loaded: false,
+            notes_file: Default::default(),
             notes: Vec::new(),
             notes_selected: None,
             notes_next_id: 1,

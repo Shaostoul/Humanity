@@ -113,9 +113,9 @@ pub struct ChatArea {
     /// unreachable it stalled every frame loop ~21 s per reconnect cycle
     /// (the 2026-08-13 "app froze in chat" report).
     pub history_rx: Option<std::sync::mpsc::Receiver<(String, Result<String, String>)>>,
-    /// The chat footer on the other pages: off, folded or unfolded, and its height (AppConfig
-    /// `chat_footer`, gui/bottom_strip/chat_footer.rs).
-    pub chat_footer: bottom_strip::chat_footer::ChatFooter,
+    /// The chat box on the other pages: open or not, and its size (AppConfig `chat_box`,
+    /// gui/chat_box.rs).
+    pub chat_box: crate::gui::chat_box::ChatBox,
     /// Hold-Tab "reveal" peek (v0.429): triples the label distances and shows labels
     /// through walls across all owned/explored rooms. True only while Tab is held.
     pub reveal_held: bool,
@@ -414,7 +414,7 @@ impl Default for ChatArea {
             upload_limits: Default::default(),
             upload_token: None,
             history_rx: None,
-            chat_footer: Default::default(),
+            chat_box: Default::default(),
             reveal_held: false,
             chat_live: std::collections::HashMap::new(),
             held_world_notices: Vec::new(),

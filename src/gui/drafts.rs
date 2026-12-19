@@ -132,7 +132,7 @@ mod tests {
     /// Files with a multi-line text box that holds no words to lose, and why (only the test below
     /// reads it: these boxes need no check at leave time).
     static NOT_DRAFTS: &[(&str, &str)] = &[
-        ("src/gui/pages/notes.rs", "a note is saved as typed (personal_store::save_if_changed each frame the page draws)"),
+        ("src/gui/pages/notes.rs", "a note is saved as typed (notes_store::save_if_changed each frame the page draws)"),
         ("src/gui/pages/chat/modals.rs", "a read-only copy shown for selecting and copying, and a pasted group invite code, not words of the person's own"),
         ("src/gui/pages/planet_tuner.rs", "a developer's tuning curve on a desktop dev page; the install by itself is the phone's"),
         ("src/gui/pages/server_settings/continuous_backup.rs", "a host key pasted from another server's Backups panel, not words of the person's own"),

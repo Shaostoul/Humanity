@@ -280,8 +280,8 @@ function swPassesOtherSites(src) {
 // with img-src open the picture still failed under connect-src. SEEN RED 2026-11-20 against
 // sw.js before the fix (git show 9f1b35967:web/shared/sw.js): false.
 test('the service worker leaves another site\'s picture to the browser and the page\'s img-src', () => {
-  assert.ok(swPassesOtherSites(fs.readFileSync(path.join(WEB, 'shared', 'sw.js'), 'utf8')),
-    'web/shared/sw.js returns early for a request to another origin, before any respondWith');
+  assert.ok(swPassesOtherSites(fs.readFileSync(path.join(WEB, 'sw.js'), 'utf8')),
+    'web/sw.js returns early for a request to another origin, before any respondWith');
   assert.ok(!swPassesOtherSites("self.addEventListener('fetch', e => { e.respondWith(fetch(e.request)); });"), 'the check can fail');
 });
 

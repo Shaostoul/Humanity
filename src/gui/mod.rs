@@ -46,10 +46,10 @@ pub mod screen_surface;
 /// The in-world screens' aim assist and size numbers (data/gui/screens.json) and the size label,
 /// read by the engine's screens, Settings, the saved config and the cog's panel (2026-11-06).
 pub mod screen_tuning;
-/// The header's notices (notifications rung 2, 2026-10-31): the bell with the count of notices not
-/// opened yet, and the panel of the last 100, each opening its conversation.
+/// The chat box (2026-12-18): the button where the notices bell was, and the chat it opens in a box
+/// at the bottom right of every page but Chat (docs/design/navigation-redesign.md 13.17).
 #[cfg(feature = "native")]
-pub mod notice_panel;
+pub mod chat_box;
 /// The Font Size setting as the whole app's zoom (BUG-225): set before every main pass.
 #[cfg(feature = "native")]
 pub mod font_size;
@@ -135,8 +135,9 @@ pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, 
 /// whole crate keeps the `crate::gui::ChatMessage` spelling.
 /// See `gui/state_types.rs`.
 mod state_types;
-/// The desktop Notes kept between sessions in personal.json (2026-10-24).
-pub(crate) mod personal_store;
+/// The desktop Notes, kept on this device encrypted per identity (2026-10-24, sealed 2026-12-17,
+/// BUG-533).
+pub(crate) mod notes_store;
 /// My own events on the Calendar (organisations rung 3a, 2026-12-10): kept on this device encrypted
 /// per identity; the record and its rules are humanity_protocol::calendar.
 pub mod calendar_mine;

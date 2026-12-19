@@ -148,7 +148,7 @@ jobs:
   # Since 2026-11-20 (docs/design/cross-platform-dev.md step 5) it BUILDS (debug: the same compile
   # errors as the check, plus a binary) and runs that binary's headless simulation runs, which need
   # no window and no GPU: `--sim soak` (a game day of the homestead's systems) and `--sim walk`
-  # (the storeys rig's route, which exits 1 when a leg fails its own checks). So the headless
+  # (the cell homestead's route, scripts/lib/cell-walk.js, which exits 1 when a leg fails its own checks). So the headless
   # runner breaking on Linux is caught on the push. One dependency compile serves the check and the
   # runs, which is why they share this job.
   # The cache: Swatinem/rust-cache keeps the third-party dependency builds between runs, keyed by
@@ -195,7 +195,7 @@ jobs:
         timeout-minutes: 10
         run: ./target/debug/HumanityOS --sim soak --days 1
 
-      - name: Headless walk, the storeys rig's route (HumanityOS --sim walk; exit 1 when a leg fails)
+      - name: Headless walk, the cell homestead's route (HumanityOS --sim walk; exit 1 when a leg fails)
         timeout-minutes: 15
         run: |
           node scripts/sim-walk-route.js --out target/sim-walk-route.json

@@ -1,7 +1,7 @@
 //! The chat's message rows, one copy for every view of a conversation: the Chat page's message
-//! list and the chat footer's unfolded strip on the other pages (gui/bottom_strip/chat_footer.rs,
-//! docs/design/app-bottom-strip.md section 4). Moved out of `chat.rs` whole on 2026-11-15 so the
-//! two can never drift: each view only gives the rows a scroll area to stand in.
+//! list and the chat box's on the other pages (gui/chat_box.rs, docs/design/navigation-redesign.md
+//! 13.17; the chat footer's before it). Moved out of `chat.rs` whole on 2026-11-15 so the two can
+//! never drift: each view only gives the rows a scroll area to stand in.
 
 use super::*;
 
@@ -77,34 +77,6 @@ pub(crate) fn in_conversation<'a>(
                 .collect()
         };
     filtered
-}
-
-/// The newest message `active_channel` shows (a blocked person's never): the chat footer's folded
-/// line. The same rule as the rows, so the line and the last row are always the same message.
-pub(crate) fn newest<'a>(state: &'a GuiState, active_channel: &str) -> Option<&'a ChatMessage> {
-    let linked = commons_room_of(active_channel).map(|room| commons_carriers(state, room));
-    in_conversation(&state.chat.chat_messages, &state.chat.connections, linked.as_ref(), active_channel)
-        .into_iter()
-        .rev()
-        .find(|m| !crate::engine::block::hides_message(state, m))
-}
-
-/// A message's words on one line, as the rows would show them: what the protected setup withholds
-/// stays withheld (its own words in its place), a file is "(a file)" and a voice message "(a voice
-/// message)", and the formatting marks are taken out. The chat footer's folded line.
-pub(crate) fn preview(state: &GuiState, msg: &ChatMessage) -> String {
-    let words = if let Some(rest) = protected::withheld(state, msg) {
-        rest
-    } else if crate::net::dm_pq::file_marker_voice_ms(&msg.content).is_some() {
-        return humanity_core::i18n::t("chat_footer.voice_message").to_string();
-    } else if attach_view::file_in(msg).is_some() {
-        return humanity_core::i18n::t("chat_footer.file").to_string();
-    } else if let Some(inv) = super::people::group_invite::parse(&msg.content) {
-        return super::people::group_invite::preview(&inv);
-    } else {
-        msg.content.clone()
-    };
-    one_line_formatted(&words).0
 }
 
 /// Draw the rows of `active_channel` into `ui`, a scroll area's content: every message the

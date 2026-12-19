@@ -143,3 +143,28 @@ it exists, so run the checks on the staged tree BEFORE committing and push in th
 before any push, `git log origin/main..HEAD` must list only your own commits (the organisations
 session's fix for its side, the same day). Integrating someone else's pushed commit first is a
 `git rebase` of an unpushed commit; do that before the checks, not after. `just ship` now refuses to commit while anything waits unpushed under HEAD (`node scripts/lanes.js --check-push`, before the commit, so a refusal strands nothing; seen red on a scratch clone with a planted commit).
+
+## The Known gotchas as CLAUDE.md stated them on 2026-12-18
+
+(Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.) Where the two differ, CLAUDE.md wins.
+
+Each is a rule and its why; the incident stories are in `docs/history/gotcha-incidents.md`. Project
+hooks (`.claude/settings.json`) refuse several before they run: a sweep of the shared checkout
+(`git add -A`/`.`/`-u`, `git commit -a`, a pathless `git stash`, `git reset --hard`, `git checkout
+-- .`; allowed inside your own worktree), `cargo fmt`, a PowerShell write to a repo file, a backtick
+in a double-quoted bash string or unquoted heredoc, and on Windows cargo output filtered by a
+forward-slash path (cargo prints `src\gui\x.rs`; filter on the message). A false refusal is a guard
+bug: add the case to `scripts/tests/tool-guard.test.js` and fix it, never work around it.
+
+- **NEVER run `cargo fmt` in this repo (any form).** The repo is not rustfmt-clean: a fmt rewrites ~240 files and breaks `theme_token_lint`. Match surrounding style by hand; if it ran, revert the fmt-only files that are YOURS to HEAD.
+- **NEVER round-trip a repo file through PowerShell `Get-Content`/`Set-Content`**: PS 5.1 garbles every non-ASCII character and adds a BOM. Use the Edit tool or a byte-exact `node` script; `scripts/check-encoding.js --fix <file>` repairs a garbled file.
+- **Commit anything beyond one trivial line with `git commit -F <file>`; NEVER `-m`** (release notes: `--notes-file`): PS 5.1 quoting makes the commit fail silently while a following `git tag` lands on the wrong commit.
+- **`just clean-worktrees` is OPERATOR/ORCHESTRATOR ONLY.** It destroyed agents' unmerged work three times in one day. Re-sync a stale worktree of YOUR OWN with `git fetch origin main && git reset --hard origin/main` inside it, NEVER in the shared checkout.
+- **Before pushing any Rust change, also run `node scripts/warnings-ratchet.js relay`**, CI's own relay check (`cargo check --workspace --features relay --no-default-features --lib --bins --tests`); the plain `cargo check --features relay --no-default-features` skips the crates' tests and passed d5ef0196f's E0433 (2026-12-15). CI deploys the relay build, and an ungated native-only module breaks the deploy invisibly. A new `src/` module touching GUI, renderer, persistence or save state gets `#[cfg(feature = "native")]`. Stage new untracked `.rs`/`.ron`/`.csv` files by name too: CI's fresh checkout lacks them.
+- **Windows `LNK1318` when linking tests is an environment limit, not a code error**: use `just test-lib`, never a bare `cargo test --lib`, and `just lints` for the std-only lints. Running one lint or one bin-dependent test by hand: `docs/history/gotcha-incidents.md`, LNK1318.
+- **Compiles take turns for memory (the build slot).** Never write your own "build when free" loop, never run two cargo commands of yours at once, never delete `.cargo\config.toml`. `just test-lib` refuses to repeat a passed full run (`--force` runs it) and logs a failure that passes alone as FLAKY. Detail: `docs/ai/builds.md`.
+- **Verify every renderer, pipeline, bind-group or shader change by BOOTING the release exe AND ENTERING THE WORLD: `just verify-runtime`.** When the operator reports a boot failure, read `%APPDATA%/HumanityOS/logs/game.log` and `game-crash.log` FIRST (`game.prev.log` once he has reopened the app). Detail: `docs/ai/renderer.md`.
+- **f32 at planet scale is a defect class** (the planet-scale rule). On the CPU keep planet positions AND unit directions in f64 (`DVec3`) all the way to a sampler, callers included; on the GPU keep magnitudes small near the camera. Detail: `docs/ai/renderer.md`.
+- **NEVER open a running relay's live `relay.db` with the `sqlite3` tool (any query, any user)**: on 2026-11-22 a read-only check deleted its `-wal` and `-shm` under both relays. Read through the relay's API, or query a copy. Detail: `docs/ai/storage.md`.
+- **SQLite: never reference an ALTER-added column from the main schema batch in `src/relay/storage/mod.rs`**: the live relay dies at startup while every fresh-database test passes (BUG-046; a lint enforces it).
+- **Build caches fill C:**: each worktree's `target/` is 8 to 10 GB and cargo never prunes. Put a scratch build's target in the scratchpad and delete it after; deleting `target/` never loses work. Detail: `docs/ai/orchestrator.md`, section 5.

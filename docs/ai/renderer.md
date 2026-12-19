@@ -38,6 +38,21 @@ reference technique BEFORE fencing the increment.
 
 (Moved here from CLAUDE.md on 2026-12-12, word for word, when the operator had it trimmed: "Yes, trim it". CLAUDE.md keeps the rule's name and a short form.)
 
+## Dual modes, open source, and a compute budget (operator, 2026-09-24)
+
+(Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.)
+
+From the fire-props design answers (`docs/design/fire-props-and-combustion.md`, section 6) and the
+rules that followed:
+
+- **Every deep system ships two modes**: full realism, and a simplified mode (the simple health bar came first, full vitals sit behind it); realistic severity exists; general play defaults to softened. Gear-gated features (a gas meter that reveals CO) also get a plain toggle, so development and accessibility never depend on owning the gear.
+- **Say plainly when a person's hardware cannot run something (operator, 2026-11-08).** Verbatim: "We should make sure that we clearly notice and inform users when they have a GPU or whatever that can't run something we're incorporating." Say on the screen what it needs, what they have and what works instead (the simplified mode by name); never silently missing or failing.
+- **Every graphics setting says what it actually changes (operator, 2026-11-10).** Verbatim: "I want to make sure when people change graphics settings they know what they're actually changing." Each choice states what you will see differently and what it costs on this computer (video memory, frame time, download size), the way Furniture detail and Garment textures show their video memory; a bare "Low / Medium / High" is a defect. Quality levels are data ("1k, 2k, 4k, 8k, whatever"), and a level whose source art does not exist yet is left out or says so, never upscaled and labelled as more.
+- **AI is optional, never required (operator, 2026-11-09).** Verbatim: "we want to make sure that people that don't want local LLM AI don't have to install it. AI needs to be optional, not required." No AI model ships inside the app: each is a download the person chooses, every feature that uses one also works without it, and the model runtime (llama.cpp, audio.cpp, ONNX Runtime or our own) is a separate download too (operator, same day: "Agreed."); which runtime is settled in the one-runtime finding. **Exception (operator, 2026-12-02):** small AI pieces compiled in for calls stay (RNNoise as a noise-filter CHOICE, sonora-agc2's tiny voice detector); the call DEFAULT is no-AI once call-audio rung 1 lands (docs/reference/research/2026-12-02-call-audio-quality); large models stay downloads.
+- **Open source only, and build what does not exist.** Verbatim: "If we have to build the system ourselves, especially if it doesn't exist in rust or whatever, then we should." No proprietary tool licences for core tech (EmberGen was declined); published methods and permissively licensed references are fine.
+- **Plan the whole feature, build it in rungs, keep performance in mind throughout (operator, 2026-10-22).** Write the complete plan first, even when today's need is 1% of it, so the data shapes, the per-frame budget and the infinite-of-x scale are decided once and the first slice is a rung of the real thing. A waste of 5% or more (frame time, build time, tokens) is worth a fix; smaller ones only when the fix is cheap.
+- **Compute and bandwidth are a hard budget.** Verbatim: "Even graphically simple games like Starmade can use tons of compute/bandwidth to the point of making the game unplayable despite having a powerful PC." Cosmetic simulation (flames, smoke, particles) runs locally and is never networked; only gameplay state syncs, at a low rate; every effect tier states its per-frame ms budget and network footprint in its design before it is built.
+
 ## The PBR shader files
 
 The PBR shader is a set of numbered files under `assets/shaders/pbr/`, not one megashader file;

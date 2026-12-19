@@ -1261,7 +1261,10 @@ pub async fn handle_mod_action(
     target: &str,
     target_name: &str,
 ) {
+    // In the admin log either way, as the action registry logs its own (admin/members.rs
+    // `log_moderation`, BUG-535): the buttons and a report's decision never reached it.
     if let Some(why) = mod_action_refusal(state, my_key, action, target, target_name) {
+        crate::relay::admin::members::log_moderation(state, my_key, action, false);
         let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message: why });
         return;
     }
@@ -1271,7 +1274,8 @@ pub async fn handle_mod_action(
     } else {
         target_name.to_string()
     };
-    mod_action_carry_out(state, my_key, action, target, target_name, display_name).await;
+    let applied = mod_action_carry_out(state, my_key, action, target, target_name, display_name).await;
+    crate::relay::admin::members::log_moderation(state, my_key, action, applied);
 }
 
 /// Why the moderation rules refuse `my_key` taking `action` against `target` (a key) and/or
@@ -1341,8 +1345,10 @@ pub fn mod_action_refusal(state: &RelayState, my_key: &str, action: &str, target
     None
 }
 
-/// The effect of a moderation action `mod_action_refusal` allowed (`handle_mod_action`).
-async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &str, target: &str, target_name: &str, display_name: String) {
+/// The effect of a moderation action `mod_action_refusal` allowed (`handle_mod_action`), and
+/// whether it applied (for the admin log): false when there was nobody to act on, nothing could be
+/// saved, or the action is not one.
+async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &str, target: &str, target_name: &str, display_name: String) -> bool {
     match action {
         "warn" => {
             let mut keys: Vec<String> = Vec::new();
@@ -1362,6 +1368,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 });
             }
             let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message: format!("✓ Warned {display_name}.") });
+            !keys.is_empty()
         }
         "kick" | "ban" => {
             // Delete by public_key (preferred) AND/OR by name (fallback
@@ -1411,6 +1418,8 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
             }
 
             let did_something = total_members_deleted > 0 || total_names_deleted > 0;
+            // A ban keeps every key it found from coming back, member or not.
+            let applied = did_something || (action == "ban" && affected_keys.iter().any(|k| !k.is_empty()));
             crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &names_taken).await;
 
             // BAN: persist every affected key to the banned_keys table,
@@ -1478,6 +1487,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 };
                 let _ = state.broadcast_tx.send(private);
             }
+            applied
         }
         "mute" | "unmute" => {
             // v0.246: mute is orthogonal to role (the old /mute clobbered
@@ -1507,17 +1517,19 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                     ),
                 };
                 let _ = state.broadcast_tx.send(private);
-                return;
+                return false;
             }
             let muting = action == "mute";
+            let mut saved = 0;
             for k in &keys {
                 let res = if muting {
                     state.db.mute_user(k, &display_name)
                 } else {
                     state.db.unmute_user(k)
                 };
-                if let Err(e) = res {
-                    tracing::error!("mod_action {action} error: {e}");
+                match res {
+                    Ok(_) => saved += 1,
+                    Err(e) => tracing::error!("mod_action {action} error: {e}"),
                 }
             }
             // Tell the actor + the affected user.
@@ -1542,11 +1554,12 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                     message: target_msg.clone(),
                 });
             }
+            saved > 0
         }
         "mod" => {
             if let Err(e) = state.db.set_role(target, "mod") {
                 tracing::error!("mod_action set_role mod error: {e}");
-                return;
+                return false;
             }
             crate::relay::handlers::broadcast::send_line_limit(state, target); // their new role's line limit
             crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
@@ -1555,6 +1568,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 message: format!("✓ Promoted {target_name} to moderator."),
             };
             let _ = state.broadcast_tx.send(private);
+            true
         }
         // Verified badge (v0.687; hardened v0.692 after the range review). The
         // single role column makes verify a role REPLACEMENT, so the arm must
@@ -1570,7 +1584,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                     message: format!("Can't {action} {target_name}: no registered key."),
                 };
                 let _ = state.broadcast_tx.send(private);
-                return;
+                return false;
             }
             let current = state.db.get_role(target).unwrap_or_default();
             let ok_to_touch = if action == "verify" {
@@ -1590,12 +1604,12 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                     ),
                 };
                 let _ = state.broadcast_tx.send(private);
-                return;
+                return false;
             }
             let new_role = if action == "verify" { "verified" } else { "member" };
             if let Err(e) = state.db.set_role(target, new_role) {
                 tracing::error!("mod_action set_role {new_role} error: {e}");
-                return;
+                return false;
             }
             // Their new role's line limit, so a verified member's longer lines are taken at once.
             crate::relay::handlers::broadcast::send_line_limit(state, target);
@@ -1608,11 +1622,12 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 message: format!("✓ {verbed} {target_name}."),
             };
             let _ = state.broadcast_tx.send(private);
+            true
         }
         "unmod" => {
             if let Err(e) = state.db.set_role(target, "member") {
                 tracing::error!("mod_action set_role member error: {e}");
-                return;
+                return false;
             }
             crate::relay::handlers::broadcast::send_line_limit(state, target); // their new role's line limit
             crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
@@ -1621,6 +1636,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 message: format!("✓ Demoted {target_name} to member."),
             };
             let _ = state.broadcast_tx.send(private);
+            true
         }
         _ => {
             let private = RelayMessage::Private {
@@ -1628,6 +1644,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 message: format!("Unknown moderation action '{action}'."),
             };
             let _ = state.broadcast_tx.send(private);
+            false
         }
     }
 }

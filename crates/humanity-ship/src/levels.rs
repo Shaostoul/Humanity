@@ -7,8 +7,11 @@
 //! ship (each zone, and each neighbour's home as the game draws it: its kind's shipped design on
 //! its plot, ship/neighbours.rs) has its STOREYS (`HomeStructure::storeys`, derived from its floor
 //! slabs, ship homes increment 7). A level of the ship is one distinct storey floor among all of
-//! them, in ship metres; it ends at the next one up, or at the highest top. The shipped ship has
-//! two: the deck every zone stands on, and the homesteads' upper floor 3 m over it.
+//! them, in ship metres; it ends at the next one up, or at the highest top. Floors a step apart or
+//! nearer (`wall_collision::STEP_UP_M`) are one level, at the lowest of them: on the generated ring
+//! the floor curves up between its cells, so a shared place two cells round stands 0.24 m over the
+//! homes beside it, and a person steps from one onto the other (2026-12-18). The shipped ship has
+//! two: the ring's floor, and the houses' roofs 3 m over it.
 //!
 //! NAMES. A level's stacking position is its ORDINAL, as the Indoor Mapping Data Format has it
 //! ("The Level feature's 'stacking' position, relative to others", OGC 20-094): 0 is the level the
@@ -93,6 +96,15 @@ pub fn standing_bodies(ship: &ShipStructure) -> Vec<(Vec3, &HomeStructure)> {
     out
 }
 
+/// Whether a body (its corner at `o`) stands on `level`: the level's floor is within the body's
+/// height, a step's merge either way as the levels are merged (`levels_of`). A body wholly above
+/// or below a level is not on it, so the plan of a level draws neither (2026-12-18: the home pods
+/// 18 m under the homes, Basement 1, were drawn on the ground, every body at its nearest storey).
+pub fn body_on_level(o: Vec3, b: &HomeStructure, level: &ShipLevel) -> bool {
+    let step = crate::wall_collision::STEP_UP_M;
+    level.floor > o.y - step && level.floor < o.y + b.height - step
+}
+
 /// The ship's levels, bottom up (see the module doc). Empty for a ship with nothing in it.
 pub fn ship_levels(ship: &ShipStructure) -> Vec<ShipLevel> {
     levels_of(&standing_bodies(ship))
@@ -108,7 +120,8 @@ pub fn levels_of(bodies: &[(Vec3, &HomeStructure)]) -> Vec<ShipLevel> {
         top = top.max(o.y + storeys.last().map_or(b.height, |s| s.top));
     }
     floors.sort_by(f32::total_cmp);
-    floors.dedup_by(|later, kept| (*later - *kept).abs() < STOREY_EPS);
+    // A step apart or nearer is one level (the module doc).
+    floors.dedup_by(|later, kept| (*later - *kept).abs() <= crate::wall_collision::STEP_UP_M);
     let ground = floors.iter().rposition(|f| *f <= STOREY_EPS).unwrap_or(0) as i32;
     floors
         .iter()

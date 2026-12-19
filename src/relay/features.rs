@@ -1761,8 +1761,9 @@ mod tests {
 
     /// The ship file's plots a join asking for no particular home is given, in the order the
     /// relay hands them out: those of the default start's kind, the homesteads. (Ship homes
-    /// increment 6: the ship holds cabins too, which only a join or a choice asking for a cabin
-    /// is given, so the tests written for a ship of homesteads count the homesteads.)
+    /// increment 6: the ship held cabins too, which only a join or a choice asking for a cabin
+    /// was given, so the tests written for a ship of homesteads count the homesteads. Since
+    /// 2026-12-18 every plot of the shipped ship is a homestead.)
     fn ship_plot_ids() -> Vec<String> {
         let ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(std::path::Path::new("data"))
             .expect("the ship file loads");
@@ -2136,6 +2137,9 @@ mod tests {
     /// the guest's sentence (engine/home_plot.rs `GUEST_NO_EDITOR`, which the rig's guest order
     /// checks on screen).
     ///
+    /// (The plots stood along First Street on the seed ship; since 2026-12-18 the generated ship's
+    /// twelve stand in a row along its length, Main Street across their ends.)
+    ///
     /// Seen red 2026-10-04 on the two-plot ship file: "household 3 of 12 (Plots12H2) was given no
     /// plot: a guest, on a ship of 2 plot(s)".
     #[tokio::test]
@@ -2225,13 +2229,20 @@ mod tests {
 
     // ── Ship homes increment 6: the kind of home you ask for ─────────────────────
 
-    /// A relay on a fresh plots database whose ship has its cabins (the ship file's sixteen,
-    /// since lane 1A), and whose 200 ms limit reads a clock the test moves (`home_ask` moves it
-    /// past the limit before each ask).
-    async fn relay_with_cabins(tag: &str) -> (std::sync::Arc<crate::relay::relay::RelayState>, u16, tokio::task::JoinHandle<()>, std::sync::Arc<humanity_core::test_clock::ManualClock>, std::sync::Arc<humanity_core::test_temp::TempPath>) {
+    /// A relay on a fresh plots database whose ship has two kinds of home: the shipped homesteads
+    /// and, on its last six plots, a cottage made by hand with a start not offered beside it
+    /// (game_state.rs `with_a_second_kind`, `with_a_start_not_offered`; until 2026-12-18 the
+    /// shipped ship's sixteen cabins and the Apartment, which went with the seed ship, "Yes, delete
+    /// them"), and whose 200 ms limit reads a clock the test moves (`home_ask` moves it past the
+    /// limit before each ask).
+    async fn relay_with_two_kinds(tag: &str) -> (std::sync::Arc<crate::relay::relay::RelayState>, u16, tokio::task::JoinHandle<()>, std::sync::Arc<humanity_core::test_clock::ManualClock>, std::sync::Arc<humanity_core::test_temp::TempPath>) {
         let path = plots_db(tag);
         let (state, port, server) = relay_on(&path).await;
-        assert!(state.game_world.read().await.plot_ids_of_kind("cabin").len() >= 16, "the shipped ship has its cabins");
+        {
+            let mut w = state.game_world.write().await;
+            crate::relay::handlers::game_state::with_a_second_kind(&mut w, 6);
+            crate::relay::handlers::game_state::with_a_start_not_offered(&mut w);
+        }
         let clock = humanity_core::test_clock::ManualClock::new();
         assert!(state.perception_clock.set(clock.clone()).is_ok(), "a new relay has no test clock yet");
         (state, port, server, clock, path)
@@ -2254,74 +2265,76 @@ mod tests {
         answer["starts"].as_array()?.iter().find(|s| s["id"] == start)?["free"].as_u64()
     }
 
-    /// A CABIN AND A HOMESTEAD ON ONE SHIP, on a real relay (ship homes increment 6, plan 3.5):
-    /// Ann's join asks for a cabin and gets the first cabin; Bo's asks for nothing and gets the
-    /// first homestead; Cy chooses a cabin before she ever joins (the second cabin), and her join,
-    /// asking for nothing, gets that cabin; Dee asks where she lives and is told none, with the
-    /// counts, and nothing of Ann, Bo or Cy. No log line written here names a key or a DID.
+    /// TWO KINDS OF HOME ON ONE SHIP, on a real relay (ship homes increment 6, plan 3.5): Ann's
+    /// join asks for a cottage (the hand-made second kind; the Cabin until 2026-12-18) and gets the
+    /// first cottage; Bo's asks for nothing and gets the first homestead; Cy chooses a cottage before
+    /// she ever joins (the second cottage), and her join, asking for nothing, gets that cottage; Dee
+    /// asks where she lives and is told none, with the counts, and nothing of Ann, Bo or Cy. No log
+    /// line written here names a key or a DID.
     ///
     /// Seen red 2026-10-12 with `assign_home` ignoring `start` (`resolve(None)`): "Ann was given
     /// p1, a homestead, asking for a cabin" (at her join, the first check).
     #[tokio::test]
-    async fn a_cabin_and_a_homestead_on_one_ship() {
+    async fn two_kinds_of_home_on_one_ship() {
+        use crate::relay::handlers::game_state::{NOT_OFFERED, SECOND_KIND};
         let log = LogLines::default();
         let _listening = log.listen();
-        let (state, port, server, clock, _path) = relay_with_cabins("cabin_and_homestead").await;
-        let (cabins, homesteads) = {
+        let (state, port, server, clock, _path) = relay_with_two_kinds("two_kinds").await;
+        let (cottages, homesteads) = {
             let w = state.game_world.read().await;
             let ids = |k: &str| w.plot_ids_of_kind(k).iter().map(|s| s.to_string()).collect::<Vec<_>>();
-            (ids("cabin"), ids("homestead"))
+            (ids(SECOND_KIND), ids("homestead"))
         };
         let (mut ann, ann_key) = bind_socket(&state, port, [190u8; 32], Some("HomeAnn"), 1).await;
         let (mut bo, bo_key) = bind_socket(&state, port, [191u8; 32], Some("HomeBo"), 1).await;
         let (mut cy, cy_key) = bind_socket(&state, port, [192u8; 32], Some("HomeCy"), 1).await;
         let (mut dee, dee_key) = bind_socket(&state, port, [193u8; 32], Some("HomeDee"), 1).await;
 
-        let w = welcome_after_join_with(&mut ann, "HomeAnn", serde_json::json!({ "start": "cabin" })).await;
+        let w = welcome_after_join_with(&mut ann, "HomeAnn", serde_json::json!({ "start": SECOND_KIND })).await;
         let hp = &w["home_plot"];
         assert!(
-            hp["kind"] == "cabin",
-            "Ann was given {}, a {}, asking for a cabin",
+            hp["kind"] == SECOND_KIND,
+            "Ann was given {}, a {}, asking for a cottage",
             hp["id"].as_str().unwrap_or("nothing"),
             hp["kind"].as_str().unwrap_or("guest")
         );
-        assert_eq!((hp["id"].as_str(), hp["start"].as_str()), (Some(cabins[0].as_str()), Some("cabin")), "the first cabin: {hp}");
+        assert_eq!((hp["id"].as_str(), hp["start"].as_str()), (Some(cottages[0].as_str()), Some(SECOND_KIND)), "the first cottage: {hp}");
         assert!(w.get("home_full").is_none() && w.get("home_free").is_none(), "a player with a home is told nothing of the others: {w}");
         let at = relay_position(&state, &ann_key).await;
         let (o, s) = (hp["origin"].as_array().unwrap(), hp["size"].as_array().unwrap());
         let inside = |i: usize, v: f32| o[i].as_f64().unwrap() as f32 - 1e-3 <= v && v <= (o[i].as_f64().unwrap() + s[i].as_f64().unwrap()) as f32 + 1e-3;
-        assert!(inside(0, at[0]) && inside(2, at[2]), "Ann arrives on her cabin, at {at:?}: {hp}");
+        assert!(inside(0, at[0]) && inside(2, at[2]), "Ann arrives on her cottage, at {at:?}: {hp}");
 
         let w = welcome_after_join(&mut bo, "HomeBo").await;
         assert_eq!((welcome_plot(&w), w["home_plot"]["start"].as_str()), (Some(homesteads[0].clone()), Some("homestead")), "Bo asked for nothing: the first homestead");
 
-        let a = home_ask(&mut cy, &clock, Some("cabin")).await;
-        assert_eq!(a["chose"], true, "Cy chose a cabin before joining: {a}");
-        assert_eq!((a["plot"]["id"].as_str(), a["plot"]["kind"].as_str()), (Some(cabins[1].as_str()), Some("cabin")), "{a}");
+        let a = home_ask(&mut cy, &clock, Some(SECOND_KIND)).await;
+        assert_eq!(a["chose"], true, "Cy chose a cottage before joining: {a}");
+        assert_eq!((a["plot"]["id"].as_str(), a["plot"]["kind"].as_str()), (Some(cottages[1].as_str()), Some(SECOND_KIND)), "{a}");
         let w = welcome_after_join(&mut cy, "HomeCy").await;
-        assert_eq!(welcome_plot(&w), Some(cabins[1].clone()), "Cy's join, asking for nothing, gets the cabin she chose");
+        assert_eq!(welcome_plot(&w), Some(cottages[1].clone()), "Cy's join, asking for nothing, gets the cottage she chose");
 
         let a = home_ask(&mut dee, &clock, None).await;
         assert!(a["plot"].is_null(), "Dee holds no home: {a}");
-        assert_eq!(free_in(&a, "cabin"), Some(cabins.len() as u64 - 2), "two cabins held: {a}");
+        assert_eq!(free_in(&a, SECOND_KIND), Some(cottages.len() as u64 - 2), "two cottages held: {a}");
         assert_eq!(free_in(&a, "homestead"), Some(homesteads.len() as u64 - 1), "one homestead held: {a}");
-        assert_eq!(free_in(&a, "apartment"), Some(0));
+        assert_eq!(free_in(&a, NOT_OFFERED), Some(0));
         let text = a.to_string();
         for (who, key) in [("Ann", &ann_key), ("Bo", &bo_key), ("Cy", &cy_key)] {
             assert!(!text.contains(humanity_core::text::prefix(&key, 16)) && !text.contains(&crate::relay::storage::plot_owner_id(key)), "Dee's answer names {who}: {text}");
         }
-        for id in [&cabins[0], &cabins[1], &homesteads[0]] {
+        for id in [&cottages[0], &cottages[1], &homesteads[0]] {
             assert!(!text.contains(&format!("\"{id}\"")), "Dee's answer names the plot {id}: {text}");
         }
 
         // The relay's log: the choice is there, by kind, and no line written for it names anyone.
         let lines = log.text();
-        assert!(lines.contains("Game: home chosen (cabin)"), "the choice is logged: {lines}");
+        assert!(lines.contains(&format!("Game: home chosen ({SECOND_KIND})")), "the choice is logged: {lines}");
         for line in lines.lines().filter(|l| l.contains("home chosen") || l.contains("home asked")) {
             for key in [&ann_key, &bo_key, &cy_key, &dee_key] {
                 assert!(!line.contains(humanity_core::text::prefix(&key, 12)) && !line.contains(&crate::relay::storage::plot_owner_id(key)), "a home line names a key: {line}");
             }
-            for id in [&cabins[0], &cabins[1], &homesteads[0]] {
+            for id in [&cottages[0], &cottages[1], &homesteads[0]] {
                 assert!(!line.contains(id.as_str()), "a home line names a plot: {line}");
             }
         }
@@ -2332,42 +2345,49 @@ mod tests {
         server.abort();
     }
 
-    /// A GUEST CHOOSES A FREE CABIN, AND THE NEXT WELCOME GIVES IT (plan 3.5 and 3.7): twelve
-    /// households hold every homestead; Gil, asking for nothing, is a guest, and his welcome says
-    /// the homesteads were full and how many cabins are free; standing in the world, he chooses a
-    /// cabin and is answered `chose: true` with it; he steps out and joins again (what his game
-    /// does on that answer) and the welcome gives him the cabin, where the relay spawns him.
+    /// A GUEST CHOOSES A FREE PLOT OF ANOTHER KIND, AND THE NEXT WELCOME GIVES IT (plan 3.5 and
+    /// 3.7): households hold every homestead; Gil, asking for nothing, is a guest, and his welcome
+    /// says the homesteads were full and how many cottages are free; standing in the world, he
+    /// chooses a cottage and is answered `chose: true` with it; he steps out and joins again (what
+    /// his game does on that answer) and the welcome gives him the cottage, where the relay spawns
+    /// him. (The cottage is the hand-made second kind, `relay_with_two_kinds`: until 2026-12-18 the
+    /// shipped Cabin, and twelve households held the twelve homesteads; now six hold the six left.)
     ///
     /// Seen red 2026-10-12 with a choice refused for anyone standing in the world (answered
     /// `again`): "Gil, a guest in the world, chose a cabin: {\"message\":\"The server is busy; try
     /// again in a moment.\",\"plot\":null,\"refused\":\"again\",\"starts\":[],\"type\":\"game_home\"}".
     #[tokio::test]
-    async fn a_guest_chooses_a_free_cabin_and_the_next_welcome_gives_it() {
-        let (state, port, server, clock, _path) = relay_with_cabins("guest_chooses").await;
-        let cabins = state.game_world.read().await.plot_ids_of_kind("cabin").iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        let homes = join_households(&state, port, 12, 61, 200).await;
-        assert!(homes.iter().all(|h| h.3.starts_with('p')), "twelve homesteads held: {:?}", homes.iter().map(|h| &h.3).collect::<Vec<_>>());
+    async fn a_guest_chooses_a_free_plot_of_another_kind_and_the_next_welcome_gives_it() {
+        use crate::relay::handlers::game_state::SECOND_KIND;
+        let (state, port, server, clock, _path) = relay_with_two_kinds("guest_chooses").await;
+        let (cottages, homesteads) = {
+            let w = state.game_world.read().await;
+            let ids = |k: &str| w.plot_ids_of_kind(k).iter().map(|s| s.to_string()).collect::<Vec<_>>();
+            (ids(SECOND_KIND), ids("homestead"))
+        };
+        let homes = join_households(&state, port, homesteads.len(), 61, 200).await;
+        assert!(homes.iter().all(|h| homesteads.contains(&h.3)), "every homestead held: {:?}", homes.iter().map(|h| &h.3).collect::<Vec<_>>());
 
         let (mut gil, gil_key) = bind_socket_from(&state, port, [220u8; 32], Some("HomeGil"), 1, Some("10.61.1.1")).await;
         let w = welcome_after_join(&mut gil, "HomeGil").await;
         assert_eq!(welcome_plot(&w), None, "every homestead held: Gil is a guest");
         assert_eq!(w["home_full"], "homestead", "his welcome says the homesteads were full: {w}");
-        assert_eq!(w["home_free"]["cabin"], cabins.len() as u64, "and how many cabins are free: {w}");
+        assert_eq!(w["home_free"][SECOND_KIND], cottages.len() as u64, "and how many cottages are free: {w}");
         assert_eq!(w["home_free"]["homestead"], 0, "{w}");
         assert!(state.game_world.read().await.find_player_entity(&gil_key).is_some(), "Gil stands in the world");
 
-        let a = home_ask(&mut gil, &clock, Some("cabin")).await;
-        assert!(a["chose"] == true, "Gil, a guest in the world, chose a cabin: {a}");
-        assert_eq!(a["plot"]["id"].as_str(), Some(cabins[0].as_str()), "the first cabin: {a}");
+        let a = home_ask(&mut gil, &clock, Some(SECOND_KIND)).await;
+        assert!(a["chose"] == true, "Gil, a guest in the world, chose a cottage: {a}");
+        assert_eq!(a["plot"]["id"].as_str(), Some(cottages[0].as_str()), "the first cottage: {a}");
 
         send_json(&mut gil, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&gil_key).is_none() }).await, "Gil stepped out");
         let w = welcome_after_join(&mut gil, "HomeGil").await;
-        assert_eq!(welcome_plot(&w), Some(cabins[0].clone()), "the next welcome gives him the cabin");
-        assert_eq!((w["home_plot"]["kind"].as_str(), w["home_plot"]["start"].as_str()), (Some("cabin"), Some("cabin")));
+        assert_eq!(welcome_plot(&w), Some(cottages[0].clone()), "the next welcome gives him the cottage");
+        assert_eq!((w["home_plot"]["kind"].as_str(), w["home_plot"]["start"].as_str()), (Some(SECOND_KIND), Some(SECOND_KIND)));
         assert!(w.get("home_full").is_none(), "no longer a guest: {w}");
         let at = relay_position(&state, &gil_key).await;
-        let plot = state.game_world.read().await.ship_plots.plot(&cabins[0]).cloned().unwrap();
+        let plot = state.game_world.read().await.ship_plots.plot(&cottages[0]).cloned().unwrap();
         assert!(
             (plot.origin.0..=plot.origin.0 + plot.size.0).contains(&at[0]) && (plot.origin.2..=plot.origin.2 + plot.size.2).contains(&at[2]),
             "Gil arrives on {}: the relay holds him at {at:?}",
@@ -2402,14 +2422,22 @@ mod tests {
     }
 
     /// THE SHARED WORLD IS THE SHIP, end to end on a real relay (increment 3): the welcome
-    /// names the ship's rooms (the Commons, its mess hall, First Street, and since ship homes
-    /// increment 6 the Commons' recreation room, the cabin block's hall and washroom, and the
-    /// South Commons with its mess hall) and every crew member in it stands in the Commons, on no
-    /// plot; the player's explore quest has its "find your home" step on the plot they hold;
-    /// walking from their door through the rooms and back home finishes it (a step in each, every
-    /// one under the 100 m rule; the South Commons, 750 m down First Street, 50 s of walking at
-    /// the test's pace, is visited in the world itself); and a meal taken at the mess hall's
-    /// stores comes off the stock the crew eat from.
+    /// names the ship's rooms, every zone and room of the ship file, and every crew member in it
+    /// stands in the Commons, on no plot; the player's explore quest has its "find your home" step
+    /// on the plot they hold, and counts every place and home; visiting every place and walking
+    /// home finishes it; and a meal taken at the mess hall's stores comes off the stock the crew
+    /// eat from.
+    ///
+    /// Until the seed ship was deleted on 2026-12-18 the rooms were listed by hand (the Commons
+    /// with its mess hall and recreation room, First Street, the cabin block's hall and washroom,
+    /// General Services with its barracks and medbay, the South Commons with its mess hall) and
+    /// the walk from the door went through each of them over the socket, but for the South
+    /// Commons, 750 m down First Street, visited in the world itself. On the generated ship
+    /// (ring_plots.rs) the places run the ship's length, Main Street and a street for every plot
+    /// among them (the explore quest counts each street as a place, as the ship file's purpose
+    /// "street" makes it), so every place but the player's own street and Main Street is visited
+    /// in the world itself, and the walk over the socket is from their door into their street,
+    /// out onto Main Street and home (a step in each, under the relay's speed check).
     ///
     /// Seen red 2026-10-04 with the relay's rooms read from data/ships/starter_fleet.ron again
     /// (and the previous chores and crew put through this code): "the welcome's rooms are not
@@ -2423,24 +2451,30 @@ mod tests {
         let w = welcome_after_join(&mut sock, "ShipWalker").await;
         assert_eq!(welcome_plot(&w).as_deref(), Some("p1"), "the first joiner holds p1");
 
+        let ship = humanity_ship::ship_structure::ShipStructure::ship_for_relay(std::path::Path::new("data")).expect("the ship loads");
+        let ship_rooms = crate::relay::handlers::ship_world::shared_rooms(&ship);
+        let mut want: Vec<String> = ship_rooms.iter().map(|r| r.id.clone()).collect();
+        want.sort();
         let mut rooms: Vec<String> = w["rooms"].as_array().unwrap().iter().map(|r| r["id"].as_str().unwrap().to_string()).collect();
         rooms.sort();
-        assert_eq!(
-            rooms,
-            // Since 2026-11-21 General Services, its barracks and its medbay (game-setting-and-intro.md
-            // rung 2). (Row Street, its five alleys and its green stood here from 2026-11-13 until the
-            // draft homes were deleted on 2026-12-11.)
-            ["cabins-1", "commons", "commons-2", "general-services-1", "gs-barracks", "gs-medbay", "mess-hall", "mess-hall-2", "recreation", "street-1", "washroom-1"],
-            "the welcome's rooms are not the ship's: {rooms:?}"
-        );
+        assert_eq!(rooms, want, "the welcome's rooms are not the ship's: {rooms:?}");
+        let ship_plots = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).unwrap();
+        // The shared places of game-setting-and-intro.md (General Services since 2026-11-21, the
+        // South Commons since ship homes increment 6), Main Street, and every plot's street.
+        for must in ["commons", "mess-hall", "recreation", "general-services-1", "gs-barracks", "gs-medbay", "commons-2", "mess-hall-2", humanity_ship::ring_plots::SPINE_ID] {
+            assert!(rooms.iter().any(|r| r == must), "{must} is one of the ship's rooms: {rooms:?}");
+        }
+        for (plot, street) in &ship_plots.door_zones {
+            assert!(rooms.contains(street), "{plot}'s street {street} is one of the ship's rooms: {rooms:?}");
+        }
         let q = &w["current_quest"];
         assert_eq!(q["home_plot"], "p1", "their quest names their plot: {q}");
-        // General Services' three rooms since 2026-11-21; Row Street and its green (its five alleys
-        // were passages, never places to visit) went with the draft homes on 2026-12-11.
-        assert_eq!(q["total_rooms"], 12, "eleven places and home: {q}");
+        let places = ship_rooms.iter().filter(|r| r.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE).count();
+        assert_eq!(q["total_rooms"], serde_json::json!(places + 1), "every place and home: {q}");
 
-        let plots = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).unwrap().plots;
-        let commons = (65.0, 20.0, 99.0, 75.0);
+        let plots = ship_plots.plots.clone();
+        let cz = ship.zones.iter().find(|z| z.id == "commons").expect("the ship has a Commons");
+        let commons = (cz.origin.0 as f64, cz.origin.2 as f64, (cz.origin.0 + cz.body.width) as f64, (cz.origin.2 + cz.body.depth) as f64);
         let crew: Vec<&Value> = w["world_snapshot"].as_array().unwrap().iter().filter(|e| e["components"].get("dialog").is_some()).collect();
         assert!(crew.len() >= 5, "the welcome carries the crew: {}", crew.len());
         let mut store = None;
@@ -2460,34 +2494,33 @@ mod tests {
             assert!(p[0] >= commons.0 && p[0] <= commons.2 && p[2] >= commons.1 && p[2] <= commons.3, "{name} is not in the Commons: {p:?}");
         }
 
-        // The South Commons and its mess hall, 750 m down First Street, visited in the world.
-        {
+        // Every place but p1's street and Main Street, visited in the world itself: at a spot of
+        // the place that is in no smaller room (the Commons' middle is clear of its mess hall and
+        // recreation room; General Services' is in its barracks).
+        let own_street = ship_plots.door_zones.iter().find(|(p, _)| p == "p1").map(|(_, z)| z.clone()).expect("p1's street");
+        let spine = humanity_ship::ring_plots::SPINE_ID;
+        let (street_room, spine_room) = {
             let mut world = state.game_world.write().await;
             let id = world.find_player_entity(&walker_key).expect("the walker is in the world");
-            for (p, room) in [([89.0, 1.7, 790.0], "commons-2"), ([89.0, 1.7, 774.0], "mess-hall-2")] {
-                let got = world.quest_step_at(id, p).0.unwrap_or_else(|| panic!("no quest progress in {room}"));
-                assert_eq!(got.step_id, room);
+            let rooms_now = world.rooms.clone();
+            for r in rooms_now.iter().filter(|r| r.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE && r.id != own_street && r.id != spine) {
+                let spot = (1..10)
+                    .flat_map(|i| (1..10).map(move |j| (i, j)))
+                    .map(|(i, j)| crate::relay::handlers::ship_world::room_point(r, Some((r.size[0] * i as f32 / 10.0, r.size[2] * j as f32 / 10.0))))
+                    .find(|p| world.room_for_position(*p).is_some_and(|got| got.id == r.id))
+                    .unwrap_or_else(|| panic!("{} has a spot in no smaller room", r.id));
+                let got = world.quest_step_at(id, spot).0.unwrap_or_else(|| panic!("no quest progress in {}", r.id));
+                assert_eq!(got.step_id, r.id);
             }
-        }
-        // From their door, through the Commons, its recreation room and mess hall, First Street,
-        // the cabin block's hall and its washroom, and home.
+            let find = |id: &str| rooms_now.iter().find(|r| r.id == id).cloned().unwrap_or_else(|| panic!("the room {id}"));
+            (find(&own_street), find(spine))
+        };
+        // From their door into their own street, out onto Main Street, and home.
         let door = game_spawn_on("p1");
+        let street_at = crate::relay::handlers::ship_world::room_point(&street_room, None);
+        let spine_at = [street_at[0], street_at[1], spine_room.position[2] + spine_room.size[2] * 0.5];
         // (where, the room, the quest's last step, whether stepping in counts a visit)
-        let walk = [
-            ([66.0, 1.7, 40.0], "commons", false, true),
-            ([70.5, 1.7, 67.5], "recreation", false, true),
-            ([75.0, 1.7, 24.0], "mess-hall", false, true),
-            ([70.0, 1.7, 100.0], "street-1", false, true),
-            ([78.5, 1.7, 100.0], "cabins-1", false, true),
-            ([78.5, 1.7, 132.0], "washroom-1", false, true),
-            // Since 2026-11-21 General Services' hall, barracks and medbay (game-setting-and-
-            // intro.md rung 2), beside the Medical Bay at x 182..200 (the relay checks a leg's speed,
-            // not its walls, so each walk is a straight line).
-            ([191.0, 1.7, 134.0], "general-services-1", false, true),
-            ([191.0, 1.7, 120.0], "gs-barracks", false, true),
-            ([191.0, 1.7, 100.0], "gs-medbay", false, true),
-            (door, "home", true, true),
-        ];
+        let walk = [(street_at, own_street.as_str(), false, true), (spine_at, spine, false, true), (door, "home", true, true)];
         // Walked, not jumped (increment 4: the relay corrects a move faster than anyone can go):
         // legs of at most 15 m half a second apart, 30 m/s, under the 31.25 m/s the relay allows.
         let mut at = door;
@@ -2570,10 +2603,10 @@ mod tests {
         let at: Vec<f32> = store["position"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as f32).collect();
         assert_eq!(state.game_world.read().await.fleet_supply, FleetSupply::Unlimited, "a new server's fleet is unlimited");
 
-        // To the stores: the door, the Commons, then beside the mess hall's stores (each step
-        // under the relay's 100 m rule).
-        step_to(&mut sock, [66.0, 1.7, 40.0]).await;
-        step_to(&mut sock, [at[0] + 1.0, 1.7, at[2] + 1.0]).await;
+        // To the stores from the door, walked in legs of 15 m half a second apart under the
+        // relay's speed check. (Until 2026-12-18 two steps, by the seed ship's Commons at (66, 1.7,
+        // 40), each short enough to pass; the generated ship's mess hall is 95 m from p1's door.)
+        walk_steps(&mut sock, game_spawn_on("p1"), [at[0] + 1.0, 1.7, at[2] + 1.0]).await;
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
         let stock = state.game_world.read().await.entities[&store_id].components["meals"].as_f64().unwrap();
 
@@ -2756,7 +2789,10 @@ mod tests {
             }
             send_json(&mut a, msg).await;
             let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
-            assert_eq!(seen["position"], serde_json::json!(at));
+            // To a millimetre: serde_json reads a number back from its text to within its last
+            // bit, and since 2026-12-18 the door's z (23.5) plus steps of 0.3 lands on one it reads
+            // a bit off (24.099998474121097 for 24.099998474121094).
+            assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
             match seen_as {
                 Some(n) => assert_eq!(seen["stance"], serde_json::json!(n), "the crouch reaches the other player (sent {sent:?})"),
                 None => assert!(seen.get("stance").is_none(), "standing, or a stance that is not one ({sent:?}), goes as no field: {seen}"),
@@ -2804,7 +2840,10 @@ mod tests {
             }
             send_json(&mut a, msg).await;
             let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
-            assert_eq!(seen["position"], serde_json::json!(at));
+            // To a millimetre: serde_json reads a number back from its text to within its last
+            // bit, and since 2026-12-18 the door's z (23.5) plus steps of 0.3 lands on one it reads
+            // a bit off (24.099998474121097 for 24.099998474121094).
+            assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
             match pitch_seen {
                 Some(n) => assert_eq!(seen["pitch"], serde_json::json!(n), "the pitch reaches the other player (sent {pitch:?})"),
                 None => assert!(seen.get("pitch").is_none(), "level, or a pitch that is not one ({pitch:?}), goes as no field: {seen}"),
@@ -2861,7 +2900,9 @@ mod tests {
         // And its identity key (2026-10-10), so a player who blocked them can leave them undrawn.
         assert_eq!(came["entity"]["components"]["key"], serde_json::json!(b_key), "and with its key: {came}");
         let moved = next_game_of(&mut a, &["game_position_update"]).await.expect("and its move followed");
-        assert_eq!(moved["position"], serde_json::json!(next));
+        // Within 0.1 mm, not equal: the position comes back through JSON, and an f32 such as the
+        // spawn's 97.3 does not print back to the same f64 (2026-12-18, when the spawn moved off 98.0).
+        assert!(dist_v(&moved["position"], next) < 1e-4, "its move followed to {}, not {next:?}", moved["position"]);
         let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_position_update").collect();
         assert!(to_chat.is_empty(), "the chatting socket still gets no moves: {to_chat:?}");
 
@@ -4411,6 +4452,22 @@ mod tests {
         w.update_position(id, to, [0.0, 0.0, 0.0, 1.0]);
     }
 
+    /// The frames of the shipped ship whose floor comes within `m` metres of `at`, across the deck
+    /// (the relay's view, increment 4's 250 and 300 m), by id. Until the seed ship was deleted on
+    /// 2026-12-18 the tests listed these by hand; the generated ship's are worked out from the ship
+    /// as it stands.
+    fn frames_within(at: [f32; 3], m: f32) -> std::collections::BTreeSet<String> {
+        let ship = humanity_ship::ship_structure::ShipStructure::ship_for_relay(std::path::Path::new("data")).expect("the ship loads");
+        humanity_ship::build_frames::BuildFrames::of_ship(&ship).frames.iter().filter(|f| f.floor_distance(glam::Vec3::from(at)) <= m).map(|f| f.id.clone()).collect()
+    }
+
+    /// Where the relay holds the player with `key`.
+    async fn where_stands(state: &std::sync::Arc<crate::relay::relay::RelayState>, key: &str) -> [f32; 3] {
+        let w = state.game_world.read().await;
+        let id = w.find_player_entity(key).expect("in the world");
+        w.entities[&id].position
+    }
+
     /// The one sentence shared.rs keeps for a refusal, as a relay sends it.
     fn sentence(action: &str, piece: &str, reason: &str, why: Option<&str>) -> String {
         use humanity_systems::construction::shared::{refusal_message, Action, Reason};
@@ -4439,11 +4496,13 @@ mod tests {
         let (mut bo, _, bo_plot) = joiner(&state, port, 42, "BuildBo").await;
         assert_eq!((ann_plot.as_deref(), bo_plot.as_deref()), (Some("p1"), Some("p2")));
 
-        send_json(&mut ann, build_msg(7, "plot:p1", "wood_foundation", [48.0, 0.0, 36.0], 0)).await;
+        // (Spots inside the generated ship's 21 x 34 m plots since 2026-12-18; the seed ship's
+        // were 55 x 89 m, and Ann built at (48, 0, 36), Bo at (40, 0, 36).)
+        send_json(&mut ann, build_msg(7, "plot:p1", "wood_foundation", [14.0, 0.0, 26.0], 0)).await;
         let hers = answer(&mut ann, 7).await;
         assert_eq!(hers["type"], "game_built", "Ann's build on her own plot: {hers}");
         assert_eq!((hers["frame"].as_str(), hers["piece"]["mine"].as_bool()), (Some("plot:p1"), Some(true)), "{hers}");
-        assert_eq!(hers["piece"]["position"], serde_json::json!([48.0, 0.0, 36.0]), "{hers}");
+        assert_eq!(hers["piece"]["position"], serde_json::json!([14.0, 0.0, 26.0]), "{hers}");
         let id = hers["piece"]["piece_id"].as_u64().expect("a piece number");
         let theirs = next_game_of(&mut bo, &["game_built"]).await.expect("Bo, Ann's neighbour, is told of her piece");
         assert_eq!(theirs["piece"]["piece_id"], id);
@@ -4451,7 +4510,7 @@ mod tests {
         assert_eq!(theirs["seq"], hers["seq"]);
 
         later(&clock);
-        send_json(&mut bo, build_msg(9, "plot:p1", "wood_foundation", [40.0, 0.0, 36.0], 0)).await;
+        send_json(&mut bo, build_msg(9, "plot:p1", "wood_foundation", [6.0, 0.0, 26.0], 0)).await;
         let r = answer(&mut bo, 9).await;
         assert_eq!(r["type"], "game_build_refused", "Bo's build inside Ann's plot is refused: {r}");
         assert_eq!((r["action"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("build"), Some("not_allowed"), Some("not_your_plot")), "{r}");
@@ -4485,7 +4544,7 @@ mod tests {
         let (mut ada, ada_key, _) = joiner(&state, port, 45, "TakeAda").await;
         state.db.set_role(&ada_key, "admin").expect("make admin");
 
-        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [20.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let hers = answer(&mut ann, 1).await["piece"]["piece_id"].as_u64().expect("Ann's foundation is kept");
         let other = keep_pieces(&state, "plot:p1", 1, "did:hum:SomeoneWithHerPermit").await[0];
 
@@ -4548,12 +4607,12 @@ mod tests {
         let day = 86_400;
         let good = mint_permit(46, &ann_key, &here, "p1", &bo_did, now + 30 * day, now);
 
-        send_json(&mut bo, with_permit(build_msg(1, "plot:p1", "wood_foundation", [20.0, 0.0, 20.0], 0), &good)).await;
+        send_json(&mut bo, with_permit(build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0), &good)).await;
         let his = answer(&mut bo, 1).await;
         assert_eq!(his["type"], "game_built", "Bo builds on Ann's plot with her permit: {his}");
         assert_eq!(his["piece"]["mine"], true, "{his}");
         let his = his["piece"]["piece_id"].as_u64().unwrap();
-        send_json(&mut ann, build_msg(2, "plot:p1", "wood_foundation", [40.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(2, "plot:p1", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
         let hers = answer(&mut ann, 2).await["piece"]["piece_id"].as_u64().expect("Ann's own foundation");
 
         later(&clock);
@@ -4575,7 +4634,7 @@ mod tests {
         for (k, (what, frame, permit, why)) in refused.iter().enumerate() {
             later(&clock);
             let req = 10 + k as u32;
-            let msg = build_msg(req, frame, "wood_wall", [20.0, 0.2, 18.0], 0);
+            let msg = build_msg(req, frame, "wood_wall", [6.0, 0.2, 18.0], 0);
             send_json(&mut bo, match permit { Some(p) => with_permit(msg, p), None => msg }).await;
             let r = answer(&mut bo, req).await;
             assert_eq!((r["type"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("game_build_refused"), Some("not_allowed"), Some(*why)), "{what}: {r}");
@@ -4852,7 +4911,7 @@ mod tests {
         let taken = permit_status_of(&mut bo, 2).await;
         assert_eq!(taken, permit_refused(2, "p1", "permit_withdrawn"), "after Ann took it back, Bo's permit still works: {taken}");
         later(&clock);
-        send_json(&mut bo, with_permit(build_msg(3, "plot:p1", "wood_wall", [20.0, 0.2, 18.0], 0), &first)).await;
+        send_json(&mut bo, with_permit(build_msg(3, "plot:p1", "wood_wall", [6.0, 0.2, 18.0], 0), &first)).await;
         let r = answer(&mut bo, 3).await;
         assert_eq!((r["type"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("game_build_refused"), Some("not_allowed"), Some("permit_withdrawn")), "a build with it: {r}");
         later(&clock);
@@ -4945,12 +5004,17 @@ mod tests {
     }
 
     /// A JOIN GETS THE PLOTS IN VIEW AND NOT THE FAR ONES (increment 4's 250 m and 300 m, by each
-    /// frame's floor). Pieces stand on p2 and on p12, at First Street's far end. A player joining
-    /// at p1's door is sent the lists of the Commons, First Street and p1 to p3 (p2's with its
-    /// piece), since ship homes increment 6 the cabin block's hall and its sixteen cabins too (89
-    /// m away at the farthest), and nothing of p12, 1 km off. Walking up the street to 249 m from
-    /// p12 brings p12's list, with its piece, and takes p1 to p3, the Commons and the cabin block
-    /// out of view; walking back to 301 m takes p12 out again.
+    /// frame's floor). Pieces stand on p2 and on p12, at the far end of the row of plots, 382 m
+    /// from p1. A player joining at p1's door is sent the list of every frame whose floor comes
+    /// within 250 m of where they stand (p1 to p3 and the Commons among them, p2's with its piece),
+    /// and nothing of p12. Walking along Main Street to 249 m from p12 brings p12's list, with its
+    /// piece, and takes out of view every frame in view at the door that is now past 300 m (the
+    /// far end of the row behind them); walking back to 301 m takes p12 out again.
+    ///
+    /// Until the seed ship was deleted on 2026-12-18 the frames were listed by hand: the Commons,
+    /// First Street, p1 to p3, the cabin block's hall and its sixteen cabins and General Services
+    /// at the door, p12 1 km up First Street. The generated ship's (ring_plots.rs) are worked out
+    /// from the ship as it stands.
     ///
     /// Seen red 2026-10-05 with every frame sent on a join: "the frames in view at p1's door /
     /// left: {\"plot:p1\", \"plot:p10\", \"plot:p11\", \"plot:p12\", ...".
@@ -4964,31 +5028,33 @@ mod tests {
         assert_eq!(plot.as_deref(), Some("p1"));
         let lists = shared_build_messages_for(&mut j, 800).await;
         let frames: std::collections::BTreeSet<&str> = lists.iter().filter(|g| g["type"] == "game_pieces").filter_map(|g| g["frame"].as_str()).collect();
-        let cabins: Vec<String> = (1..=16).map(|n| format!("plot:c{n}")).collect();
-        // Since 2026-11-21 General Services beside the Medical Bay, 140 m from p1's door (rung 2).
-        // (The room program's homesteads east of First Street, h1 and o1, were in view from
-        // 2026-11-13 until the draft homes were deleted on 2026-12-11.)
-        let mut want: std::collections::BTreeSet<&str> = ["plot:p1", "plot:p2", "plot:p3", "zone:commons", "zone:street-1", "zone:cabins-1", "zone:general-services-1"].into_iter().collect();
-        want.extend(cabins.iter().map(|s| s.as_str()));
+        let in_view = frames_within(where_stands(&state, &j_key).await, 250.0);
+        for must in ["plot:p1", "plot:p2", "plot:p3", "zone:commons"] {
+            assert!(in_view.contains(must), "{must} is within 250 m of p1's door: {in_view:?}");
+        }
+        assert!(!in_view.contains("plot:p12"), "p12 is far from p1's door: {in_view:?}");
+        let want: std::collections::BTreeSet<&str> = in_view.iter().map(String::as_str).collect();
         assert_eq!(frames, want, "the frames in view at p1's door");
         let p2 = lists.iter().find(|g| g["frame"] == "plot:p2").unwrap();
         assert_eq!(ids_of(p2["pieces"].as_array().unwrap()), vec![on_p2], "p2's list has its piece");
 
-        // Up First Street (x 70) to 249 m from p12's floor (z 1089, x 0 to 55).
-        stand_at(&state, &j_key, [70.0, 1.7, 839.0]).await;
-        step_applied(&mut j, [70.0, 1.7, 840.0], 0).await;
+        // Along Main Street (z -0.5, just fore of the plots' ends) to 249 m from p12's floor.
+        let p12_x = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).expect("the ship loads").plot("p12").expect("the ship has p12").origin.0;
+        let there = [p12_x - 249.0, 1.7, -0.5];
+        stand_at(&state, &j_key, [there[0] - 1.0, 1.7, -0.5]).await;
+        step_applied(&mut j, there, 0).await;
         let (_, pieces, _) = whole_list(&mut j, "plot:p12").await;
         assert_eq!(ids_of(&pieces), vec![on_p12], "p12 came into view, with its piece");
         let gone = shared_build_messages_for(&mut j, 600).await;
         let gone: std::collections::BTreeSet<&str> = gone.iter().filter(|g| g["type"] == "game_frame_out_of_view").filter_map(|g| g["frame"].as_str()).collect();
-        // General Services too since 2026-11-21 (rung 2), 700 m back down the street.
-        let mut want: std::collections::BTreeSet<&str> = ["plot:p1", "plot:p2", "plot:p3", "zone:commons", "zone:cabins-1", "zone:general-services-1"].into_iter().collect();
-        want.extend(cabins.iter().map(|s| s.as_str()));
-        assert_eq!(gone, want, "the far end of the street is out of the Commons' view");
+        let still = frames_within(there, 300.0);
+        let want: std::collections::BTreeSet<&str> = in_view.iter().filter(|f| !still.contains(*f)).map(String::as_str).collect();
+        assert!(!want.is_empty(), "some frame at the door is past 300 m from here");
+        assert_eq!(gone, want, "the far end of the row behind is out of view");
 
-        // Back down to 301 m from p12's floor.
-        stand_at(&state, &j_key, [70.0, 1.7, 790.0]).await;
-        step_applied(&mut j, [70.0, 1.7, 788.0], 0).await;
+        // Back to 301 m from p12's floor.
+        stand_at(&state, &j_key, [p12_x - 299.0, 1.7, -0.5]).await;
+        step_applied(&mut j, [p12_x - 301.0, 1.7, -0.5], 0).await;
         let out = next_frame_with(&mut j, |v| game_payload(v).filter(|g| g["type"] == "game_frame_out_of_view" && g["frame"] == "plot:p12")).await;
         assert!(out.is_some(), "p12 left the view at 301 m");
 
@@ -5011,10 +5077,10 @@ mod tests {
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
         let (mut ann, ann_key, _) = joiner(&state, port, 59, "KeepAnn").await;
-        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [20.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let first = answer(&mut ann, 1).await["piece"]["piece_id"].as_u64().unwrap();
         later(&clock);
-        send_json(&mut ann, build_msg(2, "plot:p1", "wood_wall", [20.0, 0.2, 18.0], 0)).await;
+        send_json(&mut ann, build_msg(2, "plot:p1", "wood_wall", [6.0, 0.2, 18.0], 0)).await;
         let second = answer(&mut ann, 2).await["piece"]["piece_id"].as_u64().unwrap();
         let both = vec![first, second];
 
@@ -5034,7 +5100,7 @@ mod tests {
         assert_eq!(ids_of(&pieces), both, "after a restart / left: {:?} / right: {both:?}", ids_of(&pieces));
         assert_eq!(seq, 0, "a restarted relay counts changes from 0");
         assert!(pieces.iter().all(|p| p["mine"] == true), "both still hers: {pieces:?}");
-        send_json(&mut after, build_msg(3, "plot:p1", "wood_foundation", [30.0, 0.0, 20.0], 0)).await;
+        send_json(&mut after, build_msg(3, "plot:p1", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
         let third = answer(&mut after, 3).await["piece"]["piece_id"].as_u64().unwrap();
         assert!(third > second, "a new piece's number is higher than any before: {third} after {second}");
 
@@ -5065,7 +5131,8 @@ mod tests {
         assert_eq!((seq, pieces.len()), (0, 0), "Bo joins with p1 empty");
 
         let mut ids = Vec::new();
-        for (k, x) in [10.0f32, 20.0, 30.0].into_iter().enumerate() {
+        // Inside p1's 21 m since 2026-12-18 (x 10, 20, 30 on the seed ship's 55 m plots).
+        for (k, x) in [4.0f32, 10.0, 16.0].into_iter().enumerate() {
             later(&clock);
             let req = k as u32 + 1;
             send_json(&mut ann, build_msg(req, "plot:p1", "wood_foundation", [x, 0.0, 20.0], 0)).await;
@@ -5189,21 +5256,21 @@ mod tests {
         assert_eq!(plot.as_deref(), Some("p1"));
         let (mut bo, _, bo_plot) = joiner(&state, port, 76, "CheckBo").await;
         assert_eq!(bo_plot.as_deref(), Some("p2"));
-        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [20.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         assert_eq!(answer(&mut ann, 1).await["seq"], 1, "p1's first change");
         let checks = |v: &Value| game_payload(v).filter(|g| g["type"] == "game_pieces_check");
         let none = serde_json::json!({ "can_edit_ship": false, "take_down_any": false });
 
         crate::relay::handlers::shared_build::send_checks(&state).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's check");
-        // Since ship homes increment 6 the cabin block's hall and its sixteen cabins are in view
-        // of p1's door too, at no change.
-        // And since 2026-11-21 General Services beside the Medical Bay, 140 m from p1's door (rung 2).
-        // (The room program's homesteads, h1 and o1, too from 2026-11-13 until 2026-12-11.)
-        let mut want = serde_json::json!({ "plot:p1": 1, "plot:p2": 0, "plot:p3": 0, "zone:commons": 0, "zone:street-1": 0, "zone:cabins-1": 0, "zone:general-services-1": 0 });
-        for n in 1..=16 {
-            want[format!("plot:c{n}")] = serde_json::json!(0);
+        // Every frame within 250 m of p1's door, worked out from the ship since the generated ship
+        // (2026-12-18; until then a list by hand: the Commons, First Street, p2, p3, the cabin
+        // block and its sixteen cabins, General Services), all at no change but p1.
+        let mut want = serde_json::json!({});
+        for f in frames_within(where_stands(&state, &ann_key).await, 250.0) {
+            want[f.as_str()] = serde_json::json!(if f == "plot:p1" { 1 } else { 0 });
         }
+        assert!(want.get("zone:commons").is_some() && want.get("plot:p2").is_some(), "the Commons and p2 are in view of p1's door: {want}");
         assert_eq!(c["frames"], want, "the frames in view at p1's door, p1 at its one change: {c}");
         assert_eq!(c["ranks"], none, "no rank: {c}");
         let b = next_frame_with(&mut bo, checks).await.expect("Bo's check");
@@ -5268,41 +5335,42 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut ann, _, _) = joiner(&state, port, 65, "RefuseAnn").await;
         let (mut out, _) = bind_socket_from(&state, port, [66u8; 32], Some("RefuseOutside"), 1, Some("10.55.0.66")).await;
-        // Each row on a spot of its own, so one that slipped through would read as built.
+        // Each row on a spot of its own, so one that slipped through would read as built (inside
+        // p1's 21 x 34 m since 2026-12-18, the seed ship's plots having been 55 x 89 m).
         let found = |req: u32, at: [f32; 3]| build_msg(req, "plot:p1", "wood_foundation", at, 0);
         let tilted = {
-            let mut m = found(2, [10.0, 0.0, 6.0]);
+            let mut m = found(2, [4.0, 0.0, 4.0]);
             let q = (glam::Quat::IDENTITY * glam::Quat::from_rotation_x(10f32.to_radians())).normalize();
             m["rotation"] = serde_json::json!(q.to_array());
             m
         };
         let wide = {
-            let mut m = found(3, [30.0, 0.0, 6.0]);
+            let mut m = found(3, [16.0, 0.0, 4.0]);
             m["scale"] = serde_json::json!([5.0, 0.2, 4.0]);
             m
         };
         let nan = {
-            let mut m = found(4, [20.0, 0.0, 14.0]);
-            m["position"] = serde_json::json!([f32::NAN, 0.0, 14.0]);
+            let mut m = found(4, [10.0, 0.0, 10.0]);
+            m["position"] = serde_json::json!([f32::NAN, 0.0, 10.0]);
             m
         };
         let huge: Value = serde_json::from_str(
-            &found(5, [20.0, 0.0, 14.0]).to_string().replace("\"position\":[20.0,0.0,14.0]", "\"position\":[1e39,0.0,14.0]"),
+            &found(5, [10.0, 0.0, 10.0]).to_string().replace("\"position\":[10.0,0.0,10.0]", "\"position\":[1e39,0.0,10.0]"),
         )
         .unwrap();
         assert_eq!(huge["position"][0].as_f64(), Some(1e39), "the message carries a number past f32's range");
         let rows: Vec<(&str, Value, &str, &str)> = vec![
-            ("half a metre off the grid", found(1, [20.5, 0.0, 6.0]), "off_grid", "Wood Foundation"),
+            ("half a metre off the grid", found(1, [10.5, 0.0, 4.0]), "off_grid", "Wood Foundation"),
             ("tilted ten degrees", tilted, "bad_turn", "Wood Foundation"),
             ("a metre too wide", wide, "bad_scale", "Wood Foundation"),
             ("x is JSON's NaN (null)", nan, "bad_shape", "piece"),
             ("x past f32's range", huge, "bad_shape", "piece"),
-            ("an unknown blueprint", build_msg(6, "plot:p1", "no_such_blueprint", [10.0, 0.0, 22.0], 0), "unknown_blueprint", "piece"),
-            ("a furnace", build_msg(7, "plot:p1", "furnace", [20.0, 0.0, 22.0], 0), "not_shared", "Furnace"),
-            ("a planet site", build_msg(8, "site:moon-1", "wood_foundation", [30.0, 0.0, 22.0], 0), "bad_frame", "piece"),
-            ("a plot this ship lacks", build_msg(9, "plot:p99", "wood_foundation", [40.0, 0.0, 22.0], 0), "bad_frame", "piece"),
-            ("a foundation over p1's line", found(10, [54.0, 0.0, 36.0]), "outside_frame", "Wood Foundation"),
-            ("a foundation below the deck", found(11, [10.0, -2.0, 40.0]), "out_of_bounds", "Wood Foundation"),
+            ("an unknown blueprint", build_msg(6, "plot:p1", "no_such_blueprint", [4.0, 0.0, 16.0], 0), "unknown_blueprint", "piece"),
+            ("a furnace", build_msg(7, "plot:p1", "furnace", [10.0, 0.0, 16.0], 0), "not_shared", "Furnace"),
+            ("a planet site", build_msg(8, "site:moon-1", "wood_foundation", [16.0, 0.0, 16.0], 0), "bad_frame", "piece"),
+            ("a plot this ship lacks", build_msg(9, "plot:p99", "wood_foundation", [4.0, 0.0, 22.0], 0), "bad_frame", "piece"),
+            ("a foundation over p1's line", found(10, [20.0, 0.0, 22.0]), "outside_frame", "Wood Foundation"),
+            ("a foundation below the deck", found(11, [10.0, -2.0, 28.0]), "out_of_bounds", "Wood Foundation"),
         ];
         let mut wrong = Vec::new();
         let mut check = |what: &str, r: &Value, action: &str, reason: &str, piece: &str| {
@@ -5322,12 +5390,12 @@ mod tests {
             check(what, &answer(&mut ann, req).await, "build", reason, piece);
         }
         // Not in the shared world: signed in, never joined.
-        send_json(&mut out, found(20, [20.0, 0.0, 40.0])).await;
+        send_json(&mut out, found(20, [16.0, 0.0, 22.0])).await;
         check("from a player not in the shared world", &answer(&mut out, 20).await, "build", "not_in_game", "piece");
         // Two builds 0 ms apart on the limit's clock: the second is turned away unjudged.
         later(&clock);
-        send_json(&mut ann, found(21, [30.5, 0.0, 40.0])).await;
-        send_json(&mut ann, found(22, [40.0, 0.0, 40.0])).await;
+        send_json(&mut ann, found(21, [4.5, 0.0, 28.0])).await;
+        send_json(&mut ann, found(22, [16.0, 0.0, 28.0])).await;
         let _ = answer(&mut ann, 21).await;
         check("a second build within 200 ms", &answer(&mut ann, 22).await, "build", "rate_limited", "piece");
         // A piece that is not there.
@@ -5364,7 +5432,8 @@ mod tests {
         let (mut bo, _, _) = joiner(&state, port, 68, "TellsNoBo").await;
         let mut to_bo = Vec::new();
         let mut ids = Vec::new();
-        for (k, x) in [10.0f32, 20.0].into_iter().enumerate() {
+        // Inside p1's 21 m since 2026-12-18 (x 10 and 20 on the seed ship's 55 m plots).
+        for (k, x) in [4.0f32, 10.0].into_iter().enumerate() {
             later(&clock);
             let req = k as u32 + 1;
             send_json(&mut ann, build_msg(req, "plot:p1", "wood_foundation", [x, 0.0, 20.0], 0)).await;
@@ -5435,14 +5504,14 @@ mod tests {
         let from_ann = mint_permit(70, &ann_key, &here, "p1", &bo_did, now + 86_400, now);
         let from_cy = mint_permit(72, &cy_key, &here, "p3", &bo_did, now + 86_400, now);
 
-        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [20.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         assert_eq!(answer(&mut ann, 1).await["type"], "game_built");
-        send_json(&mut cy, build_msg(2, "plot:p3", "wood_foundation", [20.0, 0.0, 20.0], 0)).await;
+        send_json(&mut cy, build_msg(2, "plot:p3", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let cys = answer(&mut cy, 2).await["piece"]["piece_id"].as_u64().unwrap();
         for (k, (frame, permit)) in [("plot:p1", Some(&from_ann)), ("plot:p2", None), ("plot:p3", Some(&from_cy))].into_iter().enumerate() {
             later(&clock);
             let req = 10 + k as u32;
-            let at = if permit.is_some() { [30.0, 0.2, 18.0] } else { [20.0, 0.0, 20.0] };
+            let at = if permit.is_some() { [14.0, 0.2, 18.0] } else { [6.0, 0.0, 20.0] };
             let bp = if permit.is_some() { "wood_wall" } else { "wood_foundation" };
             let msg = build_msg(req, frame, bp, at, 0);
             send_json(&mut bo, match permit { Some(p) => with_permit(msg, p), None => msg }).await;
