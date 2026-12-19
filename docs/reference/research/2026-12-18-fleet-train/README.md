@@ -816,6 +816,9 @@ home? Should it be like the rule of thirds? 1/3 is mother structure. 1/3 is stat
 reactors, machines, homes. The 1/3 is mobile stuff like spaceships, tanks, mechs, gear, power armor,
 etc. Unless there's a better way to calculate that allotment?"
 
+**Decided 2026-12-19** (master plan question 33): asked "Adopt the allotment by where a thing
+sits?", he answered "Yes, adopt it". The allotment below is the design.
+
 **What a home's share weighs today** (D, `mass-per-home.js`; the 10-ring train of section 2, bare rings,
 1,005,950 homes, 911 m2 of floor a home):
 
@@ -843,7 +846,7 @@ etc. Unless there's a better way to calculate that allotment?"
    third takes 9,500 TWh in steel, more than a bare ring D's 6,960, or 780,000 TWh in carbon; every
    jump charges 50% more, and the push is a third weaker.
 
-**A better way: allot by where a thing sits, because that sets what it costs** (Proposal):
+**A better way: allot by where a thing sits, because that sets what it costs** (decided 2026-12-19):
 
 | Where | What it costs | The allotment |
 |---|---|---|

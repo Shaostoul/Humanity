@@ -68,10 +68,10 @@ const YARD_TW = 0.79;   // build-pace.js: a bare ring D in a 365-day leg
 for (const share of [1, 2 / 3, 1 / 3]) console.log(`the yard's share ${pc(share)}: a ring every ${f0(365 / share)} days on ${YARD_TW} TW, or ${(YARD_TW / share).toFixed(2)} TW of output for a ring a year`);
 console.log(`a third of the output on mobile things is about what the United States spent on arms at the peak of the Second World War, 35.8% of its GDP in 1945 (S, CRS RS22926); the world spent 2.5% in 2024 (S, SIPRI)`);
 
-// 6. The allotment, by where a thing sits (Proposal)
+// 6. The allotment, by where a thing sits (decided 2026-12-19, master plan question 33: "Yes, adopt it")
 const FLOOR_T = 1.0, BERTH_T = 100;   // t/m2 above the soil (the sizes research, J); t a home in the still bays (J)
 const shipShare = (total - parts[6][1]) / HOMES;
-console.log(`\n--- 6. the allotment by where a thing sits (Proposal) ---`);
+console.log(`\n--- 6. the allotment by where a thing sits (decided 2026-12-19) ---`);
 console.log(`the ship's share, set by physics from what the homes carry: ${f0(shipShare)} t a home (hull, roof, deck, the discs, the shield water, soil, air)`);
 console.log(`on the floor, spinning: ${FLOOR_T} t/m2 above the soil, ${f0(FLOOR_T * M2_HOME)} t a home's share of the floor, for whatever is built and kept there; the hull is sized to it`);
 console.log(`in the still bays: ${BERTH_T} t a home, ${f1(BERTH_T * HOMES / 1e6)} Mt for the train, ${pc(BERTH_T * HOMES / total)} more jump charge; making it ${f0(BERTH_T * 1000 * KWH.steel / 1e3)} MWh in steel, ` +

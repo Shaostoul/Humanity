@@ -435,6 +435,18 @@ His words, after 3.20:
   ribbed glass, never one smooth sheet, and the ribs would also carry the repair crews. Being sized
   in 3.21.
 
+### 1.11 Decided 2026-12-19: bare rings, and a home's mass allotted by where a thing sits
+
+- **Bare rings** (question 31). Asked "Drop the shield from the rings and keep it in the discs?", he
+  answered: "Yes, bare rings". Their discs, skirts and collars keep the 10 t/m2 of water; a new body
+  clears what cosmic rays do over years. The screens keep the word "mind": "we can keep mind for now."
+- **The mass a home** (question 33, 3.22.15). He asked whether to share a home's mass out by thirds
+  (structure, static things, mobile things); asked "Adopt the allotment by where a thing sits?", he
+  answered: "Yes, adopt it". A home's share of the floor is rated 1 t/m2 above the soil (911 t),
+  which the hull is sized to; heavy zones are rated higher with thicker hull; each home has a 100 t
+  berth in the still bays for what flies; the ship's own share is never allotted; his thirds live on
+  as shares of the fleet's output, a server setting.
+
 ## 2. Where the pieces disagree, and how this plan settles them
 
 | Conflict | The sources | This plan (Proposal unless quoted above) |
@@ -2881,7 +2893,8 @@ steel deck 1,251, buildings and everything in them 911, the discs' frames and ma
 on top of today's train would be 4,717 t a home, 4.7 Gt, more than twice all the cars and trucks on
 Earth, taking more energy to make in steel than a whole ring D.
 
-**Recommended: allot by where a thing sits, because that sets what it costs.**
+**Decided 2026-12-19 (question 33: "Yes, adopt it"): allot by where a thing sits, because that sets
+what it costs.**
 - **The ship's own share** (8,522 t a home) is never allotted: physics sets it from what the homes
   carry.
 - **On the floor:** 1 t/m2 above the soil, 911 t a home's share of the floor, for whatever is built
@@ -2894,12 +2907,12 @@ Earth, taking more energy to make in steel than a whole ring D.
   section 9. His thirds fit there: a third of the output on mobile things is about what the United
   States spent on arms in 1945.
 
-Shown on the Your home page beside the home's power (Proposal): the floor's rating and the berth,
+To build: the Your home page shows, beside the home's power, the floor's rating and the berth,
 each with what the home holds against it. Nothing is refused until the ledger's rung 3, and the
 simplified mode only shows it, so play never waits on a scale.
 
 ```ron
-// data/ship/orders/fleet_train_1m.ron (Proposal, 3.22.15): a home's allotment, beside the order's other fields
+// data/ship/orders/fleet_train_1m.ron (decided 2026-12-19, to build; 3.22.15): a home's allotment, beside the order's other fields
     allotment: (
         floor_t_per_m2: 1.0,    // above the soil, for whatever a home builds and keeps; the hull is sized to it
         still_berth_t: 100,     // a home's share of the still bays, for what flies
@@ -3407,7 +3420,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
 33. **The mass a home** (new, 2026-12-19). His words:
     > "I guess at this point we can also calculate the weight/mass allotment per home? Should it be like the rule of thirds? 1/3 is mother structure. 1/3 is static stuff like reactors, machines, homes. The 1/3 is mobile stuff like spaceships, tanks, mechs, gear, power armor, etc. Unless there's a better way to calculate that allotment?"
 
-    OPEN. *Recommendation* (3.22.15):
+    **DECIDED 2026-12-19: allot by where a thing sits** (1.11, 3.22.15). Asked "Adopt the allotment
+    by where a thing sits?", he answered: "Yes, adopt it". What was adopted:
     - **Allot by where a thing sits, not by thirds of the mass.** On the floor, 1 t/m2 above the soil
       (911 t a home's share of the floor), which the hull is sized to; in the still bays, 100 t a home
       for what flies; heavy zones rated higher, their hull thicker.
