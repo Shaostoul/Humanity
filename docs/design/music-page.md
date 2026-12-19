@@ -761,9 +761,13 @@ while other agents compiled (the calm score 0.0740 ms against its quiet 0.037, s
 
 Scaled by the load, the worst is the as-written orchestra's densest stretch at about 0.10 ms a block,
 twice the calm score's 0.05 ms budget, which written pieces were never held to: the gate now holds every
-style to 0.25 ms a block (under a tenth of the 2.67 ms a block lasts) and to no more than a quarter over
-the piece as written. Retro FM costs less than the orchestra it replaces (four sines and envelopes a
-voice against the strings' detuned saws and filters).
+style to 0.25 ms a block (under a tenth of the 2.67 ms a block lasts) and to no more than 1.5 times
+the piece as written (`STYLE_OVER_WRITTEN`). On the dev machine retro FM costs less than the orchestra it
+replaces (four sines and envelopes a voice against the strings' detuned saws and filters): 0.87 times
+it, quiet, on 2026-12-19. On GitHub's Linux runners the same commit read 1.26 and 1.27 times, so the
+ratio between the two engines is the CPU's, not the load's, and the first limit, a quarter over, failed
+CI on docs-only pull requests (BUG-554, GitHub issue 46). 1.5 holds both CPUs measured with room and
+still fails a style costing half again the orchestra; the 0.25 ms budget holds each style on its own.
 
 **Tests** (each seen red, the evidence in its comment): the crate's `tests_style.rs`
 (`a_style_file_changes_the_instruments_heard`, `retro_fm_renders_at_the_tuning`,

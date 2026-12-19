@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The music block-budget gate holds on every CPU it runs on" (BUG-554, issue 46) and "Comments name the documents that replaced the deleted ones" (issue 43)
+
+- **What changed:** nothing a person sees. A music test that failed CI on some GitHub runners (retro FM costing 1.27 times the orchestra there, 0.87 times on the dev machine) now allows 1.5 times; `docs/design/music-page.md` (the block budget) says why, in the same commit. Four code comments that named deleted docs now name their successors.
+- **Out of date:** nothing; no user, admin or help page names the block budget or those comments.
+
 ### 2026-12-19, the four corners: no "You are here" line, and where the Menu page's pieces went (13.19)
 
 With the four corners chosen, a corner's page (a realm's table of contents) no longer shows "You are

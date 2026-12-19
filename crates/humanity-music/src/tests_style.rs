@@ -312,13 +312,38 @@ fn an_imported_files_programs_pick_their_instruments_and_a_missing_one_is_said()
     assert!(d > 0.2, "the violin and the bass sound different: {d:.3}");
 }
 
+/// How many times what the piece as written costs a block a style may cost (BUG-554, GitHub issue 46,
+/// 2026-12-19). It was 1.25, "a quarter over", and failed CI on docs-only pull requests: retro FM read
+/// 1.26 and 1.27 times as written on GitHub's Linux runners (0.1335 against 0.1059 ms, and 0.1248
+/// against 0.0983, the yardstick reading the runner as quiet both times) while the same commit reads
+/// 0.87 on the dev machine (i7-8700K, quiet: as written 0.1305 ms at its densest, retro FM 0.1134;
+/// 0.1330 and 0.1112 when this gate was written, so nothing grew slower). Load is not it: the styles'
+/// blocks take turns through the same renders, so a busy machine slows them alike. The ratio is what
+/// each CPU makes of two different engines (retro FM's four sines and envelopes a voice against the
+/// strings' detuned saws and filters, both `fast_sin` and plain arithmetic in the main), so a gate between them must hold on every CPU it runs on, and 1.25 sat inside the
+/// spread. Then main's own Verify failed on ee1cbccbd (run 50501173387): 0.1335 against 0.1055 ms, 1.27
+/// times, the same to the last figure in the run and in test-lib's lone rerun on the same runner, the
+/// yardstick reading it quiet both times, so on that CPU it is a cost, not noise (other runs at the time
+/// passed: GitHub's pool mixes CPUs). The one maths-library call FM makes a sample, the raised-cosine
+/// attack's `cos` in each operator's envelope, is not it: swapped for `fast_sin` it was 4% of retro FM
+/// here (0.1134 to 0.1090 ms; as written 0.1305 to 0.1280), far short of the difference between the
+/// CPUs. 1.5 holds both measured CPUs with room (0.87 and 1.27) and still fails a style that costs
+/// half again the orchestra it replaces; the 0.25 ms budget (the test below) holds every style on its own.
+/// Seen on the dev machine 2026-12-19 with extra work planted in every FM operator's sample
+/// (`fm_ops::render`, two more chained `wave` calls): RED, "retro FM: 0.2485 ms a block, 1.89 times
+/// the piece as written (0.1315 ms), over the 1.5 allowed" (test-lib's lone rerun; its first run read
+/// 0.2604 ms and failed the 0.25 ms budget first). One planted call read 1.27 times, CI's own
+/// ratio, and passed, as it should here.
+const STYLE_OVER_WRITTEN: f64 = 1.5;
+
 /// EACH STYLE STAYS WITHIN THE BLOCK BUDGET (music-page.md sections 18 and 25; the crate card's budget
 /// rule): the symphony, the fullest score shipped (twelve staves), rendered as written, in retro FM
 /// and as a solo piano, timed block by block over its densest ten seconds (the window with the most
 /// notes begun) and over its first ninety seconds, each block's fastest of two renders. The worst
 /// mean in quiet-machine ms (`tests_cost`: over how much slower than quiet the yardstick timed among
 /// its blocks ran) is at most 0.25 ms a block (under a tenth of the 2.67 ms a 128-frame block lasts at
-/// 48 kHz), and no style costs more than a quarter over the piece as written.
+/// 48 kHz), and no style costs more than half again what the piece as written costs
+/// ([`STYLE_OVER_WRITTEN`]).
 ///
 /// Seen RED 2026-11-21 against a 0.10 ms budget (twice the calm score's 0.05): the symphony AS
 /// WRITTEN already fails it, "as written: 0.1114 ms a block, over the 0.10 ms budget" (its densest ten
@@ -388,7 +413,11 @@ fn each_style_stays_within_the_block_budget() {
     let written = worst[0].1;
     for (name, w, how) in &worst {
         assert!(*w <= 0.25, "{name}: {w:.4} ms a block, over the 0.25 ms budget ({how})");
-        assert!(*w <= written * 1.25, "{name}: {w:.4} ms a block, more than a quarter over the piece as written ({written:.4} ms; {how})");
+        assert!(
+            *w <= written * STYLE_OVER_WRITTEN,
+            "{name}: {w:.4} ms a block, {:.2} times the piece as written ({written:.4} ms), over the {STYLE_OVER_WRITTEN} allowed ({how})",
+            w / written
+        );
     }
 }
 
