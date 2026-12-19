@@ -8654,7 +8654,7 @@ fn snapshot_corners_wip() {
 
 /// Play's pages as buttons beside its corner (navigation-redesign.md 13.18), over Inventory on the TV:
 /// the list open over the bottom bar, A to Z, Inventory marked in Play's green. The file's
-/// `buttons_up_to` is fewer than Play's seven pages until they are cut down, so the snapshot uses its
+/// `buttons_up_to` is fewer than Play's pages until they are cut down, so the snapshot uses its
 /// own number on its thread (realm_buttons.rs `set_up_to_here`).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]

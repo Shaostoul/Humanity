@@ -47,9 +47,8 @@ fn painted(gs: &mut GuiState) -> Vec<String> {
 /// page fails too.
 ///
 /// Seen red 2026-11-27 (on the Ship status page) with the page leaving out the ship's metered
-/// totals: "the page does not show /power/ship_drawn_wh as \"4.6 kWh\"". Seen red 2026-12-18 on
-/// Your home before its power widget had the ship's meter: "the page does not show
-/// /power/ship_drawn_wh as \"4.6 kWh\"".
+/// totals: "the page does not show /power/ship_drawn_wh as \"4.6 kWh\"". Moved to Your home on
+/// 2026-12-18, when Ship status folded into it.
 #[test]
 fn your_home_shows_the_numbers_game_home_state_reports() {
     use humanity_systems::atmosphere::{AirStatus, EnclosedSpace, HomeAir};

@@ -70,8 +70,8 @@ cards list files, not items, so they need nothing.
 
 With the four corners, a realm holding `realms.buttons_up_to` pages or fewer (`data/gui/navigation.json`,
 4 as shipped) now shows them as buttons beside its corner when the corner is pressed, instead of
-opening its table of contents; one page opens at once. No realm qualifies today (Play holds seven
-pages); Play's corner turns into buttons by itself once its pages are cut to three. Updated in the
+opening its table of contents; one page opens at once. No realm qualifies today (Play holds more than
+four pages); Play's corner turns into buttons by itself once its pages are cut to three. Updated in the
 commit: `docs/design/navigation-redesign.md` 13.18, FEATURES.md, `docs/user/creating/top-menu.md`
 (the field). Out of date once Play is cut down: any user guide that says Play's corner opens a list
 of Play's pages (none found today in `docs/user/` or `data/help/`).

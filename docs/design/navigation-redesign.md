@@ -1495,8 +1495,9 @@ does once its realm holds few pages.
    shipped. A realm holding that many pages or fewer shows them as buttons; more keep the table of
    contents, so Life, Society and System keep theirs until they shrink too. Each app counts the pages
    it has (a page not built yet, or with no website address and not desktop-only, is not one), so a
-   realm turns into buttons by itself when pages leave it. Today Play holds seven pages on each app,
-   so its corner still opens its table of contents; once its lane cuts it to three, the same press
+   realm turns into buttons by itself when pages leave it. Today Play holds more than four pages on
+   each app (seven when this was built; six on the desktop since Ship status folded into Your home,
+   2026-12-18), so its corner still opens its table of contents; once its lane cuts it to three, the same press
    shows three buttons, with nothing more to change here.
 2. **A press on the corner shows the pages beside it**: over the bottom bar for Play's and
    Society's, under the top bar for Life's and System's, along the window's edge the corner stands
