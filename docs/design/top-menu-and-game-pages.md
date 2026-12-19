@@ -483,11 +483,15 @@ it'd all fit quite nicely with how much optimizing we're doing. I have such a bi
   needs you, drawn by `your_home.rs` with the same functions as its page; then storage, the
   garden, mining, vehicles), **Quests and the fleet** (`quests`: the quest cards, Available,
   Completed and the chain window; then `fleet`) and **Crafting**. Each column scrolls on its own.
-  A window too narrow for them shows one at a time (`widgets/one_pane.rs`). A column needs at
-  least 420 points (`column_width` in the file): the fleet's table and a quest card need about that
-  much, and at Inventory's old 320 they ran into the next column. So his TV at 2560 shows all four,
-  and a window restored to half a screen shows one with a button for each. Nothing drawn in a column
-  may reach the next (`play_tests.rs`, `nothing_in_a_column_runs_into_the_next_at_his_tv`).
+  A column needs at least 420 points (`column_width` in the file): the fleet's table and a quest
+  card need about that much, and at Inventory's old 320 they ran into the next column. As many
+  columns stand side by side as fit at that width, and those that do not stand under the first
+  ones, in order (`play.rs` `across`): his TV at 2560 shows all four, a window or wall screen
+  1280 wide shows three with Crafting under You. Only where not even two fit (a phone held
+  upright) does it show one at a time with a button for each (`widgets/one_pane.rs`). Nothing
+  drawn in a column may reach the next (`play_tests.rs`,
+  `nothing_in_a_column_runs_into_the_next_at_his_tv`; the reflow:
+  `a_window_with_room_for_three_columns_shows_three`).
 
 **Opening at a section.** Whatever opened a folded page opens Play at the section it showed
 (`GuiState::go_play_at`, `shell.play_focus`): the I key at Status (the vitals step still finishes

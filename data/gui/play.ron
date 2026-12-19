@@ -23,9 +23,10 @@
 //                    "fleet"      what the fleet holds, and what you used from it and gave it;
 //                    "crafting"   the recipe book: what you can make, and the queue.
 //                  A section in no column is not shown. A column with no sections is left out.
-//   column_width   the least width of a column, points. A window narrower than all the columns
-//                  together (a phone held upright, or the app's window restored to half a screen)
-//                  shows one column at a time, with a button for each along the top. 420 since
+//   column_width   the least width of a column, points. As many columns stand side by side as
+//                  fit at this width, and those that do not stand under the first ones, in order
+//                  (a window 1280 wide shows three); where not even two fit (a phone held
+//                  upright), one column at a time, with a button for each along the top. 420 since
 //                  2026-12-19: the fleet's table and a quest card need about that much, and at 320
 //                  they ran past their column into the next.
 (

@@ -194,3 +194,42 @@ fn nothing_in_a_column_runs_into_the_next_at_his_tv() {
         assert!(r.right() <= edges[col + 1] + 0.5, "{words:?} in column {col} ends at {:.0}, past {:.0}", r.right(), edges[col + 1]);
     }
 }
+
+/// A WINDOW WITH ROOM FOR THREE COLUMNS SHOWS THREE, the fourth under the first (the brief of
+/// 2026-12-19: "Narrower windows reflow to fewer columns"): on a wall screen 1280 x 720 (the
+/// `wall_screen` def's px) You, Your home and the quests stand side by side, Crafting's heading
+/// under You's, and Your home's storage (where scripts/verify-screens.js clicks the Home header) is
+/// drawn without a column button pressed. As many as fit at the file's least width, one at a time only
+/// where not even two fit.
+///
+/// The fault it holds: with a column's least width raised to 420, the page showed one column at a
+/// time below 1680 points, so a 1280 wall showed only You and the screens rig's Home header was
+/// behind the Your home button (screen_surface's
+/// `a_section_title_click_collapses_it_and_brings_home_into_view_on_a_wall` failed at "Home is drawn
+/// once Status is collapsed", seen by the four corners lane on main, 2026-12-19).
+#[test]
+fn a_window_with_room_for_three_columns_shows_three() {
+    assert_eq!(across(2560.0, 420.0, 4), 4, "his TV: all four");
+    assert_eq!(across(1280.0, 420.0, 4), 3, "a 1280 wall or half a screen: three");
+    assert_eq!(across(900.0, 420.0, 4), 2);
+    assert_eq!(across(412.0, 420.0, 4), 0, "a phone held upright: one at a time");
+    let (ctx, theme) = ctx();
+    let mut state = state();
+    // On the wall itself, the Your home column's storage is in sight with nothing pressed.
+    let wall = egui::vec2(1280.0, 720.0);
+    frame(&ctx, &theme, &mut state, wall, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, wall, Vec::new());
+    let storage = drawn(&out, t("inventory.storage")).expect("Home storage is drawn on the wall");
+    assert!(storage.bottom() <= wall.y, "and on it: {storage:?}");
+    // Made tall enough to see the whole of each place (egui paints only what is in sight), the
+    // three and the fourth under the first.
+    let tall = egui::vec2(1280.0, 6000.0);
+    frame(&ctx, &theme, &mut state, tall, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, tall, Vec::new());
+    let you = drawn(&out, t("play.col_you")).expect("You's heading");
+    let home = drawn(&out, t("play.col_home")).expect("Your home's heading");
+    let quests = drawn(&out, t("play.col_quests")).expect("the quests' heading");
+    assert!(you.left() < home.left() && home.left() < quests.left(), "three side by side: {you:?} {home:?} {quests:?}");
+    let crafting = texts(&out).into_iter().filter(|(s, _)| s == t("play.col_crafting")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Crafting's heading");
+    assert!((crafting.left() - you.left()).abs() < 1.0 && crafting.top() > you.bottom(), "Crafting under You: {crafting:?} {you:?}");
+}

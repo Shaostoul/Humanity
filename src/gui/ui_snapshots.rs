@@ -7098,7 +7098,8 @@ fn snapshot_library_things_phone_entry() {
 page_snapshot!(snapshot_identity, "identity", identity, 1280, 900);
 page_snapshot!(snapshot_wallet, "wallet", wallet, 1280, 900);
 /// The Play page opened at its Quests section (the Quests page folded into Play, 2026-12-19), in a
-/// window too narrow for every column: the Quests column is the one shown.
+/// window with room for three columns: You, Your home and the quests side by side, Crafting under
+/// You, the quests' column scrolled to them.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_quests() {

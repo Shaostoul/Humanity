@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, Play reflows to as many columns as fit
+
+What a person sees: a Play page narrower than his TV no longer drops to one column at a time. It
+shows as many columns as fit (each at least 420 points), and the rest stand under the first ones:
+a window or wall screen 1280 wide shows You, Your home and the quests side by side, with Crafting
+under You. Only a phone held upright shows one column at a time, with a button for each.
+
+- **Updated here:** top-menu-and-game-pages.md section 9, PAGES (Play's row), FEATURES (Play), the
+  play help topic, play.ron's comment.
+- **Left for the duet:** any player guide that says a narrow window shows one column at a time.
+
 ### 2026-12-19, Your home's power chart after the ship's power was counted once
 
 What a person sees: on Your home's Power card (and Play's home section), a ship-fed home with no

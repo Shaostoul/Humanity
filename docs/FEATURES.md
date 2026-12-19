@@ -3368,8 +3368,10 @@ thinking the inventory page could be three or four columns. Like one column for 
 home inventory. Another for fleet inventory? Another for crafting?"): You (status, what you wear,
 your pack), Your home (Home storage, the garden, mining, vehicles), The fleet and Crafting, each
 column scrolling on its own. Which section stands in which column is `data/gui/play.ron`
-(Notepad, read again on save) or the page's Arrange panel, which writes the same file; a window too
-narrow for every column shows one at a time with a button per column (`widgets::one_pane::chosen_keys`).
+(Notepad, read again on save) or the page's Arrange panel, which writes the same file; as many
+columns stand side by side as fit at the file's least width (420 points), the rest under the first
+ones in order (`play::across`: three on a 1280 wall, Crafting under You), and only where not even
+two fit does the page show one at a time with a button per column (`widgets::one_pane::chosen_keys`).
 The fleet column opens on a stock table: each kind the fleet's ledger counts
 (`data/ship/fleet_ledger.ron`), what the fleet has of it (∞ while the server's supply is unlimited)
 and what you used of it or gave, with its worth. The Crafting column is the recipe book, the Crafting

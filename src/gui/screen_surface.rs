@@ -4,7 +4,7 @@
 //!
 //! The operator asked for the ACTUAL app pages on in-game touchscreens, not
 //! web pages: "include the menu pages as in-game touchscreens for like the
-//! Play page. Not the webpage but, the actual native app inventory
+//! inventory page. Not the webpage but, the actual native app inventory
 //! page." So a surface runs the very same page function the full-screen UI
 //! runs (`gui::dispatch::draw_tool_page`) against the very same `GuiState`
 //! (same inventory, same tasks, same chat), only under a SECOND

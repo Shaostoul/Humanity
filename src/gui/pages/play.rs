@@ -74,14 +74,22 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let lay = layout::layout();
     let shown = lay.shown();
     let focus = state.shell.play_focus.take();
-    // Where the columns do not fit side by side (a phone held upright, a small wall screen), one at
-    // a time across the whole width, with a button for each column along the top.
-    let keys: Vec<(&str, &str)> = shown.iter().map(|c| (c.title.as_str(), c.hint.as_str())).collect();
-    let widths = vec![lay.column_width; shown.len()];
-    if let Some(c) = focus.and_then(|f| lay.column_of(f)) {
-        widgets::one_pane::show_pane(ctx, PANES_PAGE, c);
-    }
-    let one = widgets::one_pane::chosen_keys(ctx, theme, PANES_PAGE, &keys, &widths, 0);
+    // As many columns side by side as the window has room for at the file's least width; those
+    // that do not fit stand under the first ones, in order (`across`). So his TV at 2560 shows all
+    // four, and a window or wall screen 1280 wide shows three, Crafting under You. Where not even
+    // two fit (a phone held upright), one at a time across the whole width, with a button for each
+    // column along the top.
+    let across = across(ctx.content_rect().width(), lay.column_width, shown.len());
+    let one = if across >= 2 {
+        None
+    } else {
+        let keys: Vec<(&str, &str)> = shown.iter().map(|c| (c.title.as_str(), c.hint.as_str())).collect();
+        let widths = vec![lay.column_width; shown.len()];
+        if let Some(c) = focus.and_then(|f| lay.column_of(f)) {
+            widgets::one_pane::show_pane(ctx, PANES_PAGE, c);
+        }
+        widgets::one_pane::chosen_keys(ctx, theme, PANES_PAGE, &keys, &widths, 0)
+    };
     let mut acts = inventory::Acts::default();
     let mut press: Option<Press> = None;
     ctx.root_ui(|root| egui::CentralPanel::default()
@@ -96,11 +104,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_sm);
             }
             match one {
-                Some(i) => column(ui, theme, state, i, shown[i], false, trees, focus, &mut acts, &mut press),
+                Some(i) => column(ui, theme, state, i, &[shown[i]], false, trees, focus, &mut acts, &mut press),
                 None => {
-                    ui.columns(shown.len(), |cols| {
-                        for (i, (ui, col)) in cols.iter_mut().zip(&shown).enumerate() {
-                            column(ui, theme, state, i, col, true, trees, focus, &mut acts, &mut press);
+                    let across = across.clamp(1, shown.len().max(1));
+                    ui.columns(across, |cols| {
+                        for (slot, ui) in cols.iter_mut().enumerate() {
+                            // This slot's columns: the slot's own, then each one `across` further on.
+                            let mine: Vec<&layout::Column> = shown.iter().skip(slot).step_by(across).copied().collect();
+                            column(ui, theme, state, slot, &mine, true, trees, focus, &mut acts, &mut press);
                         }
                     });
                 }
@@ -227,32 +238,48 @@ fn arrange_panel(ui: &mut egui::Ui, theme: &Theme, lay: &layout::Layout) {
     });
 }
 
-/// One column: its heading (where the columns stand side by side), then its sections, scrolling on
-/// their own; scrolled to the section Play was opened at, when it holds that one.
+/// How many columns stand side by side in a window `room` points wide, each at least `least`:
+/// as many as fit, at most `count` (pure, for the tests). Under two, the page shows one at a time.
+pub fn across(room: f32, least: f32, count: usize) -> usize {
+    if least <= 0.0 {
+        return count;
+    }
+    ((room / least).floor().max(0.0) as usize).min(count)
+}
+
+/// One place across the page, scrolling on its own: each of its columns' headings (where the columns
+/// stand side by side) over that column's sections, the first column's under the second's where
+/// the window has no room for both side by side; scrolled to the section Play was opened at, when
+/// it holds that one.
 #[allow(clippy::too_many_arguments)]
 fn column(
     ui: &mut egui::Ui,
     theme: &Theme,
     state: &mut GuiState,
     i: usize,
-    col: &layout::Column,
+    cols: &[&layout::Column],
     heading: bool,
     trees: inventory::Trees,
     focus: Option<&str>,
     acts: &mut inventory::Acts,
     press: &mut Option<Press>,
 ) {
-    if heading {
-        ui.label(RichText::new(t_dyn(&col.title)).size(theme.font_size_heading).strong().color(theme.text_primary())).hint_dyn(&col.hint);
-        ui.add_space(theme.spacing_xs);
-    }
     egui::ScrollArea::vertical().id_salt(("play_column", i)).auto_shrink([false, false]).show(ui, |ui| {
-        for s in &col.sections {
-            if focus == Some(s.as_str()) {
-                let at = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 1.0));
-                ui.scroll_to_rect(at, Some(egui::Align::Min));
+        for (n, col) in cols.iter().enumerate() {
+            if heading {
+                if n > 0 {
+                    ui.add_space(theme.spacing_md);
+                }
+                ui.label(RichText::new(t_dyn(&col.title)).size(theme.font_size_heading).strong().color(theme.text_primary())).hint_dyn(&col.hint);
+                ui.add_space(theme.spacing_xs);
             }
-            section(ui, theme, state, s, trees, acts, press);
+            for s in &col.sections {
+                if focus == Some(s.as_str()) {
+                    let at = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 1.0));
+                    ui.scroll_to_rect(at, Some(egui::Align::Min));
+                }
+                section(ui, theme, state, s, trees, acts, press);
+            }
         }
     });
 }
