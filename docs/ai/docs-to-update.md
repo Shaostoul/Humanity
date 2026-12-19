@@ -86,7 +86,7 @@ branch, landing after review). The rest is yours, ranked by how often it is read
 1. **`docs/PRIORITIES.md` TIER 0 is 144 KB** of the file's 214 KB, and every top-level session
    reads "the top of TIER 0" (CLAUDE.md, START HERE step 2). Cut it to a short ranked list, about
    15 KB: each item one to three lines and a pointer to its design doc or plan. Move what is done,
-   or detail that belongs in a design doc, to `docs/history/priorities-archive-2026-12.md` (the
+   or detail that belongs in a design doc, to `docs/history/priorities-archive-2026-12.md` (planned) (the
    older archives' naming) word for word. "Fenced arcs" (38 KB) likewise. Keep every item's number,
    since docs and the journal cite them ("PRIORITIES item 15").
 2. **The agent docs local sessions read on every compile or release:** `docs/ai/builds.md`
