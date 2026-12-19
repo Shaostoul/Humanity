@@ -200,10 +200,6 @@ Each line is written the way a player would hear it; the release notes and
 
 ### Next release
 
-- The desktop app gets its own Mission, Rules, Roadmap and Devlog pages, like the website's. The website's Civilization page is folded into Mission, with the live community numbers.
-- The H button's Humanity page is a set of cards, one for each page of the Humanity row: Mission, Governance, Laws, Rules, the Directory, Donate, the Roadmap, the Devlog and the Humanity Accord.
-- The Roadmap shows the newest three updates at its top; the Devlog lists every release, with Load older releases.
-
 
 ### Outreach
 
