@@ -16,6 +16,12 @@ the collars go back to 120 m (section 2). **Every figure below is for the bare r
 10-ring train 9.5 Gt (20.0), and a home near a star takes about 30 to 110 mSv a year from cosmic
 rays (1 to 2), which the realistic mode counts and a new body clears.
 
+**Since 2026-12-19 a home is 34 x 55 m** (master plan 1.12), with a 55 x 55 m hangar on the deck
+below. A ring D then holds 40,420 homes instead of the 100,595 used below, on 2,267 m2 of floor a
+home. **The figures below were worked for the 21 x 34 m cell:** per home, multiply them by 2.49; per
+ring and per train they stand. Whether a million homes take 26 standard rings or ten wider ones is
+master plan question 34; the ten-ring sections are re-run once it is chosen.
+
 **Corrected the same day** after an independent check re-derived every figure. Most held: the homes,
 spin, hull thicknesses, self-supporting limits, masses, spin-up, the thrust table, the light figures,
 the doses and the jump. The ones that did not, and what changed:

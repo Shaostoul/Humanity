@@ -32,6 +32,18 @@ It builds on [minimum-home.md](minimum-home.md) (the one-person homestead, two l
 
 **Derived** marks this page's own arithmetic; every other figure names its source in those scans.
 
+**Decided 2026-12-19: the plot is 34 x 55 m, with a 55 x 55 m hangar on the deck below**
+([master plan 1.12](mothership-master-plan.md#112-decided-2026-12-19-a-34-x-55-home-with-a-55-x-55-hangar-on-the-deck-below)).
+His words: "Let's do on the deck below and the house size 55x55 hangar on the deck below. That's big
+enough to fit fighter jets like the F22. Unless you think a 89x89 hangar would be better for
+gameplay." Asked which house goes with it, he chose "34 x 55 house (Recommended)". The plot is 34 m
+along the axis and 55 m round the ring; the 21 x 34 m cell below, turned a quarter, fills its 21 m
+strip, and the 34 x 34 m square beside it is new room for the garden. One 55 x 55 m hangar stands on
+the deck below under each pair of facing homes (a row pair is 74 m along the axis), with a 9.5 m
+strip under each home's outer side for its lift, its pod and the lanes. A standard ring holds 40,420
+homes instead of 100,595. The sections below were written for the 21 x 34 m cell and are redrawn for
+the bigger plot in the generator's lane.
+
 ## 0. In short
 
 - **Everything one person needs is small beside the drum** (section 2). The house's furniture with
@@ -498,7 +510,8 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
 
 1. **How tall is the underside?** 8, 13 or 21 m clear. *Recommended: 13 m* (section 7).
 2. **How big is a cell?** The decided 21 x 34 m (about 2,816 homes on Drum 1, 313 m2 of grass
-   each) or 21 x 21 m (about 4,352, almost no grass). *Recommended: 21 x 34 m.*
+   each) or 21 x 21 m (about 4,352, almost no grass). *Recommended: 21 x 34 m.* **Decided
+   2026-12-19: 34 x 55 m, with a 55 x 55 m hangar on the deck below** (the note at the top).
 3. **Where is 1 g?** On the grass (the underside at 1.07 g) or in the underside (spin at 1.83 rpm:
    the grass at 0.93 g). *Recommended: on the grass, where people live.*
 4. **How are walkers built?** Stocky (a 100 t walker about 12.6 m tall walks the 13 m underside

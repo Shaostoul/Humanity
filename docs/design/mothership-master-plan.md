@@ -98,7 +98,7 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   the spine is weightless and the drum a plain 1 g.
   Since 2026-12-18 those are caps, not pushes: no drive can push the trains that hard (3.22.5).
 - **The fleet as a train** (2026-12-18, Proposal, 3.22). One standard ring, 7,765 m in radius and
-  1,878 m wide, about 100,000 homes; ten make a million. The rings ride a still spine like train
+  1,878 m wide, 40,420 homes on the 34 x 55 m plot (1.12); a million homes take 25 rings (question 34). The rings ride a still spine like train
   cars between two still discs, and the discs are the spaceships: they build the rings, pull the
   train, and hold the docks, the still homes, the main hub and the jump. Discs and collars shield
   the ends, so every roof is clear glass, and the rings are bare (decided 2026-12-19, question 31):
@@ -242,7 +242,7 @@ Verbatim, each to one of the coordinator's questions:
 The operator, to the twelve decisions at the end of [the sizes research](../reference/research/2026-11-13-mothership-sizes/README.md), with the coordinator's recommendations (shield: 5 mSv a year): "I'm happy with your recommendations for all 12 things. Let's go with those." So:
 
 1. **Housing:** all five tiers (barracks, dormitory, co-housing cluster, row house, homestead) as home kinds, barracks also as General Services, and one showcase sector per style on the tram line (1.4).
-2. **Homestead plot:** 34 x 55 m per household (a Fibonacci rectangle: its squares 34, 21, 13, 8, 5, 3, 2, 1, 1 are the garden, the workshop and vehicle bay, and the home's rooms, the coordinator's draft C of 2026-11-12), plus a 21 x 34 m one-person homestead. **Redirected the next day (2026-11-13):** "What if we instead go the route of figuring out which rooms we actually need. Like they're unique enough to justify their own room. Like the kitchen or bedroom." So the homes are designed from a ROOM PROGRAM (each room justified by a function needing walls of its own, sized from the standards in the sizes research), laid out on the decided plots; Fibonacci stays only where it genuinely fits, not as a rule the rooms obey: [the home room program](home-room-program.md), phase 1 proposed 2026-11-13 with two drafts and seven questions.
+2. **Homestead plot:** 34 x 55 m per household (a Fibonacci rectangle: its squares 34, 21, 13, 8, 5, 3, 2, 1, 1 are the garden, the workshop and vehicle bay, and the home's rooms, the coordinator's draft C of 2026-11-12), plus a 21 x 34 m one-person homestead. *Since 2026-12-19* (1.12): the 34 x 55 m plot is every home's, with a 55 x 55 m hangar on the deck below. **Redirected the next day (2026-11-13):** "What if we instead go the route of figuring out which rooms we actually need. Like they're unique enough to justify their own room. Like the kitchen or bedroom." So the homes are designed from a ROOM PROGRAM (each room justified by a function needing walls of its own, sized from the standards in the sizes research), laid out on the decided plots; Fibonacci stays only where it genuinely fits, not as a rule the rooms obey: [the home room program](home-room-program.md), phase 1 proposed 2026-11-13 with two drafts and seven questions.
 3. **Transport classes:** S shuttle (19 seats), M ferry (72), C freighter (C-130J size), H heavy lift (one 100-tonne-plus vehicle a bay); Starship-sized craft later.
 4. **Bays:** one S per 2,000 people, one M per 5,000, one C and one H per 10,000, at least one of each; four mooring masts.
 5. **Private craft:** an R44-size four-seater, one for every 20 people. His addition the same day: "We could offer an upgradeable hangar spot for users. Start is a small craft and then upgrading to like 12 and then so forth. That way a player could earn the right to lead a 100 man party on a PvE expedition." So a player's hangar spot grows with what they earn: the four-seater first, then a 12-seat craft, and upward to craft for a 100-person PvE expedition.
@@ -327,6 +327,8 @@ about."
 - **The level below is tall and shared**: industry, freight, walkers, craft and goods. home-grid.md
   proposes 13 m clear with the hull moving out to 270 m, and homes on a grid whose cells are each one
   plot, one lift and one column of the deck. Those sizes are proposals.
+  *Since 2026-12-19* (1.12): a home's plot is 34 x 55 m, with a 55 x 55 m hangar on the deck below
+  under each pair of facing homes.
 
 ### 1.8 Decided 2026-12-15: every home at full power, heat as the price, parts that work, layers of backup
 
@@ -446,6 +448,42 @@ His words, after 3.20:
   which the hull is sized to; heavy zones are rated higher with thicker hull; each home has a 100 t
   berth in the still bays for what flies; the ship's own share is never allotted; his thirds live on
   as shares of the fleet's output, a server setting.
+
+### 1.12 Decided 2026-12-19: a 34 x 55 home with a 55 x 55 hangar on the deck below
+
+His words, after tables of hangars from 144 m down to 13 m, in the plot or on the deck below:
+
+> "Let's do on the deck below and the house size 55x55 hangar on the deck below. That's big enough
+> to fit fighter jets like the F22. Unless you think a 89x89 hangar would be better for gameplay."
+
+Asked which house goes with it, he chose "34 x 55 house (Recommended)".
+
+- **A home's plot is 34 x 55 m** (1,870 m2), 34 m along the ring's axis and 55 m round it: 1.5's
+  household plot, now every home's, and 2.6 times 1.7's 21 x 34 m cell. The 21 x 34 m layout
+  (home-grid.md section 3), turned a quarter, fills the plot's 21 m strip; the 34 x 34 m square
+  beside it is new room for the garden to grow.
+- **One 55 x 55 m hangar on the deck below each pair of facing homes.** A row pair is 74 m along the
+  axis (two plots and a 6 m lane), so the hangar sits under the pair with a 9.5 m strip under each
+  home's outer side for its lift, its pod and the freight lanes: 1,512 m2 of hangar a home. Under
+  home-grid.md's proposed 13 m underside it takes F-22s (18.9 m long, 13.6 m across the wings,
+  5.1 m tall; S, the US Air Force's fact sheet), two or three a home, or a C-130J (29.3 m long,
+  40.4 m across, 11.8 m tall; S, the Air Force's and Lockheed Martin's fact sheets), towed.
+- **Why 55 and not 89** (his question): the deck's 13 m height limits the hangar as much as its
+  floor does. A 55 m square already takes a C-130J-sized craft, and anything much bigger needs a
+  taller deck. An 89 m hangar under these homes would be shared by about five homes, the same
+  1,500 m2 a home as a 55 shared by two. *Proposal:* a few shared halls of 89 and 144 m to a
+  neighbourhood for group craft (the 100-person expedition of 1.5 item 5), where the hull stands
+  further out, and the largest craft at the discs' still docks (3.22.5).
+- **What it changes** (derived, colony-any-size.js's grid: four plots a block round the ring, row
+  pairs of 74 m):
+  - Ring D holds **40,420 homes** (100,595 on the 21 x 34 m cell), 2,267 m2 of floor a home, and
+    its energy is **172 GWh a home** (69).
+  - A million homes take 25 standard rings, or ten rings two and a half times as wide (question 34).
+  - The allotment of 1.11 gives a home's share of the floor 2,267 t at 1 t/m2; the berth stays 100 t.
+  - Per-home figures elsewhere in this plan and in the fleet-train research were worked for the
+    21 x 34 m cell: per home, multiply them by 2.49. Per ring and per train they stand.
+  - The generator's grid (`data/ship/gen_rules.ron`'s cell sizes, home-grid.md section 8), the
+    built plots, the home pod and the roof's spans follow, in the generator's lane.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -2310,7 +2348,9 @@ In order, verbatim:
 #### 3.22.2 In short
 
 - **One standard ring**, 7,765 m in radius (the ring the player's home stands on now) and 1,878 m
-  wide (39 row pairs): about 100,000 homes, a city a ring. Ten rings make a million.
+  wide (39 row pairs): about 100,000 homes on the 21 x 34 m cell, a city a ring, ten to a million.
+  *Since 2026-12-19* the home is 34 x 55 m (1.12): 40,420 homes a ring, a million in 25 rings
+  (question 34).
 - **Rings ride a still spine like train cars**, in counter-turning pairs, with a still disc at each
   end. The discs' faces, reaching past their rims to skirts over the end rings, and collars over
   the gaps carry the end shielding, so every roof is clear glass holding only air. The rings are
@@ -2351,7 +2391,8 @@ is the cross-section of 3.20.2, already the same at every size, with no water ou
 
 (Derived: the research's sections 1 and 8, for bare rings. Energy a home counts the materials'
 making, the carbon fibre's precursor included, section 8. Shielded, the first version's ring D was
-1.46 Gt and 225 GWh a home.)
+1.46 Gt and 225 GWh a home.) *Since 2026-12-19* (1.12) every ring above holds 0.40 times the homes,
+at 2.49 times the energy a home: ring D 40,420 homes and 172 GWh a home.
 
 - **The radius:** 7,765 m, because it is the ring the player's home already stands on (1.10, "so it
   looks as grand as possible"), the generator's ring, the gentlest spin (a turn in 177 s, 1.0% of g
@@ -2833,7 +2874,9 @@ and `material-rings.js`.
 
 (Derived. Energy a home for 100,000 homes, the caps' frames in the ship's own material. The
 announced T1200 fibre would make a ring about 130 km across, and a nanotube composite, a what-if,
-about 159 km.)
+about 159 km.) *Since 2026-12-19* (1.12): with the 34 x 55 m home, each 100,000-home ship's rings are
+2.49 times as wide (or more rings), and each largest pair holds 0.40 times the homes. The ring sizes
+do not change: they follow from the material alone.
 
 **What the lineup teaches:**
 - **Every hull at its own ceiling weighs the same a home,** about 3,900 t, so a home's cost follows
@@ -2886,7 +2929,8 @@ and `mass-per-home.js`.
 
 **Today a home's share of the 10-ring train weighs 9,433 t:** shield water 4,464, soil 1,457, the
 steel deck 1,251, buildings and everything in them 911, the discs' frames and machinery 573, the hull
-402, the roof 298, air 76 (derived).
+402, the roof 298, air 76 (derived). *Since 2026-12-19* (1.12) a home's share is 2.49 times each
+figure, on 2,267 m2 of floor; the allotment of 1 t/m2 above the soil is then 2,267 t a home.
 
 **Thirds by mass do not fit.** Most of the train is none of the three (shield water, soil and air are
 64%); the structure is not a choice, since the hull follows what the floor carries; and a mobile third
@@ -3320,7 +3364,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
 23. **The standard ring** (new, 2026-12-18, after his "Rings could be fixed radius/thickness").
     OPEN. *Recommendation* (3.22.3):
     - **The ring:** 7,765 m in radius and 1,878 m wide (39 row pairs), with 3.20.2's cross-section:
-      about 100,000 homes, a city a ring. Ten make a million.
+      about 100,000 homes, a city a ring. Ten make a million. (40,420 homes and 25 rings since the
+      34 x 55 m home, 1.12.)
     - **The trade:** the big radius keeps 1.10's grand ring and the gentlest spin, but costs about
       three times the energy a home of a 2,465 m ring (69 GWh against 23), nearly all of it in the
       carbon hull. Ring B is the cheaper standard.
@@ -3430,6 +3475,15 @@ settled, one marked OPEN keeps its recommendation until he answers.
       things is a world-war economy (the United States spent 35.8% of its GDP on arms in 1945).
     - **Not chosen: thirds by mass.** A mobile third on top of today's train is 4,717 t a home, 4.7 Gt,
       50% more charge for every jump and a third less push.
+34. **A million homes on the bigger plot** (new, 2026-12-19, after 1.12). OPEN. With the 34 x 55 m
+    home a standard ring holds 40,420 homes. *Recommendation:* keep ring D as it is and let the
+    million-home train grow to 26 rings (1,050,920 homes, about 52 km long). The yard still builds one
+    0.44 Gt ring a leg on 0.79 TW, the fleet grows by 40,420 homes a leg, and every ring stays a city.
+    - *The other way:* ten rings about 4,600 m wide (62 row pairs, 100,241 homes each, inside the
+      1.2 radii a ring may be), 1.08 Gt each: a ring every two and a half legs on the same yard, or
+      1.94 TW for a ring a leg. Fewer collars and bearings, the same energy a home.
+    - The fleet-train research's ten-ring figures (its sections 2 to 10) are re-run once this is
+      chosen.
 
 ## 8. Sources
 

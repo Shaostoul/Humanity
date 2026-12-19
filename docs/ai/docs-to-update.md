@@ -645,3 +645,9 @@ The design is `docs/design/base-service.md`; check what is built against the cod
   - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
     window";
   - if the fleet ledger's rungs are built, the Fleet ledger page's help.
+- **The 34 x 55 m home with a 55 x 55 m hangar on the deck below** (decided 2026-12-19, the master
+  plan's 1.12; home-grid.md's note at the top). The built plots, the homestead and the home pod are
+  still on the 21 x 34 m cell until the generator's lane rebuilds them. When it lands, these go out
+  of date: `docs/FEATURES.md`'s homestead line ("one person on one 21 x 34 m cell"),
+  `docs/user/creating/ship-and-home.md` if it gives the cell's size, and the in-app help for the
+  plot and the hangar.
