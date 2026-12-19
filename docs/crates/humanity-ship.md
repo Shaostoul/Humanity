@@ -95,6 +95,11 @@ And 220 more items, 457 references (`node scripts/crate-cards.js --interface hum
   [spline-routing.md](../design/spline-routing.md), sections 5.3 and 7.1.
 - **The station's orbit is planet-scale math:** positions and directions stay in f64 to the sampler.
   Source: [renderer.md](../ai/renderer.md), "f32 at planet scale".
+- **Riding the ship is decided by `station::ride::step`, and only there:** the ship's own frame
+  reaches past its hull, every change of frame keeps the camera's world position and look, and
+  leaving is measured in the ship's frame, so the hour slider never makes anyone leave. The engine
+  applies what it returns (`src/engine/frame_station.rs`). Source:
+  [world-frames-and-coordinates.md](../design/world-frames-and-coordinates.md), section 2.2a.
 - **Moving aboard is checked on the state a player reaches,** in a booted game, one game at a time
   and never taking focus. Source: [CLAUDE.md](../../CLAUDE.md), "The operator's machine", and
   [game-boots.md](../ai/game-boots.md).

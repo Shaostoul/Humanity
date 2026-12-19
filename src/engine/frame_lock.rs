@@ -43,6 +43,36 @@ pub(crate) const CO_ROTATE_MAX_ALT: f64 = 100_000.0;
 /// origin today, so what the player feels is this rotation/up handoff.)
 pub(crate) const INERTIAL_BLEND_MAX_ALT: f64 = 1_000_000.0;
 
+/// The co-rotate ceiling of a body of this radius, metres over its ground: `CO_ROTATE_MAX_ALT`
+/// scaled by the radius against Earth's, as every band of the frame lock is scaled.
+pub(crate) fn surface_band_ceiling_m(radius_m: f64) -> f64 {
+    let band_k = (radius_m / 6_371_000.0).clamp(0.001, 4.0);
+    (CO_ROTATE_MAX_ALT * band_k).max(2_000.0)
+}
+
+/// Whether a world position (Earth-centred metres) is inside any body's SURFACE BAND, below its
+/// co-rotate ceiling, where that body's turning frame is the one to fly, stand and land in. The
+/// ship's own frame gives way to it (`humanity_ship::station::ride`, docs/design/world-frames-and-
+/// coordinates.md section 2.2a), so a ship modded into a low orbit still lets you fly down and
+/// land, and a low ship passing overhead never takes someone off the ground. `sim_t` is the frame's
+/// clock (`FrameClock::sim_epoch_s`), the one the bodies are drawn by.
+pub(crate) fn in_surface_band(world: glam::DVec3, sim_t: f64) -> bool {
+    use humanity_core::cosmos;
+    let earth_helio = cosmos::find_body("earth").map(|e| cosmos::body_world_position_3d_au(e, sim_t)).unwrap_or(glam::DVec3::ZERO);
+    cosmos::sol_bodies().iter().any(|b| {
+        if b.body_type == "star" {
+            return false;
+        }
+        let centre = if b.id == "earth" {
+            glam::DVec3::ZERO
+        } else {
+            (cosmos::body_world_position_3d_au(b, sim_t) - earth_helio) * cosmos::M_PER_AU
+        };
+        let radius = b.radius_km * 1000.0;
+        (world - centre).length() - radius < surface_band_ceiling_m(radius)
+    })
+}
+
 /// Ground radius (metres from the body centre) of the DRAWN surface at a
 /// unit direction in the body's UNROTATED local frame. Samples the real
 /// heightmap (analytic, no mesh raycast) and applies `displaced_radius_f64`
@@ -641,11 +671,19 @@ pub(crate) fn publish_planet_tuner_readout(state: &mut EngineState) {
     }
 }
 
+/// The `body` of an F6 bookmark saved in the ship's own frame: its pose is in ship metres, and
+/// restoring it puts you riding the ship again, wherever its orbit has carried it.
+const SHIP_BOOKMARK: &str = "ship";
+
 /// F6 location bookmark save (v0.890). Captures the camera's EXACT world
 /// placement + aim. When frame-locked to a body the pose is stored in that
 /// body's UNROTATED local frame (same math as the frame-lock itself), so a
 /// later restore lands on the same ground even after the planet has spun
-/// on; away from any body it stores the absolute Earth-relative pose.
+/// on; riding the ship's own frame (aboard or out beside the hull) it is
+/// stored in ship metres with body "ship" (2026-12-18: stored as a fixed
+/// point in the Earth frame, a bookmark beside the ship came back where the
+/// ship had been, and the operator watched the ship fly away from it);
+/// away from any body it stores the absolute Earth-relative pose.
 /// Appended to debug/bookmarks.json; restore via camera_request
 /// {"bookmark":"bm-N"} (or "last"). Permanent dev tooling.
 pub(crate) fn save_location_bookmark(state: &mut EngineState) {
@@ -678,7 +716,11 @@ pub(crate) fn save_location_bookmark(state: &mut EngineState) {
         .frame_lock_body
         .as_deref()
         .and_then(humanity_core::cosmos::find_body);
-    let (body_json, anchor, fwd_store) = if let Some(body) = locked_body {
+    let (body_json, anchor, fwd_store) = if state.station_ride {
+        // In the ship's frame render space IS ship metres (hull axes): the camera's own numbers,
+        // and its look as the camera points it.
+        (serde_json::json!(SHIP_BOOKMARK), cam_local, fwd_world)
+    } else if let Some(body) = locked_body {
         let body_rel_earth = (humanity_core::cosmos::body_world_position_3d_au(body, sim_t)
             - earth_helio_au)
             * humanity_core::cosmos::M_PER_AU;
@@ -797,6 +839,30 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
         .map(|e| humanity_core::cosmos::body_world_position_3d_au(e, sim_t))
         .unwrap_or(glam::DVec3::ZERO);
     let body_id = bm.get("body").and_then(|b| b.as_str()).map(|s| s.to_string());
+    if body_id.as_deref() == Some(SHIP_BOOKMARK) {
+        // Saved in the ship's own frame: put back riding the ship, wherever its orbit has carried
+        // it since, at the pose in ship metres (2026-12-18). The ride keeps it there next frame,
+        // aboard if the pose is in the hull, beside it if not (humanity_ship::station::ride).
+        begin_bookmark_jump(state);
+        state.ship_world_pos = state.station_world_pos;
+        state.station_ride = true;
+        state.frame_lock_body = None;
+        state.frame_lock_anchor = glam::DVec3::ZERO;
+        state.camera.position = anchor.as_vec3();
+        state.camera.clear_surface();
+        state.camera.roll = 0.0;
+        let (yaw, pitch) = humanity_core::dev_travel::look_angles(fwd_store);
+        state.camera.yaw = yaw;
+        state.camera.pitch = pitch;
+        state.gui_state.world_dev.cheat_fly_mode = true;
+        state.controller.fly_mode = true;
+        state.gui_state.world_dev.cheat_travel_away = true;
+        hold_here(state);
+        let _ = std::fs::create_dir_all("debug");
+        let _ = std::fs::write(DONE_PATH, serde_json::json!({"ok": true, "bookmark": want, "body": body_id}).to_string());
+        log::info!("Bookmark restore: {want} (in the ship's frame at {anchor:.1?})");
+        return true;
+    }
     // Re-spin the stored local pose into the CURRENT world frame.
     let (vantage, fwd_world, lock) = if let Some(bid) = body_id.as_deref() {
         let Some(body) = humanity_core::cosmos::find_body(bid) else {
@@ -815,24 +881,7 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
     } else {
         (anchor, fwd_store, None)
     };
-    // Same teleport bookkeeping as the main camera request path.
-    if state.cheat_travel_home.is_none() {
-        state.cheat_travel_home = Some((
-            state.ship_world_pos,
-            state.camera.position,
-            state.camera.yaw,
-            state.camera.pitch,
-        ));
-    }
-    if state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo {
-        state.gui_state.world_people.copresence_solo = true;
-        state.cheat_travel_stepped_out = true;
-    }
-    if state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson {
-        state
-            .camera
-            .switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-    }
+    begin_bookmark_jump(state);
     let hull_top = state.homestead_bounds.map(|(_, mx)| mx.y).unwrap_or(20.0);
     let cam_local = Vec3::new(0.0, hull_top + 30.0, 0.0);
     state.camera.position = cam_local;
@@ -854,6 +903,7 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
     } else {
         state.frame_lock_body = None;
     }
+    hold_here(state);
     let _ = std::fs::create_dir_all("debug");
     let _ = std::fs::write(
         DONE_PATH,
@@ -866,6 +916,51 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
     );
     log::info!("Bookmark restore: {want} (body {body_id:?})");
     true
+}
+
+/// A rig's camera park holds its numbers after the walk (frame_probe_hold.rs); a restored bookmark
+/// is a new pose, so the hold moves to it, or it drags the camera straight back to the park
+/// (found in a booted game, 2026-12-18: a ship bookmark came back inside the hull at the park's
+/// numbers). A player never has a hold: only a rig's park sets one, and any key lets it go.
+fn hold_here(state: &mut EngineState) {
+    if let Some((_, t)) = state.probe_hold.take() {
+        state.probe_hold = Some((state.camera.position, t));
+    }
+}
+
+/// A bookmark jump's bookkeeping, the main camera request path's: the home pose saved once for
+/// Return home, the shared world stepped out of, first person.
+fn begin_bookmark_jump(state: &mut EngineState) {
+    crate::engine::frame_station::save_home_pose(state);
+    if state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo {
+        state.gui_state.world_people.copresence_solo = true;
+        state.cheat_travel_stepped_out = true;
+    }
+    if state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson {
+        state
+            .camera
+            .switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
+    }
+}
+
+#[cfg(test)]
+mod surface_band_tests {
+    use super::{in_surface_band, surface_band_ceiling_m};
+    use glam::DVec3;
+
+    /// THE SURFACE BAND the ship's frame gives way to (2026-12-18): below Earth's co-rotate
+    /// ceiling (100 km) you are in it, at the synchronous home's height you are not, and a small
+    /// body's band is scaled down with it but never under 2 km.
+    #[test]
+    fn the_surface_band_is_below_the_co_rotate_ceiling() {
+        let r = 6_371_000.0;
+        let sim_t = 0.0;
+        assert!(in_surface_band(DVec3::new(r + 50_000.0, 0.0, 0.0), sim_t), "50 km over Earth: in its band");
+        assert!(!in_surface_band(DVec3::new(r + 150_000.0, 0.0, 0.0), sim_t), "150 km over Earth: out of it");
+        assert!(!in_surface_band(DVec3::new(42_164_000.0, 0.0, 0.0), sim_t), "the synchronous home's height: far out of it");
+        assert_eq!(surface_band_ceiling_m(r), 100_000.0);
+        assert_eq!(surface_band_ceiling_m(1_000.0), 2_000.0, "a pebble's band is still 2 km");
+    }
 }
 
 #[cfg(test)]

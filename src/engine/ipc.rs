@@ -2790,6 +2790,9 @@ pub(crate) fn execute_screenshot_capture(
             serde_json::json!([state.camera.yaw, state.camera.pitch]),
         );
         obj.insert("station_ride".to_string(), serde_json::json!(state.station_ride));
+        // In the hull, which riding no longer implies: the ship's own frame reaches past it
+        // (2026-12-18, humanity_ship::station::ride).
+        obj.insert("aboard_station".to_string(), serde_json::json!(state.aboard_station));
         // The tree card stage at this frame (BUG-301): probe-sweep's `min_tree_cards` gate reads it.
         obj.insert("tree_cards".to_string(), crate::engine::tree_card_stage::done_json());
         // Where THIS picture's frame drew the text the request named (engine/capture_find.rs).
@@ -4414,14 +4417,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
                 }
             }
         }
-        if state.cheat_travel_home.is_none() {
-            state.cheat_travel_home = Some((
-                state.ship_world_pos,
-                state.camera.position,
-                state.camera.yaw,
-                state.camera.pitch,
-            ));
-        }
+        crate::engine::frame_station::save_home_pose(state);
         // Ride the station, and make sure no PLANET frame lock is left
         // engaged: aboard the home we are not standing on a surface, and a
         // stale lock leaves the double-writer live (see the station block in
@@ -4482,11 +4478,12 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         // now rides (zero), never last frame's station_off (BUG-132).
         //
         // The clock jump this request may also ask for is safe from here on:
-        // the station block in lib.rs rides by ABSOLUTE pose
-        // (ship_world_pos = the station's new position, every frame), and its
-        // departure test measures the camera against where the station was
-        // when the frame last synced to it, which is exactly where this park
-        // put it. So however far the requested hour carries the orbit, the
+        // the station block (frame_station.rs, `station::ride::step`) rides by
+        // ABSOLUTE pose (ship_world_pos = the station's new position, every
+        // frame), it tells a relocation by the origin differing from where it
+        // left it (this park sets it to exactly that), and it measures leaving
+        // in the ship's own frame, which a clock jump does not move. So
+        // however far the requested hour carries the orbit, the
         // camera keeps its home-frame position; `advance_station_park` reads
         // it back after that jump and reports what it finds.
         let position = station_park_render_pos(home_pos, state.ship_world_pos, state.station_world_pos);
@@ -4715,14 +4712,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         surface_radius = radius_m + humanity_terrain::ocean_waves::SURFACE_LIFT_M as f64;
     }
     let vantage = body_rel_earth + dir_out * (surface_radius + altitude_km * 1000.0);
-    if state.cheat_travel_home.is_none() {
-        state.cheat_travel_home = Some((
-            state.ship_world_pos,
-            state.camera.position,
-            state.camera.yaw,
-            state.camera.pitch,
-        ));
-    }
+    crate::engine::frame_station::save_home_pose(state);
     if state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo {
         state.gui_state.world_people.copresence_solo = true;
         state.cheat_travel_stepped_out = true;
@@ -5373,7 +5363,9 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // Every transit link the ship has (its teleporter pairs, crates/humanity-ship/src/transit.rs): the rig
         // walks onto the home's own west pad and judges where it lands (the increment 4 review, R1).
         "transit": crate::engine::move_check::transit_probe_json(state),
-        "aboard_ship": state.aboard_bounds.is_some_and(|b| humanity_ship::ship_space::in_box(&b, state.camera.position)),
+        // Only riding are the camera's numbers ship metres; off the ship's frame they are another
+        // frame's small numbers, which a teleport parks just above the hull (2026-12-18).
+        "aboard_ship": state.station_ride && state.aboard_bounds.is_some_and(|b| humanity_ship::ship_space::in_box(&b, state.camera.position)),
         // The ship generator's zone view (engine/zone_view.rs): the ship drawn, the patches drawn
         // and built last frame, those kept, the shell's roots and their meshes' memory.
         "zone_view": crate::engine::zone_view::probe_json(state),

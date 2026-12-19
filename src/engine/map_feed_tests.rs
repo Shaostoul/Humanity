@@ -17,6 +17,7 @@ fn inputs(pos: DVec3, vel: DVec3, rot: DQuat) -> FeedInputs<'static> {
         spin: 1.25,
         sun: DVec3::new(1.4e11, 0.0, -5.0e10),
         riding: true,
+        aboard: true,
         cam_local: Vec3::new(12.0, 1.7, -3.0),
         cam_forward: Vec3::new(0.0, 0.0, -1.0),
         ship_world_pos: pos,
@@ -96,9 +97,28 @@ fn you_face_where_the_camera_looks() {
     assert_eq!((me.level, me.you_room.as_ref().map(|r| r.1.as_str())), (Some(1), Some("Bedroom")));
     let mut off = inputs(pos, DVec3::ZERO, rot);
     off.riding = false;
+    off.aboard = false;
     let me = build(&off);
     let want = rot.inverse() * DVec3::NEG_Z;
     assert!((me.you_facing_ship - want).length() < 1e-6, "off the ship you face {:?} in the ship's frame, want {want:?}", me.you_facing_ship);
+}
+
+/// OUT BESIDE THE SHIP you ride its frame and are not aboard (2026-12-18, the ship's own frame
+/// reaching past its hull): the map says not aboard, and still puts you where you are, your
+/// render position turned out of the hull frame into the ship's metres.
+///
+/// Seen red 2026-12-18 with `aboard` copied from `riding` as before: "3 km out beside the ship,
+/// the map says aboard".
+#[test]
+fn out_beside_the_ship_you_ride_and_are_not_aboard() {
+    let rot = DQuat::from_rotation_y(0.8) * DQuat::from_rotation_x(0.3);
+    let pos = DVec3::new(3.0e7, 0.0, -2.9e7);
+    let mut beside = inputs(pos, DVec3::ZERO, rot);
+    beside.cam_local = Vec3::new(100.0, 20.0, 3_000.0);
+    beside.aboard = false;
+    let me = build(&beside);
+    assert!(!me.aboard, "3 km out beside the ship, the map says aboard");
+    assert!((me.you_ship_m - DVec3::new(100.0, 20.0, 3_000.0)).length() < 1e-3, "you are where you are on the ship: {:?}", me.you_ship_m);
 }
 
 /// Opening the page from the game frames your ship and follows it, on the
