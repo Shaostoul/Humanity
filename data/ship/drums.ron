@@ -7,10 +7,9 @@
 // order file, and every number of the shape is the generator's. What this file holds is what the
 // world does with it.
 //
-//   world_ship   the order in data/ship/orders/ whose ship stands in the world. The player's home
-//                goes on its first ring (ship-generator.md rung 2); until then the ship is drawn in
-//                the zone view only (the Z key, the Maps page's "Ship zones" layer, the `zone_view`
-//                showcase verb).
+//   world_ship   the order in data/ship/orders/ whose ship stands in the world, always drawn: the
+//                player's home stands on its first ring (ship-generator.md rung 2,
+//                crates/humanity-ship/src/ring_plots.rs).
 //   home_at      where the corner of the world ship's first plot (p1, the default home) stands in
 //                the world (metres, y up): the ship stands wherever that puts it, its spin axis along
 //                the world's x (crates/humanity-ship/src/ring_plots.rs, `frame`). (0, 0, 0) keeps the
@@ -43,6 +42,11 @@
 //                thickness_m: the plate's depth through the surface; left out, it is the part's own
 //                depth, the thinner of its length and its depth (an end cap's 2 m, a shield's 10 m
 //                of water). A role not listed is other_material, at the part's own depth.
+//                skin: what holds it, for a material that cannot stand bare (a shield's water is
+//                held in tanks, a deck's soil lies on its plate): a material id, or "hull", drawn
+//                on every face of the part but a cut, where the material itself shows, and the
+//                faces `shows` lists. shows: those faces, of Inner (towards the axis: a deck's
+//                top, where the grass is), Outer, Side (across the axis, at either end).
 //   other_material   the rest's material.
 (
     world_ship: "colony_1m",
@@ -66,18 +70,20 @@
         (role: "hull", material: "hull"),
         (role: "end_cap", material: "hull"),
         (role: "edge_wall", material: "hull"),
-        // The radiation shield: water, 10 t a square metre (master plan 1.5).
-        (role: "shield", material: "water"),
-        (role: "end_cap_shield", material: "water"),
-        (role: "edge_wall_shield", material: "water"),
-        (role: "still_shield", material: "water"),
-        (role: "still_shield_fore", material: "water"),
-        (role: "still_shield_aft", material: "water"),
+        // The radiation shield: water, 10 t a square metre (master plan 1.5), held in tanks whose
+        // outer wall is the ship's outside (the water shows only where a cut opens them).
+        (role: "shield", material: "water", skin: Some("painted_tank_wall")),
+        (role: "end_cap_shield", material: "water", skin: Some("painted_tank_wall")),
+        (role: "edge_wall_shield", material: "water", skin: Some("painted_tank_wall")),
+        (role: "still_shield", material: "water", skin: Some("painted_tank_wall")),
+        (role: "still_shield_fore", material: "water", skin: Some("painted_tank_wall")),
+        (role: "still_shield_aft", material: "water", skin: Some("painted_tank_wall")),
         // A band's glass roof: two pressure panes of laminated glass, 100 to 180 kg a square metre of
         // roof (master plan 3.21, glass-roof.js); 150 kg at 2,500 kg a cubic metre is 60 mm.
         (role: "roof", material: "glass_laminated", thickness_m: Some(0.06)),
         // Under the grass: soil on the deck's plate, the underside's air, the floor zone's tanks.
-        (role: "deck", material: "soil_on_steel_deck"),
+        // The deck: grass and soil on top, its steel plate underneath (seen from the underside).
+        (role: "deck", material: "soil_on_steel_deck", skin: Some("steel_panel"), shows: [Inner]),
         (role: "cells", material: "homes_by_design"),
         (role: "underside", material: "air"),
         (role: "floor_zone", material: "water_and_tanks"),

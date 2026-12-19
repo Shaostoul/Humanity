@@ -54,6 +54,24 @@ pub enum Cutaway {
     Across { x: f64 },
 }
 
+/// Which face of its part a surface is, so the materials look can draw a part's faces differently
+/// (data/ship/drums.ron's `skin` and `shows`): the water of a radiation shield is held in tanks, so
+/// every face of it is the tanks' wall but where a cut opens it; a deck is soil on top and its steel
+/// plate underneath.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum Face {
+    /// The face towards the axis (a ring's inner cylinder): a deck's top, the floor people stand on.
+    Inner,
+    /// The face away from the axis (a ring's outer cylinder), and a roof, which is one sheet.
+    Outer,
+    /// A face across the axis at either end of a part (a disc or an annulus), and an opening's lined
+    /// wall through one.
+    Side,
+    /// Where a cut takes the ship away (the half cut's plane, the across cut's end): what the part
+    /// is made of shows there.
+    Cut,
+}
+
 /// One surface's shape in the ring's frame. `u` and `v` run 0 to 1 over the whole surface.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SurfaceShape {
@@ -215,6 +233,8 @@ pub struct ShellSurface {
     /// Which way its front faces: +1 the shape's own normal (outward for a revolved surface, +x for
     /// a disc going out, +z for a flat cut face), -1 the other way.
     pub facing: f64,
+    /// Which face of its part it is.
+    pub face: Face,
     /// Drawn from both sides (a thin roof).
     pub two_sided: bool,
     /// Roots across and along.
@@ -257,21 +277,21 @@ fn count_for(len: f64, root_m: f64, lo: u32, hi: u32) -> u32 {
 }
 
 impl ShellSurface {
-    fn revolved(part: usize, kind: &str, (x0, r0, x1, r1): (f64, f64, f64, f64), (t0, t1): (f64, f64), facing: f64, own_depth_m: f64) -> Self {
+    fn revolved(part: usize, kind: &str, (x0, r0, x1, r1): (f64, f64, f64, f64), (t0, t1): (f64, f64), facing: f64, face: Face, own_depth_m: f64) -> Self {
         let round = r0.max(r1) * (t1 - t0);
         let along = ((x1 - x0) * (x1 - x0) + (r1 - r0) * (r1 - r0)).sqrt();
         // One root for a small ring (a whole turn's patch splits by its curve like any other), so
         // every size can share one tree's leaf budget (the lineup, data/ship/drums.ron).
         let roots_u = count_for(round, ROOT_M, 1, 64);
         let roots_v = count_for(along, (round / roots_u as f64).max(1.0), 1, 64);
-        Self { part, kind: kind.to_string(), shape: SurfaceShape::Revolved { x0, r0, x1, r1, theta0: t0, theta1: t1 }, facing, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0 }
+        Self { part, kind: kind.to_string(), shape: SurfaceShape::Revolved { x0, r0, x1, r1, theta0: t0, theta1: t1 }, facing, face, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0 }
     }
 
     /// A rectangle of the half cut's plane, above the axis or below it.
-    fn flat(part: usize, kind: &str, (x0, x1, r0, r1): (f64, f64, f64, f64), up: bool, own_depth_m: f64) -> Self {
+    fn flat(part: usize, kind: &str, (x0, x1, r0, r1): (f64, f64, f64, f64), up: bool, face: Face, own_depth_m: f64) -> Self {
         let roots_u = count_for(x1 - x0, ROOT_M, 1, 64);
         let roots_v = count_for(r1 - r0, ((x1 - x0) / roots_u as f64).max(1.0), 1, 64);
-        Self { part, kind: kind.to_string(), shape: SurfaceShape::Flat { x0, x1, r0, r1, up }, facing: 1.0, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0 }
+        Self { part, kind: kind.to_string(), shape: SurfaceShape::Flat { x0, x1, r0, r1, up }, facing: 1.0, face, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0 }
     }
 
     /// A disc's x, or None for anything else.
@@ -489,7 +509,7 @@ fn resolve_coplanar_faces(surfaces: Vec<ShellSurface>) -> Vec<ShellSurface> {
             let disc = (x1 - x0).abs() < EPS;
             pieces[i] = Some(runs.into_iter().map(|(a, b)| {
                 let ends = if disc { (x0, a, x0, b) } else { (a, r0, b, r0) };
-                ShellSurface::revolved(surf.part, &surf.kind, ends, (theta0, theta1), surf.facing, surf.own_depth_m)
+                ShellSurface::revolved(surf.part, &surf.kind, ends, (theta0, theta1), surf.facing, surf.face, surf.own_depth_m)
             }).collect());
         }
     }
@@ -554,7 +574,7 @@ fn resolve_coplanar_faces(surfaces: Vec<ShellSurface>) -> Vec<ShellSurface> {
             rects.sort_by(|a, b| (a.2, a.0).partial_cmp(&(b.2, b.0)).unwrap_or(std::cmp::Ordering::Equal));
             let surf = &surfaces[i];
             let SurfaceShape::Flat { up, .. } = surf.shape else { continue };
-            pieces[i] = Some(rects.into_iter().map(|r| ShellSurface::flat(surf.part, &surf.kind, r, up, surf.own_depth_m)).collect());
+            pieces[i] = Some(rects.into_iter().map(|r| ShellSurface::flat(surf.part, &surf.kind, r, up, surf.face, surf.own_depth_m)).collect());
         }
     }
     let mut out = Vec::with_capacity(surfaces.len());
@@ -635,6 +655,7 @@ fn lift_openings(plan: &ShipPlan, surfaces: &mut Vec<ShellSurface>, walls: &mut 
                     kind: cap.kind.clone(),
                     shape: SurfaceShape::Walls { first: first_wall, last: walls.len() },
                     facing: 1.0,
+                    face: Face::Side,
                     two_sided: false,
                     roots_u: 1,
                     roots_v: 1,
@@ -692,21 +713,23 @@ impl Shell {
             _ => x1,
         };
         let mut surfaces = Vec::new();
-        let solid = |i: usize, kind: &str, x0: f64, x1: f64, r_in: f64, r_out: f64, surfaces: &mut Vec<ShellSurface>| {
-            let x1 = clip_x1(x1);
+        let solid = |i: usize, kind: &str, x0: f64, whole_x1: f64, r_in: f64, r_out: f64, surfaces: &mut Vec<ShellSurface>| {
+            let x1 = clip_x1(whole_x1);
             if x1 <= x0 + 1e-6 || r_out <= r_in + 1e-6 {
                 return;
             }
             let depth = (x1 - x0).min(r_out - r_in);
+            // The far end is the across cut's face where the cut shortened the part.
+            let far = if x1 < whole_x1 - 1e-9 { Face::Cut } else { Face::Side };
             if r_in > 1e-3 {
-                surfaces.push(ShellSurface::revolved(i, kind, (x0, r_in, x1, r_in), (t0, t1), -1.0, depth));
+                surfaces.push(ShellSurface::revolved(i, kind, (x0, r_in, x1, r_in), (t0, t1), -1.0, Face::Inner, depth));
             }
-            surfaces.push(ShellSurface::revolved(i, kind, (x0, r_out, x1, r_out), (t0, t1), 1.0, depth));
-            surfaces.push(ShellSurface::revolved(i, kind, (x0, r_in, x0, r_out), (t0, t1), -1.0, depth));
-            surfaces.push(ShellSurface::revolved(i, kind, (x1, r_in, x1, r_out), (t0, t1), 1.0, depth));
+            surfaces.push(ShellSurface::revolved(i, kind, (x0, r_out, x1, r_out), (t0, t1), 1.0, Face::Outer, depth));
+            surfaces.push(ShellSurface::revolved(i, kind, (x0, r_in, x0, r_out), (t0, t1), -1.0, Face::Side, depth));
+            surfaces.push(ShellSurface::revolved(i, kind, (x1, r_in, x1, r_out), (t0, t1), 1.0, far, depth));
             if cut == Cutaway::Half {
                 for up in [true, false] {
-                    surfaces.push(ShellSurface::flat(i, kind, (x0, x1, r_in, r_out), up, depth));
+                    surfaces.push(ShellSurface::flat(i, kind, (x0, x1, r_in, r_out), up, Face::Cut, depth));
                 }
             }
         };
@@ -741,6 +764,7 @@ impl Shell {
                             kind: part.kind.clone(),
                             shape: SurfaceShape::Vaults { x0, x1, spring_r, rise_m, count, first, last },
                             facing: -1.0,
+                            face: Face::Outer,
                             two_sided: true,
                             roots_u: 1,
                             roots_v,

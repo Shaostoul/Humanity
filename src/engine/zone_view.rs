@@ -182,7 +182,8 @@ struct World {
     drums: Drums,
     kinds: ZoneKinds,
     looks: ShipLooks,
-    /// Each of `shell.surfaces`' material id (drums.ron's `materials` by its part's role).
+    /// Each of `shell.surfaces`' material id (drums.ron's `materials` by its part's role and its
+    /// face: `Drums::face_material`).
     surface_material: Vec<String>,
     /// Every drawn ship's box in the ship's frame, together (cut or not: the ships are all there).
     aboard_box: humanity_ship::ship_space::Aabb,
@@ -267,7 +268,8 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         let void = |role: &str| look == ZoneLook::Materials && looks.of(&drums.material_of(role, 1.0, &hull).0).pattern == Pattern::Void;
         let mut one = Shell::of_without(plan, cutaway, drums.patches.grid, &void);
         one.place(*at);
-        surface_material.extend(one.surfaces.iter().map(|s| drums.material_of(plan.parts[s.part].role, s.own_depth_m, &hull).0));
+        // Each face its own: a shield's water shows only where a cut opens its tanks.
+        surface_material.extend(one.surfaces.iter().map(|s| drums.face_material(plan.parts[s.part].role, s.own_depth_m, &hull, s.face).0));
         shell.append(one);
         let (x0, x1, r) = plan.extent();
         let pad = ABOARD_PAD_M;
@@ -294,13 +296,19 @@ impl ZoneViewState {
 
     /// A newer shell of the same ship (its files changed): keep every patch whose surface the
     /// change left alone, under its root in the new shell, and let the rest go, so a save rebuilds
-    /// only what it touched (ship-geometry.md section 8).
-    fn remap(&mut self, renderer: &mut crate::renderer::Renderer, old: &Shell, new: &Shell) {
-        let old_keys = old.surface_keys();
-        let new_roots = new.roots_by_key();
+    /// only what it touched (ship-geometry.md section 8). A surface keeps its key when only what it
+    /// is made of changed (drums.ron's `materials`), so its material must match too, or its patches
+    /// would stay in the old material until the next start.
+    fn remap(&mut self, renderer: &mut crate::renderer::Renderer, old: &World, new: &World) {
+        let old_keys = old.shell.surface_keys();
+        let new_roots = new.shell.roots_by_key();
         let mut kept = HashMap::with_capacity(self.built.len());
         for (k, b) in self.built.drain() {
-            let found = old.roots.get(k.root as usize).and_then(|&(s, ru, rv)| new_roots.get(&(old_keys[s as usize], ru, rv)));
+            let found = old.shell.roots.get(k.root as usize).and_then(|&(s, ru, rv)| {
+                new_roots
+                    .get(&(old_keys[s as usize], ru, rv))
+                    .filter(|&&root| new.surface_material.get(new.shell.roots[root as usize].0 as usize) == old.surface_material.get(s as usize))
+            });
             match found {
                 Some(&root) => {
                     kept.insert(PatchKey { root, ..k }, b);
@@ -426,7 +434,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
             let old = zv.loaded.take();
             let renderer = &mut gpu!(state).renderer;
             match (old.as_ref().filter(|o| reuse && o.ship == ship && o.cut == cut && o.look == look).and_then(|o| o.result.as_ref().ok()), result.as_ref().ok()) {
-                (Some(o), Some(n)) => zv.remap(renderer, &o.shell, &n.shell),
+                (Some(o), Some(n)) => zv.remap(renderer, o, n),
                 _ => zv.release_all(renderer),
             }
             if let Ok(w) = &result {

@@ -33,7 +33,14 @@
 // - Heavy steel plate is rolled up to about 3 m wide and 12 to 18 m long; a hull is plated in
 //   strakes of such plates, butt welded. 12 by 2.5 m plates, a 12 mm seam once ground flush.
 // - A hull in space is painted for its heat balance (a light, high-emissivity coat, as on the
-//   station modules), so the hull is a light grey paint, not bare metal.
+//   station modules), so the hull is a light grey paint, not bare metal. Every order carries its
+//   water shield outside the hull, though, so what is seen from outside is the shield's tanks
+//   (drums.ron's `skin`), and the hull only where a cut opens the ship.
+// - The tanks' outer wall is painted white: a white thermal control paint such as AZ-93 (zinc
+//   oxide in a potassium silicate binder) absorbs about 15% of sunlight and gives back about 85%
+//   (AZ Technology's figure, 0.15 at 127 micrometres or more; samples flown on MISSE-2 read 0.14
+//   before flight and 0.15 after). 235 here is about 83% in linear light; the seams and the
+//   weathering take it a little lower.
 // - A carbon fibre hull is laid up in panels; seen from outside, a dark grey lacquered weave.
 // - The band roofs' ribs run every 2 m along each vault (gen_rules.ron, master plan 3.21.3), so
 //   the panes are 2 m between ribs; 4 m round, in 60 mm aluminium frames.
@@ -54,7 +61,10 @@
         (material: "al_2219_t87", pattern: Plates, colour: (206, 208, 210), second: Some((160, 162, 165)), roughness: 0.45, size_m: (10.0, 2.5), line_mm: 10, variation: 0.2),
         (material: "basalt_epoxy", pattern: Grid, colour: (70, 62, 56), second: Some((48, 43, 39)), roughness: 0.35, size_m: (6.0, 3.0), line_mm: 8, variation: 0.15),
         (material: "aramid_composite", pattern: Grid, colour: (196, 170, 90), second: Some((150, 130, 70)), roughness: 0.4, size_m: (6.0, 3.0), line_mm: 8, variation: 0.15),
-        // The radiation shield's water, seen where a cut opens it: deep water.
+        // The radiation shield's tanks: their outer wall, the ship's outside, white thermal paint
+        // over 12 x 2.5 m plates.
+        (material: "painted_tank_wall", pattern: Plates, colour: (235, 236, 233), second: Some((182, 184, 182)), roughness: 0.6, size_m: (12.0, 2.5), line_mm: 12, variation: 0.2),
+        // The radiation shield's water, seen where a cut opens its tanks: deep water.
         (material: "water", pattern: Smooth, colour: (18, 52, 70), roughness: 0.05),
         // The band roofs: laminated glass panes 4 m round by 2 m along between the ribs, in
         // aluminium frames. The panes let most of the light through (about four fifths, clear

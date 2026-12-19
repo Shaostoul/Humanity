@@ -9,6 +9,7 @@ use glam::DVec3;
 use humanity_core::surface_patches::SelectParams;
 use serde::{Deserialize, Serialize};
 
+use crate::ship_gen::shell::Face;
 use crate::ship_gen::ShipPlan;
 
 /// Where the file lives under the data folder.
@@ -61,6 +62,14 @@ pub struct RoleMaterial {
     /// The plate's depth; None for the part's own depth.
     #[serde(default)]
     pub thickness_m: Option<f64>,
+    /// What holds it, when it cannot stand bare (a shield's water is held in tanks): a material id,
+    /// or "hull", drawn on every face of the part but a cut and the faces `shows` lists.
+    #[serde(default)]
+    pub skin: Option<String>,
+    /// The faces that show the material itself although it has a skin (a deck's soil on its top,
+    /// `Inner`).
+    #[serde(default)]
+    pub shows: Vec<Face>,
 }
 
 /// The whole file.
@@ -89,6 +98,9 @@ impl Drums {
         }
         if let Some(m) = d.materials.iter().find(|m| m.thickness_m.is_some_and(|t| t <= 0.0)) {
             return Err(format!("{DRUMS_FILE}: the {} material's thickness_m must be above 0", m.role));
+        }
+        if let Some(m) = d.materials.iter().find(|m| m.skin.is_none() && !m.shows.is_empty()) {
+            return Err(format!("{DRUMS_FILE}: the {} material lists faces it shows but has no skin to show them through", m.role));
         }
         Ok(d)
     }
@@ -123,6 +135,18 @@ impl Drums {
                 (material, m.thickness_m.unwrap_or(own_m))
             }
             None => (self.other_material.clone(), own_m),
+        }
+    }
+
+    /// What one face of a part with `role` shows, and the part's plate depth: its skin's material
+    /// where it has one (every face but a cut and those its row `shows`), else `material_of`'s.
+    pub fn face_material(&self, role: &str, own_m: f64, hull_material: &str, face: Face) -> (String, f64) {
+        let (material, depth) = self.material_of(role, own_m, hull_material);
+        let skin = self.materials.iter().find(|m| m.role == role).and_then(|m| m.skin.as_ref().filter(|_| face != Face::Cut && !m.shows.contains(&face)));
+        match skin {
+            Some(s) if s == "hull" => (hull_material.to_string(), depth),
+            Some(s) => (s.clone(), depth),
+            None => (material, depth),
         }
     }
 
@@ -201,6 +225,58 @@ mod tests {
             }
         }
         assert!(seen_hull && seen_shield);
+    }
+
+    /// NOTHING STANDS BARE THAT CANNOT (2026-12-18: the operator saw the materials look's ships as
+    /// dark, near-black blue cylinders with little plating; every order carries its water shield
+    /// outside its hull, and the shield's outside was drawn as deep water). Water is held in tanks:
+    /// whole, no face of any ship shows water, a shield's faces showing its tanks' wall; cut in half
+    /// or across, the water shows on the cut faces and nowhere else. A deck shows its soil on top
+    /// and not underneath, where its plate is. The shells are the materials look's own, the parts
+    /// of a Void material (air, the homes' layer) left out, as engine/zone_view.rs draws them.
+    #[test]
+    fn drums_no_ship_shows_bare_water_but_where_a_cut_opens_it() {
+        use crate::ship_gen::shell::{Cutaway, Face, Shell};
+        use crate::ship_looks::{Pattern, ShipLooks};
+        let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
+        let d = GenData::load(&data_dir()).expect("the generator's data loads");
+        let looks = ShipLooks::load(&data_dir()).expect("data/ship/looks.ron parses");
+        for (id, order) in &d.orders {
+            let plan = generate(id, order, &d.rules, &d.bow);
+            let shows = |role: &str, s: &crate::ship_gen::shell::ShellSurface| drums.face_material(role, s.own_depth_m, &order.hull_material, s.face).0;
+            let void = |role: &str| looks.of(&drums.material_of(role, 1.0, &order.hull_material).0).pattern == Pattern::Void;
+            let shell = |cut: Cutaway| Shell::of_without(&plan, cut, drums.patches.grid, &void);
+            let mut deck_top = 0;
+            for s in &shell(Cutaway::Whole).surfaces {
+                let part = &plan.parts[s.part];
+                assert_ne!(shows(part.role, s), "water", "{id}: the {:?} face of {} ({}) is bare water", s.face, part.id, part.role);
+            }
+            let mid = plan.rings.first().map(|r| (r.x0 + r.x1) / 2.0).expect("every order has a ring");
+            let mut cut_water = 0;
+            for cut in [Cutaway::Whole, Cutaway::Half, Cutaway::Across { x: mid }] {
+                for s in &shell(cut).surfaces {
+                    let part = &plan.parts[s.part];
+                    let m = shows(part.role, s);
+                    if m == "water" {
+                        assert_eq!(s.face, Face::Cut, "{id}, cut {cut:?}: {}'s {:?} face is bare water", part.id, s.face);
+                        cut_water += 1;
+                    }
+                    if part.role == "deck" {
+                        let own = drums.material_of(part.role, s.own_depth_m, &order.hull_material).0;
+                        match s.face {
+                            Face::Inner | Face::Cut => {
+                                assert_eq!(m, own, "{id}: {}'s {:?} face", part.id, s.face);
+                                deck_top += usize::from(s.face == Face::Inner);
+                            }
+                            Face::Outer => assert_ne!(m, own, "{id}: {}'s underside shows its soil", part.id),
+                            Face::Side => {}
+                        }
+                    }
+                }
+            }
+            assert!(cut_water > 0, "{id}: no cut opens its shield to show the water");
+            assert!(deck_top > 0, "{id}: no deck's top is drawn, so nothing here checks it");
+        }
     }
 
     /// EVERY SIZE SIDE BY SIDE (the operator's first goal, 2026-12-18): every order stands in the

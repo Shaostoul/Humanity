@@ -268,6 +268,19 @@ Settings, Graphics, "Ship look":
   - its colours, roughness and metallic;
   - the plate's size, the seam's width and how much plate to plate varies.
 
+  A material that cannot stand bare has a `skin` in `drums.ron`: what holds it, drawn on every
+  face of the part but a cut (where the material itself shows) and the faces its `shows` lists
+  (`ship_gen::shell::Face`: inner, outer, side, cut; `Drums::face_material`). A shield's water is
+  held in tanks, so from outside every ship is its shield tanks' wall, white thermal paint, and the
+  water shows only where a cut opens them; a deck shows its grass and soil on top and its steel
+  plate underneath. Why (2026-12-18): every order carries its water shield outside its hull, so
+  the shield is the outermost layer, and its outside was drawn as deep water: the operator saw the
+  ships as "dark, near-black blue cylinders with little plating visible". The white is a real
+  thermal control paint's: AZ-93 gives back about 85% of sunlight (looks.ron cites it), where the
+  grey hull paint gives back about 55%. A drums.ron edit that changes only what a face is made of
+  rebuilds that face's patches (the zone view's reuse compares the materials as well as the
+  shapes).
+
   The patterns are made on the graphics card (material type 29, `ship_look` in
   `90-fragment-main.wgsl`), from each vertex's place on its surface in metres
   (`ship_gen::shell::UV_WRAP_M`). Every line and plate is filtered by its size on screen, so a
@@ -275,8 +288,9 @@ Settings, Graphics, "Ship look":
   Why made in the shader and not image textures: the ships are kilometres across, so an image
   would repeat thousands of times and show its grid from afar, while these never repeat and take
   no video memory. Scanned textures for the last metre under the eye are the next rung, a download
-  the operator chooses. The glass is drawn opaque for now; glass you see through is a later rung.
-  The Maps page's layer is always zone colours.
+  the operator chooses. The glass lets the light through (its `alpha` in looks.ron), drawn in the
+  transparent list with its frames solid. The Maps page's layer is always zone colours.
+  (Checked against the code 2026-12-18: `engine/zone_view.rs`, `drums.rs`, `ship_gen/shell.rs`.)
 
   The pattern's numbers ride in the material's `params2`, the second colour in its `w`. The shared
   shader tail reads a material with `params2.w` above zero as a body in the sky lit by its own sun

@@ -1,5 +1,10 @@
 # The player's home
 
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them"): the home is the one-person homestead on one 21 x 34 m cell of the
+generated colony module's first ring ([home-grid.md](home-grid.md), [minimum-home.md](minimum-home.md)).
+The 55 x 89 m homestead this page designs is deleted with its starts, so what follows is the
+2026-09-19 design and its later passes as they were.
+
 **Checked against the code 2026-12-11:** where the home lives ("The footprint"): its own design
 file, `data/homes/homestead.ron`, 55 x 89 x 6 m, not a zone of `ship_structure.ron`. The "Files this
 touches" table records the 2026-09-19 pass as it was.

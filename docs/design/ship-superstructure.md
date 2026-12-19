@@ -1,5 +1,11 @@
 # Ship superstructure: from one home box to a mothership
 
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them"): the hand-made seed ship this page built is deleted, with its Commons,
+First Street, corridors, districts and the hull wrap (`hull.rs`, `hull_profile.ron`). The world's
+ship is generated ([ship-generator.md](ship-generator.md)); the zones themselves stay, made from its
+plan (`crates/humanity-ship/src/ring_plots.rs`). What follows is the plan and its increments as
+they were built.
+
 **Checked against the code 2026-12-11:** increment A's note now says where the home lives (its own
 design file, `data/homes/<kind>.ron`, placed at a plot as zone "home") and that each home with its own
 air breathes its own space; see [home-and-ship-structure.md](home-and-ship-structure.md).
