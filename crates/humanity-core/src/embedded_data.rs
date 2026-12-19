@@ -126,6 +126,10 @@ pub const WIP_MUTE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 /// The top menu (docs/design/navigation.md, rung 1; src/gui/navigation.rs), so a data folder
 /// without the file still has a menu. Ungated though only the desktop app reads it, as WIP_MUTE_JSON is.
 pub const NAVIGATION_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/navigation.json"));
+/// Your home's dashboard layout (2026-12-18; src/gui/pages/your_home/layout.rs), so a data folder
+/// without the file still lays the page out. Ungated though only the desktop app reads it, as
+/// NAVIGATION_JSON is.
+pub const YOUR_HOME_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/your_home.ron"));
 /// The sites the Profile page's Social links recognise (2026-11-29; src/gui/pages/profile_links.rs),
 /// so a data folder without the file still names them. Ungated though only the desktop app reads
 /// it, as NAVIGATION_JSON is.
@@ -451,6 +455,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "links/kinds.json" => Some(LINK_KINDS_JSON),
         "gui/wip_mute.json" => Some(WIP_MUTE_JSON),
         "gui/navigation.json" => Some(NAVIGATION_JSON),
+        "gui/your_home.ron" => Some(YOUR_HOME_RON),
         "social/sites.json" => Some(SOCIAL_SITES_JSON),
         "gameplay/levels.json" => Some(GAMEPLAY_LEVELS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
@@ -1068,6 +1073,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "links/kinds.json",
     "gui/wip_mute.json",
     "gui/navigation.json",
+    "gui/your_home.ron",
     "social/sites.json",
     "gui/dm_preview.json",
     "calendar/event_form.json",

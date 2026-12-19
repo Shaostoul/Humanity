@@ -2,8 +2,9 @@
 
 Written 2026-11-27. Status: **rung 1 built 2026-11-28** (the home's view and the Your home page on
 the desktop, read only: section 11, "Rung 1, as built"); **rung 2 built 2026-11-29** (the actions
-and the one judge, with the controls on the walk-up card and the page: "Rung 2, as built"); rungs 3
-to 14 planned. The file keeps
+and the one judge, with the controls on the walk-up card and the page: "Rung 2, as built"); **the
+dashboard built 2026-12-18** (the page as widgets across the whole width, rungs D1 to D11: "The
+dashboard"; D12, the levels over time, planned); rungs 3 to 14 planned. The file keeps
 the plan's working name, "the companion"; the page people see is **Your home**, under Play (question
 1 of section 12, answered "Sure."). This is the whole plan, decided once so the first rung is a rung of the real
 thing (CLAUDE.md, "Plan the whole feature, build it in rungs").
@@ -410,16 +411,17 @@ Native first (CLAUDE.md, Rust-first canonical UI). One page, `src/gui/pages/your
 - **Where it lives: under Play**, because it is the game. [two-realities.md](two-realities.md):
   the app's pages are your real life, always, and the game is reached through Play. It never goes
   under Life.
-- **On a phone:** one column under 600 points wide (the operator's phone is 412 points wide). Each
-  domain is a tint section in theme tokens; its header is its state in words ("3 grow areas ripe, 1
-  short of water"), opened for detail. The top line says how the home is and when it was last
-  heard from, with the connection. "Needs you in the world" sits right under it. Controls are the
-  universal widgets (`src/gui/widgets/`), each with its hint; every word comes by key (`node
-  scripts/i18n-add.js`), with jargon marked `[[term]]` for its glossary card.
+- **On a phone:** the dashboard's widgets in one column (the operator's phone is 412 points wide),
+  the status band two tiles across, every tile a finger's 44 points. Each widget's heading is its
+  state in words in its colour ("3 grow areas, 12 ripe, 1 short of water"). The top line says how
+  the home is and when it was last heard from, with the connection. "Needs you in the world" sits
+  right under the status band. Controls are the universal widgets (`src/gui/widgets/`), each with
+  its hint; every word comes by key (`node scripts/i18n-add.js`), with jargon marked `[[term]]`
+  for its glossary card.
 - **Play on a phone:** the world card keeps its notice that the 3D world needs a desktop for now,
   and the Your home card comes first, so tending is one tap from Play.
-- **On the desktop:** the same page, a card on the Play hub (with its `hub_summary`), two columns
-  when wide.
+- **On the desktop:** the same page, a card on the Play hub (with its `hub_summary`), its widgets
+  across the whole width ("The dashboard", section 11).
 - **In the world:** the same page can be a wall screen's content (`page:your_home`,
   [in-world-screens.md](in-world-screens.md)), for instance at the bedroom command center, if the
   operator wants it there.
@@ -770,6 +772,134 @@ refused before anything is counted or kept, the owner's kept answers bounded, th
 the home's, the station the machine type's (BUG-433, with `machine_levels`'
 `the_recipe_a_machine_runs_is_not_a_level`), a removed machine's settings going with it, and
 `enforce` putting back only what a press could set.
+
+### The dashboard (planned and built 2026-12-18; rungs D1 to D11 built, D12 planned)
+
+**Why.** The operator, 2026-12-18, verbatim: "This your home page is just a long list. We have so
+much empty space on the screen. We need to improve upon the UI/UX for this page. We can do line
+graphs, pie charts, lists, spreadsheets, tiles, and so much more. Like each tower could be a widget
+with tower specs and 10 tiles representing the 10 slots on that line. A 2D hydro wall with 10 by 10
+a set of tiles for columns/rows of the garden. Each tile could have data next to it about the thing
+it represents. We have icons, images, text, etc. Let's make use of all of the widgets we sensibly
+can. Let's invent some new ones if we must. We gotta make this page better though."
+
+His screenshot that day showed "Needs you in the world" as about 45 lines in one narrow column of a
+2560-wide screen, the rest of it empty, with four defects beside the layout: internal ids shown to
+people (`ntower_10`, `apoth_1`, `mush_0`, `grain_field_1`); what looked like duplicates ("Apothecary
+tower" twice beside `apoth_1` and `apoth_2`, "Variety tower 1" to 9 beside `ntower_0` to 22);
+`ntower_10` sorted before `ntower_2`; and one line per planter for the same fact.
+
+**Where the defects came from (his save, read only, 2026-12-18).** `saves/offline_home.json` is the
+family homestead's (start `homestead`, household `family`) and holds 1,976 crops: the old acre's own
+(24 towers `ntower_*`, `apoth_1` and `apoth_2`, six racks `mush_*`, ten beds `oilbed_*`, four fields)
+and the Commons' (`ctower_0` to 8, `apoth_c1`, `apoth_c2`, `mush_c1`). Since goal 3 of the colony
+ships lane (2026-12-18) the starts have no family household, so the save's household falls back to
+the start's first, the ring cell (`data/machines/home_cell.ron`, the ship's file merged in). So:
+
+- **The "duplicates" were the ship's Commons garden, counted as his home.** The view counted every
+  crop in the world, while its machines already left the ship's out. "Apothecary tower" twice is
+  `apoth_c1` and `apoth_c2` (the title found no number in "c1"), "Variety tower 1" to 9 are the
+  Commons' nine towers, "Mushroom rack" is `mush_c1`. Fixed in the view (D1).
+- **The ids were the old acre's crops, loaded into a world without their machines.** The ring home
+  has no `ntower_10`, so nothing could name it. That is the world's and the save's to fix (reported
+  to the colony ships lane, 2026-12-18); the page never shows an id for them, only one line saying
+  how many crops stand in grow machines this home does not have (D4).
+- **The order** was the view's text order (a `BTreeMap`); grow areas are in natural order now (D1).
+- **One line per planter**: the hand jobs are grouped (D6).
+
+**The layout.** One page, read top to bottom, laid out across the whole width:
+
+1. The title, the top line (how the home is, where the view comes from, running or held) and the
+   **Arrange** control (D2).
+2. **The status band** (D5): a tile per domain the home has, side by side, each its picture, its
+   name, one headline figure and its state in words in its colour; a click goes to its widget.
+3. **Needs you** (D6): a line per kind of hand job on a kind of machine, how many, and where.
+4. **The crops** (D3, D4), the full width: a group per kind of grow machine, each a grid of machine
+   widgets with a tile per place.
+5. **The other widgets** in columns that fill the width (four across on the operator's screen, one
+   on a phone), each card under the one above it: water, power, air, animals, storage, machines,
+   the drone, the loops.
+
+Which widgets show and in what order is data (D2). Every count and size comes from the home: a tower
+with 12 cups shows 12 tiles, a medium that says its places stand 10 across shows rows of 10.
+
+| # | Rung | Proof |
+|---|---|---|
+| D1 | **The view, honest and complete.** Only crops in the home's own grow machines, or in none (a ship machine's are the ship's); every grow machine of the home as an area, planted or not, with its machine type; areas in natural order. **The grow areas' tiles** (`home_view::tiles`): each planted place's plant, growth, health, water, state and when it ripens, kept apart from the view so its 16 KB summary stays the summary (rung 6 sends one area's tiles when a panel shows that area) | A crop in a ship machine is not in the view (seen red); `ntower_2` before `ntower_10`; an unplanted grow machine is an area; each tile's numbers equal its crop's own; the view still at most 16 KB |
+| D2 | **The layout file**, `data/gui/your_home.ron`: the widgets in order, each shown or not, each one's picture, the tile, card and status tile sizes, and the air readings' scales and good bands (with their sources). Read again on the next frame after it is saved (its modified time, under the reuse switch); a copy that does not read is refused, said once in the log, and the page keeps what it had. The page's **Arrange** control shows, hides and moves widgets and writes the file, keeping its notes | Saving the file changes the page with no restart; a broken copy is refused; Arrange's change is in the file |
+| D3 | **One tower's widget** (one working before many): its name, its specs (what grows, health, water, watered how, the next ripe) and `widgets::tile_grid`, a tile per place: a tower design's cups, a medium's plots or shelves, never fewer than the highest planted place; laid out as many across as the medium's `place_columns` says, else as many as fit. Each tile shows its crop's picture (`data/garden/plant_icons.json`, emoji drawn as the pack's pictures), its growth as a fill and its state as its edge; its data on hover, pinned by a click | A 50-cup tower draws 50 tiles and a 12-cup design 12, from the data; a hovered tile says its crop; a snapshot at 2560 by 1440 |
+| D4 | **The crops.** A group per kind of grow machine, A to Z by name, its places and how many are planted, its places as one stacked bar (ripe, growing, dead, empty, `widgets::stacked_bar`; short of water is each tile's edge), and a grid of its machine widgets in natural order, numbered within their kind; crops in no grow machine of this home summed in one line | No id is drawn; two kinds of tower are two groups; the bar's parts add up to the places |
+| D5 | **The status band**: a tile per domain present (`widgets::stat_tile`), its picture from the layout file, a click scrolls to and outlines its widget | A tile per domain the home has, none for one it lacks; a click outlines the widget |
+| D6 | **Needs you, grouped**: one line per kind of hand job on one kind of machine (harvest, water, pests by pest), its total and where ("Aeroponic tower (16): 160 crops ripe to harvest"; a machine's own name when it is the only one); collecting and animal care, and refuelling, as their own lines; a click on a line goes to and outlines its group or widget. Jobs in machines the home no longer has are left out: no hand reaches them | His 45 lines read as a line per kind; no line names an id |
+| D7 | **Water**: the stored water as a tank (`widgets::level`), making against using on one scale, days left, the tanks and machines as a table | The tank's fill is the view's stored over capacity |
+| D8 | **Power**: making against using, the battery as a battery, hours left, what makes the power as a pie (`widgets::pie`), the generators and batteries as a table | The pie's parts are the generators' watts |
+| D9 | **Air**: each reading on a bar with its safe band (`widgets::band_bar`), the rooms as a table | A reading outside its band shows outside it, in words too |
+| D10 | **Storage** as a bar chart of the most-held items; **the machines** as rows with their state and the walk-up card's controls (unchanged from rung 2); **the drone's trip** as its four steps, its battery and its hold | The controls still send through the one judge with the view's version |
+| D11 | **Animals and the loops**: the Homes page's own cards (`herd`, `home_loops`), each in its widget | Drawn by the code that draws them there |
+| D12 | **Levels over time.** The home keeps no history today. The host records a sample each game hour (water stored, battery charge, power made and used, the air's oxygen and carbon dioxide, crops ripe, items stored), the last seven game days, saved with the home (a save-format change: migration-guard first); the page draws them with `widgets::line_graph`; rung 6 sends them on request, not with the view | A game day stepped headless leaves 24 samples equal to the views of those hours; the graph's points are the samples |
+
+**The website** has no Your home page today (docs/PAGES.md): it mirrors this one in rung 12 of
+section 11, and the new widgets' web twins (the CSS classes of the widget registry) come with it.
+
+#### The dashboard, as built (2026-12-18)
+
+Checked against the code 2026-12-18. D1 to D11 are built; D12 waits for the home to keep a history.
+
+- **The view** (`crates/humanity-systems/src/home_view/mod.rs`). `HomeGrow::read` reads the
+  home's grow places as the farm does (`farming::sowing::places` over the engine's "grow_plots" and
+  "grow_instances"), maps each place's tag and instance id to one area, and sets aside every
+  machine carrying `ship_power::ShipMachine` (`ship_machine_ids`). `crops()` puts every home place
+  in as an area first, then counts each crop into its area, skipping a ship machine's; a crop whose
+  tag names no machine stays an area of its own (the older home's, which the page sums in one line).
+  `GrowArea` gained `machine` (the type), `places` and `unit` ("cup", "plot" or "shelf"), each
+  left out of the JSON when empty. Areas sort by `natural_order` (digit runs compared as numbers,
+  the untagged area last).
+- **The tiles** (`home_view/tiles.rs`): `AreaTiles` per area, a `Cell` per planted place (slot,
+  plant, growth, health and water in percent, ripe, thirsty, dead, the instant it ripens). Two crops
+  in one slot, or a crop with no slot, get the places after the last, so none is hidden. Built in
+  `engine/home_view.rs` `rebuild` beside the view, at the same instant, into
+  `GuiState.homes.home_tiles`.
+- **The layout** (`src/gui/pages/your_home/layout.rs`, `data/gui/your_home.ron`): the widgets in
+  order (`status`, `needs`, `crops`, `water`, `power`, `air`, `animals`, `storage`,
+  `machines`, `drone`, `loops`), each shown or not with its picture; `tile_size` 30,
+  `card_width` 540 (four across on the operator's 2560-point screen), `stat_width` 230 points; the air readings' scales and good bands with their
+  sources (OSHA 1910.146 for oxygen, 1910.1000 Table Z-1 for carbon dioxide, NASA's cabin table for
+  pressure and temperature). Kept in memory and read again when the file's modified time changes
+  (CLAUDE.md's reuse rule: with the switch off it is read every frame); a copy that does not read,
+  names a widget twice or one the page has not, or a size outside its range, is refused and the
+  page keeps the last good copy. The built-in copy is `embedded_data::YOUR_HOME_RON`. Arrange
+  writes through `save`, which keeps the file's notes and reads its own text back before it
+  writes.
+- **The page** (`src/gui/pages/your_home.rs` and `your_home/`): the widgets in the layout's order,
+  the status band, Needs you and the crops each the whole width, the rest gathered until the next
+  full-width one and laid out in as many columns as fit, each card right under the one above it in
+  its column and each going to the column shortest so far (by the heights the cards had last
+  frame), so a short card beside the tall animals card leaves no hole. Each widget's card keeps its part's colour from the
+  page's tint sections before (`widgets::tint_section`: the crops and loops green, water and the
+  drone blue, power and Needs you red, air and the machines cyan, the animals yellow, storage
+  magenta), its heading always naming it too. A jump (a status tile, a need's line) is kept in
+  egui's memory: the widget it names scrolls into view once and is outlined in the accent for two
+  seconds. A status tile's words never repeat its headline (`tile_words`).
+- **The crops** (`your_home/garden.rs`): a group per kind (`Kind`: a machine type, a tower design
+  for a crop whose machine is unknown but whose design is, planted by hand, or an older home's),
+  named from the household's garden areas, then the catalog. A card per machine, numbered within
+  its kind ("Aeroponic tower 3"); its places from the view, else its tower design's cups or its
+  medium's plots, never fewer than its highest planted place. Tiles stand `place_columns` across
+  (`data/garden/grow_media.ron`: the aeroponic towers 10, the mushroom racks 1, the rest as many as
+  fit) when that fits, else as many as fit. A tile's picture is its plant's emoji from
+  `data/garden/plant_icons.json` (every plant in plants.csv, each emoji checked against the
+  OpenMoji pack; a dead crop's own picture), drawn as the pack's picture.
+- **The widgets** (`src/gui/widgets/`): `stat_tile`, `tile_grid`, `stacked_bar`, `level` and
+  `band_bar`, each with its own tests, registered in ui-system.md.
+- **Tests**: the view's `a_ship_machines_crops_are_not_the_homes`,
+  `grow_areas_come_in_the_order_a_person_counts_them` and
+  `every_grow_machine_of_the_home_is_an_area_planted_or_not`; the page's
+  `the_operators_page_names_every_machine_and_shows_no_id`, `like_jobs_on_like_machines_are_one_line`
+  and `a_needs_line_goes_to_its_group`, on a fixture of his save as the view now reads it
+  (`your_home_tests.rs` `operator_view`); the phone fit test, every control 44 points.
+- **What it does not do yet**: levels over time (D12); a tile's click only pins its data (a
+  planting from the page would be a hand job, section 3); the old acre's crops stay in his save
+  until the colony ships lane's world decides where they go.
 
 ## 12. Questions only the operator can answer
 

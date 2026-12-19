@@ -74,6 +74,16 @@ pub mod update_card;
 // switches to. The Home page's animals and loops first.
 pub mod view_toggle;
 pub mod data_table;
+// The dashboard's widgets (2026-12-18, Your home; docs/design/companion-play.md, "The dashboard"):
+// a tile that says how one thing stands, with a click to its widget; a grid of small tiles, one per
+// place of something (a tower's cups, a bed's plots); a bar of a whole's parts with its legend; a
+// tank's or a battery's level as a picture; a reading on its scale with its good band. Native
+// only until the website mirrors Your home (rung 12).
+pub mod band_bar;
+pub mod level;
+pub mod stacked_bar;
+pub mod stat_tile;
+pub mod tile_grid;
 // A video fetched and played in the app, with its sound (2026-10-18): the Media page and the chat.
 pub mod video_view;
 // A sound played in the app with its waveform and spectrum, and the waveform itself (2026-10-19):

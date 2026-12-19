@@ -5895,6 +5895,42 @@ fn homes_state(state: &mut GuiState) {
     }
 }
 
+/// Your home with the operator's save of 2026-12-18 (his screenshot that day: the old acre's grow
+/// areas and the Commons' in a ring home, the ring home's own grow machines empty;
+/// docs/design/companion-play.md, the dashboard), at his screen's 2560 by 1440.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_your_home_operator() {
+    render_page_png("your_home_operator", 2560, 1440, |ctx, theme, state| {
+        humanity_core::platform::device::set_phone_preview_here(Some(false));
+        crate::gui::pages::your_home::tests::fill_operator_state(state, false);
+        crate::gui::pages::your_home::draw(ctx, theme, state);
+    });
+}
+
+/// The same home with every grow machine planted (each place by a fixed rule: most growing, a
+/// share ripe, a few dead, short of water or empty), at 2560 by 1440: the tiles as they fill.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_your_home_planted() {
+    render_page_png("your_home_planted", 2560, 1440, |ctx, theme, state| {
+        humanity_core::platform::device::set_phone_preview_here(Some(false));
+        crate::gui::pages::your_home::tests::fill_operator_state(state, true);
+        crate::gui::pages::your_home::draw(ctx, theme, state);
+    });
+}
+
+/// The planted home's whole page at 2560 wide, tall enough for every widget at once.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_your_home_planted_whole() {
+    render_page_png("your_home_planted_whole", 2560, 4400, |ctx, theme, state| {
+        humanity_core::platform::device::set_phone_preview_here(Some(false));
+        crate::gui::pages::your_home::tests::fill_operator_state(state, true);
+        crate::gui::pages::your_home::draw(ctx, theme, state);
+    });
+}
+
 /// The Home page (2026-10-30: one scroll, cards in rows that fill the width): the Household card
 /// beside Where you live, the animals as cards, the readouts side by side, the loops as cards with
 /// their explanations folded. Tall, to show the page down to the ideal loops.

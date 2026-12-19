@@ -101,6 +101,11 @@ pub struct GrowMedium {
     /// the whole footprint.
     #[serde(default)]
     pub stacked: bool,
+    /// How many of a machine's places Your home draws across in its tile strip (2026-12-18, the
+    /// dashboard): a tower's cups ten to a ring, a rack's shelves one above another (1). 0 or
+    /// absent: as many as fit.
+    #[serde(default)]
+    pub place_columns: u32,
     /// Every machine of this medium grows inside its own enclosure (a
     /// mushroom rack's fruiting tent, 2026-09-26): its own small air, which
     /// farming::humidity keeps as a room of its own inside the room the

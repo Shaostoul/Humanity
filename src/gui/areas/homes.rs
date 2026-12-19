@@ -28,6 +28,9 @@ pub struct HomesArea {
     pub vehicle_prompt: String,
     /// The home's view for Your home and the Play hub's card (engine/home_view.rs; None until built).
     pub home_view: Option<humanity_systems::home_view::HomeView>,
+    /// Each grow area's planted places, for Your home's tiles (engine/home_view.rs builds them with
+    /// the view; empty until then).
+    pub home_tiles: Vec<humanity_systems::home_view::tiles::AreaTiles>,
     /// Index into `door_panels` of the door CONTROL PANEL the player is looking at within
     /// arm's reach (v0.567). Drives the "[E] open/close door" prompt; E toggles the door.
     /// Recomputed each frame in first person. Mirrors `targeted_machine`.
@@ -137,6 +140,7 @@ impl Default for HomesArea {
             targeted_machine: None,
             vehicle_prompt: String::new(),
             home_view: None,
+            home_tiles: Vec::new(),
             targeted_control_panel: None,
             control_panel_prompt: String::new(),
             home_acts: Default::default(),

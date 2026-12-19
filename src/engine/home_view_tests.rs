@@ -172,6 +172,9 @@ fn the_views_numbers_are_each_systems_own() {
 fn the_family_homesteads_view_is_at_most_16_kb() {
     let cap = humanity_systems::home_view::JSON_CAP_BYTES;
     let mut home = homestead("size", 5);
+    // Every grow machine is an area since the dashboard (rung D1), planted or not, so the view is
+    // measured with the farm's grow places published as the drawn world publishes them.
+    publish_grow_places(&mut home);
     let view = view_of(&mut home);
     let json = view.to_json();
     println!("home view: {} bytes of JSON ({} grow areas, {} animals, {} machine rows, {} needs)", json.len(), view.crops.len(), view.herd.len(), view.machines.len(), view.needs.len());
@@ -219,6 +222,35 @@ fn the_family_homesteads_view_is_at_most_16_kb() {
     println!("home view, every grow machine planted: {} bytes of JSON ({} grow plots, {} grow areas)", json.len(), plots.len(), full.crops.len());
     assert!(plots.len() > 1, "the family homestead publishes {} grow plots", plots.len());
     assert!(json.len() <= cap, "with every grow machine planted the view is {} KB of JSON, over the {} KB cap", json.len() / 1024, cap / 1024);
+}
+
+/// The farm's grow places for the homestead's every grow machine, as the drawn world publishes them
+/// (engine/home_meshes.rs `publish_grow_plots`: a tower's cups from its design, a bed's plots from
+/// its grow medium), which a headless home does not: the view's areas come from them (rung D1).
+fn publish_grow_places(home: &mut Homestead) {
+    use humanity_systems::farming::lighting::GrowPlot;
+    let media = humanity_systems::grow_machines::load_grow_media(&data_dir());
+    let towers = crate::gui::load_tower_configs(&data_dir());
+    let mut plots: Vec<GrowPlot> = Vec::new();
+    let mut instances: std::collections::HashMap<String, Vec<(String, u32)>> = std::collections::HashMap::new();
+    for i in home.gui.homes.home_machines.as_ref().map(|h| h.all_instances()).unwrap_or_default() {
+        let Some(m) = media.iter().find(|m| m.matches(&i.machine)) else { continue };
+        let tower = i.machine.strip_prefix("aeroponic_tower_").and_then(|k| towers.iter().find(|t| t.id == k));
+        plots.push(GrowPlot {
+            id: i.id.clone(),
+            aliases: tower.map(|t| vec![t.id.clone()]).unwrap_or_default(),
+            pos: [0.0; 3],
+            footprint_m2: 1.0,
+            cups: tower.map_or(0, |t| t.slots),
+            outdoors: false,
+            enclosure: m.enclosure.clone(),
+        });
+        if tower.is_none() {
+            instances.entry(i.machine.clone()).or_default().push((i.id.clone(), m.plots.max(1)));
+        }
+    }
+    home.sim.data_store.insert("grow_plots", plots);
+    home.sim.data_store.insert("grow_instances", instances);
 }
 
 /// A section's JSON size, for the size test's breakdown.
@@ -270,9 +302,9 @@ fn the_version_holds_while_nothing_changed() {
 /// THE PAGE FITS A PHONE (section 11's gate, in the manner of `the_recovery_phrase_card_fits_a_phone`):
 /// the family homestead's view at the operator's phone's 412 points wide (tall enough to draw the
 /// whole page at once, `your_home::tests::PHONE_WHOLE_PAGE`), Android's bars off the screen, the phone's touch sizes
-/// on, every section open: one column, no word drawn past the side of the screen or cut off by what
-/// holds it (a phone has no sideways scrolling), and every header a finger can hit (at least the
-/// theme's touch target, 44 points, each way).
+/// on: one column of widgets, no word drawn past the side of the screen or cut off by what holds it
+/// (a phone has no sideways scrolling), and every control a finger can hit (at least the theme's
+/// touch target, 44 points, each way: the status tiles, a need's line, a grow machine's tiles).
 ///
 /// Seen red 2026-11-28 with the detail lines laid out without wrapping (`line`'s `.wrap()` as
 /// `.extend()`): "FIT: \"Waiting for 10 more Crude Oil in its drum or home storage\" at x 13..458
@@ -283,12 +315,11 @@ fn the_page_fits_a_phone() {
     let mut home = homestead("phone_fit", 5);
     let mut state = page_state(&mut home);
     let (ctx, theme) = phone_ctx();
-    your_home::open_all(&ctx, Some(true));
     let out = draw_on_phone(&ctx, &theme, &mut state, PHONE_WHOLE_PAGE, 24);
     let visible = ctx.content_rect();
     let mut faults = Vec::new();
     let words = texts(&out);
-    // Every section the home has was drawn, and an open one's rows: the whole page was measured.
+    // Every widget the home has was drawn, and a widget's rows: the whole page was measured.
     let view = state.homes.home_view.as_ref().expect("the view");
     for d in your_home::Domain::ALL.into_iter().filter(|d| your_home::present(*d, view, &state)) {
         assert!(words.iter().any(|(w, _, _)| w == d.title()), "the {} section was not drawn", d.title());
