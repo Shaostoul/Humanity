@@ -6,6 +6,25 @@ most efficiency and security comes from." So an unused account, service, file, s
 layer of nesting is removed, not kept "just in case", and a refactor pass for needless nesting is
 planned work. Dev and debug tooling is never trimmed (the forever-development rule).
 
+The rule as CLAUDE.md stated it until 2026-12-18:
+
+**Keep It Stupid Simple: remove what is superfluous (operator, 2026-11-24).** Verbatim: "We find
+efficiency and security in removing superfluous things like that. It's similar to the no backwards
+compatibility rule until v1.0 to prevent ugly code from it. We want clean and efficient code. In the
+future we'll have to do a refactor of the code to ensure things are efficient and that there isn't
+weird code nesting that adds unnecessary complexity/inefficiency. The goal is to "Keep It Stupid
+Simple" because, that's where the most efficiency and security comes from." So an unused account,
+service, file, setting, branch or layer of nesting is removed, not kept "just in case"; the
+simplest design that does the job wins; a refactor pass for needless nesting and complexity is
+planned work (never trimming dev or debug tooling, below). **No duplicate
+pages (operator, 2026-12-10):** "I want to avoid as many duplicate pages as possible." A new feature
+folds into the page that already does that job; a new page only when none fits. **One working
+before many (operator, 2026-12-11):** "Like adding the full row of homes before we even have 1 home
+working properly." Get one instance working and checked before multiplying its variants; the
+home's minimum is `docs/design/minimum-home.md`.
+
+(Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.)
+
 This file is that pass's ledger: what was removed and why, and what was found but left for a
 decision. Each entry gives where it is, the evidence that it is unused or needlessly nested, the
 proposed removal or flattening, and the risk.

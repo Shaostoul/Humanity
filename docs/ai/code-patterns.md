@@ -188,3 +188,34 @@ CLAUDE.md's "One theme source" rule in full, with its three lints:
 **Also enforced by `cargo test --test theme_editor_coverage`.** Every color and numeric token defined in `src/gui/theme.rs` MUST appear as an editable row in `src/gui/pages/settings.rs` (color tokens in `draw_appearance_content`, numeric tokens in `draw_widgets_content`). Adding a token without wiring it into the editor breaks the "100% of theme tokens editable in-app" promise; the test catches this immediately. Tokens that are intentionally non-user-editable (computed, context-bound) go in the test's `intentionally_omitted` list with a reason.
 
 **Also enforced by `cargo test --test icon_glyph_lint`.** The egui font loaded by HumanityOS has spotty Unicode coverage: `Math Operators` (`U+2200..U+22FF`) and `Dingbats` (`U+2700..U+27BF`) blocks have many glyphs that render as tofu (▢), and the `U+FE0F` variation selector ALWAYS renders as a trailing tofu next to its emoji. The lint scans `src/gui/` for known-broken codepoints in UI text (`painter.text`, `RichText::new`, `ui.button`, etc.) and fails the build on any new occurrence. **Reliable glyph families** (use these freely): `Latin / Latin-1 Supplement`, `General Punctuation U+2000..U+206F`, `↩ →` from the Arrows block, and a handful of confirmed-working symbols: `❤ ⭐ ∞ ✓ ⚠ ·`. **The Arrows block is NOT uniformly safe**: `← U+2190` and `↔ U+2194` render as tofu (snapshot-proof 2026-07-06, follow badges) and are in BROKEN_GLYPHS; use `icons::paint_arrow_left` / `paint_arrow_both` / `paint_arrow_right` instead. **Unreliable**: write plain text labels instead, or paint a shape via `widgets::icons::paint_*` SVG-like helpers. Add new tofu glyphs to `tests/icon_glyph_lint.rs::BROKEN_GLYPHS` as you discover them. Override per-line with `// glyph-exempt: <reason>` only when you have screenshot evidence the glyph works.
+
+## Before v1.0: no compatibility debt, one name, no caches (operator directives)
+
+(Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.)
+
+**No backwards-compatibility debt before launch (operator, 2026-06-30).** No compatibility shims,
+no migration code for old save, vault or schema formats, no deprecated-but-kept fields, no "legacy"
+fallback branches: change a format or API shape outright. The only active migrations: the PBKDF2
+100k-to-600k vault migration; version-tagged blueprint schemas that keep loading old player saves;
+the identity's one-time move out of config.json into identity.json (2026-12-01, BUG-445: skipping
+it would wipe every existing identity). Operator, 2026-10-23: "We're not really concerned about
+backwards compatibility until after v1.0." Revisit this at v1.0, before deleting it. **The same goes
+for NAMES (operator, 2026-10-19):** rename what a person sees in the code, routes, file names,
+config fields, tests and docs too, in the same piece of work; never keep an old internal name "so
+links keep working". Verbatim: "I'd rather sync the names
+now while no one is using HOS where no one gets hurt. If we have differing names for anything that
+could introduce a lot of confusion." Only a name that genuinely means something else keeps it
+(`src/media/` is the playback engine, not the Files page).
+
+**No caches kept across runs during development; in-memory reuse only when it cannot go stale, and
+all of it behind one off switch (operator, 2026-07-16, refined 2026-10-30).** Verbatim: "Caching
+makes sense but, I don't want it enabled while we're developing. Every cache is a chance to
+encounter a bug." So before launch nothing is kept across runs as an optimization (shader or
+pipeline caches, baked asset caches, memoized data files on disk): make the cold path fast instead.
+OS and driver caches are fine. Refined (operator: "I like this idea, let's do it."): data kept in
+memory across frames is allowed when it is rebuilt on a schedule or tagged with a version its
+source bumps on every change, and EVERY such reuse obeys the Dev page's one "turn off all reuse"
+switch (`HUMANITY_NO_REUSE=1` for rigs), so a bug that smells like stale data is ruled in or out
+with one click; a new reuse that does not check the switch is a bug.
+Source comments cite this as "CLAUDE.md's no-caches rule" and "reuse rule"; the sites are listed in
+`crates/humanity-core/src/reuse.rs`.

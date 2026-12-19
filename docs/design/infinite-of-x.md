@@ -27,6 +27,18 @@ If a thing in your code could ever have a sibling, it goes in a file under `data
 - Streaming scenes, studio presets
 - Audio clips, music tracks, sound effects
 
+## Moddable with a text editor (operator, 2026-12-08)
+
+(Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.)
+
+**Moddable with a text editor (operator, 2026-12-08).** Verbatim: "Can we not make all bindings
+rebindable in a human readable format editable with a text editor like notepad++? The notepad
+fallback always ensure people can edit variables we want editable without requiring rebuilding the
+exe. If someone wants to cheat or mod the game in any way we want to make it easy." So anything a
+person might want to change (key bindings, tuning numbers, rules, widget layouts) lives in a
+human-readable data file (TOML, RON, CSV, JSON) that Notepad can edit and the running app reloads, beside its in-app control: code holds what an
+action DOES, data holds which key, number or rule drives it.
+
 ## The pre-ship checklist
 
 Every new feature passes this gate before it ships.

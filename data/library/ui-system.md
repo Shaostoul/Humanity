@@ -28,6 +28,24 @@ the website's shell in [web-shell.md](https://github.com/Shaostoul/Humanity/blob
 
 7. **Lists are alphabetical (operator, 2026-12-12).** "Non-alphabetical lists throw people off." Every list a person reads (the pages inside a menu category, settings sections, choices, the groups of a map and the items inside them) is sorted A to Z, unless it has a natural order of its own: steps in sequence, time (newest first), size or level (Low to High), or an order the operator set himself (the top menu's categories; the four corners, Life, System, Play, Society). Sort in the language being shown, not by key.
 
+### Web MIRRORS native, and dual-UI parity (operator, 2026-07-05)
+
+(Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.)
+
+**Web MIRRORS native; native is the product (operator, 2026-07-05).** The native egui app is the
+source of truth for every UI pattern ("just the GUI of the app is meant to inspire the website"):
+design native-first, then mirror; never build web-only pages that diverge into a second thing to
+maintain (the "two partial gardening games" anti-pattern). In-game monitors read the web with OUR
+OWN reader (`src/web_reader`), not Chromium, **except for WATCHING video platforms (amended
+2026-09-18)**: "watching YouTube, Twitch and Rumble on the in-world monitors is what we want." So an
+embedded Chromium is the agreed route FOR THAT CASE ONLY, as a separate opt-in process whose
+runtime is never bundled, the platforms' own
+players and advertising intact (`docs/design/embedded-browser.md`).
+
+**Rust-first canonical UI, and dual-UI parity.** Every UI pattern is built in native egui first and
+web mirrors it (`docs/design/ui-system.md`). When web adds a pattern, port it to native before
+shipping or document in the design doc why not: the two never drift silently.
+
 ## Tokens: colour, spacing, typography, radii
 
 **The tokens are not listed here, deliberately.** `data/gui/theme.ron` is the
