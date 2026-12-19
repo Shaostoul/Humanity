@@ -143,12 +143,13 @@ branch, landing after review). The rest is yours, ranked by how often it is read
    (47 KB), `docs/ai/release.md` (41 KB) and `docs/ai/orchestrator.md` (33 KB). Cut repetition
    and move incident stories to `docs/history/gotcha-incidents.md`, keeping every command, path,
    number and rule. Start after the CLAUDE.md trim lands, since it may move text into them.
-3. **Superseded design docs:** 26 files in `docs/design/` carry a "Superseded" banner, 1.78 MB in
-   all (the 2026-12-11 audit, `docs/dev/docs-audit-2026-12-11.md`, bannered them rather than
-   removing them). The KISS rule (CLAUDE.md) says remove what is superfluous: delete each one whose
-   successor holds all its decisions (git keeps the old text; name the commit in the successor's
-   "Superseded" note), fold any decision the successor lacks into it first, redirect every link,
-   and update `docs/design/README.md`. Dated snapshots stay.
+3. **Superseded design docs:** done 2026-12-19 for the twelve `docs/design/README.md` listed as
+   superseded (each successor ends with "Earlier documents this replaces" and the commit). Then 29 more
+   outside docs/design (docs/game, network, native, contributor, reference), the same way. Left
+   bannered on purpose: `docs/game/humanity_one.md` and `docs/game/ship_zoning_transit.md` (their
+   successor, mothership-master-plan.md, is being written in by an open lane),
+   `docs/admin/turn-rotation.md`, `docs/native/in_game_browser.md` and `docs/game/crypto_exchange.md`
+   (superseded only in part, or still the record of a decision).
 4. **Old drafts:** done 2026-12-19 (the org-round8 drafts v13 to v16 deleted; its README names
    the commit where each can be read).
 5. **The largest design docs:** split each into its decisions (what the code must follow) and its
