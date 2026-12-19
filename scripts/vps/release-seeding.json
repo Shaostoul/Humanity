@@ -1,0 +1,16 @@
+{
+  "_what": "How a HumanityOS server seeds its release downloads over BitTorrent (docs/admin/torrent-infrastructure.md). Read where it is, in the server's checkout (/opt/Humanity), which every deploy updates: scripts/vps/regen-releases-manifest reads seed_suffixes and trackers on every run, scripts/provision-vps.sh writes upload_kb_per_s and peer_port into transmission's settings when it installs the seeder (HUMANITY_SEED_RELEASES=1). Nothing seeds until the server's switch is on: Server settings, Services, Release seeding.",
+  "_seed_suffixes": "Which published files get a torrent: a file whose name ends with one of these. The archives only, as the seeder of 2026-04 did, until the operator says otherwise (GitHub issue 6).",
+  "seed_suffixes": [".tar.gz"],
+  "_trackers": "Announced in every torrent: how peers find the seeder, since it runs over TCP only (no DHT, no uTP: no public UDP port, after the 2026-08-07 incident, when a UDP service on the server was used to flood others). Peer exchange spreads peers further, and each torrent's WebSeed (the file's own HTTPS address) completes a download with no peers at all. The 2026-04 list less tracker.openbittorrent.com, offline for years.",
+  "trackers": [
+    "udp://tracker.opentrackr.org:1337/announce",
+    "udp://open.demonii.com:1337/announce",
+    "udp://open.tracker.cl:1337/announce",
+    "udp://exodus.desync.com:6969/announce"
+  ],
+  "_upload_kb_per_s": "The most the seeder sends a second, in transmission's own unit (its settings documentation says KB/s): 512 is about 4 Mbit/s, at most about 1.3 TB a month if it never rests. A placeholder until the operator chooses the cap (GitHub issue 6); the server's monthly transfer allowance is what it spends.",
+  "upload_kb_per_s": 512,
+  "_peer_port": "The TCP port peers reach the seeder on. The firewall opens it only when the seeder is installed.",
+  "peer_port": 51413
+}

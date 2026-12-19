@@ -1407,7 +1407,7 @@
     "torrent": {
       "term": "Torrent",
       "category": "platform",
-      "definition": "A way of sharing a large file where everyone downloading it also uploads pieces to everyone else. HumanityOS seeds its release downloads this way so one server does not carry all the traffic, and an operator can switch the service off.",
+      "definition": "A way of sharing a large file where everyone downloading it also uploads pieces to everyone else. A HumanityOS server can share its release downloads this way, so it does not carry all the traffic alone; its operator turns that on or off in Server settings.",
       "link": "https://en.wikipedia.org/wiki/BitTorrent"
     },
     "turn_server": {

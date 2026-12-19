@@ -91,14 +91,18 @@ pub struct ServerSettings {
     /// a PQ-capable client (v0.251+). Fully reversible.
     #[serde(default)]
     pub require_pq_signatures: bool,
-    /// SOFT gate for the future P2P content-distribution feature
-    /// (operator-uploaded 3D models seeded via BitTorrent). When OFF
-    /// the relay must not generate/serve torrents or magnet links.
-    /// Default FALSE — the feature isn't built yet; this is the
-    /// plumbing + a documented no-op gate so the Services panel has a
-    /// real switch from day one. The matching OS daemon
-    /// (transmission-daemon) is controlled separately via the
-    /// service-control bridge. v0.262.16.
+    /// Release seeding: whether this server seeds its release downloads
+    /// over BitTorrent (Server settings, Services). Default FALSE.
+    /// /api/server-info serves it as `release_seeding`, and
+    /// scripts/vps/regen-releases-manifest reads it there before each
+    /// run: on, it makes a torrent beside each archive, hands it to
+    /// transmission-daemon and lists the magnets; off, it takes every
+    /// release torrent out of the daemon and lists none
+    /// (docs/admin/torrent-infrastructure.md, GitHub issue 6, rung 1
+    /// 2026-12-19). It changes nothing on a server without transmission,
+    /// which scripts/provision-vps.sh installs only with
+    /// HUMANITY_SEED_RELEASES=1. The daemon itself is started and stopped
+    /// separately, through the service-control bridge (services.rs).
     #[serde(default)]
     pub p2p_distribution_enabled: bool,
     /// Operator-set description of this server, shown in the launcher's
@@ -325,7 +329,7 @@ impl Default for ServerSettings {
             max_uploads_per_user_admin: default_uploads_kept_admin(),
             max_total_upload_mb: default_max_total_upload_mb(),
             require_pq_signatures: false, // operator opts in when adoption is confirmed
-            p2p_distribution_enabled: false, // feature unbuilt; off until operator + feature ready
+            p2p_distribution_enabled: false, // off: seeding spends the server's transfer allowance, the owner's choice
             server_description: String::new(),
             server_name: String::new(),
             local_channel_enabled: default_local_channel_enabled(),
@@ -630,15 +634,16 @@ mod tests {
     }
 
     /// Server→Services (v0.262.16): p2p_distribution_enabled must
-    /// default OFF (the feature is unbuilt — it must never silently be
-    /// "on") and round-trip cleanly through the positional set/get SQL.
+    /// default OFF (release seeding opens a port and spends the server's
+    /// transfer allowance, so it is never silently "on"; GitHub issue 6)
+    /// and round-trip cleanly through the positional set/get SQL.
     #[test]
     fn p2p_distribution_enabled_roundtrips_and_defaults_off() {
         let db = fresh_db();
         let s = db.get_server_settings().expect("get");
         assert!(
             !s.p2p_distribution_enabled,
-            "MUST default OFF — feature is unbuilt, never silently on"
+            "MUST default OFF: release seeding is the owner's choice, never silently on"
         );
         let mut on = s.clone();
         on.p2p_distribution_enabled = true;

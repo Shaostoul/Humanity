@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The release seeder is back in the repo, off until the operator turns it on" (BUG-556, GitHub issue 6, rung 1)
+
+- **What changed:** nothing a person sees yet; no server seeds. The repo again holds everything a server needs to share its release downloads as torrents: `scripts/vps/regen-releases-manifest` is the seeder, `scripts/vps/release-seeding.json` holds its rules (which files, the trackers, the upload cap, the peer port), and `scripts/provision-vps.sh` installs transmission only with `HUMANITY_SEED_RELEASES=1`, TCP only. It seeds only while Server settings, Services, "Release seeding" is on, read from `/api/server-info` (new field `release_seeding`). The switch's hint and the glossary's "torrent" card now say what is true.
+- **Out of date:** `docs/admin/SELF-HOSTING.md` (and its library copy, `node scripts/build-library.js`), where it describes what `scripts/provision-vps.sh` sets up: add `HUMANITY_SEED_RELEASES`, the operator's choice, which opens a TCP port and spends transfer allowance. Also any page that says HumanityOS seeds its downloads today: grep `docs/admin/`, `docs/website/` and `docs/OVERVIEW.md` for "torrent" and "seed" (the hits for "magnet" in `docs/user/` are about magnetism). `docs/admin/torrent-infrastructure.md`, `docs/design/services-toggles.md`, `docs/admin/distribution-mirrors.md` and `docs/FEATURES.md` are already updated.
+
 ### 2026-12-19, the title screen as the four corners (13.20)
 
 With the four corners chosen as the top bar, the title screen (the returning player's table of

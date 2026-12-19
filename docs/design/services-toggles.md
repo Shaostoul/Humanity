@@ -35,9 +35,15 @@ The status probe now also asks systemd for the unit's LoadState (`systemctl show
 --value`, no privilege). Only "loaded" counts as installed, and `ServiceInfo` carries it as
 `daemon_installed`. The panel then says "not installed on this server" with no Start or Stop, and
 `services::control` refuses such a unit in words before sudo. Voice keeps its soft gate,
-`voice_channels_enabled`, in the Server master row only. `p2p_distribution_enabled` is still the
-no-op gate of section 2: its hint now says that nothing reads it until release seeding is set up
-again.
+`voice_channels_enabled`, in the Server master row only.
+
+**Checked against the code 2026-12-19 (GitHub issue 6, rung 1): the P2P gate is read.**
+`p2p_distribution_enabled` is no longer a no-op: `/api/server-info` serves it as
+`release_seeding`, and `scripts/vps/regen-releases-manifest`, the seeder, checks it there before
+it makes, hands over or lists any torrent, as the contract in section 2 asks. Off, it takes every
+release torrent out of the daemon. It changes nothing on a server without transmission, which
+`scripts/provision-vps.sh` installs only with `HUMANITY_SEED_RELEASES=1`; no server has it yet
+(docs/admin/torrent-infrastructure.md). The row's hint says so in plain words.
 
 ---
 
@@ -144,9 +150,9 @@ lines in the sudoers drop-in, then re-run the security review.
   resource-reclaim gap, not a feature-control gap. v2 may add
   `enable`/`disable` (two more sudoers lines + allowlist) or a
   relay-startup reconcile (`if !soft_gate { stop daemon }`).
-- **P2P feature unbuilt.** `p2p_distribution_enabled` is plumbing +
-  the gate contract; the torrent/seed/magnet feature is a separate
-  build that must honour the contract in §2.
+- **P2P feature: built for release downloads (2026-12-19).** The
+  seeder honours the contract in §2 (above); seeding other content,
+  such as operator-uploaded models, is not built.
 - **Signed-session hardening** (queued, relay-wide): bind the WS
   session to a verified key so admin handlers can't be reached by
   asserting a known admin public key. Pre-existing; tracked as its

@@ -9741,3 +9741,28 @@ he noticed the "2+ hour task".
   - `the_sudoers_drop_in_grants_exactly_the_allowlist`: every command the drop-in grants is an allowlisted start or stop, every allowlisted unit can be started and stopped, and there is one grant, to the relay's user. Seen RED 2026-12-19 against the drop-in as it was: "the drop-in grants more than the allowlist: /usr/bin/systemctl start coturn.service".
   - `only_a_loaded_unit_counts_as_installed`;
   - `allowlist_resolves_only_exact_known_ids` and `control_fails_closed_for_non_admin_and_unknown`, now with "voice" refused; `src/gui/pages/server_settings/services_tests.rs` `a_program_the_server_lacks_is_said_and_offers_no_start`, seen red with the panel's not-installed branch taken out: "not installed is said", the row drawn as "stopped (boots: no)" with Start and Stop.
+
+## BUG-556: the release seeder rested on a helper that lived only on the old server, so the August rebuild lost seeding (FIXED in the repo 2026-12-19, found 2026-12-19; serving waits on the operator)
+
+- **Found**: by the bug lane, following GitHub issue 6 (no server seeds release torrents) past the words BUG-555 fixed to the seeder itself.
+- **Seen**:
+  - `scripts/vps/regen-releases-manifest` made torrents only through `/usr/local/bin/torrent-create-and-seed`, a helper that was never in git: the v0.129.0 commit added only its documentation. It lived on the old server and went with it in the August 2026 rebuild.
+  - `scripts/provision-vps.sh`, which built today's servers, installs no transmission ("reinstate later"), so nothing in the repo could bring seeding back, and the live manifest has carried no magnet since (checked 2026-12-19: ten releases, 150 assets, no magnet).
+  - The Services panel's P2P switch (`p2p_distribution_enabled`) was a "no-op gate": nothing read it, so even a restored seeder would have ignored it.
+  - The tracker list still named `tracker.openbittorrent.com`, offline for years, and the old design opened DHT and uTP on a public UDP port, the kind of service the 2026-08-07 null-route came from.
+- **Fix (2026-12-19, the repo only; nothing changed on a server)**:
+  - `scripts/vps/regen-releases-manifest` is the whole seeder now, the helper folded in. It seeds only where transmission is installed and the server's switch is on, which it reads from the relay's `/api/server-info` (`release_seeding`, new) on loopback; no answer counts as off. Each file the rules name gets a `.torrent` with a WebSeed, its own HTTPS address, made whole before it is named, and is handed to the daemon with its release folder as the download folder, so it is seeded in place. Torrents whose file is gone (the disk guard's rotation), or whose kind of file the rules no longer name, leave the daemon; switched off, every release torrent leaves it and the manifest lists none. The password reaches `transmission-remote` through `TR_AUTH`, never a command line. Without transmission it writes the same HTTPS-only manifest as before.
+  - `scripts/vps/release-seeding.json`, read in the server's checkout, holds what a person may change with a text editor: which files (the archives), the trackers, the upload cap and the peer port.
+  - `scripts/provision-vps.sh` installs transmission only with `HUMANITY_SEED_RELEASES=1`: its control port on loopback behind a password generated on the server (`/root/.transmission-rpc-password`, never in git), TCP only (DHT, uTP and local discovery off, so no public UDP port), upload capped, and its TCP peer port opened in nftables only then. Its assertions check both ways. python3 is now a named base package (certbot had brought it in).
+  - Turning seeding on is rung 2: it opens a public port and spends the server's transfer allowance, so it waits on the operator's choices (upload cap, which files, which servers), put to him by the orchestrator.
+- **Held by**: `scripts/tests/release-seeding.test.js`, 8 tests running the real script against stand-ins for transmission and the relay, and the provisioning script's own lines. Each seen RED 2026-12-19:
+  - with the password passed as `-n humanity:<password>`: "transmission-remote has the password through TR_AUTH";
+  - with the switch's check taken out: "the release's torrent left the daemon; another kept", and the silent-relay test with it;
+  - with a relay that does not answer read as on: "nothing is made when the relay is silent";
+  - with the removal of torrents whose file is gone taken out: "the deleted release's torrent left the daemon";
+  - with the seeded endings fixed as `.tar.gz`: "the .zip is seeded once the rules name it";
+  - with the removal of torrents the rules no longer name taken out: "the .zip leaves the daemon once the rules drop it";
+  - with `rpc-bind-address` written as `0.0.0.0`: "the control port listens on loopback only";
+  - with the firewall rule built outside its `if`: "no seeding port unless chosen".
+  - The relay's side: `server_info_says_whether_this_server_seeds_releases` (`src/relay/services.rs`), seen RED 2026-12-19 with the field served as `false` whatever the switch: "the switch turned on is served".
+- **Design**: `docs/admin/torrent-infrastructure.md` (status block rewritten: rung 1 built, rung 2 waits), `docs/design/services-toggles.md` (the P2P gate is read), `docs/admin/distribution-mirrors.md`.

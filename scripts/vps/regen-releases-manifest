@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # regen-releases-manifest: rebuild /var/www/humanity/releases/manifest.json
-# from whatever is actually on disk, and (when transmission is installed)
-# seed any unseeded release bundles and attach magnet URIs.
+# from whatever is actually on disk, and, when this server seeds releases,
+# seed each published file BitTorrent should carry and list its magnet link.
 #
 # WHY THIS FILE LIVES IN THE REPO: the original copy of this script existed
 # only on the old VPS at /usr/local/bin and was lost in the 2026-08 rebuild;
@@ -10,11 +10,34 @@
 # scripts/provision-vps.sh, which now installs this file. Do not hand-edit
 # the copy on the box; edit here and re-run the provisioner (or scp it).
 #
-# DEGRADES GRACEFULLY WITHOUT TRANSMISSION (which is a deferred reinstatement
-# after the rebuild): phase 1 (seeding) is skipped when transmission-remote
-# is absent, phase 2 still writes a complete HTTP manifest. When transmission
-# returns, the next run picks up .torrent siblings and adds magnet fields
-# automatically; nothing else needs to change.
+# RELEASE SEEDING (rung 1 of restoring it, 2026-12-19, GitHub issue 6;
+# docs/admin/torrent-infrastructure.md). The operator keeps torrent seeding
+# (2026-12-17): "I want to keep torrent seeding. It'll be useful later when
+# millions of people are using it." This script is the whole seeder's logic.
+# The separate torrent-create-and-seed helper the old server had, never in
+# git, is folded in here. It seeds only when ALL of these hold:
+#   1. transmission is installed (transmission-create, -remote, -show),
+#      which scripts/provision-vps.sh does only with HUMANITY_SEED_RELEASES=1;
+#   2. the server's own switch is on: Server settings, Services, "Release
+#      seeding" (server_settings.p2p_distribution_enabled, default OFF), read
+#      from the relay's /api/server-info on loopback as `release_seeding`.
+#      No answer is OFF: never seed on a guess.
+# Seeding on: each published file the rules in release-seeding.json name
+# (which files, which trackers) gets a .torrent beside it with a WebSeed, its
+# own HTTPS address, so a download completes with no peers at all. It is
+# handed to the daemon with its release folder as the download folder, so
+# the file is seeded in place, never copied. The manifest lists the
+# .torrent files and a magnet link for each seeded file. Torrents whose file
+# is gone (the disk guard keeps 10 releases and runs this script after it
+# deletes one), or whose kind of file the rules no longer name, leave the
+# daemon, their data never touched.
+# Seeding off: nothing new is made, every torrent of a release file leaves
+# the daemon (the data stays: it is the HTTPS download), and the manifest
+# lists no .torrent and no magnet. So the switch takes effect at the next run
+# of this script: after each release, and after each rotation of the disk
+# guard.
+# Without transmission this is the HTTPS-only manifest it always wrote, and
+# every server today has no transmission.
 #
 # Manifest shape is documented in docs/admin/torrent-infrastructure.md
 # ("How the manifest exposes torrents"): {"generated","base_url","releases":
@@ -23,17 +46,42 @@
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from datetime import datetime, timezone
 
-# HUMANITY_RELEASES_DIR is for scripts/tests/mirror-release.test.js, which runs this on a scratch
-# folder; a server leaves it unset.
+# HUMANITY_RELEASES_DIR is for scripts/tests/mirror-release.test.js and
+# release-seeding.test.js, which run this on a scratch folder; a server leaves
+# it unset. So are the other HUMANITY_* names below.
 RELEASES_DIR = os.environ.get("HUMANITY_RELEASES_DIR", "/var/www/humanity/releases")
 BASE_URL = "https://united-humanity.us/releases"
 MANIFEST_PATH = os.path.join(RELEASES_DIR, "manifest.json")
+# Which files to seed and how: the rules a person changes with a text editor,
+# read from the server's own checkout (every deploy updates it), so there is
+# no copy to go stale.
+SEEDING_CONF = os.environ.get("HUMANITY_SEEDING_CONF", "/opt/Humanity/scripts/vps/release-seeding.json")
+# The relay on this box, asked for the switch.
+RELAY_URL = os.environ.get("HUMANITY_RELAY_URL", "http://127.0.0.1:3210")
+# transmission-daemon's control address (provision-vps.sh binds it to
+# loopback only) and the password provisioning generated on this server
+# (never in git). The password reaches transmission-remote through the
+# TR_AUTH environment variable (its -ne option), never the command line,
+# where any user could read it in the process list.
+RPC_ADDRESS = "127.0.0.1:9091"
+RPC_USER = "humanity"
+RPC_PASS_FILE = os.environ.get("HUMANITY_TRANSMISSION_PASS_FILE", "/root/.transmission-rpc-password")
+# Tests run transmission's three commands through a stand-in: the value is a
+# command line the command's name is appended to.
+TRANSMISSION_STUB = os.environ.get("HUMANITY_TRANSMISSION_STUB", "")
+
+DEFAULT_RULES = {
+    "seed_suffixes": [".tar.gz"],
+    "trackers": [],
+}
 
 
 def is_release_dir(name):
@@ -53,15 +101,168 @@ def version_key(tag):
     return tuple(int(n) for n in nums) if nums else (0,)
 
 
+def load_rules():
+    # A missing or broken rules file falls back to the archives only, as
+    # this script seeded before the file existed, and says so.
+    try:
+        with open(SEEDING_CONF, encoding="utf-8") as f:
+            rules = json.load(f)
+    except FileNotFoundError:
+        return dict(DEFAULT_RULES)
+    except Exception as e:
+        print(f"{SEEDING_CONF} could not be read ({e}): seeding the archives only", file=sys.stderr)
+        return dict(DEFAULT_RULES)
+    out = dict(DEFAULT_RULES)
+    for key in DEFAULT_RULES:
+        value = rules.get(key)
+        if isinstance(value, list) and all(isinstance(v, str) for v in value):
+            out[key] = value
+        elif value is not None:
+            print(f"{SEEDING_CONF}: {key} is not a list of text, so it is left at {DEFAULT_RULES[key]}", file=sys.stderr)
+    return out
+
+
+def seeds(name, rules):
+    # A .torrent is never itself seeded.
+    return not name.endswith(".torrent") and any(name.endswith(s) for s in rules["seed_suffixes"])
+
+
+def tool(name):
+    # The command line for one of transmission's commands, or None when it
+    # is not installed.
+    if TRANSMISSION_STUB:
+        return shlex.split(TRANSMISSION_STUB) + [name]
+    path = shutil.which(name)
+    return [path] if path else None
+
+
+def transmission_installed():
+    return all(tool(n) for n in ("transmission-create", "transmission-remote", "transmission-show"))
+
+
+def seeding_switch_on():
+    # The relay's answer, or OFF. A relay that is down, slow or older than
+    # the field seeds nothing.
+    try:
+        with urllib.request.urlopen(RELAY_URL + "/api/server-info", timeout=10) as r:
+            return json.load(r).get("release_seeding") is True
+    except Exception as e:
+        print(f"the relay did not say whether this server seeds releases ({e}): treated as off")
+        return False
+
+
+def rpc(*args):
+    # transmission-remote against the local daemon, the password in TR_AUTH.
+    try:
+        with open(RPC_PASS_FILE, encoding="utf-8") as f:
+            password = f.read().strip()
+    except OSError as e:
+        print(f"no transmission password at {RPC_PASS_FILE} ({e})", file=sys.stderr)
+        return None
+    env = dict(os.environ, TR_AUTH=f"{RPC_USER}:{password}")
+    try:
+        return subprocess.run(
+            tool("transmission-remote") + [RPC_ADDRESS, "-ne", *args],
+            capture_output=True, text=True, timeout=120, env=env, check=True,
+        ).stdout
+    except Exception as e:
+        print(f"transmission-remote {' '.join(args)} failed: {e}", file=sys.stderr)
+        return None
+
+
+def daemon_torrents():
+    # Every torrent the daemon holds as (hash, folder, name), from
+    # `transmission-remote -t all -i`, whose blocks carry "Name:", "Hash:"
+    # and "Location:" lines (Location under TRANSFER). None when the daemon
+    # did not answer.
+    out = rpc("-t", "all", "-i")
+    if out is None:
+        return None
+    torrents, current = [], {}
+    # Each torrent's block opens with a line that is just "NAME".
+    for line in out.splitlines() + ["NAME"]:
+        line = line.strip()
+        if line == "NAME":
+            if {"hash", "location", "name"} <= current.keys():
+                torrents.append((current["hash"], current["location"], current["name"]))
+            current = {}
+        for label, key in (("Name:", "name"), ("Hash:", "hash"), ("Location:", "location")):
+            if line.startswith(label):
+                current[key] = line[len(label):].strip()
+    return torrents
+
+
+def under_releases(folder):
+    root = os.path.realpath(RELEASES_DIR)
+    return os.path.realpath(folder).startswith(root + os.sep)
+
+
+def remove_torrent(torrent_hash, why):
+    # --remove takes the torrent out of the daemon and leaves its data: the
+    # file is the HTTPS download (or already gone). Never --remove-and-delete.
+    print(f"seeding stops: {why}")
+    rpc("-t", torrent_hash, "--remove")
+
+
+def seed_releases(rules):
+    held = daemon_torrents()
+    if held is None:
+        print("the transmission daemon did not answer: nothing seeded this run")
+        return
+    held_paths = {os.path.join(loc, name) for _, loc, name in held}
+    # Torrents whose file is gone (a release the disk guard deleted), or whose
+    # kind of file the rules no longer name.
+    for torrent_hash, loc, name in held:
+        if not under_releases(loc):
+            continue
+        if not os.path.isfile(os.path.join(loc, name)):
+            remove_torrent(torrent_hash, f"{os.path.basename(loc)}/{name} is gone")
+        elif not seeds(name, rules):
+            remove_torrent(torrent_hash, f"{os.path.basename(loc)}/{name}: the rules no longer name it")
+    for tag in sorted(t for t in os.listdir(RELEASES_DIR) if is_release_dir(t)):
+        tag_dir = os.path.join(RELEASES_DIR, tag)
+        for name in sorted(os.listdir(tag_dir)):
+            path = os.path.join(tag_dir, name)
+            if not (os.path.isfile(path) and seeds(name, rules)):
+                continue
+            torrent = path + ".torrent"
+            if not os.path.exists(torrent):
+                # Made under a temporary name and renamed when whole, so a
+                # half-written .torrent is never listed.
+                part = torrent + ".part"
+                cmd = tool("transmission-create") + ["-o", part, "-w", f"{BASE_URL}/{tag}/{name}", "-c", f"HumanityOS {tag}: {name}"]
+                for tracker in rules["trackers"]:
+                    cmd += ["-t", tracker]
+                try:
+                    subprocess.run(cmd + [path], capture_output=True, text=True, timeout=3600, check=True)
+                    os.replace(part, torrent)
+                    os.chmod(torrent, 0o644)
+                    print(f"made {tag}/{name}.torrent")
+                except Exception as e:
+                    print(f"could not make {tag}/{name}.torrent: {e}", file=sys.stderr)
+                    continue
+            if path not in held_paths:
+                if rpc("--add", torrent, "--download-dir", tag_dir) is not None:
+                    print(f"seeding {tag}/{name}")
+
+
+def stop_seeding_releases():
+    # The switch is off: no torrent of a release file stays in the daemon.
+    held = daemon_torrents()
+    for torrent_hash, loc, name in held or []:
+        if under_releases(loc):
+            remove_torrent(torrent_hash, f"{os.path.basename(loc)}/{name}: release seeding is switched off")
+
+
 def magnet_for(torrent_path):
     # transmission-show -m prints the magnet URI for an existing .torrent.
-    # Any failure (no transmission, corrupt file) just means no magnet field.
-    show = shutil.which("transmission-show")
+    # Any failure (corrupt file, no transmission) just means no magnet field.
+    show = tool("transmission-show")
     if not show:
         return None
     try:
         out = subprocess.run(
-            [show, "-m", torrent_path],
+            show + ["-m", torrent_path],
             capture_output=True, text=True, timeout=30, check=True,
         ).stdout.strip()
         return out if out.startswith("magnet:") else None
@@ -69,29 +270,7 @@ def magnet_for(torrent_path):
         return None
 
 
-def seed_new_bundles():
-    # Phase 1: hand every .tar.gz that has no sibling .torrent to the
-    # torrent-create-and-seed helper. Both the helper and the daemon are
-    # part of the deferred transmission reinstatement, so absence is a
-    # normal, quiet skip rather than an error.
-    helper = "/usr/local/bin/torrent-create-and-seed"
-    if not (shutil.which("transmission-remote") and os.access(helper, os.X_OK)):
-        print("transmission not installed: skipping seed phase (HTTP-only manifest)")
-        return
-    for tag in os.listdir(RELEASES_DIR):
-        tag_dir = os.path.join(RELEASES_DIR, tag)
-        if not is_release_dir(tag):
-            continue
-        for name in os.listdir(tag_dir):
-            if name.endswith(".tar.gz") and not os.path.exists(
-                os.path.join(tag_dir, name + ".torrent")
-            ):
-                path = os.path.join(tag_dir, name)
-                print(f"seeding {tag}/{name}")
-                subprocess.run([helper, path], check=False)
-
-
-def build_manifest():
+def build_manifest(seeding, rules):
     releases = []
     tags = [t for t in os.listdir(RELEASES_DIR) if is_release_dir(t)]
     for tag in sorted(tags, key=version_key, reverse=True):
@@ -99,19 +278,22 @@ def build_manifest():
         assets = []
         for name in sorted(os.listdir(tag_dir)):
             path = os.path.join(tag_dir, name)
-            if not os.path.isfile(path):
+            if not os.path.isfile(path) or name.endswith(".torrent.part"):
+                continue
+            # A .torrent is listed only while this server seeds its file:
+            # switched off, or for a kind of file the rules no longer name,
+            # it would offer a swarm nobody here feeds.
+            if name.endswith(".torrent") and not (seeding and seeds(name[: -len(".torrent")], rules)):
                 continue
             asset = {
                 "name": name,
                 "size": os.path.getsize(path),
                 "url": f"{BASE_URL}/{tag}/{name}",
             }
-            if name.endswith(".tar.gz"):
-                torrent = path + ".torrent"
-                if os.path.exists(torrent):
-                    magnet = magnet_for(torrent)
-                    if magnet:
-                        asset["magnet"] = magnet
+            if seeding and seeds(name, rules) and os.path.exists(path + ".torrent"):
+                magnet = magnet_for(path + ".torrent")
+                if magnet:
+                    asset["magnet"] = magnet
             assets.append(asset)
         if assets:
             releases.append({"tag": tag, "assets": assets})
@@ -126,8 +308,17 @@ def main():
     if not os.path.isdir(RELEASES_DIR):
         print(f"missing {RELEASES_DIR}", file=sys.stderr)
         return 1
-    seed_new_bundles()
-    manifest = build_manifest()
+    rules = load_rules()
+    seeding = False
+    if not transmission_installed():
+        print("transmission not installed: HTTPS-only manifest")
+    elif seeding_switch_on():
+        seeding = True
+        seed_releases(rules)
+    else:
+        print("release seeding is switched off (Server settings, Services): HTTPS-only manifest")
+        stop_seeding_releases()
+    manifest = build_manifest(seeding, rules)
     # Write-then-rename so a reader never sees a half-written manifest.
     fd, tmp = tempfile.mkstemp(dir=RELEASES_DIR, suffix=".manifest.tmp")
     with os.fdopen(fd, "w") as f:
@@ -136,7 +327,8 @@ def main():
     os.replace(tmp, MANIFEST_PATH)
     os.chmod(MANIFEST_PATH, 0o644)
     n = sum(len(r["assets"]) for r in manifest["releases"])
-    print(f"manifest.json written: {len(manifest['releases'])} releases, {n} assets")
+    m = sum(1 for r in manifest["releases"] for a in r["assets"] if "magnet" in a)
+    print(f"manifest.json written: {len(manifest['releases'])} releases, {n} assets, {m} magnet links")
     return 0
 
 

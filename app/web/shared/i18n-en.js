@@ -1792,7 +1792,7 @@ window.HOS_I18N_EN = {
       "svc_col_service": "Service",
       "svc_no": "no",
       "svc_not_installed": "not installed on this server",
-      "svc_p2p_hint": "Whether this server shares release downloads peer to peer. Nothing reads it yet: it takes effect once release seeding is set up on the servers again, and until then turning it on or off changes nothing.",
+      "svc_p2p_hint": "Whether this server also shares its release downloads as torrents, so the people downloading a release help pass it on. It works only where the seeding program is installed (this row says when it is not), and takes effect the next time the release list is rebuilt: when a release arrives, or when old releases are cleared.",
       "svc_p2p_name": "Release seeding (transmission)",
       "svc_running": "running",
       "svc_start": "Start",

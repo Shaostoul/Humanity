@@ -249,6 +249,31 @@ pub fn unit_is_installed(load_state: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// THE SEEDING SWITCH IS SERVED WHERE THE MANIFEST SCRIPT READS IT (GitHub issue 6, rung 1,
+    /// 2026-12-19): scripts/vps/regen-releases-manifest seeds a server's releases only while
+    /// /api/server-info says `"release_seeding": true`, since nothing may open the running relay's
+    /// database. Off by default; the Services panel's switch turns it on and off again.
+    /// scripts/tests/release-seeding.test.js holds the script's side of the same name.
+    /// Seen red 2026-12-19 with the field fixed at `false`: "the switch turned on is served".
+    #[tokio::test]
+    async fn server_info_says_whether_this_server_seeds_releases() {
+        use crate::relay::relay::RelayState;
+        use crate::relay::storage::Storage;
+        let state = std::sync::Arc::new(RelayState::new(Storage::open_temp("release_seeding_info")));
+        let served = |info: &crate::relay::api::ServerInfoResponse| serde_json::to_value(info).unwrap()["release_seeding"].clone();
+        let info = crate::relay::api::get_server_info(axum::extract::State(state.clone())).await.0;
+        assert_eq!(served(&info), serde_json::json!(false), "off on a new server");
+        let mut s = state.db.get_server_settings().unwrap();
+        s.p2p_distribution_enabled = true;
+        assert!(state.db.set_server_settings(&s, "admin_key").unwrap());
+        let info = crate::relay::api::get_server_info(axum::extract::State(state.clone())).await.0;
+        assert_eq!(served(&info), serde_json::json!(true), "the switch turned on is served");
+        s.p2p_distribution_enabled = false;
+        assert!(state.db.set_server_settings(&s, "admin_key").unwrap());
+        let info = crate::relay::api::get_server_info(axum::extract::State(state.clone())).await.0;
+        assert_eq!(served(&info), serde_json::json!(false), "and off again");
+    }
+
     #[test]
     fn allowlist_resolves_only_exact_known_ids() {
         assert_eq!(resolve("p2p").unwrap().1, "transmission-daemon.service");

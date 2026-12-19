@@ -2422,7 +2422,9 @@ Server analytics for admins. Users, messages, channels, federation, game state.
 Operator one-click control of features backed by OS daemons from the
 native Server Settings page, no SSH. One row since 2026-12-19 (BUG-555): release seeding
 (transmission), shown as "not installed on this server" with nothing to start while a server
-lacks it, as ours have since the August 2026 rebuild. The coturn row left with the voice daemon,
+lacks it, as ours have since the August 2026 rebuild. Its switch is read since 2026-12-19 (GitHub
+issue 6, rung 1): `/api/server-info` serves it as `release_seeding`, and the seeder,
+`scripts/vps/regen-releases-manifest`, seeds the releases only while it is on. The coturn row left with the voice daemon,
 banned since 2026-08-07, and a test holds the sudoers drop-in to the allowlist. Two layers: a soft
 `server_settings` gate (relay stops offering instantly) + an
 allowlisted privilege bridge that start/stops the daemon. Non-root

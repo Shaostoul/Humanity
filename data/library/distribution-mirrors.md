@@ -10,8 +10,10 @@ GitHub since 2026-09-29 ([forgejo-setup.md](https://github.com/Shaostoul/Humanit
 (`scripts/vps/humanity-mirror-release`, called from `.github/workflows/build-desktop.yml` and
 `build-android.yml`, with the updater's host list in `data/updater/mirrors.json`); the BitTorrent
 seeder is not serving, because today's servers were provisioned without transmission
-([torrent-infrastructure.md](/library#torrent-infrastructure)), and the operator decided on 2026-12-17
-to keep it and restore it rather than retire it; the layered data packages ship with every
+([torrent-infrastructure.md](/library#torrent-infrastructure)); the operator decided on 2026-12-17
+to keep it and restore it rather than retire it, and since 2026-12-19 the repo holds all of it
+again (rung 1: the seeder, its rules file and the opt-in install), waiting on his choices before
+any server runs it; the layered data packages ship with every
 release (`src/updater/data_sync.rs`). Nothing in the repo yet does steps 2, 5 to 11 or the IPFS node:
 they are still a plan.
 

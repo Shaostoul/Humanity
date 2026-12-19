@@ -1489,6 +1489,13 @@ pub struct ServerInfoResponse {
     /// can say the real number before the person decides, and anyone can read the policy
     /// before signing up.
     pub erased_accounts_ttl_days: i64,
+    /// Whether this server seeds its release downloads over BitTorrent: Server settings,
+    /// Services, "Release seeding" (`server_settings.p2p_distribution_enabled`, default off).
+    /// scripts/vps/regen-releases-manifest asks here, on loopback, before it makes or lists any
+    /// torrent, because nothing may open the running relay's database
+    /// (docs/admin/torrent-infrastructure.md; GitHub issue 6). Public like the rest of this
+    /// answer: whether a server offers its releases as torrents is no secret.
+    pub release_seeding: bool,
 }
 
 /// GET /api/server-info — public server metadata for federation discovery.
@@ -1572,6 +1579,8 @@ pub async fn get_server_info(
         features: state.features.as_json(),
         ship,
         erased_accounts_ttl_days: state.db.get_server_settings().map(|s| s.erased_accounts_ttl_days).unwrap_or(30),
+        // An unreadable setting is off: never seed on a guess.
+        release_seeding: state.db.get_server_settings().map(|s| s.p2p_distribution_enabled).unwrap_or(false),
     })
 }
 

@@ -29,8 +29,12 @@
 #     address). Its UDP port is opened in the firewall only when the operator
 #     chooses to (HUMANITY_OPEN_CALL_PORT=1, docs/admin/call-forwarder.md), and
 #     the assertions at the end check that only the relay listens on it.
-#   - transmission (release seeding): reinstate later with RPC bound to
-#     localhost and upload caps; it is not launch-critical.
+#   - transmission (release seeding): installed only when the operator chooses
+#     to (HUMANITY_SEED_RELEASES=1, section 10b; docs/admin/torrent-infrastructure.md),
+#     its control port on loopback only, its upload capped, TCP only (no DHT and
+#     no uTP, so no public UDP port: the lesson of the 2026-08-07 incident), and
+#     its peer port opened in the firewall only then. Even installed, nothing
+#     seeds until the server's switch is on (Server settings, Services).
 #   - forgejo (git mirror): reinstate later from docs/admin/forgejo-setup.md;
 #     it is a mirror of GitHub and loses nothing by waiting.
 # =============================================================================
@@ -76,6 +80,12 @@ case "$SSH_KEYS" in "" | /*) ;; *) SSH_KEYS="$REPO/$SSH_KEYS" ;; esac
 CALL_PORT="${HUMANITY_CALL_PORT:-3478}"
 CALL_HOST="${HUMANITY_CALL_HOST:-$DOMAIN}"
 OPEN_CALL_PORT="${HUMANITY_OPEN_CALL_PORT:-0}"
+# Release seeding (GitHub issue 6): install transmission and open its TCP peer port only with
+# HUMANITY_SEED_RELEASES=1, the operator's call, since the swarm spends the server's monthly
+# transfer allowance. The port and the upload cap come from scripts/vps/release-seeding.json.
+SEED_RELEASES="${HUMANITY_SEED_RELEASES:-0}"
+SEED_CONF="$REPO/scripts/vps/release-seeding.json"
+seed_setting() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$SEED_CONF" "$1"; }
 # Calls over TLS on port 443 (2026-12-08), for people whose network lets only web traffic out:
 # the name the relay offers them (a turns: address), e.g. turn.example.org. It must point to this
 # box in DNS: it goes on the certificate, and nginx's front door on 443
@@ -154,8 +164,10 @@ echo "grub-pc grub-pc/install_devices multiselect $BOOT_DISK" | debconf-set-sele
 dpkg --configure -a || true
 apt-get update -qq
 # libnginx-mod-stream: the front door on port 443 (scripts/nginx/humanity-stream.conf).
+# python3 runs regen-releases-manifest and reads release-seeding.json below (certbot brought it in
+# until 2026-12-19; named here so nothing rests on that).
 apt-get install -y -qq nginx libnginx-mod-stream certbot fail2ban nftables git curl rsync \
-  build-essential pkg-config libssl-dev sqlite3 unattended-upgrades
+  build-essential pkg-config libssl-dev sqlite3 unattended-upgrades python3
 
 # ── 2. Rust toolchain (the relay builds on the box, same as CI deploy) ───────
 say "rust"
@@ -231,11 +243,16 @@ systemctl daemon-reload
 
 # ── 7. Firewall: default-deny inbound. 22/80/443, plus the relay's own call
 #       forwarder port (UDP $CALL_PORT) ONLY when the operator opened it with
-#       HUMANITY_OPEN_CALL_PORT=1. Never 5349, never coturn (see the header). ──
+#       HUMANITY_OPEN_CALL_PORT=1, and the release seeder's TCP peer port ONLY
+#       with HUMANITY_SEED_RELEASES=1. Never 5349, never coturn (see the header). ──
 say "nftables"
 CALL_RULE=""
 if [ "$OPEN_CALL_PORT" = 1 ]; then
   CALL_RULE="udp dport $CALL_PORT accept"
+fi
+SEED_RULE=""
+if [ "$SEED_RELEASES" = 1 ]; then
+  SEED_RULE="tcp dport $(seed_setting peer_port) accept"
 fi
 cat > /etc/nftables.conf <<NFT
 #!/usr/sbin/nft -f
@@ -249,6 +266,7 @@ table inet filter {
     meta l4proto ipv6-icmp accept
     tcp dport { 22, 80, 443 } accept
     $CALL_RULE
+    $SEED_RULE
   }
   chain forward { type filter hook forward priority 0; policy drop; }
   chain output  { type filter hook output  priority 0; policy accept; }
@@ -443,6 +461,71 @@ install -m 755 "$REPO/scripts/vps/regen-releases-manifest" \
 # (every deploy also refreshes both from scripts/server-files.txt).
 install -m 755 "$REPO/scripts/vps/humanity-mirror-release" \
   /usr/local/bin/humanity-mirror-release
+# ── 10b. The release seeder, ONLY with HUMANITY_SEED_RELEASES=1 (GitHub issue 6;
+#        docs/admin/torrent-infrastructure.md). transmission-daemon seeds each
+#        release file in place, from the release folder nginx serves, so nothing
+#        is copied. The regenerator above makes the torrents and hands them over,
+#        and only while the server's switch is on. Its control port listens on
+#        loopback only, behind a password made here and kept in /root (never in
+#        git); TCP only, upload capped; it never downloads.
+if [ "$SEED_RELEASES" = 1 ]; then
+  say "release seeder (transmission)"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -q transmission-daemon transmission-cli
+  if [ ! -s /root/.transmission-rpc-password ]; then
+    (umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=' > /root/.transmission-rpc-password)
+  fi
+  chmod 600 /root/.transmission-rpc-password
+  # The daemon writes its settings back when it stops, so they are changed while it is stopped.
+  systemctl stop transmission-daemon || true
+  # The password is read from its file inside Python, never passed on a command line (which any
+  # user could read in the process list).
+  python3 - "/etc/transmission-daemon/settings.json" /root/.transmission-rpc-password \
+    "$(seed_setting peer_port)" "$(seed_setting upload_kb_per_s)" <<'PY'
+import json, sys
+path, port, up = sys.argv[1], int(sys.argv[3]), int(sys.argv[4])
+password = open(sys.argv[2]).read().strip()
+try:
+    settings = json.load(open(path))
+except FileNotFoundError:
+    settings = {}
+settings.update({
+    # Control: loopback only, a password, nothing else may ask.
+    "rpc-enabled": True,
+    "rpc-bind-address": "127.0.0.1",
+    "rpc-port": 9091,
+    "rpc-whitelist-enabled": True,
+    "rpc-whitelist": "127.0.0.1",
+    "rpc-authentication-required": True,
+    "rpc-username": "humanity",
+    "rpc-password": password,  # the daemon stores it salted and hashed when it starts
+    # Peers: one fixed TCP port, no UDP (no DHT, no uTP, no local discovery), no router mapping.
+    "peer-port": port,
+    "peer-port-random-on-start": False,
+    "port-forwarding-enabled": False,
+    "dht-enabled": False,
+    "utp-enabled": False,
+    "lpd-enabled": False,
+    "pex-enabled": True,
+    "encryption": 1,
+    # Upload capped; it seeds what is already on disk and never needs to download.
+    "speed-limit-up": up,
+    "speed-limit-up-enabled": True,
+    "speed-limit-down": 1,
+    "speed-limit-down-enabled": True,
+    "ratio-limit-enabled": False,
+    "idle-seeding-limit-enabled": False,
+    "download-dir": "/var/www/humanity/releases",
+    "incomplete-dir-enabled": False,
+    "start-added-torrents": True,
+    # Errors only in the log (2 = error in 4.x): no peer addresses kept.
+    "message-level": 2,
+})
+json.dump(settings, open(path, "w"), indent=4)
+PY
+  systemctl enable --now transmission-daemon
+  # Hand it what is already published (the regenerator seeds only while the switch is on).
+  /usr/local/bin/regen-releases-manifest || true
+fi
 mkdir -p /var/www/humanity/releases
 
 # ── 11. Web root + nginx. Certs must exist before the TLS config loads, so:
@@ -650,6 +733,17 @@ if [ "$OPEN_CALL_PORT" = 1 ]; then
   grep -q "udp dport $CALL_PORT accept" <<<"$nft_rules" || { echo "!! HUMANITY_OPEN_CALL_PORT=1 but the firewall does not let UDP $CALL_PORT in"; fail=1; }
 elif grep -q "udp dport" <<<"$nft_rules"; then
   echo "!! the firewall lets a UDP port in although HUMANITY_OPEN_CALL_PORT is not 1"; fail=1
+fi
+SEED_PORT="$(seed_setting peer_port)"
+if [ "$SEED_RELEASES" = 1 ]; then
+  systemctl is-active --quiet transmission-daemon || { echo "!! HUMANITY_SEED_RELEASES=1 but transmission-daemon is not running"; fail=1; }
+  grep -q "tcp dport $SEED_PORT accept" <<<"$nft_rules" || { echo "!! HUMANITY_SEED_RELEASES=1 but the firewall does not let TCP $SEED_PORT in"; fail=1; }
+  rpc_rows="$(ss -Htlnp "sport = :9091" 2>/dev/null || true)"
+  [ -n "$rpc_rows" ] && grep -vq '127.0.0.1:' <<<"$rpc_rows" && { echo "!! transmission's control port listens beyond loopback:"; echo "$rpc_rows"; fail=1; }
+  [ "$(stat -c %a /root/.transmission-rpc-password 2>/dev/null)" = 600 ] || { echo "!! /root/.transmission-rpc-password is missing or readable by others"; fail=1; }
+else
+  systemctl is-active --quiet transmission-daemon 2>/dev/null && { echo "!! transmission-daemon runs although HUMANITY_SEED_RELEASES is not 1"; fail=1; }
+  grep -q "dport $SEED_PORT accept" <<<"$nft_rules" && { echo "!! the firewall lets port $SEED_PORT in although HUMANITY_SEED_RELEASES is not 1"; fail=1; }
 fi
 sleep 3; systemctl is-active --quiet fail2ban || { echo "!! fail2ban is not running (it can die AFTER start reports success)"; fail=1; }
 # The backup timer must be ARMED and must have produced at least one real
