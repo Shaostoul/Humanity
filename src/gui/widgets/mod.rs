@@ -84,6 +84,11 @@ pub mod level;
 pub mod stacked_bar;
 pub mod stat_tile;
 pub mod tile_grid;
+// Where an amount comes from and goes, as bands as wide as the amounts (a flow chart), and readings
+// over time as lines with their legend (2026-12-18): Your home's power, water and air, which took
+// in the Ship status page.
+pub mod flow;
+pub mod line_graph;
 // A video fetched and played in the app, with its sound (2026-10-18): the Media page and the chat.
 pub mod video_view;
 // A sound played in the app with its waveform and spectrum, and the waveform itself (2026-10-19):

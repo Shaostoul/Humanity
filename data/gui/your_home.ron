@@ -27,6 +27,10 @@
 //   - pressure, atm: the International Space Station's cabin design range, 97.9 to 102.7 kPa, 0.97
 //     to 1.01 atm (NASA, NTRS 20120015343, Table 1; read 2026-12-18).
 //   - temperature, Celsius: the station's cabin design range, 17.8 to 26.7 C (the same table).
+//
+// graph_minutes: the spans the power, water and air graphs can show, game minutes, in the order the
+//   graphs' toggle lists them (the app keeps a game day of readings, so 1 to 1440).
+//   graph_start: the one they show until another is picked.
 (
     widgets: [
         (id: "status", show: true, icon: ""),
@@ -50,4 +54,6 @@
         pressure: (scale: (0.8, 1.2), good: (0.97, 1.01)),
         temperature: (scale: (10.0, 35.0), good: (17.8, 26.7)),
     ),
+    graph_minutes: [10, 60, 360, 1440],
+    graph_start: 60,
 )

@@ -3,8 +3,9 @@
 Written 2026-11-27. Status: **rung 1 built 2026-11-28** (the home's view and the Your home page on
 the desktop, read only: section 11, "Rung 1, as built"); **rung 2 built 2026-11-29** (the actions
 and the one judge, with the controls on the walk-up card and the page: "Rung 2, as built"); **the
-dashboard built 2026-12-18** (the page as widgets across the whole width, rungs D1 to D11: "The
-dashboard"; D12, the levels over time, planned); rungs 3 to 14 planned. The file keeps
+dashboard built 2026-12-18** (the page as widgets across the whole width, rungs D1 to D12: "The
+dashboard", with the Ship status page folded in; D13, the record saved and sent, planned); rungs 3
+to 14 planned. The file keeps
 the plan's working name, "the companion"; the page people see is **Your home**, under Play (question
 1 of section 12, answered "Sure."). This is the whole plan, decided once so the first rung is a rung of the real
 thing (CLAUDE.md, "Plan the whole feature, build it in rungs").
@@ -773,7 +774,7 @@ the home's, the station the machine type's (BUG-433, with `machine_levels`'
 `the_recipe_a_machine_runs_is_not_a_level`), a removed machine's settings going with it, and
 `enforce` putting back only what a press could set.
 
-### The dashboard (planned and built 2026-12-18; rungs D1 to D11 built, D12 planned)
+### The dashboard (planned and built 2026-12-18; rungs D1 to D12 built, D13 planned)
 
 **Why.** The operator, 2026-12-18, verbatim: "This your home page is just a long list. We have so
 much empty space on the screen. We need to improve upon the UI/UX for this page. We can do line
@@ -831,19 +832,20 @@ with 12 cups shows 12 tiles, a medium that says its places stand 10 across shows
 | D4 | **The crops.** A group per kind of grow machine, A to Z by name, its places and how many are planted, its places as one stacked bar (ripe, growing, dead, empty, `widgets::stacked_bar`; short of water is each tile's edge), and a grid of its machine widgets in natural order, numbered within their kind; crops in no grow machine of this home summed in one line | No id is drawn; two kinds of tower are two groups; the bar's parts add up to the places |
 | D5 | **The status band**: a tile per domain present (`widgets::stat_tile`), its picture from the layout file, a click scrolls to and outlines its widget | A tile per domain the home has, none for one it lacks; a click outlines the widget |
 | D6 | **Needs you, grouped**: one line per kind of hand job on one kind of machine (harvest, water, pests by pest), its total and where ("Aeroponic tower (16): 160 crops ripe to harvest"; a machine's own name when it is the only one); collecting and animal care, and refuelling, as their own lines; a click on a line goes to and outlines its group or widget. Jobs in machines the home no longer has are left out: no hand reaches them | His 45 lines read as a line per kind; no line names an id |
-| D7 | **Water**: the stored water as a tank (`widgets::level`), making against using on one scale, days left, the tanks and machines as a table | The tank's fill is the view's stored over capacity |
-| D8 | **Power**: making against using, the battery as a battery, hours left, what makes the power as a pie (`widgets::pie`), the generators and batteries as a table | The pie's parts are the generators' watts |
+| D7 | **Water**: made, used and how long the store lasts as large figures; the flow from each maker, inlet and air handler to the home's use and the tanks (`widgets::flow`); the stored water as a tank (`widgets::level`); the tanks and machines as lines | The tank's fill is the view's stored over capacity; the flow's bands are the folds' litres a minute |
+| D8 | **Power, the home's and the ship's in one chart** (the Ship status page folded in, 2026-12-18): made, used and the balance as large figures; one flow chart (`widgets::flow`) from each kind of generator, the ship's feed and the battery while it gives, to the home's loads, the battery while it takes and what goes back to the ship, each band as wide as its watts; the battery as a battery beside its charge, hours left and the ship's meter; the generators and batteries as lines | The flow's bands are the view's watts; every number game_home_state reports is on the page (engine/home_probe_page_tests.rs) |
 | D9 | **Air**: each reading on a bar with its safe band (`widgets::band_bar`), the rooms as a table | A reading outside its band shows outside it, in words too |
 | D10 | **Storage** as a bar chart of the most-held items; **the machines** as rows with their state and the walk-up card's controls (unchanged from rung 2); **the drone's trip** as its four steps, its battery and its hold | The controls still send through the one judge with the view's version |
 | D11 | **Animals and the loops**: the Homes page's own cards (`herd`, `home_loops`), each in its widget | Drawn by the code that draws them there |
-| D12 | **Levels over time.** The home keeps no history today. The host records a sample each game hour (water stored, battery charge, power made and used, the air's oxygen and carbon dioxide, crops ripe, items stored), the last seven game days, saved with the home (a save-format change: migration-guard first); the page draws them with `widgets::line_graph`; rung 6 sends them on request, not with the view | A game day stepped headless leaves 24 samples equal to the views of those hours; the graph's points are the samples |
+| D12 | **Levels over time** (built 2026-12-18). The engine records a sample every ten game seconds while the world runs (power made, used, drawn from the ship and given back; the battery's charge; the water stored, made and used; the air's oxygen and carbon dioxide), the last game day, in memory for this run (`home_view::history`, recorded in `engine/frame_cards.rs`); power, water and air each draw theirs with `widgets::line_graph` over one span the person picks for the page (the layout file's `graph_minutes`, 10 minutes to a day) | A sample is taken once a step at any frame rate; the record keeps a game day and starts again when the clock goes back; a held world adds none |
+| D13 | **The record saved and sent**: the record saved with the home so a graph opened after a restart shows the time before it (a save-format change: migration-guard first), and rung 6 sending it to a phone on request, not with the view | A save and load keeps the samples; the phone's graph equals the desktop's |
 
 **The website** has no Your home page today (docs/PAGES.md): it mirrors this one in rung 12 of
 section 11, and the new widgets' web twins (the CSS classes of the widget registry) come with it.
 
 #### The dashboard, as built (2026-12-18)
 
-Checked against the code 2026-12-18. D1 to D11 are built; D12 waits for the home to keep a history.
+Checked against the code 2026-12-18. D1 to D12 are built; D13 is planned.
 
 - **The view** (`crates/humanity-systems/src/home_view/mod.rs`). `HomeGrow::read` reads the
   home's grow places as the farm does (`farming::sowing::places` over the engine's "grow_plots" and
@@ -897,9 +899,23 @@ Checked against the code 2026-12-18. D1 to D11 are built; D12 waits for the home
   `the_operators_page_names_every_machine_and_shows_no_id`, `like_jobs_on_like_machines_are_one_line`
   and `a_needs_line_goes_to_its_group`, on a fixture of his save as the view now reads it
   (`your_home_tests.rs` `operator_view`); the phone fit test, every control 44 points.
-- **What it does not do yet**: levels over time (D12); a tile's click only pins its data (a
-  planting from the page would be a hand job, section 3); the old acre's crops stay in his save
-  until the colony ships lane's world decides where they go.
+- **The ship's status, folded in** (2026-12-18; section 12's answer of 2026-11-28, "Sure."). The
+  operator that day: "This ship status page is okay but, could we make it more visually interesting
+  widget wise?", then: "What if we combine them into one chart? Like ship power and home power? How
+  could we condense their information without losing the legibility?" So the Ship status page
+  (`pages/ship_status.rs`) is gone and its readings are Your home's: the power, water and air
+  widgets (`your_home/systems.rs`) each open with their largest figures (`figures`), power and
+  water each draw one flow chart (`widgets::flow`: `power_flow`, `water_flow`), and each
+  draws its line over time (`widgets::line_graph`) under a span toggle (`widgets::view_toggle`
+  segments with no picture, kept for the page in egui's memory, the layout's `graph_start` until
+  one is picked). The battery's band is what the rest leaves (made and drawn, less used and given
+  back), as systems/electrical.rs fills each island's batteries before the ship; with no room left
+  it is "Made, not used". The wall screens that showed Ship status show Your home; the words are
+  the `home_systems` group of en.json. The page test that every number game_home_state reports is
+  painted moved with it (`your_home_shows_the_numbers_game_home_state_reports`).
+- **What it does not do yet**: the record kept across a restart and sent to a phone (D13); a
+  tile's click only pins its data (a planting from the page would be a hand job, section 3); the
+  old acre's crops stay in his save until the colony ships lane's world decides where they go.
 
 ## 12. Questions only the operator can answer
 
@@ -925,7 +941,8 @@ the plan follows the answers, which change question 2 and add a later rung to qu
   Real/Sim toggle, two-realities.md).
 - **The Ship status page folds into Your home** (asked 2026-11-28 after the bedroom command center
   added it: "Sure."): when Your home is built, Ship status becomes its power, water and air
-  section and the separate page goes, so the home has one place.
+  section and the separate page goes, so the home has one place. Done 2026-12-18 ("The dashboard,
+  as built").
 - **5. Notices only, to start:** "We'll try the notices only to see how it tests." Rung 9's sealed
   notices to your own mailbox; the sealed summary and actions wait on how notices test.
 - **6. No, with a repair path later:** "Agreed. Though there may come a time where something breaks

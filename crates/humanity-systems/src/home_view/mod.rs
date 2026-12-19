@@ -64,6 +64,7 @@ use crate::animal_care::HerdRow;
 use crate::crafting::auto_lines::{self, AutoState};
 use crate::farming::{self, PlantRegistry};
 
+pub mod history;
 pub mod tiles;
 
 #[cfg(test)]

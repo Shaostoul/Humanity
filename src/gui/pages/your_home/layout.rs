@@ -46,6 +46,10 @@ pub struct Layout {
     pub stat_width: f32,
     /// Each air reading's scale and good band.
     pub air: AirBands,
+    /// The spans the graphs can show, game minutes, in the order their toggle lists them.
+    pub graph_minutes: Vec<u32>,
+    /// The span the graphs show until the person picks another: one of `graph_minutes`.
+    pub graph_start: u32,
 }
 
 /// One widget's place in the list.
@@ -133,6 +137,14 @@ pub fn parse(text: &str) -> Result<Layout, String> {
             return Err(format!("air.{name}: a scale runs from its low end to its high one, and so does its good band"));
         }
     }
+    // The record keeps a game day (home_view/history.rs `KEEP_S`), so no span is longer.
+    let day = (humanity_systems::home_view::history::KEEP_S / 60.0) as u32;
+    if layout.graph_minutes.is_empty() || layout.graph_minutes.iter().any(|m| !(1..=day).contains(m)) {
+        return Err(format!("graph_minutes lists the graphs' spans, at least one, each 1 to {day} minutes"));
+    }
+    if !layout.graph_minutes.contains(&layout.graph_start) {
+        return Err(format!("graph_start is {}, which graph_minutes does not list", layout.graph_start));
+    }
     Ok(layout)
 }
 
@@ -149,12 +161,14 @@ pub fn to_text(layout: &Layout) -> String {
     out.push_str(&format!("    tile_size: {:?},\n    card_width: {:?},\n    stat_width: {:?},\n", layout.tile_size, layout.card_width, layout.stat_width));
     let a = &layout.air;
     out.push_str(&format!(
-        "    air: (\n        oxygen: {},\n        co2: {},\n        pressure: {},\n        temperature: {},\n    ),\n)\n",
+        "    air: (\n        oxygen: {},\n        co2: {},\n        pressure: {},\n        temperature: {},\n    ),\n",
         band(&a.oxygen),
         band(&a.co2),
         band(&a.pressure),
         band(&a.temperature)
     ));
+    let spans: Vec<String> = layout.graph_minutes.iter().map(|m| m.to_string()).collect();
+    out.push_str(&format!("    graph_minutes: [{}],\n    graph_start: {},\n)\n", spans.join(", "), layout.graph_start));
     out
 }
 
@@ -232,6 +246,8 @@ fn fallback() -> Layout {
             pressure: band((0.8, 1.2), (0.97, 1.01)),
             temperature: band((10.0, 35.0), (17.8, 26.7)),
         },
+        graph_minutes: vec![10, 60, 360, 1440],
+        graph_start: 60,
     }
 }
 
@@ -269,9 +285,9 @@ pub fn name(id: &str) -> &'static str {
         "status" => t("your_home.w_status"),
         "needs" => t("your_home.needs"),
         "crops" => t("your_home.crops"),
-        "water" => t("ship_status.water"),
-        "power" => t("ship_status.power"),
-        "air" => t("ship_status.air"),
+        "water" => t("home_systems.water"),
+        "power" => t("home_systems.power"),
+        "air" => t("home_systems.air"),
         "animals" => t("your_home.animals"),
         "storage" => t("your_home.storage"),
         "machines" => t("your_home.machines"),

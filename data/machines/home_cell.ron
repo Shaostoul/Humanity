@@ -524,12 +524,13 @@
     // rule, 14 px x 0.45 / 0.72 m = 8.75 px). The trunk's east face keeps its access door clear, so
     // its wall carries none. Origins are the first cell's base centre, from the trunk like every row.
     screen_walls: [
-        // On the trunk's north face (z 24.75), in front of the seat: the map and the ship's status.
+        // On the trunk's north face (z 24.75), in front of the seat: the map and Your home (its power,
+        // water and air are the ship's status since that page folded into it, 2026-12-18).
         (
             id_prefix: "command", machine: "wall_screen", zone: "home", room: "room-command",
             origin: (0.05, 1.33, 0.43), along: (1.0, 0.0, 0.0), rotation: 180.0,
             size_m: Some((0.80, 0.45)), gap_m: 0.05, rows: 2,
-            pages: ["maps", "ship_status"],
+            pages: ["maps", "your_home"],
         ),
         // On the back wall (x 7.925), facing west: what you carry, make, are asked and own.
         (

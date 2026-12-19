@@ -52,8 +52,6 @@
     "tools": "Tools",
     "download_hint": "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.",
     "files": "Files",
-    "ship_status": "Ship status",
-    "ship_status_hint": "Your home's power, water and air right now, and its tie to the ship's reactor.",
     "skip_to_page": "Skip to the page",
     "skip_to_page_hint": "Jumps past the menu at the top to the content of this page.",
     "humanity": "Humanity",
@@ -146,7 +144,7 @@
     "characters_hint": "Choose who you play and the world you play in.",
     "worlds_hint": "The worlds kept on this computer: carry on with one, or start a new one.",
     "your_home": "Your home",
-    "your_home_hint": "Your home in the game, all of it on one page: crops, animals, water, power, air, storage and machines, and what needs you in the world.",
+    "your_home_hint": "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world.",
     "servers_hint": "The servers you are in, the ones you run, and how to find more.",
     "quests_hint": "Quests in the game, step by step.",
     "inventory_hint": "What you have, where it is kept, and what you wear.",
@@ -7801,6 +7799,7 @@
     "arrange_failed": "Your layout could not be saved: {{why}}",
     "arrange_hint": "Show, hide and move the widgets on this page. Your choice is saved in data/gui/your_home.ron, which you can also edit in any text editor.",
     "arrange_intro": "Switch a widget off to hide it, and move it up or down the page. Each change is saved at once.",
+    "arrange_show_hint": "Show this widget on the page, or switch it off to hide it. It comes back when you switch it on.",
     "arrange_title": "Arrange this page",
     "arrange_up": "Up",
     "arrange_up_hint": "Move this widget up the page.",
@@ -7864,12 +7863,20 @@
       "other": "{{n}} trips before its next service"
     },
     "empty": "Your home shows here once the world has loaded on this computer. It takes a moment after the app starts.",
+    "flow_middle": "Your home",
     "from_air": "{{running}} of {{n}} running, {{lpm}} L a minute condensed out of the air back to the tanks",
     "from_air_none": "{{running}} of {{n}} running, no water condensing out of the air right now",
+    "from_battery": "From the battery",
+    "from_ship": "From the ship",
+    "from_tanks": "From the tanks",
     "fuel_units": {
       "one": "{{n}} unit of fuel",
       "other": "{{n}} units of fuel"
     },
+    "graph_ago": "{{span}} ago",
+    "graph_empty": "The lines fill in while the world runs.",
+    "graph_now": "Now",
+    "graph_title": "Over time",
     "hands_animals": "Collecting eggs and milk, and caring for animals, need you in the world.",
     "hands_crops": "Sowing, harvesting and treating crops need you in the world: no machine of your home does them yet.",
     "hands_fuel": "Refuelling a generator needs you in the world: its fuel is carried by hand.",
@@ -7899,10 +7906,18 @@
     },
     "in_moment": "in under a minute",
     "inflow_unnamed": "water from outside",
+    "into_battery": "Into the battery",
+    "into_tanks": "Into the tanks",
     "keep_mining_stop": "Stop",
     "keep_mining_stop_hint": "Turn Keep mining off. The trip in the air still brings its ore home.",
     "lasts": "Lasts",
     "lead": "Everything about your home in the game on one page: the crops, the animals, the water, the power, the air, what is stored, and what the machines and the [[drone]] are doing. Here you can set what the machines make and switch things on and off; the jobs that need hands are done by your character in the world.",
+    "line_drawn": "From the ship",
+    "line_making": "Made",
+    "line_returned": "Back to the ship",
+    "line_stored": "Stored",
+    "line_using": "Used",
+    "litres": "{{n}} L",
     "loops": "How your home closes its loops",
     "machine_makes": "Makes {{recipe}}",
     "machines": "Machines",
@@ -7927,6 +7942,7 @@
       "one": "{{n}} working",
       "other": "{{n}} working"
     },
+    "made_here": "Made in your home",
     "need_care": {
       "one": "{{n}} animal needs care",
       "other": "{{n}} animals need care"
@@ -7978,7 +7994,6 @@
       "one": "{{n}} place empty",
       "other": "{{n}} places empty"
     },
-    "power_from": "Where the power comes from",
     "ppm": "{{n}} ppm",
     "room": "Room",
     "room_co2": "carbon dioxide {{n}} ppm",
@@ -7986,10 +8001,24 @@
     "room_tent": "{{name}} (a tent)",
     "running": "The world is running, so this is your home right now.",
     "running_of": "{{running}} of {{n}} running",
-    "ship_feed": "The ship's feed",
     "some_act": "Something needs your attention",
     "some_watch": "Some things to keep an eye on",
     "source_here": "From the world running on this computer.",
+    "span_days": {
+      "one": "{{n}} day",
+      "other": "{{n}} days"
+    },
+    "span_hint": "How far back the graphs go, in game time. They keep a game day of readings, from when the app started.",
+    "span_hours": {
+      "one": "{{n}} hour",
+      "other": "{{n}} hours"
+    },
+    "span_minutes": {
+      "one": "{{n}} minute",
+      "other": "{{n}} minutes"
+    },
+    "spare_power": "Made, not used",
+    "spare_water": "Not kept: the tanks are full",
     "stat_cared": "All cared for",
     "stat_charged": "{{n}}% charged",
     "stat_full": "{{n}}% full",
@@ -7998,6 +8027,7 @@
       "one": "{{n}} kind",
       "other": "{{n}} kinds"
     },
+    "stat_kw": "{{n}} kW",
     "stat_loops": "{{closed}} of {{total}} closed",
     "stat_loops_all": "Every loop closes",
     "stat_loops_open": "Not self-sufficient yet",
@@ -8029,8 +8059,10 @@
       "other": "and {{n}} more kinds"
     },
     "switches": "Switches and thermostats",
+    "switches_on": "{{n}} switched on, set them in Machines",
     "tank_inflow": "{{what}} adds {{n}} L a minute",
     "title": "Your home",
+    "to_ship": "Back to the ship",
     "treats": "{{running}} of {{n}} running, {{lpm}} L a minute passing through it (it changes water, making none)",
     "unit_cup_n": "Cup {{n}}",
     "unit_cups": {
@@ -8052,12 +8084,10 @@
       "one": "{{n}} shelf",
       "other": "{{n}} shelves"
     },
+    "used_here": "Used in your home",
     "w_status": "Status",
     "when_held": "once the clock runs again"
   },
-  "your_home.arrange_show_hint": "Show this widget on the page, or switch it off to hide it. It comes back when you switch it on.",
-  "your_home.stat_kw": "{{n}} kW",
-  "your_home.switches_on": "{{n}} switched on, set them in Machines",
   "notifications": {
     "device_heading": "On this computer",
     "device_note": "These choices stay on this device.",
@@ -12249,30 +12279,24 @@
       "pod_works": "Workshop"
     }
   },
-  "ship_status": {
+  "home_systems": {
     "air": "Air",
     "air_bad": "Not breathable",
     "air_ok": "Breathable",
     "atm": "{{n}} [[atm]]",
-    "balance": "Balance: made minus used, right now",
+    "balance": "Balance",
     "battery": "Battery",
     "celsius": "{{n}} °C",
     "co2": "Carbon dioxide",
-    "days": "{{n}} days",
-    "days_left": "How long the stored water lasts at this rate",
     "drawing": "Drawing from the ship now",
     "drawn_total": "Drawn from the ship so far",
     "hours": "{{n}} hours",
     "hours_left": "On the battery alone",
     "kwh": "{{n}} [[kWh|kwh]]",
     "kwh_of": "{{n}} of {{cap}} [[kWh|kwh]] ({{pct}}%)",
-    "lead": "Your home's power, water and air as its machines report them now, and what it draws from the [[ship's reactor|ship_reactor]].",
     "litres_of": "{{n}} of {{cap}} L",
     "lpm": "{{n}} L a minute",
     "making": "Making",
-    "not_running": "Nothing is running yet: these numbers come from your home's machines while you are in the world.",
-    "open_home": "Open the Home page",
-    "open_home_hint": "The Home page shows how each of these figures is worked out, the loops they belong to and the machines behind them.",
     "oxygen": "Oxygen",
     "percent": "{{n}}%",
     "power": "Power",
@@ -12288,7 +12312,6 @@
     "returning": "Giving back to the ship now",
     "stored": "Stored",
     "temperature": "Temperature",
-    "title": "Ship status",
     "using": "Using",
     "water": "Water",
     "water_ok": "Making enough",

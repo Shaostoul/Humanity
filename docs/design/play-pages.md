@@ -6,7 +6,8 @@ rung below is one increment, checked and committed on its own.
 
 **Checked against the code 2026-12-16:** section 2 ("Today") and the code this plan builds on still
 hold on main. Play's groups in `data/gui/navigation.json` are Doing (Crafting, Inventory, Quests),
-Start (Play, Characters, Servers, Worlds) and Your place (Ship status, Your home). Worlds and Servers
+Start (Play, Characters, Servers, Worlds) and Your place (Your home; Ship status folded into it on
+2026-12-18). Worlds and Servers
 are marked `"new": true` with no desktop page, and Characters opens the picker in the world
 (`section: picker`). The door calls `pages/play.rs` `enter_world`. `cheats.rs`, `gameplay_levels.rs`,
 `showroom.rs`, `frame_look_env.rs`, `PlayMode` and `Capability` (`src/config.rs`), `WorldSave`
@@ -49,7 +50,7 @@ is safe, visible and the same for everyone.
 
 - Play's corner opens Play's table of contents (the Menu page holding Play's groups): Start (Play,
   Characters, and Worlds and Servers, which are not built), Doing (Crafting, Inventory, Quests) and
-  Your place (Ship status, Your home).
+  Your place (Your home).
 - **Characters** opens the character picker in the world (showroom.rs): a list of characters, the
   look editor (skin, hair, eyes, height) over the 3D figure, and the worlds to pair them with. It is
   the only place to see or change a character, and it is in 3D.

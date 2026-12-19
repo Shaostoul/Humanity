@@ -263,8 +263,10 @@ pub(crate) fn operator_view(state: &GuiState, planted: bool) -> (HomeView, Vec<h
             battery_wh: 11_200.0,
             battery_capacity_wh: 13_500.0,
             hours_left: 8.5,
-            ship: Some(ShipFeed { drawn_w: 1_200.0, returned_w: 0.0, drawn_kwh: 14.2, returned_kwh: 0.0 }),
-            generators: vec![GeneratorFold { machine: "solar_panel".into(), count: 6, running: 6, watts: 640.0, solar: true, ..Default::default() }],
+            // Made, drawn, used and given back that add up: 1840 W made, 1310 W used, 150 W back
+            // to the ship, so 380 W into the battery (the flow chart draws each).
+            ship: Some(ShipFeed { drawn_w: 0.0, returned_w: 150.0, drawn_kwh: 14.2, returned_kwh: 3.1 }),
+            generators: vec![GeneratorFold { machine: "solar_panel".into(), count: 6, running: 6, watts: 1_840.0, solar: true, ..Default::default() }],
             batteries: vec![BatteryFold { machine: "battery".into(), count: 1, charge_wh: 11_200.0, capacity_wh: 13_500.0 }],
         },
         air: Air {
@@ -311,6 +313,41 @@ pub(crate) fn fill_operator_state(state: &mut GuiState, planted: bool) {
     let (view, tiles) = operator_view(state, planted);
     state.homes.home_view = Some(view);
     state.homes.home_tiles = tiles;
+    state.homes.home_history = operator_history();
+}
+
+/// Six game hours of the operator's readings up to the view's moment, one sample a step: the sun
+/// rising on the panels, the loads coming and going, the ship covering the morning's shortfall and
+/// taking the afternoon's spare, the battery and the tanks filling, the air breathing with the
+/// household. Made by fixed curves, so a snapshot draws the same lines every time.
+pub(crate) fn operator_history() -> humanity_systems::home_view::history::History {
+    use humanity_systems::home_view::history::{History, Sample, STEP_S};
+    let mut h = History::default();
+    let end = 80_000.0_f64;
+    let mut t = end - 6.0 * 3600.0;
+    while t <= end {
+        let k = 1.0 - (end - t) / (6.0 * 3600.0);
+        let sun = (k * std::f64::consts::FRAC_PI_2).sin() as f32;
+        let making = 1_840.0 * sun;
+        let using = 1_310.0 + 240.0 * ((t / 900.0).sin() as f32) + 120.0 * ((t / 170.0).sin() as f32).max(0.0);
+        let drawn = (using - making).max(0.0);
+        let spare = (making - using - 380.0).max(0.0);
+        h.record(Sample {
+            t,
+            making_w: making,
+            using_w: using,
+            drawn_w: drawn,
+            returned_w: spare,
+            battery_wh: 6_000.0 + 5_200.0 * k as f32,
+            water_l: 3_700.0 + 275.6 * k as f32 + 20.0 * ((t / 1300.0).sin() as f32),
+            water_making_lpm: 0.48,
+            water_using_lpm: 0.24,
+            o2_pct: 20.8 + 0.06 * ((t / 2100.0).sin() as f32),
+            co2_pct: 0.07 + 0.012 * ((t / 1700.0).cos() as f32),
+        });
+        t += STEP_S;
+    }
+    h
 }
 
 /// The operator's page, its words in one frame on his screen's 2560 points (a desktop, every widget
@@ -488,11 +525,11 @@ fn the_water_lines_say_what_each_machine_does() {
     let lines = water_lines(&state, &w);
     let none = tf("your_home.from_air_none", &[("running", &7), ("n", &7), ("lpm", &"0.00")]);
     assert!(lines.iter().any(|l| l.starts_with("Air handler") && l.ends_with(&none)), "the coils say no water is condensing: {lines:?}");
-    let zero = tf("ship_status.lpm", &[("n", &"0.0")]);
+    let zero = tf("home_systems.lpm", &[("n", &"0.0")]);
     assert!(lines.iter().all(|l| !l.contains(&zero)), "no line reads as making 0.0 L a minute: {lines:?}");
     let inflow = tf("your_home.tank_inflow", &[("what", &t("your_home.inflow_unnamed")), ("n", &"0.1")]);
     assert!(lines[0].ends_with(&inflow), "the cistern's inlet is on its tank's line: {lines:?}");
-    assert!(lines.iter().any(|l| l.starts_with("Water pump") && l.ends_with(&tf("ship_status.lpm", &[("n", &"2.0")]))), "the pump is a maker: {lines:?}");
+    assert!(lines.iter().any(|l| l.starts_with("Water pump") && l.ends_with(&tf("home_systems.lpm", &[("n", &"2.0")]))), "the pump is a maker: {lines:?}");
     let heats = tf("your_home.treats", &[("running", &1), ("n", &1), ("lpm", &"0.1")]);
     assert!(lines.iter().any(|l| l.starts_with("Water heater") && l.ends_with(&heats)), "the heater passes water through, making none: {lines:?}");
     let some = Water { from_air: vec![MakerFold { machine: "air_handler".into(), count: 7, running: 7, lpm: 0.48 }], ..Default::default() };
@@ -563,10 +600,10 @@ fn no_water_line_prints_a_zero_rate_for_something_flowing() {
         ..Default::default()
     };
     let lines = water_lines(&state, &w);
-    let zero = tf("ship_status.lpm", &[("n", &"0.0")]);
+    let zero = tf("home_systems.lpm", &[("n", &"0.0")]);
     assert!(lines.iter().all(|l| !l.contains(&zero)), "a trickle reads as a flow: {lines:?}");
     assert!(lines[0].ends_with(&tf("your_home.tank_inflow", &[("what", &t("your_home.inflow_unnamed")), ("n", &"0.01")])), "the inlet's hundredths: {lines:?}");
-    assert!(lines[1].ends_with(&tf("ship_status.lpm", &[("n", &"0.01")])), "the pump's hundredths: {lines:?}");
+    assert!(lines[1].ends_with(&tf("home_systems.lpm", &[("n", &"0.01")])), "the pump's hundredths: {lines:?}");
     assert!(lines[2].ends_with(t("your_home.none_flowing")), "running, nothing flowing, in words: {lines:?}");
     assert_eq!(lines[3], format!("Spare pump: {}", tf("your_home.running_of", &[("running", &0), ("n", &1)])), "not running: no rate");
     assert!(lines[4].starts_with("Water heater") && lines[4].ends_with(t("your_home.none_flowing")), "the heater, nothing through it: {lines:?}");

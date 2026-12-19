@@ -98,12 +98,11 @@ Planned, not built yet: People.
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
 | **Play** (the category's own page) | Opens Play, the game in one place: the world you go into and its Enter the world button, your characters, quests, inventory and crafting. It never starts the game by itself. | Desktop only |  |
-| Your home | Your home in the game, all of it on one page: crops, animals, water, power, air, storage and machines, and what needs you in the world. | Desktop only |  |
+| Your home | Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world. | Desktop only |  |
 | Characters | Choose who you play and the world you play in. | Desktop only |  |
 | Quests | Quests in the game, step by step. | Desktop only |  |
 | Inventory | What you have, where it is kept, and what you wear. | Desktop and website | `/inventory` |
 | Crafting | Recipes, and making things from what you have. | Desktop and website | `/crafting` |
-| Ship status | Your home's power, water and air right now, and its tie to the ship's reactor. | Desktop only |  |
 
 Planned, not built yet: Worlds, Servers.
 

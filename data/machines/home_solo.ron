@@ -1211,7 +1211,7 @@
             id_prefix: "bedroom", machine: "wall_screen", zone: "home", room: "room-bedroom",
             origin: (36.8, 4.74, 1.92), along: (-1.0, 0.0, 0.0), rotation: 0.0,
             size_m: Some((1.92, 1.08)), gap_m: 0.1, rows: 2,
-            pages: ["inventory", "crafting", "quests", "maps", "ship_status", "homes"],
+            pages: ["inventory", "crafting", "quests", "maps", "your_home", "homes"],
         ),
         (
             id_prefix: "bedroom", machine: "wall_screen", zone: "home", room: "room-bedroom",

@@ -27,6 +27,32 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, the ship's status is part of Your home: one chart for the ship's power and the home's
+
+The Ship status page is gone: its power, water and air are Your home's widgets now (the menu's Play
+row and the wall screens that showed Ship status show Your home). Power opens with what the home
+makes, uses and the balance in large figures, then one chart of where the power comes from (the
+home's own generators, the ship, the battery) and where it goes (the home's machines, the battery,
+back to the ship), each band as wide as its watts; then the battery and what the home has drawn
+from and given back to the ship in all, and a line of each over time. Water is the same: what
+comes in, what is used, the tanks, the store over time. Air shows its oxygen and carbon dioxide
+over time under its readings. One toggle picks how far back every graph goes (10 minutes, an hour,
+6 hours, a day of game time); the choices are `graph_minutes` in `data/gui/your_home.ron`. The
+graphs fill while the world runs and start empty each time the app starts. Air no longer reads 0%
+before you enter the world (BUG-551). Docs left out of date:
+- `docs/design/navigation-redesign.md` (the table naming "Your place"'s pages) and
+  `docs/design/navigation.md` (line naming Ship status under Play): Ship status is no page now;
+- `docs/design/player-home.md`, the bedroom table's `_ship_status` cell: that wall's cell shows
+  Your home (`_your_home`);
+- `docs/reference/ui-navigation-map.md`, its opening paragraph names Ship status among the pages
+  the map added;
+- `data/help/topics.json`, Your home's second line ("It is for looking, not changing") is out of
+  date since companion play rung 2 (2026-11-29) put the machines' controls on the page;
+- `docs/user/creating/modding-basics.md` (the files a person may edit): `data/gui/your_home.ron`
+  gained the graphs' spans;
+- `docs/outreach/since-last-update.md`: worth a line for the next post (the ship's and the
+  home's power in one chart, graphs over time).
+
 ### 2026-12-18, "The band roof's members" (ship generator rung 4)
 
 The colony module's glass roof now stands on its ribs, gutters and columns at their real sizes (white
@@ -71,6 +97,7 @@ in the commit (docs/design/navigation-redesign.md 13.17). Out of date: `data/hel
 notifications topic ("The bell at the top shows how many notices..."; the website's mute "its bell"
 is still right); nothing else found in `docs/user/` (getting-started's dot is the tray icon's,
 still right), `docs/admin/` or `docs/OVERVIEW.md`.
+
 
 ### 2026-12-18, "Every ship is plated, not bare water" (ship generator goal 2, the materials look)
 

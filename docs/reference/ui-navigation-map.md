@@ -67,7 +67,6 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Quests            -> Quests page
 |   |- Inventory         -> Inventory page
 |   |- Crafting          -> Crafting page
-|   |- Ship status       -> Ship status page
 |   |  (planned, `new`, not drawn: Worlds, Servers)
 |- Dev            -> Dev page
 |   |- Bugs              -> Bug report page

@@ -559,6 +559,8 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
     let snap = crate::engine::editor::editor_snapshot(state);
     crate::engine::home_plot::history_after_move(&mut state.construction_history, snap);
     crate::engine::world_load::refresh_home_content(state);
+    // Your home's graphs were the other home's readings (home_view/history.rs).
+    state.gui_state.homes.home_history.clear();
     if let Some(door) = state.gui_state.build.ship_structure.as_ref().and_then(crate::engine::home_plot::own_door) {
         state.fps_spawn = door;
         crate::engine::home_plot::put_player_at(state, door);

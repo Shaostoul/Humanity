@@ -1561,9 +1561,6 @@
         { id: "characters", href: "/download", icon: "user", label: "Characters", key: "nav.characters", hint: "Choose who you play and the world you play in.", hintKey: "nav.characters_hint", desktop: true }, // i18n-exempt: en.json's words for its key
         { id: "play", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint" }, // i18n-exempt: en.json's words for its key
         { id: "worlds", href: "/download", icon: "globe", label: "Worlds", key: "nav.worlds", hint: "The worlds kept on this computer: carry on with one, or start a new one.", hintKey: "nav.worlds_hint", desktop: true } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "your_place", label: "Your place", key: "realm.group_your_place", items: [ // i18n-exempt: en.json's words for its key
-        { id: "ship_status", href: "/download", icon: "rocket", label: "Ship status", key: "nav.ship_status", hint: "Your home's power, water and air right now, and its tie to the ship's reactor.", hintKey: "nav.ship_status_hint", desktop: true } // i18n-exempt: en.json's words for its key
       ] }
     ] },
     { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key

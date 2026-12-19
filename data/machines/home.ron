@@ -1878,7 +1878,7 @@
             size_m: Some((1.92, 1.08)),
             gap_m: 0.1,
             rows: 2,
-            pages: ["inventory", "crafting", "quests", "maps", "ship_status", "homes"],
+            pages: ["inventory", "crafting", "quests", "maps", "your_home", "homes"],
         ),
         (
             id_prefix: "bedroom",

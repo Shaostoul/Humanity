@@ -55,6 +55,9 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.world.air_temp_c = asr.temp_c;
         state.gui_state.world.air_breathable = asr.breathable;
     }
+    // Your home's graphs: the readings just copied, one sample every ten game seconds while the
+    // world runs (a held world's clock stands still, so it adds none; home_view/history.rs).
+    record_history(state);
 
     // ── Live machine walk-up card stats (v0.724, machine
     // info-window overhaul): patch each label's stat rows
@@ -553,4 +556,24 @@ pub(crate) fn run(state: &mut EngineState) {
         crate::engine::mess_hall::frame(state);
     }
 
+}
+
+/// One sample of the home's readings for Your home's graphs, from the GuiState mirrors this
+/// frame filled, on the game clock (`humanity_systems::home_view::history`).
+fn record_history(state: &mut EngineState) {
+    let w = &state.gui_state.world;
+    let sample = humanity_systems::home_view::history::Sample {
+        t: humanity_systems::time::elapsed_now(&state.data_store),
+        making_w: w.power_generation,
+        using_w: w.power_consumption,
+        drawn_w: w.power_ship.drawn_w,
+        returned_w: w.power_ship.returned_w,
+        battery_wh: w.power_battery_wh,
+        water_l: w.water_stored_l,
+        water_making_lpm: w.water_production_lpm,
+        water_using_lpm: w.water_demand_lpm,
+        o2_pct: w.air_o2_pct,
+        co2_pct: w.air_co2_pct,
+    };
+    state.gui_state.homes.home_history.record(sample);
 }

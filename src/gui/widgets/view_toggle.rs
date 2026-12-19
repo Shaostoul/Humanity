@@ -61,6 +61,8 @@ pub enum Picture {
     List,
     /// Four tiles.
     Cards,
+    /// No picture: the word alone (a span of time, "1 hour", has no picture that says it better).
+    None,
 }
 
 /// One segment of [`show_choices`]: its word and the key of its hover hint, and its picture.
@@ -104,8 +106,11 @@ pub fn show_choices(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, ch
         .iter()
         .map(|v| ui.painter().layout_no_wrap(v.word.to_string(), egui::FontId::proportional(size), Color32::PLACEHOLDER))
         .collect();
-    let widths: Vec<f32> = galleys.iter().map(|g| pad.x * 2.0 + icon + theme.spacing_xs + g.size().x).collect();
-    let height = (size + pad.y * 2.0).max(theme.compact_button_height);
+    let icon_room = |p: Picture| if p == Picture::None { 0.0 } else { icon + theme.spacing_xs };
+    // A finger's size on a phone (widgets::touch), each segment and the row's height.
+    let least = super::touch::min(ui);
+    let widths: Vec<f32> = galleys.iter().zip(choices).map(|(g, v)| (pad.x * 2.0 + icon_room(v.picture) + g.size().x).max(least.x)).collect();
+    let height = (size + pad.y * 2.0).max(theme.compact_button_height).max(least.y);
     let (outer, _) = ui.allocate_exact_size(Vec2::new(widths.iter().sum(), height), Sense::hover());
     let radius = theme.pill_radius.min(height / 2.0).round().clamp(0.0, 255.0) as u8;
     let painter = ui.painter().clone();
@@ -131,7 +136,7 @@ pub fn show_choices(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, ch
         let ink = if on { theme.text_on_accent() } else if resp.hovered() { theme.text_primary() } else { theme.text_secondary() };
         let icon_rect = Rect::from_min_size(Pos2::new(rect.left() + pad.x, rect.center().y - icon / 2.0), Vec2::splat(icon));
         paint_icon(&painter, v.picture, icon_rect, ink);
-        let text_pos = Pos2::new(icon_rect.right() + theme.spacing_xs, rect.center().y - galleys[k].size().y / 2.0);
+        let text_pos = Pos2::new(rect.left() + pad.x + icon_room(v.picture), rect.center().y - galleys[k].size().y / 2.0);
         painter.galley(text_pos, galleys[k].clone(), ink);
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, v.word));
         if resp.hovered() {
@@ -197,6 +202,7 @@ fn paint_icon(painter: &egui::Painter, picture: Picture, rect: Rect, ink: Color3
                 painter.rect_filled(tile, egui::CornerRadius::same(1), ink);
             }
         }
+        Picture::None => {}
     }
 }
 

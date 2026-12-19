@@ -301,14 +301,8 @@
     "your-home": {
       "title": "Your home",
       "body": [
-        "Your home in the game, all of it on one page: crops, animals, water, power, air, storage and machines, and what needs you in the world.",
+        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world.",
         "It is for looking, not changing: to tend things, go into the world."
-      ]
-    },
-    "ship-status": {
-      "title": "Ship status",
-      "body": [
-        "Your home's power, water and air as its machines report them right now, and its link to the ship's reactor. It is made to be read from across a room, on a screen on the wall."
       ]
     },
     "bugs": {

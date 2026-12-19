@@ -324,7 +324,7 @@ fn the_page_fits_a_phone() {
     for d in your_home::Domain::ALL.into_iter().filter(|d| your_home::present(*d, view, &state)) {
         assert!(words.iter().any(|(w, _, _)| w == d.title()), "the {} section was not drawn", d.title());
     }
-    assert!(words.iter().any(|(w, _, _)| w.starts_with(humanity_core::i18n::t("ship_status.making"))), "an open section's rows were drawn");
+    assert!(words.iter().any(|(w, _, _)| w.starts_with(humanity_core::i18n::t("home_systems.making"))), "an open section's rows were drawn");
     for (w, r, clip) in &words {
         // Scrolled out of sight below the screen is not a fault.
         if r.max.y < clip.min.y || r.min.y > clip.max.y {

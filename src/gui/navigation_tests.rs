@@ -108,7 +108,7 @@ fn every_page_in_the_rows_exists() {
         ("humanity", vec!["mission", "directory", "governance", "laws", "rules", "donate", "roadmap", "devlog"]),
         ("apps", vec!["notes", "calendar", "calculator", "music", "websites"]),
         ("library", vec!["how_to"]),
-        ("play", vec!["your_home", "characters", "quests", "inventory", "crafting", "ship_status"]),
+        ("play", vec!["your_home", "characters", "quests", "inventory", "crafting"]),
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),
         // Cheats (2026-12-11): its page holds every cheat, so it has no row.
         ("cheats", vec![]),

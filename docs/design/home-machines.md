@@ -216,8 +216,9 @@ All of these live on `MachineHome` and count **only the household's own machines
 
 Readers: the Construction page (`src/gui/pages/construction.rs`), the Home page
 (`src/gui/pages/homes.rs`), `src/gui/pages/home_whose.rs`, and the time away
-(`humanity_systems::crafting::away`). The control room's ship status screen
-(`src/gui/pages/ship_status.rs`) shows the live readings the systems publish instead.
+(`humanity_systems::crafting::away`). Your home's power, water and air widgets
+(`src/gui/pages/your_home/systems.rs`, the Ship status page until 2026-12-18) show the live
+readings the systems publish instead.
 
 ### 2.8 Grow machines and their plants
 

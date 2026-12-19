@@ -1426,8 +1426,8 @@ bedroom's walls are the one place that has all the game's pages at once.
 code that day): the acre went with the seed ship, and the homestead on a cell of the generated ring
 (data/homes/homestead.ron, its household data/machines/home_cell.ron) puts the same ten pages round
 its command seat, as minimum-home.md section 5.1 asks ("one swivel seat facing the trunk's screens,
-every page of the game on them at once"): Maps and Ship status on the trunk's face in front of the
-seat; Inventory, Crafting, Quests and Home on the back wall; Chat, Tasks, Calendar and the Profile
+every page of the game on them at once"): Maps and Your home on the trunk's face in front of the
+seat (Your home since 2026-12-18, when the Ship status page folded into it); Inventory, Crafting, Quests and Home on the back wall; Chat, Tasks, Calendar and the Profile
 page on the north wall behind it. The room is 3 x 2 m, so each picture is 0.80 x 0.45 m (36 inches),
 read from about 0.7 m by the rule under "Reading them" below (14 px x 0.45 / 0.72 = 8.75 px). The
 acre's walls, as they were, are in the table: its households (home.ron, home_solo.ron) stay as files
@@ -1438,7 +1438,7 @@ Homestead's households):
 
 | Wall | Cells, read left to right facing it | Size and height |
 |---|---|---|
-| South (the hall side, z 38), facing north | top row: Inventory, Crafting, Quests; bottom row: Maps, Ship status, Home | two rows of three, x 34.15 to 40.29 (clear of the door at 40.55 to 41.45); bottom row 0.5 to 1.64 m over the floor, top row 1.74 to 2.88 m |
+| South (the hall side, z 38), facing north | top row: Inventory, Crafting, Quests; bottom row: Maps, Your home (Ship status until 2026-12-18), Home | two rows of three, x 34.15 to 40.29 (clear of the door at 40.55 to 41.45); bottom row 0.5 to 1.64 m over the floor, top row 1.74 to 2.88 m |
 | West (x 34), facing east | Chat, Tasks, Calendar | one row over the bed (the bed is 0.68 m tall), 1.3 to 2.44 m over the floor, z 30.93 to 37.07 |
 | East (x 42) | the Profile page's own screen beside the mirror (`profile_screen_1`, kept as it was) | 1.14 x 0.64 m, 1.2 m up |
 
@@ -1450,10 +1450,12 @@ leave the walk in from the hall door clear (the storeys rig walks it: scripts/te
 
 **Which pages, and why** (enumerated from the code, data/gui/navigation.json and docs/PAGES.md, not
 from memory). The game's own menu is the top menu's Play row (Play, Characters, Worlds, Servers,
-Quests, Inventory, Crafting, and now Ship status) and the I key (Inventory); the brief added the
-map, skills, the body and health page, chat, tasks, calendar and the Home page.
+Quests, Inventory, Crafting, and then Ship status) and the I key (Inventory); the brief added the
+map, skills, the body and health page, chat, tasks, calendar and the Home page. Ship status folded
+into Your home on 2026-12-18 (docs/design/companion-play.md, "The dashboard, as built"), and its
+cells show Your home.
 
-- On the walls: Inventory, Crafting, Quests, Maps, Ship status, Home (the Homes page), Chat, Tasks,
+- On the walls: Inventory, Crafting, Quests, Maps, Your home, Home (the Homes page), Chat, Tasks,
   Calendar; nine cells.
 - The body and health page, and Skills: the Profile page (`profile`, `GuiPage::Profile` since the page cleanup of 2026-11-27,
   whose sections are Body, Identity, Skills and the rest). It already has its own screen beside the
@@ -1473,8 +1475,8 @@ the picture's size over the distance. The game's lens is 90 degrees tall (`setti
 default), so on the operator's 2560 x 1440 frame a 14-pixel line of a page on a 1.08 m tall picture
 d metres away is about 14 x 1.08 / d pixels tall, and his 65-inch TV at about 4 ft makes one pixel
 about 1.6 minutes of arc. Body text reads comfortably at 8 pixels or more (about 13 minutes of arc),
-so from about 1.9 m; a page's headings (about 20 pixels) from 2.7 m, and the Ship status page's
-large figures (about 38 pixels) from the middle of the room. Bigger pictures did not fit: two rows of
+so from about 1.9 m; a page's headings (about 20 pixels) from 2.7 m, and Your home's large figures
+(about 30 pixels, the power, water and air widgets' `figures`) from about 4 m. Bigger pictures did not fit: two rows of
 100-inch screens need 2.7 m of the 3 m wall and three of them 7 m of the south wall's 6.4 m. So the
 walls are laid for seeing everything at once from the middle of the room and reading the one you
 step up to; a text size per screen (drawing its page at more than one pixel per point, so a wall
@@ -1588,7 +1590,8 @@ reading.
    warning, the first edit to a cell turning its wall into ordinary instances that save), every page
    screen in view taking turns (`engine::screens::framed_in_view`), the Bedroom laid as the control
    room (the operator's 2026-11-21 direction; the screens den keeps its screens), and the Ship status
-   page (pages/ship_status.rs). LEFT FOR LATER, its own rung: the model viewer's GPU pieces in each
+   page (folded into Your home on 2026-12-18: its power, water and air widgets,
+   src/gui/pages/your_home/systems.rs). LEFT FOR LATER, its own rung: the model viewer's GPU pieces in each
    surface's renderer so the 3D view draws on a wall. It is not small: the viewer's pipelines,
    bind groups and its offscreen target live in the app screen's egui renderer
    (`gui/model_view/`), so each surface needs its own set (or a shared one keyed by surface) and a

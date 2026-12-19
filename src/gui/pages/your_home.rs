@@ -365,9 +365,9 @@ fn card(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &
             super::herd::draw_rows_under_counts(ui, theme, &view.herd);
             hands(ui, theme, "your_home.hands_animals");
         }
-        Domain::Water => systems::water(ui, theme, state, view),
-        Domain::Power => systems::power(ui, theme, state, view),
-        Domain::Air => systems::air(ui, theme, view, layout),
+        Domain::Water => systems::water(ui, theme, state, view, layout),
+        Domain::Power => systems::power(ui, theme, state, view, layout),
+        Domain::Air => systems::air(ui, theme, state, view, layout),
         Domain::Storage => systems::storage(ui, theme, view),
         Domain::Machines => machines::machines(ui, theme, state, view, sends),
         Domain::Drone => machines::drone(ui, theme, view, sends),
@@ -517,14 +517,14 @@ fn headline(d: Domain, view: &HomeView, state: &GuiState) -> String {
             if w.capacity_l > 0.0 {
                 tf("your_home.stat_full", &[("n", &format!("{:.0}", (w.stored_l / w.capacity_l * 100.0).clamp(0.0, 100.0)))])
             } else {
-                tf("ship_status.lpm", &[("n", &lpm_text(w.making_lpm))])
+                tf("home_systems.lpm", &[("n", &lpm_text(w.making_lpm))])
             }
         }
         Domain::Power => match battery_pct(view) {
             Some(pct) => tf("your_home.stat_charged", &[("n", &format!("{pct:.0}"))]),
             // Watts up to ten thousand, then kilowatts (a ship's feed reads "69.3 kW", not "69282 W").
             None if view.power.making_w >= 10_000.0 => tf("your_home.stat_kw", &[("n", &format!("{:.1}", view.power.making_w / 1000.0))]),
-            None => tf("ship_status.watts", &[("n", &format!("{:.0}", view.power.making_w))]),
+            None => tf("home_systems.watts", &[("n", &format!("{:.0}", view.power.making_w))]),
         },
         Domain::Air => {
             if view.air.known {
@@ -582,13 +582,13 @@ fn tile_words(d: Domain, view: &HomeView, state: &GuiState) -> String {
 fn power_state(view: &HomeView) -> (Standing, &'static str) {
     let p = &view.power;
     if p.balance_w >= 0.0 {
-        (Standing::Good, "ship_status.power_ok")
+        (Standing::Good, "home_systems.power_ok")
     } else if p.ship.is_some() {
-        (Standing::Good, "ship_status.power_ship")
+        (Standing::Good, "home_systems.power_ship")
     } else if battery_pct(view).is_none_or(|v| v > BATTERY_LOW_PCT) {
-        (Standing::Watch, "ship_status.power_battery")
+        (Standing::Watch, "home_systems.power_battery")
     } else {
-        (Standing::Act, "ship_status.power_low")
+        (Standing::Act, "home_systems.power_low")
     }
 }
 
@@ -716,11 +716,11 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
         Domain::Water => {
             let w = &view.water;
             let (s, key) = if w.making_lpm >= w.using_lpm {
-                (Standing::Good, "ship_status.water_ok")
+                (Standing::Good, "home_systems.water_ok")
             } else if w.days_left >= WATER_SHORT_DAYS {
-                (Standing::Watch, "ship_status.water_store")
+                (Standing::Watch, "home_systems.water_store")
             } else {
-                (Standing::Act, "ship_status.water_short")
+                (Standing::Act, "home_systems.water_short")
             };
             let mut parts = vec![t(key).to_string()];
             if w.capacity_l > 0.0 && w.using_lpm > 0.0 {
@@ -741,9 +741,9 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
             if !a.known {
                 (Standing::Good, t("your_home.air_ship").to_string())
             } else if a.breathable {
-                (Standing::Good, t("ship_status.air_ok").to_string())
+                (Standing::Good, t("home_systems.air_ok").to_string())
             } else {
-                (Standing::Act, t("ship_status.air_bad").to_string())
+                (Standing::Act, t("home_systems.air_bad").to_string())
             }
         }
         Domain::Storage => {
@@ -908,7 +908,7 @@ fn rows(ui: &mut Ui, theme: &Theme, salt: &str, rows: &[(&str, String)]) {
 pub(crate) fn water_lines(state: &GuiState, w: &humanity_systems::home_view::Water) -> Vec<String> {
     let mut out = Vec::new();
     for f in &w.tanks {
-        let mut words = tf("ship_status.litres_of", &[("n", &format!("{:.0}", f.litres)), ("cap", &format!("{:.0}", f.capacity_l))]);
+        let mut words = tf("home_systems.litres_of", &[("n", &format!("{:.0}", f.litres)), ("cap", &format!("{:.0}", f.capacity_l))]);
         if f.inflow_lpm > 0.0 {
             let what = water_inlet_name(state, &f.machine).unwrap_or_else(|| t("your_home.inflow_unnamed").to_string());
             words = format!("{words}, {}", tf("your_home.tank_inflow", &[("what", &what), ("n", &lpm_text(f.inflow_lpm))]));
@@ -922,7 +922,7 @@ pub(crate) fn water_lines(state: &GuiState, w: &humanity_systems::home_view::Wat
         let rate = match (f.running, f.lpm > 0.0) {
             (0, _) => String::new(),
             (_, false) => format!(", {}", t("your_home.none_flowing")),
-            (_, true) => format!(", {}", tf("ship_status.lpm", &[("n", &lpm_text(f.lpm))])),
+            (_, true) => format!(", {}", tf("home_systems.lpm", &[("n", &lpm_text(f.lpm))])),
         };
         out.push(format!("{}: {words}{rate}", machine_name(state, &f.machine)));
     }

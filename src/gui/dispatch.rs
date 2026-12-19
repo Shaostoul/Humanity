@@ -23,7 +23,7 @@ use super::pages::{
     apps, bugs, calculator, calendar, chat, cheats, crafting, devlog, donate, governance,
     dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, mission, music, notes, orgs, play, profile_page, quests,
     files, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
-    wallet, watch, websites, ship_status, your_home,
+    wallet, watch, websites, your_home,
 };
 use super::theme::Theme;
 use super::{GuiPage, GuiState};
@@ -89,7 +89,6 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Testing => testing::draw(ctx, theme, state),
         GuiPage::Websites => websites::draw(ctx, theme, state),
         GuiPage::Play => play::draw(ctx, theme, state),
-        GuiPage::ShipStatus => ship_status::draw(ctx, theme, state),
         GuiPage::YourHome => your_home::draw(ctx, theme, state),
         GuiPage::Menu => super::pages::menu::draw(ctx, theme, state),
     }
@@ -152,7 +151,6 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Testing => "testing",
         GuiPage::Websites => "websites",
         GuiPage::Play => "play",
-        GuiPage::ShipStatus => "ship_status",
         GuiPage::YourHome => "your_home",
         GuiPage::Menu => "menu",
     }
@@ -214,7 +212,6 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Testing,
     GuiPage::Websites,
     GuiPage::Play,
-    GuiPage::ShipStatus,
     GuiPage::YourHome,
     GuiPage::Menu,
 ];

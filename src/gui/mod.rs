@@ -468,10 +468,6 @@ pub enum GuiPage {
     /// it and never goes into the world. pages/play.rs. (A Play variant of v0.360, a tab folding Crafting and Studio, went
     /// in v0.415.0: an unrelated page of the same name.)
     Play,
-    /// Ship status (in-world screens rung 3, the control room, 2026-11-27): the home's power, water
-    /// and air live, and its tie to the ship's reactor, the numbers the HUD's line and the dev
-    /// MCP's game_home_state read. pages/ship_status.rs. Desktop only (no game on the web).
-    ShipStatus,
     YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home, read only, under Play. pages/your_home.rs.
     Menu, // The Menu page, every page in one list (docs/design/navigation-redesign.md section 4, 2026-11-30): pages/menu/.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,

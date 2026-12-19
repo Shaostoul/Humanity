@@ -365,6 +365,13 @@ impl System for AtmosphereSystem {
     fn tick(&mut self, world: &mut hecs::World, dt: f32, data: &DataStore) {
         self.elapsed += dt;
         if self.elapsed < self.tick_interval {
+            // A held world (the app open, the world not entered: dt 0, engine/world_hold.rs) never
+            // steps, so its readout is the home's air as it stands, published here (BUG-551: it stayed
+            // at the all-zero default, "not breathable", beside live power and water). A running
+            // world publishes at its next step, within the tick interval.
+            if dt <= 0.0 {
+                publish_air_status(world, data);
+            }
             return;
         }
         let step_dt = self.elapsed;
@@ -557,6 +564,24 @@ mod tests {
         assert!((s.o2_pct - 21.0).abs() < 1.0, "home O2 ~21%, got {}", s.o2_pct);
         assert!((s.pressure_atm - 1.0).abs() < 0.01, "1 atm, got {}", s.pressure_atm);
         assert!(s.breathable, "Earth-like home air is breathable");
+    }
+
+    /// A HELD world still shows the home's air (BUG-551, 2026-12-18): with the app open and the world
+    /// not entered, the systems tick with dt 0 (engine/world_hold.rs), so the air step never runs; the
+    /// readout stayed at its all-zero default and Ship status said "0.0% oxygen, not breathable"
+    /// beside live power and water, which publish every tick.
+    #[test]
+    fn a_held_world_still_shows_the_home_air() {
+        use humanity_core::ecs::systems::System;
+        use humanity_core::hot_reload::data_store::DataStore;
+        let mut data = DataStore::new();
+        data.insert("air_status", std::sync::Mutex::new(AirStatus::default()));
+        let mut world = hecs::World::new();
+        world.spawn((HomeAir::default(), EnclosedSpace::new_sealed(14_000.0)));
+        let mut sys = AtmosphereSystem::new();
+        sys.tick(&mut world, 0.0, &data);
+        let s = *data.get::<std::sync::Mutex<AirStatus>>("air_status").unwrap().lock().unwrap();
+        assert!((s.o2_pct - 21.0).abs() < 1.0 && s.breathable, "a held world shows the home's air: {s:?}");
     }
 
     // (The v0.618 test that a 25 W scrubber held three people's oxygen, and that cutting its power
