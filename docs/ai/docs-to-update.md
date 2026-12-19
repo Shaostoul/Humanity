@@ -27,6 +27,10 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, (BUG-553): a Commons room keeps working with one server down, and a room bridged no more is left
+
+In the desktop app a Commons room (a chat room two or more of your servers bridge) is now made of the servers whose channel lists bridge it, whether or not each is signed in at that moment: when one server's connection drops, the room stays in the Commons, its dot for that server goes, the number beside it still counts both, and what you type goes through the other server. A Commons room that fewer than two of your servers bridge any more (deleted, no longer federated, or the servers unlinked) is left for the same room on the server you are on, else #global. Updated in the same commit: `docs/design/federation-ux.md` (the Commons rules and build order 7), FEATURES.md. Out of date: nothing found in `docs/user/`, `docs/admin/` or `data/help/` (no guide describes the chat Commons; the in-app Commons explainer's words already say "two or more of your servers"). Delete this entry once checked.
+
 ### 2026-12-18, the four corners' top left: Back and Forward beside Life (13.19)
 
 With the four corners chosen, the top bar now holds Back and Forward alone beside Life's corner (each

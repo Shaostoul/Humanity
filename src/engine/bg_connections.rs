@@ -56,6 +56,10 @@ pub(crate) fn pump_background_connections(gs: &mut GuiState, dt: f32, notices: &
     pump_carrier_history(gs);
     // Each signed-in server's federation list: which of my servers a Commons room may merge.
     crate::gui::pages::chat::pump_federation_links(gs);
+    // A Commons view whose room fewer than two of my servers bridge now is left (BUG-553): checked
+    // every frame, after the lists and links of this one, so a switch, a deleted room and an unlink
+    // all end the same way, in the Chat page and in the chat box alike.
+    crate::gui::pages::chat::leave_if_unbridged(gs);
     redial_dropped(gs);
 }
 

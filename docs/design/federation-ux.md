@@ -10,6 +10,9 @@
 **Checked against the code 2026-12-11:** the main room is #global (renamed from #general;
 `MAIN_CHANNEL` in crates/humanity-protocol/src/chat_access.rs), and add-by-key checks for a
 3,904-character Dilithium3 server key, not 64 hex.
+**Checked against the code 2026-12-19:** a Commons room is made of my servers whose channel lists
+bridge it, signed in at the moment or not (build order 7, BUG-553), in `src/gui/pages/chat/commons.rs`
+`commons_carriers` (the build order below names chat.rs, where it lived before 2026-10-24).
 
 ## The mental model (canonical wording, reuse everywhere)
 
@@ -70,8 +73,11 @@ SERVERS
 
 Rules:
 - A room appears in the Commons when it is federated and at least two of
-  the user's connected servers carry it; it then leaves the per-server
-  lists (never duplicated).
+  the user's servers carry it; it then leaves the per-server
+  lists (never duplicated). "Carry" is what each server's channel list last
+  said, not whether its socket is up this moment (build order 7): a carrier
+  that drops keeps the room in the Commons, its dot goes, and lines go by
+  another.
 - Federated on only ONE of your servers: stays under that server with a
   small bridge badge (bridged somewhere, but you have one door).
 - **Send routing = resilience made visible**: a Commons message is sent
@@ -182,6 +188,25 @@ graph; it never walks it for you.
      disagree about which servers a Commons room is.
    Later rungs: per-channel per-peer bridge scoping (a room bridged with only some peers), and
    the extended graph for the Federation Directory, which reads the same lists.
+7. DONE 2026-12-19 (BUG-553): **A Commons room outlives one carrier's socket, and a view of a room
+   bridged no more is left.** Found in the operator's chat box: #fire-disciples, open as a Commons
+   room, showed "No messages here yet" over a message box saying "#fire-disciples: no connected
+   server carries this room". Two faults. The group was counted by who was signed in, so with two
+   carriers the room stopped being a Commons room whenever either socket dropped or a switched-to
+   server was signing in: it jumped to the other server's own list and the open view had no route,
+   though the other server carried it (the failover promised above never happened with two). And
+   a Commons view whose room stopped being bridged (he had deleted #fire-disciples on
+   united-humanity.us, then on public.guide) stayed open with no carrier, as nothing ever left it.
+   - A room's carriers are my servers whose channel list marks it federated (the list each last
+     sent: a dropped socket leaves it as it was), grouped by links as in 6. A server with no list
+     yet (not signed in this run) carries nothing. Who is signed in now decides only the dots, the
+     count shown beside the room is how many servers bridge it, and the send goes by a carrier
+     whose socket is up (`commons_route`).
+   - Every frame, a Commons view whose room fewer than two of my servers bridge is left
+     (`leave_if_unbridged`, called from engine/bg_connections.rs): for the same room on the active
+     server when it lists it, else #global, else its first room, as a deleted room's reader lands
+     in #global. The room, where it still exists, is in its server's own list. The Chat page and
+     the chat box draw the same conversation, so both are covered.
 
 ## Related
 

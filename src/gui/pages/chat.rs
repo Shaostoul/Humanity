@@ -177,7 +177,7 @@ mod commons;
 pub use commons::FederationLinks;
 pub(crate) use commons::{
     commons_carriers, commons_room_of, commons_room_read_only, commons_rooms, commons_rooms_carried_by, commons_route, in_commons,
-    open_commons_room, pump_federation_links, CommonsRoom,
+    leave_if_unbridged, open_commons_room, pump_federation_links, CommonsRoom,
 };
 // The message rows and the composer: one copy each, for the Chat page and the chat box on the
 // other pages (gui/chat_box.rs, 2026-12-18; the chat footer's before it, 2026-11-15).

@@ -27,14 +27,16 @@ use crate::gui::GuiState;
 pub(crate) struct CommonsRoom {
     /// Channel id/name (the wire channel string).
     pub name: String,
-    /// How many of my signed-in servers carry it.
+    /// How many of my servers bridge it, signed in now or not (the dots say which are).
     pub carriers: usize,
     /// Any carrier holds unread activity in this room.
     pub unread: bool,
     /// The signed-in carriers' urls, for the at-a-glance identity-color dots on the room row
-    /// (field test 6: WHICH servers relay a room, without menus) and for hiding the room from
-    /// exactly those servers' own lists.
+    /// (field test 6: WHICH servers relay a room, without menus).
     pub carrier_urls: Vec<String>,
+    /// Every carrier's url, signed in now or not: the servers whose own lists leave the room out,
+    /// so a carrier whose socket dropped does not show it a second time.
+    pub member_urls: Vec<String>,
 }
 
 /// The room name behind a Commons view id ("commons:global" -> "global"),
@@ -74,9 +76,11 @@ pub(crate) struct CommonsCarriers {
 }
 
 impl CommonsCarriers {
-    /// Whether this is a Commons room at all: two or more of them signed in.
+    /// Whether this is a Commons room at all: two or more of my servers bridge it, whether or not
+    /// each is signed in at this moment (BUG-553: a carrier whose socket drops keeps the room, and
+    /// a line typed there goes by another, `commons_route`).
     pub fn is_commons(&self) -> bool {
-        self.signed_in >= 2
+        self.active as usize + self.parked.len() >= 2
     }
 }
 
@@ -91,11 +95,19 @@ fn link_key(url: &str) -> String {
     crate::gui::widgets::image_cache::http_base(url).to_lowercase()
 }
 
-/// The servers that carry `room` as a bridged room and are linked to each other: my servers that
-/// mark it federated, grouped by their federation links (either one's list naming the other), the
-/// group holding the active server if two or more of it are signed in, else the largest such
+/// The servers that carry `room` as a bridged room and are linked to each other: my servers whose
+/// channel list marks it federated, grouped by their federation links (either one's list naming
+/// the other), the group holding the active server if it holds two or more, else the largest such
 /// group. A server whose list has not arrived is linked to nobody. Servers in no group of two
 /// keep the room in their own list (federation-ux.md, build order 6).
+///
+/// The group is made of the servers' LISTS, not of who is signed in at this moment (BUG-553,
+/// 2026-12-19): before, a room two servers bridged stopped being a Commons room the moment either
+/// socket dropped (or while a switched-to server signed in), so the open view had no route and
+/// said "no connected server carries this room" though the other server carried it, and the room
+/// jumped between the Commons and a server's own list. A list stays what its server last said
+/// until the server sends another, so a dropped socket changes only `signed_in`: the dots, and
+/// which carrier a line goes by.
 pub(crate) fn commons_carriers(state: &GuiState, room: &str) -> CommonsCarriers {
     // (link key, signed in, None = the active server or Some(parked index)).
     let mut nodes: Vec<(String, bool, Option<usize>)> = Vec::new();
@@ -126,13 +138,13 @@ pub(crate) fn commons_carriers(state: &GuiState, room: &str) -> CommonsCarriers 
         }
     }
     let roots: Vec<usize> = (0..n).map(|i| root(&mut up, i)).collect();
-    let signed_in = |r: usize| (0..n).filter(|&i| roots[i] == r && nodes[i].1).count();
-    let active_group = (0..n).find(|&i| nodes[i].2.is_none()).map(|i| roots[i]).filter(|&r| signed_in(r) >= 2);
+    let size = |r: usize| (0..n).filter(|&i| roots[i] == r).count();
+    let active_group = (0..n).find(|&i| nodes[i].2.is_none()).map(|i| roots[i]).filter(|&r| size(r) >= 2);
     let chosen = active_group.or_else(|| {
-        // The largest group of two or more signed in; on a tie, the first listed.
+        // The largest group of two or more; on a tie, the first listed.
         let mut best: Option<(usize, usize)> = None;
         for i in 0..n {
-            let count = signed_in(roots[i]);
+            let count = size(roots[i]);
             if count >= 2 && best.map_or(true, |(_, c)| count > c) {
                 best = Some((roots[i], count));
             }
@@ -171,7 +183,9 @@ pub(crate) fn in_commons(state: &GuiState, server: &str, room: &str) -> bool {
 /// room's carriers and connected, else through the first parked carrier with a live socket. The
 /// send (chat.rs `send_composed_content`), the message box's limit (line_limit.rs), the composer
 /// hint and read-only all ask this, so the server shown is the one the line goes to. (false,
-/// None): no carrier is connected.
+/// None): no carrier is connected. A carrier whose socket dropped is still one of the room's
+/// (BUG-553), so with two carriers the line goes by the other: the failover the Commons promises
+/// (federation-ux.md, "Send routing = resilience made visible").
 pub(crate) fn commons_route(state: &GuiState, room: &str) -> (bool, Option<usize>) {
     let c = commons_carriers(state, room);
     if c.active && active_connected(state) {
@@ -211,7 +225,7 @@ pub(crate) fn commons_room_read_only(state: &GuiState, room: &str) -> Option<boo
 }
 
 /// The Commons rooms: every room some server of mine marks federated whose linked carriers
-/// (`commons_carriers`) number two or more signed in.
+/// (`commons_carriers`) number two or more, signed in now or not.
 pub(crate) fn commons_rooms(state: &GuiState) -> Vec<CommonsRoom> {
     let mut names: Vec<String> = state.chat.chat_channels.iter().filter(|c| c.federated).map(|c| c.id.clone()).collect();
     for conn in &state.chat.connections {
@@ -230,11 +244,14 @@ pub(crate) fn commons_rooms(state: &GuiState) -> Vec<CommonsRoom> {
             let unread_in = |chs: &Vec<crate::gui::ChatChannel>| chs.iter().any(|ch| ch.id == name && ch.unread);
             let mut unread = false;
             let mut carrier_urls = Vec::new();
+            let mut member_urls = Vec::new();
             if c.active {
                 unread |= unread_in(&state.chat.chat_channels);
+                let url = norm_server_url(&state.servers.server_url);
                 if connected {
-                    carrier_urls.push(norm_server_url(&state.servers.server_url));
+                    carrier_urls.push(url.clone());
                 }
+                member_urls.push(url);
             }
             for &i in &c.parked {
                 let conn = &state.chat.connections[i];
@@ -242,18 +259,51 @@ pub(crate) fn commons_rooms(state: &GuiState) -> Vec<CommonsRoom> {
                 if conn.identified {
                     carrier_urls.push(conn.url.clone());
                 }
+                member_urls.push(conn.url.clone());
             }
-            Some(CommonsRoom { carriers: c.signed_in, unread, carrier_urls, name })
+            Some(CommonsRoom { carriers: member_urls.len(), unread, carrier_urls, member_urls, name })
         })
         .collect()
 }
 
 /// The Commons rooms `server_url` is a carrier of: the rooms that list moves to the COMMONS
 /// section. A room another group of my servers bridges, but this server is not linked to, stays in
-/// this server's own list.
+/// this server's own list. A carrier signed out at the moment counts too (`member_urls`), so the
+/// room is never shown both in the Commons and in that server's list.
 pub(crate) fn commons_rooms_carried_by(state: &GuiState, server_url: &str) -> std::collections::HashSet<String> {
     let me = norm_server_url(server_url);
-    commons_rooms(state).into_iter().filter(|r| r.carrier_urls.iter().any(|u| *u == me)).map(|r| r.name).collect()
+    commons_rooms(state).into_iter().filter(|r| r.member_urls.iter().any(|u| *u == me)).map(|r| r.name).collect()
+}
+
+/// Once a frame, on the page state (engine/bg_connections.rs): a Commons view whose room is bridged
+/// no more, because a server deleted the room, stopped federating it or stopped linking with the
+/// others, is left (BUG-553). It goes to the same room on the active server when that server
+/// lists it, else to the active server's #global, else to its first room. Before, the view stayed
+/// open with no carrier: an empty room whose message box said "no connected server carries this
+/// room" (the operator's #fire-disciples, 2026-12-19, deleted on one server and then the other),
+/// while the room, where it still existed, sat in that server's own list. Nothing is said: the
+/// room is where the list shows it, as a deleted room's reader lands in #global
+/// (`land_if_room_gone`).
+pub(crate) fn leave_if_unbridged(state: &mut GuiState) {
+    let Some(room) = commons_room_of(&state.chat.chat_active_channel) else { return };
+    if commons_carriers(state, room).is_commons() {
+        return;
+    }
+    let room = room.to_string();
+    let main = humanity_protocol::chat_access::MAIN_CHANNEL;
+    let listed = |id: &str| state.chat.chat_channels.iter().any(|c| c.id == id);
+    let to = if listed(&room) {
+        room
+    } else if listed(main) || state.chat.chat_channels.is_empty() {
+        main.to_string()
+    } else {
+        state.chat.chat_channels[0].id.clone()
+    };
+    log::info!("The Commons room #{} is bridged by fewer than two of my servers now: opening #{to}", &state.chat.chat_active_channel["commons:".len()..]);
+    state.chat.chat_active_channel = to;
+    state.chat.chat_reply_to = None;
+    state.chat.chat_messages.clear();
+    state.chat.history_fetched = false;
 }
 
 /// When a server's federation list is asked for again: links change by an operator's decision,
@@ -480,12 +530,115 @@ mod tests {
         );
     }
 
+    /// A server that has not signed in yet this run has no channel list (the relay sends it only
+    /// on a signed-in socket), so it bridges nothing yet. (Before BUG-553 this test gave the
+    /// half-connected server a list and asked that it not count: a list-holding server that is not
+    /// signed in is now one whose socket dropped, and it does count, below.)
     #[test]
-    fn unidentified_connections_do_not_count_as_carriers() {
+    fn a_server_that_has_not_signed_in_yet_has_no_list_and_carries_nothing() {
         let mut state = GuiState::default();
         state.chat.connections.push(conn("https://a", true, &[("global", true, false)]));
-        state.chat.connections.push(conn("https://b", false, &[("global", true, false)]));
+        state.chat.connections.push(conn("https://b", false, &[]));
         link(&mut state, "https://a", "https://b");
-        assert!(commons_rooms(&state).is_empty(), "a half-connected server is not a carrier yet");
+        assert!(commons_rooms(&state).is_empty(), "a server with no list yet is not a carrier");
+    }
+
+    /// The operator's two servers, as his app holds them (2026-12-19): united-humanity.us active,
+    /// public.guide parked, linked both ways, both bridging #global and #fire-disciples, both
+    /// signed in.
+    fn operators_two_servers() -> GuiState {
+        let mut state = GuiState::default();
+        state.servers.server_url = "https://united-humanity.us".to_string();
+        state.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
+        state.chat.chat_channels = [("global", true), ("fire-disciples", true), ("local", false)]
+            .iter()
+            .map(|(id, federated)| ChatChannel { id: id.to_string(), name: id.to_string(), federated: *federated, ..Default::default() })
+            .collect();
+        let mut pg = conn("https://public.guide", true, &[("global", true, false), ("fire-disciples", true, false)]);
+        pg.ws = Some(crate::net::ws_client::WsClient::recording().0);
+        state.chat.connections.push(pg);
+        link(&mut state, "https://united-humanity.us", "https://public.guide");
+        link(&mut state, "https://public.guide", "https://united-humanity.us");
+        state
+    }
+
+    /// BUG-553: a Commons room outlives one carrier's socket. Before, a room two servers bridged
+    /// stopped being a Commons room when either socket dropped: it left the Commons for the other
+    /// server's own list, and its open view had no route, so the message box said "no connected
+    /// server carries this room" while the other server carried it. Now the room is the servers'
+    /// lists: it stays, its dots show only the carrier signed in, a line goes by that carrier,
+    /// and the dropped server's own list still leaves it out. Seen red 2026-12-19 with the group
+    /// counted by who is signed in, as before: "still a Commons room with one socket down"
+    /// (`commons_rooms` empty).
+    #[test]
+    fn a_carrier_whose_socket_drops_keeps_the_room_and_a_line_goes_by_the_other() {
+        let mut state = operators_two_servers();
+        let uh = norm_server_url("https://united-humanity.us");
+        assert_eq!(commons_rooms(&state).iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), vec!["fire-disciples", "global"]);
+
+        // public.guide's socket drops (bg_connections.rs `link_frame`).
+        state.chat.connections[0].ws = None;
+        state.chat.connections[0].identified = false;
+        let rooms = commons_rooms(&state);
+        let room = rooms.iter().find(|r| r.name == "fire-disciples").expect("still a Commons room with one socket down");
+        assert_eq!(room.carriers, 2, "both servers still bridge it");
+        assert_eq!(room.carrier_urls, vec![uh.clone()], "the dots show only the carrier signed in");
+        assert!(commons_rooms_carried_by(&state, "https://public.guide").contains("fire-disciples"), "and public.guide's own list does not show it a second time");
+        assert_eq!(commons_route(&state, "fire-disciples"), (true, None), "a line goes by united-humanity.us");
+
+        // The other way round: the active server's socket is down, public.guide's is up.
+        state.chat.connections[0].ws = Some(crate::net::ws_client::WsClient::recording().0);
+        state.chat.connections[0].identified = true;
+        state.chat.ws_client = None;
+        assert_eq!(commons_route(&state, "fire-disciples"), (false, Some(0)), "a line goes by public.guide");
+
+        // Both down: the room is still theirs, and no line can go (the message box says so).
+        state.chat.connections[0].ws = None;
+        state.chat.connections[0].identified = false;
+        assert!(commons_carriers(&state, "fire-disciples").is_commons());
+        assert_eq!(commons_route(&state, "fire-disciples"), (false, None));
+    }
+
+    /// BUG-553: the operator's #fire-disciples, deleted on united-humanity.us and then on
+    /// public.guide (his game.log, 2026-12-19). The open Commons view of a room bridged no more is
+    /// left: for the same room on the active server when it still lists it, else for #global; a
+    /// room still bridged, or with only a socket down, keeps its view. Before, the view stayed
+    /// open, empty, with "no connected server carries this room" in its message box. Seen red
+    /// 2026-12-19 with `leave_if_unbridged` returning at once: "deleted on the active server, the
+    /// view lands in #global" (left: "commons:fire-disciples", right: "global").
+    #[test]
+    fn a_commons_view_whose_room_is_bridged_no_more_is_left_for_where_the_room_still_is() {
+        let mut state = operators_two_servers();
+        let open = |state: &mut GuiState| {
+            open_commons_room(state, "fire-disciples");
+            state.chat.chat_messages.push(crate::gui::ChatMessage { content: "kept?".into(), channel: "fire-disciples".into(), ..Default::default() });
+            state.chat.history_fetched = true;
+        };
+        open(&mut state);
+        leave_if_unbridged(&mut state);
+        assert_eq!(state.chat.chat_active_channel, "commons:fire-disciples", "a room still bridged keeps its view");
+        state.chat.connections[0].ws = None;
+        state.chat.connections[0].identified = false;
+        leave_if_unbridged(&mut state);
+        assert_eq!(state.chat.chat_active_channel, "commons:fire-disciples", "so does one with a socket down");
+
+        // Deleted on the active server: the room lives on public.guide alone, in its own list.
+        state.chat.chat_channels.retain(|c| c.id != "fire-disciples");
+        leave_if_unbridged(&mut state);
+        assert_eq!(state.chat.chat_active_channel, "global", "deleted on the active server, the view lands in #global");
+        assert!(state.chat.chat_messages.is_empty() && !state.chat.history_fetched, "with its own history to read");
+        assert!(!commons_rooms_carried_by(&state, "https://public.guide").contains("fire-disciples"), "public.guide's own list shows the room");
+
+        // Deleted on public.guide instead: the same room on the active server.
+        state.chat.chat_channels.push(ChatChannel { id: "fire-disciples".into(), name: "fire-disciples".into(), federated: true, ..Default::default() });
+        open(&mut state);
+        state.chat.connections[0].channels.retain(|c| c.id != "fire-disciples");
+        leave_if_unbridged(&mut state);
+        assert_eq!(state.chat.chat_active_channel, "fire-disciples", "the room as the active server has it");
+
+        // A view that is not a Commons view is never touched here.
+        state.chat.chat_active_channel = "lost".into();
+        leave_if_unbridged(&mut state);
+        assert_eq!(state.chat.chat_active_channel, "lost", "a plain room is land_if_room_gone's");
     }
 }
