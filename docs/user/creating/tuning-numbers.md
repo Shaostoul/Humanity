@@ -2,7 +2,8 @@
 
 **Checked against the code 2026-12-11 (version 0.1589.7); again 2026-12-11 (hot reload):
 `manufacturing.ron`, `garden/nutrients.ron`, `environment/climate.ron` and the cooking and preserving
-parts of `food_system.ron` are now read again a moment after you save them.** Read
+parts of `food_system.ron` are now read again a moment after you save them; again 2026-12-19 (version
+0.1593.0): `gui/your_home.ron` added.** Read
 [modding-basics.md](modding-basics.md) first: it says where the data folder is and how to edit a file
 safely.
 
@@ -108,6 +109,7 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 | `food_system.ron` | nutrition per 100 g, spoilage, preserving and cooking methods | the cooking and preserving parts a moment after you save; nutrition, spoilage and what eating a meal does only at start (restart) |
 | `environment/climate.ron` | each world's temperature, air pressure and wind | a moment after you save ([weather-and-climate.md](weather-and-climate.md)) |
 | `world/death.ron` | what dying costs in the Realistic death mode: how long your pack stays, how close you must be to take it back | restart |
+| `gui/your_home.ron` | the Your home page: `tile_size` (a crop place's tile), `card_width` and `stat_width` (the least widths of a widget card and a status tile), in points, and `air`, each reading's scale and the band where it is good (oxygen and carbon dioxide from OSHA, pressure and temperature from the International Space Station's cabin range, each source named in the file) | on the next frame (the page's Arrange control writes the same file) |
 | `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view | when the server starts (for people who run a server) |
 
 "A moment after you save" means these files are among the game's lists, which the running game
