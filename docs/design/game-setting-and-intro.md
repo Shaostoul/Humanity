@@ -264,8 +264,25 @@ link stays what carries a person aboard, so its reach and the field lifeline are
 DNA is what the link reaches, so a body not grown from your genes cannot carry you. Because the
 respawner works from the genes you were born with, not the dead body's damaged copy, no radiation
 damage carries over to the new body. The pages keep this design's word, "mind" (the operator,
-2026-12-19: "we can keep mind for now."). The waking animation is his to choose (rule 1 so far: it
-feels like the edge of sleep).
+2026-12-19: "we can keep mind for now.").
+
+**The waking animation**, his idea the same day: "What if we're an explosion of light? Instead of
+being printed we burst into existence?" OPEN. *Recommended reading:* the light is the mind
+arriving, not the body being made.
+- **What the player sees:** the respawner grows the body out of sight. When the link catches the
+  new body's genes, the feed that dimmed at death (rule 1) comes back as a burst of white light
+  that clears into the room. Nobody watches a body being printed; you burst back into being.
+- **What others see:** the respawner flares, and a person stands in it. In a home or general
+  services that flare is how people know someone has come back.
+- **Why not a body made of light** (D): light makes matter only in pairs of matter and antimatter,
+  so a body made from light would come with an equal body of antimatter. And its energy, mc^2 for
+  70 kg, is 6.3e18 J, about 1,500 megatons. That is a quarter of what building a whole ring of
+  100,000 homes takes, and 520 times the charge that jumps a 10-ring train a light-year (master
+  plan 3.22.8 and 3.22.7).
+- **So nothing new is made up:** the light shows the link reaching you, which section 2.5's first
+  item already covers. A body that grows in moments stays item 4.
+- **Flashes:** one burst a respawn stays under the usual limit of three flashes a second. Even so,
+  it gets a softer setting for people sensitive to bright flashes.
 
 The teleporter's problem is a feed that ends here while another begins there. Under these rules no
 feed ever begins, because none ever ended. And rule 3 is what makes a final death possible
