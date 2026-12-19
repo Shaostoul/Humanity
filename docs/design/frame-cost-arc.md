@@ -452,7 +452,7 @@ Shell PSO with the cloud switch on would have left the atmosphere shell at
 its 10 to 25 ms and the brief's own expectations (limb near 1 ms, Sahara
 near 0.2) unmet. The cloud shell had to be alone on the only program that
 keeps the march. The pipeline-per-class table is in
-`docs/design/shader-organization.md`.
+`docs/design/shader-organization.md` (deleted).
 
 Gate, `probe-sweep --operator-config`, same five-vantage list and order in
 both boots, B0 = the shipped v0.1315.1 exe (a byte-identical copy), B1 =

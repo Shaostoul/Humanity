@@ -3221,3 +3221,10 @@ many pictures go across, which stands in for File Explorer's four icon sizes. Fi
 two, Tiles (an icon with the name, type and size beside it) and Content (one row per file with a
 preview line and its details), are not built. Next: add both to the same toolbar, as data-driven
 views the pickers share, and remember the choice per place as the pickers already do.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 10a6f884b:docs/design/library.md`.
+
+- `library.md` (at 10a6f884b): the 2026-05-26 plan for one Library page with Files, Software and Web tabs: the Files page became the catalog of files, the software directory the Apps page, and the Library is [library-catalog.md](library-catalog.md).

@@ -12,7 +12,7 @@ the 73 `.wgsl` files under `assets/shaders/` are loaded** (36 are loaded by noth
 see section 3. **Related:** [render-frame.md](render-frame.md) (the passes that draw with these
 pipelines), [docs/dev/adding-shaders.md](../dev/adding-shaders.md) (the step-by-step how-to),
 [frame-cost-arc.md](frame-cost-arc.md) (why classes and switches exist, with the measurements),
-[shader-organization.md](shader-organization.md) (superseded by this document), and the rules in
+`docs/design/shader-organization.md` (deleted; see "Earlier documents this replaces" at the end), and the rules in
 [docs/ai/renderer.md](../ai/renderer.md).
 
 ## 1. What it is for
@@ -431,3 +431,10 @@ bindings 11 and 12 if nothing will read them, freeing two texture slots; extend
 - `crates/humanity-core/src/vertex.rs`: `Vertex`, `SkinnedVertex`.
 - Tests: `pipeline.rs` (`permutation_tests`, `shadow_cutout_tests`, `taa_motion_tests`),
   `shader_loader.rs` tests, `tests/bind_group_entry_lint.rs`, `tests/scene_format_lint.rs`.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 10a6f884b:docs/design/shader-organization.md`.
+
+- `shader-organization.md` (at 10a6f884b): the 2026-07-26 split of the megashader's source into numbered parts and the 2026-09-18 class table. It answered the operator's question "Is there any particular reason you didn't break each shader down to its own file? Wouldn't a bunch of individual shader files be better than a single monolithic file?": one shader program, its source in parts, as this document describes.

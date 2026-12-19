@@ -2514,7 +2514,7 @@ agreement), so ad-blocking defaults do not apply there.
    echo, fixed). Left (the parity doc): DM rows need a working reply before their
    pill; native should offer Pin only where the relay allows it; the rails and
    modals as view modules.
-2. **PARKED (operator, 2026-10-22: "Let's avoid working on this for now."). Studio and streaming (Track S).** `docs/design/studio-streaming.md`. Native
+2. **PARKED (operator, 2026-10-22: "Let's avoid working on this for now."). Studio and streaming (Track S).** `docs/design/studio-watch.md` (its first vision moved there from `docs/design/studio-streaming.md` (deleted)). Native
    capture, encode and stream shipped (v0.853 to v0.854), so build the widget on
    web first and mirror once native transport exists. Order: S0 persistent
    session, S1 web studio widget and modal, S2 viewer widgets and modal, S3
@@ -2579,7 +2579,7 @@ agreement), so ad-blocking defaults do not apply there.
 8. **Native trade UI completion.** DONE: the page has sent `trade_response`
    and `trade_confirm` since v0.756, and since v0.1433.0 a completed trade
    moves the items (see Tier D above).
-9. **Library, the federated file and media catalog.** `docs/design/library.md`.
+9. **Library, the federated file and media catalog.** `docs/design/files-showcase.md` (the plan was `docs/design/library.md` (deleted)).
    The Files engine first (trust-tiered LRU cache, bounded disk by construction,
    identity by content hash), then the Files UI, pin and torrent, perceptual
    dedup, federation aggregation, and folding Tools / Browser / Resources in.

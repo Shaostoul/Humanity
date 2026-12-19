@@ -150,3 +150,10 @@ hub on both apps: one card per page of the Humanity row from `data/humanity/card
 `tests/page_parity_lint.rs` pair), each card's words and hint by key. A card names the page it opens on
 each app (`page` or `library` for the desktop, `web` for the website), since the Directory is the
 desktop's Identity page and the Accord a Library page there.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/design/web_vs_native_capabilities.md`.
+
+- `web_vs_native_capabilities.md` (at 1e9c3e1c5): an early "web as control plane, native as gameplay runtime" split; the `humanity://` launcher it recommended was never built.

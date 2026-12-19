@@ -502,3 +502,10 @@ tables in section 3.
 Nothing renders the catalog yet, so its names are plain English in the data. When the Play hub, the
 skills page, quests or tutorials start showing them, add the words with `node scripts/i18n-add.js`
 and point each entry at its key.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show d00e4c1ef:docs/design/gameplay-loops.md`.
+
+- `gameplay-loops.md` (at d00e4c1ef): the 2026-05-30 map of the game's loops and its first build order (v0.329 to v0.342). Its ideas live on in the activity rows here, [body-and-health.md](body-and-health.md) (the nutrition effects) and [drone-mining.md](drone-mining.md).

@@ -12,7 +12,7 @@ from numbered WGSL parts. This doc is the how-to: where the parts are, how a mat
 its code, how to add one, how to iterate live, the naga and FXC gotchas that have actually bitten,
 and the verify bar. The design (why the shader is split into classes, every material type and
 pipeline in depth) is [docs/design/materials-and-pipelines.md](../design/materials-and-pipelines.md);
-the parts and their order are also in [docs/design/shader-organization.md](../design/shader-organization.md);
+the parts and their order are also in [docs/design/materials-and-pipelines.md](../design/materials-and-pipelines.md);
 the rules every renderer change obeys are [docs/ai/renderer.md](../ai/renderer.md). WGSL is the
 WebGPU shading language; naga is the shader translator wgpu uses; FXC and DXC are Microsoft's
 older and newer HLSL compilers, which the DirectX 12 backend hands naga's output to.

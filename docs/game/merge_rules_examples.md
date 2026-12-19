@@ -1,6 +1,6 @@
 # Merge Rules Examples
 
-> **Superseded (2026-12-11):** by [characters-and-servers.md](../design/characters-and-servers.md), which describes per-server saves as built (2026-10-12): each server you play on keeps its own save on your device, made fresh, with only your name, look and outfit crossing over, so nothing from your own world merges into a server's. Kept as a record of the merge-rule examples written for the two-timeline model ([two_timeline_offline_model.md](../design/two_timeline_offline_model.md), also superseded), which were never built.
+> **Superseded (2026-12-11):** by [characters-and-servers.md](../design/characters-and-servers.md), which describes per-server saves as built (2026-10-12): each server you play on keeps its own save on your device, made fresh, with only your name, look and outfit crossing over, so nothing from your own world merges into a server's. Kept as a record of the merge-rule examples written for the two-timeline model (`docs/design/two_timeline_offline_model.md` (deleted), also superseded), which were never built.
 
 ## Purpose
 Provide examples of deterministic merge rules for "Bucket B" (mergeable) state, as
