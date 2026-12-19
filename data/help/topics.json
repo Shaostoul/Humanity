@@ -555,9 +555,6 @@
       "identity",
       "notifications"
     ],
-    "/shipstatus": [
-      "ship-status"
-    ],
     "/studio": [
       "studio-scenes-sources",
       "studio-stream-settings",
