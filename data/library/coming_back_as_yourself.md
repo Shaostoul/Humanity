@@ -19,7 +19,8 @@ themselves. One support was enough to carry them.
 
 So when your body dies, nothing stops. Your mind loses one support and keeps running on the other.
 It feels like the edge of sleep. A respawner grows a new body from the genes you were born with,
-your mind settles into it, and you wake. You remember falling asleep. You remember everything.
+your mind settles into it, and you wake in a burst of white light. You remember falling asleep.
+You remember everything.
 
 It is still you for a plain reason: you are the pattern that keeps running, not the stuff it runs
 on. The molecules in your brain are replaced again and again through your life, and you stay you.
@@ -29,7 +30,7 @@ on. The molecules in your brain are replaced again and again through your life, 
 Three rules keep it honest.
 
 1. **Your view of the world never cuts out.** At death it dims, like falling asleep, and it comes
-   back when you wake.
+   back in a burst of white light when you wake.
 2. **There are never two of you.** A new body is grown only after the old one has died.
 3. **The fleet never wakes a copy.** If a mind ever has no support left, that person has died, and
    the fleet will not make someone new and give them your name.

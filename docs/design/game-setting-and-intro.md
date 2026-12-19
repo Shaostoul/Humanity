@@ -35,7 +35,8 @@ and [leaving-the-ship.md](leaving-the-ship.md)):
   tie the operator asked for between interstellar space and "designing the best Earth homesteads
   possible" (section 1).
 - **Coming back as yourself: one mind on two supports, never copied** (the orchestrator's answer,
-  adopted). Three rules a player can feel: the first-person feed never cuts (death dims it); there
+  adopted). Three rules a player can feel: the first-person feed never cuts (death dims it, and you
+  wake in a burst of white light); there
   are never two of you; the fleet never wakes a copy. The third rule is what makes a final death
   possible without banning anyone (section 2).
 - **The link has an edge:** 1 light-year around each mothership to start, the operator's number.
@@ -246,7 +247,7 @@ grows a new body; the mind settles into it; the person wakes.
 Three rules make it something a player can feel, and each is a rule the code can hold:
 
 1. **Never a gap.** The first-person feed never ends. At death it dims, like the edge of sleep, and
-   it brightens again on waking. That is the direct answer to his "does the first person camera feed
+   on waking it comes back as a burst of white light (the waking animation, below). That is the direct answer to his "does the first person camera feed
    ends for me permanently": no, because nothing stopped.
 2. **Never two.** A new body is grown only after the old one has died, and only one body carries a
    mind at a time. Nothing in the game makes a second of you.
@@ -267,12 +268,13 @@ damage carries over to the new body. The pages keep this design's word, "mind" (
 2026-12-19: "we can keep mind for now.").
 
 **The waking animation**, his idea the same day: "What if we're an explosion of light? Instead of
-being printed we burst into existence?" OPEN. *Recommended reading:* the light is the mind
-arriving, not the body being made.
+being printed we burst into existence?" **DECIDED 2026-12-19**, read this way ("Yes, adopt it"):
+the light is the mind arriving, not the body being made.
 - **What the player sees:** the respawner grows the body out of sight. When the link catches the
   new body's genes, the feed that dimmed at death (rule 1) comes back as a burst of white light
   that clears into the room. Nobody watches a body being printed; you burst back into being.
-- **What others see:** the respawner flares, and a person stands in it. In a home or general
+- **What others see:** the respawner flares, and the person stands at its door (where the game
+  wakes you today). In a home or general
   services that flare is how people know someone has come back.
 - **Why not a body made of light** (D): light makes matter only in pairs of matter and antimatter,
   so a body made from light would come with an equal body of antimatter. And its energy, mc^2 for
@@ -315,7 +317,8 @@ Three places, in the order a new player reaches them. All words are drafts.
 >
 > So when your body dies, nothing stops. Your mind loses one support and keeps running on the other.
 > It feels like the edge of sleep. The respawner grows a new body from the genes you were born with,
-> your mind settles into it, and you wake. You remember falling asleep. You remember everything.
+> your mind settles into it, and you wake in a burst of white light. You remember falling asleep.
+> You remember everything.
 >
 > It is still you for a plain reason: you are the pattern that keeps running, not the stuff it runs
 > on. The molecules in your brain are replaced again and again through your life, and you stay you.
