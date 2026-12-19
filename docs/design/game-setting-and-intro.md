@@ -649,7 +649,7 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
 | 5 | Stepping off | The hangar, as the cargo comes out: loaders and crew moving crates away, other craft in their parking spots, people. **Full control from here: the first free minute starts as you step off.** A sign and a crew member point to Arrivals. | Cargo is drawn on your machine; the crew are the relay's ambient crew. | yours |
 | 6 | The Arrivals desk | Walk up, press E: the receptionist (5.4). | The plot is claimed here, not at join. | 1 to 3 minutes, as long as you like |
 | 7 | The way home | The receptionist gives the opening quest; its first step is "Go home". The HUD marks the way. The walk shows the ship's inside: the Concourse, the drum's curve, First Street. | The Travel objective with `OwnFrontDoor` exists already (docs/FEATURES.md, "The opening"). | a few minutes |
-| 8 | Your door | Your home. The start's opening carries on (First Steps for a Homestead, Settling In for a Cabin) and ends, as now, at your front door looking out. | unchanged | |
+| 8 | Your door | Your home. The start's opening carries on (First Steps; the Cabin's Settling In went with the cabin on 2026-12-18) and ends, as now, at your front door looking out. | unchanged | |
 
 ### 5.2 The ride
 
@@ -792,8 +792,8 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 
 - **The opening quests start at home today** (docs/FEATURES.md, "The opening: the first ten
   minutes"): First Steps is check your vitals, eat, plant, craft a tool, get iron ore, smelt it,
-  build a storage chest, step out of your own front door; the Cabin's Settling In is your vitals, the
-  mess hall, a meal, the recreation room, home. The intro adds one step in front, "Go home" (Travel
+  build a storage chest, step out of your own front door. (The Cabin's Settling In, your vitals, the
+  mess hall, a meal, the recreation room, home, went with the cabin start on 2026-12-18.) The intro adds one step in front, "Go home" (Travel
   to `OwnFrontDoor`, an objective kind that exists), handed over by the receptionist. Nothing else
   in them changes. The opening now begins and ends at your door: you reach it from outside, and you
   finish looking out from it.
@@ -872,7 +872,7 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 | Starts and "Choose where you live" | data/homes/starts.ron; crates/humanity-ship/src/starts.rs; src/gui/pages/where_you_live.rs; Characters; the relay's `assign_home` (src/relay/handlers/game_state.rs) and `game_choose_home` (src/relay/handlers/home_plots.rs) | the same cards at the desk; the plot claimed at check-in instead of at join |
 | One save per world; the look crosses | src/engine/save_slot.rs (`Look`, `fresh_save`); crates/humanity-systems/src/persistence/live_save.rs (`set_aside_erased`) | save fields: checked in, `wake_at`, Hardcore, heir, a generation per person per world; the person's "arrival seen" flag |
 | Guests | src/engine/home_plot.rs `guest_arrival`; respawn at the Commons | general services |
-| The opening quests | data/quests/getting_started.ron (`gs_first_steps`, `gs_first_steps_cabin`); destinations `OwnFrontDoor` and `NearestVolume` | a "Go home" step in front |
+| The opening quests | data/quests/getting_started.ron (`gs_first_steps`; `gs_first_steps_cabin` went with the cabin on 2026-12-18); destinations `OwnFrontDoor` and `NearestVolume` | a "Go home" step in front |
 | The onboarding tour | data/onboarding/tour.json, src/gui/first_minutes.rs | its world step ticks at docking |
 | The ship's districts | Hangar Bay 1, Medical Bay, Cargo Freight, the Concourse, Transit Hub, Armory, Arena, as labelled volumes drawn with filler parts (data/blueprints/ship_structure.ron) | a walkable bay, an Arrivals hall, General Services, the way to First Street |
 | Ambient crew | relay-side crew working chores at sites, with nameplates (docs/FEATURES.md, "Crew Chore AI") | the receptionist's desk; crew in the hangar |

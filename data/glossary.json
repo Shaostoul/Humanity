@@ -2870,7 +2870,22 @@
     "respawner": {
       "term": "Respawner",
       "category": "gaming",
-      "definition": "The pod you wake in after your character dies: it grows a new body for a mind that never stopped. Your home has one, a cabin block shares one, and the public one is in General Services; you choose where to wake on the death screen, and pressing E at a respawner makes it your usual place."
+      "definition": "The pod you wake in after your character dies: it grows a new body for a mind that never stopped. Your home has one, by the lift, and the public one is in General Services; you choose where to wake on the death screen, and pressing E at a respawner makes it your usual place."
+    },
+    "home pod": {
+      "term": "Home pod",
+      "category": "homestead",
+      "definition": "The room under your plot, 18 m below the ship's floor, where your home's machines and stores stand: the workbench, smelter and electronics bench, the battery, the air scrubber, the water recycler, the composter, the cistern and the Barn with your household's crates. Your home's lift rides down to it."
+    },
+    "main street": {
+      "term": "Main Street",
+      "category": "gaming",
+      "definition": "The cross path along the colony ship's floor at its lowest point. Every numbered street between the rows of homes (Street 1, Street 2 and on) joins it, so you can walk from any door to any other along the streets and Main Street."
+    },
+    "studio": {
+      "term": "Studio",
+      "category": "homestead",
+      "definition": "One room to live, cook and sleep in. The homestead's house is a studio beside its wet corner and command center; its wardrobe is where you change how you look."
     },
     "general services": {
       "term": "General Services",

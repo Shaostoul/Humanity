@@ -314,6 +314,30 @@ than the renderer's worker calls `world_build::wait_for_the_compiles()` before i
 (BUG-338: wgpu makes all GPU memory under one lock, and a creation beside the renderer's own build
 crawled and held the frame's uploads behind it).
 
+## Parked rigs and vantages (2026-12-18)
+
+The seed ship was deleted on 2026-12-18 (the ship generator's goal 3: your home is now one cell of
+the generated colony ship's ring). A rig or a screenshot vantage staged in a place that no longer
+exists is **parked**: it refuses with one sentence saying why and what re-staging it needs, and
+boots nothing, rather than walking into empty space and failing for a reason nobody can fix.
+
+- **Rigs parked until they are staged on the ring:** `verify-copresence` (the walk and `--plots`),
+  `verify-shared-build`, `verify-household` and `verify-starts` (all modes of
+  `scripts/verify-copresence.js`, each judge's `PARKED` sentence), `verify-storeys` and
+  `verify-falls` (the acre's two-storey homestead), and `verify-respawn` (the acre's bedroom
+  respawner). Each script's header says what re-staging needs.
+- **The headless walk** (CI's "Headless walk" and `just verify`) walks the cell homestead instead:
+  `scripts/lib/cell-walk.js`, 11 legs, the lift down to the home pod and back.
+- **Vantages:** a vantage in `tests/visual/vantages.json` carrying `"parked": "<why, and what
+  re-staging needs>"` is left out of the probe sweep, which prints that sentence
+  (`scripts/lib/parked-vantages.js`). The ones staged in the acre, on First Street, at the cabin
+  block and in the Commons' old place are parked; the orbit, clock, zone-view and materials ones stay
+  live. Re-staged on the ring home: `home-overview-noon` (so `game_boot`'s default park is live),
+  `home-kitchen-noon`, `home-bathroom-noon`, `home-command-center` and the mirror checks
+  `home-mirror` with `-nobody`, `-away`, `-off` and `-low` (the wet corner's mirror; they were
+  `home-bedroom-command-center` and `home-bedroom-mirror`). `scripts/home-vantages.json` holds the
+  ring home's thirteen vantages.
+
 ## A quick manual boot
 
 A quick boot after a release build, world entry, and where a boot failure is written:

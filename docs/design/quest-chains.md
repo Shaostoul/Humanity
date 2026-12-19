@@ -88,7 +88,8 @@ player may do every branch, in any order, or none.
 ### 1.3 Chain roots are offered, not forced
 
 Each chain's first quest has no prerequisite, so it sits under Available on the Quests page. The
-call made here: the openings (First Steps, Settling In) do not auto-accept seven survival chains
+call made here: the openings (First Steps, and the Cabin's Settling In until it went with the cabin on
+2026-12-18) do not auto-accept seven survival chains
 at once, which would flood the HUD in a new player's first minutes. A quest can only have one
 prerequisite, so a root could not follow both openings anyway. The Quests page's Available list is
 where a player meets them; the opening's last notice can point there.

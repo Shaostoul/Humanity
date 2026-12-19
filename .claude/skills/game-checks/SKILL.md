@@ -28,15 +28,20 @@ operator.
 |---|---|
 | Renderer, shaders, pipelines, bind groups, device, startup | `just verify-runtime` (boot, enter the world, 3 vantages, fails on PANIC) |
 | In-world screens | `just verify-screens`, `just verify-live-screen` |
-| Floors, stairs, ladders, elevators | `just verify-storeys` |
-| Falling, landing, footing | `just verify-falls` |
-| Home starts and choosing where you live | `just verify-starts` |
-| Households, shared building, two players | `just verify-household`, `just verify-shared-build`, `just verify-copresence`, `just verify-second-player` |
+| Floors, stairs, ladders, elevators | `just verify-storeys` (parked since 2026-12-18: see below); the home's lift is walked by the headless walk (`just verify`, `scripts/lib/cell-walk.js`) |
+| Falling, landing, footing | `just verify-falls` (parked) |
+| Home starts and choosing where you live | `just verify-starts` (parked) |
+| Households, shared building, two players | `just verify-household`, `just verify-shared-build`, `just verify-copresence`, `just verify-second-player` (the first three parked) |
 | How a place looks | `just probe-sweep --only <vantage>` (vantages: `tests/visual/vantages.json`), then the `visual-sweep` workflow to judge |
 | An egui page | `just snapshot <page>` or `just snapshots` (needs a GPU: a skipped page prints a note and the run still exits 0) |
 | Frame time | `just perf-sweep`, then `just perf-diff <baseline>` |
 | Memory, processor and video memory the program holds (Title, world, hidden in the tray) | `just measure-footprint` (one boot; a timing rig, so it waits for the operator's heavy programs) |
 | The rig scripts themselves | `just rig-tests` (pure node, no boot) |
+
+**Parked rigs and vantages (2026-12-18).** The rigs and vantages staged in the deleted seed ship
+refuse with one sentence saying why and what re-staging needs, and boot nothing; a vantage marked
+`"parked"` in `tests/visual/vantages.json` is left out of the probe sweep. Which ones, and the
+vantages re-staged on the ring home: `docs/ai/game-boots.md`, "Parked rigs and vantages".
 
 ## Reading the results
 

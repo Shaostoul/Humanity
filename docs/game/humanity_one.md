@@ -5,8 +5,10 @@
 > people as a fleet rather than one ship (its section 3.16), and
 > [the-mothership.md](../design/the-mothership.md), which records the operator's decisions about
 > the ship, the player's acre and the crew. Kept as a record of the first vision and lore document
-> for Humanity 1. The ship that is built today is the zones, corridors and plots of
-> `data/blueprints/ship_structure.ron` (removed; `ShipStructure`, `crates/humanity-ship/src/ship_structure.rs`),
+> for Humanity 1. The ship that is built today is generated from `data/ship/` (since 2026-12-18:
+> the orders in `data/ship/orders/`, the rules in `data/ship/gen_rules.ron`, the shared places in
+> `data/ship/shared_places.ron`; [ship-generator.md](../design/ship-generator.md)), the seed ship's
+> hand-made file `data/blueprints/ship_structure.ron` (removed) deleted, and it is
 > not the `Zone`/`ZoneType` on `HomeStructure` this banner used to name, and the
 > `Ring > Sector > Deck > Block > Room` addressing and the Hub-tab table below match neither.
 

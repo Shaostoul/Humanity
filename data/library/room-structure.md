@@ -6,7 +6,9 @@ folder changes nothing until the program is rebuilt from source; the guide now w
 adding a room type, which does work from a text editor; room layouts are the ship file and your
 home's design (not `data/ships/layout_medium.ron`, which nothing reads); the code path is
 `crates/humanity-ship/src/room_types.rs` (not `src/ship/`); there is no file watch on `rooms.ron`;
-`just validate-data` is for source checkouts only.
+`just validate-data` is for source checkouts only. Again 2026-12-19 (version 0.1593.0): the ship's rooms are
+`data/ship/shared_places.ron` and the home pod's `data/ship/home_pod.ron` since the seed ship
+went; an Elevator's optional `speed_m_s`.
 
 This guide shows you how to add your own room type to the game, and how a
 new building piece is added. No programming knowledge is needed for the
@@ -60,8 +62,9 @@ reference sheets about them: you read them, you do not edit them.
    live in `data/rooms/room_actions.ron`. **Both are read from your data
    folder**, so your edits count.
 2. **Where rooms are** (the walls, and which room type each room gets):
-   the ship file `data/blueprints/ship_structure.ron` (removed) and your home's
-   design, `data/homes/<kind>.ron`. A room gets its type from a labelled
+   the ship's shared places, `data/ship/shared_places.ron`, the home pod
+   under every plot, `data/ship/home_pod.ron`, and your home's design,
+   `data/homes/homestead.ron`. A room gets its type from a labelled
    zone covering it. [Changing your ship or home](/library#ship-and-home)
    explains these files.
 3. **Building pieces** (walls, stairs, ramps, ladders, elevators, decks,
@@ -258,6 +261,10 @@ game.**
 - `guard` and `handrail`: only on the Guard and Handrail entries, the
   measurements of their parts (posts, balusters, the rail). Leave them
   out of any other piece.
+- `speed_m_s` (optional, Elevator only): how fast the lift's car moves,
+  in metres a second, as `Some(1.0)`. Left out, a lift moves at the
+  game's default, 1.5. The home's lift (`home_lift`) carries `Some(1.0)`,
+  18 m from the home pod to the house in 18 seconds.
 
 Want to go deeper? The design rule behind all of this ("anything that
 can exist more than once is a data file, not code") is explained in
