@@ -462,15 +462,6 @@ write a row in Server Settings > ADMIN > Every admin action > Admin log (what wa
 whom); before, only what Server Settings itself ran was logged. Worth a line in
 `docs/admin/SELF-HOSTING.md`'s table of chat commands (around line 1153) and in `docs/admin/breach-plan.md`'s "Notice it".
 
-### 2026-12-18, 863c6fad9 (BUG-533) and a6b7d30f0 (BUG-534): notes are kept encrypted per identity
-
-Notes are now kept encrypted under your identity: on the desktop in a file per identity in the
-`notes` folder beside config.json (no longer in plain text in personal.json), on the website in
-this browser. They open only while your identity is unlocked; locked, the Notes page says so.
-Out of date: the Notes help topic in `data/help/topics.json` ("kept in a file on this computer",
-"kept in this browser"); check its passphrase-lock and Log lines against
-`web/pages/notes-app.js` and `src/gui/pages/notes.rs`.
-
 ### 2026-12-18, "The desktop gets Mission, Rules, Roadmap and Devlog": four desktop pages, Civilization folded into Mission
 
 The desktop app now has its own Mission, Rules, Roadmap and Devlog pages, mirroring the website's.
