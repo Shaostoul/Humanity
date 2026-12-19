@@ -5,6 +5,9 @@
   "current_orchestrator_session": "2026-12-18 orchestrator (desktop app session e0219a39). Lanes it started and their ids are in the newest recent_decisions entries: four corners local_ba1f1030, bug fixes local_32e0424d (idle), desktop pages local_6e8dc643 (idle, keep open), colony ships local_6e1603e0, your home page local_0e74bd65, fleet design local_5491652f.",
   "current_focus": "2026-12-18 evening. v0.1593.0 released and delivered (ab1425318: your home on the generated colony ship, the home pod and lift, the ship frame). NEXT: land the four corners lane's chat box, top-left corner and Play buttons (7daa08ec1 and after); the Your home dashboards, then Inventory in columns, then the Play hub (your home page lane); the colony ships lane's roof members and the home drawn from outside the ship's frame; put master plan 3.22's questions 23 to 30 (the fleet as a train) to the operator; the docs condense pass (journal rotated, CLAUDE.md trim, the cloud project's queue in docs/ai/docs-to-update.md).",
   "open_questions_for_human": [
+    "Fleet design (waiting since 2026-12-19): take the rest of the shield water out of the end discs and collars (train 9.5 to about 5 Gt, a storm refuge under each floor, doses near a star 169 to 307 mSv a year), or keep it? The fleet lane holds it; asked once.",
+    "Close GitHub issues #4, #5, #15, #19, #24, #43, #46: each confirmed fixed (BUG-533/534, BUG-535, BUG-539/540, BUG-541, 9c605087e, BUG-554).",
+    "Issue #6, release seeding (bug lane's plan in the notes folder, issue-6-seeding-plan.md): rungs 2 to 4 open port 51413 and spend transfer allowance. His three answers: the upload cap, every file or archives only, united-humanity.us only or public.guide too.",
     "Ancestry slider words African / Asian / European (MakeHuman says Caucasian), and proportions \"shorter legs / longer legs\" (MakeHuman: unusual / idealistic): rec keep as built.",
     "Map full-detail reach inside a pack: rec keep 100 m until the renderer batches patch draws and the forest cost item lands.",
     "Streets on mapped seawalls (Tracyton Blvd NW): rec rung 3 reads OSM seawalls / retaining walls / embankments as a stepped shore type."
@@ -66,6 +69,21 @@
       "date": "2026-12-18",
       "decision": "Evening direction from the operator, all relayed to lanes: (1) Your home, Ship status and Play become full-width widget dashboards; Play's realm shrinks to three pages (Play hub with the universe/character picker and quests, Your home absorbing Ship status, Inventory in columns for gear, home storage, the fleet with infinity stock and used/given, and crafting) - lane local_0e74bd65 'Your home page'. (2) The four corners lane: the bell opens Chat, notifications a channel, one resizable chat box at the bottom right on every page with the vignette following it, the full-width chat strip gone; the top-left corner loses the Menu button and the bar's path (told to the operator, his to stop); a realm with few pages shows 2-4 buttons instead of its A-to-Z directory. (3) The band's roof: research 4830283fa and dd87a1f46 recommend a clear air-only roof with the shield on still clear-water discs at a train's outer ends; then his disc-locomotive idea (still shipyard discs at the train's ends, standard fixed-size rings, non-rotating homes and a hub facing space, the disc as the jump module, one ring built per star leg, combat as the fleet's resource sink, food by sunlight) - lane local_5491652f 'Fleet design', which landed master plan 3.22 (55d4037ff, 50b48b8be).",
       "why": "Recorded so a fresh orchestrator knows which lane owns which of these and what is still the operator's choice."
+    },
+    {
+      "date": "2026-12-19",
+      "decision": "OPERATOR DIRECTION, before bed: \"do a system check every hour and keep an eye on potential push fails\", and \"Make sure the docs get updated to. The Claude Duet performance is inconsistent.\" Found the duet had done its work: 22 of its PRs (#23 to #45) sat unmerged because docs/ai/cloud-project.md makes the local orchestrator the one who reviews and merges them. All 21 open ones reviewed and merged (fc831c41b), the condense pass among them (PRIORITIES TIER 0 144 KB to about 6 KB; 12 superseded design docs and 29 notes deleted; the org drafts). A docs subagent then wrote the five newest entries (85a088cda); the duet had opened #47 to #51 on the same entries 15 minutes earlier, closed as superseded with a note. Pages deploy fixed after #42 deleted architecture.md (7f65a9b3c).",
+      "why": "Review and merge the duet's PRs the same hour (the hourly check does it); step in on a docs-to-update entry only once it has waited a day with no PR, since the duet runs overnight by itself (memory feedback_docs_handoff_to_cloud.md)."
+    },
+    {
+      "date": "2026-12-19",
+      "decision": "OPERATOR DIRECTION: Play holds all of Play. Verbatim: \"How about instead of just a menu we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how much optimizing we're doing. I have such a big TV that I use.\" Sent to the Your home lane: one Play page with a world banner and working panels (You; Your home; Inventory with Crafting; Quests and fleet); Crafting, Inventory, Quests and Characters fold in under the names rule. The four corners lane: a realm with one page opens it from its corner (landed ee1cbccbd).",
+      "why": "His 65-inch 2560x1440 TV; no duplicate pages (memory project_game_pages_dashboards.md)."
+    },
+    {
+      "date": "2026-12-19",
+      "decision": "Orchestrator call, the steel ship plan (ship generator lane): checked against master plan 1.12 to 1.14 and dae72b7b9, go in six landed steps (34 x 55 plot, the home on it, the 55 x 55 hangar deck, the steel ship's order as the world ship, bare rings with end discs and a 120 m collar, then removing colony_10k/100k/1m). The disc and collar water depth and the hangar deck's height are data values, the first because question on removing the rest of the shield water is open, the second because 13 m is home-grid.md's proposal. Removing the old orders follows his 1.14 words \"stick with the latest calculations/designs for max size\"; tell him in case he wants them back.",
+      "why": "One working before many; KISS; his pending answer becomes a one-number change."
     }
   ],
   "active_scopes_to_avoid": [
@@ -107,6 +125,6 @@
     "2026-12-16 BUG-525 (operator's call): bring increment 4 of docs/design/files-showcase.md forward (smaller copies) so public visitors can really be limited to previews, or leave the tick removed until then."
   ],
   "how_to_resume": "1. `just brief` (version/CI/signing). 2. docs/PRIORITIES.md \"Active focus\" - the top item is fully specified, start implementing rather than investigating. 3. This file for WHY. Note the ONE-GPU rule: `tasklist //FI \"IMAGENAME eq HumanityOS.exe\"` before booting any rig, and never boot beside the operator instance.",
-  "last_updated": "2026-12-18",
+  "last_updated": "2026-12-19",
   "serialization_convention": "Write this file with JSON.stringify(state, null, 2) - two-space indent, the file's actual format (this note said one-space until 2026-10-12, while the file had two; a one-space write re-indented 640 lines). Two sessions serializing with different indents re-churned 800-line diffs against each other (2026-08-29); match this or the diff noise returns."
 }
