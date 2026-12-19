@@ -222,6 +222,19 @@ Each line is written the way a player would hear it; the release notes and
 - The website's notes are back in the backup and the sync between your own devices, still sealed so only your identity opens them.
 - The website's notifications reach you with no tab open, once you have turned them on; the website's bell counts direct messages too, and its folded footer no longer covers the window.
 
+### v0.1594.0 (19 December 2026)
+
+- The bell is now the chat button: a chat box at the bottom right of every page, with your notices as a place in the chat.
+- The four corners say each thing once: Back and Forward beside Life, a corner with one page opens it at once, and the title screen matches the corners and no longer jumps when it opens.
+- Play holds all of Play: one page with your world, your characters and Enter the world across the top, and columns below for you, your home, quests and the fleet, and crafting, as many side by side as your screen fits.
+- The Ship status page is part of Your home now: one chart shows where the power comes from (the home, the ship, the battery) and where it goes, and power, water and air each draw a graph over time, ten minutes to a day.
+- Air no longer reads 0% before you enter the world.
+- The ship's power is counted once: the ship's feed is your home's one supply, and it charges your home's battery too.
+- If the ship ever fails to load, the game says so on screen: which file, which line, what was wrong, and that an update will fix a file newer than the app.
+- Scroll to the top of a chat room to read back to its very first post.
+- A chat room carried by two servers keeps working when one of them is down.
+- Every colony ship is plated, its glass roof stands on ribs, gutters and columns at their real sizes, and seen from far away it stays drawn as it stands.
+
 ### Next release
 
 
