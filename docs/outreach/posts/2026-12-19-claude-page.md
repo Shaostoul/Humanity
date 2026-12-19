@@ -9,6 +9,17 @@ is tracked there). Each post is under X's 280 characters, links counted as 23.
 
 His screenshot goes well with post 1; crop the Windows taskbar off it first.
 
+### The single post he used instead (2026-12-19)
+
+He asked for "a single post, not a thread. Simple", as the comment on a repost, with his screenshot
+of the page. 263 characters, the link counted as 23:
+
+The Claude page in HumanityOS shows what the AI agents building it are doing on my PC: each one's work in progress, their notes, the latest decisions and whether my copy of the app has the newest code. It only reads.
+
+Free and open source: united-humanity.us
+
+The thread below was the first draft.
+
 ### Post 1
 
 HumanityOS is built in the open by one person working with a team of AI agents (Claude Code), several at once. So the app has a page that shows what they are doing, read straight from the computer they work on. 🧵
