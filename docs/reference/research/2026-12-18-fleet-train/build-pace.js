@@ -46,12 +46,14 @@ console.log(`--- the precursor ---\nacrylonitrile from CO2, water and nitrogen: 
 console.log(`the composite: fibre ${f1(FIBRE_MASS_SHARE * 100)}% by mass (60% by volume), resin ${f1((1 - FIBRE_MASS_SHARE) * 100)}%: ` +
   `${f1(FIBRE_MASS_SHARE * 148 + (1 - FIBRE_MASS_SHARE) * KWH.resin)} kWh/kg on E F29's figure alone, ${f1(FIBRE_MASS_SHARE * (148 + KWH.precursor) + (1 - FIBRE_MASS_SHARE) * KWH.resin)} with the precursor (the first version: ${f1(0.6 * 148 + 0.4 * 40)})`);
 
-// masses in Mt from standard-ring.js (floor, shield, hull, roof, air) and the floor area in km2
+// masses in Mt from standard-ring.js (floor, shield, hull, roof, air) and the floor area in km2. The rings
+// are BARE since 2026-12-19 (master plan question 31): no shield, so a thinner hull. The first version's
+// shielded ring D, for comparison: shield 919, hull 135 (22,624 TWh; shield-depth.js prints both).
 const RINGS = {
-  D: { name: 'D, 7,765 x 1,878 m (recommended)', homes: 100595, floor: 91.6, shield: 919, hull: 135, hullMat: 'carbon', roof: 30, air: 8 },
-  C: { name: 'C, 7,765 x 9,318 m (the built 1,000,000 ring)', homes: 500395, floor: 454.6, shield: 4558, hull: 670, hullMat: 'carbon', roof: 139, air: 38 },
-  B: { name: 'B, 2,465 x 2,958 m, carbon', homes: 50000, floor: 45.8, shield: 462, hull: 20, hullMat: 'carbon', roof: 15, air: 4 },
-  A: { name: 'A, 1,000 x 1,200 m, S690QL steel', homes: 7941, floor: 7.5, shield: 77, hull: 31, hullMat: 'steel', roof: 3, air: 1 },
+  D: { name: 'D, 7,765 x 1,878 m (recommended)', homes: 100595, floor: 91.6, shield: 0, hull: 40.45, hullMat: 'carbon', roof: 30, air: 7.66 },
+  C: { name: 'C, 7,765 x 9,318 m (the built 1,000,000 ring)', homes: 500395, floor: 454.6, shield: 0, hull: 200.7, hullMat: 'carbon', roof: 139, air: 38 },
+  B: { name: 'B, 2,465 x 2,958 m, carbon', homes: 50000, floor: 45.8, shield: 0, hull: 6.1, hullMat: 'carbon', roof: 15, air: 4 },
+  A: { name: 'A, 1,000 x 1,200 m, S690QL steel', homes: 7941, floor: 7.5, shield: 0, hull: 9.3, hullMat: 'steel', roof: 3, air: 1 },
 };
 const STEEL_DECK = 1.374, SOIL = 2.6;
 function bill(r, { water = 'water_ice', precursor = true } = {}) {
@@ -75,7 +77,7 @@ for (const k of ['D', 'C', 'B', 'A']) {
   console.log(`\n${r.name}: ${f0(b.mt)} Mt, ${f0(b.twh)} TWh (${f0(b.twh * 1000 / r.homes)} GWh a home); without the precursor ${f0(b0.twh)} TWh (${f0(b0.twh * 1000 / r.homes)} GWh a home)`);
   for (const [n, m, e] of b.parts) console.log(`  ${n}: ${f0(m)} Mt at ${e < 1 ? f2(e) : f1(e)} kWh/kg = ${f0(m * e)} TWh (${f1(m * e / b.twh * 100)}%)`);
   if (k === 'D') {
-    const c = bill(r, { water: 'water_clay' }); console.log(`  with the water from clay-bearing rock instead of ice: ${f0(c.twh)} TWh`);
+    if (r.shield > 0) { const c = bill(r, { water: 'water_clay' }); console.log(`  with the water from clay-bearing rock instead of ice: ${f0(c.twh)} TWh`); }
     console.log(`  nitrogen through the fibre's precursor: ${f0(FIBRE_MASS_SHARE * r.hull * N_PER_FIBRE)} Mt a ring, against about ${f1(r.air * 0.755)} Mt in its air`);
   }
 }
@@ -101,10 +103,11 @@ console.log(`a home of ring D is ${f0(D.mt * 1e6 / RINGS.D.homes)} t of material
 // The leg: stars and jumps. 339 systems within 10 pc (Reyle and others 2021): a Poisson mean nearest neighbour 0.554 n^-1/3.
 const n = 339 / (4 / 3 * PI * 1000), nn = 0.554 * n ** (-1 / 3) * 3.2616;
 console.log(`\n--- the leg ---\nneighbouring star systems near the Sun are about ${f1(nn)} light-years apart on average (derived); at the starting jump reach of 1 light-year a leg is about ${Math.ceil(nn)} jumps`);
-// The jump's charge: c kWh per tonne per light-year, a data row. For a 10-ring train (train.js, with the closures and the wider collars):
-const TRAIN_T = 20.0e9;
+// The jump's charge: c kWh per tonne per light-year, a data row. For a 10-ring train (train.js: bare rings, the discs with their closures, 120 m collars):
+const TRAIN_T = 9.49e9;
 for (const [days, gw] of [[7, 20], [3, 50], [1, 100]]) { const c = gw * 1e6 * days * 24 / (TRAIN_T * 1);
   console.log(`a 1 light-year jump charged in ${days} days at ${gw} GW: c = ${f3(c)} kWh a tonne a light-year; a 10 t drone hold jumping 3 AU then costs ${f3(c * 10 * 3 / 63241 * 1000)} Wh`); }
+// a week's charge at 20 GW dumped into the discs' water, which they keep with bare rings
 { const E = 20e9 * 7 * 86400, waterKg = 2 * 1.92e12; console.log(`an aborted charge of ${f1(E / 3.6e15)} TWh dumped into both discs' water warms it ${f1(E / (waterKg * 4186))} K`); }
 
 // Combat as a sink: the shares of output that arms take on Earth.

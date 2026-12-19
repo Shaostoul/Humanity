@@ -263,8 +263,9 @@ genes a person was born with, and it is rule 2 in his words, only the most recen
 link stays what carries a person aboard, so its reach and the field lifeline are unchanged; the
 DNA is what the link reaches, so a body not grown from your genes cannot carry you. Because the
 respawner works from the genes you were born with, not the dead body's damaged copy, no radiation
-damage carries over to the new body. Whether the pages say "soul" or keep this design's "mind" is
-his; so is the waking animation (rule 1 so far: it feels like the edge of sleep).
+damage carries over to the new body. The pages keep this design's word, "mind" (the operator,
+2026-12-19: "we can keep mind for now."). The waking animation is his to choose (rule 1 so far: it
+feels like the edge of sleep).
 
 The teleporter's problem is a feed that ends here while another begins there. Under these rules no
 feed ever begins, because none ever ended. And rule 3 is what makes a final death possible

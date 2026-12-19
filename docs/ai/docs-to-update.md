@@ -546,10 +546,13 @@ The design is `docs/design/base-service.md`; check what is built against the cod
   update, above); guides that describe the chat box or the top-left buttons wait for this.
 - **The fleet as a train** (2026-12-18, the mothership master plan's section 3.22): a design
   proposal, with nothing built, waiting for the operator's answers to its questions 23 to 30.
+  Question 31 was decided on 2026-12-19: the rings are bare, the discs, skirts and collars (back
+  to 120 m) keep the water, and the player-facing word stays "mind"; the research's section 12
+  and game-setting-and-intro.md 2.1 carry it, and no player guide describes radiation doses yet.
   It proposes one standard ring of about 100,000 homes, rings riding a still spine between two
   still discs that build them, still homes and a hub on the discs, the jump field between the
   discs, one ring a leg, and food by sunlight piped down the axis. Corrected the same day after
-  an independent check (the ends closed by the discs' faces and 200 m collars, the ring's energy,
+  an independent check (the ends closed by the discs' faces and collars, the ring's energy,
   the hull materials, the sunline, the drive sized by power); nothing outside 3.22 and its research
   quoted the old figures. When he decides and the generator builds it, these go out of date:
   - `docs/user/creating/ship-and-home.md`: the order's new fields (`width`, the round-the-ring

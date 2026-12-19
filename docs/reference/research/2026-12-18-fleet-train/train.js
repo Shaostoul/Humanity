@@ -1,7 +1,9 @@
 // The train (2026-12-18, corrected the same day after an independent check): standard rings on a still
 // spine between two still end discs. node train.js
 //
-// The ring is standard-ring.js's D: R 7,765 m, W 1,878 m (39 row pairs), 100,595 homes, 1.456 Gt.
+// The ring is standard-ring.js's D: R 7,765 m, W 1,878 m (39 row pairs), 100,595 homes, 0.442 Gt, BARE
+// since 2026-12-19 (no water shield on its hull: master plan question 31; the first version's shielded
+// ring was 1.456 Gt). The discs, skirts and collars keep their 10 t/m2 of water.
 // Between rings an 80 m gap (a 60 m hub station and two 10 m bearing gaps, as colony-module.js);
 // a still COLLAR of 10 t/m2 water over every gap; a still DISC at each end, 30 m off the end ring.
 //
@@ -9,12 +11,14 @@
 // The correction: that alone left an annulus open at each end (ends.js), so the disc's face carries a
 // still annulus of clear water out to 7,820 m, joined to a SKIRT like a collar that reaches 120 m back
 // over the end ring. Disc, annulus and skirt are one still cup, a tunnel-boring machine's shield; the yard
-// builds each slice behind the face, inside the skirt. And collars are 200 m wide, 60 m over each ring,
-// not 120: ends.js finds lines slipping along the 15 m standoff past a 20 m overlap.
+// builds each slice behind the face, inside the skirt. Collars are 120 m wide, 20 m over each ring: with the
+// first version's shielded rings ends.js found lines slipping along the standoff past a 20 m overlap and
+// widened them to 200 m, but with bare rings that leak is about 0.5 mSv a year against the floors' 30 to
+// 110, not worth 39 Mt more water a collar (ends.js, 2026-12-19).
 const g = 9.80665, PI = Math.PI, rnd = Math.random;
-const R = 7765, W = 1878, STACK = 20, Rh = R + STACK, CROWN = 66, HOMES = 100595, RING_T = 1.456e9; // t
+const R = 7765, W = 1878, STACK = 20, Rh = R + STACK, CROWN = 66, HOMES = 100595, RING_T = 0.4422e9; // t
 const G = 80, D_GAP = 30, Rd = R - CROWN - 49, Rc = 1500;        // the disc's rim, its solid centre (judgement)
-const COLLAR_R = Rh + 10 + 15, COLLAR_W = G + 2 * 60, SKIRT_W = 120; // 15 m outside the shield; 60 m over each ring (ends.js)
+const COLLAR_R = Rh + 10 + 15, COLLAR_W = G + 2 * 20, SKIRT_W = 120; // 25 m outside the hull, where the first version's shield stood; 20 m over each ring (ends.js)
 const R_FACE = COLLAR_R + 10;                                     // the disc's face with its closure, over the skirt's water
 const DISC_T = 1.15 * 10 * PI * R_FACE ** 2;                      // water, plus a frame and machinery at 15% (judgement)
 const ANNULUS_T = 10 * PI * (R_FACE ** 2 - Rd ** 2);
@@ -27,14 +31,14 @@ console.log(`disc: rim ${f0(Rd)} m, face with its closure ${f0(R_FACE)} m (the a
   `(${((1 - (Rc / R_FACE) ** 2) * 100).toFixed(0)}% of its face clear water), ${f2(DISC_T / 1e9)} Gt; a collar ${f1(collarT / 1e6)} Mt, a skirt ${f1(skirtT / 1e6)} Mt`);
 for (const N of [2, 10, 20]) {
   const len = N * W + (N - 1) * G + 2 * (D_GAP + 60);
-  const shieldA = N * hullRing + (N - 1) * collarA + 2 * skirtA + 2 * PI * R_FACE * R_FACE;
+  const shieldA = (N - 1) * collarA + 2 * skirtA + 2 * PI * R_FACE * R_FACE;   // the rings are bare
   const mass = trainT(N);
   console.log(`\ntrain of ${N} rings: ${f0(N * HOMES)} homes, ${f1(len / 1000)} km long, ${f1(mass / 1e9)} Gt; shield ${f2(shieldA / (N * floorRing))} m2 a m2 of floor` +
     ` (a lone drum 1.84, a lone band 2.18: master plan 3.20.4, 3.21.7); discs ${f1(2 * DISC_T / mass * 100)}% of the mass`);
 }
 
-// For comparison: the same million homes as today's two 9,318 m rings (standard-ring.js C, 7.21 Gt each).
-{ const Wc = 9318, hullC = 2 * PI * Rh * Wc, floorC = 2 * PI * R * Wc, shieldA = 2 * hullC + collarA + 2 * skirtA + 2 * PI * R_FACE ** 2, mass = 2 * 7.21e9 + collarT + 2 * skirtT + 2 * DISC_T;
+// For comparison: the same million homes as today's two 9,318 m rings (standard-ring.js C, bare, 2.18 Gt each).
+{ const Wc = 9318, floorC = 2 * PI * R * Wc, shieldA = collarA + 2 * skirtA + 2 * PI * R_FACE ** 2, mass = 2 * 2.18e9 + collarT + 2 * skirtT + 2 * DISC_T;
   console.log(`\nthe 1,000,000 module as two 9,318 m rings with the same discs: ${f1(mass / 1e9)} Gt, shield ${f2(shieldA / (2 * floorC))} m2 a m2 of floor`); }
 
 // MANOEUVRING: what pulls the train, and why the push must be tiny.
@@ -45,10 +49,10 @@ for (const [lab, a] of [['0.02 g (3.14 routine)', 0.02 * g], ['0.001 g', 0.001 *
   const row = [['electric, 30 km/s', 30e3], ['H2/O2, 4.4 km/s', 4.4e3]].map(([n, ve]) => `${n}: ${f3(F * ve / 2 / 1e12)} TW of jet power, ${f3(F / ve / 1000)} t/s`).join('; ');
   console.log(`${lab}: pull ${f3(F)} N; spine of carbon ${f0(spineA)} m2; each ring's bearing ${f3(ring / g / 1000)} t-force; drive ${row}`);
 }
-// What the fleet can power. The largest plant the fleet has is the yard: ring D in a one-year leg averages
-// 2.58 TW (build-pace.js). The drive borrows it while the yard idles. Electric thrusters turn about 60% of
+// What the fleet can power. The largest plant the fleet has is the yard: the bare ring D in a one-year leg
+// averages 0.79 TW (build-pace.js; the shielded ring asked 2.58). The drive borrows it while the yard idles. Electric thrusters turn about 60% of
 // their power into jet power (judgement); F = 2 eta P / ve.
-const P_YARD = 2.58e12, ETA = 0.6, VE = 30e3;
+const P_YARD = 0.79e12, ETA = 0.6, VE = 30e3;
 for (const [lab, m] of [['the 10-ring train', M], ['a colony module (2 rings)', trainT(2) * 1000]]) {
   const F = 2 * ETA * P_YARD / VE, a = F / m;
   console.log(`${lab} on the yard's ${f2(P_YARD / 1e12)} TW at ${VE / 1000} km/s: ${f3(a / g)} g, ${f3(F / VE / 1000)} t/s of propellant (${f0(F / VE * 86400 / 1000)} t a day); ` +
@@ -66,7 +70,7 @@ for (const ve of [30e3, 4.4e3]) { const dv = 10, mp = M * (1 - Math.exp(-dv / ve
 
 // TURNING: tracking the star (1 degree a day at 1 AU) and spinning up through the spine.
 const w = Math.sqrt(g / R);
-const Iring = RING_T * 1000 * Rh * Rh * 0.98;        // nearly all at the hull's radius (floor, shield, hull)
+const Iring = RING_T * 1000 * Rh * Rh * 0.98;        // nearly all near the hull's radius (floor, hull)
 const Lring = Iring * w;
 const wp = 2 * PI / (365.25 * 86400);
 console.log(`\n--- turning ---\na ring's angular momentum ${f3(Lring)} kg m2/s; tracking the star ${f3(wp)} rad/s needs ${f3(Lring * wp)} N m a ring, carried by the spine to its counter-spinning neighbour`);

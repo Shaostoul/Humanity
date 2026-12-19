@@ -21,6 +21,9 @@
 //     tested for concrete; a dry hull may do better, but no such data were found.
 // Metals' working stresses stand (no creep at room temperature for these steels at these stresses); the
 // maraging grades crack under stress in humid air (E F6), a separate warning.
+//
+// The rings are BARE since 2026-12-19 (master plan question 31): the hull carries the floor and the roof,
+// not a water shield, so its load is about 42 kPa, not 140. RING_SHIELD_T = 10 gives the first version.
 const g = 9.80665, PI = Math.PI;
 const f0 = x => Math.round(x).toLocaleString('en-US'), f1 = x => x.toFixed(1), f2 = x => x.toFixed(2);
 // name, working (MPa, gen_rules), density (kg/m3), the composite's strength (MPa, or 0 for metals),
@@ -54,12 +57,16 @@ for (const m of MATS) { const [n, s, rho] = m, p0 = perm(m, 0), p1 = perm(m, 1);
   const permTxt = m[4] ? (p0 === p1 ? `${f0(p0)} MPa under a permanent load, ${f1(p0 * 1e6 / (rho * g) / 1000)} km` : `${f0(p0)} to ${f0(p1)} MPa under a permanent load, ${f1(p0 * 1e6 / (rho * g) / 1000)} to ${f1(p1 * 1e6 / (rho * g) / 1000)} km`) : 'the same under a permanent load';
   console.log(`${n}: working ${f0(s)} MPa, ${f0(rho)} kg/m3 -> ${f1(s * 1e6 / (rho * g) / 1000)} km; ${permTxt} (${m[7]})`); }
 
-// The practical ceiling: where the hull weighs as much as the 10 t/m2 shield it carries, so it doubles
-// the ring's shell. With load q: m = q R / (s_w/rho - g R) = 10,000 kg/m2  ->  R = (s_w/rho) / (g + q/m).
-const Q_BAND = (3.974 + 10 + 0.3) * 1000 * g;           // the train's band: floor, shield, roof; the air through the roof's ties
-const Q_DRUM = Q_BAND - 0.3 * 1000 * g + 101325;        // a drum: floor, shield and the air on the hull (3.20.3's load)
-console.log(`\n--- 2. the practical ceiling: the hull as heavy as the shield, under a permanent load (band ${f1(Q_BAND / 1000)} kPa, drum ${f1(Q_DRUM / 1000)} kPa) ---`);
-for (const m of MATS.slice(4)) { const ceil = (q, w) => (perm(m, w) * 1e6 / m[2]) / (g + q / 1e4) / 1000;
+// The practical ceiling: where the hull weighs as much as everything it carries (the floor and the roof,
+// and any shield), so it doubles the ring's shell. With load q and carried mass mc a square metre:
+// m = q R / (s_w/rho - g R) = mc  ->  R = (s_w/rho) / (g + q/mc). With no air on the hull (the band) q/mc is g,
+// so the ceiling is half the radius a wall holding only itself could reach.
+const RING_SHIELD_T = 0;                                 // t/m2 on the ring's hull: bare since 2026-12-19
+const MC_BAND = (3.974 + RING_SHIELD_T + 0.3) * 1000, MC_DRUM = (3.974 + RING_SHIELD_T) * 1000;   // kg/m2 carried
+const Q_BAND = MC_BAND * g;                             // the train's band: floor, roof; the air through the roof's ties
+const Q_DRUM = MC_DRUM * g + 101325;                    // a drum: floor and the air on the hull (3.20.3's load)
+console.log(`\n--- 2. the practical ceiling: the hull as heavy as what it carries, under a permanent load (band ${f1(Q_BAND / 1000)} kPa, drum ${f1(Q_DRUM / 1000)} kPa) ---`);
+for (const m of MATS.slice(4)) { const ceil = (q, w) => (perm(m, w) * 1e6 / m[2]) / (g + q / (q === Q_BAND ? MC_BAND : MC_DRUM)) / 1000;
   const band = m[4] && m[4][0] !== m[4][1] ? `${f1(ceil(Q_BAND, 0))} to ${f1(ceil(Q_BAND, 1))}` : f1(ceil(Q_BAND, 0));
   const drum = m[4] && m[4][0] !== m[4][1] ? `${f1(ceil(Q_DRUM, 0))} to ${f1(ceil(Q_DRUM, 1))}` : f1(ceil(Q_DRUM, 0));
   console.log(`${m[0]}: band ${band} km, drum ${drum} km`); }
@@ -75,7 +82,7 @@ for (const mat of ['carbon T1100G composite', 'carbon T700S composite', 'aramid 
     const nit = m[6] ? `, ${f0(Mt * m[6])} Mt of nitrogen in the fibre itself` : '';
     return `${f2(t)} t/m2, ${f0(Mt)} Mt${e}${nit}`; });
   console.log(`${mat} at ${ws.map(w => f0(perm(m, w))).join(' / ')} MPa: ${rows.join('; at the higher limit ')}`); }
-console.log(`for scale: the rest of ring D (floor, shield, roof, air) is about 1,321 Mt; its carbon fibre's precursor passes about 49 Mt of nitrogen (build-pace.js)`);
+console.log(`for scale: the rest of the bare ring D (floor, roof, air) is about 402 Mt; its carbon fibre's precursor passes about 15 Mt of nitrogen (build-pace.js)`);
 console.log(`maraging's molybdenum: E F24 gives about 4,200 t of asteroid metal a tonne of T-250, so its hull would need about ${f0(hull('maraging T-250', Rh0) * HULL_A * 4200 / 1e9)} Gt of asteroid metal a ring for the molybdenum alone`);
 
 // The Bishop ring: 1,000 km in radius (Bishop 1997, as Wikipedia describes it, not opened). Holding only
@@ -87,17 +94,17 @@ console.log(`even the nanotube fibre itself (8.2 GPa at an assumed 1,300 kg/m3) 
 // 5. Rings of the standard width (1,878 m, 39 row pairs) at larger radii: mass, energy, and what people meet.
 // Energy as build-pace.js (fibre by mass, with its precursor). Shown as multiples of ring D's energy, not
 // as years at some yard: a yard's size is a choice, so years at "ring D's yard" would only restate the ratio.
-const FLOOR_T = 3.974, SHIELD_T = 10, ROOF_T = 0.3, AIR_T = 0.0836, CROWN = 66;
+const FLOOR_T = 3.974, ROOF_T = 0.3, AIR_T = 0.0836, CROWN = 66, END_SHIELD_T = 10;   // the rings bare; the discs keep 10 t/m2
 const homes = (R, L) => Math.floor(Math.floor(2 * PI * R / 142) * 4 * Math.floor((L - 6) / 48) * 2 * 0.94);   // colony-any-size.js's grid
 const KWH = { water: 0.2, soil: 0.05, steel: 2.0, glass: 2.0, oxygen: 6.0 };   // build-pace.js
 function ring(R, mat, L = W) {
   const m = byName(mat), Rh = R + STACK, hull_m2 = hull(mat, Rh);
   if (hull_m2 === null) return null;
   const floor = 2 * PI * R * L, hullA = 2 * PI * Rh * L, walls = 2 * 2 * PI * Rh * (CROWN + STACK);
-  const ms = { floor: FLOOR_T * floor, shield: SHIELD_T * hullA, hull: hull_m2 * hullA, roof: ROOF_T * (floor + walls), air: AIR_T * floor };
+  const ms = { floor: FLOOR_T * floor, shield: RING_SHIELD_T * hullA, hull: hull_m2 * hullA, roof: ROOF_T * (floor + walls), air: AIR_T * floor };
   const kwh = ms.shield * KWH.water + 2.6 * floor * KWH.soil + 1.374 * floor * KWH.steel + ms.hull * m[5][0] + ms.roof * KWH.glass + 0.23 * ms.air * KWH.oxygen; // t * kWh/kg -> MWh
   const E = kwh / 1e6;   // TWh
-  const tot = Object.values(ms).reduce((a, b) => a + b, 0), h = homes(R, L), disc = SHIELD_T * PI * (R - CROWN - 49) ** 2;
+  const tot = Object.values(ms).reduce((a, b) => a + b, 0), h = homes(R, L), disc = END_SHIELD_T * PI * (R - CROWN - 49) ** 2;
   return { R, h, hull_m2, tot, E, perHome: E * 1000 / h, turn: 2 * PI * Math.sqrt(R / g), rim: Math.sqrt(g * R), lift: R / 10 / 60, disc };
 }
 const D = ring(7765, 'carbon T700S composite');

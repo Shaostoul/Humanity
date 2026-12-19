@@ -101,7 +101,8 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   1,878 m wide, about 100,000 homes; ten make a million. The rings ride a still spine like train
   cars between two still discs, and the discs are the spaceships: they build the rings, pull the
   train, and hold the docks, the still homes, the main hub and the jump. Discs and collars shield
-  the ends, so every roof is clear glass. One ring is built each leg between stars. Near a star,
+  the ends, so every roof is clear glass, and the rings are bare (decided 2026-12-19, question 31):
+  their floors are their shield. One ring is built each leg between stars. Near a star,
   sunlight is piped down the axis for the crops; lamps take over between the stars.
 
 ## 1. What is decided (the operator's words, dated)
@@ -281,6 +282,10 @@ The operator, to the twelve decisions at the end of [the sizes research](../refe
    loops, the vote's numbers (1 t/m2 over Drum 1 adds about 7% to its mass, 4% to its turn time,
    and takes the dose from 5 mSv to about 3.3 to 4.0), the rungs and eight questions; sourced in
    [2026-11-13-slag.md](../reference/findings/2026-11-13-slag.md).
+   *Since 2026-12-19* (question 31): now that a player who dies wakes in a new body, the fleet's
+   standard rings (3.22) are bare, "Yes, bare rings": their discs, skirts and collars keep the
+   10 t/m2 of water, and a floor near a star takes about 30 to 110 mSv a year, which the realistic
+   mode counts and a new body clears.
 9. **Drum material:** steel for Drum 1, plates rolled to the curve; basalt composite studied for later drums.
 10. **Cloth:** a row in the planning sheet, 4 kg a person a year, about 40 m2 of flax.
 11. **The colony module:** 5,000 people with a gene bank.
@@ -975,9 +980,9 @@ pull, so "down" leans toward the stern by arctan(a/g) and the total is a hair ab
 would need more than 0.05 g is a jump instead, so no burn ever exceeds the cap.
 
 *Since 2026-12-18 (3.22.5, Proposal):* at the masses of the trains no drive reaches these pushes.
-Drum 1 alone at 0.02 g would need 321 TW of electric drive, a 10-ring train 58,800 TW, against the
-world's 3.5 TW of electricity. Real pushes are what the fleet's power allows: about half a
-millionth of g for a 10-ring train on the yard's 2.6 TW, a lean of 0.00003 degrees. The table above
+Drum 1 alone at 0.02 g would need 321 TW of electric drive, a 10-ring train 27,900 TW, against the
+world's 3.5 TW of electricity. Real pushes are what the fleet's power allows: about a third of a
+millionth of g for a 10-ring train on the yard's 0.79 TW, a lean of 0.00002 degrees. The table above
 gives the caps the floors are built to, never a push.
 
 **His drum question**: "I'm wondering how we'd design a drum design that has subsections that are
@@ -2168,7 +2173,8 @@ F24). It let light in through mirrored chevrons, which pass light but no view (F
   follows whichever he picks.
 - *Since 2026-12-18:* the band-roof research and 3.22.11 propose a third way. The shield stays on
   each spinning ring's hull, and still discs (their faces reaching to skirts over the end rings)
-  and collars cover the open ends, so the roof is clear glass holding only air.
+  and collars cover the open ends, so the roof is clear glass holding only air. *Since
+  2026-12-19* (question 31) the rings are bare and only the discs, skirts and collars hold water.
 
 #### 3.21.5 Domes instead of vaults, and domed caps on the drums
 
@@ -2263,7 +2269,9 @@ section, every figure marked as sourced, derived or a judgement, is in
 [the fleet-train research](../reference/research/2026-12-18-fleet-train/README.md) and its seven
 scripts. Corrected the same day after an independent check re-derived every figure: the ends were
 not closed, the ring's energy was low, the hull materials and the sunline were misjudged, and the
-drive had no power behind it. The research's opening lists each change.
+drive had no power behind it. The research's opening lists each change. **Decided 2026-12-19:
+bare rings** (question 31): a ring carries no water shield, and every figure here is for the bare
+ring.
 
 #### 3.22.1 His words
 
@@ -2293,7 +2301,8 @@ In order, verbatim:
   wide (39 row pairs): about 100,000 homes, a city a ring. Ten rings make a million.
 - **Rings ride a still spine like train cars**, in counter-turning pairs, with a still disc at each
   end. The discs' faces, reaching past their rims to skirts over the end rings, and collars over
-  the gaps carry the end shielding, so every roof is clear glass holding only air.
+  the gaps carry the end shielding, so every roof is clear glass holding only air. The rings are
+  bare (question 31): their floors are their shield.
 - **The discs are the spaceships.** A yard disc is the locomotive or the tail: the yard, the jump
   pole, the docks, the drive, the radiators. It builds rings round its own rim the way a
   tunnel-boring machine lines a tunnel, then walks forward along the spine. An end disc caps a
@@ -2304,7 +2313,7 @@ In order, verbatim:
 - **The jump field spans the train between its two yard discs**, which are its poles. Everything
   between them jumps: the rings, and craft parked in the bore or docked on the discs. The charge is
   data, proportional to mass and distance.
-- **One ring a leg**, about 1,450 Mt and 22,600 TWh, 98% of the energy in the carbon hull. A leg
+- **One ring a leg**, about 440 Mt and 6,960 TWh, 95% of the energy in the carbon hull. A leg
   is the dwell at a star plus about 5 jumps. Combat draws on the same refined lines and fabricator
   hours, so the ledger counts those, not tonnes.
 - **Food by sunlight**: the train's axis on the star, a still collector ahead of the bow, a mirror
@@ -2312,42 +2321,43 @@ In order, verbatim:
   sunline aimed at that ring's own floor. Lamps between the stars; across a star's planets the
   collector wins, and its size is the limit.
 - **A finding:** no drive can push trains of this mass at 3.14's 0.02 g. The push is what the
-  fleet's power allows, about half a millionth of g for ten rings; 0.02 and 0.05 g stay as the
-  caps the floors are built to.
+  fleet's power allows, about a third of a millionth of g for ten rings; 0.02 and 0.05 g stay as
+  the caps the floors are built to.
 
 #### 3.22.3 The standard ring
 
 His "Rings could be fixed radius/thickness". The radius sets the spin, the hull and the disc. The
-width along the axis sets the homes and the work. The thickness (deck, underside, floor zone, hull,
-water) is the cross-section of 3.20.2, already the same at every size.
+width along the axis sets the homes and the work. The thickness (deck, underside, floor zone, hull)
+is the cross-section of 3.20.2, already the same at every size, with no water outside the hull.
 
 | Ring | Radius x width | Homes | Spin | Hull | Mass | Energy a home |
 |---|---|---|---|---|---|---|
-| A | 1,000 x 1,200 m | 7,941 | 0.95 rpm | steel, 4.05 t/m2 | 0.14 Gt | 13 GWh |
-| B | 2,465 x 2,958 m | 50,000 | 0.60 rpm | carbon, 0.44 t/m2 | 0.68 Gt | 71 GWh |
-| C, today's 1,000,000 module ring | 7,765 x 9,318 m | 500,395 | 0.34 rpm | carbon, 1.47 t/m2 | 7.21 Gt | 224 GWh |
-| **D, recommended** | **7,765 x 1,878 m** | **100,595** | **0.34 rpm** | **carbon, 1.47 t/m2** | **1.46 Gt** | **225 GWh** |
+| A | 1,000 x 1,200 m | 7,941 | 0.95 rpm | steel, 1.21 t/m2 | 0.04 Gt | 6 GWh |
+| B | 2,465 x 2,958 m | 50,000 | 0.60 rpm | carbon, 0.13 t/m2 | 0.21 Gt | 23 GWh |
+| C, today's 1,000,000 module ring | 7,765 x 9,318 m | 500,395 | 0.34 rpm | carbon, 0.44 t/m2 | 2.18 Gt | 69 GWh |
+| **D, recommended** | **7,765 x 1,878 m** | **100,595** | **0.34 rpm** | **carbon, 0.44 t/m2** | **0.44 Gt** | **69 GWh** |
 
-(Derived: the research's sections 1 and 8. Energy a home counts the materials' making, the carbon
-fibre's precursor included, section 8.)
+(Derived: the research's sections 1 and 8, for bare rings. Energy a home counts the materials'
+making, the carbon fibre's precursor included, section 8. Shielded, the first version's ring D was
+1.46 Gt and 225 GWh a home.)
 
 - **The radius:** 7,765 m, because it is the ring the player's home already stands on (1.10, "so it
   looks as grand as possible"), the generator's ring, the gentlest spin (a turn in 177 s, 1.0% of g
   of Coriolis when walking), and one disc size for the whole fleet.
-- **Its cost:** the hull. The carbon hull is 9% of the ring's mass and about 98% of its energy,
-  1,340 t a home against 401 at 2,465 m.
+- **Its cost:** the hull. The carbon hull is 9% of the ring's mass and about 95% of its energy,
+  401 t a home against 120 at 2,465 m.
 - **Which hull** (the research's section 11). Steel cannot hold itself at this radius; aramid,
   basalt, maraging steel and titanium can. But a hull's load never lets up, and a fibre must then
   work far below its strength: carbon may carry 55% of it for life, aramid about 30%, basalt only
   13 to 18% (tested in bars for concrete).
-  - **Carbon,** 1.47 t/m2 (T700S), 1.05 with T1100G. Recommended.
-  - **Aramid,** 3.72 t/m2: 2.5 times carbon's mass, no saving in energy found, and 12% of the fibre
+  - **Carbon,** 0.44 t/m2 (T700S), 0.31 with T1100G. Recommended.
+  - **Aramid,** 1.11 t/m2: 2.5 times carbon's mass, no saving in energy found, and 12% of the fibre
     is nitrogen the fleet must find.
-  - **Basalt,** 29 to 172 t/m2: melted from rock with no nitrogen, but 2 to 12 times the rest of the
+  - **Basalt,** 8.6 to 52 t/m2: melted from rock with no nitrogen, but 2 to 12 times the rest of the
     ring's mass. Out for a permanent hoop at this radius.
-  - **Maraging steel,** 25.8 t/m2: 1.8 times the rest of the ring, its molybdenum about 10,000 Gt of
+  - **Maraging steel,** 7.7 t/m2: 1.8 times the rest of the ring, its molybdenum about 3,000 Gt of
     asteroid metal mined a ring, and it cracks under stress in humid air.
-  - **Titanium,** 45.6 t/m2, and 3 to 6 times carbon's energy a ring.
+  - **Titanium,** 13.7 t/m2, and 3 to 6 times carbon's energy a ring.
 - **The width:** in a train the end caps are shared discs, so 3.20.4's reason for rings 1.2 radii
   long (the cost of the caps) goes away, and the width becomes a free choice: per home ring D costs
   what ring C does. Choose it so one ring is one leg's work (3.22.8). At 39 row pairs it is about a
@@ -2359,48 +2369,50 @@ fibre's precursor included, section 8.)
   - **In theory:** a carbon T700S wall can hold only itself out to 83 km. The stronger T1100G fibre,
     in production now, reaches 113 km, and the best nanotube fibre made would reach about 160 km.
     Under the stress they may carry for life, aramid reaches 38 km and basalt 8 to 12.
-  - **In practice** the hull outweighs the shield it carries past about 34 km, and the energy a home
-    climbs all the way: 225 GWh at 7.8 km, 473 at 15 km, 917 at 25 km.
-  - **So the radius is a trade, not a wall.** For ring D's energy a 15 km ring could be 462 m wide
-    (9 row pairs, 44,871 homes) and a 25 km ring 143 m (2 row pairs, 16,634 homes). A bigger radius
+  - **In practice** the bare hull outweighs the floor and roof it carries past about 42 km, and the
+    energy a home climbs all the way: 69 GWh at 7.8 km, 143 at 15 km, 276 at 25 km.
+  - **So the radius is a trade, not a wall.** For ring D's energy a 15 km ring could be 468 m wide
+    (9 row pairs, 44,871 homes) and a 25 km ring 145 m (2 row pairs, 16,634 homes). A bigger radius
     buys a slower spin and a grander sky and costs homes for the same work. The reasons for
     7,765 m are 1.10's and the gentle spin, not a limit. (The first version called 7.8 km the
     largest radius at which a ring a leg is still a city; that was circular, since the yard is
     sized to build ring D in a leg.)
-  - **The 2030 hull:** T1100G thins the hull from 1.47 to 1.05 t/m2. If a kilogram of it takes the
-    same energy to make as T700S (its figure was not found), the ring's energy falls about 28%, and
-    ring D's energy would build a ring 2,605 m wide (139,285 homes). Recommended as a new hull
+  - **The 2030 hull:** T1100G thins the hull from 0.44 to 0.31 t/m2. If a kilogram of it takes the
+    same energy to make as T700S (its figure was not found), the ring's energy falls about 27%, and
+    ring D's energy would build a ring 2,579 m wide (136,706 homes). Recommended as a new hull
     material row for the generator.
   - **A Bishop ring** (1,000 km) needs a material 12 times stronger for its weight than T700S
     composite, 9 times T1100G. That strength exists only in single nanotubes, never yet in bulk.
 - **What it does to colony modules** (question 21's 1 km pair of 15,882 homes): with one standard,
-  a colony module is one standard pair between two end discs, 201,190 homes and 7.5 Gt. Its
+  a colony module is one standard pair between two end discs, 201,190 homes and 5.5 Gt. Its
   founders fill a few sectors and the rest grows into it. Question 23 asks.
 
 #### 3.22.4 The train and the spine
 
 - **Order:** [yard disc] ring ring ... ring [yard disc]. Between rings, 80 m: a 60 m hub station and
-  two 10 m bearing gaps, as 3.19's module. A still collar of 10 t/m2 water, 200 m wide, covers each
-  gap from 15 m outside the shield, reaching 60 m over each ring: lines slip along that 15 m
-  standoff past a narrower collar. Each disc's face reaches past its rim to a skirt over its end
+  two 10 m bearing gaps, as 3.19's module. A still collar of 10 t/m2 water, 120 m wide, covers each
+  gap from 25 m outside the bare hull, reaching 20 m over each ring. (The first version made them
+  200 m; with bare rings the floors give most of a home's dose, and the wider collars would save
+  about 0.5 mSv a year: 3.22.5.) Each disc's face reaches past its rim to a skirt over its end
   ring (3.22.5).
 - **Pairs:** rings spin in counter-turning pairs (3.17). The spine carries the torque between the
   two of a pair, so they need not be neighbours, and it carries each ring's gyroscopic torque while
-  the train turns to follow the star (6.12e11 N m a ring).
-- **Spin-up:** 15.5 TWh a ring. Done in 30 days it puts 1.19e12 N m through the spine, an 84 mm
-  carbon wall on a tube 150 m in radius; in 90 days, 28 mm. A new ring must spin up against a ring
+  the train turns to follow the star (1.86e11 N m a ring).
+- **Spin-up:** 4.7 TWh a ring. Done in 30 days it puts 3.60e11 N m through the spine, a 25 mm
+  carbon wall on a tube 150 m in radius; in 90 days, 8 mm. A new ring must spin up against a ring
   that is also new, or it would brake a spinning one, so **rings are added in pairs**: the first
   of a pair is fitted out still, and the two spin up together.
 
 | Train | Homes | Length | Mass | Shield, m2 a m2 of floor |
 |---|---|---|---|---|
-| 2 rings (a colony module) | 201,190 | 4.0 km | 7.5 Gt | 3.22 |
-| 10 rings | 1,005,950 | 19.7 km | 20.0 Gt | 1.53 |
-| 20 rings | 2,011,900 | 39.3 km | 35.5 Gt | 1.32 |
-| today's two 9,318 m rings, with the same discs | 1,000,790 | | 19.1 Gt | 1.45 |
+| 2 rings (a colony module) | 201,190 | 4.0 km | 5.5 Gt | 2.19 |
+| 10 rings | 1,005,950 | 19.7 km | 9.5 Gt | 0.49 |
+| 20 rings | 2,011,900 | 39.3 km | 14.5 Gt | 0.28 |
+| today's two 9,318 m rings, with the same discs | 1,000,790 | | 9.0 Gt | 0.44 |
 
-A lone drum shields 1.84 m2 a m2 of floor and a lone band 2.18 (3.20.4, 3.21.7). Ten narrow rings
-cost 5% more skin than two wide ones and beat any lone ring; a short train is mostly disc.
+With bare rings the shield is only the discs, collars and skirts, so its share falls as the train
+grows, and the discs are much of the mass: 47% of a 10-ring train, 81% of a colony module.
+(Shielded, the first version's 10-ring train was 20.0 Gt.)
 
 #### 3.22.5 The discs
 
@@ -2408,8 +2420,9 @@ cost 5% more skin than two wide ones and beat any lone ring; a short train is mo
 is 7,650 m in radius, 49 m inside the roof's crown, so the yard can build a ring round it. Its face
 reaches on to 7,820 m, a still annulus of clear water from the rim to its skirt, which reaches
 120 m back over the end ring. Its solid centre, 1,500 m in radius, holds the machinery; the other
-96% of its face is 10 m of clear water, the shield. It weighs about 2.2 Gt, more than a ring, but
-nearly all of it is water: about a 24th of a ring's energy, most of that in its steel frame.
+96% of its face is 10 m of clear water, the shield. It weighs about 2.2 Gt, five times a bare ring,
+but nearly all of it is water: about a seventh of a ring's energy, most of that in its steel frame,
+and it is built once a train, not once a leg.
 
 **The ends, closed.** The independent check found that a disc inside the crown left an annulus open
 at each end, from the disc's rim to a skirt standing outside the shield, since a ring's edge walls
@@ -2418,8 +2431,14 @@ against the public limit of 1; 300 m in, 24 mSv; at mid-floor, 9. The closure is
 the disc's own plane: disc, annulus and skirt make one still cup, like a tunnel-boring machine's
 face and tail skin. The yard builds behind the face, inside the skirt, so the annulus is never in
 its way, and it is clear water, so the view reaches the disc's edge. Tracing the closure found a
-second, smaller leak, past the collars (3.22.4). With both fixed, no line from any floor crosses
-less than 10 t/m2 of shield (the research's section 2).
+second, smaller leak, past the collars (3.22.4). With both fixed, the first version's shielded
+rings left no line from any floor under 10 t/m2 of shield (the research's section 2).
+
+**With bare rings** (2026-12-19) a ring's floors are its shield, above and below, and a slanting
+line can again slip through a gap, under a collar and out through a ring's bare underside: about
+0.1% of the sky, 0.5 mSv a year with 120 m collars, against the floors' 30 to 110. Collars 200 m
+wide would cut it to under 0.1 mSv for 39 Mt more water each, so they are 120 m. The closures stay:
+without them the end ring's first homes take about 82 mSv a year more.
 
 | | Yard disc (locomotive, tail) | End disc (colony module) |
 |---|---|---|
@@ -2437,9 +2456,9 @@ less than 10 t/m2 of shield (the research's section 2).
 by ring around itself and pushes off it. The disc's rim is the jig: arms reach past the ring's
 skin and build it one 48 m bay at a time, behind its face and inside its skirt (39 bays a ring,
 the hull's hoop rib spacing). The disc then jacks itself forward along the spine: 1,958 m a ring,
-about 2.5 hours at 1e-5 g, the train recoiling 217 m. No propellant: it pushes against the train.
+about 2.5 hours at 1e-5 g, the train recoiling 456 m. No propellant: it pushes against the train.
 The newest ring always sits next to the yard. (The other way, towing finished rings round the
-outside of the train to its end, means moving 1.5 Gt sideways past spinning hulls; the yard's way
+outside of the train to its end, means moving 0.44 Gt sideways past spinning hulls; the yard's way
 never moves a ring at all.)
 
 **"Self-sufficient and have a permanent ring"** reads as: a disc never travels without a pair of
@@ -2461,18 +2480,20 @@ the bow's clear water. The collector furls against the bow disc for a jump.
   edge-on to the star.
 
 **Thrust through the train: a finding about 3.14.** At these masses no drive can push at 0.02 g:
-the 10-ring train would need 58,800 TW of electric drive. Even Drum 1 alone would need 321 TW, and
+the 10-ring train would need 27,900 TW of electric drive. Even Drum 1 alone would need 321 TW, and
 the world used 3.5 TW of electricity on average in 2024. So the drive is sized by the power the
-fleet has, and the push follows from the train's mass. The largest plant is the yard (2.6 TW for a
-ring a year, 3.22.8), borrowed while it idles. At 30 km/s, with 60% of the power reaching the jet:
-- **the 10-ring train** gets about 5e-7 g, burning 3.4 t of propellant a second (about 300,000 t a
-  day). Each ring's bearing carries 767 t-force, the floor leans 0.00003 degrees, and a 10 m/s
-  change takes 22 days and 6.7 Mt of propellant. A colony module of two rings gets 1.4e-6 g;
-- **1e-5 g** would need 49 TW, 19 times the yard; from chemical propellant even 1e-6 g burns 3.8 Mt
+fleet has, and the push follows from the train's mass. The largest plant is the yard (0.79 TW for
+a ring a year, 3.22.8), borrowed while it idles. At 30 km/s, with 60% of the power reaching the jet:
+- **the 10-ring train** gets about 3.4e-7 g, burning 1.05 t of propellant a second (about 91,000 t
+  a day). Each ring's bearing carries 150 t-force, the floor leans 0.00002 degrees, and a 10 m/s
+  change takes 35 days and 3.2 Mt of propellant. A colony module of two rings gets 5.9e-7 g. (The
+  bare train is half the first version's mass, but the yard is under a third the size, so the push
+  is a little lower than the first version's 5e-7 g);
+- **1e-5 g** would need 23 TW, 30 times the yard; from chemical propellant even 1e-6 g burns 1.8 Mt
   of water a day;
 - the drives sit on both discs, coupled to the spine through the hub stations. The train travels
   by jumping and otherwise sits in natural orbits;
-- **turning the train** once a year to keep its axis on the star takes about 1,200 t of propellant
+- **turning the train** once a year to keep its axis on the star takes about 700 t of propellant
   at the discs' rims;
 - 3.14's 0.02 g and 0.05 g stay as the caps the floors and fittings are built to, never as pushes;
   its recommendation of fixed floors (A with E) stands, more strongly.
@@ -2523,8 +2544,8 @@ His "the main teleportation module for the fleet jumping through space". The jum
   together, on a countdown, to arrive together. Small craft come into a train's field to travel
   with it.
 - **The charge, a data row** (`data/fleet/drive.ron`, 3.14): energy = mass x (an opening term +
-  c x distance). For a sense of scale: a 10-ring train (20.0 Gt) charged over 7 days at 20 GW for
-  one light-year gives c about 0.17 kWh a tonne a light-year. Drones keep the same law
+  c x distance). For a sense of scale: a 10-ring train (9.5 Gt) charged over 7 days at 20 GW for
+  one light-year gives c about 0.35 kWh a tonne a light-year. Drones keep the same law
   (drone-mining.md); at that c alone their jumps of a few AU would cost almost nothing, so the
   opening term is the drone lane's lever.
 - **Power and heat:** charging draws on the reactors; its losses are heat at the discs' radiators.
@@ -2543,23 +2564,23 @@ stars". Neighbouring stars are about 4.2 light-years apart on average (derived f
 the nearest 339 systems), so at the starting reach of 1 light-year a leg is about 5 jumps, plus
 the dwell at the star where the work happens.
 
-**What one ring D takes:** about 1,450 Mt and 22,600 TWh.
-- **By mass:** shield water 919 Mt, soil and homes 238 Mt, steel deck 126 Mt, carbon hull 135 Mt,
-  roof 30 Mt, air 8 Mt.
-- **By energy:** the carbon fibre is 90%: 61% to make it on site (148 kWh/kg) and 29% for its
+**What one bare ring D takes:** about 440 Mt and 6,960 TWh (69 GWh a home).
+- **By mass:** soil and homes 238 Mt, steel deck 126 Mt, carbon hull 40 Mt, roof 30 Mt, air 8 Mt.
+  (Shielded, the first version's ring carried 919 Mt of water and a 135 Mt hull: 22,600 TWh.)
+- **By energy:** the carbon fibre is 88%: 60% to make it on site (148 kWh/kg) and 28% for its
   precursor, acrylonitrile made from CO2, water and nitrogen (71 kWh a kg of fibre). Its resin is
-  7%; the water, steel and everything else, 2%. (The first version took the fibre as 60% of the
-  hull by mass, which is its share by volume, and left the precursor out: 14,700 TWh.)
-- **Nitrogen:** the precursor passes 49 Mt of it a ring, most recoverable from the furnaces' gases
+  7%; the steel, soil and everything else, 5%. (The first version took the fibre as 60% of the
+  hull by mass, which is its share by volume, and left the precursor out.)
+- **Nitrogen:** the precursor passes 15 Mt of it a ring, most recoverable from the furnaces' gases
   (a judgement). Question 22's nitrogen research covers it.
 - **The lever:** a cheaper fibre route, or a smaller radius (3.22.3).
 
 | Leg | Material a day | Power on average | Collector at 1 AU |
 |---|---|---|---|
-| 90 days | 16.1 Mt, 3.1 times the world's steel output | 10.5 TW | 99 km in radius |
-| 1 year | 4.0 Mt, 0.8 times | 2.6 TW, about three quarters of the world's electricity | 49 km |
-| 5 years | 0.8 Mt | 0.52 TW | 22 km |
-| 10 years | 0.4 Mt | 0.26 TW | 15.5 km |
+| 90 days | 4.8 Mt, 0.9 times the world's steel output | 3.2 TW | 55 km in radius |
+| 1 year | 1.2 Mt, 0.2 times | 0.79 TW, about a fifth of the world's electricity | 27 km |
+| 5 years | 0.24 Mt | 0.16 TW | 12 km |
+| 10 years | 0.12 Mt | 0.08 TW | 8.6 km |
 
 (Derived; the collector turns a quarter of the light into work, a judgement.)
 
@@ -2575,8 +2596,8 @@ the dwell at the star where the work happens.
   (question 27; gravity-and-movement.md: "I don't want gameplay between stars to take literal
   years").
 
-**Combat as a sink.** By mass combat is small: a million one-tonne missiles a leg is 0.07% of a
-ring. It competes for the refined lines, the fibre plant, energy and fabricator hours. The world
+**Combat as a sink.** By mass combat is small: a million one-tonne missiles a leg is 0.23% of a
+bare ring. It competes for the refined lines, the fibre plant, energy and fabricator hours. The world
 spends 2.5% of its output on arms (SIPRI, 2024); the United States spent 35.8% at the height of the
 Second World War. At 10% of the fleet's output on combat, a year's ring stretches to 406 days; at
 35.8%, to 569. **So the fleet's budget counts value and fabricator time, and combat is a line in
@@ -2644,9 +2665,8 @@ measured for a whole fibre system):
 - **Heat:** sunlit at crop light a ring holds about 10.3 GW, 112 W/m2 of floor, counting the light
   the roof and the extractors lose inside the ring. The hull's outer skin, 91.9 km2 of it, is the
   radiator: it would freeze at a plain finish, so its emissivity (louvres or a variable coating,
-  0.07 to 0.39 across the cases) is the thermostat. The heat reaches the skin by pumping the shield
-  water, or a loop through it, about 246 t a second a ring:
-  still water heated from the floor's side would barely carry it.
+  0.07 to 0.39 across the cases) is the thermostat. With bare rings the heat reaches the skin
+  through a coolant loop under the floor, about 246 t of water a second a ring at a 10 K rise.
 - **Farm rings** (the Bernal idea) are a per-ring choice in data: a farm ring takes crop light
   everywhere, a home ring takes daylight with its greenhouses topped up by lamps (question 19's
   lawn and 3.18.1's gardens).
@@ -2677,7 +2697,8 @@ closure's annulus included, and its solid centre, 0.2 to 1.2% of the sky.
 #### 3.22.11 The two roof questions, answered
 
 1. **The shield on the roof, or in end discs?** End discs, their faces reaching past their rims to
-   skirts over the end rings, plus collars 200 m wide over the gaps between rings (3.22.4, 3.22.5).
+   skirts over the end rings, plus collars 120 m wide over the gaps between rings (3.22.4, 3.22.5),
+   and since 2026-12-19 no shield on the rings either (question 31).
    The roof is then clear glass holding only air (about 3 kPa of its own weight), never loaded
    with water and never a compression arch. The band-roof research's option (e), arranged as a
    train.
@@ -2708,7 +2729,8 @@ order struct refuses unknown fields today, so each new field needs its code, and
     cars: 5,
     shape: Band(roof: Vaults(direction: RoundRing, span: RowPair, rise_m: 24, spring_m: 0)),
     gravity_g: 1.0,
-    shield: Train(rings: OnRing, ends: Discs, gaps: Collars(width_m: 200, standoff_m: 15)),
+    shield: Train(rings: Water(t_per_m2: 0), ends: Discs, gaps: Collars(width_m: 120, standoff_m: 25)),
+                                            // rings bare (question 31); 10 was the first version
     hull_material: "carbon_t1100g_composite", // a new row (3.22.3); "carbon_t700s_composite" today
     head: Disc("yard"),                     // replaces Locomotive { diameter_m, parking }
     tail: Disc("yard"),                     // new
@@ -3115,7 +3137,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **What it costs:** about 17% more water per person, a hull about twice as strong, and gentler
       manoeuvres (3.17.3).
     - *Since 2026-12-18:* question 29 keeps the shield on each ring and adds still discs and
-      collars over the ends, so the roof is clear glass (3.22.11).
+      collars over the ends, so the roof is clear glass (3.22.11). *Since 2026-12-19* (question
+      31) the rings are bare instead.
 19. **What the grass is** (new, 2026-12-15). OPEN. Between the stars, the grass is the second
     biggest load after the gardens' lamps (3.18.1). The choices for 0.155 km2 a ring:
     - a shade-tolerant lawn, about 11 mol a day: 12 MW at all-on;
@@ -3161,7 +3184,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **The ring:** 7,765 m in radius and 1,878 m wide (39 row pairs), with 3.20.2's cross-section:
       about 100,000 homes, a city a ring. Ten make a million.
     - **The trade:** the big radius keeps 1.10's grand ring and the gentlest spin, but costs about
-      three times the energy a home of a 2,465 m ring (225 GWh against 71), nearly all of it in the
+      three times the energy a home of a 2,465 m ring (69 GWh against 23), nearly all of it in the
       carbon hull. Ring B is the cheaper standard.
     - **The hull:** carbon. Aramid, basalt, maraging steel and titanium can hold a hull this size,
       but under a load that never lets up they weigh 2.5 to over 100 times as much, with no saving
@@ -3171,7 +3194,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **The largest ring** (your question): 83 km in theory for today's carbon fibre. A bigger ring
       is a trade, not a wall: the energy a home climbs with the radius, so for ring D's energy a
       15 km ring holds about 45,000 homes and a 25 km ring about 17,000. Keep 7,765 m, and give it
-      the T1100G fibre's hull as its 2030 material: about 28% less energy a ring, assuming a
+      the T1100G fibre's hull as its 2030 material: about 27% less energy a ring, assuming a
       kilogram of it takes what T700S does to make (its figure was not found).
 24. **The discs** (new, 2026-12-18). OPEN. *Recommendation* (3.22.5):
     - **One still disc design**, its fittings a list in data. Yard discs at both ends of a train:
@@ -3182,7 +3205,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **"A permanent ring"** read as: a disc never travels without a pair of rings of its own; when
       a train splits, each disc keeps the pair nearest it.
     - **The ends:** each disc's face reaches past its rim to a skirt over the end ring, and collars
-      are 200 m wide, so no line from any floor crosses less than 10 t/m2 of shield.
+      120 m wide cover the gaps; with bare rings what slips past them is about 0.5 mSv a year.
 25. **Still homes and the hub** (new, 2026-12-18). OPEN. *Recommendation* (3.22.6): mirror-relay
     windows (true colour, no radiation), bare glass only in the hub's shuttered dome; weightless
     living with a health rule, tracked in the realistic mode and a daily exercise in the simplified
@@ -3193,8 +3216,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
     that "produce[s] more gates" (game-setting-and-intro.md 10.4).
 27. **The pace, the budget and the ledger** (new, 2026-12-18). OPEN. *Recommendation* (3.22.8):
     - **One ring a leg**, the leg's length a data row in two modes. The game's leg is yours to set:
-      a year's leg asks the yard for 4 Mt a day and 2.6 TW, a 90-day leg for 16 Mt and 10.5 TW.
-      A ring D is about 22,600 TWh, nine tenths of it the carbon fibre and its precursor.
+      a year's leg asks the yard for 1.2 Mt a day and 0.79 TW, a 90-day leg for 4.8 Mt and 3.2 TW.
+      A bare ring D is about 6,960 TWh, nine tenths of it the carbon fibre and its precursor.
     - **Combat** is a line in the fleet's budget, counted in fabricator time and value, not tonnes.
     - **The ledger** moves from unlimited stock in rungs: stock shown, the yard drawing on it, real
       stock for optional goods (essentials never refused), then trade.
@@ -3206,36 +3229,41 @@ settled, one marked OPEN keeps its recommendation until he answers.
     one shared day by default.
 29. **The roof's shield and its vaults** (new, 2026-12-18). OPEN. *Recommendation* (3.22.11): the
     roof's shield moved into still end discs, their faces reaching past their rims to skirts over
-    the end rings, and collars 200 m wide over the gaps, so the roof is clear glass holding only
-    air (the first version left a slot open at each end: 3.22.5); the vaults
+    the end rings, and collars 120 m wide over the gaps, so the roof is clear glass holding only
+    air (the first version left a slot open at each end: 3.22.5; the rings bare since 2026-12-19,
+    question 31); the vaults
     run round the ring, 48 m across over each row pair, their ties standing in the streets like
     street lamps.
 30. **The thrust caps** (new, 2026-12-18; a correction to 3.14). OPEN. At these masses no drive can
     push at 0.02 g. *Recommendation* (3.22.5): the drive's data row is its power and exhaust speed,
-    and the push follows from the mass. On the yard's 2.6 TW that is about 5e-7 g for a 10-ring
-    train and 1.4e-6 g for a colony module, burning about 300,000 t of propellant a day; 1e-5 g
-    would take 19 times the yard. 0.02 and 0.05 g kept only as the caps the floors are built to.
+    and the push follows from the mass. On the yard's 0.79 TW that is about 3.4e-7 g for a 10-ring
+    train and 5.9e-7 g for a colony module, burning about 91,000 t of propellant a day; 1e-5 g
+    would take 30 times the yard. 0.02 and 0.05 g kept only as the caps the floors are built to.
 31. **Radiation, now that bodies come back** (new, 2026-12-19). His words:
     > "Okay, so, space radiation keeps coming up as a problem. How much of a problem is it actually? We need to keep in mind that when players die in combat or whatever they appear in a new body at their home. We'll say our specific DNA acts as the antenna for our soul. Only the most recent body can be active so only one version of ourselves can be alive. I'm not sure what the animation for resurrection should be yet. What if we stopped caring about the radiation other than like high dose local radiation or is interstellar radiation insanely strong?"
 
-    OPEN. The numbers ([the fleet-train research, section 12](../reference/research/2026-12-18-fleet-train/README.md#12-how-much-radiation-matters-now-that-bodies-come-back-2026-12-19)):
+    **DECIDED 2026-12-19: bare rings.** Asked "Drop the shield from the rings and keep it in the
+    discs?", he answered: "Yes, bare rings". Asked whether the screens say "soul" or keep the
+    design's word, "mind": "we can keep mind for now." The numbers ([the fleet-train research, section 12](../reference/research/2026-12-18-fleet-train/README.md#12-how-much-radiation-matters-now-that-bodies-come-back-2026-12-19)):
     cosmic rays between the stars are slow, 1.5 to 3 Sv a year with no shield at all. They never
     make anyone sick quickly, only raise cancer and cataracts over years, and a new body grown from
     the genes a person was born with carries none of it. What is strong is local: a big solar storm
     (1972's would have given 1.3 to 1.6 Gy within hours), a giant planet's belts, a reactor, the
-    drive's exhaust, a weapon. *Recommendation:*
-    - **Play:** Simplified does not count cosmic rays at all; Realistic counts a lifetime dose as a
-      slow health figure that a new body clears; both keep the strong local sources real, with the
+    drive's exhaust, a weapon. What follows:
+    - **Play,** as his question put it, only the strong local doses matter: Simplified does not
+      count cosmic rays at all; Realistic counts a lifetime dose as a slow health figure that a new
+      body clears; both keep the strong local sources real, with the
       crew implant's dose and flare alarms (game-setting-and-intro.md, section 2.4) and shelters.
-    - **The ship:** the shield's depth a data row per ring and per disc, by default bare rings and
-      discs that keep their 10 t/m2. A ring D falls from 1,456 to 442 Mt and from 22,600 to 6,960
-      TWh, a year's leg asks the yard for 0.79 TW instead of 2.58, a 10-ring train halves to 9.7
-      Gt, and a floor near a star takes about 30 to 110 mSv a year instead of 1 to 2. The floors
-      still stop solar storms everywhere. This reverses the 5 mSv a year chosen on 2026-11-13
-      (section 1.5, point 8), so it is yours.
-    - **Storm-proof only** (the discs and collars keep 20 cm of water) halves the train again, to
-      5.1 Gt, at 150 to 280 mSv a year; the discs then lose the water that also buffers heat and
-      takes an aborted jump's charge.
+    - **The ship, decided:** the shield's depth a data row per ring and per disc: bare rings, and
+      discs, skirts and collars that keep their 10 t/m2, the collars back to 120 m (3.22.4). A ring
+      D falls from 1,456 to 442 Mt and from 22,600 to 6,960 TWh, a year's leg asks the yard for
+      0.79 TW instead of 2.58, a 10-ring train halves to 9.5 Gt, and a floor near a star takes
+      about 30 to 110 mSv a year instead of 1 to 2. The floors still stop solar storms everywhere.
+      For the train's rings this replaces the 5 mSv a year chosen on 2026-11-13 (section 1.5,
+      point 8).
+    - **Not chosen: storm-proof only** (the discs and collars keep 20 cm of water), which would
+      halve the train again, to 5.1 Gt, at 150 to 280 mSv a year; the discs would lose the water
+      that also buffers heat and takes an aborted jump's charge.
 
 ## 8. Sources
 

@@ -63,24 +63,25 @@ for (const sh of [0, 1, 3, 5, 7, 10]) {
 const VIEW = { 'ring 1 (an end)': { floors: 11.6 + 38.1, collars: 2.0, discs: 43.6 + 0.5 + 4.0 + 0.2 },
                'ring 5 (mid-train)': { floors: 11.6 + 59.4, collars: 2.9, discs: 14.0 + 0.8 + 10.7 + 0.6 } };
 const FLOOR_STACK = FLOOR_T + ROOF_T + 0.44;          // floor and contents, roof, the thinnest hull: about 4.7 t/m2
-const DISC_FRAME = 0.288e9, DISC_WATER = 1.921e9, COLLAR = 98.2e6; // train.js: a disc at 10 t/m2 is 2.21 Gt, 15% of it frame
+const DISC_FRAME = 0.288e9, DISC_WATER = 1.921e9;   // train.js: a disc at 10 t/m2 is 2.21 Gt, 15% of it frame
+const COLLAR_200 = 98.2e6, COLLAR_120 = 58.9e6;      // a collar at 10 t/m2, 200 m wide (the first version) or 120 m (bare rings: ends.js)
 const P = 2.58e12, ETA = 0.6, VE = 30e3;              // the yard's power, the drive's efficiency and exhaust speed (train.js)
-const DESIGNS = [
-  ['A. as decided: 10 t/m2 on rings, discs and collars', 10, 10],
-  ['B. rings unshielded, discs and collars at 10 t/m2', 0, 10],
-  ['C. storm-proof only: rings unshielded, discs and collars with 20 cm of water', 0, 0.2],
+const DESIGNS = [   // name, t/m2 on the rings, t/m2 on discs, skirts and collars, a collar's mass at 10 t/m2
+  ['A. the first version: 10 t/m2 on rings, discs and collars (collars 200 m)', 10, 10, COLLAR_200],
+  ['B. DECIDED 2026-12-19: bare rings; discs, skirts and collars keep 10 t/m2 (collars 120 m)', 0, 10, COLLAR_120],
+  ['C. storm-proof only: bare rings; discs and collars with 20 cm of water', 0, 0.2, COLLAR_120],
 ];
 console.log('\n--- three designs: a 10-ring train, and the dose on a floor near a star (floors as water, then at three times) ---');
-for (const [name, ringSh, endSh] of DESIGNS) {
+for (const [name, ringSh, endSh, collar] of DESIGNS) {
   const r = ringAt(ringSh);
-  const train = 10 * r.tot + 2 * (DISC_FRAME + DISC_WATER * endSh / 10) + 9 * COLLAR * endSh / 10;
-  const push = 2 * ETA * P / (VE * train * 1000) / g;
+  const train = 10 * r.tot + 2 * (DISC_FRAME + DISC_WATER * endSh / 10) + 11 * collar * endSh / 10;   // nine collars and two skirts
+  const push = 2 * ETA * P / (VE * train * 1000) / g, yard = r.twh * 1e12 / 8766, pushOwn = 2 * ETA * yard / (VE * train * 1000) / g;
   const parts = Object.entries(VIEW).map(([where, v]) => {
     const ends = (v.collars + v.discs) * behind(endSh) / 100, floors = v.floors * behind(FLOOR_STACK + ringSh) / 100;
     // lower bound: floors as water; upper: lines through floors at three times (soil and steel, not water)
     const lo = f0(floors + ends), hi = f0(3 * floors + ends);
     return `${where} ${lo === hi ? lo : lo + ' to ' + hi} mSv`;
   });
-  console.log(`  ${name}\n    ring ${f0(r.tot / 1e6)} Mt, train ${f2(train / 1e9)} Gt, push ${push.toExponential(2)} g on 2.58 TW; a year: ${parts.join(', ')}`);
+  console.log(`  ${name}\n    ring ${f0(r.tot / 1e6)} Mt, train ${f2(train / 1e9)} Gt; push ${push.toExponential(2)} g on 2.58 TW, ${pushOwn.toExponential(2)} g on its own year-leg yard of ${f2(yard / 1e12)} TW; a year: ${parts.join(', ')}`);
 }
 console.log(`\nsolar storms: a storm shelter needs 10 to 20 cm of water (0.1 to 0.2 t/m2); every line through a floor crosses about ${f2(FLOOR_STACK)} t/m2`);

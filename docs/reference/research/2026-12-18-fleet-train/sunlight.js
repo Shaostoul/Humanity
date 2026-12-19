@@ -63,9 +63,11 @@ for (const [lab, q] of [['sunlit 28 mol, the roof\'s loss counted, homes at 1.0 
   console.log(`${lab}: ${f2(q / 1e9)} GW (${f0(q / FLOOR)} W/m2 of floor); the skin at emissivity 0.85 settles at ${f0(T85)} K; to hold it at 280 K, emissivity ${f2(e280)}`);
 }
 console.log(`the old rule, 6.2 m2 of fin a kW (3.18.4): ${f0(inRing(28, true) * FLOOR / 1000 * 6.2 / 1e6)} km2 of fins for the 28 mol case; the hull's own skin is ${f1(HULL / 1e6)} km2`);
-// The heat must cross the 10 m water shield outside the hull. Heated from the floor side, which is 'up' in
-// the spin's gravity, still water is stably layered and only conducts (0.6 W/m K): so it is pumped.
-{ const q = inRing(28, true), P = q * FLOOR + HOMES * 1000; console.log(`across 10 m of still water ${f0(q)} W/m2 needs ${f0(q * 10 / 0.6)} K of difference by conduction alone; pumping the shield water (or a coolant loop through it) with a 10 K rise moves ${f0(P / (4186 * 10) / 1000)} t of water a second a ring`); }
+// Since 2026-12-19 the rings are bare (master plan question 31): no water shield stands outside the hull,
+// so the heat needs no pump through 10 m of still water. A coolant loop under the floor carries it to the
+// hull's skin and its fins. (The first version's shielded ring had to pump its shield: still water heated
+// from the side that is 'up' in the spin's gravity is stably layered and only conducts.)
+{ const q = inRing(28, true), P = q * FLOOR + HOMES * 1000; console.log(`the coolant loop under the floor, with a 10 K rise, moves ${f0(P / (4186 * 10) / 1000)} t of water a second a ring to the skin and its fins (${f0(q)} W/m2 of floor)`); }
 // lamps' electricity for the same crop light, and the reactor heat behind it
 const LAMP_W = 28 / 2.8 * 1e6 / 86400 * FLOOR;
 console.log(`lamps for 28 mol on the whole floor: ${f2(LAMP_W / 1e9)} GW of electricity a ring (${f1(LAMP_W * 8766 / 1e12)} TWh a year), about ${f2(LAMP_W * 3 / 1e9)} GW at the reactors; ${f2(LAMP_W * N / 1e9)} GW for ${N} rings`);
