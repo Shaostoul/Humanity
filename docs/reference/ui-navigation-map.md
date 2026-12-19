@@ -2,9 +2,13 @@
 
 **Checked against the code 2026-12-11:** rewritten from `data/gui/navigation.json`, `docs/PAGES.md`,
 `src/gui/pages/settings.rs` and `web/shared/shell.js` as they are today. The old map predated Stuff
-(2026-12-10), Music (2026-11-13), Ship status and Your home, Trade's merge into Market (2026-11-27),
+(2026-12-10), Music (2026-11-13), Your home (and Ship status, which folded into Your home's power,
+water and air on 2026-12-18, so it is no page now), Trade's merge into Market (2026-11-27),
 the website's phone bar and `/menu` (2026-12-01) and the Apps rename; its web tree named Platform
 and Tools, and its OPEN items named `GuiPage::Cosmos`, `Trade` and `Recovery`, none of which exist.
+**Again 2026-12-19:** Ship status is gone from `data/gui/navigation.json` and `src/gui/dispatch.rs`;
+the tree below never listed it, and its Your home line no longer says "read only" (the machines'
+controls have been on the page since 2026-11-29).
 
 > Built 2026-08-16 from a full survey of both surfaces (operator request:
 > "create like a tree graph so we can easily see where everything connects...
@@ -62,7 +66,7 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- How-to            -> How-to page
 |- Play           -> Play page, the game's hub (Enter the world is on it; a press on Play never
 |   |                 goes into the world, since 2026-11-11)
-|   |- Your home         -> Your home page (read only)
+|   |- Your home         -> Your home page (with the ship's power, water and air, and the machines' controls)
 |   |- Characters        -> the character picker in the world (page `none`, section `picker`)
 |   |- Quests            -> Quests page
 |   |- Inventory         -> Inventory page

@@ -31,88 +31,6 @@ make sure you inform the duet to update docs as you develop them."
 
 In the desktop app a Commons room (a chat room two or more of your servers bridge) is now made of the servers whose channel lists bridge it, whether or not each is signed in at that moment: when one server's connection drops, the room stays in the Commons, its dot for that server goes, the number beside it still counts both, and what you type goes through the other server. A Commons room that fewer than two of your servers bridge any more (deleted, no longer federated, or the servers unlinked) is left for the same room on the server you are on, else #global. Updated in the same commit: `docs/design/federation-ux.md` (the Commons rules and build order 7), FEATURES.md. Out of date: nothing found in `docs/user/`, `docs/admin/` or `data/help/` (no guide describes the chat Commons; the in-app Commons explainer's words already say "two or more of your servers"). Delete this entry once checked.
 
-### 2026-12-18, the four corners' top left: Back and Forward beside Life (13.19)
-
-With the four corners chosen, the top bar now holds Back and Forward alone beside Life's corner (each
-wider than before): the Menu button and the path ("H · Notes") are gone from it, because the lit
-corner already says where you are. The Menu's Help (guidance for the page you were on, Report a
-problem) and How buttons show (button style, separator, which top bar) now close System's table of
-contents, so that is where to change the top bar back; How buttons show is also in Settings >
-Appearance as before. The one-row bar (a phone's) and the two rows are unchanged. Updated in the
-commit: `docs/design/navigation-redesign.md` 13.19 (and 13.17's open list), `docs/design/navigation.md`,
-FEATURES.md, `docs/user/getting-started.md`, `docs/user/creating/top-menu.md`, and two hints in en.json
-(System's corner, the Four corners choice). Out of date: nothing else found in `docs/user/`,
-`data/help/` or `docs/outreach/`. A guide or post that says "open the Menu page" to change the top
-bar now needs "or, with the corners, System's corner" (none found today).
-
-### 2026-12-19, (BUG-552): a channel reads back to its first post
-
-Scrolled to the top of a room, the desktop app and the website now read the page before (a
-hundred lines), draw it above and keep the reader's place, until the top says "This is the start
-of #<channel>"; the top also says when a page is loading, and when one could not be read, with Try
-again. The website's read view for visitors (`/chat/read`) has a Show older messages button. The
-relay's `/api/messages` takes `before` and answers `older`. The operator asked for the whole of
-#announcements back; nothing had been pruned. Out of date: nothing found in `docs/user/`,
-`docs/admin/`, `data/help/` or `docs/OVERVIEW.md`; the in-app help could say how to read older
-messages (scroll up). Delete this entry once checked.
-
-### 2026-12-19, Chat without the server strip, and one Save for the channels table
-
-On a computer, the Chat page no longer draws the server strip under the top menu (desktop and
-website): its rooms list names the server the app is on, and a click on another server's room
-switches to it. Media, Watch and Server Settings keep the strip; a phone's Chat still folds it into
-its header. In Server Settings > Channels (desktop) and the website's Server settings page's
-Channels panel, each row's Save is gone: one Save at the end of the column titles saves every
-changed row at once, greyed while nothing has changed, and a line per row says what it saved or
-why not. The columns have fixed widths, so every picker is as wide as its longest choice and each
-column lines up under its title. Updated in the commit: `docs/design/media-round-5-plan.md` 3.11,
-`docs/design/server-settings-page.md`, `docs/design/chat-access.md`,
-`docs/design/app-bottom-strip.md`, `docs/design/navigation-redesign.md` 13.17. Out of date:
-
-- `docs/admin/federation-live-check.md`, step 1: after ticking Federated, press Save at the end
-  of the table's titles;
-- any guide or help that sends a reader to the strip's Switch on the Chat page (none found today
-  in `docs/user/`, `docs/admin/` or `data/help/`).
-
-### 2026-12-18, the ship's status is part of Your home: one chart for the ship's power and the home's
-
-The Ship status page is gone: its power, water and air are Your home's widgets now (the menu's Play
-row and the wall screens that showed Ship status show Your home). Power opens with what the home
-makes, uses and the balance in large figures, then one chart of where the power comes from (the
-home's own generators, the ship, the battery) and where it goes (the home's machines, the battery,
-back to the ship), each band as wide as its watts; then the battery and what the home has drawn
-from and given back to the ship in all, and a line of each over time. Water is the same: what
-comes in, what is used, the tanks, the store over time. Air shows its oxygen and carbon dioxide
-over time under its readings. One toggle picks how far back every graph goes (10 minutes, an hour,
-6 hours, a day of game time); the choices are `graph_minutes` in `data/gui/your_home.ron`. The
-graphs fill while the world runs and start empty each time the app starts. Air no longer reads 0%
-before you enter the world (BUG-551). Docs left out of date:
-- `docs/design/navigation-redesign.md` (the table naming "Your place"'s pages) and
-  `docs/design/navigation.md` (line naming Ship status under Play): Ship status is no page now;
-- `docs/design/player-home.md`, the bedroom table's `_ship_status` cell: that wall's cell shows
-  Your home (`_your_home`);
-- `docs/reference/ui-navigation-map.md`, its opening paragraph names Ship status among the pages
-  the map added;
-- `data/help/topics.json`, Your home's second line ("It is for looking, not changing") is out of
-  date since companion play rung 2 (2026-11-29) put the machines' controls on the page;
-- `docs/user/creating/modding-basics.md` (the files a person may edit): `data/gui/your_home.ron`
-  gained the graphs' spans;
-- `docs/outreach/since-last-update.md`: worth a line for the next post (the ship's and the
-  home's power in one chart, graphs over time).
-
-### 2026-12-18, "The band roof's members" (ship generator rung 4)
-
-The colony module's glass roof now stands on its ribs, gutters and columns at their real sizes (white
-painted steel), drawn near the eye; the roof's glass panes are now 0.5 m round by 2 m along (they
-were 4 m). New data: `data/ship/drums.ron`'s `members` list and `patches.member_side_per_width`;
-`data/ship/gen_rules.ron`'s `structure` gains the roof's sections (`roof_rib_width_m`,
-`roof_rib_depth_m`, `roof_panes_m`, `gutter_width_m`, `gutter_depth_m`,
-`roof_column_width_m`); `data/ship/looks.ron` gains `white_painted_steel`. No guide covers the generated ship's data
-files yet: `docs/user/creating/ship-and-home.md` describes the rooms' files only (checked: it never
-names drums.ron, gen_rules.ron or looks.ron), so a modder's section on these three is a doc to
-write, not to fix. FEATURES.md and ship-generator.md were updated in the same commit; the crate
-cards list files, not items, so they need nothing.
-
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
@@ -174,10 +92,13 @@ smallest first, keeps each reviewable.
 ## Coming (still on a branch: leave these docs alone)
 
 - **Bug fixes**: each fix adds its own entry when it lands.
-- **Four corners, the rest**: the chat box folded into Society's corner and fewer buttons in the
-  top-left corner (Menu and the path). Both are mocked and waiting for the operator's answer. The
-  corners themselves, the hover, the clock's UTC and the bell's dot landed on 2026-12-18 (To
-  update, above); guides that describe the chat box or the top-left buttons wait for this.
+- **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one
+  page opening it straight from its corner, and the title menu drawn as the four corners for
+  people who use them (the four corners lane, in that order). The chat box (13.17) and the top
+  left's Back and Forward beside Life (13.19) have landed and their docs are done.
+- **Play holds all of Play** (the Your home lane, operator 2026-12-19): Crafting, Inventory,
+  Quests and Characters fold into the Play page as working panels. Until it lands, leave every
+  doc that names those pages alone.
 - **The fleet as a train** (2026-12-18, the mothership master plan's section 3.22): a design
   proposal, with nothing built, waiting for the operator's answers to its questions 23 to 30.
   Question 31 was decided on 2026-12-19: the rings are bare, the discs, skirts and collars (back

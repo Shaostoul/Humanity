@@ -252,8 +252,9 @@ twice and no label stands for two pages. The colours are one per category (new t
 **The table below is the menu in the operator's order of 2026-12-11** (16.1: Life, Stuff, Chat,
 Humanity, Apps, Library, Play, Dev, Cheats, Settings), its rows the design's intent of 2026-11-02
 with later moves noted (the # column is the place in that order). **The menu as built is
-`data/gui/navigation.json`** (checked 2026-12-11): it also places Your home
-and Ship status under Play, Music under Apps, AI under Dev (with the website-only Ops and Widget
+`data/gui/navigation.json`** (checked 2026-12-11; Ship status checked again 2026-12-19): it also
+places Your home under Play (Ship status stood beside it until 2026-12-18, when it folded into Your
+home's power, water and air), Music under Apps, AI under Dev (with the website-only Ops and Widget
 Playground), and Directory under Humanity until People takes it in;
 [ui-navigation-map.md](../reference/ui-navigation-map.md) draws it as a tree.
 
