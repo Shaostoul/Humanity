@@ -60,7 +60,10 @@ for (const m of MATS) { const [n, s, rho] = m, p0 = perm(m, 0), p1 = perm(m, 1);
 // The practical ceiling: where the hull weighs as much as everything it carries (the floor and the roof,
 // and any shield), so it doubles the ring's shell. With load q and carried mass mc a square metre:
 // m = q R / (s_w/rho - g R) = mc  ->  R = (s_w/rho) / (g + q/mc). With no air on the hull (the band) q/mc is g,
-// so the ceiling is half the radius a wall holding only itself could reach.
+// so the ceiling is half the radius a wall holding only itself could reach. (Corrected 2026-12-19: a band's
+// hull does carry the air, its weight and its push through the roof's ties, 101.3 x 68 / R, as glass-roof.js
+// case 10 and the generator count it. material-rings.js keeps the ceiling at half the rope, where the hull
+// weighs as much as its whole load, and counts the air; master plan 1.14's Checked line.)
 const RING_SHIELD_T = 0;                                 // t/m2 on the ring's hull: bare since 2026-12-19
 const MC_BAND = (3.974 + RING_SHIELD_T + 0.3) * 1000, MC_DRUM = (3.974 + RING_SHIELD_T) * 1000;   // kg/m2 carried
 const Q_BAND = MC_BAND * g;                             // the train's band: floor, roof; the air through the roof's ties

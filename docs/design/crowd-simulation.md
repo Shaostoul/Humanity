@@ -390,8 +390,8 @@ The operator, after the steel ship was chosen as the first ship
   ledgers a player's work goes to, so a crew member's day costs nothing until someone looks.
 - **The build is crew work, at the right scale.** The yard's ring a leg is the sum of the crew's
   work and the players'. A home's drone carries 85 kg ([drone-mining.md](drone-mining.md)), so one
-  more steel ring (334 Mt, the master plan's 1.14) would be about 3.9 billion personal drone trips,
-  316 a day for each of the 34,110 crew (derived). So the ring needs industrial haulers and the
+  more steel ring (348 Mt, the master plan's 1.14) would be about 4.1 billion personal drone trips,
+  329 a day for each of the 34,110 crew (derived). So the ring needs industrial haulers and the
   yard's own machines, and the crew's share of the build is crewing, loading and maintaining them:
   personal drones feed homes, the yard's haulers feed rings.
 - **A crew member** (data, an extension of today's `data/npc/crew.ron`, its `post`, `skills` and

@@ -16,14 +16,16 @@
 //    wall holding nothing but itself reaches its working stress at R = s / (rho g). That is exactly the
 //    length a rope of the material could hang in Earth's gravity before reaching that stress: a ring's
 //    radius and a hanging rope's length are the same number.
-// 2. A wall carrying a load q (here the floor and the roof) needs t = q R / (s - rho g R) (the drum-limits
-//    finding). Its weight over the weight it carries is rho g R / (s - rho g R), whatever that load is, so
-//    stacking more storeys thickens the hull but does not change these radii.
-// 3. THE REASONABLY LARGEST: the radius where the hull weighs as much as everything it carries,
-//    R = s / (2 rho g), half the rope. Past it the hull grows fast: twice the load at two thirds of the
-//    rope, four times at four fifths. Every hull at its own ceiling weighs the same per square metre as
-//    what it carries (4.27 t/m2 for the bare ring); the materials differ in how big that ring is and what a
-//    kilogram of them takes to make.
+// 2. A wall carrying a load q (here the floor, the roof and the air: THE LOAD, below) needs
+//    t = q R / (s - rho g R) (the drum-limits finding). Its weight over its load's weight (q / g) is
+//    rho g R / (s - rho g R), whatever that load is, so stacking more storeys thickens the hull but does
+//    not change these radii.
+// 3. THE REASONABLY LARGEST: half the rope, R = s / (2 rho g), where the wall spends half its strength
+//    holding itself and half holding its load, so the hull weighs as much as its load would at 1 g. Past
+//    it the hull grows fast: twice the load at two thirds of the rope, four times at four fifths. Every
+//    hull at its own ceiling weighs about what it carries per square metre (4.65 t/m2 for the steel ring,
+//    4.35 for carbon T1100G's: the air's push shrinks as the ring grows); the materials differ in how big
+//    that ring is and what a kilogram of them takes to make.
 // 4. THE WIDEST: each ring 1.2 radii long along its axis, the most that spins steadily (master plan 3.17.1,
 //    3.21.5), in counter-turning pairs (3.22.4), so a mothership is two rings between two caps. The homes
 //    are the 34 x 55 m plots of master plan 1.12 on colony-any-size.js's grid: four plots a block round the
@@ -40,16 +42,41 @@
 //
 // The rings are bare (master plan question 31). Non-hull parts as build-pace.js's ring D, a square metre of
 // floor: soil and homes 2.6 t, steel deck 1.374 t, roof and edge walls 0.33 t on the hull's area, air 84 kg.
+//
+// THE LOAD on the hull, a square metre (glass-roof.js case 10, as the generator's hull_load_pa counts it):
+// the floor and the roof (4.27 t), and the air, in two ways this script left out until 2026-12-19 (the
+// generator's steel ring came out at 592 mm against master plan 1.14's 544; the master plan's "Checked"
+// line there). The air's weight: it spins with the ring and presses on the floor like any other mass,
+// 1.225 kg/m3 over the 30 m to the roof's gutters and the vaults' mean height, 0.65 kPa. The air's push:
+// the roof is tied down to the hull by its columns, so the air pressing the floor out and the roof in does
+// not cancel. Cut the ring in half along its axis: the air in the cut, 101.3 kPa over the 68 m from the
+// hull to the roof's ties (the 20 m stack, the 30 m to the gutters, half the vaults' 36 m rise), pushes
+// the halves apart, and only the hull's hoop holds them, a load of 101.3 x 68 / R on the hull, 3.0 kPa on
+// the steel ring and 0.12 on carbon T1100G's. (An earlier note, standard-ring.js's, had the air netting out
+// of the hull's hoop; that holds only for a flat band, not a curved one.) Three terms under 1% are left
+// out as the generator leaves them: the floor pulls on the hull at R / Rh of its weight, the push belongs
+// over the hull's radius rather than the floor's, and the 13 m underside's air weighs 0.16 kPa; together
+// about 3 mm thinner on the steel ring.
 const g = 9.80665, PI = Math.PI;
 const f0 = x => Math.round(x).toLocaleString('en-US'), f1 = x => x.toFixed(1), f2 = x => x.toFixed(2), f3 = x => x.toPrecision(3);
 const fe = x => x >= 100 ? f0(x) : x >= 10 ? f1(x) : f2(x);
 
-const MC = 3974 + 300;                    // kg/m2 the bare band's hull carries: the floor and the roof (max-radius.js)
-const Q = MC * g;                          // its load, 41.9 kPa
 const STACK = 20;                          // the hull 20 m under the floor
 const PLOT_ALONG = 34, PLOT_AROUND = 55, LANE = 6, BLOCK = 4, HOMES_SHARE = 0.94;   // master plan 1.12, the grid
 const RP_W = 2 * PLOT_ALONG + LANE;        // a row pair along the axis, 74 m
 const homesRound = R => Math.floor(2 * PI * R / (BLOCK * PLOT_AROUND + LANE)) * BLOCK;   // plots round one row
+// THE LOAD (above)
+const MC = 3974 + 300;                    // kg/m2 of floor and roof the bare band's hull carries (max-radius.js)
+const P_AIR = 101.3e3, AIR_RHO = 1.225;    // the air at the floor, Pa and kg/m3 (gen_rules.ron loads and air)
+const SPRING = 30, RISE = 36;              // m: the roof's gutters over the grass, each vault's rise (master plan 3.21.3)
+const TIE_GAP = STACK + SPRING + RISE / 2; // m, the hull to the roof's ties: 68
+// a vault spans a block, the plots round over the blocks (the generator's block_pitch_m); the air under it,
+// its mean height over the gutters (a circular segment's area over its span, the generator's vault_geometry)
+const span = R => 2 * PI * R / (homesRound(R) / BLOCK);
+const meanH = S => { const rr = (S * S / 4 + RISE * RISE) / (2 * RISE);
+  return (rr * rr * Math.acos((rr - RISE) / rr) - (rr - RISE) * Math.sqrt(2 * rr * RISE - RISE * RISE)) / S; };
+const airKg = R => AIR_RHO * (SPRING + meanH(span(R)));          // kg/m2 of air over the floor
+const Q = R => (MC + airKg(R)) * g + P_AIR * TIE_GAP / R;          // Pa at floor radius R: weights and the air's push
 const W_MAX = 1.2;                         // the widest ring, in radii
 const HULL_RATIO = 1.0;                    // the hull's weight over what it carries, at "the reasonably largest"
 const GAP = 80, D_GAP = 30, COLLAR_W = 120, SKIRT_W = 120, CAP_PAST = 55, COLLAR_PAST = 45; // m (train.js)
@@ -91,7 +118,8 @@ for (const m of MATS) {
   m.rope = m.s * 1e6 / (m.rho * g);                                   // m: also the widest ring holding only itself
   m.Rh = HULL_RATIO / (1 + HULL_RATIO) * m.rope; m.R = m.Rh - STACK;  // hull and floor radius
   const left = m.s * 1e6 - m.rho * g * m.Rh;
-  m.hullKg = Q * m.Rh / left * m.rho;                                  // kg/m2, the general formula (checks HULL_RATIO x MC)
+  m.q = Q(m.R); m.air = airKg(m.R); m.push = P_AIR * TIE_GAP / m.R;    // Pa, kg/m2, Pa
+  m.hullKg = m.q * m.Rh / left * m.rho;                                // kg/m2, the general formula (checks HULL_RATIO x q / g)
   m.thick = m.hullKg / m.rho;                                          // m
   m.w = Math.sqrt(g / m.R); m.turn = 2 * PI / m.w; m.rim = m.w * m.Rh; m.cor = 2 * m.w * 1.4 / g;
   m.homesRP = homesRound(m.R) * 2 * HOMES_SHARE;                       // homes a row pair
@@ -103,7 +131,7 @@ console.log('--- 1. how big each material can reasonably make a ring (1 g at the
 for (const m of MATS) {
   console.log(`${m.n}: ${f0(m.s)} MPa for life, ${f0(m.rho)} kg/m3. A rope of it could hang ${f1(m.rope / 1000)} km, so a ring holding only itself could be ${f1(2 * m.rope / 1000)} km across. ` +
     `Reasonably largest: ${f1(2 * m.R / 1000)} km across (radius ${f0(m.R)} m), a turn every ${f0(m.turn)} s (${f2(60 / m.turn)} rpm), rim ${f0(m.rim)} m/s, ` +
-    `${f2(m.cor * 100)}% of g sideways when walking; hull ${f2(m.hullKg / 1000)} t/m2, ${m.thick >= 1 ? f2(m.thick) + ' m' : f0(m.thick * 1000) + ' mm'} thick; ` +
+    `${f2(m.cor * 100)}% of g sideways when walking; load ${f1(m.q / 1000)} kPa (the air's weight ${f2(m.air * g / 1000)}, its push ${f2(m.push / 1000)}); hull ${f2(m.hullKg / 1000)} t/m2, ${m.thick >= 1 ? f2(m.thick) + ' m' : f0(m.thick * 1000) + ' mm'} thick; ` +
     `caps ${f1(2 * m.Rcap / 1000)} km across. (${m.src})`);
 }
 
@@ -141,8 +169,11 @@ for (const m of MATS.filter(m => m.made)) {
 }
 
 console.log('\n--- checks ---');
-for (const m of MATS) if (Math.abs(m.hullKg / (HULL_RATIO * MC) - 1) > 1e-9) console.log(`MISMATCH ${m.n}: hull ${m.hullKg} kg/m2`);
-console.log(`every hull at its ceiling weighs ${f0(HULL_RATIO * MC)} kg/m2, as much as the floor and roof it carries (the general formula agrees for all ${MATS.length})`);
+for (const m of MATS) if (Math.abs(m.hullKg / (HULL_RATIO * m.q / g) - 1) > 1e-9) console.log(`MISMATCH ${m.n}: hull ${m.hullKg} kg/m2`);
+{ const made = MATS.filter(m => m.made), hi = made[0], lo = made[made.length - 1];
+  console.log(`every hull at its ceiling weighs as much as its load would at 1 g (the general formula agrees for all ${MATS.length}): ${f0(hi.hullKg)} kg/m2 for ${hi.n} to ${f0(lo.hullKg)} for ${lo.n}, ` +
+    `against ${f0(MC)} for the floor and the roof alone`); }
+{ const s = MATS[0]; console.log(`steel: load ${f1(s.q / 1000)} kPa, hull ${f0(s.thick * 1000)} mm: the generator's steel ship (ship_gen_the_steel_ship_matches_master_plan_1_14) has 45.6 kPa and 592 mm`); }
 { const c = MATS[6]; console.log(`carbon T700S ceiling ${f1(c.Rh / 1000)} km at the hull: max-radius.js section 2 gives 41.7 km for the bare band`); }
 { const n = Math.floor(homesRound(7765) * Math.floor((1878 - LANE) / RP_W) * 2 * HOMES_SHARE); console.log(`the grid on ring D (7,765 x 1,878 m): ${f0(n)} homes, as master plan 1.12's 40,420`); }
 for (const k of [1, 2, 4]) console.log(`the hull weighs ${k} times what it carries at ${f2(k / (1 + k))} of the rope`);

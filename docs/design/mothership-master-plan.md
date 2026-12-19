@@ -501,9 +501,9 @@ His words, after question 34 asked whether a million homes take 26 standard ring
   spins steadily (1.2 radii, 3.17.1); the homes, on 1.12's 34 x 55 m plot, are what fits. The
   rings come in counter-turning pairs between two caps.
 - **The lineup runs from steel to carbon** (3.22.14's table, derived in `material-rings.js`): S690QL
-  steel's ring is 4.6 km across and holds 17,055 homes, at 33 GWh a home; T1100G carbon's is
-  113.5 km across and holds 10.9 million, at 1,635. Maraging steel's, 12.1 km across, holds 121,816
-  at 32 GWh, the most homes for the least energy if its molybdenum is found (not counted).
+  steel's ring is 4.6 km across and holds 17,055 homes, at 35 GWh a home; T1100G carbon's is
+  113.5 km across and holds 10.9 million, at 1,664. Maraging steel's, 12.1 km across, holds 121,816
+  at 33 GWh, the most homes for the least energy if its molybdenum is found (not counted).
 - **The 100,000-a-ring and million-a-train goals are dropped,** and question 34 with them. The
   player's home stays on the grandest ship (1.10).
 - **Which ring the fleet itself builds** was left open here (question 23); 1.14 settles it: ring D,
@@ -524,14 +524,22 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
     2,306 m) and 2,670 m long along the axis (36 row pairs).
   - 1 g at the floor, a turn every 96 s (0.63 rpm), the rim at 151 m/s; walking feels a sideways
     pull of 1.9% of g.
-  - The hull 544 mm of S690QL steel, 4.27 t/m2, weighing as much as what it carries.
+  - The hull 592 mm of S690QL steel, 4.65 t/m2, weighing as much as its load: the floor and the
+    roof (4.27 t/m2), the air's weight (0.65 kPa) and the air's push across the 68 m from the hull
+    to the roof's ties (3.0 kPa, 3.22.14).
   - The homes: 252 plots round the ring (63 blocks of four), 36 row pairs, 17,055 homes a ring and
     34,110 the pair, 2,248 m2 of floor a home, so 1.11's allotment is 2,248 t a home. The 55 x 55 m
     hangars on the deck below (1.12); the rings bare (1.11).
   - The two discs (3.22.5) 4.7 km across, a 120 m collar between the rings, 5.5 km long in all.
-  - 1.12 Gt (rings 0.67, discs and collar 0.45) and 1,124 TWh, 33 GWh a home.
-  - If the train grows a ring a leg (3.22), one more steel ring is 334 Mt and 471 TWh: the yard
-    builds it in a 365-day leg on 54 GW, where ring D needed 0.79 TW.
+  - 1.14 Gt (rings 0.70, discs and collar 0.45) and 1,182 TWh, 35 GWh a home.
+  - If the train grows a ring a leg (3.22), one more steel ring is 348 Mt and 500 TWh: the yard
+    builds it in a 365-day leg on 57 GW, where ring D needed about 0.8 TW.
+- **Checked against the code 2026-12-19** (`ship_gen::sizing::hull_load_pa` and its test
+  `ship_gen_the_steel_ship_matches_master_plan_1_14`): these figures first read a hull of 544 mm
+  (4.27 t/m2), 1.12 Gt and 1,124 TWh (33 GWh a home), and one more ring of 334 Mt and 471 TWh on
+  54 GW, because `material-rings.js` left the air off the hull. The generator counted it, as
+  glass-roof.js case 10 does, and came out at 592 mm. The generator was right; the script now
+  counts the air the same way, and both give 45.6 kPa and 592 mm.
 - **One working before many:** the other seven ships of 3.22.14's lineup follow once the steel ship
   and its homes work.
 - **What follows, in the generator's lane:** the steel ship's order, the ring's radius and length,
@@ -548,7 +556,7 @@ The plan is in [crowd-simulation.md](crowd-simulation.md#crew-who-do-the-work-an
 activities through the same actions, so the crew are how the yard's automated build is prototyped;
 each has five personality traits, memories and relationships; and a fixed permanent crew moves
 between ships to be near the people it is tied to. A home's 85 kg drone cannot feed a ring (one
-steel ring would be about 3.9 billion trips), so the crew's share of the build is crewing and
+steel ring would be about 4.1 billion trips), so the crew's share of the build is crewing and
 maintaining the yard's industrial haulers and machines. Question 35 asks what is his to choose.
 
 ## 2. Where the pieces disagree, and how this plan settles them
@@ -2922,9 +2930,17 @@ and `material-rings.js`.
 - **The rope rule.** A ring spinning at 1 g pulls on its own wall with density x gravity x radius,
   so the widest ring a wall can make holding only itself has the same radius as the longest rope of
   that material that could hang in Earth's gravity. Strength for its weight is all that counts.
-- **The reasonably largest** is where the hull weighs as much as everything it carries: half the
-  rope. So each ring is as wide across as a rope of its material could hang. Past it the hull grows
-  fast (four times the load at four fifths of the rope).
+- **The reasonably largest** is half the rope, where the wall spends half its strength holding
+  itself and half holding its load, so the hull weighs as much as everything it carries (the air's
+  push counted as a weight, below). So each ring is as wide across as a rope of its material could
+  hang. Past it the hull grows fast (four times the load at four fifths of the rope).
+- **The air pushes on the hull too** (glass-roof.js case 10, as the generator counts it). The roof
+  is tied down to the hull by its columns, so the air pressing the floor out and the roof in does
+  not cancel: cut the ring in half along its axis, and the air in the cut, 101.3 kPa over the 68 m
+  from the hull to the roof's ties, pushes the halves apart, a load on the hull of 101.3 x 68 / R
+  (3.0 kPa on the steel ring, 0.12 on carbon T1100G's). The air's own weight adds 0.65 kPa. So a
+  hull at its ceiling weighs 4.65 t/m2 on the steel ring and 4.35 on carbon's, against 4.27 for the
+  floor and roof alone. Until 2026-12-19 the fleet research left the air out (1.14's Checked line).
 - **The widest, and the homes it holds** (1.13): each ring as long along its axis as spins
   steadily, 1.2 radii, rings in counter-turning pairs, the homes on 1.12's 34 x 55 m plot what
   fits. More storeys would also fit more: the load thickens the hull but does not move the limit.
@@ -2933,32 +2949,33 @@ and `material-rings.js`.
 
 | Material | Ring across | A turn | Hull thick | Each ring long | Homes a ring | The pair holds | Energy a home |
 |---|---|---|---|---|---|---|---|
-| S690QL steel | 4.6 km | 96 s | 544 mm | 2,670 m | 17,055 | 34,110 | 33 GWh |
-| aluminium 2219-T87 | 7.6 km | 124 s | 1.50 m | 4,520 m | 48,166 | 96,331 | 167 to 201 |
-| basalt fibre composite | 8.4 km | 130 s | 2.07 m | 4,964 m | 58,445 | 116,890 | 140 to 147 |
-| Ti-6Al-4V titanium | 10.2 km | 143 s | 0.96 m | 6,074 m | 86,946 | 173,892 | 191 to 360 |
-| maraging T-250 steel | 12.1 km | 156 s | 532 mm | 7,184 m | 121,816 | 243,632 | 32, its molybdenum not counted |
-| aramid fibre composite | 37.7 km | 275 s | 3.18 m | 22,576 m | 1.20 million | 2.40 million | 596 to 775 |
-| carbon T700S composite | 83.3 km | 409 s | 2.74 m | 49,956 m | 5.87 million | 11.7 million | 1,641 |
-| carbon T1100G composite | 113.5 km | 478 s | 2.75 m | 68,086 m | 10.9 million | 21.8 million | 1,635 |
+| S690QL steel | 4.6 km | 96 s | 592 mm | 2,670 m | 17,055 | 34,110 | 35 GWh |
+| aluminium 2219-T87 | 7.6 km | 124 s | 1.59 m | 4,520 m | 48,166 | 96,331 | 176 to 212 |
+| basalt fibre composite | 8.4 km | 130 s | 2.19 m | 4,964 m | 58,445 | 116,890 | 146 to 154 |
+| Ti-6Al-4V titanium | 10.2 km | 143 s | 1.00 m | 6,074 m | 86,946 | 173,892 | 198 to 375 |
+| maraging T-250 steel | 12.1 km | 156 s | 555 mm | 7,184 m | 121,816 | 243,632 | 33, its molybdenum not counted |
+| aramid fibre composite | 37.7 km | 275 s | 3.26 m | 22,576 m | 1.20 million | 2.40 million | 609 to 793 |
+| carbon T700S composite | 83.3 km | 409 s | 2.79 m | 49,956 m | 5.87 million | 11.7 million | 1,672 |
+| carbon T1100G composite | 113.5 km | 478 s | 2.80 m | 68,086 m | 10.9 million | 21.8 million | 1,664 |
 
-(Derived, on the 34 x 55 m plot. Energy a home for the whole pair with its caps, the caps' frames in
-the ship's own material. The announced T1200 fibre would make a ring about 130 km across, and a
-nanotube composite, a what-if, about 159 km.) Until 1.13 this table fitted each material to
+(Derived, on the 34 x 55 m plot, the air on the hull counted since 2026-12-19. Energy a home for the
+whole pair with its caps, the caps' frames in the ship's own material. The announced T1200 fibre
+would make a ring about 130 km across, and a nanotube composite, a what-if, about 159 km.) Until 1.13 this table fitted each material to
 100,000 homes on the 21 x 34 m cell; the ring sizes do not change: they follow from the material alone.
 
 **What the lineup teaches:**
-- **Every hull at its own ceiling weighs the same a home,** about 9,600 t on the 34 x 55 m plot, so
-  a home's cost follows what a kilogram takes to make: about 19 GWh of hull a home in steel, 1,560
-  in carbon. Carbon makes the grandest ring, steel the cheapest.
+- **Every hull at its own ceiling weighs about the same a home,** 9,700 t on the 34 x 55 m plot for
+  carbon to 10,500 for steel (the air's push is a larger share of a smaller ring's load), so a
+  home's cost follows what a kilogram takes to make: about 21 GWh of hull a home in steel, 1,590 in
+  carbon. Carbon makes the grandest ring, steel the cheapest.
 - **At the widest, rings and caps both grow with the radius squared,** so the caps and the collar
-  are about a third of every ship's mass (34% for carbon to 40% for steel). A narrow giant ring
+  are about a third of every ship's mass (33% for carbon to 39% for steel). A narrow giant ring
   would be mostly cap: carbon fitted to 100,000 homes was 99% cap.
 - **Strong, light material where the spin pulls; cheap material where nothing does.** At the widest
   the rings take most of the energy, so steel cap frames save the carbon ship only 4%; on a narrow
   ring they saved it sevenfold.
 - **Against ring D** (question 23; ring D removed since 1.14): steel at its own ceiling costs about a fifth of ring D's energy
-  a home (33 GWh against 172), if steel's 2 kWh/kg (a judgement) holds and its alloying elements are found in asteroid
+  a home (35 GWh against 178, both with the air on the hull), if steel's 2 kWh/kg (a judgement) holds and its alloying elements are found in asteroid
   metal, and it means a ring 4.6 km across at 0.63 rpm instead of 1.10's grand one.
 
 **The lineup in the game** (Proposal, for the generator's lane):

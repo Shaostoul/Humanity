@@ -47,21 +47,29 @@ So what matters is not how strong a material is, but how strong it is **for its 
 A ring that can only hold itself is no use to anyone. It has to carry floors, soil, homes and
 people, so its wall must be thicker than that.
 
-At **half** the rope's length, the wall weighs exactly as much as everything it carries. Past that
+It holds in the air, too. The air inside presses out on the floor and in on the glass roof, and
+the roof is tied down to the wall below, so the two pushes do not cancel: across the whole ring
+the air tries to burst it, like the air in a tyre. On the steel ring that adds about 7% to what
+the wall carries; on the carbon fibre rings, where the same 68 m deep layer of air pushes on a far
+bigger ring, under 1%. (Our arithmetic.)
+
+At **half** the rope's length, the wall spends half its strength holding itself and half holding
+everything else, so it weighs as much as everything it carries, counting the air's push as a
+weight. Past that
 it grows quickly: at two thirds of the rope it weighs twice what it carries, and at four fifths,
 four times. (Our arithmetic.) So the sensible limit, the reasonably largest ring, is half the rope
 in radius. That makes it as wide across as the rope is long.
 
 | Material | Safe pull, held for life | How heavy | The reasonably largest ring, across | One turn | Its wall |
 |---|---|---|---|---|---|
-| High-strength steel | 355 MPa | 7.9 t a cubic metre | 4.6 km | 96 seconds | 54 cm thick |
-| Aluminium (the alloy of the space station's American, European and Japanese modules) | 213 MPa | 2.8 t | 7.6 km | 2 minutes | 1.5 m |
-| Basalt fibre (spun from melted rock) | 170 MPa | 2.1 t | 8.4 km | 2 minutes | 2.1 m |
-| Titanium | 448 MPa | 4.5 t | 10.2 km | 2.4 minutes | 96 cm |
-| Maraging steel | 952 MPa | 8.0 t | 12.1 km | 2.6 minutes | 53 cm |
-| Aramid fibre | 497 MPa | 1.3 t | 37.7 km | 4.6 minutes | 3.2 m |
-| Carbon fibre, today's common kind | 1,275 MPa | 1.6 t | 83 km | 7 minutes | 2.7 m |
-| Carbon fibre, a stronger kind made now | 1,730 MPa | 1.6 t | 114 km | 8 minutes | 2.7 m |
+| High-strength steel | 355 MPa | 7.9 t a cubic metre | 4.6 km | 96 seconds | 59 cm thick |
+| Aluminium (the alloy of the space station's American, European and Japanese modules) | 213 MPa | 2.8 t | 7.6 km | 2 minutes | 1.6 m |
+| Basalt fibre (spun from melted rock) | 170 MPa | 2.1 t | 8.4 km | 2 minutes | 2.2 m |
+| Titanium | 448 MPa | 4.5 t | 10.2 km | 2.4 minutes | 1.0 m |
+| Maraging steel | 952 MPa | 8.0 t | 12.1 km | 2.6 minutes | 56 cm |
+| Aramid fibre | 497 MPa | 1.3 t | 37.7 km | 4.6 minutes | 3.3 m |
+| Carbon fibre, today's common kind | 1,275 MPa | 1.6 t | 83 km | 7 minutes | 2.8 m |
+| Carbon fibre, a stronger kind made now | 1,730 MPa | 1.6 t | 114 km | 8 minutes | 2.8 m |
 
 A megapascal (MPa) is about the weight of 10 kg resting on one square centimetre. The fibres are
 set in a glue, as a composite, and their numbers are for that.
@@ -73,11 +81,13 @@ reading of a design code we saw only in summary). Basalt fibre keeps only about 
 tests on basalt bars made for concrete, which is why its ring is smaller than its strength alone
 would suggest.
 
-## At its limit, every wall weighs the same
+## At its limit, every wall weighs nearly the same
 
 Something surprising falls out of the rule. At its reasonably largest size, every material's wall
-weighs the same for each square metre of floor: as much as the floor itself, about 4.3 tonnes. A
-light material is simply thicker. Steel's wall is 54 cm, carbon fibre's 2.7 m.
+weighs nearly the same for each square metre of floor: as much as everything it carries. The floor
+and the roof are about 4.3 tonnes, and the air's push adds a little, most on the smallest ring:
+steel's wall comes to 4.6 tonnes a square metre, carbon fibre's 4.4. A light material is simply
+thicker. Steel's wall is 59 cm, carbon fibre's 2.8 m.
 
 So the difference between the materials is not how much wall each home needs. It is the energy it
 takes to make a kilogram of wall:
@@ -98,14 +108,14 @@ and the rings come in pairs that turn opposite ways, so that together they do no
 
 | Material | The ring, across | The ring, long | Homes in one ring | Homes in the pair | Energy to build, a home |
 |---|---|---|---|---|---|
-| High-strength steel | 4.6 km | 2.7 km | 17,055 | 34,110 | 33 GWh |
-| Aluminium | 7.6 km | 4.5 km | 48,166 | 96,331 | 170 to 200 GWh |
-| Basalt fibre | 8.4 km | 5.0 km | 58,445 | 116,890 | 140 to 150 GWh |
-| Titanium | 10.2 km | 6.1 km | 86,946 | 173,892 | 190 to 360 GWh |
-| Maraging steel | 12.1 km | 7.2 km | 121,816 | 243,632 | 32 GWh |
-| Aramid fibre | 37.7 km | 22.6 km | 1.2 million | 2.4 million | 600 to 780 GWh |
-| Carbon fibre, today's common kind | 83 km | 50 km | 5.9 million | 11.7 million | 1,640 GWh |
-| Carbon fibre, a stronger kind made now | 114 km | 68 km | 10.9 million | 21.8 million | 1,640 GWh |
+| High-strength steel | 4.6 km | 2.7 km | 17,055 | 34,110 | 35 GWh |
+| Aluminium | 7.6 km | 4.5 km | 48,166 | 96,331 | 180 to 210 GWh |
+| Basalt fibre | 8.4 km | 5.0 km | 58,445 | 116,890 | 150 GWh |
+| Titanium | 10.2 km | 6.1 km | 86,946 | 173,892 | 200 to 380 GWh |
+| Maraging steel | 12.1 km | 7.2 km | 121,816 | 243,632 | 33 GWh |
+| Aramid fibre | 37.7 km | 22.6 km | 1.2 million | 2.4 million | 610 to 790 GWh |
+| Carbon fibre, today's common kind | 83 km | 50 km | 5.9 million | 11.7 million | 1,670 GWh |
+| Carbon fibre, a stronger kind made now | 114 km | 68 km | 10.9 million | 21.8 million | 1,660 GWh |
 
 A gigawatt-hour (GWh) is a million kWh. The energy counts everything a home's share takes to build:
 the wall, the soil, the floor, the roof and the caps. (Our arithmetic.) Maraging steel, very strong
@@ -132,7 +142,7 @@ cheap material where nothing does.**
 
 The fleet starts with the steel ship: two steel rings, each as big as steel can reasonably make it,
 4.6 km across and 2.7 km long, turning opposite ways between two still discs. Together they hold
-34,110 homes. Each ring turns once every 96 seconds, and its wall is 54 cm of steel. Steel makes the
+34,110 homes. Each ring turns once every 96 seconds, and its wall is 59 cm of steel. Steel makes the
 cheapest homes in the lineup, and the rest of it, up to the carbon fibre giants, follows once the
 steel ship works.
 

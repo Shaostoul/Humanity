@@ -3672,8 +3672,9 @@ ribs and columns sized for it.
   shield `Bare`, the hull steel. The world's ship is drums.ron's `world_ship`.
 - **Compare ships** (Maps): a third shield choice, "None on the rings", and the steel ship in the
   row.
-- **Figures:** the generator's hull is 592 mm (4.65 t/m2); master plan 1.14's 544 mm leaves out the
-  air's push between the roof's ties and the hull and the air's own weight.
+- **Figures:** the hull is 592 mm (4.65 t/m2), the generator and master plan 1.14 agreeing since
+  2026-12-19, when material-rings.js began counting the air's push between the roof's ties and the
+  hull and the air's own weight, as the generator does.
 - **Not yet:** the homestead still stands in the plot's corner as its 21 x 34 m layout, the plot's
   ground is level (up to 76 cm over the grass at its spine edge on this ring), and the hangar deck,
   the end discs and the collar are later rungs.

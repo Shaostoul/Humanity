@@ -15,7 +15,11 @@
 // The hull's load in a band (derived): the floor and its contents (3.974 t/m2) and any shield on the hull
 // spinning at 1 g, plus the roof's weight (0.3 t/m2 of floor, gen_rules.ron). The air pushes the floor
 // out and the roof in, and the roof's ties pass that pull to the hull, so the air nets out of the hull's
-// hoop (the band-roof research gives "about 142 kPa" for this case). Wall: the drum-limits finding's
+// hoop (the band-roof research gives "about 142 kPa" for this case). Corrected 2026-12-19: on a curved
+// band it does not net out. Cut the ring along its axis and the air over the 68 m from the hull to the
+// roof's ties pushes the halves apart, 101.3 x 68 / R on the hull (0.9 kPa on ring D), and the air's
+// weight adds about 0.65 kPa, so ring D's carbon hull is about 4% heavier than below (glass-roof.js case
+// 10, the generator's hull load; material-rings.js counts both; master plan 1.14's Checked line). Wall: the drum-limits finding's
 // t = q R / (s_w - rho g R) at the hull's radius, with the working stresses of gen_rules.ron.
 const g = 9.80665, PI = Math.PI;
 const CELL_AROUND = 34, CELL_ALONG = 21, PATH = 6, SHARED = 0.06, ROWPAIR = 2 * CELL_ALONG + PATH;
