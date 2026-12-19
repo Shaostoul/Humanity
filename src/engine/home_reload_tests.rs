@@ -320,3 +320,58 @@ fn the_repo_home_files_read_and_fit() {
     assert!(designs >= 1 && machine_files >= 3, "found {designs} home designs and {machine_files} machine files: the folders moved?");
     assert!(problems.is_empty(), "home files that the game would refuse:\n  {}", problems.join("\n  "));
 }
+
+/// THE SHIP'S FAILURE IS SAID WHERE THE PLAYER LOOKS (2026-12-19): a data folder whose
+/// ship/drums.ron has a field this version does not know (on 2026-12-18 the operator's exe read a
+/// drums.ron one landing newer, with `skin`) does not assemble, and the world entry's fallback
+/// (`tell_ship_not_assembled`, called from engine/world_sim.rs `build`) puts up an error toast
+/// naming the file, its line and the parser's words, with the line that an update will fix a newer
+/// file, and keeps the same words on the build editor's page.
+#[test]
+fn a_ship_file_with_a_field_this_version_does_not_know_puts_the_notice_up() {
+    use humanity_core::i18n::{t, tf};
+    use humanity_ship::drums::DRUMS_FILE;
+    let root = humanity_core::test_temp::dir("ship_notice");
+    let data = root.join("data");
+    humanity_ship::ring_plots::copy_world_ship_files(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &data).expect("copy the generated ship's files");
+    let drums = std::fs::read_to_string(data.join(DRUMS_FILE)).expect("drums.ron");
+    // A field no version has, in one of the file's materials rows (a RoleMaterial, where the
+    // operator's `skin` was).
+    let row = "(role: \"hull\", material: \"hull\")";
+    let at = drums.find(row).expect("drums.ron's hull row: the test adds its unknown field there");
+    let line = drums[..at].matches('\n').count() + 1;
+    write(&data, DRUMS_FILE, &drums.replacen(row, "(role: \"hull\", material: \"hull\", wobble: 1.0)", 1));
+    let why = ShipStructure::load_ship_file(&data).expect_err("a field this version does not know");
+
+    let mut gui = crate::gui::GuiState::default();
+    tell_ship_not_assembled(&mut gui, &why);
+    assert_eq!(gui.shell.pending_toasts.len(), 1, "one toast: {:?}", gui.shell.pending_toasts.iter().map(|(w, _)| w).collect::<Vec<_>>());
+    let (said, kind) = gui.shell.pending_toasts[0].clone();
+    println!("the notice: {said}"); // the words as the player reads them (run with --nocapture)
+    assert!(kind == crate::gui::ToastKind::Error, "an error toast: {said}");
+    let place = tf("home_reload.file_line", &[("file", &DRUMS_FILE), ("line", &line)]);
+    assert!(said.contains(&place), "the toast names the file and its line ({place}): {said}");
+    assert!(said.contains("wobble"), "the toast gives the parser's words: {said}");
+    assert!(!said.contains("{{"), "every blank in the words is filled: {said}");
+    assert!(said.contains(t("home_reload.newer_data")), "the toast says an update will fix a newer file: {said}");
+    assert_eq!(gui.build.construction_save_note, said, "the build editor's page keeps the same words");
+
+    // A ship refused for another reason says nothing about an update.
+    let other = ship_not_assembled_line("ship/drums.ron: patches.grid 1 is not 2 to 64");
+    assert!(other.contains("ship/drums.ron: patches.grid 1 is not 2 to 64"), "{other}");
+    assert!(!other.contains(t("home_reload.newer_data")), "{other}");
+}
+
+/// AN ERROR TOAST STAYS UP TO BE READ (2026-12-19): a toast that names a file and a parser's words
+/// (the ship's failure above, a refused hot reload) lives as long as a notice, not the 2.6 s of a
+/// confirmation, which a sentence of parser words outlasts.
+#[test]
+fn an_error_toast_stays_up_as_long_as_a_notice() {
+    use crate::gui::{ToastKind, NOTICE_LIFE, TOAST_LIFE};
+    let mut gui = crate::gui::GuiState::default();
+    gui.toast("Saved", ToastKind::Success, 0.0);
+    gui.toast("ship/drums.ron, line 75: Unexpected field named `wobble`", ToastKind::Error, 0.0);
+    let life = |text: &str| gui.shell.toasts.iter().find(|t| t.text.starts_with(text)).map(|t| t.life);
+    assert_eq!(life("Saved"), Some(TOAST_LIFE), "a confirmation stays short");
+    assert_eq!(life("ship/drums.ron"), Some(NOTICE_LIFE), "an error toast stays up as long as a notice");
+}

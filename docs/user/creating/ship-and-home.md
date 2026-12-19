@@ -355,7 +355,10 @@ where each number comes from.
   world is built: restart the game, or switch to another save.
 - If a file has a mistake (a missing bracket, a misspelt field, a number out of range), the ship is
   not drawn until you fix it and save again. The log, `game.log` (where it is: "If something goes
-  wrong", above), has a line starting `Zone view:` that says what is wrong.
+  wrong", above), has a line starting `Zone view:` that says what is wrong. When the game builds
+  your world from a file with a mistake, it shows the old default home instead and says so in a red
+  message: the file, its line and what is wrong. A field the game does not know is often a file
+  from a newer version of the game, and the message says an update will fix it.
 - Changing the ship itself stops you joining a server whose ship is different (Part 3). How the
   ship is drawn does not: see the end of Part 4.
 

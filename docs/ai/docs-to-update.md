@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "When the ship does not assemble, the game says so where you look"
+
+- **What changed:** when a ship file cannot be read (most often a data folder newer than the app),
+  the game shows the old default home and now says why in a red message that stays up 12 seconds:
+  the file, its line and the parser's words, kept on the build editor's page too. For a field the
+  app does not know, it adds that an update will fix a newer file. Every error message (toast) now
+  stays up 12 seconds instead of 2.6. The design docs (home-and-ship-structure.md section 2,
+  world-load-sequence.md's failure table) are updated in the same commit.
+- **Out of date:** nothing else found; `docs/user/creating/ship-and-home.md` (the mistakes note in
+  Part 4) says it in the same commit.
+
 ### 2026-12-19, "The ship's power is counted once" (the trunk's board is no generator)
 
 - **What changed:** Your home and Ship status no longer read the ship's power twice. The home on its

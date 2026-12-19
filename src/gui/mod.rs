@@ -797,8 +797,12 @@ impl GuiState {
     /// Push a confirmation toast (v0.861, lives `TOAST_LIFE`). `now` is the current egui time
     /// (`ui.ctx().input(|i| i.time)`). Use this after any save/apply so the action
     /// is never silent -- e.g. `state.toast("Theme saved", ToastKind::Success, now)`.
+    /// An ERROR toast lives `NOTICE_LIFE` (2026-12-19): it says what went wrong, often with a
+    /// file and a parser's words (a ship that did not assemble, a refused hot reload), which no one
+    /// reads in a 2.6 s confirmation.
     pub fn toast(&mut self, text: impl Into<String>, kind: ToastKind, now: f64) {
-        self.push_toast(Toast { text: text.into(), created: now, kind, life: TOAST_LIFE });
+        let life = if kind == ToastKind::Error { NOTICE_LIFE } else { TOAST_LIFE };
+        self.push_toast(Toast { text: text.into(), created: now, kind, life });
     }
 
     /// A toast the player has to READ, not just notice: an Info toast that

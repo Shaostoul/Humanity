@@ -199,9 +199,12 @@ corridors that do not resolve and keeps every zone; anything worse moves the fil
 A ship file or home design that does not parse (or a ship file invalid beyond dropping corridors) is
 **moved aside, never overwritten**: renamed to `<name>.invalid-<unix seconds>.ron` with a log line
 "QUARANTINED to ..." (`quarantine`, `ship_structure.rs`). The built-in copy loads on the next read. If
-the ship cannot be assembled at all, the world loads the old Fibonacci layout instead and the build
-editor shows "The ship did not load (...); the default home is showing instead. Your files were kept.
-See logs/game.log." (`world_sim.rs`).
+the ship cannot be assembled at all, the world loads the old Fibonacci layout instead and says so in
+an error toast that stays up 12 s, the same words kept on the build editor's page: the file, its line
+and the parser's words, then "the old default home is showing instead", and for a field or variant
+this version does not know, that an update will fix a newer file (`world_sim.rs` calls
+`home_reload::tell_ship_not_assembled`; since 2026-12-19, when it was said in game.log and the build
+editor only).
 
 ## 3. Data and modding
 

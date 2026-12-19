@@ -10287,8 +10287,11 @@
     "warmer_hint": "A degree warmer."
   },
   "home_reload": {
+    "file_line": "{{file}}, line {{line}}",
+    "newer_data": "If you did not edit this file, it is probably newer than this copy of the app, and an update will fix it.",
     "rebuilt_toast": "Your home was rebuilt from {{files}}.",
     "refused_toast": "{{file}} was not used, so your home stays as it was: {{why}}",
+    "ship_not_assembled": "The ship did not assemble, so the old default home is showing instead. {{why}}. Your files were kept.",
     "wait_editor": "Saved home files wait until the build editor is closed, so they never change the home under your edits.",
     "wait_own_home": "Your home here is your own, kept in your save, so the home files in the data folder do not change it. In the Dev play mode the data files are the home.",
     "wait_shared": "In a shared world the home and the ship are the server's, so saved home files wait until you play offline."

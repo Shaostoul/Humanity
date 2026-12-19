@@ -116,9 +116,10 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // TELL the player when this is a fallback, not a fresh start (v0.791):
             // a file that cannot be used is quarantined (renamed, never overwritten)
             // and the default loads -- silently, this read as "all my saves are gone".
-            gui.build.construction_save_note = format!(
-                "The ship did not load ({why}); the default home is showing instead. Your files were kept. See logs/game.log."
-            );
+            // Since 2026-12-19 said where the player looks, not only on the build editor's page:
+            // an error toast with the file, its line and the parser's words, and for a newer
+            // file, that an update will fix it (engine/home_reload.rs `tell_ship_not_assembled`).
+            crate::engine::home_reload::tell_ship_not_assembled(gui, &why);
             log::error!("load_world: the ship did not assemble ({why}); the legacy default home is showing instead");
             let layout = humanity_ship::fibonacci::load_layout_or_fallback();
             let meshes = humanity_ship::fibonacci::generate_from_layout(&layout);

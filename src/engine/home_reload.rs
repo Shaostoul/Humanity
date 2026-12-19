@@ -419,6 +419,71 @@ pub(crate) fn reload_now(state: &mut EngineState) -> String {
     sentence
 }
 
+/// THE SHIP DID NOT ASSEMBLE, SAID WHERE THE PLAYER LOOKS (2026-12-19). A world entry whose ship
+/// does not assemble shows the legacy default home instead (engine/world_sim.rs `build`). Until
+/// then that was said in game.log and on the build editor's page only, so on 2026-12-18 the
+/// operator met the old home with no word of why: his exe read a data folder one landing newer,
+/// whose ship/drums.ron had a field (`skin`) that exe did not know. It is said the way a refused
+/// home file is (`conclude` above): the file, its line and the parser's own words in an error
+/// toast, one that stays up to be read (gui/mod.rs `toast`), and the same words kept on the build
+/// editor's page; and for a field or a variant this version does not know, a line saying an update
+/// will fix it.
+pub(crate) fn tell_ship_not_assembled(gui: &mut crate::gui::GuiState, why: &str) {
+    let line = ship_not_assembled_line(why);
+    gui.build.construction_save_note = line.clone();
+    gui.shell.pending_toasts.push((line, crate::gui::ToastKind::Error));
+}
+
+/// The words `tell_ship_not_assembled` says. `why` is as the ship's loaders write it, `<file>: <the
+/// parser's words>` (humanity-ship's drums.rs and ship_gen), and RON starts its words with the
+/// place it stopped, `line:column` or `line:column-line:column`, read here as the line.
+pub(crate) fn ship_not_assembled_line(why: &str) -> String {
+    use humanity_core::i18n::{t, tf};
+    let (file, words) = match why.split_once(": ") {
+        Some((file, rest)) if is_data_file(file) => (Some(file), rest),
+        _ => (None, why),
+    };
+    let (line, words) = match words.split_once(": ") {
+        Some((at, rest)) if is_ron_position(at) => (at.split(':').next(), rest),
+        _ => (None, words),
+    };
+    let words = words.trim_end().trim_end_matches('.');
+    let said = match (file, line) {
+        (Some(file), Some(line)) => format!("{}: {words}", tf("home_reload.file_line", &[("file", &file), ("line", &line)])),
+        (Some(file), None) => format!("{file}: {words}"),
+        (None, _) => words.to_string(),
+    };
+    let mut out = tf("home_reload.ship_not_assembled", &[("why", &said)]);
+    if names_something_unknown(words) {
+        out.push(' ');
+        out.push_str(t("home_reload.newer_data"));
+    }
+    out
+}
+
+/// A path under data/ the ship's loaders name (`ship/drums.ron`): no spaces, a data file's ending.
+fn is_data_file(s: &str) -> bool {
+    !s.contains(' ') && [".ron", ".json", ".csv", ".toml"].iter().any(|ext| s.ends_with(ext))
+}
+
+/// RON's place in a file: `75:45` or `75:45-75:49`.
+fn is_ron_position(s: &str) -> bool {
+    let at = |p: &str| p.split_once(':').is_some_and(|(l, c)| !l.is_empty() && !c.is_empty() && l.bytes().chain(c.bytes()).all(|b| b.is_ascii_digit()));
+    match s.split_once('-') {
+        Some((a, b)) => at(a) && at(b),
+        None => at(s),
+    }
+}
+
+/// The parser met a field or a variant this version does not know: RON's "Unexpected field named"
+/// and "Unexpected variant named", serde's "unknown field" and "unknown variant". A file written
+/// for a newer version reads this way here, and so does a typo, which the line's "If you did not
+/// edit this file" leaves room for.
+fn names_something_unknown(words: &str) -> bool {
+    let w = words.to_ascii_lowercase();
+    ["unexpected field named", "unexpected variant named", "unknown field", "unknown variant"].iter().any(|p| w.contains(p))
+}
+
 #[cfg(test)]
 #[path = "home_reload_tests.rs"]
 mod tests;

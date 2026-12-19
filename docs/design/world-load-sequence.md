@@ -235,7 +235,7 @@ writes `game-crash.log`).
 
 | Failure | What happens | Log line |
 |---|---|---|
-| The ship file does not parse or is invalid | moved aside as `ship_structure.invalid-<time>.ron`; the world loads the old Fibonacci layout and the build editor says "The ship did not load (...)"; the join is refused with a line under the HUD | "QUARANTINED to ...", "load_world: the ship did not assemble (...); the legacy default home is showing instead" |
+| The ship file does not parse or is invalid | moved aside as `ship_structure.invalid-<time>.ron`; the world loads the old Fibonacci layout and says why in an error toast and on the build editor's page: the file, its line, the parser's words, and for a field this version does not know that an update will fix it (`home_reload::tell_ship_not_assembled`, 2026-12-19); the join is refused with a line under the HUD | "QUARANTINED to ...", "load_world: the ship did not assemble (...); the legacy default home is showing instead" |
 | The save's home cannot be built on its plot | the default plot's home of the ship file instead | "load_world: the save's <start> home was not built (...); the default plot's home instead" |
 | A home design does not parse | moved aside; the built-in copy loads | "QUARANTINED to ..." |
 | No station file | the built-in orbit (`default_home`) | "stations: no ... directory, using the default" |
