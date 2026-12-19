@@ -217,25 +217,6 @@ and the ship's Commons garden is no longer counted as your home's. Docs left out
 
 The design is `docs/design/companion-play.md`, "The dashboard"; check it against the code it names.
 
-### 2026-12-18, (BUG-548): the ship no longer flies away from someone who steps or flies outside it
-
-The ship's own frame now reaches past its hull (`data/stations/home.ron` `local_frame`; the design
-is docs/design/world-frames-and-coordinates.md section 2.2a). Out of the hull with F9 dev flight you
-still move with the ship: stop, and it hangs where you left it; fly back in, and you are aboard.
-Only far out (50 of the ship's radii, about 730 km for the generated world ship) or down near a
-planet's ground does the planet's or Earth's frame take over. The Dev page's Return home is offered
-as soon as you leave the hull and always lands you aboard, riding the ship (at the pose saved when
-you left if that was aboard, else at the home's arrival point); on a trip that stepped out of the
-shared world it stays offered after you fly back into the hull, where it only ends the trip and takes
-you back into the shared world. An F6 bookmark saved on
-or beside the ship comes back on or beside the ship, wherever its orbit has carried it. Above the
-fly speed cap, W now moves you near the ship instead of doing nothing until a sudden jump. Out of
-date: `docs/FEATURES.md`'s Dev page entry (the Fly and Travel lines near "Return home, and the F6
-location bookmarks") should say Return home lands you aboard and F6 bookmarks keep the ship's frame;
-the modder guides in `docs/user/creating/` have no page on `data/stations/home.ron` yet, and the
-file's own comments describe `local_frame`. Nothing found in `docs/admin/`, `data/help/` or
-`docs/OVERVIEW.md`.
-
 ### 2026-12-18, the seed ship's files marked removed (after 1e61cea78, ship generator goal 3)
 
 Goal 3 deleted `data/blueprints/ship_structure.ron`, `hull_profile.ron`, the cabin files and the

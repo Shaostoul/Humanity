@@ -8125,7 +8125,12 @@ out of the Dev page and the pages they were scattered over:
   the `fly_mode` binding), and its speed (1x to 1e9x; above x1k the homeship flies).
 - Travel: teleport to the Sun, every planet and the Moon (arriving in orbit on the sunlit side), land
   on a surface (surface mode, the planet held still), Return home, and the F6 location bookmarks
-  (teleport, delete, move to a category). In a shared world, travel needs the Dev mode and steps you
+  (teleport, delete, move to a category). Since 2026-12-18 (BUG-548) Return home is offered as soon
+  as you leave the hull and always lands you aboard, riding the ship (at the pose saved when you left
+  if that was aboard, else at the home's arrival point), and an F6 bookmark saved on or beside the
+  ship keeps the ship's frame, so it brings you back beside the ship wherever its orbit has carried
+  it. Out of the hull you stay in the ship's frame (`data/stations/home.ron` `local_frame`, about 50
+  of the ship's radii), so a stop leaves the ship hanging where you left it. In a shared world, travel needs the Dev mode and steps you
   out of that world first; the page says so.
 - Stock up: Stock all materials (was Crafting's "Dev: stock all materials"), Stock seeds and Grow all
   (were the Inventory Garden's "Dev:" buttons), Every skill to Master (was Profile's). Each says what it
