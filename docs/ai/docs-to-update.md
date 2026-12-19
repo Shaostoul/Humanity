@@ -584,15 +584,6 @@ and Mission were updated in the commit. Still out of date:
   releases on the Devlog, "Open the log" and "Report a copyright problem" on Rules) is unwritten.
 - The release note in `docs/outreach/since-last-update.md` for the release that ships it.
 
-### 2026-12-17, bedbf3268 (v0.1591.0): the Donate page's questions, the HOS coin
-
-The Donate page's questions now open in the desktop app (BUG-529), and a new question there
-describes the HOS meme coin, on both websites and in the app. Two updates:
-- the v0.1591.0 entry in `docs/outreach/since-last-update.md`;
-- the Donate page's help in `data/help/topics.json`, if it lists the ways to give.
-
-Keep the coin's wording exactly as the page has it (`data/i18n/en.json`, the Donate FAQ keys).
-It was written from a dated finding.
 
 ### 2026-12-15 and 16: the base service (rung 1, pieces 1a to 1f)
 

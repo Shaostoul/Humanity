@@ -198,6 +198,11 @@ Each line is written the way a player would hear it; the release notes and
 - Server Settings shows a refusal as a problem, not a green tick, and a Calendar change made during a save still reaches your other devices.
 - Construction, Server Settings, Files, Chat and Settings give every control a plain-language hint.
 
+### v0.1591.0 (17 December 2026)
+
+- The Donate page's questions open again in the desktop app when you click them.
+- A new question on the Donate page, in the app and on both websites, says which coin is ours: HOS on Pump.fun, at the address AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump. Someone else created it; Shaostoul receives its creator fee and holds some. Buying it is not a donation and not an investment in HumanityOS: nothing is promised about it, its price can fall to nothing, and HumanityOS sells no coin or token of its own.
+
 ### Next release
 
 
