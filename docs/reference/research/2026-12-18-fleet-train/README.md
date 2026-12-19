@@ -40,6 +40,7 @@ The scripts sit beside this note; each runs with `node <file>.js` and prints eve
 | `build-pace.js` | materials and energy per ring, the fibre's precursor, the throughput one ring a leg needs, the leg, the jump's charge, combat's share |
 | `still-homes.js` | the dose behind still homes' windows, the window kinds, the trip from a ring, weightlessness |
 | `max-radius.js` | the largest ring each material allows, the hull materials under a permanent load, stronger fibres, and what a bigger ring costs |
+| `shield-depth.js` | how strong space radiation is near a star and between stars, what each depth of shield costs a ring, and the dose on a floor for three designs (section 12) |
 
 Marks: **(S)** a source, listed at the end; **(D)** derived by these scripts or the scripts they
 reuse; **(J)** a judgement, to be replaced by a source when one is found. Everything not marked
@@ -599,7 +600,70 @@ material row for the generator (working 1,730 MPa, 1,554 kg/m3), the standard ri
   exists at the scale of one molecule but no one has made it in bulk. A Bishop ring belongs to a
   far future, not a 2030 fleet.
 
-## 12. Not settled here
+## 12. How much radiation matters, now that bodies come back (2026-12-19)
+
+The operator, 2026-12-19, after restating that a player who dies wakes in a new body at home: "What
+if we stopped caring about the radiation other than like high dose local radiation or is
+interstellar radiation insanely strong?" (his whole message: master plan, question 31).
+
+**Between the stars it is not insanely strong. It is slow.**
+- Near the Sun, with no shield at all, galactic cosmic rays give 39 cSv a year at solar maximum and
+  88 at solar minimum (S, Mewaldt 2005, Table 1); MSL measured 1.8 mSv a day inside its capsule on
+  the way to Mars (S). The Sun's wind holds part of the cosmic rays back, and outside the heliosphere
+  nothing does: the dose is above that paper's 147 cSv a year for its weakest-Sun case (modulation
+  100 MV), and could be up to about twice that if the interstellar spectrum sits at the high end of
+  the models (S, the same paper). Call it 1.5 to 3 Sv a year between stars with no shield, 4 to 8 mSv
+  a day (D, `shield-depth.js`).
+- **It never makes anyone sick quickly.** Radiation sickness needs more than about 0.7 Gy to the
+  whole body in a short time, usually minutes (S, CDC), and half of the people given 2.5 to 5 Gy die
+  within 60 days without treatment (S, CDC). Cosmic rays deliver 6 to 30 cGy a year near the Sun
+  (absorbed dose, S, Mewaldt 2005), so 0.7 Gy takes years, never minutes.
+- **What it does, it does over years:** cancer, about 5.5% more lifetime risk per sievert (S, ICRP
+  103); cataracts and possibly heart disease from about 0.5 Gy (S, ICRP's 2011 statement, though
+  later studies of long, low exposures find cataracts below it). NASA holds an astronaut's whole
+  career to 600 mSv (S), which open space between the stars delivers in 2.5 to 5 months (D).
+- **A new body resets it.** The respawner grows the new body from the genes the person was born with
+  ([game-setting-and-intro.md](../../../design/game-setting-and-intro.md), section 2.1), so none of a
+  dead body's radiation damage carries over. For a player, cosmic rays can only ever be a health
+  figure that builds over years of play and clears with a new body.
+
+**What is strong is local, and that is where the play is:**
+
+| Source | How strong | What it does |
+|---|---|---|
+| A big solar storm near a star (4 August 1972) | to the blood-forming organs in deep space, 1.6 Gy in a space suit, 1.3 Gy in an aluminum pressure vessel, 0.5 Gy in an equipment room (S, Wilson and others 2004) | sickness within hours to days, and death is possible: they compare it "to an X-ray mortality threshold of 1.5 Gy". Hours of warning; a storm shelter needs 10 to 20 cm of water (the sizes research, section 7, F30) |
+| A giant planet's radiation belts (Europa's surface) | about 5.4 Sv a day, a figure repeated from a 1999 book that was not read here (J); the dose is highest at Europa's equator (S, JPL 2018) | sickness within hours and death within days, if the figure holds |
+| A reactor, the drive's exhaust, a weapon | the master plan's catastrophe case (its section 1.4) | anything up to death in minutes |
+
+**What the shield costs** (D, `shield-depth.js`). The hull carries the shield spinning, so a thinner
+shield thins the hull as well: ring D's hull is 1.47 t/m2 with the shield and 0.44 without it. The
+dose is on a floor near a star, at the solar minimum. Lines through floors (about 4.7 t/m2 of soil,
+deck, roof and hull) are counted first as water, then at three times, because soil and steel
+shield less per tonne than water does.
+
+| Design | Ring D | 10-ring train | Push on the yard's 2.58 TW | A year on a floor near a star |
+|---|---|---|---|---|
+| A. as decided: 10 t/m2 of water on rings, discs and collars | 1,456 Mt, 22,600 TWh | 19.9 Gt | 5.3e-7 g | 1 to 2 mSv |
+| B. bare rings; discs and collars keep 10 t/m2 | 442 Mt, 6,960 TWh | 9.7 Gt | 1.1e-6 g | 27 to 107 mSv |
+| C. storm-proof only: bare rings; discs and collars with 20 cm of water | 442 Mt, 6,960 TWh | 5.1 Gt | 2.1e-6 g | 154 to 280 mSv |
+
+- Between the stars every figure in the last column rises, by up to about twice or more. C rises
+  most, because most of its dose comes in through the train's ends.
+- **A bare ring costs 31% of a shielded one** (6,960 TWh against 22,600), because the fibre for the
+  thick hull, not the water, is what the energy buys. A year's leg would ask the yard for 0.79 TW
+  instead of 2.58. The discs are built once a train, not once a leg, so keeping their water (B)
+  costs the build pace nothing.
+- **The floors stop solar storms in every design.** Every line through a floor crosses about 4.7
+  t/m2, against a shelter's 0.1 to 0.2. Only the lines out of the train's ends need the discs, and
+  C's 20 cm is enough for a storm.
+- **The shield water has other jobs.** It is the heat buffer (master plan 3.18.4), the water reserve
+  and the fire mains (3.18), and where an aborted jump's charge is dumped (section 7). In B the
+  discs still hold 3.8 Gt of it; in C a tank would have to take those jobs.
+- **Crops do not care:** a grape vine's lethal dose for half the plants is 30 Gy (S, Scientific
+  Reports 2023) and durum wheat seed's about 290 Gy (S, Open Agriculture 2020), hundreds of years of
+  even the worst case. Livestock do not respawn, and that is a question for the operator.
+
+## 13. Not settled here
 
 - The disc's frame and machinery at 15% of its water, and its solid centre's 1,500 m radius, are
   judgements; the disc needs its own structural pass, and so does the closure's annulus (82.6 Mt of
@@ -615,6 +679,9 @@ material row for the generator (working 1,730 MPa, 1,554 kg/m3), the standard ri
 - The drive's 60% efficiency, the lifts' number and the knife-edge covers are judgements.
 - The leg's length in the game is the operator's (realistic and simplified modes); the table in
   section 8 is what each length asks of the yard.
+- The dose behind floors of soil and steel (section 12 brackets it between water and three times
+  water) and the dose between the stars (Mewaldt 2005 used the lowest interstellar spectrum of its
+  day; Voyager 1 has measured it since, Cummings and others 2016) both need a transport-code pass.
 
 ## Sources
 
@@ -635,6 +702,24 @@ material row for the generator (working 1,730 MPa, 1,554 kg/m3), the standard ri
   400 to 700 nm to plants and the infrared to cells.
 - Reylé and others 2021, "The 10 parsec sample in the Gaia era", Astronomy and Astrophysics 650,
   A201: 540 objects in 339 systems.
+- Mewaldt and others 2005, ["The Cosmic Ray Radiation Dose in Interplanetary Space: Present Day and
+  Worst-Case Evaluations"](https://izw1.caltech.edu/ACE/ASC/DATA/bibliography/ICRC2005/usa-mewaldt-RA-abs1-sh35-oral.pdf),
+  29th ICRC, Pune, Table 1 (read in full on 2026-12-19).
+- Wilson, Cucinotta and others 2004, ["Biological Response to SPE Exposures"](https://ntrs.nasa.gov/citations/20040100724),
+  NASA Langley: the 4 August 1972 event (abstract read).
+- CDC, [Acute Radiation Syndrome: Information for Clinicians](https://www.cdc.gov/radiation-emergencies/hcp/clinical-guidance/ars.html):
+  more than about 0.7 Gy, usually within minutes; LD50/60 2.5 to 5 Gy.
+- ICRP, [Statement on Tissue Reactions (Seoul, 2011)](https://icrp.org/docs/2011%20Seoul.pdf), 0.5 Gy
+  for the lens; a [2023 review](https://doi.org/10.1667/RADE-23-00030.1) of cataracts below it.
+- NASA-STD-3001's career limit, 600 mSv, as the [OCHMO radiation brief](https://www.nasa.gov/wp-content/uploads/2023/03/radiation-protection-technical-brief-ochmo.pdf)
+  states it.
+- [JPL 2018, radiation maps of Europa](https://www.jpl.nasa.gov/news/radiation-maps-of-jupiters-moon-europa-key-to-future-missions/)
+  (Nordheim and others, Nature Astronomy).
+- Plants: [Ahumada-Flores and others 2020](https://doaj.org/article/a59166edf62745cd979c836e58fa05d7)
+  (durum wheat, Open Agriculture) and [a 2023 grape study](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9932097/)
+  (Scientific Reports).
+- [Cummings and others 2016](https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18), Voyager 1's
+  cosmic rays in the local interstellar medium.
 - [JPL, MSL's cruise dose](https://www.jpl.nasa.gov/news/data-from-nasa-rovers-voyage-to-mars-aids-planning/),
   1.8 mSv a day; [ICRP 103](https://icrp.org/docs/icrp_publication_103-annals_of_the_icrp_37(2-4)-free_extract.pdf),
   1 mSv a year for the public.

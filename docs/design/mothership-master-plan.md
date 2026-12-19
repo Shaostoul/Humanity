@@ -3215,6 +3215,27 @@ settled, one marked OPEN keeps its recommendation until he answers.
     and the push follows from the mass. On the yard's 2.6 TW that is about 5e-7 g for a 10-ring
     train and 1.4e-6 g for a colony module, burning about 300,000 t of propellant a day; 1e-5 g
     would take 19 times the yard. 0.02 and 0.05 g kept only as the caps the floors are built to.
+31. **Radiation, now that bodies come back** (new, 2026-12-19). His words:
+    > "Okay, so, space radiation keeps coming up as a problem. How much of a problem is it actually? We need to keep in mind that when players die in combat or whatever they appear in a new body at their home. We'll say our specific DNA acts as the antenna for our soul. Only the most recent body can be active so only one version of ourselves can be alive. I'm not sure what the animation for resurrection should be yet. What if we stopped caring about the radiation other than like high dose local radiation or is interstellar radiation insanely strong?"
+
+    OPEN. The numbers ([the fleet-train research, section 12](../reference/research/2026-12-18-fleet-train/README.md#12-how-much-radiation-matters-now-that-bodies-come-back-2026-12-19)):
+    cosmic rays between the stars are slow, 1.5 to 3 Sv a year with no shield at all. They never
+    make anyone sick quickly, only raise cancer and cataracts over years, and a new body grown from
+    the genes a person was born with carries none of it. What is strong is local: a big solar storm
+    (1972's would have given 1.3 to 1.6 Gy within hours), a giant planet's belts, a reactor, the
+    drive's exhaust, a weapon. *Recommendation:*
+    - **Play:** Simplified does not count cosmic rays at all; Realistic counts a lifetime dose as a
+      slow health figure that a new body clears; both keep the strong local sources real, with the
+      crew implant's dose and flare alarms (game-setting-and-intro.md, section 2.4) and shelters.
+    - **The ship:** the shield's depth a data row per ring and per disc, by default bare rings and
+      discs that keep their 10 t/m2. A ring D falls from 1,456 to 442 Mt and from 22,600 to 6,960
+      TWh, a year's leg asks the yard for 0.79 TW instead of 2.58, a 10-ring train halves to 9.7
+      Gt, and a floor near a star takes about 30 to 110 mSv a year instead of 1 to 2. The floors
+      still stop solar storms everywhere. This reverses the 5 mSv a year chosen on 2026-11-13
+      (section 1.5, point 8), so it is yours.
+    - **Storm-proof only** (the discs and collars keep 20 cm of water) halves the train again, to
+      5.1 Gt, at 150 to 280 mSv a year; the discs then lose the water that also buffers heat and
+      takes an aborted jump's charge.
 
 ## 8. Sources
 

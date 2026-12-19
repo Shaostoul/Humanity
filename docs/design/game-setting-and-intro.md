@@ -255,6 +255,17 @@ Three rules make it something a player can feel, and each is a rule the code can
    support left, that person has died, and waking a stored copy would be making someone new and
    giving them a dead person's name. The fleet does not do it.
 
+**The operator, 2026-12-19**, in a question about radiation (master plan, question 31): "We'll say
+our specific DNA acts as the antenna for our soul. Only the most recent body can be active so only
+one version of ourselves can be alive. I'm not sure what the animation for resurrection should be
+yet." How it fits (a proposal, not decided): it is why the respawner grows the new body from the
+genes a person was born with, and it is rule 2 in his words, only the most recent body active. The
+link stays what carries a person aboard, so its reach and the field lifeline are unchanged; the
+DNA is what the link reaches, so a body not grown from your genes cannot carry you. Because the
+respawner works from the genes you were born with, not the dead body's damaged copy, no radiation
+damage carries over to the new body. Whether the pages say "soul" or keep this design's "mind" is
+his; so is the waking animation (rule 1 so far: it feels like the edge of sleep).
+
 The teleporter's problem is a feed that ends here while another begins there. Under these rules no
 feed ever begins, because none ever ended. And rule 3 is what makes a final death possible
 without any ban (section 4.3): there is nothing to restore.
