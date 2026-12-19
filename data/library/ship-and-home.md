@@ -1,8 +1,9 @@
 # Changing Your Home and the Ship
 
-**Written 2026-12-11, checked against the code:** this guide replaces the old spaceship guide, which
-taught files in `data/ships/` that the game no longer reads. The ship is
-`data/blueprints/ship_structure.ron` (removed); each home is a design file in `data/homes/`.
+**Written 2026-12-11, checked against the code; rewritten 2026-12-19 (version 0.1593.0)** for the
+generated colony ship that replaced the hand-built seed ship on 2026-12-18: the ship is made from the
+files in `data/ship/`, your home is `data/homes/homestead.ron`, and the home pod under it is
+`data/ship/home_pod.ron`.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -13,17 +14,32 @@ to see every number.
 
 Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 
-- **The ship** is the shared part: the streets, the Commons, the corridors, and the **plots**, the
-  pieces of floor where homes go. It is one file, `data/blueprints/ship_structure.ron` (removed). Everyone in a
-  shared world must have exactly the same ship, so the ship is the part you should leave alone unless
-  you play on your own.
-- **A home** is yours: the walls, doors, windows, rooms and lights inside your plot. Each kind of home
-  has a design file in `data/homes/`, named after its kind: `homestead.ron` (the default, 55 by 89
-  metres) and `cabin.ron` (one small room). `data/homes/starts.ron` lists which start uses which
-  design. When the world opens, the game puts your home's design on your plot.
-- **The machines and furniture** in a home (beds, grow towers, screens) are a separate file per
-  household in `data/machines/`. That is covered in [Creating Furniture](/library#furniture) and
-  [Adding a 3D Model](/library#3d-model).
+- **The ship** is the shared part, and it is generated: a colony ship of 1,000,000 homes, whose
+  first ring's floor is a grid of **plots** (cells of 21 by 34 metres) with numbered streets between
+  them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Which ship stands
+  in the world is `world_ship` in `data/ship/drums.ron` (one of the order files in
+  `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`), and `home_at` there puts
+  your home's corner at the world's origin. The ship's shared places (the Commons with its mess hall,
+  General Services with the public respawner, and the South Commons) are
+  `data/ship/shared_places.ron`: each place's row pair, its door and its rooms, explained in the
+  file's header. Everyone in a shared world must have exactly the same ship, so the ship is the part
+  you should leave alone unless you play on your own.
+- **A home** is yours: the walls, doors, windows, rooms and lights inside your plot. The home is
+  `data/homes/homestead.ron`: one cell, 21 by 34 metres, a small house (living room, kitchen and
+  bed in one room, the studio, beside a wet corner and the command center) round its own lift, four
+  greenhouses, a hens' coop and open grass. Its header draws the plan. `data/homes/starts.ron`
+  lists the start and which design it uses. When the world opens, the game puts the design on your
+  plot.
+- **The home pod** is the room under your plot: an 8 by 8 metre concrete room, 3 metres tall, 18
+  metres below the floor, where the home's machines and stores stand. The ship builds one under
+  every plot, from `data/ship/home_pod.ron` (its header says what each part is and where every size
+  comes from; `at` is the pod's corner measured from its plot's corner). Your home's lift rides
+  down to it.
+- **The machines and furniture** in a home (beds, grow towers, screens, the pod's workbench and
+  stores) are a separate file per household, `data/machines/home_cell.ron`. Rows with
+  `zone: "home"` stand in the house and its grounds; rows with `zone: "home-pod"` furnish the pod
+  under your home, measured from the pod's corner. That is covered in [Creating
+  Furniture](/library#furniture) and [Adding a 3D Model](/library#3d-model).
 
 The full technical description, for the curious, is
 [Home and ship structure](https://github.com/Shaostoul/Humanity/blob/main/docs/design/home-and-ship-structure.md).
@@ -73,7 +89,8 @@ computer. The game reads these files when the world opens, so play on your own, 
 with a character who has never changed their home, to see the result.
 
 1. **Close the game.** The game reads the design file when the world opens, and a Dev-mode Save
-   would write over your text.
+   would write over your text. (If you play on your own with the build editor closed, you can keep
+   the game open instead and watch each save rebuild the home around you.)
 2. In your data folder, open the `homes` folder and make a safety copy of the file you want to
    change (for example `homestead.ron`), somewhere outside the data folder.
 3. Open the file in your text editor. Leave the comments at the top alone. Below them the file
@@ -82,89 +99,106 @@ with a character who has never changed their home, to see the result.
    ```ron
    (
        kind: "homestead",
-       door: (55.0, 40.0),
+       door: (0.0, 23.5),
+       trunk: (5.5, 24.35),
        body: (
-           width: 55.0,
-           depth: 89.0,
-           height: 6.0,
+           width: 21.0,
+           depth: 34.0,
+           height: 5.0,
            shell_material: 1,
            roof_material: 4,
-           walls: [
    ```
 
-4. **Leave `kind`, `door`, `width`, `depth` and `height` as they are.** The ship's plots are made
+4. **Leave `kind`, `door`, `trunk`, `width`, `depth` and `height` as they are.** The ship's plots are made
    for these numbers; the game refuses a home that does not fit its plot, or whose door does not meet
-   the plot's corridor. Everything inside the box is yours to change.
+   the street. Everything inside the box is yours to change.
 5. **Find a wall to change.** Each wall in the `walls` list runs from corner `a` to corner `b`,
-   measured in metres from the home's north-west corner (x goes east, z goes south). Here is a real
-   one from `homestead.ron`, a glass wall with one door:
+   measured in metres from the home's corner on the street side (x runs along the ship, away from
+   the street; z runs round the floor). Here is a real one from `homestead.ron`, the house's wall
+   toward the coop, with a door out to the hens:
 
    ```ron
            (
-               a: (34.0, 22.0),
-               b: (55.0, 22.0),
+               a: (0.0, 21.0),
+               b: (8.0, 21.0),
                height: 3.0,
-               material: 4,
+               material: 3,
                openings: [
-                   (
-                       kind: Door,
-                       at: 16.5,
-                       width: 1.2,
-                       sill: 0.0,
-                       height: 2.1,
-                       style: "swing",
-                       open_dist: 2.6,
-                       locked: false,
-                       auto_open: true,
-                       control_panel: false,
-                       locks: [],
-                   ),
+                   (kind: Door, at: 3.6, width: 0.9, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                ],
-               thickness: Some(0.1),
+               thickness: Some(0.15),
                layers: [],
            ),
    ```
 
 6. **Make one small change**, such as moving the door with `at`, making it wider with `width`, or
-   adding a window: copy the whole door block, from its `(` to its `),`, paste it after the door, and
+   adding a window: copy the whole door line, from its `(` to its `),`, paste it after the door, and
    change it to a window like this one (also from `homestead.ron`):
 
    ```ron
-                   (
-                       kind: Window,
-                       at: 1.5,
-                       width: 1.4,
-                       sill: 0.9,
-                       height: 1.3,
-                       style: "fixed",
-                       open_dist: 2.6,
-                       locked: false,
-                       auto_open: true,
-                       control_panel: false,
-                       locks: [],
-                   ),
+                   (kind: Window, at: 0.6, width: 0.9, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
    ```
 
    Keep every opening inside its wall: `at` plus `width` should not be more than the wall's length.
-7. Save the file and start the game.
+7. Save the file. Playing on your own, in the Dev mode or with a character who has never changed
+   their home, the game rebuilds your home around you a moment after the save; otherwise start the
+   game again.
 
 ### Part 3: the ship (Dev mode, playing on your own)
 
-The ship file, `data/blueprints/ship_structure.ron` (removed), is edited the same two ways: the build editor in
-the Dev mode while you are not connected to a server (its zone selector picks which part of the ship
-the tools change), or a text editor while the game is closed. Its header comment explains each part:
-`zones` (the shared spaces), `corridors`, `plots`, `districts` and the ship's `id`.
+The ship's own layout (its rings, streets and plots) comes from the generator, so it changes through
+the generator's files: an order in `data/ship/orders/` (the ship's size, one small file each; a new
+file is a new size) and the rules in `data/ship/gen_rules.ron`. The **Compare ships** view on the
+**Maps** page shows every order side by side, and its **Change** button edits an order's fields in
+place. The shared places are `data/ship/shared_places.ron`, edited the same two ways as a home: the
+build editor in the Dev mode while you are not connected to a server, or a text editor. The pod under
+every plot is `data/ship/home_pod.ron`.
 
 Before you change it, know what it costs: **a changed ship cannot join a server.** The game checks
 that its ship matches the server's ship, number for number, and refuses to join when it does not
 (see "Playing on a server" below). Comments and spacing do not count; any changed value does. So
 change the ship only for playing on your own, and keep a copy of the original to put back.
 
+### Part 4: the ship generator's files
+
+Every size of colony ship (the sector car, Drum 1 as a three-car train, and the colony modules of
+10,000, 100,000 and 1,000,000 homes) is made by the generator from these files. Each file's header
+comments say what every field does and where each number comes from; read them first. A saved order
+or rules file redraws the ships within a second, on the Maps page's **Compare ships** view and in the
+world (fly out to the row of ships past your own with **F9**; **Z** cuts them open, **X** switches
+between zone colours and materials).
+
+- **An order**, one small file per size in `data/ship/orders/`: `size` (homes per ring, or a
+  radius in metres), `rings_per_car`, `cars`, `shape` (a `Drum` with flat end caps, or a `Band`
+  with a ribbed glass roof), `gravity_g`, `shield` (the water riding each ring, or a still shell),
+  `hull_material` and `head` (a locomotive at the front, or none). `sector_car.ron` explains every
+  field. A new file is a new size: it joins Compare ships and the row in the world by itself.
+- **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
+  its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers
+  (`structure`), the hubs, the loads, power and air. A change
+  here changes every ship that uses the rule.
+- **`data/ship/zone_kinds.ron`**: every kind of part a ship is made of and the colour the zone view
+  paints it (a colour set chosen to read for colour-blind eyes too).
+- **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
+  home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
+  (`patches`) and what each part is made of (`materials`, with `skin` and `shows` for a material
+  that cannot stand bare, such as the water shield inside its painted tanks).
+- **`data/ship/looks.ron`**: how each material is drawn in the materials look: its `pattern`
+  (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
+  size, the seam width, roughness and metallic. The running game reads it again when you save.
+
+These files change the ship itself, so the warning in Part 3 holds: a changed ship cannot join a
+server whose ship is different.
+
 ## Seeing it in the game
 
 - **Build editor changes** show at once while you edit, and are kept when you press **Save home**.
-- **Text-file changes** to a home design or the ship file are read when the world opens, so save the
-  file and then start the game. The game does not watch these files while it runs.
+- **Text-file changes** to the home design, `data/ship/shared_places.ron` or the household's
+  machine file rebuild the home around you a moment after you save, where you stand, when you play on
+  your own and the home is built from the data files (the Dev mode, or a character who has never
+  changed their home), with the build editor closed. A save that does not read, or a design that no
+  longer fits its plot, is refused with its reason on screen and the home stays as it was. Anywhere
+  else the game says once why the save waits, and it is read when the world next opens.
 
 ## Playing on a server
 
@@ -185,8 +219,8 @@ A server's ship is the server's. When you play in a shared world:
   `data/homes/`, so a text edit does not follow you onto a server.
 - **Other players see the default.** Homes are not shared yet: everyone else on the server sees your
   plot as the default design of its kind, and you see theirs the same way.
-- **For a server's operator:** the server reads its own `data/blueprints/ship_structure.ron` (removed) when it
-  starts, and builds its rooms from it. A changed ship there refuses every player whose ship is not
+- **For a server's operator:** the server reads its own `data/ship/` files when it starts, and
+  builds its rooms from the ship they make. A changed ship there refuses every player whose ship is not
   the same.
 
 ## If something goes wrong
@@ -196,7 +230,7 @@ A server's ship is the server's. When you play in a shared world:
   and the game uses its own built-in design. Your text is safe in the moved file. The log (`game.log`
   in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the app if you keep everything beside
   it) has a line with `QUARANTINED` saying what was wrong. Fix the file, rename it back, and start the
-  game again. The ship file is treated the same way (`ship_structure.invalid-<numbers>.ron`).
+  game again. The shared places file is treated the same way (`shared_places.invalid-<numbers>.ron`).
 - **Your edit did nothing.** In Normal or Creative, a character who has changed their home with the
   build editor keeps their own copy, and the design file does not change it. Look in Dev mode, or with
   a character who has never changed their home. On a server, see the section above.
@@ -217,7 +251,10 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 **The top**
 
 - `kind`: the kind of home, which plots it fits. Must match the file's name. Do not change.
-- `door`: the point (x, z) on the outer wall where the plot's corridor arrives. Do not change.
+- `door`: the point (x, z) on the outer wall where the street arrives. Do not change.
+- `trunk` (the homestead): the middle of the trunk's shaft, where the ship's water, power and other
+  lines come up into the home. The machines in `data/machines/home_cell.ron` are measured from it.
+  Do not change.
 - `body`: the home itself, described below.
 
 **The body**

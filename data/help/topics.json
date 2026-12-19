@@ -155,7 +155,8 @@
     "maps": {
       "title": "Maps",
       "body": [
-        "Every map in one place, with four views: Planet, Solar System, Galaxy and Night Sky. Drag to move around and scroll to zoom.",
+        "Every map in one place, with five views: Planet, Solar System, Galaxy, Night Sky and Compare ships. Drag to move around and scroll to zoom.",
+        "<strong>Compare ships</strong> (in the desktop app) shows every size of colony ship side by side, cut in half along the axis it spins round and coloured by what each part is for, with each ship's figures under it. Click a kind in the legend to show only that kind, click a part to name it, and press Change to edit a ship's order in place. In the world, Z cuts the ships open the same way and X switches between these colours and their materials.",
         "The maps are worked out from real data about the Earth, the planets and the stars, so what you see is where things really are."
       ]
     },
