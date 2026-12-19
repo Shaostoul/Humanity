@@ -253,7 +253,7 @@ twice and no label stands for two pages. The colours are one per category (new t
 Humanity, Apps, Library, Play, Dev, Cheats, Settings), its rows the design's intent of 2026-11-02
 with later moves noted (the # column is the place in that order). **The menu as built is
 `data/gui/navigation.json`** (checked 2026-12-11): it also places Your home
-and Ship status under Play, Music under Apps, AI under Dev (with the website-only Ops and Widget
+under Play (Ship status folded into it on 2026-12-18), Music under Apps, AI under Dev (with the website-only Ops and Widget
 Playground), and Directory under Humanity until People takes it in;
 [ui-navigation-map.md](../reference/ui-navigation-map.md) draws it as a tree.
 

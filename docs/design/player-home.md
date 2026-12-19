@@ -288,7 +288,7 @@ get one. How screens work at all is [in-world-screens.md](in-world-screens.md).
 | `desk_monitor_2` | Great room (screens den) | `page:chat` | On the den's desk. Comms at the comms station. |
 | `standing_mirror_1` | Bedroom | `page:profile` | The operator's own example. A 1 by 2 m portrait panel beside the bedroom door. Since 2026-11-21 a real mirror (docs/design/mirrors.md); the Profile page moved to `profile_screen_1` beside it. |
 | `profile_screen_1` | Bedroom | `profile` | Added 2026-11-21 when the standing mirror became a real mirror: a wall screen on the east wall south of the mirror, 1.2 m up. |
-| `bedroom_inventory`, `_crafting`, `_quests`, `_maps`, `_ship_status`, `_homes` | Bedroom, south wall | one page each | The command center (2026-11-27), two rows of three 87-inch screens on the hall-side wall, clear of the door. |
+| `bedroom_inventory`, `_crafting`, `_quests`, `_maps`, `_your_home`, `_homes` | Bedroom, south wall | one page each | The command center (2026-11-27), two rows of three 87-inch screens on the hall-side wall, clear of the door. |
 | `bedroom_chat`, `_tasks`, `_calendar` | Bedroom, west wall | one page each | One row over the bed. |
 
 **The Bedroom is the command center (operator, 2026-11-21).** Verbatim: "We can treat the

@@ -224,6 +224,8 @@ Each line is written the way a player would hear it; the release notes and
 
 ### Next release
 
+- The Ship status page is part of Your home now: one chart shows where the power comes from (the home, the ship, the battery) and where it goes, and power, water and air each draw a graph over time, ten minutes to a day.
+- Air no longer reads 0% before you enter the world.
 
 ### Outreach
 

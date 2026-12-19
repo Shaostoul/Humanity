@@ -2,7 +2,7 @@
 
 **Checked against the code 2026-12-11:** rewritten from `data/gui/navigation.json`, `docs/PAGES.md`,
 `src/gui/pages/settings.rs` and `web/shared/shell.js` as they are today. The old map predated Stuff
-(2026-12-10), Music (2026-11-13), Ship status and Your home, Trade's merge into Market (2026-11-27),
+(2026-12-10), Music (2026-11-13), Ship status and Your home (Ship status folded into Your home on 2026-12-18), Trade's merge into Market (2026-11-27),
 the website's phone bar and `/menu` (2026-12-01) and the Apps rename; its web tree named Platform
 and Tools, and its OPEN items named `GuiPage::Cosmos`, `Trade` and `Recovery`, none of which exist.
 

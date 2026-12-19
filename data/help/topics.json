@@ -303,8 +303,8 @@
     "your-home": {
       "title": "Your home",
       "body": [
-        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world.",
-        "It is for looking, not changing: to tend things, go into the world."
+        "Your home in the game as a dashboard: a tile for each part (crops, animals, water, power, air, storage, machines) with how it stands, what needs you in the world, and a card per grow machine. The ship's status is here too: power opens with what the home makes and uses, then one chart of where the power comes from (the home, the ship, the battery) and where it goes, and power, water and air each draw a graph over time. One toggle sets how far back every graph goes.",
+        "The machines' controls are on the page too; to tend crops and animals, go into the world. The graphs start empty each time the app starts and fill while the world runs."
       ]
     },
     "bugs": {

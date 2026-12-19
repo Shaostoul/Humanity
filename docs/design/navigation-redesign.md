@@ -646,7 +646,7 @@ what is not built yet):
 | **Belongings:** Budget (planned), Files, Market, Wallet | **Cheats:** Fly, Spawn, Stock up, Travel | **Doing:** Crafting, Inventory, Quests | **Groups:** Directory, Organisations, People |
 | **Learning:** How-to, Library | **Dev:** AI, Bugs, Claude, Journal, Ops, Performance, Planet tuner, Testing, Widget playground | **In the world:** Compass, Hotbar, Vitals, World chat | **HumanityOS itself:** Devlog, Donate, Mission, Roadmap |
 | **Place:** Food and garden (planned), Home plans, Maps | **Server:** Server settings | **Start:** Characters, Servers, Worlds | **Rules:** Governance, Laws, Rules |
-| **Tools:** Calculator, Music, Websites | **Settings:** Account and recovery phrase, AI downloads, Controls, Credits and licences, Data and synced folders, Graphics, Notifications, Play mode, Privacy, Sound and calls, Theme and widgets, Updates | **Your place:** Ship status, Your home | **Share:** Studio, Watch |
+| **Tools:** Calculator, Music, Websites | **Settings:** Account and recovery phrase, AI downloads, Controls, Credits and licences, Data and synced folders, Graphics, Notifications, Play mode, Privacy, Sound and calls, Theme and widgets, Updates | **Your place:** Your home (Ship status folded into it, 2026-12-18) | **Share:** Studio, Watch |
 | **You:** Body and health (planned), Calendar, Notes, Profile, Tasks | | | **Talk:** Chat, Notices |
 
 What it changes in today's ten-entry menu: Apps folds into Life (its Notes, Calendar, Calculator,
