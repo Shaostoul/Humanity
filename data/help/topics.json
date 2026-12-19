@@ -318,7 +318,7 @@
       "title": "The Menu",
       "body": [
         "The Menu lists every page of HumanityOS in one place. Pick one to go there; Back returns you to the page you were on.",
-        "After the pages come <strong>Help</strong> (guidance for the page you were on, the keys, and how to report a problem) and <strong>How buttons show</strong>: pictures, names or both on the buttons, what goes between the parts of the path at the top, and which top bar to use."
+        "After the pages come <strong>Help</strong> (guidance for the page you were on, the keys, and how to report a problem) and <strong>How buttons show</strong>: pictures, names or both on the buttons, what goes between the parts of the path at the top, and which top bar to use. With the four corners there is no Menu button in the top bar: these two close System's corner instead, so that is where to change the top bar back (it is also in Settings > Appearance)."
       ]
     },
     "settings": {

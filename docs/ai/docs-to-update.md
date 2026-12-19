@@ -27,20 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-18, the four corners' top left: Back and Forward beside Life (13.19)
-
-With the four corners chosen, the top bar now holds Back and Forward alone beside Life's corner (each
-wider than before): the Menu button and the path ("H · Notes") are gone from it, because the lit
-corner already says where you are. The Menu's Help (guidance for the page you were on, Report a
-problem) and How buttons show (button style, separator, which top bar) now close System's table of
-contents, so that is where to change the top bar back; How buttons show is also in Settings >
-Appearance as before. The one-row bar (a phone's) and the two rows are unchanged. Updated in the
-commit: `docs/design/navigation-redesign.md` 13.19 (and 13.17's open list), `docs/design/navigation.md`,
-FEATURES.md, `docs/user/getting-started.md`, `docs/user/creating/top-menu.md`, and two hints in en.json
-(System's corner, the Four corners choice). Out of date: nothing else found in `docs/user/`,
-`data/help/` or `docs/outreach/`. A guide or post that says "open the Menu page" to change the top
-bar now needs "or, with the corners, System's corner" (none found today).
-
 ### 2026-12-19, (BUG-552): a channel reads back to its first post
 
 Scrolled to the top of a room, the desktop app and the website now read the page before (a
