@@ -71,6 +71,8 @@ function storage(blocked) {
  *   opts.active    the script tag's data-active (the tab the page lights); opts.icons, run icons.js first
  *   opts.local / opts.session   { key: value } put in localStorage / sessionStorage first
  *   opts.blocked   both storages throw
+ *   opts.edit      a function given shell.js's text and returning the text to run (a test's own
+ *                  number in place of a generated one, such as NAV_REALM_BUTTONS_UP_TO)
  * Returns { ctx, rootStyle, strip, mute, menu, local, session, timers, events, readDone, fire, settle }.
  */
 function loadShell(opts = {}) {
@@ -169,7 +171,8 @@ function loadShell(opts = {}) {
   vm.createContext(ctx);
   if (opts.icons) vm.runInContext(fs.readFileSync(path.join(WEB, 'shared', 'icons.js'), 'utf8'), ctx, { filename: 'icons.js' });
   const version = opts.version || '0.1547.0';
-  const src = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/var CURRENT_VERSION = '[^']*';/, "var CURRENT_VERSION = '" + version + "';");
+  let src = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/var CURRENT_VERSION = '[^']*';/, "var CURRENT_VERSION = '" + version + "';");
+  if (opts.edit) src = opts.edit(src);
   vm.runInContext(src, ctx, { filename: 'shell.js' });
   const strip = stripHolder ? stripHolder.firstChild : null;
   const menu = strip ? strip.querySelector('.hos-wip-menu') : null;

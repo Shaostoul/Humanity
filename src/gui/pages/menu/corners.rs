@@ -16,7 +16,10 @@
 //!   the title screen yet (rungs 4 and 6).
 //! - **A corner opens its realm's table of contents**: the Menu page holding that realm alone, its
 //!   groups and their pages A to Z in the language shown ([`sorted`]). The Menu button still opens
-//!   every page, grouped by realm while the corners are chosen (mod.rs).
+//!   every page, grouped by realm while the corners are chosen (mod.rs). **A realm holding few
+//!   pages** (the file's `realms.buttons_up_to`) shows them as buttons beside its corner instead, and
+//!   one page opens at once (realm_buttons.rs, 13.18: "just have two to four buttons on the play
+//!   button").
 //! - **Each corner holds its part of a bar, its section** ([`section`], 13.11, the operator's words of
 //!   2026-12-14: "What if we got rid of the full line and instead added slanted end caps to the
 //!   life/play/etc. sections"): edged in its realm's colour along the bar's inner side, then up (or
@@ -705,21 +708,39 @@ pub fn tint(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     vignette(ctx, theme, state, end);
 }
 
-/// Draw the corners `which` picks, and open the realm of the one pressed. Only those are measured,
-/// and the lit word's colour worked out only when the lit corner is among them: the frame's corners
-/// cost what they did when one call drew all four.
+/// Draw the corners `which` picks, and do what the one pressed does (realm_buttons.rs `opens`): open
+/// its realm's table of contents, open its one page, or open and close its pages as buttons beside it
+/// (drawn right after it, so Tab goes from the corner into them). Only those are measured, and the
+/// lit word's colour worked out only when the lit corner is among them: the frame's corners cost what
+/// they did when one call drew all four.
 fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which: impl Fn(Corner) -> bool) {
     let menu = navigation::menu();
     let lit = lit(&menu, state);
     let rows = em::rows_height(ctx, theme);
+    let here = menu.realm_button(state.shell.active_page, &state.shell.active_dev_section).map(|(_, b)| b.id.clone());
+    let mode = state.shell.nav.display;
     let mut chosen: Option<String> = None;
+    let mut page: Option<NavButton> = None;
     for (i, r) in menu.realms.iter().enumerate().filter(|(_, r)| which(r.corner)) {
         let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active));
-        if corner(ctx, theme, &menu, r, cell_of(ctx, theme, &menu, r), word, rows) {
-            chosen = Some(r.id.clone());
+        let cell = cell_of(ctx, theme, &menu, r);
+        let (pressed, stop) = corner(ctx, theme, &menu, r, cell, word, rows);
+        match super::realm_buttons::opens(&menu, r) {
+            super::realm_buttons::Opens::Buttons(pages) => {
+                if let Some(b) = super::realm_buttons::show(&stop, cell, theme, r, &pages, here.as_deref(), mode, pressed) {
+                    page = Some(b);
+                }
+            }
+            super::realm_buttons::Opens::Page(b) if pressed => page = Some(b.clone()),
+            super::realm_buttons::Opens::Contents if pressed => chosen = Some(r.id.clone()),
+            _ => {}
         }
     }
-    if let Some(id) = chosen {
+    if let Some(b) = page {
+        // As a row of the Menu opens it (a step beside the page you were on; the Menu's own step
+        // goes first when a corner is pressed over the Menu).
+        super::choose(state, &b);
+    } else if let Some(id) = chosen {
         open_realm(state, &id);
     }
 }
@@ -750,9 +771,9 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 /// One corner: its triangle, icon and word, its click area, its hint and its screen-reader name.
-/// True when clicked.
+/// Whether it was clicked, and its keyboard stop (its pages' buttons open from it, realm_buttons.rs).
 /// `lit`: the lit word's colour ([`lit_word`]) when this corner's realm is the one you are in.
-fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: Rect, lit: Option<Color32>, rows: f32) -> bool {
+fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: Rect, lit: Option<Color32>, rows: f32) -> (bool, egui::Response) {
     let style = menu.file.realms.label_style;
     let screen = ctx.content_rect();
     let s = side(ctx, theme, style);
@@ -780,8 +801,10 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
                 hovered |= resp.hovered();
                 clicked |= resp.clicked();
             }
-            paint(ui.painter(), theme, r, screen, style, s, cell, lit, hovered || focused, focused);
-            clicked
+            // Full colour while its pages' buttons are open beside it, as under the pointer.
+            let open = super::realm_buttons::is_open(ctx, r);
+            paint(ui.painter(), theme, r, screen, style, s, cell, lit, hovered || focused || open, focused);
+            (clicked, stop)
         });
     area.inner
 }

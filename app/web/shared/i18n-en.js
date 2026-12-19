@@ -7777,6 +7777,8 @@ window.HOS_I18N_EN = {
     "title": "Preparing the 3D world"
   },
   "your_home": {
+    "air_in_band": "in its good range",
+    "air_out_of_band": "outside its good range",
     "air_ship": "On the ship's air",
     "air_ship_detail": "Your home breathes the ship's air, which the ship looks after.",
     "all_well": "All is well at home",
@@ -7795,6 +7797,17 @@ window.HOS_I18N_EN = {
       "one": "{{n}} plant: {{plant}}",
       "other": "{{n}} plants: {{plant}}"
     },
+    "area_spec": "{{places}}, {{planted}} planted",
+    "arrange": "Arrange",
+    "arrange_done": "Done",
+    "arrange_down": "Down",
+    "arrange_down_hint": "Move this widget down the page.",
+    "arrange_failed": "Your layout could not be saved: {{why}}",
+    "arrange_hint": "Show, hide and move the widgets on this page. Your choice is saved in data/gui/your_home.ron, which you can also edit in any text editor.",
+    "arrange_intro": "Switch a widget off to hide it, and move it up or down the page. Each change is saved at once.",
+    "arrange_title": "Arrange this page",
+    "arrange_up": "Up",
+    "arrange_up_hint": "Move this widget up the page.",
     "auto_full": "Paused: there is no room for what it makes",
     "auto_no_home": "Stopped: there is no home storage to work from",
     "auto_off": "Switched off",
@@ -7821,6 +7834,10 @@ window.HOS_I18N_EN = {
       "one": "{{n}} dead",
       "other": "{{n}} dead"
     },
+    "crops_growing": {
+      "one": "{{n}} growing",
+      "other": "{{n}} growing"
+    },
     "crops_none": "Nothing planted",
     "crops_none_detail": "Nothing is planted at home. Plant seeds in a grow machine in the world, or from the Garden on the Inventory page.",
     "crops_ripe": {
@@ -7833,6 +7850,7 @@ window.HOS_I18N_EN = {
     },
     "days_stored": "{{n}} days stored",
     "drone": "Mining drone",
+    "drone_back": "Back {{when}}",
     "drone_docked": "Docked, battery {{pct}}%",
     "drone_held": "Waiting for its battery to fly to {{target}}",
     "drone_keep": "Keeps mining {{target}}",
@@ -7841,6 +7859,10 @@ window.HOS_I18N_EN = {
     "drone_returning": "Flying home with {{cargo}} of {{cap}} units, back {{when}}",
     "drone_short_docked": "the drone is docked",
     "drone_short_out": "the drone is out",
+    "drone_step_docked": "Docked",
+    "drone_step_home": "Flying home",
+    "drone_step_mining": "Mining",
+    "drone_step_out": "Flying out",
     "drone_trips": {
       "one": "{{n}} trip before its next service",
       "other": "{{n}} trips before its next service"
@@ -7866,6 +7888,7 @@ window.HOS_I18N_EN = {
     },
     "hub_no_needs": "Nothing needs you in the world.",
     "hub_phone": "Not on phones yet: open it in the desktop app.",
+    "humidity": "Humidity",
     "in_days": {
       "one": "in {{n}} day",
       "other": "in {{n}} days"
@@ -7882,7 +7905,8 @@ window.HOS_I18N_EN = {
     "inflow_unnamed": "water from outside",
     "keep_mining_stop": "Stop",
     "keep_mining_stop_hint": "Turn Keep mining off. The trip in the air still brings its ore home.",
-    "lead": "Everything about your home in the game on one page: the crops, the animals, the water, the power, the air, what is stored, and what the machines and the [[drone]] are doing. For now this page only shows; you change things in the world.",
+    "lasts": "Lasts",
+    "lead": "Everything about your home in the game on one page: the crops, the animals, the water, the power, the air, what is stored, and what the machines and the [[drone]] are doing. Here you can set what the machines make and switch things on and off; the jobs that need hands are done by your character in the world.",
     "loops": "How your home closes its loops",
     "machine_makes": "Makes {{recipe}}",
     "machines": "Machines",
@@ -7919,6 +7943,7 @@ window.HOS_I18N_EN = {
       "one": "{{area}}: {{n}} crop ripe to harvest",
       "other": "{{area}}: {{n}} crops ripe to harvest"
     },
+    "need_hint": "Go to where this is on the page. The job itself is done by your character in the world.",
     "need_pest": "{{area}}: {{pest}} to deal with by hand",
     "need_refuel": {
       "one": "{{machine}}: out of fuel, refuel it by hand",
@@ -7930,18 +7955,74 @@ window.HOS_I18N_EN = {
     },
     "needs": "Needs you in the world",
     "needs_intro": "Only your character can do these, in the 3D world. Nothing here can do them for you.",
+    "needs_lines": {
+      "one": "{{n}} job waits for your hands",
+      "other": "{{n}} jobs wait for your hands"
+    },
     "needs_none": "Nothing needs your hands right now.",
     "none_flowing": "no water flowing right now",
+    "numbered": "{{name}} {{n}}",
+    "older_line": {
+      "one": "{{n}} crop is in a grow machine your home no longer has: your save kept it from an older home, and no hand can reach it here.",
+      "other": "{{n}} crops are in grow machines your home no longer has: your save kept them from an older home, and no hand can reach them here."
+    },
+    "older_title": "Crops from an older home",
+    "part_dead": "Dead",
+    "part_empty": "Empty",
+    "part_growing": "Growing",
+    "part_ripe": "Ripe",
     "phone": "Your home is not on phones yet. For now it reads your home from the 3D world running on this device, and the 3D world does not run on phones yet. What works instead: open Your home in the desktop app on Windows, macOS or Linux. Later, Your home on a phone will show your home on a server, or on your own computer at home.",
+    "place_dead": "Dead: clear it in the world to plant again",
+    "place_empty": "{{place}}: empty",
+    "place_growing": "{{pct}}% grown, ripe {{when}}",
+    "place_ripe": "Ripe: harvest it in the world",
+    "place_thirsty": "Short of water: water it by hand in the world",
+    "place_title": "{{place}}: {{plant}}",
+    "places_empty": {
+      "one": "{{n}} place empty",
+      "other": "{{n}} places empty"
+    },
+    "power_from": "Where the power comes from",
+    "ppm": "{{n}} ppm",
+    "room": "Room",
     "room_co2": "carbon dioxide {{n}} ppm",
     "room_humidity": "humidity {{n}}%",
     "room_tent": "{{name}} (a tent)",
     "running": "The world is running, so this is your home right now.",
     "running_of": "{{running}} of {{n}} running",
-    "section_hint": "Show or hide the details of this part of your home. It only changes what this page shows.",
+    "ship_feed": "The ship's feed",
     "some_act": "Something needs your attention",
     "some_watch": "Some things to keep an eye on",
     "source_here": "From the world running on this computer.",
+    "stat_cared": "All cared for",
+    "stat_charged": "{{n}}% charged",
+    "stat_full": "{{n}}% full",
+    "stat_hint": "Go to this part of your home on the page.",
+    "stat_kinds": {
+      "one": "{{n}} kind",
+      "other": "{{n}} kinds"
+    },
+    "stat_loops": "{{closed}} of {{total}} closed",
+    "stat_loops_all": "Every loop closes",
+    "stat_loops_open": "Not self-sufficient yet",
+    "stat_machines": {
+      "one": "{{n}} machine",
+      "other": "{{n}} machines"
+    },
+    "stat_oxygen": "{{n}}% oxygen",
+    "stat_plants": {
+      "one": "{{n}} plant",
+      "other": "{{n}} plants"
+    },
+    "stat_ship_air": "The ship's air",
+    "stat_switches": {
+      "one": "{{n}} switch",
+      "other": "{{n}} switches"
+    },
+    "stat_things": {
+      "one": "{{n}} thing",
+      "other": "{{n}} things"
+    },
     "storage": "Storage",
     "storage_empty": "Empty",
     "storage_empty_detail": "Home storage holds nothing yet.",
@@ -7955,8 +8036,32 @@ window.HOS_I18N_EN = {
     "tank_inflow": "{{what}} adds {{n}} L a minute",
     "title": "Your home",
     "treats": "{{running}} of {{n}} running, {{lpm}} L a minute passing through it (it changes water, making none)",
+    "unit_cup_n": "Cup {{n}}",
+    "unit_cups": {
+      "one": "{{n}} cup",
+      "other": "{{n}} cups"
+    },
+    "unit_place_n": "Place {{n}}",
+    "unit_places": {
+      "one": "{{n}} place",
+      "other": "{{n}} places"
+    },
+    "unit_plot_n": "Plot {{n}}",
+    "unit_plots": {
+      "one": "{{n}} plot",
+      "other": "{{n}} plots"
+    },
+    "unit_shelf_n": "Shelf {{n}}",
+    "unit_shelves": {
+      "one": "{{n}} shelf",
+      "other": "{{n}} shelves"
+    },
+    "w_status": "Status",
     "when_held": "once the clock runs again"
   },
+  "your_home.arrange_show_hint": "Show this widget on the page, or switch it off to hide it. It comes back when you switch it on.",
+  "your_home.stat_kw": "{{n}} kW",
+  "your_home.switches_on": "{{n}} switched on, set them in Machines",
   "notifications": {
     "device_heading": "On this computer",
     "device_note": "These choices stay on this device.",

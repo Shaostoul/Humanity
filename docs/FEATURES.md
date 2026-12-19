@@ -3198,6 +3198,22 @@ The operator's four realms, each in a corner of a computer's window in its own c
 - Tests: `src/gui/pages/menu/corners_tests.rs` (every page in one realm and each realm in its corner, a bad file refused saying why, A to Z in the words shown, the corners' places and what a click opens, the lit realm, the bell, windows standing on the bottom bar, the slanted corners' click area, the ink's contrast, phones, the frame cost and one frame a second when idle (the clock's, 13.14); 13.11: the operator's colours, the sections' 45-degree ends, the bars holding sections and no line across, the badge and the warning it opens, the strip giving way to it; 13.12: white ink on every corner and dark on both bands, the bell on its band, the lit word's colour cycle staying readable; 13.13: the tint to the window's edges and round every corner's section and band, cut round a slanted corner's triangle, every section's edge full and at the active width, the WIP letters along the slant; 13.14: the clock's form, band and press, the door's band and press, both bands' colours and ink)
 - Snapshots: `tests/snapshots/corners.png` (Notes under the corners, level words), `corners_slanted.png` (the same with the words at 45 degrees), `corners_realm.png` (Play's table of contents), `corners_wip.png` (Notes with the WIP badge's warning open), 2560 x 1440
 
+### A corner's pages as buttons, for a realm holding few (2026-12-18, both apps; navigation-redesign.md 13.18)
+The operator, 2026-12-18, on Play's table of contents: "just have two to four buttons on the play
+button. ... The Play directory feels excessive if we can get this down to 1-3 pages." A realm holding
+`realms.buttons_up_to` pages or fewer (`data/gui/navigation.json`, 4 as shipped) shows them as buttons
+beside its corner when the corner is pressed, instead of opening its table of contents: over the
+bottom bar for Play and Society, under the top bar for Life and System, A to Z, each its icon and
+name a finger tall with its hint, the page on screen marked in the realm's colour; a press on one
+opens it, and Escape, a press outside or the corner again closes the list; from the keyboard the
+first takes it. One page opens at once; more than the number keep the table of contents. Each app
+counts the pages it has, so a realm turns into buttons by itself as pages leave it: Play holds seven
+today and turns into buttons once its own lane cuts it to three.
+- Data: `data/gui/navigation.json` `realms.buttons_up_to`
+- Native: `src/gui/pages/menu/realm_buttons.rs` (`opens`, `pages`, `show`), `src/gui/pages/menu/corners.rs` (`draw_corners`), `src/gui/navigation.rs` (`Realms::buttons_up_to`)
+- Web: `web/shared/shell.js` (`navRealmOpens`, `navRealmPop`, `NAV_REALM_BUTTONS_UP_TO` from `scripts/gen-navigation.js`)
+- Tests: `src/gui/pages/menu/corners_tests.rs` `a_realm_holding_few_pages_shows_them_as_buttons`; `scripts/tests/corners-web.test.js` 7
+
 ### Back and Forward on the desktop (navigation rung 4, 2026-11-04)
 The app's history, the way a web browser has one (operator, 2026-11-02: "We need to make it so the
 back button on the mouse can take the user back to where they were like the internet browser.";

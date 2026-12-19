@@ -253,7 +253,7 @@ const REALM_COLOURS = ['realm_life', 'realm_system', 'realm_play', 'realm_societ
  */
 function webRealms(nav, en, entry, need) {
   const r0 = nav.realms;
-  if (!r0) return { style: 'level', list: [] };
+  if (!r0) return { style: 'level', list: [], buttonsUpTo: 0 };
   const byId = new Map(places(nav).map((p) => [p.id, p]));
   const style = r0.label_style || 'level';
   if (style !== 'level' && style !== 'diagonal') throw new Error('realms: label_style `' + style + '` is neither level nor diagonal');
@@ -288,7 +288,10 @@ function webRealms(nav, en, entry, need) {
       icon: r.icon || '', corner: r.corner, colour: '--' + r.colour.replace(/_/g, '-'), groups,
     };
   });
-  return { style, list };
+  // 13.18: a realm holding this many pages or fewer shows them as buttons beside its corner.
+  const upTo = r0.buttons_up_to === undefined ? 0 : r0.buttons_up_to;
+  if (!Number.isInteger(upTo) || upTo < 0) throw new Error('realms: buttons_up_to `' + r0.buttons_up_to + '` is not a whole number of pages');
+  return { style, list, buttonsUpTo: upTo };
 }
 
 /** The generated block, its BEGIN and END lines included. */
@@ -339,9 +342,10 @@ function block(row, web) {
     const keys = Object.keys(web.words);
     keys.forEach((k, i) => lines.push('    ' + q(k) + ': ' + q(web.words[k]) + (i < keys.length - 1 ? ',' : '') + EX));
     lines.push('  };');
-    const realms = web.realms || { style: 'level', list: [] };
+    const realms = web.realms || { style: 'level', list: [], buttonsUpTo: 0 };
     lines.push('  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.');
     lines.push('  var NAV_REALM_STYLE = ' + q(realms.style) + ';');
+    lines.push('  var NAV_REALM_BUTTONS_UP_TO = ' + Number(realms.buttonsUpTo || 0) + '; // a realm holding this many pages or fewer shows them as buttons (13.18)');
     lines.push('  var NAV_REALMS = [');
     realms.list.forEach((r, ri) => {
       lines.push('    { id: ' + q(r.id) + ', label: ' + q(r.label) + ', key: ' + q(r.key) + ', hint: ' + q(r.hint) + ', hintKey: ' + q(r.hintKey) +

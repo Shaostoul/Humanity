@@ -1479,3 +1479,55 @@ opening the Notices; an entry opening in the box or on Chat), `corners_tests.rs`
 `chat_box_wide`, `corners_chat_box`, `corners_chat_dot` (in place of `notification_bell`,
 `notification_panel`, `chat_footer_folded`, `chat_footer_unfolded`, `corners_bell`,
 `corners_bell_dot`).
+
+### 13.18 A corner's pages as buttons, for a realm holding few (operator, 2026-12-18; built the same day)
+
+The operator, looking at Play's table of contents (Doing, Start, Your place): "I'm trying to think of
+how we could possibly remove this directory page and instead maybe just have two to four buttons on
+the play button. ... The Play directory feels excessive if we can get this down to 1-3 pages."
+
+Play's pages are being cut down to three in their own lane (Play, the hub, taking in Characters,
+Quests and the Worlds and Servers picker; Your home, taking in Ship status; Inventory, with columns
+for gear, home storage, the fleet and crafting). This part is the corner's: what a press on a corner
+does once its realm holds few pages.
+
+1. **A number in the data, not code**: `realms.buttons_up_to` in `data/gui/navigation.json`, 4 as
+   shipped. A realm holding that many pages or fewer shows them as buttons; more keep the table of
+   contents, so Life, Society and System keep theirs until they shrink too. Each app counts the pages
+   it has (a page not built yet, or with no website address and not desktop-only, is not one), so a
+   realm turns into buttons by itself when pages leave it. Today Play holds seven pages on each app,
+   so its corner still opens its table of contents; once its lane cuts it to three, the same press
+   shows three buttons, with nothing more to change here.
+2. **A press on the corner shows the pages beside it**: over the bottom bar for Play's and
+   Society's, under the top bar for Life's and System's, along the window's edge the corner stands
+   on, edged in the realm's colour, the corner lit while they show. The page stays where it is (no
+   step in the history); the realm's table of contents is still one press away on the Menu page.
+3. **The buttons**: A to Z in the language shown, without group headings (two to four need none),
+   each its icon (as "How buttons show" says) and its name, a finger tall, its hint where the pointer
+   rests or the keyboard lands; the page on screen marked in the realm's colour and said "selected"
+   to a screen reader. On the website a desktop-only page says "In the desktop app" and opens the
+   Download page, as on the Menu page.
+4. **One page opens at once**: a corner with nothing to choose between goes straight to it.
+5. **Closing**: a press on a page opens it and closes the list; so do Escape (the frame's
+   nearest-popup close, engine/frame_keys.rs), a press outside it, and the corner again.
+6. **The keyboard**: the corner pressed with Enter or Space puts the keyboard on the first page; Tab
+   goes on through the rest (they are made right after their corner); Escape on the website gives the
+   keyboard back to the corner.
+7. **The website** (`web/shared/shell.js`, "A corner's pages as buttons"): the same number, written in
+   as `NAV_REALM_BUTTONS_UP_TO` by `scripts/gen-navigation.js`; the corner stays a link to the realm's
+   table of contents (a middle click or a new tab still opens it there) and says `aria-haspopup` and
+   `aria-expanded` while it holds few pages.
+
+**Decisions made while building (each his to overrule)**: four as the number (his "two to four");
+the pages in one A to Z list, not grouped; the buttons beside the corner rather than across the bottom
+bar's free middle, which 13.1 keeps for the game's hotkeys in the world.
+
+Checked against the code 2026-12-18: `src/gui/pages/menu/realm_buttons.rs` (`Opens`, `opens`,
+`pages`, `show`, `popup_id`, `button_id`), `src/gui/pages/menu/corners.rs` (`draw_corners`,
+`corner`), `src/gui/navigation.rs` (`Realms::buttons_up_to`), `data/gui/navigation.json`;
+`web/shared/shell.js` (`navRealmPages`, `navRealmOpens`, `navRealmPop`, `navCornerEl`),
+`scripts/gen-navigation.js` (`webRealms`, `block`).
+
+Tests: `corners_tests.rs` `a_realm_holding_few_pages_shows_them_as_buttons` (and the two tests that
+press Play's corner for its table of contents hold the number at 0, so they keep working as Play
+shrinks); `scripts/tests/corners-web.test.js` 7.

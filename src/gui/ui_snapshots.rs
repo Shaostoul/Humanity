@@ -8655,6 +8655,22 @@ fn snapshot_corners_wip() {
     });
 }
 
+/// Play's pages as buttons beside its corner (navigation-redesign.md 13.18), over Inventory on the TV:
+/// the list open over the bottom bar, A to Z, Inventory marked in Play's green. The file's
+/// `buttons_up_to` is fewer than Play's seven pages until they are cut down, so the snapshot uses its
+/// own number on its thread (realm_buttons.rs `set_up_to_here`).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_play_buttons() {
+    use crate::gui::pages::menu::realm_buttons;
+    realm_buttons::set_up_to_here(Some(16));
+    render_page_png("corners_play_buttons", 2560, 1440, |ctx, theme, state| {
+        egui::Popup::open_id(ctx, realm_buttons::popup_id("play"));
+        corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Inventory, None)
+    });
+    realm_buttons::set_up_to_here(None);
+}
+
 /// The four corners with their words slanted at 45 degrees (`"label_style": "diagonal"`, question 1
 /// of navigation-redesign.md 13.9), over Notes on the TV, beside `corners.png`'s level words, so the
 /// two can be compared. The shipped file is copied with that one word changed into a scratch folder

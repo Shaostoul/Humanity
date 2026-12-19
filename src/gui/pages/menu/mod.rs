@@ -38,6 +38,8 @@ pub mod corners;
 pub mod crumbs;
 pub mod door;
 pub mod prefs;
+// A corner's pages as buttons, for a realm holding few (13.18, 2026-12-18).
+pub mod realm_buttons;
 pub mod wip_badge;
 
 use egui::{CornerRadius, FontId, Frame, Id, Rect, RichText, Sense, Stroke, Vec2};

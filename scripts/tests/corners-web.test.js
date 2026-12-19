@@ -15,6 +15,9 @@
 //  4. The clock's words are the language's form (realm.clock_format), in this computer's time or UTC
 //     as Settings > Appearance > Time zone says.
 //  5. The door opens /download with the website's own hint (the world is in the desktop app).
+//  7. A realm holding few pages (realms.buttons_up_to, 13.18) shows them as buttons beside its
+//     corner, A to Z, the desktop-only ones saying so, the keyboard going on into them; one page
+//     opens at once; more keep the table of contents (Play's seven today).
 //  6. The folded footer leaves the window whole (2026-12-18, seen live in a browser: folded, it
 //     showed through the bottom bar between Play and Society, its links cut by the window's edge),
 //     its fold tab staying on the bar's top edge. The harness lays nothing out, so this reads the
@@ -132,6 +135,65 @@ test('the door opens the download page, with the website\'s own hint', () => {
   assert.strictEqual(door.attrs['aria-label'], t('realm.door_label'));
   assert.strictEqual(door.attrs['data-tip-desc'], t('realm.door_hint_web'));
   assert.notStrictEqual(t('realm.door_hint_web'), t('realm.door_hint'), 'not the desktop\'s words, which promise the world itself');
+});
+
+/** A click on a corner as a pointer makes it (`keys`: as Enter on the link makes it, no pointer). */
+function press(el, keys) {
+  const ev = { button: 0, detail: keys ? 0 : 1, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
+  (el.listeners.click || []).forEach((f) => f(ev));
+  return ev;
+}
+
+/**
+ * A REALM HOLDING FEW PAGES SHOWS THEM AS BUTTONS BESIDE ITS CORNER (13.18, the operator, 2026-12-18:
+ * "just have two to four buttons on the play button"). The number is the file's, written in by
+ * gen-navigation.js; Play's seven website pages today are more, so its corner keeps its table of
+ * contents. With a number that takes them in, a press shows them beside the corner, over the bottom
+ * bar, A to Z, desktop-only pages saying so, and from the keyboard the first takes it. One page opens
+ * at once. Seen red 2026-12-18 on the shell without its realm buttons: "the file's number is written
+ * in" (NAV_REALM_BUTTONS_UP_TO undefined).
+ */
+test('a realm holding few pages shows them as buttons beside its corner', () => {
+  const shipped = cornersOn({ path: '/notes' });
+  assert.strictEqual(shipped.ctx.hosNav.realmButtonsUpTo, NAV.realms.buttons_up_to, 'the file\'s number is written in');
+  const playCorner = (shell) => made(shell, 'hos-corner').find((c) => c.attrs['data-corner'] === 'bottom_left');
+  const play = shipped.ctx.hosNav.realms.find((r) => r.id === 'play');
+  const count = play.groups.reduce((n, g) => n + g.items.length, 0);
+  if (count > NAV.realms.buttons_up_to) {
+    assert.strictEqual(playCorner(shipped).attrs['aria-haspopup'], undefined, 'Play holds ' + count + ' pages: its table of contents, as before');
+    press(playCorner(shipped));
+    assert.ok(String(shipped.ctx.location.href).endsWith('/menu#play'), 'a press opens Play\'s table of contents');
+  }
+  // A number that takes Play's pages in.
+  const few = cornersOn({ path: '/inventory', edit: (s) => s.replace(/var NAV_REALM_BUTTONS_UP_TO = \d+;/, 'var NAV_REALM_BUTTONS_UP_TO = ' + count + ';') });
+  const corner = playCorner(few);
+  assert.strictEqual(corner.attrs['aria-haspopup'], 'true', 'said to a screen reader as opening a list');
+  assert.strictEqual(corner.attrs['aria-expanded'], 'false', 'closed until pressed');
+  const ev = press(corner, true);
+  assert.ok(ev.prevented && ev.stopped, 'the press opens the list, not the table of contents');
+  const pop = made(few, 'hos-realm-pop').pop();
+  assert.ok(pop && pop.hidden === false, 'the list is open');
+  assert.strictEqual(pop.attrs['data-realm'], 'play');
+  assert.strictEqual(corner.attrs['aria-expanded'], 'true', 'said open');
+  assert.ok(pop.style.bottom && pop.style.left, 'over the bottom bar, along the window\'s left edge: ' + JSON.stringify(pop.style));
+  const items = made(few, 'hos-realm-pop-item');
+  const pages = play.groups.flatMap((g) => g.items);
+  assert.strictEqual(items.length, pages.length, 'every page of Play, once');
+  const words = items.map((i) => i.attrs['data-tip']);
+  assert.deepStrictEqual(words, words.slice().sort((a, b) => a.localeCompare(b)), 'A to Z: ' + words.join(', '));
+  for (const i of items) {
+    const p = pages.find((x) => t(x.key) === i.attrs['data-tip'] || x.label === i.attrs['data-tip']);
+    assert.ok(p, i.attrs['data-tip'] + ' is one of Play\'s pages');
+    assert.strictEqual(i.attrs.href, p.href, i.attrs['data-tip'] + ' opens its page');
+    assert.strictEqual(i.attrs['data-tip-desc'], p.desktop ? t('nav.in_desktop_app_hint') : t(p.hintKey), i.attrs['data-tip'] + ': its hint');
+    assert.strictEqual(i.attrs['aria-current'] === 'page', p.href === '/inventory', i.attrs['data-tip'] + ': marked only as the page on screen');
+  }
+  const where = made(few, 'hos-realm-pop-where');
+  assert.strictEqual(where.length, pages.filter((p) => p.desktop).length, 'each desktop-only page says where it is');
+  // One page opens at once; none, or more than the number, the table of contents.
+  const one = { groups: [{ items: [{ href: '/inventory', key: 'nav.inventory', label: 'Inventory' }] }] };
+  assert.strictEqual(few.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once');
+  assert.strictEqual(few.ctx.hosNav.realmOpens({ groups: [] }).kind, 'contents', 'none: the table of contents');
 });
 
 test('the folded footer leaves the window whole, its fold tab on the bottom bar', () => {
