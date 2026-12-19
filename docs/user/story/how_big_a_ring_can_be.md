@@ -88,6 +88,30 @@ takes to make a kilogram of wall:
 That is why, each at its own limit, a steel ring is the cheapest home in space and a carbon fibre
 ring the grandest. (A kilowatt-hour, kWh, is what a 1,000 watt heater uses in an hour.)
 
+## How many homes each holds
+
+How many people a ring holds is not chosen first. It falls out of the ring. A spinning drum turns
+steadily only if it is not too long for its size: past about 1.3 times its radius along its axle,
+as it slowly loses energy, it would start to tumble end over end. So each ring here is 1.2 times
+its radius long, as long as it can be with a margin to spare. Each home has a plot 34 m by 55 m, laid out in streets,
+and the rings come in pairs that turn opposite ways, so that together they do not twist the ship.
+
+| Material | The ring, across | The ring, long | Homes in one ring | Homes in the pair | Energy to build, a home |
+|---|---|---|---|---|---|
+| High-strength steel | 4.6 km | 2.7 km | 17,055 | 34,110 | 33 GWh |
+| Aluminium | 7.6 km | 4.5 km | 48,166 | 96,331 | 170 to 200 GWh |
+| Basalt fibre | 8.4 km | 5.0 km | 58,445 | 116,890 | 140 to 150 GWh |
+| Titanium | 10.2 km | 6.1 km | 86,946 | 173,892 | 190 to 360 GWh |
+| Maraging steel | 12.1 km | 7.2 km | 121,816 | 243,632 | 32 GWh |
+| Aramid fibre | 37.7 km | 22.6 km | 1.2 million | 2.4 million | 600 to 780 GWh |
+| Carbon fibre, today's common kind | 83 km | 50 km | 5.9 million | 11.7 million | 1,640 GWh |
+| Carbon fibre, a stronger kind made now | 114 km | 68 km | 10.9 million | 21.8 million | 1,640 GWh |
+
+A gigawatt-hour (GWh) is a million kWh. The energy counts everything a home's share takes to build:
+the wall, the soil, the floor, the roof and the caps. (Our arithmetic.) Maraging steel, very strong
+for a steel, holds the most homes for the least energy, though the molybdenum it is alloyed with is
+not counted, and under load it can crack in damp air, so its wall would need dry air around it.
+
 ## The cap
 
 In the fleet's designs a pair of rings is closed at each end by a still cap: a huge disc of clear water that does not
@@ -97,8 +121,9 @@ thick is stiffer for its weight, but carbon fibre still costs far more energy to
 
 The catch is the water. It grows with the square of the cap's width: a cap twice as wide holds four
 times the water. A carbon fibre ring 83 km across needs caps 83 km across, about 55 billion tonnes
-of water each. With only a narrow ring behind them, nearly the whole ship is cap. (Our arithmetic,
-with the cap's water 10 m deep, as the fleet's design has it.)
+of water each. With only a narrow ring behind them, nearly the whole ship would be cap; with the
+rings as long as they can spin, the caps are about a third of the ship. (Our arithmetic, with the
+cap's water 10 m deep, as the fleet's design has it.)
 
 The lesson engineers take from all this: **put strong, light material where the spin pulls, and
 cheap material where nothing does.**
@@ -106,8 +131,8 @@ cheap material where nothing does.**
 ## Where the fleet's rings sit
 
 The fleet's own rings are 15.5 km across, built of carbon fibre: far inside what carbon fibre can
-do, so their walls stay thin and light. They turn once every three minutes, gently enough that
-walking feels almost exactly like walking on Earth. A carbon ring could be five times as big, but
+do, so their walls stay thin and light. Each holds about 40,000 homes. They turn once every three
+minutes, gently enough that walking feels almost exactly like walking on Earth. A carbon ring could be five times as big, but
 every home on it would cost far more to build.
 
 ## Where the numbers come from

@@ -1,11 +1,15 @@
 // One mothership per material (2026-12-19): a pair of rings and their two caps built of steel, of titanium,
-// of carbon fibre and the rest, each ring as large as its material can reasonably make it, and as wide as
-// the homes it must hold. node material-rings.js
+// of carbon fibre and the rest, each ring as large and as wide as its material can reasonably make it, and
+// the homes it holds as what follows. node material-rings.js
 //
 // The operator: "What if we design a mothership cap and ring our of the different materials. Like this one
 // is steel. This one is titanium. This one is carbon fiber. Etc. Just aim for the reasonably largest they
 // should be in diameter. Maybe the thickness could be variable to fit capacity numbers. That way everyone
 // gets to learn the science behind it all."
+// And later the same day: "I'm not concerned about hitting a specific number of homes per ring any more. I
+// think the better way to measure it is, a max steel ring and the amount it can hold. A max carbon fiber.
+// Etc. The various materials." (master plan question 34). So each ship here is its material's widest ring
+// at its reasonably largest radius, and the homes are what it holds.
 //
 // THE SCIENCE, in four steps (each derived here, D):
 // 1. A ring spinning at 1 g pulls on its own wall with a stress rho g R (density x gravity x radius). So a
@@ -20,10 +24,11 @@
 //    rope, four times at four fifths. Every hull at its own ceiling weighs the same per square metre as
 //    what it carries (4.27 t/m2 for the bare ring); the materials differ in how big that ring is and what a
 //    kilogram of them takes to make.
-// 4. The width ("the thickness could be variable to fit capacity numbers") is chosen for the homes, in row
-//    pairs of 48.2 m as the standard ring's, each ring no longer than 1.2 radii so it spins steadily
-//    (master plan 3.17.1, 3.21.5), and the rings in counter-turning pairs (3.22.4), so a mothership is at
-//    least two rings between two caps.
+// 4. THE WIDEST: each ring 1.2 radii long along its axis, the most that spins steadily (master plan 3.17.1,
+//    3.21.5), in counter-turning pairs (3.22.4), so a mothership is two rings between two caps. The homes
+//    are the 34 x 55 m plots of master plan 1.12 on colony-any-size.js's grid: four plots a block round the
+//    ring (226 m with a 6 m lane), row pairs of 74 m along the axis (two plots and a lane), 94% of the
+//    plots homes.
 //
 // THE CAPS are the still discs of master plan 3.22.5: clear water 10 t/m2 over the ring's whole end, out to
 // 55 m past its floor (train.js's face with its closure), with a skirt 120 m back over each end ring. A
@@ -42,8 +47,9 @@ const fe = x => x >= 100 ? f0(x) : x >= 10 ? f1(x) : f2(x);
 const MC = 3974 + 300;                    // kg/m2 the bare band's hull carries: the floor and the roof (max-radius.js)
 const Q = MC * g;                          // its load, 41.9 kPa
 const STACK = 20;                          // the hull 20 m under the floor
-const RP_W = 1878 / 39;                    // a row pair along the axis, m (ring D: 39 in 1,878 m)
-const M2_HOME = 2 * PI * 7765 * 1878 / 100595;   // floor a home, 910.9 m2 (ring D)
+const PLOT_ALONG = 34, PLOT_AROUND = 55, LANE = 6, BLOCK = 4, HOMES_SHARE = 0.94;   // master plan 1.12, the grid
+const RP_W = 2 * PLOT_ALONG + LANE;        // a row pair along the axis, 74 m
+const homesRound = R => Math.floor(2 * PI * R / (BLOCK * PLOT_AROUND + LANE)) * BLOCK;   // plots round one row
 const W_MAX = 1.2;                         // the widest ring, in radii
 const HULL_RATIO = 1.0;                    // the hull's weight over what it carries, at "the reasonably largest"
 const GAP = 80, D_GAP = 30, COLLAR_W = 120, SKIRT_W = 120, CAP_PAST = 55, COLLAR_PAST = 45; // m (train.js)
@@ -88,8 +94,8 @@ for (const m of MATS) {
   m.hullKg = Q * m.Rh / left * m.rho;                                  // kg/m2, the general formula (checks HULL_RATIO x MC)
   m.thick = m.hullKg / m.rho;                                          // m
   m.w = Math.sqrt(g / m.R); m.turn = 2 * PI / m.w; m.rim = m.w * m.Rh; m.cor = 2 * m.w * 1.4 / g;
-  m.homesRP = 2 * PI * m.R * RP_W / M2_HOME;                           // homes a row pair
-  m.rpMax = Math.floor(W_MAX * m.R / RP_W);                            // row pairs in the widest steady ring
+  m.homesRP = homesRound(m.R) * 2 * HOMES_SHARE;                       // homes a row pair
+  m.rpMax = Math.floor((W_MAX * m.R - LANE) / RP_W);                   // row pairs in the widest steady ring
   m.Rcap = m.R + CAP_PAST; m.Rcol = m.R + COLLAR_PAST;
 }
 
@@ -103,7 +109,7 @@ for (const m of MATS) {
 
 // a mothership: n rings (even) of rp row pairs each between two caps
 function ship(m, n, rp) {
-  const W = rp * RP_W, floor = 2 * PI * m.R * W * n, hullA = 2 * PI * m.Rh * W * n, homes = floor / M2_HOME;
+  const W = rp * RP_W + LANE, floor = 2 * PI * m.R * W * n, hullA = 2 * PI * m.Rh * W * n, homes = Math.floor(n * rp * m.homesRP);
   const hull = m.hullKg * hullA / 1000, rest = (3974 + 83.6) * floor / 1000 + ROOF_KG_M2 * hullA / 1000;    // t
   const capWater = 2 * WATER_T * PI * m.Rcap ** 2, skirts = 2 * WATER_T * 2 * PI * m.Rcol * SKIRT_W;
   const collars = (n - 1) * WATER_T * 2 * PI * m.Rcol * COLLAR_W, frame = FRAME_SHARE * capWater * FRAME_FACTOR(m);
@@ -115,27 +121,18 @@ function ship(m, n, rp) {
   const len = n * W + (n - 1) * GAP + 2 * D_GAP;
   return { n, rp, W, homes, hull, rest, water, frame, mass, twh: [e(0), e(1)], eSteelFrame, len, ringsMass: hull + rest, capsMass: capWater + skirts + frame };
 }
-function fit(m, homes) {                                      // the fewest rings (in pairs) that hold the homes, each as narrow as it can be
-  const need = Math.ceil(homes / m.homesRP);
-  let n = 2; while (Math.ceil(need / n) > m.rpMax) n += 2;
-  return ship(m, n, Math.ceil(need / n));
-}
 const range = (a, b, f) => Math.abs(a - b) / b < 0.005 ? f(a) : `${f(a)} to ${f(b)}`;
 const line = (m, s) => {
   const per = range(s.twh[0] * 1000 / s.homes, s.twh[1] * 1000 / s.homes, fe);
-  return `${m.n}: ${s.n} rings ${f0(s.W)} m wide (${s.rp} row pairs each), ${f1(s.len / 1000)} km long, ${f0(s.homes)} homes; ` +
+  return `${m.n}: ${s.n} rings ${f0(s.W)} m wide (${s.rp} row pairs each), ${f1(s.len / 1000)} km long, ${f0(s.homes / s.n)} homes a ring, ${f0(s.homes)} the pair; ` +
     `${f3(s.mass / 1e9)} Gt (rings ${f3(s.ringsMass / 1e9)}, caps and collars ${f3((s.water + s.frame) / 1e9)}); ` +
     `${range(s.twh[0], s.twh[1], f0)} TWh, ${per} GWh a home` +
     (m.kwh[0] > KWH.steel * 1.5 ? `; with the caps' frames in steel ${f0(s.eSteelFrame)} TWh` : '');
 };
-for (const H of [100000, 1000000]) {
-  console.log(`\n--- 2. ${f0(H)} homes in each material ---`);
-  for (const m of MATS.filter(m => m.made)) console.log(line(m, fit(m, H)));
-}
-console.log('\n--- 3. the largest mothership of each: one pair, each ring 1.2 radii wide ---');
+console.log('\n--- 2. the largest mothership of each, and what it holds: one pair, each ring 1.2 radii wide ---');
 for (const m of MATS.filter(m => m.made)) console.log(line(m, ship(m, 2, m.rpMax)));
 
-console.log('\n--- 4. the caps: what a still cap of each takes ---');
+console.log('\n--- 3. the caps: what a still cap of each takes ---');
 for (const m of MATS.filter(m => m.made)) {
   const water = WATER_T * PI * m.Rcap ** 2, frame = FRAME_SHARE * water * FRAME_FACTOR(m);
   console.log(`${m.n}: ${f1(2 * m.Rcap / 1000)} km across, ${f3(water / 1e9)} Gt of water; a frame of ${f3(frame / 1e9)} Gt in its own material ` +
@@ -147,5 +144,5 @@ console.log('\n--- checks ---');
 for (const m of MATS) if (Math.abs(m.hullKg / (HULL_RATIO * MC) - 1) > 1e-9) console.log(`MISMATCH ${m.n}: hull ${m.hullKg} kg/m2`);
 console.log(`every hull at its ceiling weighs ${f0(HULL_RATIO * MC)} kg/m2, as much as the floor and roof it carries (the general formula agrees for all ${MATS.length})`);
 { const c = MATS[6]; console.log(`carbon T700S ceiling ${f1(c.Rh / 1000)} km at the hull: max-radius.js section 2 gives 41.7 km for the bare band`); }
-{ const c = MATS[6], d = ship(c, 2, 39); console.log(`a carbon pair of 39 row pairs at ${f0(c.R)} m holds ${f0(d.homes)} homes, ${f2(d.homes / 2 / 100595)} times ring D a ring (the radius ratio ${f2(c.R / 7765)})`); }
+{ const n = Math.floor(homesRound(7765) * Math.floor((1878 - LANE) / RP_W) * 2 * HOMES_SHARE); console.log(`the grid on ring D (7,765 x 1,878 m): ${f0(n)} homes, as master plan 1.12's 40,420`); }
 for (const k of [1, 2, 4]) console.log(`the hull weighs ${k} times what it carries at ${f2(k / (1 + k))} of the rope`);

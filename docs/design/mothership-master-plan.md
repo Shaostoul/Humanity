@@ -98,7 +98,7 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   the spine is weightless and the drum a plain 1 g.
   Since 2026-12-18 those are caps, not pushes: no drive can push the trains that hard (3.22.5).
 - **The fleet as a train** (2026-12-18, Proposal, 3.22). One standard ring, 7,765 m in radius and
-  1,878 m wide, 40,420 homes on the 34 x 55 m plot (1.12); a million homes take 25 rings (question 34). The rings ride a still spine like train
+  1,878 m wide, 40,420 homes on the 34 x 55 m plot (1.12); no homes target, a ship holds what its rings hold (1.13). The rings ride a still spine like train
   cars between two still discs, and the discs are the spaceships: they build the rings, pull the
   train, and hold the docks, the still homes, the main hub and the jump. Discs and collars shield
   the ends, so every roof is clear glass, and the rings are bare (decided 2026-12-19, question 31):
@@ -478,12 +478,33 @@ Asked which house goes with it, he chose "34 x 55 house (Recommended)".
   pairs of 74 m):
   - Ring D holds **40,420 homes** (100,595 on the 21 x 34 m cell), 2,267 m2 of floor a home, and
     its energy is **172 GWh a home** (69).
-  - A million homes take 25 standard rings, or ten rings two and a half times as wide (question 34).
+  - A million homes would take 25 standard rings; since 1.13 there is no homes target.
   - The allotment of 1.11 gives a home's share of the floor 2,267 t at 1 t/m2; the berth stays 100 t.
   - Per-home figures elsewhere in this plan and in the fleet-train research were worked for the
     21 x 34 m cell: per home, multiply them by 2.49. Per ring and per train they stand.
   - The generator's grid (`data/ship/gen_rules.ron`'s cell sizes, home-grid.md section 8), the
     built plots, the home pod and the roof's spans follow, in the generator's lane.
+
+### 1.13 Decided 2026-12-19: no homes target; a ship is its material's widest ring and what it holds
+
+His words, after question 34 asked whether a million homes take 26 standard rings or ten wider ones:
+
+> "I'm not concerned about hitting a specific number of homes per ring any more. I think the better
+> way to measure it is, a max steel ring and the amount it can hold. A max carbon fiber. Etc. The
+> various materials."
+
+- **What a ring holds is an outcome, never a target.** Each material's ring is as large as it can
+  reasonably be (half the length a rope of it could hang, 3.22.14) and as long along its axis as
+  spins steadily (1.2 radii, 3.17.1); the homes, on 1.12's 34 x 55 m plot, are what fits. The
+  rings come in counter-turning pairs between two caps.
+- **The lineup runs from steel to carbon** (3.22.14's table, derived in `material-rings.js`): S690QL
+  steel's ring is 4.6 km across and holds 17,055 homes, at 33 GWh a home; T1100G carbon's is
+  113.5 km across and holds 10.9 million, at 1,635. Maraging steel's, 12.1 km across, holds 121,816
+  at 32 GWh, the most homes for the least energy if its molybdenum is found (not counted).
+- **The 100,000-a-ring and million-a-train goals are dropped,** and question 34 with them. The
+  player's home stays on the grandest ship (1.10).
+- **Still open: which ring the fleet itself builds** (question 23, recommending ring D: 7,765 m in
+  radius, carbon, 40,420 homes at 172 GWh a home). Ring D is no material's widest ring.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -2349,8 +2370,8 @@ In order, verbatim:
 
 - **One standard ring**, 7,765 m in radius (the ring the player's home stands on now) and 1,878 m
   wide (39 row pairs): about 100,000 homes on the 21 x 34 m cell, a city a ring, ten to a million.
-  *Since 2026-12-19* the home is 34 x 55 m (1.12): 40,420 homes a ring, a million in 25 rings
-  (question 34).
+  *Since 2026-12-19* the home is 34 x 55 m (1.12): 40,420 homes a ring, and there is no homes
+  target (1.13).
 - **Rings ride a still spine like train cars**, in counter-turning pairs, with a still disc at each
   end. The discs' faces, reaching past their rims to skirts over the end rings, and collars over
   the gaps carry the end shielding, so every roof is clear glass holding only air. The rings are
@@ -2855,48 +2876,49 @@ and `material-rings.js`.
 - **The reasonably largest** is where the hull weighs as much as everything it carries: half the
   rope. So each ring is as wide across as a rope of its material could hang. Past it the hull grows
   fast (four times the load at four fifths of the rope).
-- **The thickness fits the homes:** the rings' width along the axis, in row pairs, each ring at
-  most 1.2 radii wide so it spins steadily, rings in counter-turning pairs. More storeys would also
-  work: the load thickens the hull but does not move the limit.
+- **The widest, and the homes it holds** (1.13): each ring as long along its axis as spins
+  steadily, 1.2 radii, rings in counter-turning pairs, the homes on 1.12's 34 x 55 m plot what
+  fits. More storeys would also fit more: the load thickens the hull but does not move the limit.
 - **The caps** are the still discs of 3.22.5. A still cap carries almost no load, so any material
   makes it as big as its ring; its water grows with the radius squared.
 
-| Material | Ring across | A turn | Hull thick | 100,000 homes | Energy a home | The largest pair |
-|---|---|---|---|---|---|---|
-| S690QL steel | 4.6 km | 96 s | 544 mm | 4 rings 1,589 m wide | 13 GWh | 85,038 homes |
-| aluminium 2219-T87 | 7.6 km | 124 s | 1.50 m | 2 rings 1,926 m wide | 75 to 90 | 237,553 |
-| basalt fibre composite | 8.4 km | 130 s | 2.07 m | 2 x 1,734 m | 66 to 70 | 289,844 |
-| Ti-6Al-4V titanium | 10.2 km | 143 s | 0.96 m | 2 x 1,445 m | 103 to 194 | 426,076 |
-| maraging T-250 steel | 12.1 km | 156 s | 532 mm | 2 x 1,204 m | 23, its molybdenum not counted | 600,601 |
-| aramid fibre composite | 37.7 km | 275 s | 3.18 m | 2 x 385 m | 920 to 1,190 | 5.9 million |
-| carbon T700S composite | 83.3 km | 409 s | 2.74 m | 2 x 193 m | 8,600 | 28.7 million |
-| carbon T1100G composite | 113.5 km | 478 s | 2.75 m | 2 x 144 m | 14,200 | 53.3 million |
+| Material | Ring across | A turn | Hull thick | Each ring long | Homes a ring | The pair holds | Energy a home |
+|---|---|---|---|---|---|---|---|
+| S690QL steel | 4.6 km | 96 s | 544 mm | 2,670 m | 17,055 | 34,110 | 33 GWh |
+| aluminium 2219-T87 | 7.6 km | 124 s | 1.50 m | 4,520 m | 48,166 | 96,331 | 167 to 201 |
+| basalt fibre composite | 8.4 km | 130 s | 2.07 m | 4,964 m | 58,445 | 116,890 | 140 to 147 |
+| Ti-6Al-4V titanium | 10.2 km | 143 s | 0.96 m | 6,074 m | 86,946 | 173,892 | 191 to 360 |
+| maraging T-250 steel | 12.1 km | 156 s | 532 mm | 7,184 m | 121,816 | 243,632 | 32, its molybdenum not counted |
+| aramid fibre composite | 37.7 km | 275 s | 3.18 m | 22,576 m | 1.20 million | 2.40 million | 596 to 775 |
+| carbon T700S composite | 83.3 km | 409 s | 2.74 m | 49,956 m | 5.87 million | 11.7 million | 1,641 |
+| carbon T1100G composite | 113.5 km | 478 s | 2.75 m | 68,086 m | 10.9 million | 21.8 million | 1,635 |
 
-(Derived. Energy a home for 100,000 homes, the caps' frames in the ship's own material. The
-announced T1200 fibre would make a ring about 130 km across, and a nanotube composite, a what-if,
-about 159 km.) *Since 2026-12-19* (1.12): with the 34 x 55 m home, each 100,000-home ship's rings are
-2.49 times as wide (or more rings), and each largest pair holds 0.40 times the homes. The ring sizes
-do not change: they follow from the material alone.
+(Derived, on the 34 x 55 m plot. Energy a home for the whole pair with its caps, the caps' frames in
+the ship's own material. The announced T1200 fibre would make a ring about 130 km across, and a
+nanotube composite, a what-if, about 159 km.) Until 1.13 this table fitted each material to
+100,000 homes on the 21 x 34 m cell; the ring sizes do not change: they follow from the material alone.
 
 **What the lineup teaches:**
-- **Every hull at its own ceiling weighs the same a home,** about 3,900 t, so a home's cost follows
-  what a kilogram takes to make: about 8 GWh of hull a home in steel, 640 in carbon. Carbon makes
-  the grandest ring, steel the cheapest.
-- **Caps grow with the radius squared, homes with the radius times the width,** so a narrow giant
-  ring is mostly cap: carbon at 100,000 homes is 99% cap by mass. Filled to its full width, the
-  T700S pair holds 29 million homes.
-- **Strong, light material where the spin pulls; cheap material where nothing does.** Steel cap
-  frames cut the carbon ship's energy sevenfold at 100,000 homes.
+- **Every hull at its own ceiling weighs the same a home,** about 9,600 t on the 34 x 55 m plot, so
+  a home's cost follows what a kilogram takes to make: about 19 GWh of hull a home in steel, 1,560
+  in carbon. Carbon makes the grandest ring, steel the cheapest.
+- **At the widest, rings and caps both grow with the radius squared,** so the caps and the collar
+  are about a third of every ship's mass (34% for carbon to 40% for steel). A narrow giant ring
+  would be mostly cap: carbon fitted to 100,000 homes was 99% cap.
+- **Strong, light material where the spin pulls; cheap material where nothing does.** At the widest
+  the rings take most of the energy, so steel cap frames save the carbon ship only 4%; on a narrow
+  ring they saved it sevenfold.
 - **Against ring D** (question 23): steel at its own ceiling costs about a fifth of ring D's energy
-  a home, if steel's 2 kWh/kg (a judgement) holds and its alloying elements are found in asteroid
+  a home (33 GWh against 172), if steel's 2 kWh/kg (a judgement) holds and its alloying elements are found in asteroid
   metal, and it means a ring 4.6 km across at 0.63 rpm instead of 1.10's grand one.
 
 **The lineup in the game** (Proposal, for the generator's lane):
 - One order per material in `data/ship/orders/materials/` (planned), drawn side by side in the Compare ships
   view on the Maps page, both modes, each with a card: the rope's length, the ring across, the
-  hull's thickness, the homes, the mass, the energy a home and the lesson in a line.
+  hull's thickness, the homes it holds, the mass, the energy a home and the lesson in a line.
 - The radius is never typed: the generator works it out from the material's row, so a modder who
-  edits a material sees its ring resize. The homes are a field anyone can change.
+  edits a material sees its ring resize. The width is a field anyone can change, the widest by
+  default; the homes are counted, never typed (1.13).
 - `gen_rules.ron`'s `hull_materials` rows gain the stress a material may carry for life
   (basalt 170 MPa, aramid 497; the others as their working stress), its stiffness, and its energy a
   kilogram, and a row for T1100G (3.22.3).
@@ -2907,7 +2929,7 @@ do not change: they follow from the material alone.
 (
     name_key: "ship.order.material_steel",
     size: Ceiling(hull_to_load: 1.0),       // the radius where the hull weighs what it carries
-    homes: 100000,                          // rings in pairs, each at most 1.2 radii wide, fitted to it
+    width: Widest(radii: 1.2),              // rings in pairs, each as long as spins steadily; the homes are what fits (1.13)
     shape: Band(roof: Vaults(direction: RoundRing, span: RowPair, rise_m: 24, spring_m: 0)),
     gravity_g: 1.0,
     shield: Train(rings: Water(t_per_m2: 0), ends: Discs, gaps: Collars(width_m: 120, standoff_m: 25)),
@@ -3364,8 +3386,10 @@ settled, one marked OPEN keeps its recommendation until he answers.
 23. **The standard ring** (new, 2026-12-18, after his "Rings could be fixed radius/thickness").
     OPEN. *Recommendation* (3.22.3):
     - **The ring:** 7,765 m in radius and 1,878 m wide (39 row pairs), with 3.20.2's cross-section:
-      about 100,000 homes, a city a ring. Ten make a million. (40,420 homes and 25 rings since the
-      34 x 55 m home, 1.12.)
+      about 100,000 homes, a city a ring. Ten make a million. (40,420 homes since the 34 x 55 m
+      home, 1.12; no homes target since 1.13. Ring D is no material's widest ring: of 3.22.14's
+      lineup, maraging steel's widest ring holds three times its homes at a fifth of its energy a
+      home, and carbon's is the grandest.)
     - **The trade:** the big radius keeps 1.10's grand ring and the gentlest spin, but costs about
       three times the energy a home of a 2,465 m ring (69 GWh against 23), nearly all of it in the
       carbon hull. Ring B is the cheaper standard.
@@ -3457,11 +3481,12 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **Eight ships,** one each of S690QL steel, aluminium, basalt, titanium, maraging steel, aramid
       and the two carbon fibres, each pair of rings as wide across as a rope of its material could
       hang (4.6 km for steel to 113.5 km for T1100G carbon), where its hull weighs what it carries.
-    - **"The thickness"** read as the rings' width along the axis, fitted to 100,000 homes each, a
-      field anyone can change; the caps in the ship's own material.
+    - **"The thickness"** read as the rings' width along the axis, the widest that spins steadily
+      by default and a field anyone can change, the homes what fits (1.13); the caps in the ship's
+      own material.
     - **Shown** side by side in Compare ships with a card each, and taught on a Library page.
     - **What it found:** a home's cost follows what a kilogram takes to make, so steel at its
-      ceiling is the cheapest ship and carbon the grandest; and big narrow rings are mostly cap.
+      ceiling is the cheapest ship and carbon the grandest; and the caps are a third of each.
 33. **The mass a home** (new, 2026-12-19). His words:
     > "I guess at this point we can also calculate the weight/mass allotment per home? Should it be like the rule of thirds? 1/3 is mother structure. 1/3 is static stuff like reactors, machines, homes. The 1/3 is mobile stuff like spaceships, tanks, mechs, gear, power armor, etc. Unless there's a better way to calculate that allotment?"
 
@@ -3475,15 +3500,17 @@ settled, one marked OPEN keeps its recommendation until he answers.
       things is a world-war economy (the United States spent 35.8% of its GDP on arms in 1945).
     - **Not chosen: thirds by mass.** A mobile third on top of today's train is 4,717 t a home, 4.7 Gt,
       50% more charge for every jump and a third less push.
-34. **A million homes on the bigger plot** (new, 2026-12-19, after 1.12). OPEN. With the 34 x 55 m
+34. **A million homes on the bigger plot** (new, 2026-12-19, after 1.12). **DECIDED 2026-12-19: no
+    homes target** (1.13). His words: "I'm not concerned about hitting a specific number of homes per
+    ring any more." What was asked, kept for the record: with the 34 x 55 m
     home a standard ring holds 40,420 homes. *Recommendation:* keep ring D as it is and let the
     million-home train grow to 26 rings (1,050,920 homes, about 52 km long). The yard still builds one
     0.44 Gt ring a leg on 0.79 TW, the fleet grows by 40,420 homes a leg, and every ring stays a city.
     - *The other way:* ten rings about 4,600 m wide (62 row pairs, 100,241 homes each, inside the
       1.2 radii a ring may be), 1.08 Gt each: a ring every two and a half legs on the same yard, or
       1.94 TW for a ring a leg. Fewer collars and bearings, the same energy a home.
-    - The fleet-train research's ten-ring figures (its sections 2 to 10) are re-run once this is
-      chosen.
+    - Neither train is a goal now; the fleet-train research's ten-ring figures (its sections 2 to
+      10) stay as a worked example.
 
 ## 8. Sources
 
