@@ -2837,7 +2837,7 @@ about 159 km.)
   metal, and it means a ring 4.6 km across at 0.63 rpm instead of 1.10's grand one.
 
 **The lineup in the game** (Proposal, for the generator's lane):
-- One order per material in `data/ship/orders/materials/`, drawn side by side in the Compare ships
+- One order per material in `data/ship/orders/materials/` (planned), drawn side by side in the Compare ships
   view on the Maps page, both modes, each with a card: the rope's length, the ring across, the
   hull's thickness, the homes, the mass, the energy a home and the lesson in a line.
 - The radius is never typed: the generator works it out from the material's row, so a modder who
