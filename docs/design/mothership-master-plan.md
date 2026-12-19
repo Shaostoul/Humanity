@@ -2863,6 +2863,52 @@ about 159 km.)
 )
 ```
 
+#### 3.22.15 The mass a home, and how to share it out
+
+His question, 2026-12-19: "I guess at this point we can also calculate the weight/mass allotment per
+home? Should it be like the rule of thirds? 1/3 is mother structure. 1/3 is static stuff like
+reactors, machines, homes. The 1/3 is mobile stuff like spaceships, tanks, mechs, gear, power armor,
+etc. Unless there's a better way to calculate that allotment?" The figures are in
+[the research's section 14](../reference/research/2026-12-18-fleet-train/README.md#14-the-mass-a-home-and-how-to-share-it-out-2026-12-19)
+and `mass-per-home.js`.
+
+**Today a home's share of the 10-ring train weighs 9,433 t:** shield water 4,464, soil 1,457, the
+steel deck 1,251, buildings and everything in them 911, the discs' frames and machinery 573, the hull
+402, the roof 298, air 76 (derived).
+
+**Thirds by mass do not fit.** Most of the train is none of the three (shield water, soil and air are
+64%); the structure is not a choice, since the hull follows what the floor carries; and a mobile third
+on top of today's train would be 4,717 t a home, 4.7 Gt, more than twice all the cars and trucks on
+Earth, taking more energy to make in steel than a whole ring D.
+
+**Recommended: allot by where a thing sits, because that sets what it costs.**
+- **The ship's own share** (8,522 t a home) is never allotted: physics sets it from what the homes
+  carry.
+- **On the floor:** 1 t/m2 above the soil, 911 t a home's share of the floor, for whatever is built
+  and kept there; the hull is sized to it, the way building codes rate a floor (a home's 0.20 t/m2 of
+  people, furniture and goods; heavy storage 1.22). A heavy zone (a hangar, a workshop, an armoury) is
+  rated higher where it stands and its strip of hull is thicker.
+- **In the still bays** (the discs, the hub): 100 t a home for what flies, a tank or a small
+  spacecraft. No hull; 1.1% more charge for every jump.
+- **Everything made** draws on the fleet's output, the server's setting of 3.22.8 and the research's
+  section 9. His thirds fit there: a third of the output on mobile things is about what the United
+  States spent on arms in 1945.
+
+Shown on the Your home page beside the home's power (Proposal): the floor's rating and the berth,
+each with what the home holds against it. Nothing is refused until the ledger's rung 3, and the
+simplified mode only shows it, so play never waits on a scale.
+
+```ron
+// data/ship/orders/fleet_train_1m.ron (Proposal, 3.22.15): a home's allotment, beside the order's other fields
+    allotment: (
+        floor_t_per_m2: 1.0,    // above the soil, for whatever a home builds and keeps; the hull is sized to it
+        still_berth_t: 100,     // a home's share of the still bays, for what flies
+    ),
+```
+
+`gen_rules.ron`'s `loads.floor_t_m2: 3.974` then splits into its parts, the deck (1.374), the soil (1.6)
+and the order's allotment (1.0), so the hull follows the allotment when anyone edits it.
+
 ## 4. From one player to an MMO server (infinite-of-x)
 
 Everything above is rows, not code (Proposal for the shapes):
@@ -3358,6 +3404,18 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **Shown** side by side in Compare ships with a card each, and taught on a Library page.
     - **What it found:** a home's cost follows what a kilogram takes to make, so steel at its
       ceiling is the cheapest ship and carbon the grandest; and big narrow rings are mostly cap.
+33. **The mass a home** (new, 2026-12-19). His words:
+    > "I guess at this point we can also calculate the weight/mass allotment per home? Should it be like the rule of thirds? 1/3 is mother structure. 1/3 is static stuff like reactors, machines, homes. The 1/3 is mobile stuff like spaceships, tanks, mechs, gear, power armor, etc. Unless there's a better way to calculate that allotment?"
+
+    OPEN. *Recommendation* (3.22.15):
+    - **Allot by where a thing sits, not by thirds of the mass.** On the floor, 1 t/m2 above the soil
+      (911 t a home's share of the floor), which the hull is sized to; in the still bays, 100 t a home
+      for what flies; heavy zones rated higher, their hull thicker.
+    - **The ship's own share** (8,522 t a home) is not allotted: it follows what the homes carry.
+    - **The thirds as shares of the fleet's output** instead, a server setting: a third on mobile
+      things is a world-war economy (the United States spent 35.8% of its GDP on arms in 1945).
+    - **Not chosen: thirds by mass.** A mobile third on top of today's train is 4,717 t a home, 4.7 Gt,
+      50% more charge for every jump and a third less push.
 
 ## 8. Sources
 

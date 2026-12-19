@@ -50,6 +50,7 @@ The scripts sit beside this note; each runs with `node <file>.js` and prints eve
 | `still-homes.js` | the dose behind still homes' windows, the window kinds, the trip from a ring, weightlessness |
 | `max-radius.js` | the largest ring each material allows, the hull materials under a permanent load, stronger fibres, and what a bigger ring costs |
 | `material-rings.js` | one mothership per material: how big each can reasonably make a ring, the rings and caps for a set number of homes, the largest pair of each |
+| `mass-per-home.js` | what a home's share of the train weighs, part by part; a rule of thirds by mass and by output; an allotment by where a thing sits (section 14) |
 | `shield-depth.js` | how strong space radiation is near a star and between stars, what each depth of shield costs a ring, and the dose on a floor for three designs (section 12) |
 
 Marks: **(S)** a source, listed at the end; **(D)** derived by these scripts or the scripts they
@@ -808,7 +809,64 @@ What the set teaches:
   steel's 2 kWh/kg (a judgement) and on finding its alloying elements in asteroid metal (below), and
   it gives up 1.10's grand ring for one 4.6 km across, spinning at 0.63 rpm.
 
-## 14. Not settled here
+## 14. The mass a home, and how to share it out (2026-12-19)
+
+His question, 2026-12-19: "I guess at this point we can also calculate the weight/mass allotment per
+home? Should it be like the rule of thirds? 1/3 is mother structure. 1/3 is static stuff like
+reactors, machines, homes. The 1/3 is mobile stuff like spaceships, tanks, mechs, gear, power armor,
+etc. Unless there's a better way to calculate that allotment?"
+
+**What a home's share weighs today** (D, `mass-per-home.js`; the 10-ring train of section 2, bare rings,
+1,005,950 homes, 911 m2 of floor a home):
+
+| Part | A home's share | Of the train |
+|---|---|---|
+| Shield water: the discs, collars and skirts | 4,464 t | 47.3% |
+| Soil, 1 m deep | 1,457 t | 15.4% |
+| Steel deck | 1,251 t | 13.3% |
+| Buildings, water and everything in them (1 t/m2) | 911 t | 9.7% |
+| The discs' frames and machinery: reactors, yard, docks, the jump's core | 573 t | 6.1% |
+| Carbon hull | 402 t | 4.3% |
+| Roof and edge walls | 298 t | 3.2% |
+| Air | 76 t | 0.8% |
+| **All** | **9,433 t** | 9.5 Gt |
+
+**Thirds by mass do not fit, for three reasons:**
+1. **Most of the train is none of the three.** Structure (hull, roof, deck, the discs' frames) is
+   27%, what stands on the floor 10%; shield water, soil and air are 64%.
+2. **The structure is not a choice.** The hull follows what the floor carries and the discs' water
+   follows the radius squared, so the structure's share falls out of everything else.
+3. **A mobile third is enormous.** Kept whole, today's train becomes the other two thirds, so the
+   mobile third weighs half of it: 4,717 t a home, about 79 main battle tanks of 60 t (J), 4.7 Gt for
+   the train. All the cars and trucks on Earth are about 2 Gt (D: 1.32 billion vehicles at the end of
+   2016, S WardsAuto, at the EU's 1.4 t average of 2015, S ITF), about 0.25 t a person. Making the
+   third takes 9,500 TWh in steel, more than a bare ring D's 6,960, or 780,000 TWh in carbon; every
+   jump charges 50% more, and the push is a third weaker.
+
+**A better way: allot by where a thing sits, because that sets what it costs** (Proposal):
+
+| Where | What it costs | The allotment |
+|---|---|---|
+| The ship's own share | set by physics from what the homes carry | 8,522 t a home, never allotted |
+| On the floor, spinning | hull: each tonne on ring D's floor needs 0.10 t more hull | 1 t/m2 above the soil, 911 t a home's share of the floor, for whatever is built and kept there |
+| A heavy zone (hangar, workshop, armoury) | its strip of hull thicker | rated higher where it stands: heavy storage's 1.22 t/m2 more needs 29% more hull there |
+| The still bays (the discs, the hub) | no hull; only the jump's charge and the push | 100 t a home (J): 101 Mt for the train, 1.1% more charge for every jump |
+| Everything made | energy and fabricator hours | a share of the fleet's output, the server's setting (section 9) |
+
+- **The floor's rating is how buildings work already.** Building codes rate a floor for a load per
+  square metre: a home's for 1.92 kPa, about 0.20 t/m2 of people, furniture and goods, heavy storage
+  for 11.97 kPa, about 1.22 t/m2 (S, ASCE 7, as excerpted). The 1 t/m2 here is the sizes research's
+  judgement for the buildings and everything in them together.
+- **Mobile things that fly live still.** A spacecraft, a tank or a mech kept in a still bay costs
+  no hull. 100 t a home holds a tank or a small spacecraft; making it takes 200 MWh in steel or 16 GWh
+  in carbon, against a home's 69 GWh share of ring D. Gear and power armour weigh far less and live
+  at home.
+- **His thirds fit the fleet's output better than its mass**, as section 9 found for combat. A
+  third of the output on mobile things is about what the United States spent on arms at the peak of
+  the Second World War (35.8% of its GDP in 1945, S CRS RS22926); the world spent 2.5% in 2024 (S,
+  SIPRI). With a third of 0.79 TW for the yard, a ring takes 1,095 days instead of 365.
+
+## 15. Not settled here
 
 - The disc's frame and machinery at 15% of its water, and its solid centre's 1,500 m radius, are
   judgements; the disc needs its own structural pass, and so does the closure's annulus (82.6 Mt of
@@ -920,6 +978,14 @@ What the set teaches:
   [E, hull materials](../2026-12-15-ship-sizing/E-hull-materials.md) (F6 maraging's cracking, F24
   its recipes against asteroid metal, F27 titanium, F28 aluminium, F29 carbon fibre at 148 kWh/kg,
   F30 basalt, with its stiffness along and across the fibres; F4, F9 and F10 the metals' stiffness).
+- [ASCE 7-02, Minimum Design Loads for Buildings and Other Structures](https://law.resource.org/pub/us/cfr/ibr/003/asce.7.2002.pdf),
+  Table 4-1: one- and two-family dwellings 40 psf (1.92 kPa), heavy storage warehouses 250 psf
+  (11.97 kPa). Read from search excerpts of the 7-05 and 7-10 tables; the PDF not opened, and the
+  7-22 table not checked.
+- [WardsAuto, world vehicle population rose 4.6% in 2016](https://www.wardsauto.com/analysis/world-vehicle-population-rose-46-2016):
+  1.32 billion cars and trucks at the end of 2016. Read from a search excerpt.
+- [ITF, less heavy vehicles cut CO2 emissions](https://www.itf-oecd.org/sites/default/files/docs/less-heavy-vehicles-cut-co2-emissions.pdf):
+  the EU's average vehicle weighed 1,400 kg in 2015. Read from a search excerpt.
 - Ashby, *Materials Selection in Mechanical Design*: the material index for a light, stiff panel,
   E^(1/3) / rho. Not opened for this note; used for section 13's caps as a judgement.
 - The drum-limits finding, [2026-11-07-drum-limits.md](../../findings/2026-11-07-drum-limits.md)
