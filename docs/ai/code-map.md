@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2100 Rust files (997,850 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (129,599 lines) under `web/`.
+2100 Rust files (998,042 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (129,599 lines) under `web/`.
 
 ## Folders
 
@@ -1056,7 +1056,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `theme.rs` (1537): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, load_theme, default_theme.
 - `trade_types.rs` (81): The P2P trade value types (moved out of `state_types.rs` 2026-09-29, when an offer line gained the item id a finished trade moves, and that file was at its size budget). Main items: GuiTradeItem, GuiTrade.
-- `ui_snapshots.rs` (8850): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
+- `ui_snapshots.rs` (8864): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (40): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
 - `world_entry.rs` (94): Whether the person is in a world, and the world held still and quiet until they are (BUG-253, 2026-11-06).
@@ -1229,7 +1229,7 @@
 - `testing.rs` (379): Testing / QA, data-driven checklist of features the developer (Claude) wants the operator to verify. Main items: draw.
 - `title_language.rs` (130): The first run's language step, first of all its steps (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md; the website's twin is the first step of web/chat/chat-onboarding.js). Main items: set_device_language_for_test, apply, preselect, continue_to_welcome, draw, STEP.
 - `title_stay.rs` (90): The first run's offer of staying connected while the app is closed (2026-11-30, docs/design/mobile-pilot.md gap C1 (a); docs/design/notifications.md section 13). Main items: offered, after_identity, choose, draw, STEP.
-- `title.rs` (1283): Title screen / onboarding screen. Main items: set_version_for_snapshot, draw, recover_from_seed, skip_setup, skip_server_step, finish_onboarding, PROTECTED_SLUG, PHRASE_BOX_ID (+1 more).
+- `title.rs` (1384): Title screen / onboarding screen. Main items: set_version_for_snapshot, draw, recover_from_seed, skip_setup, skip_server_step, finish_onboarding, PROTECTED_SLUG, PHRASE_BOX_ID (+1 more).
 - `vendor.rs` (195): Vendor modal (v0.747, closure ladder rung 3): the trading post's buy/sell window. Main items: draw_vendor_modal.
 - `wallet.rs` (330): Wallet page, SOL balance, address with copy, network selector, a send card that names the website's Wallet page (the desktop cannot send yet, BUG-541), transaction history, token list. Main items: draw.
 - `watch.rs` (259): Watch page (v0.857), the in-app stream viewer. Main items: draw, start_watching, poll_directory.
@@ -1432,7 +1432,7 @@
 - `corners.rs` (903): THE FOUR CORNERS (docs/design/navigation-redesign.md 13.5 to 13.8; rung 1, 2026-12-14): the operator's Life, System, Play and Society, each in a corner of a computer's window in its own colour, fro... Main items: WordSize, on, side, triangle, cell, steps, top_insets, bottom_height (+21 more).
 - `crumbs.rs` (69): The breadcrumb's path (docs/design/navigation-redesign.md section 2, rung 1, 2026-11-30): the H (Home), the parent page and the page on screen, worked out from `data/gui/navigation.json` and nothin... Main items: Role, Crumb, crumbs, path_words.
 - `door.rs` (62): THE DOOR INTO THE WORLD (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, a band along the slanted end of the bottom-left corner's section (Play's) with a door on it; p... Main items: band, draw.
-- `mod.rs` (498): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, bar_choices.
+- `mod.rs` (498): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
 - `prefs.rs` (155): What a person chose about the top menu, and the room they last had open on each server (2026-11-30; docs/design/navigation-redesign.md sections 2, 4 and 10). Main items: TopBar, NavPrefs, top_bar, menu_bar_on, corners_on, separator_text, separator_id, remember_room (+2 more).
 - `realm_buttons.rs` (211): A CORNER'S PAGES AS BUTTONS (docs/design/navigation-redesign.md 13.18, 2026-12-18). Main items: Opens, pages, opens, popup_id, button_id, is_open, show, set_up_to_here.
 - `wip_badge.rs` (185): THE WIP BADGE (docs/design/navigation-redesign.md 13.11, 2026-12-14): with the four corners, the unfinished-software warning (gui/bottom_strip.rs) stands as a yellow band on the slanted end of the... Main items: shown, width, slant, band, is_open, open_for_snapshot, draw.

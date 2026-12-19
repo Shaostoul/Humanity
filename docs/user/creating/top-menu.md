@@ -82,7 +82,8 @@ Each of the four parts looks like this (shortened):
 ```
 
 - `corner`: `top_left`, `top_right`, `bottom_left` or `bottom_right`, each used once. Swap two
-  parts' corners to move them.
+  parts' corners to move them. The title screen follows: with the four corners chosen it lists the
+  four parts in the same places (top left first), sharing `title_columns` (under `menu`) two a side.
 - `colour`: one of `realm_life`, `realm_system`, `realm_play`, `realm_society`, theme colours you
   can change in **Settings**, **Appearance**, under **The four corners** (or in
   `data/gui/theme.ron`). A corner's word and icon are white, so pick a colour dark enough to read

@@ -314,8 +314,8 @@ fn realm_chapters(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, menu: 
 }
 
 /// A group's heading inside a realm: its words at the body size, strong, a thin line in the realm's
-/// colour under them. Not a control.
-fn group_heading(ui: &mut egui::Ui, theme: &Theme, words: &str, colour: egui::Color32) {
+/// colour under them. Not a control. The title screen's realms use it too (title.rs, 13.20).
+pub(crate) fn group_heading(ui: &mut egui::Ui, theme: &Theme, words: &str, colour: egui::Color32) {
     ui.add_space(theme.spacing_md);
     let r = ui.label(RichText::new(words).size(theme.font_size_body).strong().color(theme.text_secondary())).rect;
     let line = Rect::from_min_size(egui::pos2(r.left(), r.bottom() + 1.0), Vec2::new(ui.available_width(), 1.0));

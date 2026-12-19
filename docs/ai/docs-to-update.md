@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, the title screen as the four corners (13.20)
+
+With the four corners chosen as the top bar, the title screen (the returning player's table of
+contents) lists the four realms in place of the categories: Life top left, System top right, Play
+bottom left, Society bottom right, each realm's heading opening its table of contents, its groups
+and pages under it A to Z. One column where two do not fit; the two rows and the one-row bar keep the
+categories. Updated in the commit: `docs/design/navigation-redesign.md` 13.20 (and rung 6's status),
+FEATURES.md (Title), `docs/user/creating/top-menu.md` (the `corner` bullet). Out of date: any guide
+or post describing the title screen's chapters as the categories (Life, Stuff, Chat, ...) for a
+person on the corners; none found in `docs/user/` or `data/help/`.
+
 ### 2026-12-19, Inventory in four columns, with Crafting folded in and the fleet's stock
 
 What a person sees: Inventory stands in four columns, You (status, what you wear, your pack), Your

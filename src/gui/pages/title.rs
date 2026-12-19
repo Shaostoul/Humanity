@@ -1052,6 +1052,17 @@ fn where_you_start(state: &GuiState) -> &'static str {
 ///   theme's sidebar width, up to the file's `title_columns`, each at most the dialog width; a phone
 ///   has one column the screen's width. An entry into the world (Characters) is greyed the same way
 ///   where the world cannot run.
+/// - **With the four corners** (docs/design/navigation-redesign.md 13.20, the operator, 2026-12-18:
+///   "We should make the title menu match the four corners menu"): the chapters are the four realms
+///   of the file's `realms`, the same ones the corners and the Menu page draw, in the corners' places
+///   where two columns fit (Life top left, System top right, Play bottom left, Society bottom right,
+///   each row as tall as its taller realm, so the screen reads as a map of the corners), each realm's
+///   groups across its side's share of the file's columns (two a realm on the TV), one column in the
+///   same order otherwise. Each realm's heading, its colour bar beside it, is the button for
+///   its table of contents (`corners::open_realm`, as its corner); its groups follow A to Z as
+///   sub-headings over a thin line in its colour, each with its pages A to Z, as the Menu page lists
+///   them. Enter World, Quit and the version stay where they are. The two rows and the one-row bar keep
+///   the categories (a phone never has the corners: `corners::on`).
 /// - **The bottom:** Quit and the version.
 ///
 /// Every word by key; one scroll, which a flick keeps going unless Reduce motion is on.
@@ -1063,7 +1074,10 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let show_icon = state.shell.nav.display.show_icon();
     let server_connected = state.servers.server_connected;
     let reduce = state.prefs.settings.reduce_motion;
+    // The four realms in place of the categories, with the corners (13.20).
+    let realms = crate::gui::pages::menu::corners::on(state);
     let mut chosen: Option<crate::gui::navigation::NavButton> = None;
+    let mut realm_chosen: Option<String> = None;
     let mut enter = false;
     let mut quit = false;
     // Its height on the last frame, to stand it in the middle of a screen taller than it (the TV);
@@ -1081,7 +1095,12 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let avail = ui.available_width();
             let gap = theme.spacing_xl;
             let (cols, col_w) = toc_columns(avail, gap, theme.sidebar_width, theme.modal_width, menu.file.menu.title_columns);
-            let w = col_w * cols as f32 + gap * cols.saturating_sub(1) as f32;
+            // With the corners: the realms two a side where two columns fit, each realm's groups across
+            // its side's share of the columns (13.20); the columns used set the width either way.
+            let (sides, per_side) = if realms { corner_split(cols) } else { (cols, 1) };
+            let used = sides * per_side;
+            let w = col_w * used as f32 + gap * used.saturating_sub(1) as f32;
+            let side_w = col_w * per_side as f32 + gap * per_side.saturating_sub(1) as f32;
             let block = theme.modal_width.min(w);
             height = centred(ui, avail, w, |ui| {
                 ui.add_space(theme.spacing_xl);
@@ -1110,27 +1129,45 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
                 });
                 ui.add_space(theme.spacing_xl);
-                let weights: Vec<usize> = menu.desktop.iter().map(|c| c.items.len() + 2).collect();
-                ui.horizontal_top(|ui| {
-                    ui.spacing_mut().item_spacing.x = gap;
-                    for range in split_columns(&weights, cols) {
-                        ui.vertical(|ui| {
-                            ui.set_width(col_w);
-                            for cat in &menu.desktop[range] {
-                                let colour = crate::gui::pages::escape_menu::colour(theme, cat);
-                                if let Some(b) = toc_entry(ui, theme, &cat.button, Some(colour), show_icon, world) {
-                                    chosen = Some(b);
-                                }
-                                for b in &cat.items {
-                                    if let Some(b) = toc_entry(ui, theme, b, None, show_icon, world) {
-                                        chosen = Some(b);
+                if realms {
+                    // A row per pair of corners, top then bottom (one realm a row in one column), each
+                    // row as tall as its taller realm.
+                    for row in by_corner(&menu.realms).chunks(sides) {
+                        ui.horizontal_top(|ui| {
+                            ui.spacing_mut().item_spacing.x = gap;
+                            for r in row {
+                                ui.vertical(|ui| {
+                                    ui.set_width(side_w);
+                                    if realm_block(ui, theme, r, (per_side, col_w, gap), show_icon, world, &mut chosen) {
+                                        realm_chosen = Some(r.id.clone());
                                     }
-                                }
-                                ui.add_space(theme.spacing_lg);
+                                });
                             }
                         });
                     }
-                });
+                } else {
+                    let weights: Vec<usize> = menu.desktop.iter().map(|c| c.items.len() + 2).collect();
+                    ui.horizontal_top(|ui| {
+                        ui.spacing_mut().item_spacing.x = gap;
+                        for range in split_columns(&weights, cols) {
+                            ui.vertical(|ui| {
+                                ui.set_width(col_w);
+                                for cat in &menu.desktop[range] {
+                                    let colour = crate::gui::pages::escape_menu::colour(theme, cat);
+                                    if let Some(b) = toc_entry(ui, theme, &cat.button, Some(colour), show_icon, world) {
+                                        chosen = Some(b);
+                                    }
+                                    for b in &cat.items {
+                                        if let Some(b) = toc_entry(ui, theme, b, None, show_icon, world) {
+                                            chosen = Some(b);
+                                        }
+                                    }
+                                    ui.add_space(theme.spacing_lg);
+                                }
+                            });
+                        }
+                    });
+                }
                 ui.add_space(theme.spacing_md);
                 centred(ui, w, block, |ui| {
                     ui.vertical_centered(|ui| {
@@ -1159,6 +1196,62 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if let Some(b) = chosen {
         crate::gui::pages::escape_menu::open(state, &b);
     }
+    if let Some(id) = realm_chosen {
+        crate::gui::pages::menu::corners::open_realm(state, &id);
+    }
+}
+
+/// The corners' two sides, left and right (13.20). Not a setting: four corners stand two a side, and
+/// each corner holds one realm (navigation.rs refuses two).
+const CORNER_SIDES: usize = 2;
+
+/// The title's `cols` columns shared between the corners' sides (13.20): two sides where two columns
+/// fit, each with an even share of them for its realm's groups (the TV's four: two a realm), else one
+/// side of one column.
+fn corner_split(cols: usize) -> (usize, usize) {
+    if cols >= CORNER_SIDES {
+        (CORNER_SIDES, cols / CORNER_SIDES)
+    } else {
+        (1, 1)
+    }
+}
+
+/// The realms in the corners' reading order (top left, top right, bottom left, bottom right), so
+/// two columns put each where its corner is and one column reads them in the same order.
+fn by_corner(realms: &[crate::gui::navigation::NavRealm]) -> Vec<&crate::gui::navigation::NavRealm> {
+    crate::gui::navigation::Corner::ALL.iter().filter_map(|c| realms.iter().find(|r| r.corner == *c)).collect()
+}
+
+/// One realm's block of the title's table of contents (13.20): its heading across the block, the
+/// button for its table of contents, its colour bar beside it; then its groups A to Z under the Menu
+/// page's group headings, each with its pages A to Z (`corners::sorted`), filling `columns` (how many,
+/// how wide, the gap) down one, then the next. True when its heading was pressed; a page pressed goes
+/// in `chosen`.
+fn realm_block(ui: &mut egui::Ui, theme: &Theme, r: &crate::gui::navigation::NavRealm, columns: (usize, f32, f32), show_icon: bool, world: bool, chosen: &mut Option<crate::gui::navigation::NavButton>) -> bool {
+    use crate::gui::pages::menu::corners;
+    let colour = corners::colour(theme, r);
+    let opened = toc_row(ui, theme, egui::Id::unique(("title_toc_realm", r.id.as_str())), &r.id, &r.label, &r.hint, &r.icon, false, Some(colour), show_icon, world);
+    let (count, col_w, gap) = columns;
+    let groups = corners::sorted(r);
+    let weights: Vec<usize> = groups.iter().map(|(_, items)| items.len() + 1).collect();
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = gap;
+        for range in split_columns(&weights, count) {
+            ui.vertical(|ui| {
+                ui.set_width(col_w);
+                for (words, items) in &groups[range] {
+                    crate::gui::pages::menu::group_heading(ui, theme, words, colour);
+                    for b in items {
+                        if let Some(b) = toc_entry(ui, theme, b, None, show_icon, world) {
+                            *chosen = Some(b);
+                        }
+                    }
+                }
+            });
+        }
+    });
+    ui.add_space(theme.spacing_lg);
+    opened
 }
 
 /// How many chapter columns the table of contents has in `avail` points, and how wide each is: as
@@ -1222,32 +1315,40 @@ fn centred(ui: &mut egui::Ui, outer: f32, inner: f32, add: impl FnOnce(&mut egui
 /// An entry into the world where the world cannot run is greyed and opens to say why. The entry
 /// pressed, if it was.
 fn toc_entry(ui: &mut egui::Ui, theme: &Theme, b: &crate::gui::navigation::NavButton, colour: Option<egui::Color32>, show_icon: bool, world: bool) -> Option<crate::gui::navigation::NavButton> {
+    toc_row(ui, theme, egui::Id::unique(("title_toc", b.id.as_str())), &b.id, &b.label, &b.hint, &b.icon, b.page == GuiPage::None, colour, show_icon, world).then(|| b.clone())
+}
+
+/// One row of the table of contents, a page's or a heading's: `id` its egui id, `name_id` the id
+/// its greyed form is known by, `label` and `hint` keys, `icon` a name (widgets/icons.rs `named`),
+/// `needs_world` for an entry into the 3D world (greyed where it cannot run). True when pressed.
+#[allow(clippy::too_many_arguments)]
+fn toc_row(ui: &mut egui::Ui, theme: &Theme, id: egui::Id, name_id: &str, label: &str, hint: &str, icon_name: &str, needs_world: bool, colour: Option<egui::Color32>, show_icon: bool, world: bool) -> bool {
     use egui::{CornerRadius, FontId, Rect, Sense};
     use humanity_core::i18n::{t, t_dyn};
     use humanity_core::platform::device::{self, Capability};
     let heading = colour.is_some();
     let size = if heading { theme.font_size_heading } else { theme.font_size_body };
-    let name = t_dyn(&b.label);
+    let name = t_dyn(label);
     let pad = theme.spacing_sm;
     let bar = if heading { theme.spacing_xs * 2.0 } else { 0.0 };
     let indent = if heading { bar + pad } else { theme.spacing_lg };
-    if b.page == GuiPage::None && !world {
+    if needs_world && !world {
         let reason = t(device::notice_key(Capability::World3d));
-        widgets::unavailable::show(ui, theme, &format!("title_toc_{}", b.id), name, reason, size, widgets::unavailable::Look::Row { indent });
-        return None;
+        widgets::unavailable::show(ui, theme, &format!("title_toc_{name_id}"), name, reason, size, widgets::unavailable::Look::Row { indent });
+        return false;
     }
     let width = ui.available_width();
     let icon = theme.nav_icon_size;
     // A page's words start in one place whether or not it has a picture, so a column reads straight
     // down; the place is kept only while "How buttons show" shows icons.
     let icon_column = show_icon && !heading;
-    let painter = if icon_column { widgets::icons::named(&b.icon) } else { None };
+    let painter = if icon_column { widgets::icons::named(icon_name) } else { None };
     let text_x = indent + if icon_column { icon + pad } else { 0.0 };
     let ink = if heading { theme.text_strong() } else { theme.text_primary() };
     let g = ui.painter().layout(name.to_string(), FontId::proportional(size), ink, (width - text_x - pad).max(40.0));
     let h = (g.size().y + 2.0 * pad).max(widgets::touch::min(ui).y);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, h), Sense::hover());
-    let resp = ui.interact(rect, egui::Id::unique(("title_toc", b.id.as_str())), Sense::click()).hint_dyn(&b.hint);
+    let resp = ui.interact(rect, id, Sense::click()).hint_dyn(hint);
     let p = ui.painter();
     if resp.hovered() || resp.has_focus() {
         p.rect_filled(rect, CornerRadius::same(theme.border_radius as u8), theme.bg_tertiary());
@@ -1261,7 +1362,7 @@ fn toc_entry(ui: &mut egui::Ui, theme: &Theme, b: &crate::gui::navigation::NavBu
     p.galley(egui::pos2(rect.left() + text_x, rect.center().y - g.size().y * 0.5), g, ink);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     widgets::focus_ring(ui, theme, &resp);
-    resp.clicked().then(|| b.clone())
+    resp.clicked()
 }
 
 #[cfg(test)]

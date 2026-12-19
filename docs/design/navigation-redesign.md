@@ -737,7 +737,8 @@ offered it (13.6), and a saved one draws the one-row bar there.
    chat feed to the bottom right beside the bell, the map credit just above chat), Escape opening
    System, the game's panel from the bottom left.
 5. **One chat** at the bottom right, in the world and out of it (13.1, "One chat, not two").
-6. **The title screen** as the four realms' blocks, and the big screen's four cards (section 12).
+6. **The title screen** as the four realms' blocks (built 2026-12-19, 13.20), and the big screen's
+   four cards (section 12, open).
 7. **Phones:** the Menu page grouped by the four realms in their colours (question 5).
 8. **The website** (below; built 2026-12-17, 13.15).
 9. **Making it yours:** corner shapes and border effects, corners movable on an ultrawide screen,
@@ -1610,3 +1611,42 @@ without the Menu button and the path (`tab_reads_the_bars_left_to_right`,
 `the_clock_stands_after_forward_and_opens_the_calendar`); `scripts/tests/corners-web.test.js` 8 and
 `scripts/tests/menu-chapters-web.test.js` (new; its third test the line). Every `corners*` snapshot shows the new top left;
 `corners_system_contents` (new) shows System's table of contents ending with the two chapters.
+
+### 13.20 The title screen as the four corners (operator, 2026-12-18; built 2026-12-19)
+
+The operator, on his screen of the title menu (Enter World, then a chapter for each of the file's
+categories: Life, Stuff, Chat, Humanity, Apps, Library, Play, Dev, Cheats, Settings, then Quit): "We
+should make the title menu match the four corners menu". This is rung 6's first half (13.8: "the
+title screen as the four realms' blocks"); the big screen's four cards (section 12) stay open.
+
+1. **With the corners chosen, the title's chapters are the four realms** of the file's `realms`, the
+   ones the corners and the Menu page draw (`src/gui/navigation.rs` resolves them once; the title
+   keeps no list of its own). Each realm's heading, its colour bar beside it, is the button for its
+   table of contents, as its corner is (`corners::open_realm`); its groups follow A to Z under the
+   Menu page's group headings (`menu::group_heading`, a thin line in the realm's colour), each with
+   its pages A to Z (`corners::sorted`), each page its icon (as How buttons show says) and its name,
+   its hint by key, greyed where it needs the 3D world and the world cannot run.
+2. **In the corners' places where two columns fit**: Life top left, System top right, Play bottom
+   left, Society bottom right (`Corner::ALL`'s order, each corner holding one realm), each row as tall
+   as its taller realm, so the bottom two start level and the screen reads as a map of the corners.
+   The file's `title_columns` still says how many columns of pages the width may hold: the two sides
+   (`CORNER_SIDES`, the corners' two sides, not a setting) share them evenly, each realm's groups
+   filling its side's share down one column, then the next (`corner_split`: the TV's four are two a
+   realm, so the realms are half as tall as in one column each). One column in the same order where
+   two do not fit.
+3. **Enter World, Quit and the version stay where they are**, above and below the realms.
+4. **The two rows and the one-row bar keep the categories**, as the Menu page does: the title
+   matches the bar the person chose (one rule for both, `corners::on`). A phone never has the corners,
+   so a phone's title keeps its one column of categories.
+5. **The website** has no title screen: its front door (`docs/design/front-door.md`) is a different
+   page by design, so there is nothing to mirror.
+
+Checked against the code 2026-12-19: `src/gui/pages/title.rs` (`draw_hub`, `realm_block`,
+`by_corner`, `corner_split`, `toc_row`, `CORNER_SIDES`), `src/gui/pages/menu/mod.rs` (`group_heading`),
+`src/gui/pages/menu/corners.rs` (`on`, `sorted`, `open_realm`, `colour`).
+
+Tests: `src/gui/pages/title_toc_tests.rs` `with_the_corners_the_title_is_the_four_realms_in_their_corners`
+(the columns shared by the sides; every realm's heading, groups and pages at the TV's width; the four
+in the corners' places, the rows level;
+a heading opens its table of contents and a page its page; one column in the corners' order; no realm
+without the corners). Snapshot: `title_tv_corners` (new).

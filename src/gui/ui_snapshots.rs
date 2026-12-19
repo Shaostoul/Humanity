@@ -4753,6 +4753,20 @@ fn snapshot_title_tv() {
     });
     crate::gui::pages::title::set_version_for_snapshot(None);
 }
+
+/// The title screen with the four corners chosen, on the TV (docs/design/navigation-redesign.md 13.20):
+/// the four realms in the corners' places, each heading the button for its table of contents.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_title_tv_corners() {
+    crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    render_page_png("title_tv_corners", 2560, 1440, |ctx, theme, state| {
+        state.shell.onboarding_complete = true;
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        crate::gui::pages::title::draw(ctx, theme, state);
+    });
+    crate::gui::pages::title::set_version_for_snapshot(None);
+}
 page_snapshot!(snapshot_humanity, "humanity", humanity, 1280, 900);
 
 /// The Mission page (2026-12-17): the hero, Start here and the first cards, with the server's numbers

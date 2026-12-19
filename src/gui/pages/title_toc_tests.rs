@@ -62,6 +62,15 @@ fn tap(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, size: egui::Vec
     frame(ctx, theme, state, size, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
 }
 
+/// Three frames, the last's output: the title stands in the middle by the height it measured on the
+/// frame before, and its first frame lays out before the scroll area knows its width, so a window
+/// taller than the title settles on the third (a screen it overflows, on the second).
+fn settle(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, size: egui::Vec2) -> egui::FullOutput {
+    frame(ctx, theme, state, size, vec![]);
+    frame(ctx, theme, state, size, vec![]);
+    frame(ctx, theme, state, size, vec![])
+}
+
 /// The columns: as many as fit at the least width, up to the file's most, each at most the widest;
 /// one column takes the whole width.
 #[test]
@@ -136,4 +145,72 @@ fn on_a_phone_enter_world_is_greyed_and_a_tap_says_why() {
     let out = frame(&ctx, &theme, &mut state, PHONE, vec![]);
     assert!(texts(&out).iter().any(|(w, _)| w == reason), "tapped, the reason is written");
     assert_eq!(state.shell.active_page, GuiPage::Title, "the title screen stays");
+}
+
+/// WITH THE FOUR CORNERS THE TITLE IS THE FOUR REALMS IN THEIR CORNERS (13.20, the operator,
+/// 2026-12-18: "We should make the title menu match the four corners menu"). On the TV: every realm's
+/// heading, groups and pages, from the file's `realms` (on the TV's width, a window tall enough for
+/// all of it: what scrolls past the bottom is not painted); the top left's realm left of the top
+/// right's and above the bottom left's, the bottom right's under the top right's, each row starting
+/// level; a press on a realm's heading opens its table of contents (the Menu page holding it, as its
+/// corner does), a press on a page opens the page; Enter World and Quit are there. The columns are
+/// shared two sides by the file's columns. In a window one column wide the same realms read in the
+/// corners' order. Without the corners, no realm: the categories.
+#[test]
+fn with_the_corners_the_title_is_the_four_realms_in_their_corners() {
+    use crate::gui::navigation::Corner;
+    use crate::gui::pages::menu::{corners, prefs};
+    let menu = crate::gui::navigation::menu();
+    let id_of = |c: Corner| menu.realms.iter().find(|r| r.corner == c).expect("a realm in every corner").id.clone();
+    let heading = |ctx: &egui::Context, id: &str| ctx.read_response(egui::Id::unique(("title_toc_realm", id))).map(|r| r.rect);
+    let corners_on = |state: &mut GuiState| state.shell.nav.top_bar = Some(prefs::TopBar::Corners);
+    assert_eq!(corner_split(4), (2, 2), "the TV's four columns: two sides, two a realm");
+    assert_eq!(corner_split(3), (2, 1), "three: two sides of one");
+    assert_eq!(corner_split(1), (1, 1), "one: one side of one");
+    let tall = egui::vec2(TV.x, 3000.0);
+    let (ctx, theme, mut state, _p) = app(false);
+    corners_on(&mut state);
+    assert!(corners::on(&state), "a computer that chose them has them");
+    let out = settle(&ctx, &theme, &mut state, tall);
+    let painted = texts(&out);
+    let has = |words: &str| painted.iter().any(|(w, _)| w == words);
+    for r in &menu.realms {
+        assert!(heading(&ctx, &r.id).is_some(), "{}: its heading is a button", r.id);
+        assert!(has(t_dyn(&r.label)), "{}: its name", r.id);
+        for (group, items) in corners::sorted(r) {
+            assert!(has(group), "{}: its group {group}", r.id);
+            for b in items {
+                assert!(has(t_dyn(&b.label)), "{}: its page {}", r.id, b.id);
+            }
+        }
+    }
+    assert!(has(t("title.enter_world")) && has(t("title.quit")), "Enter World and Quit are there");
+    let [tl, tr, bl, br] = Corner::ALL.map(|c| heading(&ctx, &id_of(c)).expect("drawn"));
+    assert!(tl.right() < tr.left() && (tl.top() - tr.top()).abs() < 1.0, "the top two side by side, level: {tl:?} {tr:?}");
+    assert!(bl.top() > tl.bottom() && (bl.left() - tl.left()).abs() < 1.0, "the bottom left under the top left: {tl:?} {bl:?}");
+    assert!(br.top() > tr.bottom() && (br.left() - tr.left()).abs() < 1.0, "the bottom right under the top right: {tr:?} {br:?}");
+    assert!((bl.top() - br.top()).abs() < 1.0, "the bottom two level: {bl:?} {br:?}");
+    // A press on the bottom left's heading opens its table of contents.
+    let play = id_of(Corner::BottomLeft);
+    tap(&ctx, &theme, &mut state, tall, bl.center());
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.clone()), (GuiPage::Menu, Some(play.clone())), "its heading opens its table of contents");
+    // A press on a page opens it.
+    let (ctx, theme, mut state, _p) = app(false);
+    corners_on(&mut state);
+    let out = settle(&ctx, &theme, &mut state, tall);
+    let notes = texts(&out).into_iter().find(|(w, _)| w == t_dyn("nav.notes")).expect("Notes is listed").1;
+    tap(&ctx, &theme, &mut state, tall, notes.center());
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "a click on Notes opens Notes");
+    // One column: the corners' order down the screen.
+    let narrow = egui::vec2(theme.sidebar_width * 1.5, 8000.0);
+    assert_eq!(toc_columns(narrow.x - 2.0 * theme.spacing_md, theme.spacing_xl, theme.sidebar_width, theme.modal_width, 4).0, 1, "one column fits");
+    let (ctx, theme, mut state, _p) = app(false);
+    corners_on(&mut state);
+    settle(&ctx, &theme, &mut state, narrow);
+    let tops: Vec<f32> = Corner::ALL.iter().map(|c| heading(&ctx, &id_of(*c)).expect("drawn").top()).collect();
+    assert!(tops.windows(2).all(|p| p[0] < p[1]), "one column, in the corners' order: {tops:?}");
+    // Without the corners, the categories and no realm.
+    let (ctx, theme, mut state, _p) = app(false);
+    settle(&ctx, &theme, &mut state, TV);
+    assert!(menu.realms.iter().all(|r| heading(&ctx, &r.id).is_none()), "the two rows: no realm on the title");
 }
