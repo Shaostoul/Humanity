@@ -1938,6 +1938,15 @@
             "sim",
             "real"
           ]
+        },
+        {
+          "title": "How Big a Ring Can Be",
+          "src": "docs/user/story/how_big_a_ring_can_be.md",
+          "tags": [
+            "beginner",
+            "sim",
+            "real"
+          ]
         }
       ],
       "section": "About HumanityOS"

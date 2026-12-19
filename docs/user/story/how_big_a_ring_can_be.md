@@ -1,0 +1,124 @@
+# How Big a Ring Can Be
+
+*Why a spinning ring can only be so big, and what the stuff it is made of has to do with it. The
+story is on the page [The Fleet](the_fleet.md). The numbers come from the project's own research,
+worked out from published figures for each material; where a number is our own arithmetic or our
+own estimate, this page says so.*
+
+## Spinning makes the weight
+
+A mothership's rings spin. Stand on the inside of the rim and you are pressed against the floor,
+the way water stays in a bucket you swing round over your head. Spin a ring at the right speed and
+the press feels exactly like your weight on Earth.
+
+A bigger ring can turn more slowly and still feel the same. A ring 4.6 km across has to turn once
+every 96 seconds. One 83 km across turns once every 7 minutes. (Our arithmetic, from the time a
+ring of each size needs for Earth's weight at its rim.)
+
+## The ring pulls on itself
+
+Everything on the ring is being swung round, and that includes the ring's own wall. The wall has
+to hold itself together, the way a rope swung round your head pulls on your hand. That pull grows
+with three things: how heavy the material is, how strong the weight you feel is, and how big the
+ring is. Make the ring twice as big and the pull in its wall doubles.
+
+So for every material there is a size at which the wall can only just hold itself, with nothing
+else on it at all.
+
+## The rope rule
+
+There is a neat way to find that size. Hang a rope of the material from somewhere very high. The
+longer the rope, the more of its own weight its top has to hold, until at some length the top is
+holding all it safely can.
+
+A ring of that material, spinning to feel like Earth, can be exactly that big in radius (from its
+middle to its rim) before its wall can only just hold itself. The ring's radius and the rope's
+length are the same number. (Our arithmetic; both come from the same pull, the material's weight
+times Earth's gravity times the length.)
+
+So what matters is not how strong a material is, but how strong it is **for its weight**:
+- A special steel called maraging steel is 2.7 times as strong as ordinary high-strength steel and
+  weighs about the same, so its ring can be about 2.6 times as big.
+- Aramid fibre (the fibre in bulletproof vests) is only half as strong as maraging steel, but six
+  times lighter, so its ring can be three times as big again.
+
+## The reasonably largest
+
+A ring that can only hold itself is no use to anyone. It has to carry floors, soil, homes and
+people, so its wall must be thicker than that.
+
+At **half** the rope's length, the wall weighs exactly as much as everything it carries. Past that
+it grows quickly: at two thirds of the rope it weighs twice what it carries, and at four fifths,
+four times. (Our arithmetic.) So the sensible limit, the reasonably largest ring, is half the rope
+in radius. That makes it as wide across as the rope is long.
+
+| Material | Safe pull, held for life | How heavy | The reasonably largest ring, across | One turn | Its wall |
+|---|---|---|---|---|---|
+| High-strength steel | 355 MPa | 7.9 t a cubic metre | 4.6 km | 96 seconds | 54 cm thick |
+| Aluminium (the alloy of the space station's American, European and Japanese modules) | 213 MPa | 2.8 t | 7.6 km | 2 minutes | 1.5 m |
+| Basalt fibre (spun from melted rock) | 170 MPa | 2.1 t | 8.4 km | 2 minutes | 2.1 m |
+| Titanium | 448 MPa | 4.5 t | 10.2 km | 2.4 minutes | 96 cm |
+| Maraging steel | 952 MPa | 8.0 t | 12.1 km | 2.6 minutes | 53 cm |
+| Aramid fibre | 497 MPa | 1.3 t | 37.7 km | 4.6 minutes | 3.2 m |
+| Carbon fibre, today's common kind | 1,275 MPa | 1.6 t | 83 km | 7 minutes | 2.7 m |
+| Carbon fibre, a stronger kind made now | 1,730 MPa | 1.6 t | 114 km | 8 minutes | 2.7 m |
+
+A megapascal (MPa) is about the weight of 10 kg resting on one square centimetre. The fibres are
+set in a glue, as a composite, and their numbers are for that.
+
+**Why "held for life".** A wall that is pulled every moment, for centuries, slowly gives way at a
+lower pull than the same material tested for a minute. Engineers call it creep rupture. Carbon
+fibre keeps more than half its strength for life, so half is safe. Aramid keeps about 30% (our
+reading of a design code we saw only in summary). Basalt fibre keeps only about 13 to 18%, from
+tests on basalt bars made for concrete, which is why its ring is smaller than its strength alone
+would suggest.
+
+## At its limit, every wall weighs the same
+
+Something surprising falls out of the rule. At its reasonably largest size, every material's wall
+weighs the same for each square metre of floor: as much as the floor itself, about 4.3 tonnes. A
+light material is simply thicker. Steel's wall is 54 cm, carbon fibre's 2.7 m.
+
+So the difference between the materials is not how much wall each home needs. It is the energy it
+takes to make a kilogram of wall:
+- steel, about 2 kWh a kilogram (our estimate);
+- titanium, 17 to 33 kWh by the newest way of making it;
+- carbon fibre, about 160 kWh, counting everything it is made from.
+
+That is why, each at its own limit, a steel ring is the cheapest home in space and a carbon fibre
+ring the grandest. (A kilowatt-hour, kWh, is what a 1,000 watt heater uses in an hour.)
+
+## The cap
+
+In the fleet's designs a pair of rings is closed at each end by a still cap: a huge disc of clear water that does not
+spin. Because it does not spin, it carries almost no load and could be made of anything. Its frame
+just has to be stiff. A plate twice as thick is eight times as stiff, so a light material used
+thick is stiffer for its weight, but carbon fibre still costs far more energy to make than steel.
+
+The catch is the water. It grows with the square of the cap's width: a cap twice as wide holds four
+times the water. A carbon fibre ring 83 km across needs caps 83 km across, about 55 billion tonnes
+of water each. With only a narrow ring behind them, nearly the whole ship is cap. (Our arithmetic,
+with the cap's water 10 m deep, as the fleet's design has it.)
+
+The lesson engineers take from all this: **put strong, light material where the spin pulls, and
+cheap material where nothing does.**
+
+## Where the fleet's rings sit
+
+The fleet's own rings are 15.5 km across, built of carbon fibre: far inside what carbon fibre can
+do, so their walls stay thin and light. They turn once every three minutes, gently enough that
+walking feels almost exactly like walking on Earth. A carbon ring could be five times as big, but
+every home on it would cost far more to build.
+
+## Where the numbers come from
+
+- The materials' safe pulls and weights: the project's hull-materials research, which applies the
+  safety factors NASA sets for crewed spacecraft structures (NASA-STD-5001B) to each material's
+  published strength, and the project's ship generator's rules.
+- Creep rupture: the American Concrete Institute's guide for fibre-reinforced bars (ACI 440.1R) for
+  carbon and aramid, and Banibayat and Patnaik's tests of basalt bars (2015).
+- The energy to make each material: the project's industry and hull-materials research, with
+  steel's figure our own estimate.
+- Everything else on this page, the rope rule, the ring sizes, the turns, the walls and the caps,
+  is our own arithmetic, in the project's research note
+  [the fleet as a train](../../reference/research/2026-12-18-fleet-train/README.md), section 13.

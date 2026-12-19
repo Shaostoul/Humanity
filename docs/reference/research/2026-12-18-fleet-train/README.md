@@ -49,6 +49,7 @@ The scripts sit beside this note; each runs with `node <file>.js` and prints eve
 | `build-pace.js` | materials and energy per ring, the fibre's precursor, the throughput one ring a leg needs, the leg, the jump's charge, combat's share |
 | `still-homes.js` | the dose behind still homes' windows, the window kinds, the trip from a ring, weightlessness |
 | `max-radius.js` | the largest ring each material allows, the hull materials under a permanent load, stronger fibres, and what a bigger ring costs |
+| `material-rings.js` | one mothership per material: how big each can reasonably make a ring, the rings and caps for a set number of homes, the largest pair of each |
 | `shield-depth.js` | how strong space radiation is near a star and between stars, what each depth of shield costs a ring, and the dose on a floor for three designs (section 12) |
 
 Marks: **(S)** a source, listed at the end; **(D)** derived by these scripts or the scripts they
@@ -706,7 +707,108 @@ shield less per tonne than water does.
   Reports 2023) and durum wheat seed's about 290 Gy (S, Open Agriculture 2020), hundreds of years of
   even the worst case. Livestock do not respawn, and that is a question for the operator.
 
-## 13. Not settled here
+## 13. One mothership per material (2026-12-19)
+
+The operator: "What if we design a mothership cap and ring our of the different materials. Like this
+one is steel. This one is titanium. This one is carbon fiber. Etc. Just aim for the reasonably
+largest they should be in diameter. Maybe the thickness could be variable to fit capacity numbers.
+That way everyone gets to learn the science behind it all." (`material-rings.js`)
+
+**The science, in four steps** (D):
+1. **The rope rule.** A ring spinning at 1 g pulls on its own wall with a stress of density x
+   gravity x radius. So a wall holding only itself reaches its working stress at R = s / (rho g),
+   which is also how long a rope of the same material could hang in Earth's gravity before reaching
+   that stress. A ring's radius and a hanging rope's length are the same number. Strength over
+   density (specific strength) is all that matters.
+2. **The load does not move the limit.** A wall carrying a load needs t = qR / (s - rho g R). Its
+   weight over the weight it carries is rho g R / (s - rho g R), whatever the load, so more storeys
+   thicken the hull without changing these radii. That is the second reading of "the thickness":
+   storeys stacked deeper, or rings made wider, both fit more homes.
+3. **The reasonably largest** is the radius where the hull weighs as much as everything it carries:
+   half the rope. Past it the hull grows fast: twice the load at two thirds of the rope, four times
+   at four fifths. So the reasonably largest ring is as wide across as the rope is long.
+4. **The width fits the homes,** in row pairs of 48.2 m as the standard ring's, each ring at most
+   1.2 radii wide so it spins steadily (master plan 3.17.1), rings in counter-turning pairs
+   (3.22.4). So every mothership here is at least two rings between two caps. The rings are bare
+   (question 31).
+
+**How big each can reasonably be** (D; the materials' sources are section 11's and the script's):
+
+| Material | Working stress for life | Density | A rope of it could hang, and the ring is that wide across | A turn | Rim speed | Hull, thick | Caps across |
+|---|---|---|---|---|---|---|---|
+| S690QL steel | 355 MPa | 7,850 kg/m3 | 4.6 km | 96 s | 151 m/s | 544 mm | 4.7 km |
+| aluminium 2219-T87 | 213 | 2,840 | 7.6 km | 124 s | 194 | 1.50 m | 7.7 km |
+| basalt fibre composite | 170 (13% of its strength, S) | 2,060 | 8.4 km | 130 s | 204 | 2.07 m | 8.5 km |
+| Ti-6Al-4V titanium | 448 | 4,470 | 10.2 km | 143 s | 224 | 0.96 m | 10.3 km |
+| maraging T-250 steel | 952 | 8,027 | 12.1 km | 156 s | 244 | 532 mm | 12.2 km |
+| aramid fibre composite | 497 (30%, J) | 1,344 | 37.7 km | 275 s | 430 | 3.18 m | 37.8 km |
+| carbon fibre composite, T700S | 1,275 | 1,560 | 83.3 km | 409 s | 639 | 2.74 m | 83.4 km |
+| carbon fibre composite, T1100G | 1,730 | 1,554 | 113.5 km | 478 s | 746 | 2.75 m | 113.6 km |
+| carbon fibre composite, T1200, announced | 1,977 | 1,554 | 129.7 km | 511 s | 798 | 2.75 m | 129.8 km |
+| nanotube fibre composite, a what-if | 2,027 | 1,300 | 159 km | 566 s | 883 | 3.29 m | 159 km |
+
+Every hull at its own ceiling weighs 4.27 t/m2, as much as the floor and roof it carries: the light
+materials are simply thicker. Walking at 1.4 m/s feels a sideways pull of 1.9% of g on the steel
+ring and 0.4% on the T700S one.
+
+**The caps** are the still discs of 3.22.5, clear water 10 t/m2 over each ring's whole end. A still
+cap does not spin, so it carries almost no load, and any material can make it as big as its ring:
+its size follows the ring, and its water grows with the radius squared. Its frame is 15% of its
+water by mass in steel (a judgement, as train.js). Built in another material for the same stiffness
+it scales by density over the cube root of stiffness (a plate twice as thick is eight times as
+stiff, so a light material used thicker wins; Ashby's index for a stiff panel, applied here as a
+judgement): 0.51 of steel's mass in aluminium, 0.71 in titanium, 0.32 in carbon. Lighter, but not
+cheaper: a T700S cap's carbon frame takes about 430,000 TWh, its steel one 16,000 and its water
+11,000.
+
+**100,000 homes in each** (D; energy with each material's own making, the caps' frames in the same
+material; the non-hull parts as ring D's):
+
+| Material | Rings x width | Length | Mass: rings, caps and collars | Energy | A home |
+|---|---|---|---|---|---|
+| S690QL steel | 4 x 1,589 m | 6.7 km | 0.79 Gt, 0.48 | 1,310 TWh | 13 GWh |
+| aluminium | 2 x 1,926 m | 4.0 km | 0.80, 1.09 | 7,600 to 9,100 | 75 to 90 |
+| basalt | 2 x 1,734 m | 3.6 km | 0.79, 1.32 | 6,600 to 7,000 | 66 to 70 |
+| titanium | 2 x 1,445 m | 3.0 km | 0.80, 1.96 | 10,500 to 19,600 | 103 to 194 |
+| maraging steel | 2 x 1,204 m | 2.5 km | 0.79, 2.83 | 2,300, its molybdenum not counted | 23 |
+| aramid | 2 x 385 m | 0.9 km | 0.79, 23.9 | 92,000 to 119,000 (34,000 with steel cap frames) | 920 to 1,190 |
+| carbon T700S | 2 x 193 m | 0.5 km | 0.87, 115 | 953,000 (126,000) | 8,600 |
+| carbon T1100G | 2 x 144 m | 0.4 km | 0.89, 213 | 1,609,000 (174,000) | 14,200 |
+
+**The largest of each:** one pair, each ring 1.2 radii wide (D):
+
+| Material | Homes | Length | Mass | Energy | A home |
+|---|---|---|---|---|---|
+| S690QL steel | 85,038 | 5.5 km | 1.12 Gt | 1,130 TWh | 13 GWh |
+| aluminium | 237,553 | 9.2 km | 2.97 Gt | 16,100 to 19,400 | 68 to 82 |
+| basalt | 289,844 | 10.2 km | 3.61 Gt | 16,400 to 17,400 | 57 to 60 |
+| titanium | 426,076 | 12.3 km | 5.32 Gt | 33,100 to 62,600 | 78 to 147 |
+| maraging steel | 600,601 | 14.6 km | 7.58 Gt | 7,900, its molybdenum not counted | 13 |
+| aramid | 5,866,022 | 45.3 km | 70.2 Gt | 1.43 to 1.86 million | 244 to 317 |
+| carbon T700S | 28,694,952 | 100 km | 342 Gt | 19.3 million | 671 |
+| carbon T1100G | 53,264,009 | 136 km | 633 Gt | 35.7 million | 670 |
+
+For scale: ring D is 6,960 TWh, 69 GWh a home, and the world made about 30,000 TWh of electricity
+in 2024 (3.5 TW, section 3).
+
+What the set teaches:
+- **Strength for its weight sets the size.** Maraging steel is 2.7 times as strong as S690QL at
+  nearly the same density, so its ring is 2.6 times as wide. Aramid is half as strong as maraging
+  but six times lighter, so its ring is three times as wide.
+- **At its own ceiling every hull weighs the same a home,** about 3,900 t, so a home's cost follows
+  what a kilogram takes to make: the hull is about 8 GWh a home in steel and about 640 in carbon.
+  Carbon makes the grandest ring; steel makes the cheapest.
+- **Caps grow with the radius squared, homes with the radius times the width.** A narrow giant ring
+  is mostly cap: carbon at 100,000 homes is 99% cap by mass. Fill the width and the share falls:
+  the largest T700S pair holds 29 million homes and its caps are a third of its mass.
+- **Strong, light material where the spin pulls; cheap material where nothing does.** The caps'
+  frames in steel cut the carbon mothership's energy sevenfold at 100,000 homes.
+- **Against ring D** (question 23): ring D's carbon hull at 7,765 m is far under carbon's ceiling,
+  and steel at its own ceiling is a fifth of D's energy a home with smaller caps. That rests on
+  steel's 2 kWh/kg (a judgement) and on finding its alloying elements in asteroid metal (below), and
+  it gives up 1.10's grand ring for one 4.6 km across, spinning at 0.63 rpm.
+
+## 14. Not settled here
 
 - The disc's frame and machinery at 15% of its water, and its solid centre's 1,500 m radius, are
   judgements; the disc needs its own structural pass, and so does the closure's annulus (82.6 Mt of
@@ -723,6 +825,13 @@ shield less per tonne than water does.
 - The drive's 60% efficiency, the lifts' number and the knife-edge covers are judgements.
 - The leg's length in the game is the operator's (realistic and simplified modes); the table in
   section 8 is what each length asks of the yard.
+- Section 13's energies leave out maraging steel's molybdenum (about 4,200 t of asteroid metal
+  mined a tonne of T-250, E F24, section 11) and S690QL's own alloying elements (its
+  chemistry was not read; asteroid metal is iron with about 8% nickel, E F21). Asteroids hold only
+  about 1% aluminium by mass (E F28), so it would come mostly from the Moon or other bodies.
+  S690QL is sold as plate 100 to 200 mm thick (gen_rules.ron's source), so a 544 mm hull is three
+  plates laid up, and a composite wall 2 to 3 m thick has to be wound in layers. The stiffness of each composite
+  plate (for the caps) is a judgement; only basalt's comes from a test (E F30).
 - The dose behind floors of soil and steel (section 12 brackets it between water and three times
   water) and the dose between the stars (Mewaldt 2005 used the lowest interstellar spectrum of its
   day; Voyager 1 has measured it since, Cummings and others 2016) both need a transport-code pass.
@@ -809,7 +918,10 @@ shield less per tonne than water does.
   release, F24 and F25 plastics from CO2, F28 material use, F32 stocks, the derived water-from-rock
   table), [C, spin and joints](../2026-12-15-ship-sizing/C-spin-and-joints.md) (F15, O'Neill) and
   [E, hull materials](../2026-12-15-ship-sizing/E-hull-materials.md) (F6 maraging's cracking, F24
-  its recipes against asteroid metal, F27 titanium, F29 carbon fibre at 148 kWh/kg, F30 basalt).
+  its recipes against asteroid metal, F27 titanium, F28 aluminium, F29 carbon fibre at 148 kWh/kg,
+  F30 basalt, with its stiffness along and across the fibres; F4, F9 and F10 the metals' stiffness).
+- Ashby, *Materials Selection in Mechanical Design*: the material index for a light, stiff panel,
+  E^(1/3) / rho. Not opened for this note; used for section 13's caps as a judgement.
 - The drum-limits finding, [2026-11-07-drum-limits.md](../../findings/2026-11-07-drum-limits.md)
   (F4 aramid, F5 T700S, its fibre at 1.80 g/cm3).
 - The band-roof research, [2026-12-18-band-roof-forms](../2026-12-18-band-roof-forms/README.md):

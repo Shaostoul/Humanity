@@ -2784,6 +2784,85 @@ One working before many: one ring and one disc first.
 6. **The yard at work:** a ring built bay by bay over a leg, a pair spun up, a train splitting,
    colony modules left behind, combat drawing on the stock.
 
+The material lineup of 3.22.14 can come after rung 1, since each of its ships is one pair and two
+caps.
+
+#### 3.22.14 One mothership per material, for teaching
+
+His words, 2026-12-19: "What if we design a mothership cap and ring our of the different materials.
+Like this one is steel. This one is titanium. This one is carbon fiber. Etc. Just aim for the
+reasonably largest they should be in diameter. Maybe the thickness could be variable to fit capacity
+numbers. That way everyone gets to learn the science behind it all." The figures are in
+[the research's section 13](../reference/research/2026-12-18-fleet-train/README.md#13-one-mothership-per-material-2026-12-19)
+and `material-rings.js`.
+
+- **The rope rule.** A ring spinning at 1 g pulls on its own wall with density x gravity x radius,
+  so the widest ring a wall can make holding only itself has the same radius as the longest rope of
+  that material that could hang in Earth's gravity. Strength for its weight is all that counts.
+- **The reasonably largest** is where the hull weighs as much as everything it carries: half the
+  rope. So each ring is as wide across as a rope of its material could hang. Past it the hull grows
+  fast (four times the load at four fifths of the rope).
+- **The thickness fits the homes:** the rings' width along the axis, in row pairs, each ring at
+  most 1.2 radii wide so it spins steadily, rings in counter-turning pairs. More storeys would also
+  work: the load thickens the hull but does not move the limit.
+- **The caps** are the still discs of 3.22.5. A still cap carries almost no load, so any material
+  makes it as big as its ring; its water grows with the radius squared.
+
+| Material | Ring across | A turn | Hull thick | 100,000 homes | Energy a home | The largest pair |
+|---|---|---|---|---|---|---|
+| S690QL steel | 4.6 km | 96 s | 544 mm | 4 rings 1,589 m wide | 13 GWh | 85,038 homes |
+| aluminium 2219-T87 | 7.6 km | 124 s | 1.50 m | 2 rings 1,926 m wide | 75 to 90 | 237,553 |
+| basalt fibre composite | 8.4 km | 130 s | 2.07 m | 2 x 1,734 m | 66 to 70 | 289,844 |
+| Ti-6Al-4V titanium | 10.2 km | 143 s | 0.96 m | 2 x 1,445 m | 103 to 194 | 426,076 |
+| maraging T-250 steel | 12.1 km | 156 s | 532 mm | 2 x 1,204 m | 23, its molybdenum not counted | 600,601 |
+| aramid fibre composite | 37.7 km | 275 s | 3.18 m | 2 x 385 m | 920 to 1,190 | 5.9 million |
+| carbon T700S composite | 83.3 km | 409 s | 2.74 m | 2 x 193 m | 8,600 | 28.7 million |
+| carbon T1100G composite | 113.5 km | 478 s | 2.75 m | 2 x 144 m | 14,200 | 53.3 million |
+
+(Derived. Energy a home for 100,000 homes, the caps' frames in the ship's own material. The
+announced T1200 fibre would make a ring about 130 km across, and a nanotube composite, a what-if,
+about 159 km.)
+
+**What the lineup teaches:**
+- **Every hull at its own ceiling weighs the same a home,** about 3,900 t, so a home's cost follows
+  what a kilogram takes to make: about 8 GWh of hull a home in steel, 640 in carbon. Carbon makes
+  the grandest ring, steel the cheapest.
+- **Caps grow with the radius squared, homes with the radius times the width,** so a narrow giant
+  ring is mostly cap: carbon at 100,000 homes is 99% cap by mass. Filled to its full width, the
+  T700S pair holds 29 million homes.
+- **Strong, light material where the spin pulls; cheap material where nothing does.** Steel cap
+  frames cut the carbon ship's energy sevenfold at 100,000 homes.
+- **Against ring D** (question 23): steel at its own ceiling costs about a fifth of ring D's energy
+  a home, if steel's 2 kWh/kg (a judgement) holds and its alloying elements are found in asteroid
+  metal, and it means a ring 4.6 km across at 0.63 rpm instead of 1.10's grand one.
+
+**The lineup in the game** (Proposal, for the generator's lane):
+- One order per material in `data/ship/orders/materials/`, drawn side by side in the Compare ships
+  view on the Maps page, both modes, each with a card: the rope's length, the ring across, the
+  hull's thickness, the homes, the mass, the energy a home and the lesson in a line.
+- The radius is never typed: the generator works it out from the material's row, so a modder who
+  edits a material sees its ring resize. The homes are a field anyone can change.
+- `gen_rules.ron`'s `hull_materials` rows gain the stress a material may carry for life
+  (basalt 170 MPa, aramid 497; the others as their working stress), its stiffness, and its energy a
+  kilogram, and a row for T1100G (3.22.3).
+- A Library page teaches it in plain words: [How Big a Ring Can Be](../user/story/how_big_a_ring_can_be.md).
+
+```ron
+// data/ship/orders/materials/steel.ron (Proposal, 3.22.14): one ship of the lineup
+(
+    name_key: "ship.order.material_steel",
+    size: Ceiling(hull_to_load: 1.0),       // the radius where the hull weighs what it carries
+    homes: 100000,                          // rings in pairs, each at most 1.2 radii wide, fitted to it
+    shape: Band(roof: Vaults(direction: RoundRing, span: RowPair, rise_m: 24, spring_m: 0)),
+    gravity_g: 1.0,
+    shield: Train(rings: Water(t_per_m2: 0), ends: Discs, gaps: Collars(width_m: 120, standoff_m: 25)),
+    hull_material: "steel_s690ql",
+    cap_material: "steel_s690ql",           // new: the caps' frame; any material holds a still cap
+    head: Disc("end"),
+    tail: Disc("end"),
+)
+```
+
 ## 4. From one player to an MMO server (infinite-of-x)
 
 Everything above is rows, not code (Proposal for the shapes):
@@ -3191,6 +3270,9 @@ settled, one marked OPEN keeps its recommendation until he answers.
       in energy found.
     - **The consequence:** a colony module becomes one standard pair between two end discs, 201,190
       homes, instead of question 21's 15,882; its founders fill a few sectors and grow into it.
+    - *Since 2026-12-19* (question 32's lineup): steel at its own ceiling, a pair of rings 4.6 km
+      across, costs about 13 GWh a home against ring D's 69, with smaller caps, if steel's 2 kWh/kg
+      holds and its alloying is found in asteroid metal (3.22.14).
     - **The largest ring** (your question): 83 km in theory for today's carbon fibre. A bigger ring
       is a trade, not a wall: the energy a home climbs with the radius, so for ring D's energy a
       15 km ring holds about 45,000 homes and a 25 km ring about 17,000. Keep 7,765 m, and give it
@@ -3264,6 +3346,18 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **Not chosen: storm-proof only** (the discs and collars keep 20 cm of water), which would
       halve the train again, to 5.1 Gt, at 150 to 280 mSv a year; the discs would lose the water
       that also buffers heat and takes an aborted jump's charge.
+32. **One mothership per material** (new, 2026-12-19). His words:
+    > "What if we design a mothership cap and ring our of the different materials. Like this one is steel. This one is titanium. This one is carbon fiber. Etc. Just aim for the reasonably largest they should be in diameter. Maybe the thickness could be variable to fit capacity numbers. That way everyone gets to learn the science behind it all."
+
+    OPEN. *Recommendation* (3.22.14):
+    - **Eight ships,** one each of S690QL steel, aluminium, basalt, titanium, maraging steel, aramid
+      and the two carbon fibres, each pair of rings as wide across as a rope of its material could
+      hang (4.6 km for steel to 113.5 km for T1100G carbon), where its hull weighs what it carries.
+    - **"The thickness"** read as the rings' width along the axis, fitted to 100,000 homes each, a
+      field anyone can change; the caps in the ship's own material.
+    - **Shown** side by side in Compare ships with a card each, and taught on a Library page.
+    - **What it found:** a home's cost follows what a kilogram takes to make, so steel at its
+      ceiling is the cheapest ship and carbon the grandest; and big narrow rings are mostly cap.
 
 ## 8. Sources
 
