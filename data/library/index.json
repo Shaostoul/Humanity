@@ -2007,6 +2007,14 @@
           ]
         },
         {
+          "title": "The Icon Beside the Clock",
+          "file": "the-icon-beside-the-clock.md",
+          "tags": [
+            "beginner",
+            "guide"
+          ]
+        },
+        {
           "title": "Install on Linux",
           "file": "install-linux.md",
           "tags": [

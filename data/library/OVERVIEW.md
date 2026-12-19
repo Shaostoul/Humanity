@@ -58,6 +58,12 @@ About forty pages, in the desktop app and mirrored on the website.
 | Make and watch | Music, Studio (go live), Watch, and Apps (a games library and HumanityOS's own tools) |
 | AI, if you want it | Nothing is installed by default. Each AI model is a download you choose, and every feature that can use one also works without it |
 
+On a computer, HumanityOS runs as two programs: the game, and a small helper in the background
+whose icon sits beside the clock. The helper keeps you connected and brings your notices while the
+game is closed, if you choose, and its menu plays the game, opens Chat, locks or unlocks your
+identity, mutes everything for a while, or quits. More:
+[The icon beside the clock](/library#the-icon-beside-the-clock).
+
 More: [Every Page of HumanityOS](/library#every-page), and the registry [PAGES.md](https://github.com/Shaostoul/Humanity/blob/main/docs/PAGES.md).
 
 ## The game: a home aboard a colony ship

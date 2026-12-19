@@ -13,6 +13,9 @@ you want to actually own your data while you do it.
   in the desktop app, on the website or both.
 - **[ONBOARDING.md](ONBOARDING.md)** the fuller story: the two layers (the platform and
   the game), the Humanity Accord, and where the project stands.
+- **[the-icon-beside-the-clock.md](the-icon-beside-the-clock.md)** the HumanityOS icon beside
+  your computer's clock: what the background helper is, what each line of its menu does, how to
+  quit fully, and the settings that decide how much stays running.
 - **[install-linux.md](install-linux.md)** Linux from nothing: from a Windows PC to playing
   HumanityOS, for someone who has never used Linux, with one line that installs the game (and,
   if you choose, everything for developing it). Every install guide here assumes no prior

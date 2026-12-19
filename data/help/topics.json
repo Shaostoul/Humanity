@@ -324,6 +324,7 @@
       "body": [
         "Everything you can change about this app. The parts are listed down the side: account, appearance, notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. (The website has fewer parts; the game's are desktop only.)",
         "Account holds your identity: back up your recovery phrase, lock this device with a passphrase, and set up recovery through trusted people.",
+        "In the desktop app, Notifications decides whether the HumanityOS icon shows beside the clock, whether HumanityOS keeps running in the background after you close the game, and whether it stays connected while closed; Account decides what starts when you sign in to this computer and how long your identity stays unlocked.",
         "Every graphics setting says what you will see differently and what it costs on this computer. Rest the pointer on any control for a hint."
       ]
     },
