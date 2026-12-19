@@ -1080,12 +1080,21 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut realm_chosen: Option<String> = None;
     let mut enter = false;
     let mut quit = false;
-    // Its height on the last frame, to stand it in the middle of a screen taller than it (the TV);
-    // measured again every frame, so it is never more than a frame old.
+    // Its height on the pass before, to stand it in the middle of a screen taller than it (the TV),
+    // with the pass it was measured on; measured again every pass, so never more than a pass old. A
+    // pass with no such height (the title just opened, or opened again after the window changed size
+    // while it was away) lays it out without showing it: shown, it would stand at the top, or where
+    // the old size put it, and move to the middle on the next pass (the orchestrator, 2026-12-19: "so
+    // it opens where it settles"). Laid out hidden, the next pass, a moment later, has its height.
     let height_id = egui::Id::unique("title_hub_height");
-    let last_height = ctx.data(|d| d.get_temp::<f32>(height_id));
+    let pass = ctx.cumulative_pass_nr();
+    let last_height = ctx.data(|d| d.get_temp::<(f32, u64)>(height_id)).and_then(|(h, at)| (at + 1 == pass).then_some(h));
     let mut height = 0.0;
     ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.inner_margin(theme.spacing_md)).show(root, |ui| {
+        if last_height.is_none() {
+            // Not painted and not pressable this pass (egui's `set_invisible` disables it too).
+            ui.set_invisible();
+        }
         let room = ui.available_height();
         let area = egui::ScrollArea::vertical().auto_shrink([false, false]);
         crate::gui::widgets::fling::vertical(ui, "title_hub_scroll", reduce, area, |ui| {
@@ -1183,8 +1192,8 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             .height();
         });
     }));
+    ctx.data_mut(|d| d.insert_temp(height_id, (height, pass)));
     if last_height.is_none_or(|h| (h - height).abs() > 0.5) {
-        ctx.data_mut(|d| d.insert_temp(height_id, height));
         ctx.request_repaint();
     }
     if enter {

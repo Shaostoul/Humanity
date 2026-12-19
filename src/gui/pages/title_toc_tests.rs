@@ -62,13 +62,47 @@ fn tap(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, size: egui::Vec
     frame(ctx, theme, state, size, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
 }
 
-/// Three frames, the last's output: the title stands in the middle by the height it measured on the
-/// frame before, and its first frame lays out before the scroll area knows its width, so a window
-/// taller than the title settles on the third (a screen it overflows, on the second).
+/// Three frames, the last's output. The title's first frame lays it out hidden to measure its height
+/// and the second stands it where it stays (`the_title_opens_where_it_settles`), but a test reading
+/// where a row stands needs a third. Between passes, egui's `read_response` answers from the pass
+/// before last: egui moves a pass's widget rects aside when the pass ends and clears the older ones
+/// only when the next pass begins (measured 2026-12-19: after the second frame a heading still read
+/// at its hidden frame's place).
 fn settle(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, size: egui::Vec2) -> egui::FullOutput {
     frame(ctx, theme, state, size, vec![]);
     frame(ctx, theme, state, size, vec![]);
     frame(ctx, theme, state, size, vec![])
+}
+
+/// Where the game's title is painted on each of four frames at `size` (None: not painted).
+fn title_painted_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, size: egui::Vec2) -> Vec<Option<egui::Pos2>> {
+    let probe = t("base.game_title");
+    (0..4).map(|_| texts(&frame(ctx, theme, state, size, vec![])).into_iter().find(|(w, _)| w == probe).map(|(_, r)| r.min)).collect()
+}
+
+/// THE TITLE OPENS WHERE IT SETTLES (the orchestrator, 2026-12-19: "so it opens where it
+/// settles"). It stands in the middle of a window taller than it by the height it measured on the
+/// pass before; with none, its first frame stood at the top and the next in the middle, a jump on
+/// opening. In a window taller than the title, the game's title stands in one place on every frame
+/// it is painted, and is painted by the second: on the first opening, and on opening it again after
+/// the window changed size while it was away (a height measured at the old size is no height).
+/// Seen red 2026-12-19 before the fix: "opened: one place on every frame it is painted", the first
+/// frame at y 38 and the rest at 1073.5; and with the pass number left out of the kept height,
+/// "opened again, the window narrower", 1073.5 then 993.5.
+#[test]
+fn the_title_opens_where_it_settles() {
+    let (ctx, theme, mut state, _p) = app(false);
+    let check = |seen: Vec<Option<egui::Pos2>>, when: &str| {
+        let shown: Vec<egui::Pos2> = seen.iter().flatten().copied().collect();
+        assert!(seen[1].is_some(), "{when}: painted by its second frame: {seen:?}");
+        assert!(shown.windows(2).all(|p| (p[0] - p[1]).length() < 0.5), "{when}: one place on every frame it is painted: {seen:?}");
+    };
+    check(title_painted_at(&ctx, &theme, &mut state, egui::vec2(TV.x, 3000.0)), "opened");
+    // A frame away from the title (another page on screen), then back in a narrower window, where its
+    // chapters take three columns rather than four and it stands taller.
+    let narrower = egui::vec2(700.0, 3000.0);
+    let _ = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, narrower)), ..Default::default() }, |_| {});
+    check(title_painted_at(&ctx, &theme, &mut state, narrower), "opened again, the window narrower");
 }
 
 /// The columns: as many as fit at the least width, up to the file's most, each at most the widest;

@@ -1645,13 +1645,28 @@ title screen as the four realms' blocks"); the big screen's four cards (section 
    so a phone's title keeps its one column of categories.
 5. **The website** has no title screen: its front door (`docs/design/front-door.md`) is a different
    page by design, so there is nothing to mirror.
+6. **It opens where it settles** (2026-12-19, the orchestrator: "so it opens where it settles"). In
+   a window taller than it, the title stands in the middle by the height it measured on the pass
+   before: egui lays out as it draws, so a block's height is known only once it has been drawn.
+   Until this fix, the first frame after opening had no height, so the title stood at the top, then
+   moved to the middle on the next frame. Now a pass with no height from the pass just before (the
+   title just opened, or opened again from another page) lays the title out hidden and not
+   pressable (egui's `set_invisible`) and asks for the next pass. A moment later that pass stands
+   the title where it stays. The height is kept with the number of the pass it was measured on
+   (egui's `cumulative_pass_nr`), so a height from before the title was away counts as none. It
+   would stand the title where the old window size put it.
+   Measured the same day: the first frame already had its full width and four columns. The jump was
+   the centring alone, not the columns.
 
 Checked against the code 2026-12-19: `src/gui/pages/title.rs` (`draw_hub`, `realm_block`,
-`by_corner`, `corner_split`, `toc_row`, `CORNER_SIDES`), `src/gui/pages/menu/mod.rs` (`group_heading`),
+`by_corner`, `corner_split`, `toc_row`, `CORNER_SIDES`, the hidden first pass in `draw_hub`), `src/gui/pages/menu/mod.rs` (`group_heading`),
 `src/gui/pages/menu/corners.rs` (`on`, `sorted`, `open_realm`, `colour`).
 
 Tests: `src/gui/pages/title_toc_tests.rs` `with_the_corners_the_title_is_the_four_realms_in_their_corners`
 (the columns shared by the sides; every realm's heading, groups and pages at the TV's width; the four
 in the corners' places, the rows level;
 a heading opens its table of contents and a page its page; one column in the corners' order; no realm
-without the corners). Snapshot: `title_tv_corners` (new).
+without the corners), and `the_title_opens_where_it_settles`: the game's title in one place on every
+frame it is painted, painted by the second, on opening and on opening again in a narrower window. Seen
+red before the fix, it reported the first frame at the top and the rest 1035.5 points lower. With the pass
+number left out, it reported a jump of 80 on opening again. Snapshot: `title_tv_corners` (new).

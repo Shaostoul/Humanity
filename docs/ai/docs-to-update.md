@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, the title screen opens where it settles
+
+The title screen no longer jumps from the top of the window to the middle just after it opens. Its
+first frame is laid out hidden, to measure its height, and it appears already in the middle.
+Updated in the commit: `docs/design/navigation-redesign.md` 13.20 (point 6 and its tests). Out of date:
+none found; no guide in `docs/user/` or `data/help/` describes the jump.
+
 ### 2026-12-19, Play holds all of Play: the Inventory, Quests and Characters pages folded into it
 
 What a person sees: the Play page is the game itself. Across the top, the world Enter the world goes
