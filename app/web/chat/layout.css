@@ -304,14 +304,18 @@ body.notices-open .unified-scratch-row.active { background: none; color: var(--t
 
 /* In the chat box (/chat/?box=1, shell.js "The chat button and the chat box", 2026-12-18): the rooms
    and the conversation, as the desktop's gui/chat_box.rs draws them. The page's own header row folds
-   away as on a phone (its sound and account menus still open from the room bar's menu), the people
-   beside it go (Open in Chat shows them), and on a computer's width the server strip goes too (the
-   rooms list names the servers; on a phone's width it folds into the room bar, phone.css). */
+   away as on a phone (its sound and account menus still open from the room bar's menu), and the people
+   beside it go (Open in Chat shows them). */
 :root[data-in-chat-box] #chat-screen > header { min-height: 0; height: 0; padding: 0; border: 0; overflow: visible; }
 :root[data-in-chat-box] #chat-screen > header > :not(#sound-menu):not(#identity-menu) { display: none !important; }
 :root[data-in-chat-box] #right-sidebar { display: none !important; }
+/* No server strip on Chat on a computer's width, in the page or in the chat box (2026-12-19, the
+   operator: "On the dedicated chat page we have two locations where it shows what server is our
+   active one"): the rooms list names the server, and its federated servers switch. On a phone's
+   width the strip folds into the room bar's title and its menu's Switch server (phone.css), as on
+   the desktop app (src/gui/pages/server_strip.rs, which leaves Chat out of its pages). */
 @media (min-width: 641px) {
-  :root[data-in-chat-box] #hos-server-strip { display: none !important; }
+  #hos-server-strip { display: none !important; }
 }
 /* iPhone: Add to Home Screen to get notifications (chat-notify.js showIosHomeCard, 2026-11-30), and
    the browser that will not promise to keep this site's data (chat-storage-card.js, 2026-12-08). */

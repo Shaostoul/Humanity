@@ -88,7 +88,7 @@ alone gets Legal hold, Destroy now, Export and Restore.
 | Flood defense | The attack state, the attack switch, shared limits, each tier's allowance | `server_settings/flood.rs` |
 | Backups | The backup list and Back up now; continuous backup's status, Restore drill, destination editor, whose backups this server keeps | `draw_backups_admin`, `server_settings/continuous_backup.rs` |
 | Registration | Toggle lockdown, Generate invite code | slash commands |
-| Channels | The full channel spreadsheet: create, edit, delete in place | `draw_channels_admin` |
+| Channels | The full channel spreadsheet: create, edit, delete and order in place. Since 2026-12-19 one Save at the end of the column titles saves every changed row (greyed while nothing has changed) and a line per row says what it saved or why not; the columns have fixed widths, each picker as wide as its longest choice, so every row lines up under its title. The website's Channels panel sets who can read and who can post only, in the same one-grid, one-Save table | `draw_channels_admin` |
 | Server policy | Server-wide settings: name, description, upload caps and extensions, mailbox and retention days, the Files page's visibility and space | `draw_server_policy_admin` |
 | Files page | One line pointing to the Files page's Admin place | (files/admin.rs) |
 | Roles | Custom roles with their colours and limits (with a "Server master" row for the sharing, voice and streaming switches), and each role's upload limits | `draw_roles_admin`, `server_settings/role_limits.rs` |

@@ -117,7 +117,7 @@ pub mod watch;
 pub mod files;
 /// Apps (2026-10-19): the Games library and the Tools page as one page, in six coloured parts.
 pub mod apps;
-/// The server strip under the top menu on Media, Watch, Chat and Server Settings, with Switch.
+/// The server strip under the top menu on Media, Watch and Server Settings, with Switch.
 pub mod server_strip;
 // passphrase_modal moved to widgets/ in v0.115.0 (it's a modal, not a page).
 // Re-export from its new location to keep callers compiling.

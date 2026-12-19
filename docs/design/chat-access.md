@@ -183,7 +183,8 @@ looks the same as one posted after.
 - **Server Settings > Channels** (desktop) replaces the Read-only tick with two pickers, Who can
   read and Who can post; the channel's own editor has the same two. The website's Server settings page has a
   Channels panel with the same pickers, on the registry action `channels.access` (so an AI can list
-  and run it too).
+  and run it too). Both tables save with one Save at the end of their column titles (2026-12-19):
+  every changed row at once, with a line per row saying what it saved or what failed and why.
 
 ### 6.1 The level badges (the operator: "Anyone, members, verified, mods/admins")
 

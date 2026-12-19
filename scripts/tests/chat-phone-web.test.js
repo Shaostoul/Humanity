@@ -120,6 +120,18 @@ test("one row above the messages: the page's header and the server strip fold in
   assert.strictEqual(line["white-space"], "nowrap", "the title wraps onto a second row");
 });
 
+// The operator, 2026-12-19: "On the dedicated chat page we have two locations where it shows what
+// server is our active one. The top just under the life button that we want to get rid of". On a
+// computer's width the Chat page (and the chat box, which is the same page) draws no server strip;
+// on a phone's width it still folds into the room bar (the test above). Seen red 2026-12-19 on
+// layout.css as it was, which hid the strip only in the chat box: "the Chat page draws the server
+// strip on a computer's width".
+test("on a computer's width the Chat page draws no server strip: its rooms list names the server", () => {
+  const css = rules(read("chat/layout.css"));
+  const strip = declsOf(css, "#hos-server-strip", "(min-width: 641px)");
+  assert.match(strip.display || "", /^none/, "the Chat page draws the server strip on a computer's width");
+});
+
 test("the rows above the messages take at most a fifth of the operator's phone", () => {
   // The site's menu as phones draw it (shell.js: the nav's spacer under 768 px).
   const shell = read("shared/shell.js");

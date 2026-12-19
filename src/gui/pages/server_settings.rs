@@ -87,21 +87,21 @@ const CHANNEL_ROW_H: f32 = 26.0;
 /// matching the tab bar and members tab too.
 const SECTION_MAX_WIDTH: f32 = 960.0;
 
-/// Shared column widths for the Channels grid — used by header AND data
-/// rows so they line up perfectly. Bug fix 2026-05-04: previously the
-/// header used allocate_ui_with_layout(reservation) but the labels
-/// collapsed to text width while data rows used different widget widths,
-/// so the columns drifted.
-const CHANNEL_COL_WIDTHS: [f32; 8] = [
-    144.0, // Name
-    200.0, // Description
-    110.0, // Who can read (chat/access.rs)
-    160.0, // Who can post
-    60.0,  // Voice
-    72.0,  // Federated
-    60.0,  // Save
-    72.0,  // Delete
-];
+/// The Channels table's columns, in order: Name, Description, Who can read, Who can post, Voice,
+/// Federated, then each row's Delete, Up and Down (the titles' one Save sits over those three).
+/// Their widths come from [`channel_columns`], shared by the titles and every row so they line up
+/// (bug fix 2026-05-04: the titles' labels collapsed to their words' width while the rows' widgets
+/// did not, so the columns drifted; again 2026-12-19: a picker wider than its column).
+const CHANNEL_COLS: usize = 9;
+/// The Name and Description columns' widths: text boxes, as wide as typing in them needs.
+const CHANNEL_NAME_W: f32 = 144.0;
+const CHANNEL_DESCRIPTION_W: f32 = 200.0;
+/// The Voice and Federated columns' least width: a centred tick under its title.
+const CHANNEL_TICK_W: f32 = 60.0;
+/// The gap between two cells of the Channels table.
+const CHANNEL_GAP: f32 = 4.0;
+/// The painted icon before the Who can post and Federated titles, in points.
+const CHANNEL_TITLE_ICON: f32 = 16.0;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
@@ -1476,12 +1476,12 @@ fn send_unmute(state: &GuiState, public_key: &str) {
     }
 }
 
-/// Channels spreadsheet (admin only, lives inside the ADMIN tinted
-/// section). One row per channel with editable cells: Name | Description
-/// | Read-only | Voice | Federated | (Save) | (Delete). Plus a sticky
-/// "+ new channel" row at the bottom. Every cell uses CHANNEL_ROW_H so
-/// the row is one consistent visual line.
-fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+/// Channels spreadsheet (admin only, lives inside the ADMIN tinted section). One row per channel
+/// with editable cells: Name | Description | Who can read | Who can post | Voice | Federated |
+/// Delete | Up | Down, under a titles' row that ends in the table's one Save (2026-12-19). Plus a
+/// "+ new channel" row at the bottom. Every cell is its column's width and CHANNEL_ROW_H tall
+/// ([`row_cell`]), so every row is one line and every column lines up under its title.
+pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("server_settings.page.channels_title"));
     widgets::glossary_note(ui, theme, "server_settings.page.channels_intro");
     ui.add_space(theme.spacing_xs);
@@ -1514,110 +1514,115 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     ui.add_space(theme.spacing_sm);
 
-    // Header row — visual column titles with hover tooltips so admins
-    // get the per-column explanation without scrolling back to the
-    // intro paragraph.
-    channel_grid_header(ui, theme);
-
-    // One row per existing channel.
+    // One set of column widths for the titles and every row ([`channel_columns`], 2026-12-19), so
+    // each column lines up under its title whatever a row holds.
+    let cols = channel_columns(ui, theme);
     let channels = state.chat.chat_channels.clone();
+    // The titles' one Save is live while any row differs from its channel. A row has a draft only
+    // while it differs (below), so an untouched row always shows what the server last sent, and
+    // Save never sends a row nobody changed.
+    let any_changed = channels.iter().any(|ch| {
+        state.servers.server_settings_channel_drafts.get(&ch.id).is_some_and(|d| !channel_changes(ch, d).is_empty())
+    });
+    let save_clicked = channel_grid_header(ui, theme, &cols, any_changed);
+    // What the last Save did, a line per row it touched (saved, or not saved and why), under the
+    // Save that did it.
+    for line in &state.servers.server_settings_channel_lines {
+        let color = if line.kind == widgets::AlertKind::Error { theme.danger() } else { theme.success() };
+        ui.add(egui::Label::new(RichText::new(&line.text).size(theme.font_size_small).color(color)).wrap());
+    }
+
     let mut delete_id: Option<String> = None;
-    let mut save_id: Option<String> = None;
     // (name, target_position) for /channel-reorder — the up/down buttons
     // send the row's display index ± 1 as the absolute position. (v0.722)
     let mut reorder: Option<(String, i32)> = None;
 
     for (ci, ch) in channels.iter().enumerate() {
-        // Pull or seed the draft for this channel.
-        let draft = state.servers.server_settings_channel_drafts
-            .entry(ch.id.clone())
-            .or_insert_with(|| crate::gui::ChannelDraft {
-                name: ch.name.clone(),
-                description: ch.description.clone(),
-                read_level: ch.read_level,
-                post_level: ch.post_level,
-                federated: ch.federated,
-                voice_enabled: ch.voice_enabled,
-            });
-        let mut row_changed = false;
+        // The row's edit: its draft if it has one, else the channel as the server sent it.
+        let mut draft = state.servers.server_settings_channel_drafts.get(&ch.id).cloned().unwrap_or_else(|| channel_draft(ch));
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
-            // Each cell uses ui.add_sized with shared CHANNEL_COL_WIDTHS
-            // so columns line up across header + every data row, AND
-            // CHANNEL_ROW_H so vertical alignment is identical from cell
-            // to cell.
+            ui.spacing_mut().item_spacing.x = CHANNEL_GAP;
+            // Every cell is exactly its column's width ([`row_cell`]), so the next starts at
+            // the same place in every row and in the titles' row.
             // Emoji in a channel's name or blurb draw as the pack's pictures
             // (docs/design/emoji.md rung 5); show_sized is add_sized for such a box.
-            if widgets::emoji::text_box::show_sized(
-                egui::TextEdit::singleline(&mut draft.name).layouter(&mut widgets::emoji::text_box::one_line),
-                ui,
-                Vec2::new(CHANNEL_COL_WIDTHS[0], CHANNEL_ROW_H),
-            ).response.response.hint("server_settings.page.channel_name_box_hint").changed() { row_changed = true; }
-            if widgets::emoji::text_box::show_sized(
-                egui::TextEdit::singleline(&mut draft.description).layouter(&mut widgets::emoji::text_box::one_line),
-                ui,
-                Vec2::new(CHANNEL_COL_WIDTHS[1], CHANNEL_ROW_H),
-            ).response.response.hint("server_settings.page.channel_description_box_hint").changed() { row_changed = true; }
-            // Who can read and who can post (chat/access.rs, the same pickers as the channel's editor).
-            row_changed |= crate::gui::pages::chat::access::read_picker(ui, &ch.id, CHANNEL_COL_WIDTHS[2] - 8.0, &mut draft.read_level);
-            row_changed |= crate::gui::pages::chat::access::post_picker(ui, &ch.id, CHANNEL_COL_WIDTHS[3] - 8.0, &mut draft.post_level);
-            with_hint(ui, "server_settings.page.channel_voice_box_hint", |ui| {
-                centered_checkbox(ui, theme, &mut draft.voice_enabled, CHANNEL_COL_WIDTHS[4], &mut row_changed)
+            row_cell(ui, cols[0], |ui| {
+                widgets::emoji::text_box::show_sized(
+                    egui::TextEdit::singleline(&mut draft.name).layouter(&mut widgets::emoji::text_box::one_line),
+                    ui,
+                    Vec2::new(cols[0], CHANNEL_ROW_H),
+                ).response.response.hint("server_settings.page.channel_name_box_hint");
+            });
+            row_cell(ui, cols[1], |ui| {
+                widgets::emoji::text_box::show_sized(
+                    egui::TextEdit::singleline(&mut draft.description).layouter(&mut widgets::emoji::text_box::one_line),
+                    ui,
+                    Vec2::new(cols[1], CHANNEL_ROW_H),
+                ).response.response.hint("server_settings.page.channel_description_box_hint");
+            });
+            // Who can read and who can post (chat/access.rs, the same pickers as the channel's
+            // editor), each exactly its column's width: as wide as its longest choice.
+            row_cell(ui, cols[2], |ui| crate::gui::pages::chat::access::read_picker(ui, &ch.id, cols[2], &mut draft.read_level));
+            row_cell(ui, cols[3], |ui| crate::gui::pages::chat::access::post_picker(ui, &ch.id, cols[3], &mut draft.post_level));
+            row_cell(ui, cols[4], |ui| {
+                with_hint(ui, "server_settings.page.channel_voice_box_hint", |ui| centered_checkbox(ui, theme, &mut draft.voice_enabled))
             });
             if ch.local_only {
                 // Guaranteed local-only room: the Federated toggle is locked
                 // OFF. The relay refuses it anyway (v0.1132); this makes the
                 // guarantee visible instead of a silently ignored click.
-                ui.add_sized(
-                    Vec2::new(CHANNEL_COL_WIDTHS[5], CHANNEL_ROW_H),
-                    egui::Label::new(
-                        RichText::new(t("server_settings.page.channel_local"))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                    ),
-                )
-                .hint("server_settings.page.channel_local_hint");
+                row_cell(ui, cols[5], |ui| {
+                    ui.add_sized(
+                        Vec2::new(cols[5], CHANNEL_ROW_H),
+                        egui::Label::new(
+                            RichText::new(t("server_settings.page.channel_local"))
+                                .size(theme.font_size_small)
+                                .color(theme.text_muted()),
+                        ),
+                    )
+                    .hint("server_settings.page.channel_local_hint");
+                });
                 draft.federated = false;
             } else {
-                with_hint(ui, "server_settings.page.channel_federated_box_hint", |ui| {
-                    centered_checkbox(ui, theme, &mut draft.federated, CHANNEL_COL_WIDTHS[5], &mut row_changed)
+                row_cell(ui, cols[5], |ui| {
+                    with_hint(ui, "server_settings.page.channel_federated_box_hint", |ui| centered_checkbox(ui, theme, &mut draft.federated))
                 });
             }
-            row_button(
-                ui, theme, CHANNEL_COL_WIDTHS[6],
-                widgets::Button::primary(t("common.save")).hint("server_settings.page.channel_save_hint"),
-                || { save_id = Some(ch.id.clone()); },
-            );
-            row_button(
-                ui, theme, CHANNEL_COL_WIDTHS[7],
-                widgets::Button::danger(t("common.delete")).hint("server_settings.page.channel_delete_hint"),
-                || { delete_id = Some(ch.id.clone()); },
-            );
-            // Reorder (v0.722 commands-to-buttons pass — /channel-reorder had
-            // no GUI). Up/down sends the row's index ± 1 as the new position.
-            if ci > 0 {
-                if widgets::Button::ghost(t("server_settings.page.channel_up"))
-                    .hint("server_settings.page.channel_up_hint")
-                    .show(ui, theme)
-                {
-                    reorder = Some((ch.name.clone(), ci as i32 - 1));
-                }
+            let small = |b: widgets::Button<'static>| b.size(widgets::ButtonSize::Small).min_height(CHANNEL_ROW_H);
+            if row_cell(ui, cols[6], |ui| {
+                small(widgets::Button::danger(t("common.delete")).hint("server_settings.page.channel_delete_hint")).show(ui, theme)
+            }) {
+                delete_id = Some(ch.id.clone());
             }
-            if ci + 1 < channels.len() {
-                if widgets::Button::ghost(t("server_settings.page.channel_down"))
-                    .hint("server_settings.page.channel_down_hint")
-                    .show(ui, theme)
-                {
-                    reorder = Some((ch.name.clone(), ci as i32 + 1));
-                }
+            // Reorder (v0.722 commands-to-buttons pass — /channel-reorder had
+            // no GUI). Up/down sends the row's index ± 1 as the new position. The first row's Up
+            // and the last row's Down are empty cells, so the columns still line up.
+            if row_cell(ui, cols[7], |ui| {
+                ci > 0 && small(widgets::Button::ghost(t("server_settings.page.channel_up")).hint("server_settings.page.channel_up_hint")).show(ui, theme)
+            }) {
+                reorder = Some((ch.name.clone(), ci as i32 - 1));
+            }
+            if row_cell(ui, cols[8], |ui| {
+                ci + 1 < channels.len()
+                    && small(widgets::Button::ghost(t("server_settings.page.channel_down")).hint("server_settings.page.channel_down_hint")).show(ui, theme)
+            }) {
+                reorder = Some((ch.name.clone(), ci as i32 + 1));
             }
         });
-        let _ = row_changed; // visual cue could go here; keep minimal for v1
+        // Keep a draft only while the row differs from its channel.
+        if channel_changes(ch, &draft).is_empty() {
+            state.servers.server_settings_channel_drafts.remove(&ch.id);
+        } else {
+            state.servers.server_settings_channel_drafts.insert(ch.id.clone(), draft);
+        }
     }
     if let Some((name, pos)) = reorder {
         let cmd = format!("/channel-reorder {} {}", name, pos);
         send_slash(state, &cmd);
         state.servers.server_settings_status = StatusLine::done(sent_line(&cmd));
+    }
+    if save_clicked {
+        save_channel_rows(state, &channels);
     }
 
     ui.add_space(theme.spacing_sm);
@@ -1629,40 +1634,30 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xs);
     let new_draft = &mut state.servers.server_settings_new_channel;
     let mut create_clicked = false;
-    let mut _row_changed_unused = false;
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
+        ui.spacing_mut().item_spacing.x = CHANNEL_GAP;
         widgets::emoji::text_box::show_sized(
             egui::TextEdit::singleline(&mut new_draft.name).hint_text(t("server_settings.page.new_channel_name_placeholder"))
                 .layouter(&mut widgets::emoji::text_box::one_line),
             ui,
-            Vec2::new(CHANNEL_COL_WIDTHS[0], CHANNEL_ROW_H),
+            Vec2::new(cols[0], CHANNEL_ROW_H),
         ).response.response.hint("server_settings.page.new_channel_name_hint");
         widgets::emoji::text_box::show_sized(
             egui::TextEdit::singleline(&mut new_draft.description).hint_text(t("server_settings.page.new_channel_description_placeholder"))
                 .layouter(&mut widgets::emoji::text_box::one_line),
             ui,
-            Vec2::new(CHANNEL_COL_WIDTHS[1], CHANNEL_ROW_H),
+            Vec2::new(cols[1], CHANNEL_ROW_H),
         ).response.response.hint("server_settings.page.new_channel_description_hint");
-        // Create button spans the Save+Delete columns since there's only
-        // one action on the new-channel row.
-        let create_w = CHANNEL_COL_WIDTHS[6] + CHANNEL_COL_WIDTHS[7] + 4.0;
         let valid = !new_draft.name.trim().is_empty();
-        ui.allocate_ui_with_layout(
-            Vec2::new(create_w, CHANNEL_ROW_H),
-            egui::Layout::left_to_right(egui::Align::Center),
-            |ui| {
-                ui.add_enabled_ui(valid, |ui| {
-                    if widgets::Button::primary(t("server_settings.page.create"))
-                        .min_height(CHANNEL_ROW_H)
-                        .hint("chat.levels_new_channel")
-                        .show(ui, theme)
-                    {
-                        create_clicked = true;
-                    }
-                });
-            },
-        );
+        if widgets::Button::primary(t("server_settings.page.create"))
+            .size(widgets::ButtonSize::Small)
+            .min_height(CHANNEL_ROW_H)
+            .disabled(!valid)
+            .hint("chat.levels_new_channel")
+            .show(ui, theme)
+        {
+            create_clicked = true;
+        }
     });
 
     // Step F's recovery-phrase guard: a channel name or description holding it is not sent.
@@ -1685,41 +1680,6 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.servers.server_settings_status = StatusLine::done(tf("server_settings.page.status_channel_create", &[("name", &name)]));
     }
 
-    // Apply pending row actions.
-    if let Some(id) = save_id {
-        // Step F's recovery-phrase guard: a draft holding it is neither applied nor sent.
-        let draft = state.servers.server_settings_channel_drafts.get(&id).cloned();
-        if let Some(draft) = draft.filter(|d| !crate::engine::warnings::guard_stops(state, &[&d.name, &d.description])) {
-            // 1. Apply locally so the chat UI updates immediately.
-            if let Some(ch) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
-                ch.name = draft.name.trim().to_string();
-                ch.description = draft.description.trim().to_string();
-                ch.read_level = draft.read_level;
-                ch.post_level = humanity_protocol::chat_access::normalized_post(draft.read_level, draft.post_level);
-                ch.voice_enabled = draft.voice_enabled;
-                ch.federated = draft.federated;
-            }
-            // 2. Send to relay (v0.192.0 channel_update handler persists
-            //    these flags in the channels table and rebroadcasts the
-            //    new channel_list to all clients).
-            if let Some(ref client) = state.chat.ws_client {
-                if client.is_connected() {
-                    let msg = serde_json::json!({
-                        "type": "channel_update",
-                        "channel_id": id,
-                        "name": draft.name.trim(),
-                        "description": draft.description.trim(),
-                        "read_level": draft.read_level.as_str(),
-                        "post_level": draft.post_level.as_str(),
-                        "voice_enabled": draft.voice_enabled,
-                        "federated": draft.federated,
-                    });
-                    client.send(&msg.to_string());
-                }
-            }
-            state.servers.server_settings_status = StatusLine::done(tf("server_settings.page.status_channel_update", &[("name", &draft.name)]));
-        }
-    }
     if let Some(id) = delete_id {
         // The relay's /channel-delete (it never handled a `channel_delete` message either).
         send_slash(state, &format!("/channel-delete {id}"));
@@ -1728,8 +1688,102 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// Render a button inside a fixed-width spreadsheet cell with the
-/// shared CHANNEL_ROW_H height. Centralizes the alignment so Save and
+/// A row's edit as its channel stands: what a row shows until someone changes it.
+fn channel_draft(ch: &crate::gui::ChatChannel) -> crate::gui::ChannelDraft {
+    crate::gui::ChannelDraft {
+        name: ch.name.clone(),
+        description: ch.description.clone(),
+        read_level: ch.read_level,
+        post_level: ch.post_level,
+        federated: ch.federated,
+        voice_enabled: ch.voice_enabled,
+    }
+}
+
+/// The columns a row's edit changes from its channel, by their titles (empty: nothing changed).
+/// The name and description count as the relay keeps them, trimmed; who can post counts as it will
+/// be kept, never wider than who can read (`normalized_post`); Federated does not count on a
+/// local-only room, which is never federated.
+fn channel_changes(ch: &crate::gui::ChatChannel, d: &crate::gui::ChannelDraft) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    if d.name.trim() != ch.name {
+        out.push(t("server_settings.page.col_name"));
+    }
+    if d.description.trim() != ch.description {
+        out.push(t("server_settings.page.col_description"));
+    }
+    if d.read_level != ch.read_level {
+        out.push(t("chat.level_read_label"));
+    }
+    if humanity_protocol::chat_access::normalized_post(d.read_level, d.post_level) != ch.post_level {
+        out.push(t("chat.level_post_label"));
+    }
+    if d.voice_enabled != ch.voice_enabled {
+        out.push(t("server_settings.page.col_voice"));
+    }
+    if !ch.local_only && d.federated != ch.federated {
+        out.push(t("server_settings.page.col_federated"));
+    }
+    out
+}
+
+/// The titles' one Save (2026-12-19): every row with a change is saved, or says why not. A row
+/// with a name, no recovery phrase in its words (Step F's guard) and a connection to send on is
+/// applied here, so the chat shows it at once, and sent as `channel_update` (the relay keeps it
+/// and sends every connected app the new channel list); its draft goes, so the row shows the
+/// channel again. Any other row keeps its draft, so nothing typed is lost. Each row touched gets a
+/// line: "#lounge: saved (Name, Who can post)." or "#news: not saved. A channel needs a name."
+fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel]) {
+    let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let mut lines = Vec::new();
+    for ch in channels {
+        let Some(draft) = state.servers.server_settings_channel_drafts.get(&ch.id).cloned() else { continue };
+        let changed = channel_changes(ch, &draft);
+        if changed.is_empty() {
+            continue;
+        }
+        let name = draft.name.trim().to_string();
+        let why = if name.is_empty() {
+            Some(t("server_settings.page.channels_not_saved_no_name"))
+        } else if crate::engine::warnings::guard_stops(state, &[&draft.name, &draft.description]) {
+            Some(t("server_settings.page.channels_not_saved_phrase"))
+        } else if !connected {
+            Some(t("server_settings.page.channels_not_saved_offline"))
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            lines.push(StatusLine::problem(tf("server_settings.page.channels_not_saved_row", &[("name", &ch.name), ("why", &why)])));
+            continue;
+        }
+        let post = humanity_protocol::chat_access::normalized_post(draft.read_level, draft.post_level);
+        if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == ch.id) {
+            c.name = name.clone();
+            c.description = draft.description.trim().to_string();
+            c.read_level = draft.read_level;
+            c.post_level = post;
+            c.voice_enabled = draft.voice_enabled;
+            c.federated = draft.federated && !c.local_only;
+        }
+        if let Some(ref client) = state.chat.ws_client {
+            let msg = serde_json::json!({
+                "type": "channel_update",
+                "channel_id": ch.id,
+                "name": name,
+                "description": draft.description.trim(),
+                "read_level": draft.read_level.as_str(),
+                "post_level": post.as_str(),
+                "voice_enabled": draft.voice_enabled,
+                "federated": draft.federated && !ch.local_only,
+            });
+            client.send(&msg.to_string());
+        }
+        state.servers.server_settings_channel_drafts.remove(&ch.id);
+        lines.push(StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &name), ("what", &changed.join(", "))])));
+    }
+    state.servers.server_settings_channel_lines = lines;
+}
+
 /// Server-wide policy editor (admin only, lives inside the ADMIN tinted
 /// section). Per-role chat character limits + image/file/voice/streaming
 /// toggles + max upload + allowed extensions. v0.200.0.
@@ -2540,78 +2594,83 @@ pub(crate) fn int_input(ui: &mut egui::Ui, value: &mut i64, min: i64, max: i64) 
     }
 }
 
-fn row_button<F: FnOnce()>(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    cell_width: f32,
-    btn: widgets::Button,
-    on_click: F,
-) {
-    ui.allocate_ui_with_layout(
-        Vec2::new(cell_width, CHANNEL_ROW_H),
-        egui::Layout::left_to_right(egui::Align::Center),
-        |ui| {
-            // Force the button to match the row height exactly.
-            // Button::min_height overrides the size-based default,
-            // so a 26-tall button slots cleanly into a 26-tall cell.
-            if btn.size(widgets::ButtonSize::Small).min_height(CHANNEL_ROW_H).show(ui, theme) {
-                on_click();
-            }
-        },
-    );
+
+/// One cell of a Server Settings table row (the Channels table's, and the Members table's erase
+/// action, admin_erase.rs): exactly `width` wide and [`CHANNEL_ROW_H`] tall whatever it holds,
+/// laid out left to right and centred up and down, so the next cell starts at the same place in
+/// every row and in the titles' row (2026-12-19). egui's `add_sized` and
+/// `allocate_ui_with_layout` both grow a cell to fit what is in it, which is how the wider "Who can
+/// post" picker of #announcements once pushed the rest of its row right of every other row's.
+fn row_cell<R>(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let (_, rect) = ui.allocate_space(Vec2::new(width, CHANNEL_ROW_H));
+    let mut cell = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(Layout::left_to_right(Align::Center)));
+    add(&mut cell)
 }
 
-/// Centered checkbox cell with a visible border. Wraps
-/// `widgets::custom_checkbox` (which has a theme-driven border) inside a
-/// fixed-width allocation so checkbox columns line up with their headers.
-/// Without the visible border the unchecked state was invisible against
-/// the page background — bug fix 2026-05-04. Its hint is the caller's
-/// `with_hint(ui, key, |ui| centered_checkbox(..))`, which `custom_checkbox` takes.
-fn centered_checkbox(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    value: &mut bool,
-    cell_width: f32,
-    row_changed: &mut bool,
-) {
-    ui.allocate_ui_with_layout(
-        Vec2::new(cell_width, CHANNEL_ROW_H),
-        egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
-        |ui| {
-            if widgets::custom_checkbox(ui, theme, value) { // hint-exempt: the caller's with_hint reaches it
-                *row_changed = true;
-            }
-        },
-    );
+/// The Channels table's column widths, worked out each frame from the words this language gives
+/// them, and shared by the titles and every row (the operator, 2026-12-19: "Also you see the column
+/// displacement from admins and moderators? We should fix that."). A picker's column is as wide as
+/// its longest choice (egui's ComboBox treats the width it is given as a least width and grows to
+/// fit its words, so a narrower column let "Moderators and admins" push its row out of line), a
+/// button's as wide as its words, and every column at least as wide as its title.
+fn channel_columns(ui: &egui::Ui, theme: &Theme) -> [f32; CHANNEL_COLS] {
+    use crate::gui::pages::chat::access::{post_word, read_word};
+    use humanity_protocol::chat_access::{PostLevel, ReadLevel};
+    let sp = ui.spacing();
+    let button_font = egui::TextStyle::Button.resolve(ui.style());
+    let small = egui::FontId::proportional(theme.font_size_small);
+    let wide = |words: &str, font: &egui::FontId| ui.painter().layout_no_wrap(words.to_string(), font.clone(), Color32::PLACEHOLDER).size().x;
+    // A picker: its widest choice, then its arrow after a gap, inside its frame's padding, with a
+    // point each side for the frame's line.
+    let picker = |widest: f32| widest + sp.icon_spacing + sp.icon_width + 2.0 * sp.button_padding.x + 2.0;
+    let widest_read = ReadLevel::ALL.iter().map(|l| wide(read_word(*l), &button_font)).fold(0.0_f32, f32::max);
+    let widest_post = PostLevel::ALL.iter().map(|l| wide(post_word(*l), &button_font)).fold(0.0_f32, f32::max);
+    // A title: its words, after the painted icon two of them carry ([`channel_grid_header`]).
+    let title = |key: &'static str, icon: bool| wide(t(key), &small) + if icon { CHANNEL_TITLE_ICON + 6.0 } else { 0.0 } + 4.0;
+    // A small button: its words inside the button padding.
+    let button = |key: &'static str| wide(t(key), &small) + 2.0 * sp.button_padding.x + 4.0;
+    [
+        CHANNEL_NAME_W,
+        CHANNEL_DESCRIPTION_W,
+        picker(widest_read).max(title("chat.level_read_label", false)),
+        picker(widest_post).max(title("chat.level_post_label", true)),
+        CHANNEL_TICK_W.max(title("server_settings.page.col_voice", false)),
+        CHANNEL_TICK_W.max(title("server_settings.page.col_federated", true)).max(wide(t("server_settings.page.channel_local"), &small) + 4.0),
+        button("common.delete"),
+        button("server_settings.page.channel_up"),
+        button("server_settings.page.channel_down"),
+    ]
 }
 
-/// Channel grid header. Labels live in fixed-width slots matching
-/// `CHANNEL_COL_WIDTHS`, and we use `add_sized` so the label's drawn box
-/// actually fills the column (egui's `allocate_ui_with_layout` +
-/// `ui.label` collapses the inner widget to its text width and lets the
-/// next cell crowd in).
-///
-/// Each header label gets a hover tooltip explaining what the column
-/// does — operator 2026-05-08: "we should provide more information about
-/// what each option does." Hovering Read-only / Voice / Federated tells
-/// the admin exactly what flipping that checkbox will do.
-fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme) {
-    // Each cell is (words, hint key). Save and Delete columns are blank
-    // headers since the buttons themselves carry their own hints.
-    let cells: [(&str, &'static str); 8] = [
+/// Centered checkbox inside a Channels table cell, with a visible border. Wraps
+/// `widgets::custom_checkbox` (which has a theme-driven border); without the visible border the
+/// unchecked state was invisible against the page background — bug fix 2026-05-04. Its hint is
+/// the caller's `with_hint(ui, key, |ui| centered_checkbox(..))`, which `custom_checkbox` takes.
+fn centered_checkbox(ui: &mut egui::Ui, theme: &Theme, value: &mut bool) {
+    ui.with_layout(egui::Layout::centered_and_justified(egui::Direction::LeftToRight), |ui| {
+        widgets::custom_checkbox(ui, theme, value); // hint-exempt: the caller's with_hint reaches it
+    });
+}
+
+/// The Channels table's titles' row, each title in its column's cell with a hover hint (operator
+/// 2026-05-08: "we should provide more information about what each option does"), and at its end,
+/// over the rows' Delete, Up and Down, the table's one Save (2026-12-19, the operator: "Can we
+/// change this channel section to a single save button. We can put the save button at the end of
+/// the row with the column titles."), greyed while no row has changed. True when Save is pressed.
+fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme, cols: &[f32; CHANNEL_COLS], any_changed: bool) -> bool {
+    let cells: [(&str, &'static str); 6] = [
         (t("server_settings.page.col_name"),        "server_settings.page.col_name_hint"),
         (t("server_settings.page.col_description"), "server_settings.page.col_description_hint"),
         (t("chat.level_read_label"),                "chat.level_read_hint"),
         (t("chat.level_post_label"),                "chat.level_post_hint"),
         (t("server_settings.page.col_voice"),       "server_settings.page.col_voice_hint"),
         (t("server_settings.page.col_federated"),   "server_settings.page.col_federated_hint"),
-        ("",            ""),
-        ("",            ""),
     ];
+    let mut save = false;
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
+        ui.spacing_mut().item_spacing.x = CHANNEL_GAP;
         for (i, (label, tip)) in cells.iter().enumerate() {
-            let w = CHANNEL_COL_WIDTHS[i];
+            let w = cols[i];
             // Column 3 (who can post: the eye marks a moderators-only room in the sidebar) and
             // 5 (Federated) get a painted icon before the label so the flag is recognizable at a
             // glance (operator request 2026-05-15, eye and node-graph). Others: plain labels.
@@ -2620,39 +2679,42 @@ fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme) {
                 5 => Some(crate::gui::widgets::icons::paint_federation),
                 _ => None,
             };
-            if let Some(paint) = icon_fn {
-                let (rect, resp) = ui.allocate_exact_size(
-                    Vec2::new(w, CHANNEL_ROW_H),
-                    egui::Sense::hover(),
-                );
-                let icon_sz = (CHANNEL_ROW_H * 0.72).min(16.0);
-                let icon_rect = egui::Rect::from_min_size(
-                    egui::pos2(rect.left() + 2.0, rect.center().y - icon_sz / 2.0),
-                    Vec2::splat(icon_sz),
-                );
-                paint(ui.painter(), icon_rect, theme.text_muted());
-                ui.painter().text(
-                    egui::pos2(icon_rect.right() + 4.0, rect.center().y),
-                    egui::Align2::LEFT_CENTER,
-                    *label,
-                    egui::FontId::proportional(theme.font_size_small),
-                    theme.text_muted(),
-                );
-                if !tip.is_empty() {
+            row_cell(ui, w, |ui| {
+                if let Some(paint) = icon_fn {
+                    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, CHANNEL_ROW_H), egui::Sense::hover());
+                    let icon_rect = egui::Rect::from_min_size(
+                        egui::pos2(rect.left() + 2.0, rect.center().y - CHANNEL_TITLE_ICON / 2.0),
+                        Vec2::splat(CHANNEL_TITLE_ICON),
+                    );
+                    paint(ui.painter(), icon_rect, theme.text_muted());
+                    ui.painter().text(
+                        egui::pos2(icon_rect.right() + 4.0, rect.center().y),
+                        egui::Align2::LEFT_CENTER,
+                        *label,
+                        egui::FontId::proportional(theme.font_size_small),
+                        theme.text_muted(),
+                    );
                     resp.hint(*tip);
+                } else {
+                    let txt = RichText::new(*label).size(theme.font_size_small).color(theme.text_muted()).strong();
+                    ui.add_sized(Vec2::new(w, CHANNEL_ROW_H), egui::Label::new(txt)).hint(*tip);
                 }
-            } else {
-                let txt = RichText::new(*label)
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted())
-                    .strong();
-                let resp = ui.add_sized(Vec2::new(w, CHANNEL_ROW_H), egui::Label::new(txt));
-                if !tip.is_empty() {
-                    resp.hint(*tip);
-                }
-            }
+            });
         }
+        let span = cols[6] + cols[7] + cols[8] + 2.0 * CHANNEL_GAP;
+        save = row_cell(ui, span, |ui| {
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                widgets::Button::primary(t("common.save"))
+                    .size(widgets::ButtonSize::Small)
+                    .min_height(CHANNEL_ROW_H)
+                    .disabled(!any_changed)
+                    .hint("server_settings.page.channel_save_hint")
+                    .show(ui, theme)
+            })
+            .inner
+        });
     });
+    save
 }
 
 // ── Members Tab ─────────────────────────────────────────────────────────────
@@ -3052,12 +3114,12 @@ mod tests {
     /// WHO CAN READ AND WHO CAN POST, PICKED IN SERVER SETTINGS > CHANNELS (docs/design/
     /// chat-access.md): the table names both columns; #lounge's row shows Members for each; opening
     /// its Who can read picker the way an admin does and choosing Anyone puts Anyone in the row's
-    /// draft, and its Who can post picker takes Moderators and admins; Save applies both to the
-    /// channel (and sends them as `channel_update` when connected).
+    /// draft, and its Who can post picker takes Moderators and admins; the titles' Save applies both
+    /// to the channel, sends them as `channel_update`, and says so in a line.
     ///
     /// Seen red 2026-11-02 with the read picker's list left empty (no option drawn): the click on
     /// "Anyone" landed on the hint words that say it, and "Anyone is chosen to read" failed (left:
-    /// Members).
+    /// Members). Seen red 2026-12-19 with Save sending nothing: "Save sends a channel_update".
     #[test]
     fn the_channels_table_sets_who_can_read_and_who_can_post() {
         use humanity_protocol::chat_access::{PostLevel, ReadLevel};
@@ -3066,6 +3128,8 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
+        let (client, sent) = crate::net::ws_client::WsClient::recording();
+        state.chat.ws_client = Some(client);
         state.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), ..Default::default() });
         channels_frame(&ctx, &theme, &mut state, Vec::new());
         let out = channels_frame(&ctx, &theme, &mut state, Vec::new());
@@ -3085,6 +3149,250 @@ mod tests {
         click_in_channels(&ctx, &theme, &mut state, t("common.save"));
         let ch = &state.chat.chat_channels[0];
         assert_eq!((ch.read_level, ch.post_level), (ReadLevel::Anyone, PostLevel::Mods), "Save applies both");
+        let frames: Vec<serde_json::Value> = sent.try_iter().filter_map(|f| serde_json::from_str(&f).ok()).collect();
+        let update = frames.iter().find(|f| f["type"] == "channel_update").expect("Save sends a channel_update");
+        assert_eq!((update["read_level"].as_str(), update["post_level"].as_str()), (Some("anyone"), Some("mods")), "with both levels");
+        let said = tf("server_settings.page.channels_saved_row", &[("name", &"lounge"), ("what", &format!("{}, {}", t("chat.level_read_label"), t("chat.level_post_label")))]);
+        assert_eq!(state.servers.server_settings_channel_lines, vec![StatusLine::done(said)], "a line says what was saved");
+    }
+
+    /// Every painted text exactly `words`, with where it is.
+    fn texts_exactly(out: &egui::FullOutput, words: &str) -> Vec<egui::Rect> {
+        fn walk(shape: &egui::Shape, words: &str, found: &mut Vec<egui::Rect>) {
+            match shape {
+                egui::Shape::Text(t) if t.galley.text() == words => found.push(t.galley.rect.translate(t.pos.to_vec2())),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, words, found)),
+                _ => {}
+            }
+        }
+        let mut found = Vec::new();
+        out.shapes.iter().for_each(|cs| walk(&cs.shape, words, &mut found));
+        found
+    }
+
+    /// ONE SAVE, AT THE END OF THE TITLES, AND COLUMNS THAT LINE UP (2026-12-19). The operator: "Can
+    /// we change this channel section to a single save button. We can put the save button at the
+    /// end of the row with the column titles. Also you see the column displacement from admins and
+    /// moderators? We should fix that." The table draws one Save, on the titles' row after the last
+    /// title; every row's Delete, Up and Down start where every other row's do, #announcements'
+    /// "Moderators and admins" included; and every row's two pickers start where the other rows'
+    /// do. Every check is made before any fails, so a red run names them all.
+    ///
+    /// Seen red 2026-12-19 on the table as it was (a Save on every row, each cell as wide as what it
+    /// held): "one Save for the whole table, not 3", "every row's Delete starts at the same place:
+    /// [841.65625, 812.96875, 812.96875]" (#announcements' first) and "every row's Down starts at
+    /// the same place: [895.84375, 907.375]". The pickers started in line then (only what came after
+    /// #announcements' picker moved); with the Who can read cell left to grow to fit its picker
+    /// (`allocate_ui_with_layout`, 40 points narrower than its column), "every row's Who can post
+    /// picker starts at the same place, #announcements' Moderators and admins included: [452.1875,
+    /// 452.1875, 464.1875]", with Delete and Up out of line too.
+    #[test]
+    fn the_channels_table_has_one_save_at_the_end_of_its_titles_and_its_columns_line_up() {
+        use humanity_protocol::chat_access::{PostLevel, ReadLevel};
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut state = GuiState::default();
+        let ch = |id: &str, read: ReadLevel, post: PostLevel| crate::gui::ChatChannel { id: id.into(), name: id.into(), read_level: read, post_level: post, ..Default::default() };
+        state.chat.chat_channels = vec![
+            ch("announcements", ReadLevel::Anyone, PostLevel::Mods),
+            ch("global", ReadLevel::Anyone, PostLevel::Members),
+            ch("lounge", ReadLevel::Members, PostLevel::Members),
+        ];
+        channels_frame(&ctx, &theme, &mut state, Vec::new());
+        let out = channels_frame(&ctx, &theme, &mut state, Vec::new());
+        let mut wrong: Vec<String> = Vec::new();
+
+        let saves = texts_exactly(&out, t("common.save"));
+        let name_title = texts_exactly(&out, t("server_settings.page.col_name"));
+        let federated_title = texts_exactly(&out, t("server_settings.page.col_federated"));
+        if saves.len() != 1 {
+            wrong.push(format!("one Save for the whole table, not {}", saves.len()));
+        } else if let (Some(name), Some(federated)) = (name_title.first(), federated_title.first()) {
+            if (saves[0].center().y - name.center().y).abs() > 2.0 {
+                wrong.push(format!("Save is on the titles' row: {:?} vs the Name title {:?}", saves[0], name));
+            }
+            if saves[0].left() <= federated.right() {
+                wrong.push(format!("Save comes after the last title: {:?} vs {:?}", saves[0], federated));
+            }
+        } else {
+            wrong.push("the Name and Federated titles are drawn".to_string());
+        }
+
+        let lefts = |words: &str| texts_exactly(&out, words).iter().map(|r| r.left()).collect::<Vec<f32>>();
+        let lined_up = |xs: &[f32]| xs.windows(2).all(|w| (w[0] - w[1]).abs() < 0.5);
+        for (words, rows, what) in [
+            (t("common.delete"), 3, "Delete"),
+            (t("server_settings.page.channel_up"), 2, "Up"),
+            (t("server_settings.page.channel_down"), 2, "Down"),
+        ] {
+            let xs = lefts(words);
+            if xs.len() != rows {
+                wrong.push(format!("{rows} rows draw {what}, not {}", xs.len()));
+            } else if !lined_up(&xs) {
+                wrong.push(format!("every row's {what} starts at the same place: {xs:?}"));
+            }
+        }
+        // Each row's two pickers: the level words on its line (by its Delete's height), left to right.
+        let levels = [t("chat.level_anyone"), t("chat.level_members"), t("chat.level_verified"), t("chat.level_mods")];
+        let (mut reads, mut posts) = (Vec::new(), Vec::new());
+        for delete in texts_exactly(&out, t("common.delete")) {
+            let mut xs: Vec<f32> = levels.iter().flat_map(|w| texts_exactly(&out, w)).filter(|r| (r.center().y - delete.center().y).abs() < 6.0).map(|r| r.left()).collect();
+            xs.sort_by(f32::total_cmp);
+            reads.push(xs.first().copied().unwrap_or(f32::NAN));
+            posts.push(xs.get(1).copied().unwrap_or(f32::NAN));
+        }
+        if !lined_up(&reads) {
+            wrong.push(format!("every row's Who can read picker starts at the same place: {reads:?}"));
+        }
+        if !lined_up(&posts) {
+            wrong.push(format!("every row's Who can post picker starts at the same place, #announcements' Moderators and admins included: {posts:?}"));
+        }
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// The strongest alpha a painted text exactly `words` is drawn with: lower on a greyed button,
+    /// whose colours egui fades (`Ui::disable`).
+    fn alpha_of(out: &egui::FullOutput, words: &str) -> Option<u8> {
+        fn walk(shape: &egui::Shape, words: &str, best: &mut Option<u8>) {
+            match shape {
+                egui::Shape::Text(t) if t.galley.text() == words => {
+                    let mut colors = vec![t.fallback_color];
+                    colors.extend(t.override_text_color);
+                    colors.extend(t.galley.rows.iter().flat_map(|r| r.row.visuals.mesh.vertices.iter().map(|v| v.color)));
+                    for c in colors.into_iter().filter(|c| *c != Color32::PLACEHOLDER) {
+                        *best = Some(best.map_or(c.a(), |b| b.max(c.a())));
+                    }
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, words, best)),
+                _ => {}
+            }
+        }
+        let mut best = None;
+        out.shapes.iter().for_each(|cs| walk(&cs.shape, words, &mut best));
+        best
+    }
+
+    /// THE ONE SAVE SAVES EVERY CHANGED ROW, AND SAYS HOW EACH WENT (2026-12-19). Save is greyed
+    /// while no row has changed. One press with #lounge renamed and #global's name emptied saves
+    /// #lounge (applied, sent as `channel_update`, its row showing the channel again) and keeps
+    /// #global's typing, with a line per row in the table's order saying what was saved or why not.
+    /// Not connected, nothing is applied or sent, and the line says so. Every check is made before
+    /// any fails, so a red run names them all.
+    ///
+    /// Seen red 2026-12-19 with Save never greyed, the not-connected refusal taken out and nothing
+    /// sent: "Save is greyed while no row has changed and live once one has (its alpha then and
+    /// after: (Some(255), Some(255)))", "one channel_update, for #lounge, with its new name: []",
+    /// "not connected, the row is not saved and its line says why: [StatusLine { text:
+    /// "#announcements: saved (Who can read).", kind: Success }]" and "not connected, the channel
+    /// is left as it was".
+    #[test]
+    fn one_save_saves_every_changed_row_and_says_how_each_went() {
+        use humanity_protocol::chat_access::{PostLevel, ReadLevel};
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut state = GuiState::default();
+        let (client, sent) = crate::net::ws_client::WsClient::recording();
+        state.chat.ws_client = Some(client);
+        let ch = |id: &str, read: ReadLevel, post: PostLevel| crate::gui::ChatChannel { id: id.into(), name: id.into(), read_level: read, post_level: post, ..Default::default() };
+        state.chat.chat_channels = vec![
+            ch("announcements", ReadLevel::Anyone, PostLevel::Mods),
+            ch("global", ReadLevel::Anyone, PostLevel::Members),
+            ch("lounge", ReadLevel::Members, PostLevel::Members),
+        ];
+        let draft = |name: &str, read: ReadLevel, post: PostLevel| crate::gui::ChannelDraft { name: name.into(), read_level: read, post_level: post, ..Default::default() };
+        let mut wrong: Vec<String> = Vec::new();
+
+        channels_frame(&ctx, &theme, &mut state, Vec::new());
+        let idle = channels_frame(&ctx, &theme, &mut state, Vec::new());
+        state.servers.server_settings_channel_drafts.insert("lounge".into(), draft("lounge-and-games", ReadLevel::Members, PostLevel::Members));
+        let live = channels_frame(&ctx, &theme, &mut state, Vec::new());
+        match (alpha_of(&idle, t("common.save")), alpha_of(&live, t("common.save"))) {
+            (Some(greyed), Some(lit)) if greyed < lit => {}
+            other => wrong.push(format!("Save is greyed while no row has changed and live once one has (its alpha then and after: {other:?})")),
+        }
+
+        // #global's name emptied too: one press saves #lounge and says why not #global.
+        state.servers.server_settings_channel_drafts.insert("global".into(), draft("  ", ReadLevel::Anyone, PostLevel::Members));
+        click_in_channels(&ctx, &theme, &mut state, t("common.save"));
+        let said = vec![
+            StatusLine::problem(tf("server_settings.page.channels_not_saved_row", &[("name", &"global"), ("why", &t("server_settings.page.channels_not_saved_no_name"))])),
+            StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &"lounge-and-games"), ("what", &t("server_settings.page.col_name"))])),
+        ];
+        if state.servers.server_settings_channel_lines != said {
+            wrong.push(format!("a line per row, in the table's order: {:?}", state.servers.server_settings_channel_lines));
+        }
+        if state.chat.chat_channels[2].name != "lounge-and-games" {
+            wrong.push(format!("#lounge is renamed: {:?}", state.chat.chat_channels[2].name));
+        }
+        if state.servers.server_settings_channel_drafts.contains_key("lounge") {
+            wrong.push("#lounge's row shows the channel again (its draft is gone)".to_string());
+        }
+        if state.servers.server_settings_channel_drafts.get("global").map(|d| d.name.as_str()) != Some("  ") {
+            wrong.push("#global keeps what was typed".to_string());
+        }
+        let updates: Vec<serde_json::Value> = sent.try_iter().filter_map(|f| serde_json::from_str::<serde_json::Value>(&f).ok()).filter(|f| f["type"] == "channel_update").collect();
+        if updates.len() != 1 || updates[0]["channel_id"] != "lounge" || updates[0]["name"] != "lounge-and-games" {
+            wrong.push(format!("one channel_update, for #lounge, with its new name: {updates:?}"));
+        }
+
+        // Not connected: nothing is applied, and the line says why.
+        state.chat.ws_client = None;
+        state.servers.server_settings_channel_drafts.remove("global");
+        state.servers.server_settings_channel_drafts.insert("announcements".into(), draft("announcements", ReadLevel::Members, PostLevel::Mods));
+        click_in_channels(&ctx, &theme, &mut state, t("common.save"));
+        let offline = vec![StatusLine::problem(tf("server_settings.page.channels_not_saved_row", &[("name", &"announcements"), ("why", &t("server_settings.page.channels_not_saved_offline"))]))];
+        if state.servers.server_settings_channel_lines != offline {
+            wrong.push(format!("not connected, the row is not saved and its line says why: {:?}", state.servers.server_settings_channel_lines));
+        }
+        if state.chat.chat_channels[0].read_level != ReadLevel::Anyone {
+            wrong.push("not connected, the channel is left as it was".to_string());
+        }
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// A PICKER'S COLUMN HOLDS ITS LONGEST CHOICE: each Who can read and Who can post choice, drawn
+    /// as a picker with no width of its own, fits the column `channel_columns` gives it, so no
+    /// picker is wider than the others in its column.
+    ///
+    /// Seen red 2026-12-19 with the picker's arrow left out of its column's width: "Members needs
+    /// 92.2 points; its column is 80.9" and "Moderators and admins needs 180.7 points; its column is
+    /// 168.7".
+    #[test]
+    fn a_pickers_column_holds_its_longest_choice() {
+        use crate::gui::pages::chat::access::{post_word, read_word};
+        use humanity_protocol::chat_access::{PostLevel, ReadLevel};
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let words: Vec<(usize, &str)> = ReadLevel::ALL.iter().map(|l| (2, read_word(*l))).chain(PostLevel::ALL.iter().map(|l| (3, post_word(*l)))).collect();
+        let mut wrong: Vec<String> = Vec::new();
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0))), ..Default::default() };
+        let _ = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    let cols = channel_columns(ui, &theme);
+                    for (i, (col, word)) in words.iter().enumerate() {
+                        let natural = egui::ComboBox::from_id_salt(("natural", i))
+                            .width(0.0)
+                            .wrap_mode(egui::TextWrapMode::Extend)
+                            .selected_text(*word)
+                            .show_ui(ui, |_| {})
+                            .response
+                            .rect
+                            .width();
+                        if natural > cols[*col] + 0.01 {
+                            wrong.push(format!("{word} needs {natural:.1} points; its column is {:.1}", cols[*col]));
+                        }
+                    }
+                });
+            });
+        });
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
     }
 
     /// BUG-247: SERVER SETTINGS IS ALWAYS THE SERVER'S, whatever profile card was open last. The

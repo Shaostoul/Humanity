@@ -14,7 +14,7 @@ The operator's asks of 2026-10-12 keep his numbers: (1) edit where it is, (2) se
   - a kept item keeps the ones it had when it was kept;
   - an attached file is never taken for an upload waiting to be published. Today the expiry pass would delete it a day after upload.
 - **(3) Descriptions.** The whole description on the item's page; its first line on the card. A category's description appears under the category filter when that category is picked. Today the description entered in Server Settings is saved and shown nowhere.
-- **(4) Which server.** A strip under the top menu on Media, Watch, Chat and Server Settings (on the website: Media, Watch, Chat and Admin). It names the server, stays put while scrolling, and has Switch. The Media page's title becomes "Media on united-humanity.us".
+- **(4) Which server.** A strip under the top menu on Media, Watch, Chat and Server Settings (on the website: Media, Watch, Chat and Admin). Chat dropped it on 2026-12-19 (3.11): its rooms list names the server. It names the server, stays put while scrolling, and has Switch. The Media page's title becomes "Media on united-humanity.us".
 - **(5) Admin on the Media page.** The section moves whole: the desktop's server_settings/media.rs becomes media/admin.rs, shown as an Admin tab; on the web, the Admin tab replaces the `<details>` at the page's foot. Server Settings and /admin keep one line pointing there.
 - **(6) A page per item: `/media/<id>`. The relay serves it.** nginx sends `^/media/[0-9]+$` to the relay; `/media` itself stays static. The relay reads media.html from the web root and writes the item's Open Graph tags into its head. Three cases get the same bare page, byte for byte, so a crawler learns nothing:
   - a members-only item;
@@ -510,10 +510,11 @@ The operator's asks of 2026-10-12 keep his numbers: (1) edit where it is, (2) se
 
 ### 3.11 The strip (both apps)
 
-- **Where:** fixed under the top menu on Media, Watch, Chat and Server Settings (on the website: Media, Watch, Chat and Admin).
+- **Where:** fixed under the top menu on Media, Watch and Server Settings (on the website: Media, Watch and Server settings).
+- **Not on Chat (2026-12-19).** The operator: "On the dedicated chat page we have two locations where it shows what server is our active one. The top just under the life button that we want to get rid of". Chat's rooms list names the server it is on and lists the others; the desktop switches from another server's rooms (and its cog), the website from its Federation rows. On a phone Chat still folds the strip into its header: the server's name in the title, Switch server in the room's menu (the desktop's `server_strip::draw_folded`; the website loads `server-strip.js` on /chat for its room bar and hides the strip at a computer's width, web/chat/layout.css). Checked against the code 2026-12-19.
 - **What it says:** "{server name}  {host}", with a dot, green when connected, and **Switch**.
 - **The desktop app:**
-  - `src/gui/pages/server_strip.rs` draws a `TopBottomPanel::top("server_strip")`, called from `dispatch::draw_tool_page` for those four pages. The nav bar's panel is added first in lib.rs, so the strip sits under it and does not scroll.
+  - `src/gui/pages/server_strip.rs` draws a `TopBottomPanel::top("server_strip")`, called from `dispatch::draw_tool_page` for those three pages (four until 2026-12-19). The nav bar's panel is added first in lib.rs, so the strip sits under it and does not scroll.
   - Switch lists the saved servers (`chat_servers`) with their dots; picking one does what clicking the server's row in Chat does, through one new `GuiState::switch_to_server(url, name)` in connections.rs. left_panel.rs's three copies call it and the file shrinks.
   - With uploads running, it asks first: "2 uploads are on their way to united-humanity.us. Switching stops them where they are; they carry on when you come back."
   - "Manage servers" opens Chat.

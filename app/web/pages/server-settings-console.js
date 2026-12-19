@@ -430,34 +430,107 @@
     return sel;
   }
 
-  function renderChannels(view) {
+  // The table (2026-12-19, the operator: "Can we change this channel section to a single save
+  // button. We can put the save button at the end of the row with the column titles. Also you see
+  // the column displacement from admins and moderators? We should fix that."). One grid holds the
+  // column titles and every row (each row a `display: contents` group, server-settings.html), so a
+  // column is as wide as its widest cell: every picker as wide as its longest choice, under its
+  // title. One Save at the end of the titles' row, greyed while nothing has changed, saves every
+  // changed row and says, row by row, what it saved or what failed and why; a row that failed
+  // keeps what was picked. The desktop app's Server Settings > Channels table is the same
+  // (src/gui/pages/server_settings.rs `draw_channels_admin`).
+
+  /** The view last drawn, so a Save with nothing back from the server can draw it again. */
+  let channelsView = null;
+
+  /** Lines under the table, one per row a Save touched, each green or red. */
+  function channelLines(lines) {
+    const s = document.getElementById('channels-status');
+    if (!s) return;
+    s.textContent = '';
+    s.className = 'fed-status channel-access-lines';
+    for (const l of lines) s.appendChild(el('p', { cls: l.ok ? 'ok' : 'err', text: l.text }));
+  }
+
+  /**
+   * Draw the table from the server's `view`. `kept` maps a channel id to the levels picked for it
+   * that a Save could not set ({ read, post }), shown again so nothing picked is lost.
+   */
+  function renderChannels(view, kept) {
     const list = document.getElementById('channels-list');
     if (!list || !window.i18n) return;
+    const t = window.i18n.t;
+    channelsView = view;
     list.textContent = '';
     const channels = (view && view.channels) || [];
     if (!channels.length) {
-      list.appendChild(el('p', { cls: 'fed-help', text: window.i18n.t('admin.channels_none') }));
+      list.appendChild(el('p', { cls: 'fed-help', text: t('admin.channels_none') }));
       return;
     }
     const reads = (view && view.read_levels) || ['anyone', 'members', 'verified'];
     const posts = (view && view.post_levels) || ['members', 'verified', 'mods'];
+    const save = el('button', { type: 'button', cls: 'channel-access-save', text: t('admin.channels_save') });
+    window.i18n.hint(save, 'admin.channels_save_hint');
+    const grid = el('div', { cls: 'channel-access-grid', role: 'table' }, [
+      el('div', { cls: 'channel-access-row channel-access-titles', role: 'row' }, [
+        el('span', { cls: 'channel-access-head', role: 'columnheader', text: t('server_settings.page.col_name') }),
+        el('span', { cls: 'channel-access-head', role: 'columnheader', text: t('chat.level_read_label') }),
+        el('span', { cls: 'channel-access-head', role: 'columnheader', text: t('chat.level_post_label') }),
+        el('span', { cls: 'channel-access-head', role: 'columnheader' }, [save]),
+      ]),
+    ]);
+    const rows = [];
+    const refresh = function () { save.disabled = !rows.some(function (r) { return r.changed(); }); };
     channels.forEach(function (c) {
       const read = levelPicker(reads, c.read_level, 'admin.channels_read_hint');
       const post = levelPicker(posts, c.post_level, 'admin.channels_post_hint');
-      read.setAttribute('aria-label', '#' + c.name + ': ' + window.i18n.t('chat.level_read_label'));
-      post.setAttribute('aria-label', '#' + c.name + ': ' + window.i18n.t('chat.level_post_label'));
-      const save = el('button', { type: 'button', text: window.i18n.t('admin.channels_save') });
-      window.i18n.hint(save, 'admin.channels_save_hint');
-      save.addEventListener('click', function () {
-        run('channels.access', { channel: c.id, read: read.value, post: post.value }, 'channels-status', function (r) { renderChannels(r.data); });
-      });
-      list.appendChild(el('div', { cls: 'fed-add-row channel-access-row', 'data-channel': c.id }, [
-        el('span', { cls: 'fed-name', text: '#' + c.name }),
-        el('label', { text: window.i18n.t('chat.level_read_label') + ' ' }, [read]),
-        el('label', { text: window.i18n.t('chat.level_post_label') + ' ' }, [post]),
-        save,
+      read.setAttribute('aria-label', '#' + c.name + ': ' + t('chat.level_read_label'));
+      post.setAttribute('aria-label', '#' + c.name + ': ' + t('chat.level_post_label'));
+      const k = kept && kept[c.id];
+      if (k) { read.value = k.read; post.value = k.post; }
+      const row = { c: c, read: read, post: post, changed: function () { return read.value !== c.read_level || post.value !== c.post_level; } };
+      rows.push(row);
+      read.addEventListener('change', refresh);
+      post.addEventListener('change', refresh);
+      grid.appendChild(el('div', { cls: 'channel-access-row', role: 'row', 'data-channel': c.id }, [
+        el('span', { cls: 'fed-name', role: 'cell', text: '#' + c.name }),
+        el('span', { role: 'cell' }, [read]),
+        el('span', { role: 'cell' }, [post]),
+        el('span', { role: 'cell' }),
       ]));
     });
+    save.addEventListener('click', function () { saveChannels(rows); });
+    refresh();
+    list.appendChild(grid);
+  }
+
+  /** Save every changed row, one channels.access each, then draw the server's answer and a line per row. */
+  async function saveChannels(rows) {
+    const t = window.i18n.t;
+    const changed = rows.filter(function (r) { return r.changed(); });
+    if (!changed.length) return;
+    status('channels-status', 'Working...', true);
+    const lines = [];
+    const kept = {};
+    let latest = null;
+    for (const r of changed) {
+      const read = r.read.value;
+      const post = r.post.value;
+      const what = [];
+      if (read !== r.c.read_level) what.push(t('chat.level_read_label'));
+      if (post !== r.c.post_level) what.push(t('chat.level_post_label'));
+      try {
+        const res = await A.adminRun('channels.access', { channel: r.c.id, read: read, post: post });
+        if (res && res.data) latest = res.data;
+        lines.push({ ok: true, text: t('server_settings.page.channels_saved_row', { name: r.c.name, what: what.join(', ') }) });
+      } catch (e) {
+        kept[r.c.id] = { read: read, post: post };
+        lines.push({ ok: false, text: t('server_settings.page.channels_not_saved_row', { name: r.c.name, why: e && e.message ? e.message : String(e) }) });
+      }
+    }
+    renderChannels(latest || channelsView, kept);
+    channelLines(lines);
+    if (logOpen) loadLog();
   }
 
   function loadChannels() {

@@ -27,6 +27,24 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, Chat without the server strip, and one Save for the channels table
+
+On a computer, the Chat page no longer draws the server strip under the top menu (desktop and
+website): its rooms list names the server the app is on, and a click on another server's room
+switches to it. Media, Watch and Server Settings keep the strip; a phone's Chat still folds it into
+its header. In Server Settings > Channels (desktop) and the website's Server settings page's
+Channels panel, each row's Save is gone: one Save at the end of the column titles saves every
+changed row at once, greyed while nothing has changed, and a line per row says what it saved or
+why not. The columns have fixed widths, so every picker is as wide as its longest choice and each
+column lines up under its title. Updated in the commit: `docs/design/media-round-5-plan.md` 3.11,
+`docs/design/server-settings-page.md`, `docs/design/chat-access.md`,
+`docs/design/app-bottom-strip.md`, `docs/design/navigation-redesign.md` 13.17. Out of date:
+
+- `docs/admin/federation-live-check.md`, step 1: after ticking Federated, press Save at the end
+  of the table's titles;
+- any guide or help that sends a reader to the strip's Switch on the Chat page (none found today
+  in `docs/user/`, `docs/admin/` or `data/help/`).
+
 ### 2026-12-18, the ship's status is part of Your home: one chart for the ship's power and the home's
 
 The Ship status page is gone: its power, water and air are Your home's widgets now (the menu's Play

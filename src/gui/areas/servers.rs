@@ -39,8 +39,12 @@ pub struct ServersArea {
     pub server_settings_tab: u8,
     /// Per-channel-row draft state for the Channels spreadsheet — keyed
     /// by channel id, value is the in-flight edit (name, desc, flags).
-    /// Saved when the user clicks the row's Save button.
+    /// A row has one only while it differs from its channel (2026-12-19), and
+    /// the table's one Save sends every row that has one.
     pub server_settings_channel_drafts: std::collections::HashMap<String, ChannelDraft>,
+    /// What the Channels table's last Save did, a line per row it touched: saved, or not saved
+    /// and why (2026-12-19). Drawn under the titles' Save.
+    pub server_settings_channel_lines: Vec<StatusLine>,
     /// Pending "new channel" row at the bottom of the Channels grid.
     pub server_settings_new_channel: ChannelDraft,
     /// Cached server-wide settings received from the relay (v0.200.0).
@@ -155,6 +159,7 @@ impl Default for ServersArea {
             server_check_error: String::new(),
             server_settings_tab: 0,
             server_settings_channel_drafts: std::collections::HashMap::new(),
+            server_settings_channel_lines: Vec::new(),
             server_settings_new_channel: ChannelDraft::default(),
             server_settings: None,
             server_settings_requested: false,

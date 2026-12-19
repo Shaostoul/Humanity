@@ -1007,8 +1007,10 @@ pub struct ChatChannel {
 }
 
 /// In-flight edit state for one row of the Server Settings → Channels
-/// spreadsheet (v0.188.0). Cloned from the live channel into the draft
-/// when the row is opened, written back via slash command on Save.
+/// spreadsheet (v0.188.0). Held only while the row differs from its channel
+/// (2026-12-19): an untouched row shows the channel as the server last sent
+/// it, and the table's one Save sends each row that has a draft as
+/// `channel_update`.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default)]
 pub struct ChannelDraft {

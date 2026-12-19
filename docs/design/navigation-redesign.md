@@ -1431,7 +1431,7 @@ how it spans the entire bottom?"). Built whole, native first, the website mirror
    through `--hos-wip-h`, resized from its top and left edges, kept in the browser
    (`hos_chat_box`). In it is the Chat page itself (`/chat/?box=1` in a frame of the site), its top
    menu, strip, footer and buttons hidden, its header folded away as on a phone, its people list and
-   (on a computer's width) its server strip gone. Closed, the box is only hidden, so its chat stays
+   (on a computer's width, as on the Chat page itself since 2026-12-19) its server strip gone. Closed, the box is only hidden, so its chat stays
    connected and tells the counts to the page around it (`chat-notify.js` `renderCounts`, a message
    to this site only). With the corners, the page's tint keeps off the box (a notch cut from it) and
    runs along its top and left edges, and Society's blue faces inward inside it. The Notices are

@@ -1,7 +1,12 @@
 //! The server strip (Media round 5, docs/design/media-round-5-plan.md 3.11, lane 1E,
-//! 2026-10-12): a bar fixed under the top menu on the four pages whose content belongs to one
-//! server (Media, Watch, Chat and Server Settings) that says which server that is, and offers
-//! Switch. The operator's ask, in his words: "add like a fixed label just below the top menu
+//! 2026-10-12): a bar fixed under the top menu on the three pages whose content belongs to one
+//! server (Media, Watch and Server Settings) that says which server that is, and offers Switch.
+//! Chat was the fourth until 2026-12-19, when the operator asked for it to go there: "On the
+//! dedicated chat page we have two locations where it shows what server is our active one. The
+//! top just under the life button that we want to get rid of". Chat's rooms list names the server
+//! the app is on and lists the others; a click on another server's room (or its cog) makes the
+//! same switch as Switch here (`GuiState::switch_to_server`). On a phone Chat still folds the
+//! strip into its header ([`draw_folded`]). The operator's ask, in his words: "add like a fixed label just below the top menu
 //! that says what server we're looking at. That way even if I scroll down the huge blue section
 //! I can still see that I'm on united-humanity.us".
 //!
@@ -25,7 +30,7 @@
 //! WHERE IT IS DRAWN: `dispatch::draw_tool_page` calls [`draw`] for the pages [`shown_on`] names
 //! and no other, before the page draws. lib.rs adds the top menu's panel before that call, so egui
 //! stacks this panel under the menu, above the page's own panels, across the whole width, and it
-//! never scrolls with the page. An in-world screen showing one of the four pages shows it too.
+//! never scrolls with the page. An in-world screen showing one of the three pages shows it too.
 //!
 //! Colours are theme tokens only (tests/theme_token_lint.rs); the dots are painted circles, not
 //! glyphs (tests/icon_glyph_lint.rs). What the strip remembers between frames (Switch's list
@@ -47,8 +52,9 @@ use crate::gui::{GuiPage, GuiState};
 /// The strip's panel id: what egui stacks under the top menu, and what the tests look for.
 pub(crate) const STRIP_ID: &str = "server_strip";
 
-/// The pages that show the strip: the ones whose content is one server's.
-pub(crate) const PAGES: [GuiPage; 4] = [GuiPage::Files, GuiPage::Watch, GuiPage::Chat, GuiPage::ServerSettings];
+/// The pages that show the strip: the ones whose content is one server's, but Chat, whose rooms
+/// list names the server (2026-12-19).
+pub(crate) const PAGES: [GuiPage; 3] = [GuiPage::Files, GuiPage::Watch, GuiPage::ServerSettings];
 
 /// Every word the strip puts on screen. The website's strip says the same where the two do the
 /// same thing (web/shared/server-strip.js `STRIP_WORDS`): Switch, Connected, and the label.
@@ -67,11 +73,11 @@ pub(crate) const STAY: &str = "Stay here";
 /// How wide Switch's list is, and each of its rows.
 const LIST_WIDTH: f32 = 320.0;
 
-/// Whether `page` shows the strip. Chat on a phone folds it into its one header row
-/// (pages/chat/phone_header.rs, 2026-11-27: the server's name in the title, Switch server in the
-/// room's menu, [`draw_folded`]).
+/// Whether `page` shows the strip. Chat does not (its rooms list names the server); on a phone
+/// it folds the strip into its one header row instead (pages/chat/phone_header.rs, 2026-11-27:
+/// the server's name in the title, Switch server in the room's menu, [`draw_folded`]).
 pub(crate) fn shown_on(page: GuiPage) -> bool {
-    PAGES.contains(&page) && !(page == GuiPage::Chat && humanity_core::platform::device::phone())
+    PAGES.contains(&page)
 }
 
 /// The server's words for a header's title: its own name (or the name it was saved under), else

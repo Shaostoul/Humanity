@@ -39,8 +39,8 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
     // The person's hint mode, for every control's plain-language hint this
     // frame (`widgets/hint.rs`): Full and Hover show them, Off hides them.
     super::widgets::hint::set_mode(ctx, state.prefs.settings.hint_display);
-    // The server strip (Media round 5, 3.11): which server Media, Watch, Chat and Server Settings
-    // show, fixed under the top menu. Its panel goes in before the page's own, so it sits above
+    // The server strip (Media round 5, 3.11): which server Media, Watch and Server Settings show
+    // (Chat's rooms list names it, 2026-12-19), fixed under the top menu. Its panel goes in before the page's own, so it sits above
     // them across the whole width and does not scroll with the page.
     if super::pages::server_strip::shown_on(page) {
         super::pages::server_strip::draw(ctx, theme, state);

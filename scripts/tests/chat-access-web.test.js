@@ -12,8 +12,9 @@
 //  3. The chat's line above the box says who can read the channel, and what I may post, by the
 //     channel's levels and my rank; a direct message has none.
 //  4. A poster below verified has their links, pictures and files drawn as plain words.
-//  5. The Server settings page's Channels panel draws each channel's two pickers and Save runs the
-//     registry's channels.access with what was picked.
+//  5. The Server settings page's Channels panel draws each channel's two pickers in one grid under
+//     its column titles, and the one Save at the end of the titles runs the registry's
+//     channels.access for every changed row, with a line per row (since 2026-12-19).
 //
 // The page scripts run as in the browser, in one shared global scope (node:vm), on the stand-in
 // document of files-web-harness.js where they build elements, and a stub elsewhere.
@@ -246,7 +247,12 @@ test("4. a poster below verified has links, pictures and files drawn as plain wo
 
 // ── 5. The Server settings page's Channels panel ──
 
-test("5. the Server settings page's Channels panel sets who can read and who can post through channels.access", async () => {
+// One Save for the table (2026-12-19), the operator: "Can we change this channel section to a single
+// save button. We can put the save button at the end of the row with the column titles. Also you see
+// the column displacement from admins and moderators? We should fix that." Seen red 2026-12-19 on
+// server-settings-console.js as it was (a Save on every row, each row its own flex line): "one grid
+// holds the titles and the rows, so every column lines up under its title".
+test("5. the Server settings page's Channels panel: one Save at the end of the titles, every changed row saved, a line per row", async () => {
   const doc = H.fakeDocument();
   const list = doc.createElement("div");
   list.setAttribute("id", "channels-list");
@@ -254,41 +260,85 @@ test("5. the Server settings page's Channels panel sets who can read and who can
   statusEl.setAttribute("id", "channels-status");
   doc.body.append(list, statusEl);
   const ran = [];
-  const view = { channels: [{ id: "lounge", name: "lounge", read_level: "members", post_level: "members" }], read_levels: A.READ_LEVELS, post_levels: A.POST_LEVELS };
+  const chan = (id, read, post) => ({ id, name: id, read_level: read, post_level: post });
+  const view = { channels: [chan("announcements", "anyone", "mods"), chan("lounge", "members", "members"), chan("news", "members", "members")], read_levels: A.READ_LEVELS, post_levels: A.POST_LEVELS };
   const ctx = { document: doc, console };
   ctx.window = ctx;
-  ctx.i18n = { t, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
+  const tp = (key, vars) => t(key).replace(/\{\{(\w+)\}\}/g, (_m, k) => (vars && k in vars ? String(vars[k]) : ""));
+  ctx.i18n = { t: tp, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
   ctx.HosAdminActions = {
     adminRun: async (action, inputs) => {
       ran.push([action, inputs]);
-      const v = JSON.parse(JSON.stringify(view));
-      v.channels[0].read_level = inputs.read;
-      v.channels[0].post_level = inputs.post;
-      return { message: "done", data: v };
+      if (inputs.channel === "news") throw new Error("There is no channel #news.");
+      const c = view.channels.find((x) => x.id === inputs.channel);
+      c.read_level = inputs.read;
+      c.post_level = inputs.post;
+      return { message: "done", data: JSON.parse(JSON.stringify(view)) };
     },
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(WEB, "pages", "server-settings-console.js"), "utf8"), ctx, { filename: "server-settings-console.js" });
-  ctx.hosAdminChannels.renderChannels(view);
-  const row = all(list).find((e) => e.className.includes("channel-access-row"));
-  assert.ok(row && row.textContent.includes("#lounge"), "the channel's row");
-  const selects = all(row).filter((e) => e.tagName === "SELECT");
-  assert.strictEqual(selects.length, 2, "Who can read and Who can post");
-  assert.deepStrictEqual(selects.map((s) => s.value), ["members", "members"], "each shows the channel's level");
-  assert.deepStrictEqual(all(selects[1]).map((o) => o.textContent), [t("chat.level_members"), t("chat.level_verified"), t("chat.level_mods")]);
-  assert.strictEqual(selects[0].getAttribute("data-i18n-tip"), "admin.channels_read_hint", "with its hint");
-  selects[0].value = "anyone";
-  selects[1].value = "mods";
-  const save = all(row).find((e) => e.tagName === "BUTTON");
-  assert.strictEqual(save.getAttribute("data-i18n-tip"), "admin.channels_save_hint");
+  ctx.hosAdminChannels.renderChannels(JSON.parse(JSON.stringify(view)));
+
+  const grid = all(list).find((e) => e.className.includes("channel-access-grid"));
+  assert.ok(grid, "one grid holds the titles and the rows, so every column lines up under its title");
+  const rows = all(grid).filter((e) => e.className.includes("channel-access-row"));
+  const titles = rows[0];
+  assert.ok(titles.className.includes("channel-access-titles"), "the first row is the column titles");
+  const saves = all(list).filter((e) => e.tagName === "BUTTON");
+  assert.strictEqual(saves.length, 1, "one Save for the whole table");
+  assert.ok(all(titles).includes(saves[0]), "the column titles' row holds no Save");
+  const save = saves[0];
+  assert.strictEqual(save.textContent, t("admin.channels_save"));
+  assert.strictEqual(save.getAttribute("data-i18n-tip"), "admin.channels_save_hint", "with its hint");
+  assert.strictEqual(save.disabled, true, "Save is greyed while nothing has changed");
+  const cells = (row) => row.children.length;
+  assert.ok(rows.every((r) => cells(r) === 4), "every row, the titles' included, has the same four cells");
+
+  const rowOf = (id) => rows.find((r) => r.getAttribute("data-channel") === id);
+  const lounge = rowOf("lounge");
+  assert.ok(lounge && lounge.textContent.includes("#lounge"), "the channel's row");
+  const selects = (row) => all(row).filter((e) => e.tagName === "SELECT");
+  assert.strictEqual(selects(lounge).length, 2, "Who can read and Who can post");
+  assert.deepStrictEqual(selects(lounge).map((s) => s.value), ["members", "members"], "each shows the channel's level");
+  assert.deepStrictEqual(all(selects(lounge)[1]).map((o) => o.textContent), [t("chat.level_members"), t("chat.level_verified"), t("chat.level_mods")]);
+  assert.strictEqual(selects(lounge)[0].getAttribute("data-i18n-tip"), "admin.channels_read_hint", "with its hint");
+
+  selects(lounge)[0].value = "anyone";
+  selects(lounge)[0].dispatch("change");
+  assert.strictEqual(save.disabled, false, "a change makes Save live");
+  selects(lounge)[1].value = "mods";
+  selects(lounge)[1].dispatch("change");
+  selects(rowOf("news"))[1].value = "verified";
+  selects(rowOf("news"))[1].dispatch("change");
   save.click();
   await H.settle();
-  // Compared as JSON: the inputs object was made in the page's own realm.
-  assert.strictEqual(JSON.stringify(ran), JSON.stringify([["channels.access", { channel: "lounge", read: "anyone", post: "mods" }]]), "Save runs channels.access with what was picked");
-  const after = all(list).filter((e) => e.tagName === "SELECT").map((s) => s.value);
-  assert.deepStrictEqual(after, ["anyone", "mods"], "and the panel draws the server's answer");
+  // Compared as JSON: the inputs objects were made in the page's own realm.
+  assert.strictEqual(
+    JSON.stringify(ran),
+    JSON.stringify([["channels.access", { channel: "lounge", read: "anyone", post: "mods" }], ["channels.access", { channel: "news", read: "members", post: "verified" }]]),
+    "one Save sends every changed row, and only those, with what was picked"
+  );
+  const lines = all(statusEl).filter((e) => e.tagName === "P");
+  assert.deepStrictEqual(
+    lines.map((l) => [l.className, l.textContent]),
+    [
+      ["ok", tp("server_settings.page.channels_saved_row", { name: "lounge", what: t("chat.level_read_label") + ", " + t("chat.level_post_label") })],
+      ["err", tp("server_settings.page.channels_not_saved_row", { name: "news", why: "There is no channel #news." })],
+    ],
+    "a line per row: what it saved, or what failed and why"
+  );
+  const after = all(list).filter((e) => e.className.includes("channel-access-row") && e.getAttribute("data-channel"));
+  const now = (id) => selects(after.find((r) => r.getAttribute("data-channel") === id)).map((s) => s.value);
+  assert.deepStrictEqual(now("lounge"), ["anyone", "mods"], "the table draws the server's answer");
+  assert.deepStrictEqual(now("news"), ["members", "verified"], "a row that failed keeps what was picked");
+  const saveAfter = all(list).find((e) => e.tagName === "BUTTON");
+  assert.strictEqual(saveAfter.disabled, false, "and Save stays live for it");
+
   const adminHtml = fs.readFileSync(path.join(WEB, "pages", "server-settings.html"), "utf8");
   assert.ok(adminHtml.includes('id="channels-panel"') && adminHtml.includes('id="channels-list"'), "server-settings.html has the panel");
+  assert.match(adminHtml, /\.channel-access-grid\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(4, max-content\)/, "the table is one grid of four columns, each as wide as its widest cell");
+  assert.match(adminHtml, /\.channel-access-row\s*\{\s*display:\s*contents;/, "each row lays its cells into the grid's columns");
   assert.ok(adminHtml.indexOf('src="/shared/i18n.js"') < adminHtml.indexOf("/shared/shell.js"), "the words load before the shell");
 });
 // ── 6. A room that is gone ──

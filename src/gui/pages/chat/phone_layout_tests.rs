@@ -372,8 +372,9 @@ fn nothing_is_cut_off_or_overlapping() {
 }
 
 /// What a desktop window of 1280 x 800 shows of the Chat page, laid out with this thread's view
-/// being a phone or not: Ok when it is the desktop's (the server strip's Switch, the room header's
-/// Copy link, Attach, Send in the box's row, none of the phone's controls), else what is missing.
+/// being a phone or not: Ok when it is the desktop's (the room header's Copy link, Attach, Send in
+/// the box's row, no server strip since 2026-12-19, none of the phone's controls), else what is
+/// missing.
 fn desktop_check(phone_view: bool) -> Result<(), String> {
     humanity_core::platform::device::set_phone_preview_here(Some(phone_view));
     let _here = PhoneHere;
@@ -386,7 +387,10 @@ fn desktop_check(phone_view: bool) -> Result<(), String> {
     let out = settled(&ctx, &theme, &mut state, &desktop);
     let need = |ok: bool, what: &str| if ok { Ok(()) } else { Err(what.to_string()) };
     need(phone::drawn(&ctx, "header").is_none(), "the desktop draws the phone's header")?;
-    need(!texts_exactly(&out, crate::gui::pages::server_strip::SWITCH).is_empty(), "the desktop lost the server strip's Switch")?;
+    // The operator, 2026-12-19: "On the dedicated chat page we have two locations where it shows
+    // what server is our active one. The top just under the life button that we want to get rid
+    // of". The rooms list names the server; the strip's Switch is not drawn.
+    need(texts_exactly(&out, crate::gui::pages::server_strip::SWITCH).is_empty(), "the desktop's Chat draws the server strip")?;
     need(!texts_exactly(&out, humanity_core::i18n::t("chat.copy_link")).is_empty(), "the desktop lost the room header's Copy link")?;
     need(!texts_exactly(&out, humanity_core::i18n::t("chat.attach")).is_empty(), "the desktop lost Attach")?;
     let boxed = ctx.read_response(egui::Id::unique(composer::INPUT_ID)).ok_or_else(|| "the box is not drawn".to_string())?.rect;
@@ -394,10 +398,11 @@ fn desktop_check(phone_view: bool) -> Result<(), String> {
     need(send.iter().any(|s| (s.center().y - boxed.center().y).abs() < boxed.height()), "the desktop's Send left the box's row")
 }
 
-/// THE DESKTOP DOES NOT CHANGE: on a desktop window the server strip, the room's own header with
-/// Copy link, and the input bar's buttons beside the box are drawn as before, and none of the
-/// phone's controls. It passed before the change too (it guards what must stay); that it can fail
-/// is the next test.
+/// THE DESKTOP DOES NOT CHANGE: on a desktop window the room's own header with Copy link and the
+/// input bar's buttons beside the box are drawn as before, and none of the phone's controls (nor,
+/// since 2026-12-19, the server strip: seen red that day with Chat still among the strip's pages,
+/// "the desktop's Chat draws the server strip"). The rest passed before the phone layout too (it guards what must
+/// stay); that it can fail is the next test.
 #[test]
 fn the_desktop_layout_does_not_change() {
     if let Err(what) = desktop_check(false) {
@@ -406,8 +411,8 @@ fn the_desktop_layout_does_not_change() {
 }
 
 /// The desktop check fails when the phone's layout is drawn in the same window, so it is not a
-/// check that cannot fail: the window drawn with the phone's view loses the server strip's Switch
-/// (folded into the phone's header) and gets the phone's header.
+/// check that cannot fail: the window drawn with the phone's view gets the phone's header and
+/// folds the room header's Copy link into its menu.
 #[test]
 fn the_desktop_check_fails_on_the_phone_layout() {
     let got = desktop_check(true);

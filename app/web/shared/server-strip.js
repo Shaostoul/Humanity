@@ -48,6 +48,10 @@
 // Pages that load it (each with ?v= so a change reaches browsers past the
 // service worker's cache-first rule): /files (web/pages/files.html), /watch,
 // /chat (web/chat/index.html, right after shell.js) and /server-settings.
+// Chat draws it only on a phone's width, folded into the room bar's title and
+// its menu's Switch server (web/chat/chat-phone.js, phone.css); on a computer's
+// width chat/layout.css hides it, since the rooms list names the server
+// (2026-12-19, as the desktop app's Chat, src/gui/pages/server_strip.rs).
 //
 // A classic script in the browser (it mounts itself), a CommonJS module under
 // Node, where scripts/tests/server-strip-web.test.js holds it to the plan.

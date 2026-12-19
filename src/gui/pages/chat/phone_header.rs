@@ -20,8 +20,8 @@
 //!   room and Notify me about, chat/mute_menu.rs, as the room row's right-click menu). A direct
 //!   message's menu holds its Report, Block and Mute conversation; a group's, Copy invite.
 //!
-//! A desktop keeps its server strip and its room header as they are (chat.rs
-//! `draw_channel_header`). Colours are theme tokens; the arrow and the dots are painted
+//! A desktop keeps its room header as it is (chat.rs `draw_channel_header`), and draws no server
+//! strip on Chat (2026-12-19: the rooms list names the server, pages/server_strip.rs). Colours are theme tokens; the arrow and the dots are painted
 //! (widgets/icons.rs), not glyphs; every word is by key with its hint. The menu is egui's drop-down
 //! (gui/layers.rs: egui's own, in Foreground) and About this room a page window
 //! (`layers::window`, layer 40). Whether About this room is open lives in egui's memory for the run.

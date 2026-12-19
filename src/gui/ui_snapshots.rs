@@ -2424,6 +2424,18 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
+// Server Settings > ADMIN > Channels (2026-12-19): the snapshots' sample channels (#global,
+// #announcements and #garden, `demo_state`), #announcements posted in by Moderators and admins,
+// the longest choice, which once pushed that row's later columns right of every other row's.
+// Nothing has changed, so the titles' one Save is greyed. Built in memory; nothing is sent.
+#[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
+    fn snapshot_server_settings_channels() {
+    render_page_png("server_settings_channels", 1000, 560, |ctx, theme, state| {
+        settings_panel(ctx, theme, state, crate::gui::pages::server_settings::draw_channels_admin);
+    });
+}
+
 // Server Settings > ADMIN > Alert channels (2026-10-22, docs/design/in-app-ops.md): two
 // channels as the server answers them (addresses by host and last characters only), one off,
 // the add row set to Telegram so its chat box shows, and a test's answer. Built in memory.

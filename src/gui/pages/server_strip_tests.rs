@@ -102,18 +102,21 @@ fn after_switch(s: &GuiState) -> String {
     )
 }
 
-/// The strip is on Media, Watch, Chat and Server Settings, drawn through `draw_tool_page`, and on
-/// no other page; and it names the server, by its host when it has no name (a fresh app is on the
-/// official server, saved under no name). Every page is drawn on an empty state, as the dispatch
-/// table's own coverage test draws them.
+/// The strip is on Media, Watch and Server Settings, drawn through `draw_tool_page`, and on no
+/// other page, Chat included (2026-12-19, the operator: "On the dedicated chat page we have two
+/// locations where it shows what server is our active one. The top just under the life button
+/// that we want to get rid of"); and it names the server, by its host when it has no name (a
+/// fresh app is on the official server, saved under no name). Every page is drawn on an empty
+/// state, as the dispatch table's own coverage test draws them.
 ///
 /// Seen red 2026-10-12 with the strip drawn on every page (`shown_on` returning true): "GuiPage::
-/// None: the strip is drawn on a page that is not one of the four" (the in-game page, whose
-/// drawing stays in lib.rs, is the first in the list).
+/// None: the strip is drawn on a page that is not one of the three" (the in-game page, whose
+/// drawing stays in lib.rs, is the first in the list). Seen red 2026-12-19 with Chat still in
+/// `PAGES`: "GuiPage::Chat: the strip is drawn on a page that is not one of the three".
 #[test]
-fn the_strip_shows_on_the_four_pages_and_no_other() {
+fn the_strip_shows_on_the_three_pages_and_no_other() {
     crate::config::keep_saves_off_disk();
-    let four = [GuiPage::Files, GuiPage::Watch, GuiPage::Chat, GuiPage::ServerSettings];
+    let three = [GuiPage::Files, GuiPage::Watch, GuiPage::ServerSettings];
     for &page in crate::gui::dispatch::ALL_PAGES {
         let (ctx, mut theme) = ctx_and_theme();
         let mut state = GuiState::default();
@@ -124,12 +127,12 @@ fn the_strip_shows_on_the_four_pages_and_no_other() {
         // Since egui 0.37 a panel's id is its parent's (here the root Ui's) salted with its own.
         let strip = egui::ViewportId::ROOT.root_ui_id().with_salt(egui::IdSalt::new(STRIP_ID));
         let drawn = egui::containers::panel::PanelState::load(&ctx, strip).is_some();
-        let expected = four.contains(&page);
+        let expected = three.contains(&page);
         assert_eq!(
             drawn,
             expected,
             "GuiPage::{page:?}: the strip is {}",
-            if expected { "missing from one of the four pages" } else { "drawn on a page that is not one of the four" }
+            if expected { "missing from one of the three pages" } else { "drawn on a page that is not one of the three" }
         );
         if expected {
             let out = out.expect("two frames ran");

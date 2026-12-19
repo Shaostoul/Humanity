@@ -31,9 +31,9 @@ pub(crate) fn draw_row_action(
         return;
     }
     let btn = widgets::Button::danger(admin_erase::ACTION_LABEL).hint("server_settings.admin_erase.action_hint");
-    super::row_button(ui, theme, 200.0, btn, || {
+    if super::row_cell(ui, 200.0, |ui| btn.size(widgets::ButtonSize::Small).min_height(super::CHANNEL_ROW_H).show(ui, theme)) {
         state.identity.admin_erase.confirm = Some(EraseConfirm { target: key.to_string(), name: name.to_string(), typed: String::new() });
-    });
+    }
 }
 
 /// The confirm, while it is open: 10i's words on what the erase does and does not do, a field to
