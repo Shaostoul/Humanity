@@ -8,8 +8,8 @@ folder (rebuilt 2026-12-11, after the documentation audit of that day,
 **How to use it.** Find the part you are about to change and read its document first; a document
 names its code and data files at the top. A document that disagrees with the code is a bug in the
 document: fix it in the same change, and add a "Checked against the code <date>" line saying what you
-corrected. Superseded documents are kept as records of an idea and why it changed; read the one that
-replaced them. Dated audits and increment plans are snapshots and are never rewritten.
+corrected. A superseded document is deleted once its successor holds
+every decision (since 2026-12-19); the successor names the commit where the old text can be read. Dated audits and increment plans are snapshots and are never rewritten.
 
 **Adding a document.** A system document follows the eight parts the 2026-12-11 audit used: what it is
 for, how it works, data and modding, interfaces, rules that must stay true, limits and known gaps, what
@@ -32,7 +32,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The server, the network and accounts](#the-server-the-network-and-accounts)
 - [Community, safety and governance](#community-safety-and-governance)
 - [Product direction and reach](#product-direction-and-reach)
-- [Superseded: kept as records](#superseded-kept-as-records)
+- [Superseded documents](#superseded-documents)
 - [Dated records: audits and increment plans](#dated-records-audits-and-increment-plans)
 - [Folders](#folders)
 
@@ -354,22 +354,22 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [A village pilot on phones: what would stop daily use, and what to build first](mobile-pilot.md)
 - [The tester's path on a phone (2026-11-27)](phone-tester-path.md)
 
-## Superseded: kept as records
+## Superseded documents
 
-Each is the record of an idea that changed. The document after the arrow is the one to read.
-
-- [architecture.md](architecture.md): replaced by [DESIGN.md](DESIGN.md)
-- [Engine Entrypoint Constraints](engine_entrypoints.md): replaced by [frame-loop.md](frame-loop.md)
-- [HumanityOS: Gameplay Systems & Loops (holistic map)](gameplay-loops.md): replaced by [activities.md](activities.md)
-- [Knowledge Tab Architecture (Markdown Explorer)](knowledge_tab_architecture.md): replaced by [library-catalog.md](library-catalog.md)
-- [Library: federated file/media catalog + curated directories](library.md): replaced by [files-showcase.md](files-showcase.md)
-- [Report System Design (v0.188+)](report-system.md)
-- [Server Membership Model](server-membership.md): replaced by [accounts-on-a-server.md](accounts-on-a-server.md)
-- [Shader organization: why one megashader, and the plan to split its SOURCE](shader-organization.md): replaced by [materials-and-pipelines.md](materials-and-pipelines.md)
-- [Studio + Streaming: design](studio-streaming.md): replaced by [streaming.md](streaming.md)
-- [Tiered AI System Design (Public Draft)](tiered_ai_system.md): replaced by [embeddable-ai.md](embeddable-ai.md)
-- [Two-Timeline Offline Model With Explicit Merge Rules](two_timeline_offline_model.md): replaced by [characters-and-servers.md](characters-and-servers.md)
-- [Web vs Native Capability Boundary](web_vs_native_capabilities.md): replaced by [web-native-parity.md](web-native-parity.md)
+The superseded design documents were deleted on 2026-12-19 (the docs condense pass, CLAUDE.md's Keep
+It Stupid Simple rule), once each successor held their decisions. Each successor ends with "Earlier
+documents this replaces", naming the commit where the old text can still be read:
+[DESIGN.md](DESIGN.md) (architecture.md, engine_entrypoints.md),
+[activities.md](activities.md) (gameplay-loops.md),
+[library-catalog.md](library-catalog.md) (knowledge_tab_architecture.md),
+[files-showcase.md](files-showcase.md) (library.md),
+[blocking-and-safe-mode.md](blocking-and-safe-mode.md) (report-system.md),
+[accounts-on-a-server.md](accounts-on-a-server.md) (server-membership.md),
+[materials-and-pipelines.md](materials-and-pipelines.md) (shader-organization.md),
+[studio-watch.md](studio-watch.md) (studio-streaming.md, its first vision moved in),
+[embeddable-ai.md](embeddable-ai.md) (tiered_ai_system.md),
+[characters-and-servers.md](characters-and-servers.md) (two_timeline_offline_model.md) and
+[web-native-parity.md](web-native-parity.md) (web_vs_native_capabilities.md).
 
 ## Dated records: audits and increment plans
 

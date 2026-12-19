@@ -41,7 +41,7 @@ do this? Do we have to go through Google?"
 
 Related: `docs/PRIORITIES.md` TIER 1 items 2, 3 and 4;
 `docs/accord/conformance_gaps.md` ("Contact consent cannot be withdrawn");
-`docs/design/report-system.md` (an older, mostly unbuilt report design this
+`docs/design/report-system.md` (deleted) (an older, mostly unbuilt report design this
 document supersedes for direct messages); `docs/design/p2p-groups.md`.
 
 ---
@@ -316,7 +316,7 @@ in `web/chat/chat-ui.js`); native says nothing.
 
 ### 3.6 Earlier designs and attempts
 
-- `docs/design/report-system.md` (v0.188 era): a full three-context report
+- `docs/design/report-system.md` (deleted) (v0.188 era): a full three-context report
   design. Only its smallest part exists (the slash command). Its DM section
   asks the reporter to "copy-paste" messages and signs reports with Ed25519;
   both are superseded by sealed sender and Dilithium3 identity. Section 8
@@ -2299,10 +2299,17 @@ on any server.
   shipped in v0.425.0; the in-chat list residual moves here), and point TIER
   1 items 3 and 4 and TIER 2 item 6's certificate and native TURN entries at
   this document.
-- `docs/design/report-system.md`: a note at the top that section 8 here
+- `docs/design/report-system.md` (deleted): a note at the top that section 8 here
   replaces its DM section.
 - `docs/FEATURES.md` and `docs/PAGES.md` when Settings > Safety and the
   Reports page exist.
 - The in-app privacy explanation (the privacy tier screen) for the address
   facts in 7.1 until increment 9 ships, as PRIORITIES TIER 1 item 4 already
   asks.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1555bff85:docs/design/report-system.md`.
+
+- `report-system.md` (at 1555bff85): the first design of the chat's Report button across direct messages, groups and servers, before sections 8 and 10e here replaced it (reports by key, signed, kept 90 days after a decision).

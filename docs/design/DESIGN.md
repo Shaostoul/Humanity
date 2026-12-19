@@ -99,3 +99,26 @@ DESIGN.md exists to assert **design as law**, not to enumerate content.
 Good design prevents abuse by making abuse impossible to hide.
 
 Design is restraint applied deliberately, so freedom remains real.
+
+## Carried from architecture.md and engine_entrypoints.md
+
+The two early documents this one replaces held rules that still stand:
+
+- **Code is downstream of truth.** The engine implements constraints, enforces invariants and runs
+  state changes; it never redefines a rule, overrides the Accord or encodes policy quietly.
+- **Determinism by default.** Given the same inputs, the engine gives the same outputs; anything
+  nondeterministic says so (today: seeded random streams per system, ecs-and-systems.md).
+- **Data is checked.** Data is validated against its schema when it is read; data that fails is
+  refused or moved aside, with the reason said plainly, never silently used.
+- **Interfaces show, never invent.** The app's pages and tools may show state, explain causes and
+  help authoring; they may not invent truth, hide which rule applied or skip validation.
+- **Degrade safely.** When an optional part is missing, the rest keeps working and says what is
+  missing.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/design/architecture.md`.
+
+- `architecture.md` (at 1e9c3e1c5): the early "architecture as law" statement (the Accord, design, data, engine and interface layers; its `design/systems/` folders and five-phase update were never built that way). Its rules are folded in above under "Carried from architecture.md and engine_entrypoints.md".
+- `engine_entrypoints.md` (at 1e9c3e1c5): the pre-code rule that no engine code be written before the Accord, schemas and failure modes were complete; its determinism and authority rules are folded in above.

@@ -179,7 +179,7 @@ one Off by hand is the nearest thing to it.
   **alternate direction, not the plan.** The architecture being built is
   relay-authoritative. That doc carries its own correction banner. Do not build
   from it without a deliberate decision to change direction.
-- `docs/design/two_timeline_offline_model.md` (marked Accepted: a local timeline
+- `docs/design/two_timeline_offline_model.md` (deleted) (marked Accepted: a local timeline
   that is always writable plus a canonical online timeline with explicit merge
   rules) was never built and is superseded: per-server saves are made fresh and
   only your name, look and outfit cross, so nothing from your own world merges

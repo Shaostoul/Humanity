@@ -125,12 +125,10 @@ branch, landing after review). The rest is yours, ranked by how often it is read
    (47 KB), `docs/ai/release.md` (41 KB) and `docs/ai/orchestrator.md` (33 KB). Cut repetition
    and move incident stories to `docs/history/gotcha-incidents.md`, keeping every command, path,
    number and rule. Start after the CLAUDE.md trim lands, since it may move text into them.
-3. **Superseded design docs:** 26 files in `docs/design/` carry a "Superseded" banner, 1.78 MB in
-   all (the 2026-12-11 audit, `docs/dev/docs-audit-2026-12-11.md`, bannered them rather than
-   removing them). The KISS rule (CLAUDE.md) says remove what is superfluous: delete each one whose
-   successor holds all its decisions (git keeps the old text; name the commit in the successor's
-   "Superseded" note), fold any decision the successor lacks into it first, redirect every link,
-   and update `docs/design/README.md`. Dated snapshots stay.
+3. **Superseded design docs:** done 2026-12-19 for the twelve `docs/design/README.md` listed as
+   superseded (each successor ends with "Earlier documents this replaces" and the commit). Still
+   bannered elsewhere: about 34 short docs in `docs/game/`, `docs/network/`, `docs/native/`,
+   `docs/contributor/`, `docs/admin/` and `docs/reference/`, for a later pass.
 4. **Old drafts:** `docs/reference/research/2026-12-08-org-round8/` keeps v13 to v16 of its
    design (1.0 MB) beside the current `design.md` (v17). Delete the four, and have the README name
    the commit where each can be read.

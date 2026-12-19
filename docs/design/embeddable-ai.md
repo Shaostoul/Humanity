@@ -1083,3 +1083,10 @@ place written as a name that is not one ("Second Street"), on the whole line and
 word still arriving is left for the next piece), falling back to a written line. Deliberately narrow:
 an invented place built from other words ("the Grand Atrium") passes, and a place word used as a verb
 ("a ship docks") is stopped.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/design/tiered_ai_system.md`.
+
+- `tiered_ai_system.md` (at 1e9c3e1c5): the earlier proposal to route between local and cloud AI in tiers; cloud AI is under "What we will not build" here.

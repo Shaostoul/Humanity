@@ -123,3 +123,25 @@ entry; code: src/net/live.rs, src/relay/live.rs, web/pages/watch.html.
 
 - Which rung set is the default ladder (1080/480/144 vs 720/360)?
 - Does the public relay offer transcoding to everyone or per-role?
+
+## The first vision (2026-05-20)
+
+The operator's first studio and viewer vision, moved here word for word from studio-streaming.md
+(deleted 2026-12-19). Point 1 is now CLAUDE.md's "Web MIRRORS native" rule; the rest stand as the
+vision the Studio and Watch increments are measured against.
+
+1. **Web mirrors native.** The native chat page is the canonical design ("great, loving it"); the web chat is the old/broken UI and must be rebuilt as a *child* of the native parent, same GUI/UX/pages/style/theme. egui is less capable than HTML/CSS, so native is designed within its constraints and web mirrors (web may not exceed/diverge). This is already the CLAUDE.md "Rust-first canonical UI" rule; the gap is execution (web chat is stale).
+2. **Studio widget moves to the RIGHT rail**, not the left. For a streamer (the operator), it sits at the **top, above Friends**.
+3. The studio widget holds **commonly-used buttons** + a button to open a **large Studio modal** (full streaming control surface: analytics, metrics, buttons, configs, dropdowns, sliders, variables, settings).
+4. **Chat docked under the studio widget**: the studio area has a chat at its bottom (e.g. the operator's relay #global), with the **text-entry at the TOP** (closest to the studio controls) and messages **newest-at-top → oldest-at-bottom** (inverted from the normal chat page).
+5. Below the studio area: the normal chat-page **Friends list**. Under each **streaming friend**: a **simplified viewer widget**, a paused video frame (last loaded frame from their stream).
+6. A **dedicated viewer modal** for focusing on one/multiple streams: video on top (where the studio widget is), chat on the bottom.
+7. **Persistent streaming.** Streaming must continue even when the operator leaves the Studio page, navigating to ANY HumanityOS page keeps the stream live. (Global session, not page-bound.)
+8. **Privacy guard.** While streaming, if the user navigates to a sensitive page and clicks a dangerous action (e.g. "view my recovery phrase"), auto-hide/obscure the stream so secrets never go out live.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/design/studio-streaming.md`.
+
+- `studio-streaming.md` (at 1e9c3e1c5): the operator's 2026-05-20 studio, chat-rail and viewer vision, from when the desktop app had no streaming transport; the vision is kept above under "The first vision (2026-05-20)".

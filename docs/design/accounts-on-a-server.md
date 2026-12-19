@@ -22,7 +22,7 @@ desktop `src/net/identity.rs`, `src/gui/pages/settings.rs`, `src/gui/pages/own_p
 [key-cards.md](key-cards.md), [privacy-notice.md](privacy-notice.md),
 [blocking-and-safe-mode.md](blocking-and-safe-mode.md) section 10i,
 [server_federation.md](../network/server_federation.md) (profile copies between servers). Replaces
-[server-membership.md](server-membership.md), which described routes and a "home server" that do not
+`docs/design/server-membership.md` (deleted), which described routes and a "home server" that do not
 exist.
 
 ## 1. What it is for
@@ -262,3 +262,10 @@ posts.
 - Tests: `src/relay/storage/account_left_behind_tests.rs`, the tests in `sign_ups.rs` and
   `erased_accounts.rs`, `src/relay/audience_tests.rs`, `scripts/tests/erase-sign-up-again.test.js`,
   `scripts/tests/admin-erase-web.test.js`.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/design/server-membership.md`.
+
+- `server-membership.md` (at 1e9c3e1c5): the member-tier model first proposed for a server (with `/api/join` and `/api/leave` routes that were never built).

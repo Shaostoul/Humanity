@@ -327,3 +327,10 @@ Implementation notes (future): the relay would run two GameWorld instances
 envelope has carried "character_mode" since v0.472 exactly for this. The mall
 link = presence-only cross-broadcast of position updates within the mall zone
 bounds, tagged so clients render other-net players as visitors (no trade UI).
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/design/two_timeline_offline_model.md`.
+
+- `two_timeline_offline_model.md` (at 1e9c3e1c5): the February 2026 two-timeline decision (a local timeline beside a server's, events merged by rules), marked Accepted but never built: each server keeps its own save instead.

@@ -245,3 +245,10 @@ On 2026-12-08: 3,743 rows across 16 lists, 141 of them made up. The design holds
 | 5 | Pictures: each thing's icon or model render on its tile and entry (the asset already exists for many items). | An image column in categories.csv; the model viewer for 3D. |
 | 6 | Comparison: pick two to five things and see them side by side; the spreadsheet's columns chosen and saved per list. | A selection in the view state; a saved column set per list. |
 | 7 | Scale: an inverted search index, filters by number range ("grows in 60 days or less"). | Measured need first. |
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/design/knowledge_tab_architecture.md`.
+
+- `knowledge_tab_architecture.md` (at 1e9c3e1c5): the March 2026 plan for a "Knowledge tab" markdown explorer (a file tree, a rendered page and an outline, over an allowlist of folders), which the Library replaced.
