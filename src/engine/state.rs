@@ -287,6 +287,9 @@ pub(crate) struct EngineState {
     /// (station - ship frame) this frame, f32: the scene pass renders
     /// the whole home at this offset; ~zero while riding aboard.
     pub(crate) station_off: Vec3,
+    /// The home's turn in render space this frame (`station::home_render_rot`): the identity
+    /// riding, the ship's attitude off its frame. With `station_off` it is [`HomeFrame`].
+    pub(crate) home_rot: Quat,
     /// Aboard flag for gating home-local physics (walls, floors,
     /// elevators): inside the ship's hull. False when the home is far away
     /// in orbit, and false out beside the ship too, where you still ride
@@ -1338,4 +1341,76 @@ pub(crate) struct SceneDrawLists<'a> {
     pub(crate) transparent: &'a [RenderObject],
     pub(crate) overlay: &'a [RenderObject],
     pub(crate) ring_lines: &'a [crate::renderer::line::LineVertex],
+}
+
+/// Where the home's frame stands in render space this frame: everything the home holds (its draw
+/// lists, its lights, its labels, the generated ship's patches) is in home metres, hull axes, and
+/// is drawn at `rot * p + off` (`EngineState::home_frame`). Riding the station `rot` is the
+/// identity and `off` about zero; off the ship's frame `off` is where the ship is and `rot` its
+/// attitude (world-frames-and-coordinates.md section 2.2a, rung 6).
+///
+/// Every site that DRAWS or PROJECTS the home's contents uses both halves: the scene pass's lists,
+/// the lights, the shadow casters (the lists are moved before the atlas), temporal anti-aliasing's
+/// home motion, the labels and markers, and the zone view's patch selection; and every site that
+/// puts the camera into home metres uses `to_home`. The interactions within metres of the home
+/// (sight lines, the walk-up target, the death pack's reach, screen aiming and editing, the room
+/// light probes' boxes) use the translation alone: the turn differs from the identity only while
+/// the ship's frame has let go, which is past its reach (733 km for the world ship), where none
+/// of them applies, and the probes' boxes must stay square to the axes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct HomeFrame {
+    pub(crate) rot: Quat,
+    pub(crate) off: Vec3,
+}
+
+impl HomeFrame {
+    /// A frame moved and not turned, as the home is riding (the tests' shorthand).
+    #[cfg(test)]
+    pub(crate) fn at(off: Vec3) -> Self {
+        Self { rot: Quat::IDENTITY, off }
+    }
+    /// A home point in render space.
+    pub(crate) fn to_render(&self, p: Vec3) -> Vec3 {
+        self.rot * p + self.off
+    }
+    /// A render point in home metres.
+    pub(crate) fn to_home(&self, p: Vec3) -> Vec3 {
+        self.rot.inverse() * (p - self.off)
+    }
+    /// The same as one matrix, home to render.
+    pub(crate) fn matrix(&self) -> glam::Mat4 {
+        glam::Mat4::from_rotation_translation(self.rot, self.off)
+    }
+    /// True when drawing the home needs no change to its lists (riding, at the origin).
+    pub(crate) fn is_identity(&self) -> bool {
+        self.rot == Quat::IDENTITY && self.off.length_squared() <= 1.0e-6
+    }
+}
+
+impl EngineState {
+    /// This frame's [`HomeFrame`]: `home_rot` and `station_off`.
+    pub(crate) fn home_frame(&self) -> HomeFrame {
+        HomeFrame { rot: self.home_rot, off: self.station_off }
+    }
+}
+
+#[cfg(test)]
+mod home_frame_tests {
+    use super::HomeFrame;
+    use glam::{Quat, Vec3};
+
+    /// THE HOME'S FRAME (world frames 2.2a, rung 6): a home point goes out to render space and
+    /// back to where it was; the matrix puts it where `to_render` does; a frame with a turn or an
+    /// offset is not the identity, and the one riding at the origin is.
+    #[test]
+    fn the_home_frame_turns_and_moves_home_points_and_undoes_both() {
+        let f = HomeFrame { rot: Quat::from_rotation_y(0.8) * Quat::from_rotation_x(-0.4), off: Vec3::new(1200.0, -35.0, 80.0) };
+        let p = Vec3::new(3.0, 1.5, -7.0);
+        let r = f.to_render(p);
+        assert!((r - (f.rot * p + f.off)).length() < 1e-4);
+        assert!((f.to_home(r) - p).length() < 1e-3, "{} against {p}", f.to_home(r));
+        assert!((f.matrix().transform_point3(p) - r).length() < 1e-3);
+        assert!(!f.is_identity() && !HomeFrame { rot: f.rot, off: Vec3::ZERO }.is_identity() && !HomeFrame::at(f.off).is_identity());
+        assert!(HomeFrame::at(Vec3::ZERO).is_identity());
+    }
 }

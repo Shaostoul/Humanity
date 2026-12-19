@@ -152,6 +152,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // scene pass applies to home content (v0.911: the
         // ghost-markers half of the vanishing-home bug).
         state.gui_state.world.station_off = state.station_off;
+        state.gui_state.world.home_rot = state.home_rot;
         // Where the compass's N goes: true north, aboard too.
         state.gui_state.world.compass_north_yaw = humanity_ship::station::compass_north_yaw(
             state.camera.surface_mode,
@@ -162,7 +163,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (engine::net_route::nameplate_labels).
         state.gui_state.world.crew_labels = crate::engine::net_route::nameplate_labels(
             &state.game_world.world,
-            state.station_off,
+            // Built from the two fields, not state.home_frame(): a method call would borrow all
+            // of the state inside egui's closure, which already holds gui_state mutably.
+            crate::engine::state::HomeFrame { rot: state.home_rot, off: state.station_off },
             &|p| crate::engine::block::hides_player(&state.gui_state, p),
         );
 

@@ -238,6 +238,9 @@ pub(crate) fn run(state: &mut EngineState) {
         let off = new_pos - state.ship_world_pos;
         state.station_off =
             Vec3::new(off.x as f32, off.y as f32, off.z as f32);
+        // ...and its turn: the identity riding, the ship's attitude off its frame, so the ship seen
+        // from past its reach stands as it flies (world frames 2.2a, rung 6; state::HomeFrame).
+        state.home_rot = humanity_ship::station::home_render_rot(state.station_ride, state.station_world_rot).as_quat();
         // Target marker (v0.885): the station's render-space
         // position IS station_off (render origin = the ship
         // frame). Shown when tracked and out of the hull, at its

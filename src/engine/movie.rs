@@ -479,7 +479,7 @@ pub(crate) fn steer(state: &mut EngineState) {
     // frame, and the hold's descent would sink the frame-lock anchor under it.
     let descend = rec.spec.descends().then_some((rec.spec.descend_half_life_s, rec.spec.descend_floor_m));
     if let Some(p) = pose {
-        let at = Vec3::new(p[0], p[1], p[2]) + state.station_off;
+        let at = state.home_frame().to_render(Vec3::new(p[0], p[1], p[2]));
         for (tr, _c) in state
             .game_world
             .world

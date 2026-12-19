@@ -48,7 +48,7 @@ fn a_blocked_players_figure_and_name_are_not_drawn() {
             },
         ));
     }
-    let labels = crate::engine::net_route::nameplate_labels(&world, glam::Vec3::ZERO, &|p| hides_player(&gs, p));
+    let labels = crate::engine::net_route::nameplate_labels(&world, crate::engine::state::HomeFrame::at(glam::Vec3::ZERO), &|p| hides_player(&gs, p));
     let mut names: Vec<String> = labels.into_iter().map(|l| l.name).collect();
     names.sort();
     assert!(!names.contains(&"Cy".to_string()), "no name over the blocked player: {names:?}");

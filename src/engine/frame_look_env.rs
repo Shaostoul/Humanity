@@ -16,7 +16,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // every home machine, silencing interactions naturally.
     state
         .data_store
-        .insert("camera_position", state.camera.position - state.station_off);
+        .insert("camera_position", state.home_frame().to_home(state.camera.position));
     // v0.697 fix: this used to recompute forward as (-sin, -cos),
     // X-MIRRORING the camera's real (sin, -cos) convention -- correct
     // facing north/south, inverted east/west (the operator's "east/

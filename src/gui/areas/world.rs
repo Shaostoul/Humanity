@@ -140,6 +140,10 @@ pub struct WorldArea {
     /// the SAME offset or they float where the home used to be (v0.911,
     /// the ghost-markers half of the vanishing-home bug).
     pub station_off: glam::Vec3,
+    /// The home's turn this frame (the engine's `home_rot`: the identity riding, the ship's
+    /// attitude off its frame, world frames 2.2a rung 6); labels project at
+    /// `home_rot * pos + station_off`, as the scene pass draws the home.
+    pub home_rot: glam::Quat,
     /// The camera yaw at which true north lies, set each frame before the HUD
     /// draws (`station::compass_north_yaw`, 2026-10-21): 0 on a planet's
     /// ground, the hull's turn aboard, None in free space (no letters).
@@ -317,6 +321,7 @@ impl Default for WorldArea {
             underwater: false,
             underwater_depth_m: 0.0,
             station_off: glam::Vec3::ZERO,
+            home_rot: glam::Quat::IDENTITY,
             compass_north_yaw: Some(0.0),
             world_entered: false,
             world_running: false,

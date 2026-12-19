@@ -3,7 +3,7 @@
 **Status (2026-12-18):** Built, with known gaps. The world frame is Earth-centred f64 metres; the home
 station flies a real orbit from data (v0.881, put on the game clock with an attitude in v0.1225,
 2026-08-26), and its own frame reaches past its hull, so stepping or flying out of it keeps you with
-the ship (section 2.2a, 2026-12-18, rungs 1 to 5 built, 6 and 7 planned); the planet frame lock keeps a walker on a turning body (v0.819, co-rotation fixed
+the ship (section 2.2a, 2026-12-18, rungs 1 to 6 built, 7 planned); the planet frame lock keeps a walker on a turning body (v0.819, co-rotation fixed
 2026-07-12, every body its own turn 2026-10-21); build frames for the shared ship (ship homes
 increment 5, 2026-10-05) and build sites on planets (2026-09-27, BUG-102). There is **no general
 floating-origin rebase of the camera**: section 6. The container model of
@@ -181,13 +181,31 @@ aboard, how far the camera is from the ship's middle, and the reach and the let-
 
 Later, written here so they are rungs of this design and not surprises:
 
-6. **The home drawn at its attitude from outside its frame.** Off the ship's frame the home's draw
-   list is moved by `station_off` and not turned, so the distant ship turns to world axes at the
-   hand-over (it is under 2 degrees across at the let-go distance, 62.5 radii). The fix is a home
-   transform (a rotation and an offset) in place of `station_off` at every site that reads it: the
-   scene pass, the lights, the
-   shadow atlas's casters, temporal anti-aliasing's home motion, the labels and markers, and the
-   zone view's patch selection (`zone_view.rs` `cam_ship` and its frustum).
+6. **The home drawn at its attitude from outside its frame** (built 2026-12-18). Off the ship's
+   frame the home's draw list was moved by `station_off` and not turned, so the distant ship
+   turned to world axes at the hand-over (it is under 2 degrees across at the let-go distance, 62.5
+   radii). Now the home has a frame in render space, a turn and an offset (`state::HomeFrame`:
+   `home_rot` and `station_off`); the turn is `station::home_render_rot`, the identity riding and
+   the ship's attitude off its frame. The sites that draw or project the home use both halves: the
+   scene pass's lists (moved and turned once, before the shadow atlas and temporal anti-aliasing,
+   so both read them in render space), the lights (a spot's aim turns, a line light's second end
+   moves), temporal anti-aliasing's home motion (a whole transform, `taa_begin_frame`), the HUD's
+   labels, the nameplates and the death pack's markers, and the zone view's patch selection
+   (`zone_view.rs` `cam_ship` and its frustum). Every site that puts the camera into home metres
+   undoes both (`ipc::camera_home_position`, the data store's `camera_position`, the mirrors' and
+   neighbours' eye). The interactions within metres of the home (sight lines, the walk-up target,
+   the death pack's reach, screen aiming and editing, the room light probes' boxes) use the
+   translation alone: the turn differs from the identity only while the ship's frame has let go,
+   past its reach, where none of them applies, and the probes' boxes must stay square to the axes.
+   Tests: `the_home_turns_into_the_render_frame_by_the_ships_attitude_off_its_frame`
+   (station/mod.rs), `the_home_frame_turns_and_moves_home_points_and_undoes_both` (state.rs), the
+   turned cases in `the_home_frame_reading_undoes_station_off_off_the_station_too` (ipc.rs) and the
+   death pack's marker test. Seen in a booted game on 2026-12-19: the world ship looked at from
+   either side of the let-go distance stands the same in both, side-on from 880 km and from 960 km,
+   where it was drawn end-on before; the camera read back in home metres is where it was parked
+   (0.4 m off at 960 km, f32's step there), where before it read 1,322 km off (no rig vantage: a
+   station park off the ship's frame is judged a miss by `scripts/lib/station-park-check.js`, which
+   requires riding).
 7. **Bodies with momentum.** A suit, a vehicle or a dropped object leaving the ship's frame keeps
    the ship's velocity, as in Kerbal Space Program, and in full-realism mode drifts in the ship's
    frame by the Clohessy-Wiltshire equations (an object let go at rest in the frame 1 km below a
@@ -339,9 +357,12 @@ restored riding.
   still stands you at the last floor's height, as it did before the ship's frame reached past the hull:
   no free fall, no drift and no tether. A spacewalk needs its own design
   ([leaving-the-ship.md](leaving-the-ship.md)).
-- **Off the ship's frame the home is drawn unturned** (section 2.2a, rung 6): the scene pass moves its
-  list by `station_off` and does not turn it, so from outside its frame the ship stands in world axes,
-  not its attitude, and it turns at the hand-over (under 2 degrees across there, at the shipped reach).
+- **The view rolls at the hand-over** (seen 2026-12-19, while checking rung 6): every change of frame
+  keeps the camera's position and look direction, but the camera has no roll of its own (yaw and
+  pitch against the frame's up), so its up becomes the new frame's: the hull's riding, the world's
+  +y outside. Across the let-go distance the ship and the stars behind it turn together about the
+  line of sight, by however far the hull's up is from the world's (about 90 degrees for the world
+  ship as it flies). Keeping the up across the change needs a roll in the camera.
 - **The free camera has no momentum**: "stopped" is always against the frame you are in, so past the
   ship's reach the ship goes on along its orbit (section 2.2a, rung 7).
 - **Earth is the world origin.** There is no frame per star system; leaving Earth's neighbourhood is a

@@ -367,6 +367,7 @@ impl EngineState {
             station_ride: false,
             station_spawn_snap: false,
             station_off: Vec3::ZERO,
+            home_rot: glam::Quat::IDENTITY,
             aboard_station: false,
             planet_body_frame: None,
             flight_data: humanity_systems::flight::FlightData::load(&data_dir),

@@ -17,7 +17,7 @@
 
 use glam::{DQuat, DVec3, Quat, Vec3};
 
-use crate::engine::state::EngineState;
+use crate::engine::state::{EngineState, HomeFrame};
 use crate::gui::GuiState;
 use crate::renderer::RenderObject;
 use humanity_systems::death_pack::{self as dp, items_words, minutes_words, DeathMode, DeathNote, Landing, LeftPack, PackEvent, PackPlace, PackSpot};
@@ -366,11 +366,11 @@ pub(crate) fn note_body(state: &mut EngineState, body: &str, render_off: DVec3, 
 
 /// Where each pack is in render space and how far from the camera, with its marker label:
 /// "Your pack" for one, "Your pack 1" (the newest), "Your pack 2", ... for several. A pack
-/// aboard is at its ship-metre place plus `station_off` (where the home frame is drawn); one
+/// aboard is at its ship-metre place where the home frame is drawn (`home`); one
 /// on a body at that body's centre plus its orientation times the place, from this frame's
 /// `frames` (a body not placed this frame gives no marker). Each is aimed at the pack's middle,
 /// `half` metres over where it lies. Pure, so the marker is tested without a window.
-pub(crate) fn pack_markers(packs: &[LeftPack], station_off: Vec3, frames: &[BodyAt], camera: Vec3, half: f32) -> Vec<(String, Vec3, f64)> {
+pub(crate) fn pack_markers(packs: &[LeftPack], home: HomeFrame, frames: &[BodyAt], camera: Vec3, half: f32) -> Vec<(String, Vec3, f64)> {
     let mut order: Vec<&LeftPack> = packs.iter().collect();
     order.sort_by(|a, b| a.played_s.total_cmp(&b.played_s));
     let several = order.len() > 1;
@@ -378,7 +378,7 @@ pub(crate) fn pack_markers(packs: &[LeftPack], station_off: Vec3, frames: &[Body
         .iter()
         .enumerate()
         .filter_map(|(i, p)| {
-            let at = render_mid(p, station_off, frames, half)?;
+            let at = render_mid(p, home, frames, half)?;
             let label = if several { format!("Your pack {}", i + 1) } else { "Your pack".to_string() };
             Some((label, at.as_vec3(), (at - camera.as_dvec3()).length()))
         })
@@ -386,9 +386,9 @@ pub(crate) fn pack_markers(packs: &[LeftPack], station_off: Vec3, frames: &[Body
 }
 
 /// A pack's middle in render space (`pack_markers`), f64 until the end.
-fn render_mid(p: &LeftPack, station_off: Vec3, frames: &[BodyAt], half: f32) -> Option<DVec3> {
+fn render_mid(p: &LeftPack, home: HomeFrame, frames: &[BodyAt], half: f32) -> Option<DVec3> {
     match &p.place {
-        PackPlace::Aboard { at } => Some((Vec3::from_array(*at) + station_off + Vec3::Y * half).as_dvec3()),
+        PackPlace::Aboard { at } => Some(home.to_render(Vec3::from_array(*at) + Vec3::Y * half).as_dvec3()),
         PackPlace::Ground { body, at } => {
             let (_, off, rot) = frames.iter().find(|f| f.0 == *body)?;
             let at = DVec3::from_array(*at);
@@ -444,7 +444,7 @@ pub(crate) fn push_render_objects(state: &mut EngineState, home: &mut Vec<Render
         }
     }
     let half = look.size_m.1 * 0.5;
-    let markers = pack_markers(&packs, state.station_off, &frames, state.camera.position, half);
+    let markers = pack_markers(&packs, state.home_frame(), &frames, state.camera.position, half);
     state.gui_state.world.target_markers.extend(markers);
 }
 

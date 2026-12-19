@@ -416,7 +416,7 @@ fn the_marker_points_at_the_pack() {
     let dir = (cam.forward() * 30f32.to_radians().cos() + cam.right() * 30f32.to_radians().sin()).normalize();
     let mid = cam.position + dir * 120.0;
     let at = mid - Vec3::Y * half;
-    let markers = pack_markers(&[pack_at(PackPlace::Aboard { at: at.to_array() }, 10.0)], Vec3::ZERO, &[], cam.position, half);
+    let markers = pack_markers(&[pack_at(PackPlace::Aboard { at: at.to_array() }, 10.0)], HomeFrame::at(Vec3::ZERO), &[], cam.position, half);
     assert_eq!(markers.len(), 1, "the pack is marked");
     assert_eq!(markers[0].0, "Your pack");
     assert!((markers[0].1 - mid).length() < 1e-3 && (markers[0].2 - 120.0).abs() < 1e-3, "at its middle, 120 m: {markers:?}");
@@ -429,27 +429,32 @@ fn the_marker_points_at_the_pack() {
     // Behind, on the left: pinned to the left edge.
     let behind_left = (-cam.forward() * 2.0 - cam.right()).normalize();
     let at = cam.position + behind_left * 30.0 - Vec3::Y * half;
-    state.world.target_markers = pack_markers(&[pack_at(PackPlace::Aboard { at: at.to_array() }, 0.0)], Vec3::ZERO, &[], cam.position, half);
+    state.world.target_markers = pack_markers(&[pack_at(PackPlace::Aboard { at: at.to_array() }, 0.0)], HomeFrame::at(Vec3::ZERO), &[], cam.position, half);
     let found = find_text_in_shapes(&hud_shapes(&state, &cam), "Your pack").expect("behind, still marked");
     assert!(found.rect.center().x < 320.0, "on the left edge, the side to turn: {:?}", found.rect);
 
-    // The home drawn somewhere else in render space (off the station): the pack moves with it.
+    // The home drawn somewhere else in render space (off the station): the pack moves with it,
+    // and off the ship's frame turns with it (world frames 2.2a, rung 6): its middle stands half
+    // its height along the home's up, wherever that points.
     let off = Vec3::new(500.0, -20.0, 3_000.0);
-    let m = pack_markers(&[pack_at(PackPlace::Aboard { at: [1.0, 0.0, 2.0] }, 0.0)], off, &[], cam.position, half);
+    let m = pack_markers(&[pack_at(PackPlace::Aboard { at: [1.0, 0.0, 2.0] }, 0.0)], HomeFrame::at(off), &[], cam.position, half);
     assert!((m[0].1 - (Vec3::new(1.0, half, 2.0) + off)).length() < 1e-3, "{m:?}");
+    let turned = HomeFrame { rot: Quat::from_rotation_x(0.9), off };
+    let m = pack_markers(&[pack_at(PackPlace::Aboard { at: [1.0, 0.0, 2.0] }, 0.0)], turned, &[], cam.position, half);
+    assert!((m[0].1 - (turned.rot * Vec3::new(1.0, half, 2.0) + off)).length() < 1e-3, "{m:?}");
 
     // On Earth's ground, through the body's frame this frame; none when the body is not placed.
     let ground = DVec3::new(0.0, 6_371_000.0, 0.0);
     let frames = vec![("earth".to_string(), DVec3::new(0.0, -6_371_001.7, 0.0), DQuat::IDENTITY)];
     let on_earth = pack_at(PackPlace::Ground { body: "earth".into(), at: ground.to_array() }, 0.0);
-    let m = pack_markers(std::slice::from_ref(&on_earth), Vec3::ZERO, &frames, Vec3::new(0.0, 0.0, 0.0), half);
+    let m = pack_markers(std::slice::from_ref(&on_earth), HomeFrame::at(Vec3::ZERO), &frames, Vec3::new(0.0, 0.0, 0.0), half);
     assert!((m[0].1 - Vec3::new(0.0, half - 1.7, 0.0)).length() < 1e-3, "under the feet, from the body's frame: {m:?}");
-    assert!(pack_markers(&[on_earth], Vec3::ZERO, &[], Vec3::ZERO, half).is_empty(), "no frame, no marker");
+    assert!(pack_markers(&[on_earth], HomeFrame::at(Vec3::ZERO), &[], Vec3::ZERO, half).is_empty(), "no frame, no marker");
 
     // Two packs: numbered, the newest first.
     let older = pack_at(PackPlace::Aboard { at: [0.0, 0.0, 50.0] }, 300.0);
     let newer = pack_at(PackPlace::Aboard { at: [0.0, 0.0, 9.0] }, 20.0);
-    let m = pack_markers(&[older, newer], Vec3::ZERO, &[], Vec3::ZERO, half);
+    let m = pack_markers(&[older, newer], HomeFrame::at(Vec3::ZERO), &[], Vec3::ZERO, half);
     let labels: Vec<(&str, f32)> = m.iter().map(|(l, p, _)| (l.as_str(), p.z)).collect();
     assert_eq!(labels, vec![("Your pack 1", 9.0), ("Your pack 2", 50.0)]);
 }

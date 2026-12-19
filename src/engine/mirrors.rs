@@ -134,7 +134,7 @@ fn tick_probe(state: &mut EngineState) {
     }
     state.mirrors.probe = None;
     let passes = gpu_ref!(state).renderer.mirror.passes.get().saturating_sub(p.start_passes);
-    let view_proj = state.camera.view_projection_matrix() * Mat4::from_translation(state.station_off);
+    let view_proj = state.camera.view_projection_matrix() * state.home_frame().matrix();
     let active = state.mirrors.active.and_then(|a| state.mirrors.quads.get(a.index).map(|q| (a, q)));
     let report = serde_json::json!({
         "secs": p.secs,
@@ -160,7 +160,7 @@ fn tick_probe(state: &mut EngineState) {
 
 /// The eye in the HOME frame (the live camera's is in the render frame).
 pub(crate) fn eye_home(state: &EngineState) -> Vec3 {
-    state.camera.effective_position() - state.station_off
+    state.home_frame().to_home(state.camera.effective_position())
 }
 
 /// The glass's rectangle and the body's local quad for a placed mirror.
@@ -316,8 +316,7 @@ pub(crate) fn choose(state: &mut EngineState) {
         return;
     }
     let eye = eye_home(state);
-    let so = state.station_off;
-    let view_proj = state.camera.view_projection_matrix() * Mat4::from_translation(so);
+    let view_proj = state.camera.view_projection_matrix() * state.home_frame().matrix();
     let screen = gpu_ref!(state).renderer.surface_size();
     let blockers = crate::engine::built_uses::reach_blockers(state, state.aboard_station);
     let geoms: Vec<QuadGeom> = state.mirrors.quads.iter().map(|q| q.geom).collect();

@@ -252,8 +252,8 @@ pub struct Taa {
     last: Option<LastFrame>,
     body_now: Option<(DVec3, DQuat)>,
     body_last: Option<(DVec3, DQuat)>,
-    /// Last frame's home offset (`taa_begin_frame`).
-    home_last: Option<Vec3>,
+    /// Last frame's home transform, home to render (`taa_begin_frame`).
+    home_last: Option<Mat4>,
     reset_asked: bool,
     was_on: bool,
     pub(super) now: Cell<FrameNow>,
@@ -398,15 +398,16 @@ impl Renderer {
     }
 
     /// Start a frame: this frame's jitter, last frame's matrices in this frame's render space, and
-    /// whether the history survives. `home_offset` is where the home frame sits in render space this
-    /// frame (the engine's station offset: the scene list is the home's contents moved by it), so the
-    /// scene pass's last frame is re-expressed by how far it moved; the people in the scene list who
+    /// whether the history survives. `home` is where the home frame stands in render space this
+    /// frame, home to render (the engine's state::HomeFrame: its offset and, off the ship's frame,
+    /// its turn; the scene list is the home's contents put there), so the scene pass's last frame
+    /// is re-expressed by how the home moved and turned; the people in the scene list who
     /// stand in the planet's render space ride the motion book (their last model, carried the same
     /// way), not this matrix. Measured 2026-11-13: taking the planet's frame delta for the whole
     /// scene list (whenever the player was frame-locked and not riding) gave the parked crowd
     /// vantage's walls 4 pixels of motion they did not have.
     /// render space (the player on the ground, not aboard): it moves with the body frame too.
-    pub fn taa_begin_frame(&mut self, camera: &Camera, home_offset: Vec3) {
+    pub fn taa_begin_frame(&mut self, camera: &Camera, home: Mat4) {
         let on = self.taa_on();
         let size = (self.config.width.max(1), self.config.height.max(1));
         let reuse = humanity_core::reuse::enabled();
@@ -417,13 +418,13 @@ impl Renderer {
         };
         let body_changed = self.taa.body_last.is_some() != self.taa.body_now.is_some();
         let cel_old_from_new = delta.unwrap_or(Mat4::IDENTITY);
-        // The home: render = home + offset, so last frame's render space is this one's moved by
-        // (offset then - offset now).
+        // The home: render = home_then * p last frame and home * p now, so last frame's render
+        // space is this one's taken back into the home and out again by last frame's transform.
         let scene_old_from_new = match self.taa.home_last {
-            Some(h) => Mat4::from_translation(h - home_offset),
+            Some(h) => h * home.inverse(),
             None => Mat4::IDENTITY,
         };
-        self.taa.home_last = Some(home_offset);
+        self.taa.home_last = Some(home);
         let cur_scene = camera.view_projection_matrix();
         let cur_cel = camera.celestial_projection() * camera.view_matrix();
         let eye = camera.effective_position();

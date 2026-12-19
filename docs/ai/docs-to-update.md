@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The ship seen from outside its frame stands as it flies" (world frames rung 6)
+
+- **What changed:** past the ship's reach (733 km for the world ship; its frame lets go at about
+  917 km) the home and the generated ship are drawn at the ship's attitude, not squared to the
+  world's axes, so a ship seen from far off no longer swings end-on at the hand-over. The design
+  doc (`docs/design/world-frames-and-coordinates.md`, section 2.2a, rung 6) is updated in the same
+  commit.
+- **Out of date:** nothing a person reads names this; `docs/FEATURES.md` has no entry for the
+  ship's frame at all (rungs 1 to 6). A cloud thread may add one beside the ship generator's, in
+  plain words: you can fly away from the ship and look back at it, and it stays as it is.
+
 ### 2026-12-19, (BUG-553): a Commons room keeps working with one server down, and a room bridged no more is left
 
 In the desktop app a Commons room (a chat room two or more of your servers bridge) is now made of the servers whose channel lists bridge it, whether or not each is signed in at that moment: when one server's connection drops, the room stays in the Commons, its dot for that server goes, the number beside it still counts both, and what you type goes through the other server. A Commons room that fewer than two of your servers bridge any more (deleted, no longer federated, or the servers unlinked) is left for the same room on the server you are on, else #global. Updated in the same commit: `docs/design/federation-ux.md` (the Commons rules and build order 7), FEATURES.md. Out of date: nothing found in `docs/user/`, `docs/admin/` or `data/help/` (no guide describes the chat Commons; the in-app Commons explainer's words already say "two or more of your servers"). Delete this entry once checked.

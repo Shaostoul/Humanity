@@ -170,10 +170,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // the light tiler, flooding all 144 tiles
                     // and silently evicting real lights at
                     // TILE_CAP.
+                    // Since rung 6 of world frames 2.2a they turn with the home too
+                    // (state::HomeFrame): a line light's second endpoint is a point, a spot's
+                    // aim a direction.
+                    let home = state.home_frame();
                     for l in lights.iter_mut() {
-                        l.pos += state.station_off;
+                        l.pos = home.to_render(l.pos);
                         if l.cos_outer <= -1.5 {
-                            l.dir += state.station_off;
+                            l.dir = home.to_render(l.dir);
+                        } else {
+                            l.dir = home.rot * l.dir;
                         }
                     }
                     // Dev test lights (showcase lights:N): regenerated
@@ -467,11 +473,33 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         glass_mat == Some(o.material),
                     )
                 });
+                // Pass 0.84: THE HOME'S FRAME (v0.881; turned since rung 6 of world frames
+                // 2.2a). The scene list, the see-through list, the door rings and the gizmos
+                // are the home's contents (floors, machines, crops, NPCs, vehicles, the
+                // generated ship's patches), in home metres; one transform puts them where the
+                // home is drawn: its offset (riding about zero; from Earth's surface the
+                // station is a moving ~4 px glint, the ISS look) and, off the ship's frame, its
+                // attitude (state::HomeFrame). Applied before the atlas and anti-aliasing, so
+                // both read the lists in render space. BUG-061 companion: the overlay gizmos
+                // were once the one list missed, and editor handles drew at the player.
+                let home = state.home_frame();
+                if !home.is_identity() {
+                    for o in f.all_objects.iter_mut().chain(f.transparent_objects.iter_mut()).chain(f.overlay_objects.iter_mut()) {
+                        o.position = home.to_render(o.position);
+                        o.rotation = home.rot * o.rotation;
+                    }
+                    for v in f.ring_lines.iter_mut() {
+                        let p = home.to_render(Vec3::new(v.position[0], v.position[1], v.position[2]));
+                        v.position[0] = p.x;
+                        v.position[1] = p.y;
+                        v.position[2] = p.z;
+                    }
+                }
                 // Pass 0.85: TEMPORAL ANTI-ALIASING's frame start (renderer/taa.rs): this
                 // frame's jitter, last frame's matrices in this frame's render space, and
-                // whether the history survives. The scene list is the home moved by the station
-                // offset (applied to it just below, Pass 2), so that offset is the scene's origin.
-                gpu!(state).renderer.taa_begin_frame(&state.camera, state.station_off);
+                // whether the history survives. The scene list is the home's contents put
+                // where the home is drawn (Pass 0.84), so that transform is the scene's frame.
+                gpu!(state).renderer.taa_begin_frame(&state.camera, home.matrix());
                 // Pass 0.9: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs): the room
                 // lights' shadows and the near sun view, drawn from the scene's casters (the home's
                 // list rides the station) and the celestial build pieces, BEFORE the celestial pass,
@@ -482,15 +510,15 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // this thread alone, which a busy machine does not inflate as it does the
                     // wall-clock cpu.shadow_* stages.
                     humanity_core::frame_costs::span("cpu.span.shadow_atlas");
-                    let so = state.station_off;
+                    // The home's lists are in render space already (Pass 0.84).
                     gpu!(state).renderer.render_shadow_atlas(
                         &state.camera,
                         &[
-                            (&f.all_objects, so, CasterList::Scene),
+                            (&f.all_objects, Vec3::ZERO, CasterList::Scene),
                             // The see-through list: its glass and frosted film cast PARTIAL
                             // shadows (renderer/shadow_transmit.rs, 2026-11-13); the rest of it
                             // casts nothing.
-                            (&f.transparent_objects, so, CasterList::SeeThrough),
+                            (&f.transparent_objects, Vec3::ZERO, CasterList::SeeThrough),
                             (&f.planet_ghost, Vec3::ZERO, CasterList::Scene),
                             (&f.people_render_space, Vec3::ZERO, CasterList::Scene),
                             (&f.celestial_objects, Vec3::ZERO, CasterList::CelestialSurfaces),
@@ -530,36 +558,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // and tree bases darker before the interior
                 // pass draws over its own regions.
                 gpu!(state).renderer.render_ssao_onto(&state.camera, &view);
-                // Pass 2: Scene objects (LoadOp::Load preserves stars + bodies)
-                // -- Orbital home offset (v0.881) --
-                // The ENTIRE scene pass is the home frame's
-                // contents (floors, machines, crops, NPCs,
-                // vehicles, gizmos), so ONE translation puts
-                // it all at the station's orbital position.
-                // Riding aboard the offset is ~zero; from
-                // Earth's surface the station is a moving
-                // ~4 px glint 400 km up - the ISS look.
-                let so = state.station_off;
-                if so.length_squared() > 1.0e-6 {
-                    for o in f.all_objects.iter_mut() {
-                        o.position += so;
-                    }
-                    for o in f.transparent_objects.iter_mut() {
-                        o.position += so;
-                    }
-                    for v in f.ring_lines.iter_mut() {
-                        v.position[0] += so.x;
-                        v.position[1] += so.y;
-                        v.position[2] += so.z;
-                    }
-                    // BUG-061 companion: overlay gizmos were
-                    // the one list this loop missed - editor
-                    // handles drew at the render origin (the
-                    // player) instead of at the station.
-                    for o in f.overlay_objects.iter_mut() {
-                        o.position += so;
-                    }
-                }
+                // Pass 2: Scene objects (LoadOp::Load preserves stars + bodies). The home's lists
+                // were put where the home is drawn at Pass 0.84.
                 // The piece in hand on a planet: already in render space (engine/planet_build.rs).
                 f.all_objects.append(&mut f.planet_ghost);
                 f.all_objects.append(&mut f.people_render_space);

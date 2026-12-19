@@ -39,7 +39,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-use glam::{DQuat, DVec3, Quat, Vec3};
+use glam::{DVec3, Quat, Vec3};
 use humanity_core::surface_patches::{self, PatchKey};
 use humanity_ship::drums::Drums;
 use humanity_ship::ship_gen::shell::{Cutaway, Shell};
@@ -457,16 +457,17 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
         }
     };
 
-    // The camera and its frustum in the ship's frame, where the shell stands: render = station
-    // offset + ship (no turn between them: the home's list is drawn unrotated).
-    let so = state.station_off;
-    let to_ship = DVec3::new(so.x as f64, so.y as f64, so.z as f64);
-    let cam = state.camera.position;
-    let cam_ship = DVec3::new(cam.x as f64, cam.y as f64, cam.z as f64) - to_ship;
+    // The camera and its frustum in the ship's frame, where the shell stands: render = the home's
+    // turn applied to the ship's metres, plus the station offset (state::HomeFrame: the turn is
+    // the identity riding and the ship's attitude off its frame, world frames 2.2a rung 6).
+    let home = state.home_frame();
+    let to_ship = home.off.as_dvec3();
+    let turn = home.rot.as_dquat();
+    let cam_ship = turn.inverse() * (state.camera.position.as_dvec3() - to_ship);
     let fov = state.camera.fov_degrees.max(1.0) as f64;
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(fov, state.camera.aspect.max(0.01) as f64);
     let frustum = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4()))
-        .into_local(DQuat::IDENTITY, to_ship);
+        .into_local(turn, to_ship);
     let (_, viewport_h) = gpu!(state).renderer.viewport_size();
     let params = world.drums.patches.select_params(viewport_h.max(1) as f64 / fov.to_radians());
     let sel = {

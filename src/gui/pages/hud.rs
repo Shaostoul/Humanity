@@ -539,8 +539,9 @@ pub fn draw(
                 // Project at the label's WORLD position: home content rides
                 // the orbital station, so the scene pass shifts it by
                 // station_off - a label projected at the raw local position
-                // floats where the home USED to be (v0.911).
-                let wpos = label.pos + state.world.station_off;
+                // floats where the home USED to be (v0.911) - and off the
+                // ship's frame turns it by the ship's attitude (rung 6).
+                let wpos = state.world.home_rot * label.pos + state.world.station_off;
                 let cam_dist = (wpos - cam_pos).length();
                 if cam_dist > dot_dist {
                     continue; // beyond the coarsest level of detail

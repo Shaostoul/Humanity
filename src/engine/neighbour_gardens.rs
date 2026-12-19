@@ -302,7 +302,7 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
         return;
     }
-    let eye = state.camera.effective_position() - state.station_off;
+    let eye = state.home_frame().to_home(state.camera.effective_position());
     let pass = &state.garden_draw.plants;
     let slots = |k: &str| -> Option<Vec<(usize, usize)>> {
         match k.strip_suffix(":beds").and_then(|s| s.strip_prefix(GROUP_PREFIX)) {

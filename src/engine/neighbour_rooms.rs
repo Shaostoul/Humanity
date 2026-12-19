@@ -168,7 +168,7 @@ pub(crate) fn before_scene(state: &mut EngineState) {
     thread_local! {
         static HELD: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     }
-    let eye = state.camera.effective_position() - state.station_off;
+    let eye = state.home_frame().to_home(state.camera.effective_position());
     let held = HELD.with(|h| h.borrow().clone());
     let lit = match state.gui_state.build.ship_structure.as_ref() {
         Some(ship) if !gpu!(state).renderer.room_gi.neighbours_off => {

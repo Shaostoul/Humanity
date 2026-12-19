@@ -387,15 +387,15 @@ pub(crate) fn position_update_from(v: &serde_json::Value, joined: bool) -> Optio
 /// (2026-10-02: it was a fixed 0.3 m over the eye, which a tall player's head
 /// now reaches past), `crew_figure_parts` for a crew member (2026-10-03: it
 /// was a fixed 1.0 m over their position).
-/// `station_off` is the same offset the scene pass puts on home content.
-pub(crate) fn nameplate_labels(world: &hecs::World, station_off: glam::Vec3, hidden: &dyn Fn(&crate::net::sync::RemotePlayer) -> bool) -> Vec<crate::gui::CrewLabel> {
+/// `home` is where the scene pass draws the home's content (state::HomeFrame).
+pub(crate) fn nameplate_labels(world: &hecs::World, home: crate::engine::state::HomeFrame, hidden: &dyn Fn(&crate::net::sync::RemotePlayer) -> bool) -> Vec<crate::gui::CrewLabel> {
     use humanity_core::ecs::components::Transform;
     use crate::net::sync::{RemoteNpc, RemotePlayer};
     let mut labels = Vec::new();
     for (t, npc) in world.query::<(&Transform, &RemoteNpc)>().iter() {
         let top = figure_top(&crew_figure_parts(t.position, t.rotation));
         labels.push(crate::gui::CrewLabel {
-            pos: glam::Vec3::new(t.position.x, top + PLAYER_NAMEPLATE_OVER_HEAD_M, t.position.z) + station_off,
+            pos: home.to_render(glam::Vec3::new(t.position.x, top + PLAYER_NAMEPLATE_OVER_HEAD_M, t.position.z)),
             name: npc.name.clone(),
             activity: npc.activity.clone(),
             working: npc.working,
@@ -407,11 +407,11 @@ pub(crate) fn nameplate_labels(world: &hecs::World, station_off: glam::Vec3, hid
             continue;
         }
         labels.push(crate::gui::CrewLabel {
-            pos: glam::Vec3::new(
+            pos: home.to_render(glam::Vec3::new(
                 t.position.x,
                 remote_figure_top(t.position, player.look.as_ref()) + PLAYER_NAMEPLATE_OVER_HEAD_M,
                 t.position.z,
-            ) + station_off,
+            )),
             name: player.name.clone(),
             activity: String::new(),
             working: false,
@@ -1540,7 +1540,7 @@ mod tests {
                 key: None,
             },
         ));
-        let labels = nameplate_labels(&world, Vec3::new(0.0, 0.0, 10.0), &|_| false);
+        let labels = nameplate_labels(&world, crate::engine::state::HomeFrame::at(Vec3::new(0.0, 0.0, 10.0)), &|_| false);
         // The tallest look's name clears their hair (2026-10-02). Red check, run:
         // the old fixed eye + 0.3 m put it 0.27 m down inside their head.
         let tall = labels.iter().find(|l| l.name == "Tall Pilot").expect("the tall player is labelled");

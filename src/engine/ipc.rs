@@ -2782,9 +2782,9 @@ pub(crate) fn execute_screenshot_capture(
         // probe-sweep compares it with a station vantage's requested pose,
         // so a camera that drifted or let go of the home during the settle
         // fails the vantage instead of passing as "captured". Off the
-        // station the home-frame position is still well defined (the hull is
-        // never rotated in render space), just far from anything.
-        let home = camera_home_position(state.camera.position, state.station_off);
+        // station the home-frame position is still well defined (the home's
+        // offset and turn undone), just far from anything.
+        let home = camera_home_position(state.camera.position, state.home_frame());
         obj.insert("camera_home".to_string(), serde_json::json!([home.x, home.y, home.z]));
         obj.insert(
             "camera_yaw_pitch".to_string(),
@@ -4259,12 +4259,13 @@ pub(crate) fn station_park_render_pos(
 }
 
 /// The camera's position in the home's own coordinates: its render position
-/// minus `station_off`. True aboard and off the station alike, because the
-/// hull is never rotated in render space: riding rotates the WORLD into the
-/// hull frame instead (`station::hull_frame_rot`), so the home is always
-/// drawn at home-local + `station_off`.
-pub(crate) fn camera_home_position(camera_pos: Vec3, station_off: Vec3) -> Vec3 {
-    camera_pos - station_off
+/// taken back through where the home is drawn (`state::HomeFrame`). Riding,
+/// that is the render position minus `station_off` (riding rotates the WORLD
+/// into the hull frame, `station::hull_frame_rot`, never the home); off the
+/// ship's frame the home is also turned by the ship's attitude (world frames
+/// 2.2a, rung 6), and this undoes the turn too.
+pub(crate) fn camera_home_position(camera_pos: Vec3, home: crate::engine::state::HomeFrame) -> Vec3 {
+    home.to_home(camera_pos)
 }
 
 /// Report a pending station park once the clock it asked for has moved the
@@ -4300,7 +4301,7 @@ pub(crate) fn advance_station_park(state: &mut EngineState) {
         park.requested_yaw_pitch = (yaw, pitch);
         park.done["aim"] = serde_json::json!("sun");
     }
-    let home = camera_home_position(state.camera.position, state.station_off);
+    let home = camera_home_position(state.camera.position, state.home_frame());
     let miss_m = (home - park.requested).length();
     let mut done = park.done;
     done["position"] = serde_json::json!([home.x, home.y, home.z]);
@@ -4436,6 +4437,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         // home in the wrong spot. Riding, it is zero: ship == station.
         let off = state.station_world_pos - state.ship_world_pos;
         state.station_off = Vec3::new(off.x as f32, off.y as f32, off.z as f32);
+        state.home_rot = glam::Quat::IDENTITY;
         if state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson {
             state
                 .camera
@@ -5572,6 +5574,7 @@ mod station_park_tests {
     //! BUG-132: a `{"station":"home","pose":...}` park must land on its pose
     //! in the home's own coordinates, whatever frame the camera was in before.
     use super::*;
+    use crate::engine::state::HomeFrame;
     use glam::DVec3;
 
     /// Where the home station was on the BUG-132 run (the position game.log
@@ -5594,7 +5597,7 @@ mod station_park_tests {
         assert_eq!(render, POSE);
         // And reading it back in the home frame (station_off is zero while
         // riding) gives the pose exactly, not approximately.
-        assert_eq!(camera_home_position(render, Vec3::ZERO), POSE);
+        assert_eq!(camera_home_position(render, HomeFrame::at(Vec3::ZERO)), POSE);
     }
 
     #[test]
@@ -5605,11 +5608,11 @@ mod station_park_tests {
         // added to the pose: the camera ends up in empty space.
         let stale = station() - earth_ship();
         let old = POSE + Vec3::new(stale.x as f32, stale.y as f32, stale.z as f32);
-        let miss = (camera_home_position(old, Vec3::ZERO) - POSE).length();
+        let miss = (camera_home_position(old, HomeFrame::at(Vec3::ZERO)) - POSE).length();
         assert!(miss > 1.0e7, "the old placement misses by {miss} m");
         // The new placement does not depend on where the camera came from.
         let new = station_park_render_pos(POSE, station(), station());
-        assert_eq!(camera_home_position(new, Vec3::ZERO), POSE);
+        assert_eq!(camera_home_position(new, HomeFrame::at(Vec3::ZERO)), POSE);
     }
 
     #[test]
@@ -5617,7 +5620,12 @@ mod station_park_tests {
         // Off the station the home renders at home-local + station_off, so a
         // camera 2 m east of a home 1 km away reads 2 m east in the home frame.
         let off = Vec3::new(1000.0, -40.0, 250.0);
-        assert_eq!(camera_home_position(off + Vec3::new(2.0, 0.0, 0.0), off), Vec3::new(2.0, 0.0, 0.0));
+        assert_eq!(camera_home_position(off + Vec3::new(2.0, 0.0, 0.0), HomeFrame::at(off)), Vec3::new(2.0, 0.0, 0.0));
+        // Off the ship's frame the home is turned too (world frames 2.2a, rung 6): a camera where
+        // the home's +x points, 2 m along it, reads 2 m along +x.
+        let turned = HomeFrame { rot: glam::Quat::from_rotation_y(1.2), off };
+        let read = camera_home_position(off + turned.rot * Vec3::new(2.0, 0.0, 0.0), turned);
+        assert!((read - Vec3::new(2.0, 0.0, 0.0)).length() < 1e-4, "{read}");
     }
 
     #[test]

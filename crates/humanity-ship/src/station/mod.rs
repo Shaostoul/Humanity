@@ -51,6 +51,23 @@ pub fn render_to_world_rot(riding: bool, station_rot: glam::DQuat) -> glam::DQua
     }
 }
 
+/// The rotation taking the HOME's axes into the render frame: the turn half of where the home is
+/// drawn (its translation is the engine's `station_off`). Everything the home holds (its draw
+/// lists, its lights and labels, the generated ship's patches) is in home metres, hull axes.
+/// Riding the station the render frame is the hull's, so this is the identity, exactly; off the
+/// ship's frame the render frame is world-aligned and the home turns by the ship's attitude, so
+/// the distant ship is drawn as it stands, not squared to world axes until the hand-over
+/// (world-frames-and-coordinates.md section 2.2a, rung 6). It equals
+/// `hull_frame_rot(riding, station_rot) * station_rot`, written out so riding gives the identity
+/// bit for bit.
+pub fn home_render_rot(riding: bool, station_rot: glam::DQuat) -> glam::DQuat {
+    if riding {
+        glam::DQuat::IDENTITY
+    } else {
+        station_rot
+    }
+}
+
 /// Convenience: apply [`hull_frame_rot`] to a direction or offset.
 pub fn to_hull(riding: bool, station_rot: glam::DQuat, v: glam::DVec3) -> glam::DVec3 {
     if riding {
@@ -151,6 +168,23 @@ pub fn default_home() -> StationDef {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// THE HOME'S TURN (world frames 2.2a, rung 6): a home direction reaches the render frame the
+    /// way the hull's own turn and then the world's into the render frame take it, riding and off
+    /// the station alike; riding, the turn is the identity exactly, so nothing aboard moves by a
+    /// rounding.
+    #[test]
+    fn the_home_turns_into_the_render_frame_by_the_ships_attitude_off_its_frame() {
+        let q = glam::DQuat::from_euler(glam::EulerRot::YXZ, 0.7, -0.3, 1.1);
+        assert_eq!(home_render_rot(true, q), glam::DQuat::IDENTITY);
+        let v = glam::DVec3::new(0.3, -1.2, 2.5);
+        for riding in [true, false] {
+            let a = home_render_rot(riding, q) * v;
+            let b = hull_frame_rot(riding, q) * (q * v);
+            assert!((a - b).length() < 1e-12, "riding {riding}: {a} against {b}");
+        }
+        assert!((home_render_rot(false, q) * v - v).length() > 0.1, "off the station the home turns");
+    }
 
     /// The shipped data file must parse, and must be the synchronous orbit the
     /// engine assumes when it says the home hangs over one spot on Earth. A
