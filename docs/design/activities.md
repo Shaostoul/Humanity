@@ -60,6 +60,11 @@ food system, the same power sim, the same inventory), consumes something another
 produces, and produces something another consumes. Its job is to make one part of that simulation
 something you do with your hands and learn from.
 
+**Every activity is also crew work** (the operator, 2026-12-19: "What the player has to do is what
+the other crew member NPCs have to do."). A crew member performs an activity through the same
+actions as a player, never through a shortcut of its own, so each activity's actions must be ones
+a crew member can take ([crowd-simulation.md](crowd-simulation.md#crew-who-do-the-work-and-have-lives-2026-12-19)).
+
 ## 2. The anatomy every activity shares
 
 Every activity, built or not, answers the same nine questions. The data file has a field for each,

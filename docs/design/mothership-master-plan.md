@@ -538,6 +538,19 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
   the discs at 4.7 km, and the player's home moved onto it. Ring D's per-ring and per-train figures
   in 3.22 and the fleet-train research stay as worked examples.
 
+### 1.15 Direction 2026-12-19: the crew do the player's work, and have lives
+
+His words, after 1.14:
+
+> "Okay, cool, great start. Steel makes the most sense. Easier to start prototyping the automated build process with NPCs mimicking player behavior by harvesting materials, launching their mining drone, doing maintenance, etc. What the player has to do is what the other crew member NPCs have to do. We could even add personality traits, NPC memories, and more. Permanent crew are pretty much at a fixed number but, the populations can shift around to different ships based on relationships they form with other crew. Spouses, siblings, children, friends, etc."
+
+The plan is in [crowd-simulation.md](crowd-simulation.md#crew-who-do-the-work-and-have-lives-2026-12-19) (Proposal): a crew member performs the player's
+activities through the same actions, so the crew are how the yard's automated build is prototyped;
+each has five personality traits, memories and relationships; and a fixed permanent crew moves
+between ships to be near the people it is tied to. A home's 85 kg drone cannot feed a ring (one
+steel ring would be about 3.9 billion trips), so the crew's share of the build is crewing and
+maintaining the yard's industrial haulers and machines. Question 35 asks what is his to choose.
+
 ## 2. Where the pieces disagree, and how this plan settles them
 
 | Conflict | The sources | This plan (Proposal unless quoted above) |
@@ -3551,6 +3564,14 @@ settled, one marked OPEN keeps its recommendation until he answers.
       1.94 TW for a ring a leg. Fewer collars and bearings, the same energy a home.
     - Neither train is a goal now; the fleet-train research's ten-ring figures (its sections 2 to
       10) stay as a worked example.
+35. **The steel ship's crew** (new, 2026-12-19, after 1.15). OPEN. *Recommendations*
+    ([crowd-simulation.md](crowd-simulation.md#crew-who-do-the-work-and-have-lives-2026-12-19)):
+    - **How many:** one adult per home less a tenth kept free for players and for moves, about
+      30,700 of the 34,110 homes. A free share is what lets a household move or a player arrive.
+    - **Children and a fixed number:** the fixed number counts adults. A child is born into a
+      household and, once grown, takes a free home on their ship, or moves to a ship that has one,
+      so families spread through the fleet as he describes.
+    - **Respawn:** crew come back in a new body at home as players do (the one mind, one body rule of [game-setting-and-intro.md](game-setting-and-intro.md#21-the-rule-one-mind-on-two-supports-never-copied); question 31), so a death is a memory, not a hole in the crew.
 
 ## 8. Sources
 

@@ -107,6 +107,14 @@ So the order is: cosmetic crew whenever it makes the ship feel inhabited, real
 crew per loop as each loop is finished, and never a cosmetic stand-in
 pretending to be the real thing where a player could tell the difference.
 
+*Since 2026-12-19* the operator has set where this goes: "What the player has to do is what the
+other crew member NPCs have to do." Crew harvest, launch their drones and maintain the ship through
+the player's own actions, and the crew are how the yard's automated build is prototyped. They gain
+personality traits, memories and relationships, and a fixed permanent crew moves between ships to be
+near spouses, siblings, children and friends. The first ship is the steel ship (34,110 homes,
+[the master plan's 1.14](mothership-master-plan.md)). His words in full and the plan:
+[crowd-simulation.md](crowd-simulation.md#crew-who-do-the-work-and-have-lives-2026-12-19).
+
 **Performance is the reason this is staged, not just sequencing.** A billion
 residents cannot each be simulated. Whatever the eventual design, it will be
 tiers: a handful genuinely simulated near the player, a larger ring of cheap

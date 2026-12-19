@@ -24,6 +24,11 @@ design, 2026-11-13), skinned animated bodies (character animation rungs 0 and 1,
 increment 4, 2026-10-04) have been built since this was written. The `src/lib.rs` line numbers
 elsewhere in this document predate the frame split.
 
+**Operator direction, 2026-12-19:** the crew do the player's work and have lives (personality,
+memories, relationships), a fixed permanent crew moving between ships to be near the people they
+are tied to. His words and the plan: [Crew who do the work and have lives](#crew-who-do-the-work-and-have-lives-2026-12-19),
+below; it answers two of the open questions.
+
 ## The trap to avoid
 
 "Simulate 500 agents" is a dead end at 501. Anything that ticks every inhabitant
@@ -355,6 +360,105 @@ the platform floor: the current cost is CPU submission (a low-clock CPU pays
 Collapsing 1,000 draws into 1 is a pure win on integrated graphics. Only the GPU
 culling rung is 4070-specific.
 
+## Crew who do the work and have lives (2026-12-19)
+
+The operator, after the steel ship was chosen as the first ship
+([mothership-master-plan.md](mothership-master-plan.md), section 1.14):
+
+> "Okay, cool, great start. Steel makes the most sense. Easier to start prototyping the automated build process with NPCs mimicking player behavior by harvesting materials, launching their mining drone, doing maintenance, etc. What the player has to do is what the other crew member NPCs have to do. We could even add personality traits, NPC memories, and more. Permanent crew are pretty much at a fixed number but, the populations can shift around to different ships based on relationships they form with other crew. Spouses, siblings, children, friends, etc."
+
+**What his words settle:**
+- **Two of the open questions below.** How much does an inhabitant matter? They do the ship's real
+  work, the same work the player does. Do inhabitants persist? Yes: their memories and relationships
+  are kept, and because the permanent crew is a fixed number, what is kept has a ceiling.
+- **The-mothership.md's rule becomes the method.** A real crew member performs the loop the player
+  performs, through the same systems ([the-mothership.md](the-mothership.md), "Crew, and why they
+  come later"), and the crew are how the automated build is prototyped: every loop a player can play
+  is exercised by every crew member who does it, on every ship, all day.
+- **The first population is the steel ship's:** 34,110 homes in two rings (the master plan's 1.14).
+  That is tier 2's scale ("thousands") for the whole ship, so every crew member aboard can be a
+  named person with a home, a job and a history, with tier 1 kept for whatever lies beyond.
+
+**The plan** (Proposal, this document's; nothing below is built):
+
+- **One set of actions.** An activity's actions ([activities.md](activities.md)) are the same for a
+  player and a crew member: a crew member harvests with the harvest action, launches the home's
+  drone with the same commission and services a machine with the same repair, through the same
+  checks of reach and range the AI Perception API already makes for AI agents (FEATURES.md, "AI
+  Perception API"). No action exists only for crew. Off screen the same activity resolves as its
+  outcome when its timetable slot ends (derive, do not stream, above), into the same stores and
+  ledgers a player's work goes to, so a crew member's day costs nothing until someone looks.
+- **The build is crew work, at the right scale.** The yard's ring a leg is the sum of the crew's
+  work and the players'. A home's drone carries 85 kg ([drone-mining.md](drone-mining.md)), so one
+  more steel ring (334 Mt, the master plan's 1.14) would be about 3.9 billion personal drone trips,
+  316 a day for each of the 34,110 crew (derived). So the ring needs industrial haulers and the
+  yard's own machines, and the crew's share of the build is crewing, loading and maintaining them:
+  personal drones feed homes, the yard's haulers feed rings.
+- **A crew member** (data, an extension of today's `data/npc/crew.ron`, its `post`, `skills` and
+  `persona` kept):
+  - *who:* a name, a home plot, a ship, a post, born on a date of the game's calendar;
+  - *personality:* five numbers from 0 to 1, the "Big Five" of personality psychology (openness,
+    conscientiousness, extraversion, agreeableness, neuroticism; Goldberg 1993, "The structure of
+    phenotypic personality traits", *American Psychologist* 48(1)). They weigh which activity a
+    crew member picks for a free slot and colour their written lines; generated from the seed for
+    the roster, set by hand for a named character;
+  - *memories:* a list of events (who, what, where, when, and how much it mattered), written only
+    when something happens that the derived routine does not cover: a player talked to them or
+    helped them, a relationship changed, a disaster, a death and respawn. Recalled by importance
+    and recency, the method of Park and others 2023 ("Generative Agents", UIST '23) without its
+    language model, and capped (64 events): the least important old ones go first;
+  - *relationships:* edges to other people, crew or a player's character. Kin (spouse, parent,
+    child, sibling) are set by events; chosen ties (friend, colleague, rival) carry an affinity
+    that grows with time spent at the same activity or place and with good dealings, and fades
+    without them. Neighbours and workmates become friends most often, as they do in life
+    (Festinger, Schachter and Back 1950, *Social Pressures in Informal Groups*, the Westgate
+    housing study). At most about 150 ties a person (Dunbar 1992, *Journal of Human Evolution*
+    22(6), the group size people keep track of).
+- **Households and moving.** Every adult keeps their own plot (one person, one plot, one lift,
+  [home-grid.md](home-grid.md)); families take neighbouring plots, and a child lives with a parent
+  until grown. A household weighs its ties on each ship (the affinity of everyone it is tied to who
+  lives there, kin counting most) against the cost of moving, and moves when another ship pulls
+  harder and has a free home, at a time the ships are near each other. The fleet's permanent crew
+  is fixed; each ship's share of it drifts. Until a second ship exists, moves are between the
+  steel ship's neighbourhoods and rings.
+- **Safe by default.** A crew member's memory of a player's character is an in-game fact (which
+  character, what happened in the world), never chat text or anything about the person playing;
+  it lives with the world (the save, or a server's world) and goes when the character is deleted.
+  A tie between a crew member and a character is world state, not a social link between two people,
+  so the removed tables stay removed; a link between two people still uses the certificate pattern.
+- **AI optional.** Everything above works with no model installed: traits and memories pick the
+  written lines. A model a person chose may read them for "Say anything"
+  ([embeddable-ai.md](embeddable-ai.md)); it is never needed.
+- **Budgets.**
+  - Per frame: only the crew in view (tier 3), as above.
+  - Routine: derived, so free. Social life (affinity growing and fading, kin events, moves) is
+    settled once a game day as a batch spread across the day on a frame budget, never in one
+    frame: at most about 2.6 million ties on the steel ship (34,110 people, 150 ties each, each tie
+    shared by two), far fewer in practice.
+  - Storage: about 4.6 KB a person at the caps (memories 2 KB, ties 2.4 KB, the rest under 0.2 KB),
+    about 160 MB for the whole steel ship if everyone reached them, which almost nobody does.
+  - Network: the seed and the timetable once; memories, ties and moves as deviations, at a low
+    rate; never positions for crew out of view.
+
+**Rungs** (each checked working before the next; they sit on the build order above, and the first
+needs the steel ship the generator is building, the master plan's 1.14):
+- A. **One crew member does the player's work:** on the steel ship, harvests their plot, launches
+  their drone and services a machine through the player's own actions, watched in a rig.
+- B. **A day as a timetable** (build order rung 3): their slots derived; off screen each slot
+  resolves to its outcome in the same stores.
+- C. **Personality:** the five numbers in crew data, weighing free-slot choices, said in words on
+  the talk card.
+- D. **Memories:** the event list, written by the events named above; the talk card's lines draw
+  on the most important.
+- E. **Relationships and households:** ties, affinity from shared time, kin events, families on
+  neighbouring plots.
+- F. **The whole steel ship:** the permanent crew as a roster of named people, their work summed
+  into the yard's build.
+- G. **Moving between ships,** once a second ship exists.
+
+**For the operator:** how many permanent crew the steel ship holds, how children square with a
+fixed number, and whether crew respawn as players do are the master plan's question 35.
+
 ## Open questions
 
 - **Where does tier 2 live, relay or client?** Deriving it on both is the whole
@@ -364,11 +468,13 @@ culling rung is 4070-specific.
   set. The zone system already partitions the ship, which argues for zone plus
   adjacency, matching the rendering LOD strategy already proposed in
   mothership-superstructure.md.
-- **Do inhabitants persist?** A roster derived from a seed is free but forgets
+- **Do inhabitants persist?** (*Answered 2026-12-19:* yes, memories and relationships for a fixed
+  permanent crew, [above](#crew-who-do-the-work-and-have-lives-2026-12-19).) A roster derived from a seed is free but forgets
   everything. A roster with saved state costs storage per person. Likely: derived
   by default, with a small promoted set of "known" inhabitants who persist once a
   player interacts with them.
-- **How much does an inhabitant matter?** If crowd members consume resources in
+- **How much does an inhabitant matter?** (*Answered 2026-12-19:* they do the ship's real work,
+  the player's work, [above](#crew-who-do-the-work-and-have-lives-2026-12-19).) If crowd members consume resources in
   the tier-1 aggregate, the player's actions can starve them, which is the whole
   Generation-Ship co-op thesis. If they are scenery, the ship is a diorama. This
   is a taste call and it is the operator's.
