@@ -95,6 +95,81 @@ If the water must stay on the roof, shorten the span to 48 m over the ring paths
 the plan's own table): 3.0 MN/m, 1/27 of the buckling stiffness and 38 m of air on average, at the
 cost of columns in the streets the homes face.
 
+## Follow-up: keeping the view of space and planets (2026-12-18)
+
+The operator on (e): "I like the clear true color roof for the view of space and planets and what
+not. However the discs would block the view of the planets and space with the thin clear roof." The
+same agent then worked out what the floor sees and how to keep a view through the ends (scripts
+`view.js`, `pair.js`, `gap.js`, `hole2.js`). The orchestrator re-derived the angles (59 and 73
+degrees), the 2.9 minute turn at 0.34 rpm and the water's transmission through 10 m (91% blue, 57%
+green, 3% red), and confirmed from the master plan that rings come in counter-spinning pairs about
+a still hub.
+
+**What the floor sees** (derived, the sizing script's geometry with a proper random generator):
+- Middle of the band: 51% of the sky is space through the ends, 49% the far side. The space lies
+  along the axis each way, from 0.8 degrees (the edge wall) up to 73; looking round the ring there
+  is only far side. 100 m from an edge: 65% space, the near end from 33 to 89.6 degrees, the far end
+  from 0.4 to 59.
+- **The 1,000,000 module is two bands end to end about a still hub,** so each band's inner end
+  looks into its twin, turning the other way. Only the two outer ends need discs, plus a collar over
+  the gap between the rings (without it the gap leaks 0.15 to 0.5% of the floor's dose). That halves
+  the disc mass of the first report, to about 1.9 Gt a ring.
+- The plan's (a) fixes no water-cell size. Walls on the 2 m ribs stand across the spin direction,
+  so every line of sight toward the ends crosses them: opaque, they hide space from mid-band
+  entirely; clear, the light crosses 10/sin(elevation) of water, 29 m at 20 degrees up.
+- **The vaults' direction matters for the view, in (a) and (e) alike.** Running along the axis, a
+  view toward the ends meets the glass at a grazing angle: four uncoated panes pass 75% straight
+  on, 50% at 30 degrees up, 24% at 20 and 2% at 10 (derived). Vaults running round the ring would
+  turn a flank to each end, at no more than 37 degrees off straight on, about 74%. So the
+  operator's earlier sense that the glass is turned the wrong way is right for the view; the cost
+  is columns in the streets the homes face.
+
+**A see-through shield disc.**
+- Held still (the winner): no spin load; the water needs only a skin against its vapour (about
+  2.3 kPa at 20 C) and gentle manoeuvres; it mounts on the hub or the locomotive. A 10 to 50 m gap
+  leaks 0.01 to 0.3%. Left alone it settles near 210 to 235 K and freezes (it sees the band 68%,
+  the far disc 32%); a low-emissivity outer face keeps it near 0 to 10 C, the two discs radiating
+  about 28 GW, the lamps' whole heat (the emissivity of 0.2 is the agent's estimate, unsourced).
+  Near a star it soaks up sunlight's infrared, so it needs cooling or a shade.
+- Spinning with the ring: the water's 38 MPa at the rim needs cells about 10 m deep (concentric
+  walls, reflecting 0.7% each at 45 degrees, 8% at 70), and the disc's spin load (314 MN/m at the
+  centre) needs carbon threaded across the view, glass being about 48 times too weak: lines across
+  the sky.
+- Tint: 10 m of water passes 91% of blue, 57% of green, 3% of red (Pope and Fry). Ice is very
+  similar but cracks and bubbles scatter, so keep it liquid. The path is 10/cos(elevation): 10.6 m
+  at 20 degrees, 20 m at 60, so the low views are clearer than through the plan's water roof. Roof
+  and disc together at 30 degrees up pass about 40% of blue, 23% of green, 1% of red: red stars and
+  Mars-like planets look dim.
+
+**A hole in the disc** (share of the floor's sky dose at mid-band, derived): 250 m radius 0.04%,
+500 m 0.16%, 1 km 0.64%, 2 km 2.6%. The open upper sky is worth about 0.33 Sv a year (half of MSL's
+1.8 mSv a day), so a 500 m hole adds about 0.5 mSv a year and a 1 km hole about 2 mSv, against the
+public limit of 1 mSv. A 500 m hole shows a true-colour circle 6.4 degrees across at the axis point.
+
+**Observation decks:** behind a bare window about 75 uSv an hour with the whole sky open, 38 with
+half (from MSL); a year's public limit is 26 hours at a half-sky window, an hour a week about
+2 mSv. On the discs' outer faces, the hub and the locomotive, all still, so weightless, with any
+view including the planet below; shutters for solar storms, as the Cupola has.
+
+**Screens** are honest as labelled camera or telescope feeds and a fudge as windows: one flat image
+cannot be right for a floor 9.3 km wide (the disc's centre is 59 degrees up from mid-band, about 89
+from 100 m off the edge), so a starfield on it would be off by up to about 30 degrees and would not
+shift as you walk. NASA's X-59 flies a camera-fed monitor in place of its forward window.
+
+**The recommendation:** the clear roof holding only air; still discs of liquid water at the two
+outer ends, clear, unspun and with no cell walls; observation decks with bare windows for true
+colour; screens only as labelled feeds. From mid-floor: the far side's homes overhead in true
+colour; toward the twin ring, that ring turning the other way; the other way, a deep-blue starfield
+from the horizon up to 73 degrees, wheeling once every 2.9 minutes round a still point 59 degrees
+up, with a planet there if the spin axis points at it.
+
+Follow-up sources: [Pope and Fry 1997](https://omlc.org/spectra/water/abs/pope97.html);
+[Warren 2019, ice optics](https://doi.org/10.1098/rsta.2018.0161);
+[JPL, 1.8 mSv a day](https://www.jpl.nasa.gov/news/data-from-nasa-rovers-voyage-to-mars-aids-planning/);
+[ICRP 103](https://icrp.org/docs/icrp_publication_103-annals_of_the_icrp_37(2-4)-free_extract.pdf);
+[ESA Cupola](https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Node-3_Cupola/Cupola);
+[NASA X-59 virtual window](https://www.nasa.gov/aeronautics/testing-of-x-59-virtual-forward-window-successful/).
+
 Status: put to the operator 2026-12-18; his answer goes here and into 3.21.
 
 ## Sources
