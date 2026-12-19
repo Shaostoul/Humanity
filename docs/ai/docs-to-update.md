@@ -27,6 +27,42 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, ab1425318 (v0.1593.0): the release's outreach entry
+
+v0.1593.0 is tagged. Its release notes (`gh release view v0.1593.0`) are the source. Add its entry
+to `docs/outreach/since-last-update.md`, one line each, the way a player would hear it:
+- your home now stands on the generated colony ship, round its lift on the 1,000,000-home ring;
+- the home pod 18 m below the floor, with the home's machines and stores, and the lift down to it;
+- the ship stays where you left it when you step or fly outside it, bookmarks beside it bring you
+  back beside it, and Return home always puts you aboard;
+- pressing a note's words or a switch's words works again;
+- the website's notes are back in the backup and the own-device sync, still sealed (BUG-543: the
+  line the v0.1592.0 entry held back);
+- the website's bell counts direct messages, and its folded footer no longer covers the window.
+
+Leave out the contributor items (the test flake, the web bundle's homepage, the live-site file check).
+
+### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
+
+Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
+touch 34 docs, he asked: "Can we condense this? Why so many docs?" Most of those edits were one or
+two lines, because each design doc names the files it reads at its top. But the home is described
+in four overlapping design docs, and the ship in more:
+- `docs/design/homestead.md` (23 KB), `docs/design/minimum-home.md` (81 KB),
+  `docs/design/home-grid.md` (36 KB) and `docs/design/home-and-ship-structure.md` (27 KB);
+- `docs/design/habitat-generation.md` (20 KB), which `docs/design/ship-generator.md` looks to
+  have overtaken;
+- `docs/design/mothership-master-plan.md`, now over 250 KB with 3.22 (the fleet as a train).
+
+Propose and make the fold: one design doc for the player's home (what it is, its sizes and rungs,
+the grid and lift it stands on), one for how ships are generated, and the master plan split so its
+decisions read apart from its research (the research can move under `docs/reference/research/`
+beside the scripts). Keep every decision and figure, with its date and source; redirect every link
+(`node scripts/check-doc-links.js` at 0), update `docs/design/README.md` and each code file's
+pointer, and rebuild the Library if a folded doc is in `data/library/catalog.json`. The design
+lanes are mid-work in the master plan (3.22, fleet design) and `ship-generator.md` (colony ships):
+fold those two last, after asking the orchestrator which lanes are still writing there.
+
 ### 2026-12-18, "The home pod and its lift" (ship generator goal 3, the furnishing)
 
 Under every plot of the ring the ship now builds a home pod: an 8 x 8 x 3 m concrete room 18 m down

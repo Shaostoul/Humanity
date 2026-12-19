@@ -2080,7 +2080,10 @@ side, each a grid of ribs with glass panes between them, the low lines between v
 gutters) carried on columns.
 
 **How it sits on the grid:**
-- **Valleys over the cross paths.** The vaults run along the ring, 9.3 km each. Each spans one block
+- **Valleys over the cross paths.** The vaults run along the axis, the ring's whole 9.3 km width, each
+  one a long barrel parallel to the spin axis (corrected 2026-12-18: this line said "along the
+  ring", which reads as around it; the generator builds them along the axis, as the research
+  `docs/reference/research/2026-12-18-band-roof-forms/` found). Each spans one block
   around the ring, 142.8 m between cross paths. So the columns stand on the paths, never on a home.
 - **Gutters 30 m up,** on columns every 21 m along each cross path. Under them there is room for
   three-storey homes, trees and the taller special buildings (1.6).
