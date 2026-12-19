@@ -893,8 +893,9 @@ pub fn area_lines(a: &GrowArea, view: &HomeView) -> Vec<(String, Option<Standing
 fn rows(ui: &mut Ui, theme: &Theme, salt: &str, rows: &[(&str, String)]) {
     egui::Grid::new(("your_home_rows", salt)).num_columns(2).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
         for (label, value) in rows {
-            ui.label(RichText::new(*label).size(theme.font_size_body).color(theme.text_secondary()));
-            // Values may carry glossary marks (Ship status's words: kWh, atm), so a marked term opens its card.
+            // Names and values may carry glossary marks (the ship's reactor; kWh, atm), so a marked term
+            // reads as its word and opens its card (a plain label showed the marks themselves).
+            widgets::glossary_line(ui, theme, label, theme.font_size_body, theme.text_secondary());
             widgets::glossary_line(ui, theme, value, theme.font_size_body, theme.text_primary());
             ui.end_row();
         }

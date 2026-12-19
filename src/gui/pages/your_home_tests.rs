@@ -327,9 +327,13 @@ pub(crate) fn operator_history() -> humanity_systems::home_view::history::Histor
     let mut t = end - 6.0 * 3600.0;
     while t <= end {
         let k = 1.0 - (end - t) / (6.0 * 3600.0);
+        // The wiggles fade to nothing at the end, so the newest sample is the page's own figures
+        // (1840 W made, 1310 W used, 150 W back to the ship, 11.2 kWh, 3976 L, 20.8% and 0.07%):
+        // a legend reading "Used 1502 W" beside "Using 1310 W" would read as a fault.
+        let fade = (1.0 - k) as f32;
         let sun = (k * std::f64::consts::FRAC_PI_2).sin() as f32;
         let making = 1_840.0 * sun;
-        let using = 1_310.0 + 240.0 * ((t / 900.0).sin() as f32) + 120.0 * ((t / 170.0).sin() as f32).max(0.0);
+        let using = 1_310.0 + fade * (240.0 * ((t / 900.0).sin() as f32) + 120.0 * ((t / 170.0).sin() as f32).max(0.0));
         let drawn = (using - making).max(0.0);
         let spare = (making - using - 380.0).max(0.0);
         h.record(Sample {
@@ -339,11 +343,11 @@ pub(crate) fn operator_history() -> humanity_systems::home_view::history::Histor
             drawn_w: drawn,
             returned_w: spare,
             battery_wh: 6_000.0 + 5_200.0 * k as f32,
-            water_l: 3_700.0 + 275.6 * k as f32 + 20.0 * ((t / 1300.0).sin() as f32),
+            water_l: 3_700.0 + 275.6 * k as f32 + fade * 20.0 * ((t / 1300.0).sin() as f32),
             water_making_lpm: 0.48,
             water_using_lpm: 0.24,
-            o2_pct: 20.8 + 0.06 * ((t / 2100.0).sin() as f32),
-            co2_pct: 0.07 + 0.012 * ((t / 1700.0).cos() as f32),
+            o2_pct: 20.8 + fade * 0.06 * ((t / 2100.0).sin() as f32),
+            co2_pct: 0.07 + fade * 0.012 * ((t / 1700.0).cos() as f32),
         });
         t += STEP_S;
     }
