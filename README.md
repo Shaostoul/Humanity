@@ -15,7 +15,7 @@ A free app where people chat, plan, trade, and build together. No sign-up, no ow
 | | What | How it helps |
 |---|---|---|
 | 💬 | **Talk to anyone, privately** | Text, voice, video calls. Direct messages are locked end-to-end with post-quantum math - only the people in the conversation can read them, not even the server. Threads, search, reactions, screen share. |
-| 📋 | **Organize anything** | Kanban boards, calendars, notes with optional per-note passphrase encryption, skill tracking. Run a team, a club, or your whole life from one place. |
+| 📋 | **Organize anything** | Kanban boards, calendars, notes (on the website with optional per-note passphrase encryption), skill tracking. Run a team, a club, or your whole life from one place. |
 | 🛒 | **Buy, sell, and trade** | Built-in marketplace with signed listings, reviews, and seller ratings. The platform introduces buyers and sellers and never touches the money, so no operator can freeze your sale. A separate multi-layer trust score (identity, vouching, activity, no surveillance) is computed for every identity, with every input published so nobody has to trust a black box. You look it up on the Identity page today; escrowed payment for real goods and trust badges inside listings are next. |
 | 🆔 | **Prove who you are** | Schools, employers, and communities can issue Verifiable Credentials over the open API. Signed, revocable, auditable by anyone. (Choosing exactly what to disclose - selective disclosure - is in development.) |
 | 🗳️ | **Help decide things** | Local server proposals or civilization-wide votes. Vote weight comes from your reputation, capped so no single person can dominate. |
@@ -64,7 +64,7 @@ Copy it, fork it, sell it, teach from it. The code is under the [GNU AGPL 3.0 or
 ### Organize your life
 - Kanban project boards
 - Calendar & event planning
-- Notes (optional per-note encryption)
+- Notes (per-note encryption on the website)
 - Skills & XP tracking
 - Inventory tracker
 - Maps (real + simulation)
@@ -90,11 +90,11 @@ Copy it, fork it, sell it, teach from it. The code is under the [GNU AGPL 3.0 or
 </table>
 
 ### The 3D world (desktop app)
-Farming, cooking, crafting, combat, quests, skills and XP, a player market with escrowed trades, livestock, weather, procedural planets, and a buildable multi-deck ship - all playable solo today with local saves. Shared-world co-presence over the relay is built and in live testing.
+Farming, cooking, crafting, combat, quests, skills and XP, a player market with escrowed trades, livestock, weather, procedural planets, and a buildable multi-deck ship - all playable solo today with local saves. Shared-world co-presence over the relay is wired in, but has not had its first two-player live test yet.
 
 ### What's still cooking
 - The phone app: an early Android app ships with every release (pages and chat, no 3D world yet); an iPhone app is not built, and the website works on phones today
-- Multiplayer polish: shared-world co-presence is in live two-player testing
+- Multiplayer: shared-world co-presence is wired in and waits for its first two-player live test ([game modes](docs/design/game-modes.md), section 3)
 - One-click vouching and credential-issuing UI (the signed-object plumbing is live)
 - Mesh radio support for off-grid use
 - Real Solana transaction signing in the desktop app
