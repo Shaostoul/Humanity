@@ -98,7 +98,7 @@ Planned, not built yet: People.
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
 | **Play** (the category's own page) | Opens Play, the game in one place: the world you go into and its Enter the world button, your characters, quests, inventory and crafting. It never starts the game by itself. | Desktop only |  |
-| Your home | Your home in the game as a dashboard: a tile across the top for each part (crops, animals, water, power, air, storage, machines, the drone, the loops) with one figure and how it stands, what needs you in the world, and a card per grow machine with a tile per plant (hover for its details). Arrange shows, hides and moves the widgets. | Desktop only |  |
+| Your home | Your home in the game as a dashboard: a tile for each part (crops, animals, water, power, air, storage, machines, the drone, the loops) with one figure and how it stands, what needs you in the world, and a card per grow machine with a tile per plant. Arrange shows, hides and moves the widgets. | Desktop only |  |
 | Characters | Choose who you play and the world you play in. | Desktop only |  |
 | Quests | Quests in the game, step by step. | Desktop only |  |
 | Inventory | What you have, where it is kept, and what you wear. | Desktop and website | `/inventory` |

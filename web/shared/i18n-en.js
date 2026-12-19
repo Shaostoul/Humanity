@@ -150,7 +150,7 @@ window.HOS_I18N_EN = {
     "characters_hint": "Choose who you play and the world you play in.",
     "worlds_hint": "The worlds kept on this computer: carry on with one, or start a new one.",
     "your_home": "Your home",
-    "your_home_hint": "Your home in the game, all of it on one page: crops, animals, water, power, air, storage and machines, and what needs you in the world.",
+    "your_home_hint": "Your home in the game as a dashboard: a tile for each part (crops, animals, water, power, air, storage, machines, the drone, the loops) with one figure and how it stands, what needs you in the world, and a card per grow machine with a tile per plant. Arrange shows, hides and moves the widgets.",
     "servers_hint": "The servers you are in, the ones you run, and how to find more.",
     "quests_hint": "Quests in the game, step by step.",
     "inventory_hint": "What you have, where it is kept, and what you wear.",
