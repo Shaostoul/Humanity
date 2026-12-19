@@ -13,6 +13,12 @@
 //! used once): the whole history, keys included, when their rank admits the channel's read level
 //! (403 when it does not). `GET /api/channels` lists the Anyone channels for the website's read-only
 //! view. Every refusal is `{"error": words, "read_level": level}`.
+//!
+//! PAGES OF HISTORY (BUG-552, 2026-12-18). A read of messages gives the newest page, the posts
+//! `after` a row id (a poll), or the newest posts `before` one (scrolling back: the answer's
+//! `older` is the `before` of the page before it, 0 at the channel's first post). Both apps
+//! read back that way until the start, so a channel's whole history is reachable, inside the same
+//! read level and, for a visitor, the same time the channel opened to Anyone.
 
 use std::sync::Arc;
 
@@ -205,6 +211,10 @@ pub struct SignedRead {
     /// For messages: only those after this row id.
     #[serde(default)]
     pub after: Option<usize>,
+    /// For messages: only the newest before this row id (an earlier answer's `older`). Not with
+    /// `after`.
+    #[serde(default)]
+    pub before: Option<usize>,
     /// How many at most.
     #[serde(default)]
     pub limit: Option<usize>,
@@ -239,14 +249,31 @@ async fn signed_reader(state: &RelayState, req: &SignedRead, what: &str, channel
     Ok(())
 }
 
-/// A channel's messages after `after`, at most `limit` (200 at most), posted at or after `since`;
-/// for a visitor, without keys.
-fn messages(db: &Storage, channel: &str, after: Option<usize>, limit: Option<usize>, since: i64, visitor: bool) -> Response {
+/// Which page a read asks for: after a row id (a poll), before one (scrolling back), or the newest
+/// (neither, or 0 for either). Both at once is refused: they ask for different pages.
+fn page_of(after: Option<usize>, before: Option<usize>) -> Result<crate::relay::storage::Page, Response> {
+    use crate::relay::storage::Page;
+    match (after.filter(|&a| a > 0), before.filter(|&b| b > 0)) {
+        (Some(_), Some(_)) => Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "Ask for messages after a point or before one, not both." }))).into_response()),
+        (Some(a), None) => Ok(Page::After(a as i64)),
+        (None, Some(b)) => Ok(Page::Before(b as i64)),
+        (None, None) => Ok(Page::Newest),
+    }
+}
+
+/// A channel's messages (the page `after` or `before` asks for, the newest without either), at
+/// most `limit` (200 at most), posted at or after `since`; for a visitor, without keys.
+fn messages(db: &Storage, channel: &str, after: Option<usize>, before: Option<usize>, limit: Option<usize>, since: i64, visitor: bool) -> Response {
     let limit = limit.unwrap_or(50).min(200);
-    match db.load_channel_messages_after(channel, after.unwrap_or(0) as i64, limit, since) {
-        Ok((messages, cursor)) => {
-            let messages = if visitor { messages.into_iter().map(for_visitors).collect() } else { messages };
-            Json(MessagesResponse { messages, cursor: cursor as usize }).into_response()
+    let page = match page_of(after, before) {
+        Ok(page) => page,
+        Err(refusal) => return refusal,
+    };
+    match db.load_channel_page(channel, page, limit, since) {
+        Ok(read) => {
+            let messages = if visitor { read.messages.into_iter().map(for_visitors).collect() } else { read.messages };
+            let older = read.older.map(|o| o.max(0) as usize);
+            Json(MessagesResponse { messages, cursor: read.cursor.max(0) as usize, older }).into_response()
         }
         Err(e) => {
             tracing::error!("Failed to load messages: {e}");
@@ -281,7 +308,7 @@ fn for_visitors(mut msg: RelayMessage) -> RelayMessage {
 pub async fn get_messages(State(state): State<Arc<RelayState>>, Query(q): Query<crate::relay::api::MessagesQuery>) -> Response {
     let channel = q.channel.as_deref().unwrap_or(humanity_protocol::chat_access::MAIN_CHANNEL);
     match open_to_visitors(&state.db, channel) {
-        Ok((id, since)) => messages(&state.db, &id, q.after, q.limit, since, true),
+        Ok((id, since)) => messages(&state.db, &id, q.after, q.before, q.limit, since, true),
         Err(refusal) => refusal,
     }
 }
@@ -292,7 +319,7 @@ pub async fn post_messages(State(state): State<Arc<RelayState>>, Json(req): Json
     if let Err(refusal) = signed_reader(&state, &req, "messages", &channel).await {
         return refusal;
     }
-    messages(&state.db, &channel, req.after, req.limit, 0, false)
+    messages(&state.db, &channel, req.after, req.before, req.limit, 0, false)
 }
 
 /// A channel's pins, those pinned from posts made at or after `since`.

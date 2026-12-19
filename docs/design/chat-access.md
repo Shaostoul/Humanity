@@ -212,6 +212,12 @@ reads `/chat/read#fire-disciples`, which opens that channel when anyone may read
 says, from the server's answer, that it is for people with a name here (or for verified people),
 or that there is no such channel, naming no other. With no link the view opens #global.
 
+Older posts (BUG-552, 2026-12-18): the view opens on a channel's newest hundred posts, at the top
+of the page, so the page before is read by Show older messages above the list, put in above the
+posts shown with the first of them kept where it was on the screen, until words say this is the
+channel's start (`web/chat/read.js` `loadOlder`). The chat itself reads back by scrolling to the
+top of a room (`web/chat/chat-room-history.js`; the desktop's `room_history.rs`).
+
 ## 8. Enforcement (all of it on the server)
 
 - **Storage.** `channels.read_level`, `channels.post_level` and `channels.anyone_since`, added by
@@ -228,6 +234,16 @@ or that there is no such channel, naming no other. With no link the view opens #
   a signature names its channel by id, or by the same id or its shown name in any case; a channel
   that does not exist answers 404 (it answered 401 "for members" before, the missing-channel
   default), so a visitor holding a link is told it is not there.
+- **Pages of history (BUG-552, 2026-12-18).** `GET` and the signed `POST` of `/api/messages` take
+  `after` (the lines after a row id, the live poll) or `before` (the newest `limit` lines before
+  a row id), never both (400); with neither they answer the channel's newest `limit` (at most 200).
+  A page comes oldest first with `cursor` (the newest row id read) and, unless it was an `after`
+  poll, `older`: the `before` that reads the page before it, or 0 when nothing older may be read.
+  Paging back stays inside the same read level and, for a visitor, `anyone_since`: the first post
+  a visitor may read answers `older: 0`. The signature covers the channel and the time, not the
+  page (`Storage::load_channel_page`, `chat_access::messages`). Before this a read could only go
+  forward, so no app could show more than a channel's newest page: the operator asked for the whole
+  of #announcements back, all of it still on the server.
 - **The socket.** Each line (chat, a federated line, an edit, a reaction, a pin, link previews)
   goes only to sockets whose rank may read its channel; the search and a thread's replies are
   filtered the same way; the pins and reactions sent at sign-in are #global's only when the

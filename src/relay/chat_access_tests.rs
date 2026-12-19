@@ -774,3 +774,109 @@ fn a_chat_line_shaped_like_a_signed_request_is_refused() {
         assert!(kept.iter().any(|t| t == "an ordinary line"), "the ordinary line is: {kept:?}");
     });
 }
+
+/// A signed read of `channel`'s messages by the key of `[seed; 32]` with `page` in the body
+/// (`before`, `after`, `limit`), signed at `ts`: the status and the body.
+async fn signed_page(r: &Relay, seed: u8, channel: &str, page: Value, ts: u64) -> (u16, Value) {
+    let (kp, key) = keypair(seed);
+    let sig = crate::relay::audience::test_request_sig(&kp, &r.base(), &read_purpose("messages", channel), ts);
+    let mut body = json!({ "key": key, "timestamp": ts, "sig": sig, "channel": channel });
+    for (k, v) in page.as_object().unwrap() {
+        body[k] = v.clone();
+    }
+    let res = humanity_protocol::http_client::client().post(format!("{}/api/messages", r.base())).json(&body).send().await.unwrap();
+    let status = res.status().as_u16();
+    (status, res.json().await.unwrap_or(Value::Null))
+}
+
+/// A visitor's read of `/api/messages?<query>`: the status and the body.
+async fn visitor_page(r: &Relay, query: &str) -> (u16, Value) {
+    let res = humanity_protocol::http_client::client().get(format!("{}/api/messages?{query}", r.base())).send().await.unwrap();
+    let status = res.status().as_u16();
+    (status, res.json().await.unwrap_or(Value::Null))
+}
+
+/// THE WHOLE HISTORY IS REACHABLE BY PAGING BACK (BUG-552, 2026-12-18; the operator: "In the
+/// announcements channel it appears to be pruned. Can we keep the whole update list there? From
+/// the earliest we have to now?"). Nothing was pruned: a read could only go forward from a row id,
+/// so no app could ask for anything older than its first page. Now a read's answer carries
+/// `older`, and `before` reads the page before it, through the real routes:
+/// - a visitor pages #announcements back from its newest page, `older` to `older`, and gets every
+///   post since the channel opened to Anyone, each once and in order, the last page saying 0;
+/// - a member's signed reads page it back to its very first post, those before it opened too;
+/// - `after` and `before` together are refused (400), a members' channel is still refused to a
+///   visitor asking for an older page (401), and a poll's answer says nothing of `older`.
+///
+/// Seen red 2026-12-19 with the routes made as they were (`before` read as no cursor, no `older` in
+/// the answer): "the newest page names the page before it: null".
+#[test]
+fn every_post_of_a_channel_is_reached_by_paging_back() {
+    on_a_big_stack(|| async {
+        let r = relay("access_paging").await;
+        let (_, ann) = keypair(1);
+        r.state.db.register_name("ann", &ann).unwrap();
+        let (_, _, since) = r.state.db.channel_access("announcements").unwrap();
+        for i in 0..3u64 {
+            store(&r, "announcements", &ann, &format!("early {i}"), (since - 60_000) as u64 + i);
+        }
+        let posts: Vec<String> = (0..125).map(|i| format!("v0.{i}")).collect();
+        for (i, p) in posts.iter().enumerate() {
+            store(&r, "announcements", &ann, p, (since + 1) as u64 + i as u64);
+            // Another channel's lines between, which never come along.
+            store(&r, "global", &ann, &format!("chatter {i}"), (since + 1) as u64 + i as u64);
+        }
+
+        // A visitor, from the newest page back to the first post they may read.
+        let (status, newest) = visitor_page(&r, "channel=announcements&limit=50").await;
+        assert_eq!(status, 200, "{newest}");
+        assert_eq!(contents(&newest), posts[75..].to_vec(), "the newest fifty");
+        assert!(newest["older"].as_u64().is_some_and(|o| o > 0), "the newest page names the page before it: {}", newest["older"]);
+        let mut read = contents(&newest);
+        let mut older = newest["older"].as_u64().unwrap();
+        let mut pages = 1;
+        while older > 0 {
+            let (status, page) = visitor_page(&r, &format!("channel=announcements&limit=50&before={older}")).await;
+            assert_eq!(status, 200, "{page}");
+            let mut words = contents(&page);
+            assert!(!words.is_empty(), "a page named by `older` is never empty");
+            words.extend(read);
+            read = words;
+            older = page["older"].as_u64().expect("an older page says what lies before it");
+            pages += 1;
+            assert!(pages < 10, "the paging ends");
+        }
+        assert_eq!(read, posts, "every post since it opened to Anyone, each once, in order");
+        assert_eq!(pages, 3, "125 posts in pages of 50");
+
+        // A member reads it whole, the posts from before it opened too. Each read is signed now
+        // (never backdated: a time before this relay started is refused, and a relay started under
+        // a second ago is what a test run alone meets), a millisecond past the read before it so
+        // that no two are one request (the replay guard).
+        let mut ts = now_ms();
+        let (status, newest) = signed_page(&r, 1, "announcements", json!({ "limit": 100 }), ts).await;
+        assert_eq!(status, 200, "{newest}");
+        let mut read = contents(&newest);
+        let mut older = newest["older"].as_u64().unwrap();
+        while older > 0 {
+            ts = now_ms().max(ts + 1);
+            let (status, page) = signed_page(&r, 1, "announcements", json!({ "limit": 100, "before": older }), ts).await;
+            assert_eq!(status, 200, "{page}");
+            let mut words = contents(&page);
+            words.extend(read);
+            read = words;
+            older = page["older"].as_u64().unwrap();
+        }
+        let mut whole: Vec<String> = (0..3).map(|i| format!("early {i}")).collect();
+        whole.extend(posts.iter().cloned());
+        assert_eq!(read, whole, "a member reaches the channel's very first post");
+
+        // What stays refused, and a poll's answer.
+        let (status, body) = visitor_page(&r, "channel=announcements&after=5&before=9").await;
+        assert_eq!(status, 400, "after and before together: {body}");
+        let (status, body) = visitor_page(&r, "channel=lounge&before=9").await;
+        assert_eq!(status, 401, "a members' channel stays theirs, older pages included: {body}");
+        assert!(body.get("messages").is_none(), "and nothing of it is given: {body}");
+        let (_, poll) = visitor_page(&r, &format!("channel=announcements&after={}", newest["cursor"])).await;
+        assert!(poll.get("older").is_none(), "a poll says nothing of older pages: {poll}");
+    });
+}

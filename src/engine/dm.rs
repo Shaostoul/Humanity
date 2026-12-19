@@ -329,9 +329,7 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
             server,
             ..Default::default()
         });
-        while gui_state.chat.chat_messages.len() > 200 {
-            gui_state.chat.chat_messages.remove(0);
-        }
+        crate::gui::pages::chat::room_history::trim(&mut gui_state.chat, 200); // the bound, sparing the room read back (BUG-552)
     }
     rebuild_dm_sidebar(gui_state);
     true

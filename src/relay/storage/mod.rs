@@ -3369,7 +3369,7 @@ mod expiry;
 pub mod federation_log;
 mod board;
 mod channels;
-pub use channels::{Revoked, RELEASE_HOLD_MS, REVOKE_PREFIX_MIN};
+pub use channels::{ChannelPage, Page, Revoked, RELEASE_HOLD_MS, REVOKE_PREFIX_MIN};
 /// The sealed DM mailbox; crate-visible for its day and numbering (BUG-259's handler test).
 pub(crate) mod dms;
 mod key_rotation;

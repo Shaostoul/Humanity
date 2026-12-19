@@ -192,9 +192,7 @@ pub(crate) fn on_frame(
                 },
             );
             // Bound message buffer
-            while gs.chat.chat_messages.len() > 200 {
-                gs.chat.chat_messages.remove(0);
-            }
+            crate::gui::pages::chat::room_history::trim(&mut gs.chat, 200); // the bound, sparing the room read back (BUG-552)
         }
         Some("peer_list") => {
             let peer_count = val.get("peers").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
@@ -1184,9 +1182,7 @@ pub(crate) fn on_frame(
                     });
                     // Bound message buffer (this arm used to be the
                     // only push without the cap).
-                    while gs.chat.chat_messages.len() > 200 {
-                        gs.chat.chat_messages.remove(0);
-                    }
+                    crate::gui::pages::chat::room_history::trim(&mut gs.chat, 200); // the bound, sparing the room read back (BUG-552)
                 }
             }
         }

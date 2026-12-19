@@ -189,7 +189,7 @@ fn replace_p2p_messages(
     // renderer filters by channel + iterates in vec order). Cross-channel
     // interleave is irrelevant since only one channel renders at a time.
     state.chat.chat_messages.sort_by_key(|m| m.timestamp_ms);
-    while state.chat.chat_messages.len() > 400 { state.chat.chat_messages.remove(0); }
+    crate::gui::pages::chat::room_history::trim(&mut state.chat, 400); // the bound, sparing the room read back (BUG-552)
 
     // inc-2: bound the dedup set so a very long single-group session can't grow
     // it without limit. HashSet has no ordering to evict by, and the poll just
@@ -758,9 +758,7 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
         ..Default::default()
     });
     state.chat.chat_messages.sort_by_key(|m| m.timestamp_ms);
-    while state.chat.chat_messages.len() > 400 {
-        state.chat.chat_messages.remove(0);
-    }
+    crate::gui::pages::chat::room_history::trim(&mut state.chat, 400); // the bound, sparing the room read back (BUG-552)
     true
 }
 

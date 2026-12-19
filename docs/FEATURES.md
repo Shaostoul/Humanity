@@ -135,6 +135,13 @@ Real-time text chat with channels, threads, and message history.
   (`web/chat/chat-orgs.js`), its conversation under `org:<id>`, sealed to each member, never a server room;
   see Organisations.
 - Server: `src/relay/relay.rs` (WebSocket routing), `src/relay/storage/messages.rs`
+- **A channel read back to its first post (2026-12-18, BUG-552):** scrolled to the top of a room, the
+  desktop app and the website read the page before (a hundred lines), draw it above and keep the
+  reader's place, until the top says this is the start of the channel; it says so while a page is on
+  its way, and when one could not be read, with Try again. The visitor's read view has Show older
+  messages. The relay's `before` page and `older` cursor (`Storage::load_channel_page`,
+  docs/design/chat-access.md section 8); `src/gui/pages/chat/room_history.rs` `read_back`,
+  `web/chat/chat-room-history.js` `roomReadBack`, `web/chat/read.js` `loadOlder`.
 - **Who can read and who can post (2026-11-02, docs/design/chat-access.md):** each channel has a
   read level (Anyone, Members, Verified) and a post level (Members, Verified, Moderators and admins),
   enforced by the relay (`src/relay/chat_access.rs`, rules shared in

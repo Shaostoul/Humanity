@@ -7,7 +7,7 @@
 
 use egui::{ScrollArea, Vec2};
 
-use super::{composer, key_change, notices, org_chat, phone, protected, reach, rows, transfer_rows, video_dock};
+use super::{composer, key_change, notices, org_chat, phone, protected, reach, room_history, rows, transfer_rows, video_dock};
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 
@@ -58,16 +58,27 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, pla
     // row (it puts the offset back at the end every frame the list was at its end).
     let going_to_row = state.chat.chat_video.go_to.is_some() || state.chat.chat_local_search.jump_waiting(std::time::Instant::now()); // or a found message
     let reduce = state.prefs.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
+    // Reading the room back to its first post (BUG-552, chat/room_history.rs): while a page read
+    // back goes in above, the list neither sticks to its bottom nor animates, and draws at the
+    // offset that keeps the reader's line where it was.
+    let keeping_place = room_history::keeping_place(state);
+    let mut area = ScrollArea::vertical().stick_to_bottom(!going_to_row && !keeping_place).animated(!going_to_row && !keeping_place).auto_shrink([false, false]);
+    if let Some(at) = room_history::place_to_keep(state) {
+        area = area.vertical_scroll_offset(at);
+    }
     let list = ui.scope_builder(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
-        crate::gui::widgets::fling::vertical(ui, "chat_messages_scroll", reduce, ScrollArea::vertical().stick_to_bottom(!going_to_row).animated(!going_to_row).auto_shrink([false, false]), |ui| {
-                rows::draw(ui, theme, state, &active_channel, None);
-            })
-            .inner_rect
+        crate::gui::widgets::fling::vertical(ui, "chat_messages_scroll", reduce, area, |ui| {
+            room_history::draw_top(ui, theme, state); // a page on its way, one that failed, the first post
+            rows::draw(ui, theme, state, &active_channel, None);
+        })
     });
+    let out = list.inner;
+    // Scrolled to the top: the page before; a page just put above: the reader's place kept.
+    room_history::after_list(ui.ctx(), state, out.content_size.y, out.state.clamped_offset().y, out.inner_rect.height());
     // The list's rectangle as egui drew it, for the layout tests (chat/phone_layout_tests.rs: the
     // rows above it and the bar under it are measured against it).
     if place == composer::Place::Page {
-        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(phone::MESSAGES_RECT_ID), list.inner));
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(phone::MESSAGES_RECT_ID), out.inner_rect));
     }
 
     // ── Input bar ──

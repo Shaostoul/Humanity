@@ -19,12 +19,27 @@
 //! edit that was skipped), except the line of mine being edited here. Reactions and pins are the
 //! server's, read beside the lines ([`take_reactions`], [`take_pins`]).
 //!
-//! A GAP LONGER THAN ONE READ is said, never silent. One read brings the newest [`PAGE`] lines,
-//! and the server has no way to ask for the lines before them. When the read is full, its oldest
-//! line was not shown, and lines older than it were, the lines between were missed and cannot be
-//! fetched: a line in the app's own voice (`chat.room_gap`) stands where they are missing.
+//! A GAP LONGER THAN ONE READ is said, never silent. One read brings the newest [`PAGE`] lines.
+//! When the read is full, its oldest line was not shown, and lines older than it were, the lines
+//! between were missed: a line in the app's own voice (`chat.room_gap`) stands where they are
+//! missing. (Reading back, below, starts from the room's oldest line shown, so it never fills a gap
+//! in the middle; the server keeps those lines.)
 //!
-//! The website does the same (web/chat/app.js `catchUpRoom`, web/chat/chat-room-history.js).
+//! READING BACK TO THE FIRST POST (BUG-552, 2026-12-18; the operator: "In the announcements channel
+//! it appears to be pruned. Can we keep the whole update list there? From the earliest we have to
+//! now?"). Nothing was pruned: a read could only go forward from a row id, so the app could never
+//! ask for anything older than the room's newest page. Now each answer says `older`, the `before`
+//! that reads the page before it (0 at the room's first post), and scrolling to the top of the open
+//! room reads that page ([`OLDER_PAGE`] lines) and puts it above, keeping the reader's place
+//! (chat.rs `draw_conversation`), until the first post. The state is [`ReadBack`], for the open room
+//! only: opening another room drops it, and the lines read back go with the ordinary bound
+//! ([`trim`]); while the room is open they are kept, however many (the reader asked for them). The
+//! top of the list says when a page is on its way, when one could not be read (with Try again), and
+//! when the first post is reached ([`draw_top`]). A server older than this (no `older`) is read as
+//! before, with nothing said at the top. Only the active server's copy of a room is read back.
+//!
+//! The website does the same (web/chat/chat-room-history.js `catchUpRoom` and `roomReadBack`; the
+//! visitor's read view, web/chat/read.js `loadOlder`).
 
 use crate::gui::{ChatMessage, GuiState};
 use serde_json::Value;
@@ -32,6 +47,84 @@ use serde_json::Value;
 /// How many of a room's newest lines one read brings: when a room is opened, on a reconnect and on
 /// a `resync`. (The website reads 100, web/chat/app.js `loadHistory`.)
 pub(crate) const PAGE: usize = 50;
+
+/// How many lines one read back brings (scrolling to the top: BUG-552), as the website's page.
+pub(crate) const OLDER_PAGE: usize = 100;
+
+/// Reading the open room back to its first post (the module docs, READING BACK). On the page state,
+/// for the room the pump reads ([`history_channel`]) on the active server; any other room drops it.
+#[derive(Default)]
+pub(crate) struct ReadBack {
+    /// The server room read back, and the server it is on (`norm_server_url`).
+    pub(crate) channel: String,
+    pub(crate) server: String,
+    /// The `before` that reads the page before the oldest line read: `Some(0)` once the room's
+    /// first post is shown, `None` when the server does not say (older than BUG-552), which is
+    /// never read back.
+    pub(crate) older: Option<u64>,
+    /// An older page was taken: the room's lines are kept whole while it is open ([`trim`]).
+    pub(crate) paged: bool,
+    /// An older page on its way (read on a worker thread, as the room's newest read is).
+    pub(crate) rx: Option<std::sync::mpsc::Receiver<Result<String, String>>>,
+    /// The last read back failed: said at the top, with Try again.
+    pub(crate) failed: bool,
+    /// The list as last drawn: its content height and scroll offset (chat.rs `draw_conversation`).
+    pub(crate) view: Option<(f32, f32)>,
+    /// Keeping the reader's place: the list as it was drawn just before a page went in above it,
+    /// until the next draw measures what the page added ([`after_list`]).
+    pub(crate) anchor: Option<(f32, f32)>,
+    /// The offset the next pass draws the list at, to keep the reader's place ([`place_to_keep`]).
+    pub(crate) place: Option<f32>,
+    /// The list has been seen at its bottom since this room's newest read. Every room shares the
+    /// list's scroll state, so a room opened just after the reader was at the top of another is drawn
+    /// at its top: reading back answers the reader's own scroll up there, never that.
+    pub(crate) seen_bottom: bool,
+}
+
+impl ReadBack {
+    /// Whether an older page may be asked for now: the server names one, none is on its way, and
+    /// the last did not fail (Try again clears that).
+    pub(crate) fn can_read_back(&self) -> bool {
+        self.older.is_some_and(|o| o > 0) && self.rx.is_none() && !self.failed
+    }
+}
+
+/// How near the top of the list (in points) counts as scrolled to its top, for reading back.
+const AT_TOP: f32 = 2.0;
+
+/// The offset to draw the open room's list at this pass, when a page read back went in above it
+/// ([`after_list`]): taken once, so the list scrolls freely after.
+pub(crate) fn place_to_keep(gs: &mut GuiState) -> Option<f32> {
+    gs.chat.read_back.as_mut().and_then(|r| r.place.take())
+}
+
+/// Whether the open room's list is keeping the reader's place now: it must not stick to its bottom
+/// while it does (egui's stick would undo the place).
+pub(crate) fn keeping_place(gs: &GuiState) -> bool {
+    gs.chat.read_back.as_ref().is_some_and(|r| r.anchor.is_some() || r.place.is_some())
+}
+
+/// After the open room's list is drawn (chat.rs `draw_conversation`), with its content height, its
+/// offset and the height it shows: a page that went in above it since the last draw moves the list
+/// down by what the page added, so the line the reader was looking at stays where it was (the
+/// offset for the next pass, which egui lays out again at once, so the jump is never seen); and a
+/// list scrolled to its top (or too short to scroll) reads the page before it.
+pub(crate) fn after_list(ctx: &egui::Context, gs: &mut GuiState, content_h: f32, offset: f32, shown_h: f32) {
+    let Some(r) = gs.chat.read_back.as_mut() else { return };
+    if let Some((was_h, was_at)) = r.anchor.take() {
+        r.place = Some(was_at + (content_h - was_h).max(0.0));
+        r.view = Some((content_h, offset));
+        ctx.request_discard("chat: keep the reader's place above a page read back");
+        return;
+    }
+    r.view = Some((content_h, offset));
+    if offset >= content_h - shown_h - AT_TOP {
+        r.seen_bottom = true;
+    }
+    if r.seen_bottom && offset <= AT_TOP && r.can_read_back() {
+        read_back(gs);
+    }
+}
 
 /// How many of a room's reactions one read asks for, as the website's channel-open read does
 /// (web/chat/chat-messages.js `loadReactionsForChannel`). Fewer back means the answer is all of
@@ -96,6 +189,186 @@ pub(crate) fn pump(gs: &mut GuiState) {
     if gs.chat.ws_client.as_ref().map_or(true, |c| !c.is_connected()) {
         gs.chat.history_fetched = false;
     }
+    pump_older(gs);
+}
+
+/// The reading back's part of the pump (the module docs, READING BACK): another room open (or
+/// another server) drops the [`ReadBack`] and lets the lines read back go with the ordinary bound;
+/// an older page that came is taken into what is shown.
+fn pump_older(gs: &mut GuiState) {
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
+    let room = history_channel(gs);
+    if gs.chat.read_back.as_ref().is_some_and(|r| room.as_deref() != Some(r.channel.as_str()) || r.server != server) {
+        gs.chat.read_back = None;
+        trim(&mut gs.chat, KEPT);
+    }
+    let came = match gs.chat.read_back.as_ref().and_then(|r| r.rx.as_ref()).map(|rx| rx.try_recv()) {
+        Some(Ok(result)) => Some(result),
+        Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => Some(Err("the read stopped".to_string())),
+        _ => None,
+    };
+    let Some(result) = came else { return };
+    let channel = match gs.chat.read_back.as_mut() {
+        Some(r) => {
+            r.rx = None;
+            r.channel.clone()
+        }
+        None => return,
+    };
+    match result {
+        Ok(body) => take_older(gs, &channel, &body),
+        Err(e) => {
+            log::warn!("Reading #{channel} back failed: {e}");
+            if let Some(r) = gs.chat.read_back.as_mut() {
+                r.failed = true;
+            }
+        }
+    }
+}
+
+/// What a room's newest read says of the pages before it (`older`), noted for reading back: a new
+/// [`ReadBack`] for the open room, or the one it has when it has read back already (its own cursor is
+/// further back; a reconnect's read only brings the newest page again).
+fn note_newest(gs: &mut GuiState, channel: &str, answer: &Value) {
+    if history_channel(gs).as_deref() != Some(channel) {
+        return;
+    }
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
+    let older = answer.get("older").and_then(Value::as_u64);
+    match gs.chat.read_back.as_mut() {
+        Some(r) if r.channel == channel && r.server == server => {
+            if !r.paged {
+                r.older = older;
+            }
+        }
+        _ => gs.chat.read_back = Some(ReadBack { channel: channel.to_string(), server, older, ..Default::default() }),
+    }
+}
+
+/// Ask for the page before the oldest line read of the open room (scrolling reached the top of the
+/// list: chat.rs `draw_conversation`), on a worker thread with the room read's short timeouts.
+/// Nothing when no page may be asked for now ([`ReadBack::can_read_back`]).
+pub(crate) fn read_back(gs: &mut GuiState) {
+    let Some(r) = gs.chat.read_back.as_mut() else { return };
+    if !r.can_read_back() {
+        return;
+    }
+    let before = r.older;
+    let channel = r.channel.clone();
+    let (tx, rx) = std::sync::mpsc::channel();
+    r.rx = Some(rx);
+    let base = gs.servers.server_url.trim_end_matches('/').to_string();
+    let keys = gs.identity.identity_keys.clone();
+    let key = gs.profile.profile_public_key.clone();
+    std::thread::spawn(move || {
+        let agent = crate::net::http::config()
+            .timeout_connect(Some(std::time::Duration::from_secs(4)))
+            .timeout_global(Some(std::time::Duration::from_secs(8)))
+            .build()
+            .new_agent();
+        let _ = tx.send(read_page_back(&agent, &base, keys.as_ref(), &key, &channel, before));
+        crate::net::ws_client::wake(); // a program that sleeps between events takes it now
+    });
+}
+
+/// Try again after a read back failed (the top's button): the next draw at the top asks again.
+pub(crate) fn try_again(gs: &mut GuiState) {
+    if let Some(r) = gs.chat.read_back.as_mut() {
+        r.failed = false;
+    }
+}
+
+/// Read the page of room `channel` before row `before` ([`OLDER_PAGE`] lines), with the room's
+/// reactions beside it, so the lines read back show theirs too. Blocking: the worker thread.
+fn read_page_back(agent: &ureq::Agent, base: &str, keys: Option<&crate::net::keys::IdentityKeys>, key: &str, channel: &str, before: Option<u64>) -> Result<String, String> {
+    let body = crate::net::chat_read::fetch_history(agent, base, keys, key, channel, OLDER_PAGE, before)?;
+    let Ok(mut answer) = serde_json::from_str::<Value>(&body) else { return Ok(body) };
+    if let Some(list) = read_more(agent, base, keys, key, "reactions", channel, Some(REACTIONS)).and_then(|v| v.get("reactions").cloned()) {
+        answer["reactions"] = list;
+    }
+    Ok(answer.to_string())
+}
+
+/// An older page's answer, taken in above the room's oldest line shown: each line once, in the
+/// server's order ([`take_lines`], with no gap mark: a page read back is older than all shown), its
+/// reactions, the next `older`, and the reader's place to keep (the list as last drawn).
+pub(crate) fn take_older(gs: &mut GuiState, channel: &str, body: &str) {
+    let answer = serde_json::from_str::<Value>(body).ok();
+    let lines = answer.as_ref().and_then(|a| a.get("messages")).and_then(Value::as_array);
+    let (Some(answer), Some(lines)) = (answer.as_ref(), lines) else {
+        log::warn!("Reading #{channel} back: the answer is not a page of lines");
+        if let Some(r) = gs.chat.read_back.as_mut() {
+            r.failed = true;
+        }
+        return;
+    };
+    if let Some(r) = gs.chat.read_back.as_mut() {
+        r.paged = true; // before the merge, whose bound must keep these lines
+        r.failed = false;
+        // No `older` (a server that ignored `before`): read no further.
+        r.older = answer.get("older").and_then(Value::as_u64).or(Some(0));
+        r.anchor = r.view;
+    }
+    let added = take_lines_as(gs, channel, lines, false);
+    log::info!("Read #{channel} back: {} line(s), {added} new", lines.len());
+    if let Some(list) = answer.get("reactions").and_then(Value::as_array) {
+        take_reactions(gs, channel, list);
+    }
+}
+
+/// The bound on the lines kept in memory (each live arm's, the DM and group arms' and the room
+/// read's): at most `most` lines, the oldest going first, but never the open room's while it has
+/// been read back ([`ReadBack::paged`]): the reader asked for those, and they go when the room is left.
+pub(crate) fn trim(chat: &mut crate::gui::areas::chat::ChatArea, most: usize) {
+    let spared = chat.read_back.as_ref().filter(|r| r.paged).map(|r| (r.channel.clone(), r.server.clone()));
+    let is_spared = |m: &ChatMessage| spared.as_ref().is_some_and(|(c, s)| &m.channel == c && &m.server == s);
+    let others = chat.chat_messages.iter().filter(|m| !is_spared(m)).count();
+    let mut drop = others.saturating_sub(most);
+    if drop == 0 {
+        return;
+    }
+    chat.chat_messages.retain(|m| {
+        if drop > 0 && !is_spared(m) {
+            drop -= 1;
+            false
+        } else {
+            true
+        }
+    });
+}
+
+/// The top of the open room's list (chat.rs `draw_conversation`, above the rows): an older page on
+/// its way, one that could not be read (with Try again), or the room's first post reached. Nothing
+/// while more can be read and none is asked for yet, nor for a room not read back here.
+pub(crate) fn draw_top(ui: &mut egui::Ui, theme: &crate::gui::theme::Theme, gs: &mut GuiState) {
+    let Some(r) = gs.chat.read_back.as_ref() else { return };
+    if history_channel(gs).as_deref() != Some(r.channel.as_str()) {
+        return;
+    }
+    let (loading, failed, start) = (r.rx.is_some(), r.failed, r.older == Some(0));
+    let channel = r.channel.clone();
+    if !(loading || failed || start) {
+        return;
+    }
+    let muted = |words: String| egui::RichText::new(words).size(theme.font_size_small).color(theme.text_muted());
+    ui.add_space(6.0);
+    ui.vertical_centered(|ui| {
+        if loading {
+            ui.horizontal(|ui| {
+                ui.add(egui::Spinner::new().size(theme.font_size_small));
+                ui.label(muted(humanity_core::i18n::t("chat.older_loading").to_string()));
+            });
+        } else if failed {
+            ui.label(muted(humanity_core::i18n::t("chat.older_failed").to_string()));
+            use crate::gui::widgets::hint::Hint;
+            if ui.button(humanity_core::i18n::t("chat.older_retry")).hint("chat.older_retry_hint").clicked() {
+                try_again(gs);
+            }
+        } else {
+            ui.label(muted(humanity_core::i18n::tf("chat.older_start", &[("channel", &channel)])));
+        }
+    });
+    ui.add_space(6.0);
 }
 
 /// Chat history fetch + drain, one call per frame (extracted from the
@@ -131,8 +404,9 @@ pub(crate) fn history_channel(gs: &GuiState) -> Option<String> {
     }
 }
 
-/// The most lines the app keeps in memory: the live `chat` arm's bound (engine/frame_ws_poll.rs).
-const KEPT: usize = 200;
+/// The most lines the app keeps in memory: the live `chat` arm's bound (engine/frame_ws_poll.rs),
+/// besides the open room's lines read back ([`trim`]).
+pub(crate) const KEPT: usize = 200;
 
 /// `resync` from the relay (BUG-466 (1), the pump's arm in engine/frame_ws_poll.rs): this socket
 /// skipped frames, room lines, reactions, edits and pins among them perhaps. The open room is read
@@ -150,7 +424,7 @@ pub(crate) fn on_resync(gs: &mut GuiState) {
 /// in one answer for [`take_room`]: the lines' body with `reactions` and `pins` beside them, each
 /// left out when its read failed (what is shown of it is then kept). Blocking: the pump's thread.
 pub(crate) fn read_room(agent: &ureq::Agent, base: &str, keys: Option<&crate::net::keys::IdentityKeys>, key: &str, channel: &str) -> Result<String, String> {
-    let body = crate::net::chat_read::fetch_history(agent, base, keys, key, channel, PAGE)?;
+    let body = crate::net::chat_read::fetch_history(agent, base, keys, key, channel, PAGE, None)?;
     let Ok(mut answer) = serde_json::from_str::<Value>(&body) else { return Ok(body) };
     if let Some(list) = read_more(agent, base, keys, key, "reactions", channel, Some(REACTIONS)).and_then(|v| v.get("reactions").cloned()) {
         answer["reactions"] = list;
@@ -199,6 +473,7 @@ pub(crate) fn take_room(gs: &mut GuiState, channel: &str, body: &str) {
     let Some(lines) = answer.get("messages").and_then(Value::as_array) else { return };
     let added = take_lines(gs, channel, lines);
     log::info!("Room history for #{channel}: {} line(s) read, {added} new", lines.len());
+    note_newest(gs, channel, &answer);
     if let Some(list) = answer.get("reactions").and_then(Value::as_array) {
         take_reactions(gs, channel, list);
     }
@@ -265,10 +540,16 @@ impl Row {
 /// an edit taken, my own line counted as posted, and the gap marked when the read cannot reach
 /// back to what was shown. Returns how many lines were new here.
 pub(crate) fn take_lines(gs: &mut GuiState, channel: &str, messages: &[Value]) -> usize {
+    take_lines_as(gs, channel, messages, true)
+}
+
+/// [`take_lines`], marking a gap only for a newest read (`newest`): a page read back is older than
+/// every line shown, and leaves no gap above them.
+fn take_lines_as(gs: &mut GuiState, channel: &str, messages: &[Value], newest: bool) -> usize {
     let me = gs.profile.profile_public_key.clone();
     let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     let rows: Vec<Row> = messages.iter().map(Row::of).collect();
-    let gap = gap_before(gs, channel, &rows, messages.len());
+    let gap = if newest { gap_before(gs, channel, &rows, messages.len()) } else { None };
     let editing = gs.chat.chat_edit_target.as_ref().map(|(ts, _)| *ts);
     let mut added = 0usize;
     // Where the line the server lists before this one is, once it is placed.
@@ -328,9 +609,7 @@ pub(crate) fn take_lines(gs: &mut GuiState, channel: &str, messages: &[Value]) -
     if let Some((first_sender, first_ts, first_words)) = gap {
         mark_gap(gs, channel, &server, &first_sender, first_ts, &first_words);
     }
-    while gs.chat.chat_messages.len() > KEPT {
-        gs.chat.chat_messages.remove(0);
-    }
+    trim(&mut gs.chat, KEPT);
     added
 }
 
@@ -428,3 +707,8 @@ pub(crate) fn take_pins(gs: &mut GuiState, channel: &str, list: &[Value]) {
 
 // Its tests drive the engine's frame arms end to end, so they live on the engine side of the
 // layer: engine/room_history_tests.rs, declared in engine/frame_ws_poll.rs.
+// Reading back (BUG-552) is the page's own (the Chat page drawn, the pump, a loopback server), so
+// its tests are here.
+#[cfg(test)]
+#[path = "read_back_tests.rs"]
+mod read_back_tests;

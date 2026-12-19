@@ -1059,8 +1059,8 @@
     },
     {
       "path": "/chat/app.js",
-      "hash": "sha256:029d456eeacb924a71d1d3d766b3d3f664a93c1ee7f92002b0e47cae5ddd1686",
-      "size": 211156,
+      "hash": "sha256:5df47d0873c842fb6745b3c7cd029573631bfcdb507ca61b4c2f469a59a0c9c8",
+      "size": 211804,
       "modified": 1797568688
     },
     {
@@ -1239,8 +1239,8 @@
     },
     {
       "path": "/chat/chat-room-history.js",
-      "hash": "sha256:a7540cd87ff5875fd172fa18fccff29414c84651e77fc125207cf4cabc72d4a4",
-      "size": 8623,
+      "hash": "sha256:dbf7b36c81b2f01a19669b321847ac60c428d4ea901342b8e2dcb17aa9dd0623",
+      "size": 18222,
       "modified": 1797568688
     },
     {
@@ -1341,7 +1341,7 @@
     },
     {
       "path": "/chat/index.html",
-      "hash": "sha256:e471ab8cd5ce802aa18871d5d8e82574a79518ddb5dc16e4696420c4bea4f465",
+      "hash": "sha256:589a26f3f6ccdc5e6022e9f17c23760216319c131d01adfac83dfabeefbeaf26",
       "size": 80117,
       "modified": 1797681093
     },
@@ -1359,8 +1359,8 @@
     },
     {
       "path": "/chat/messages.css",
-      "hash": "sha256:58fe77afab7243f349c7bc55c9ce703237294125ba428fbdb80d52c3732b9fee",
-      "size": 40885,
+      "hash": "sha256:4947a3a8b3ec4e767ae5e3522a6c6c20951dc8e7aaba78b9edb687d13aabc6b5",
+      "size": 41368,
       "modified": 1797568688
     },
     {
@@ -1389,14 +1389,14 @@
     },
     {
       "path": "/chat/read.html",
-      "hash": "sha256:29fcff0f417b226dd64da4804c5ccc9a1ccad088bd53c5243f00c9543abf0123",
-      "size": 6064,
+      "hash": "sha256:e815702de74c622491b521b71ea51c567b491206c9e205d22bf9e5d2bd90537d",
+      "size": 6793,
       "modified": 1797568688
     },
     {
       "path": "/chat/read.js",
-      "hash": "sha256:a0f64b16f8bf3c9a3a2f1c60ba37f3dd52488f75aeb29ec770307a92e491fedd",
-      "size": 8848,
+      "hash": "sha256:9f01268ed130dd79b46800b8dfdbc7c7ea4fd4d5cd43787d2aa98df437d76470",
+      "size": 12476,
       "modified": 1797568688
     },
     {
@@ -2253,8 +2253,8 @@
     },
     {
       "path": "/shared/i18n-en.js",
-      "hash": "sha256:7e099fc7729e7daab01fdc523a8c2d99300cfc82a61a186ad058a684ebb3e20b",
-      "size": 1180226,
+      "hash": "sha256:ef15f1e6d0151c485f5f580e04d468febb186b74fe507016cf61368b132fe2c1",
+      "size": 1197223,
       "modified": 1797681146
     },
     {
@@ -2816,6 +2816,6 @@
       "modified": 1797568688
     }
   ],
-  "total_size": 20412826,
+  "total_size": 20444910,
   "file_count": 469
 }

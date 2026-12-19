@@ -159,7 +159,7 @@ async fn owners_connection() {
     let read = |base: String, seed: [u8; 32], key: String| {
         tokio::task::spawn_blocking(move || {
             let agent = crate::net::http::agent_within(std::time::Duration::from_secs(10));
-            crate::net::chat_read::fetch_history(&agent, &base, Some(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap()), &key, humanity_protocol::chat_access::MAIN_CHANNEL, 5)
+            crate::net::chat_read::fetch_history(&agent, &base, Some(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap()), &key, humanity_protocol::chat_access::MAIN_CHANNEL, 5, None)
         })
     };
     let body = read(saved.clone(), seed, key.clone()).await.unwrap();

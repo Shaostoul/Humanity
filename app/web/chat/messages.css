@@ -328,12 +328,27 @@
 .date-separator::before { left: 5%; }
 .date-separator::after { right: 5%; }
 
-#history-notice {
+#history-notice,
+.history-top {
   text-align: center;
   color: var(--text-muted);
   font-size: var(--text-xs);
   padding: var(--space-md);
   font-style: italic;
+}
+
+/* The top of a room's list while it is read back (chat-room-history.js roomTopRender, BUG-552):
+   a page on its way, one that failed with Try again, or the room's first post reached. */
+.history-top[hidden] { display: none; }
+.history-top-retry {
+  font: inherit;
+  font-style: normal;
+  color: var(--accent);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-sm);
+  cursor: pointer;
 }
 
 /* ── A message's action buttons (the touch bar) ──

@@ -257,6 +257,8 @@ fn fingerprint(g: &crate::gui::GuiState) -> u64 {
     g.chat.ws_identified.hash(&mut h);
     g.chat.ws_client.is_some().hash(&mut h);
     g.chat.history_rx.is_some().hash(&mut h);
+    // Reading the open room back (BUG-552): a page on its way, taken, failed, or the start reached.
+    g.chat.read_back.as_ref().map(|r| (r.rx.is_some(), r.older, r.failed)).hash(&mut h);
     g.calls.webrtc.is_some().hash(&mut h);
     // A call's state and its connection coming up arrive as WebRTC events, not chat messages
     // (BUG-455): the call bar's "connecting" changes with them.

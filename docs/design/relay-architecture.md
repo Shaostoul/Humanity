@@ -163,7 +163,9 @@ being disconnected.
 
 **Reading history** is not on the socket: an app reads a channel with `POST /api/messages`, a
 signed request (src/net/chat_read.rs; src/relay/chat_access.rs), or `GET` for a channel open to
-anyone ([chat-access.md](chat-access.md)).
+anyone ([chat-access.md](chat-access.md)), a page at a time: the newest, the lines `after` a row
+id, or those `before` one, each answer naming the `before` of the page ahead of it (`older`), so
+a channel is read back to its first post (BUG-552).
 
 **Closing.** When either task ends the other is aborted; the socket gives up its game and voice
 seats and its upload token, and the person's departure is announced only if no other socket of

@@ -54,6 +54,8 @@
     .read-words { white-space: pre-wrap; margin-top: 2px; color: var(--text); }
     .read-status { color: var(--text-muted); padding: 22px 0; }
     .read-status[hidden] { display: none; }
+    .read-older { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 0; color: var(--text-muted); }
+    .read-older[hidden], .read-older [hidden] { display: none; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -82,6 +84,13 @@
               data-i18n-tip="chat_read.refresh_hint" data-tip-desc="Asks the server for anything posted since you opened this page."
               data-i18n="chat_read.refresh">Refresh</button>
     </div>
+    <!-- The page before the oldest post shown, or the channel's start (read.js olderBox, BUG-552). -->
+    <div class="read-older" id="read-older" hidden>
+      <button type="button" class="read-refresh" id="read-older-btn"
+              data-i18n-tip="chat.older_show_hint" data-tip-desc="Reads the messages posted before the oldest one shown here, and puts them above it."
+              data-i18n="chat.older_show">Show older messages</button>
+      <span id="read-older-words" aria-live="polite"></span>
+    </div>
     <ol class="read-list" id="read-list" data-i18n-aria-label="chat_read.messages_label" aria-label="Posts in this channel"></ol>
     <p class="read-status" id="read-status" aria-live="polite"></p>
   </main>
@@ -89,6 +98,6 @@
   <!-- The channel every server has (MAIN_CHANNEL), and which channel a link names (2026-11-03). -->
   <script src="/shared/chat-access.js?v=2026121101"></script>
   <script src="/shared/chat-links.js?v=1"></script>
-  <script src="/chat/read.js?v=2"></script>
+  <script src="/chat/read.js?v=2026121801"></script>
 </body>
 </html>

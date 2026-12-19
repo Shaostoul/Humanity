@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, (BUG-552): a channel reads back to its first post
+
+Scrolled to the top of a room, the desktop app and the website now read the page before (a
+hundred lines), draw it above and keep the reader's place, until the top says "This is the start
+of #<channel>"; the top also says when a page is loading, and when one could not be read, with Try
+again. The website's read view for visitors (`/chat/read`) has a Show older messages button. The
+relay's `/api/messages` takes `before` and answers `older`. The operator asked for the whole of
+#announcements back; nothing had been pruned. Out of date: nothing found in `docs/user/`,
+`docs/admin/`, `data/help/` or `docs/OVERVIEW.md`; the in-app help could say how to read older
+messages (scroll up). Delete this entry once checked.
+
 ### 2026-12-19, Chat without the server strip, and one Save for the channels table
 
 On a computer, the Chat page no longer draws the server strip under the top menu (desktop and

@@ -21,11 +21,22 @@
  * view opens #global (HosChatAccess.MAIN_CHANNEL), else the first channel listed. The address
  * follows the channel shown, and Choose a name to join in carries it through the welcome step to
  * the chat (sessionStorage `hos_chat_link`, read once by app.js).
+ *
+ * OLDER MESSAGES (BUG-552, 2026-12-18; the operator: "In the announcements channel it appears to be
+ * pruned. Can we keep the whole update list there? From the earliest we have to now?"). Nothing was
+ * pruned: a read could only go forward, so this view never showed more than a channel's newest 100
+ * posts. Each answer now says `older`, the `before` that reads the page before it (0 at the first
+ * post a visitor may read). This view opens at its top, so the page before is read by a button
+ * above the list, Show older messages, and goes in above the posts shown, the first of them kept
+ * where it was on the screen; at the start the button gives way to words saying so. (The chat reads
+ * back by scrolling to its top: chat-room-history.js.)
  */
 (function () {
   'use strict';
 
-  const st = { channels: [], channel: '', cursor: 0, link: '' };
+  // `older`: the `before` for the page before the oldest post shown, 0 at the channel's start,
+  // null when the server does not say; `loadingOlder` and `olderFailed` say how that read went.
+  const st = { channels: [], channel: '', cursor: 0, link: '', older: null, loadingOlder: false, olderFailed: false };
   const $ = (id) => document.getElementById(id);
   const t = (key, vars) => (window.i18n ? window.i18n.t(key, vars) : key);
   /** The channel every server has, opened when no link names one. */
@@ -78,7 +89,7 @@
   async function load(fresh) {
     const list = $('read-list');
     if (!st.channel || !list) return;
-    if (fresh) { list.textContent = ''; st.cursor = 0; status('chat_read.loading'); }
+    if (fresh) { list.textContent = ''; st.cursor = 0; st.older = null; st.loadingOlder = false; st.olderFailed = false; olderBox(); status('chat_read.loading'); }
     let data = null;
     try {
       const q = 'channel=' + encodeURIComponent(st.channel) + '&limit=100' + (st.cursor ? '&after=' + st.cursor : '');
@@ -89,7 +100,58 @@
     const messages = Array.isArray(data.messages) ? data.messages : [];
     for (const m of messages) list.appendChild(row(m));
     if (Number(data.cursor) > st.cursor) st.cursor = Number(data.cursor);
+    if (fresh) st.older = typeof data.older === 'number' ? data.older : null;
+    olderBox();
     status(list.children.length ? '' : 'chat_read.empty');
+  }
+
+  /**
+   * Read the page before the oldest post shown and put it above (OLDER MESSAGES, the top of this
+   * file), keeping the first post shown where it was on the screen.
+   */
+  async function loadOlder() {
+    const list = $('read-list');
+    if (!st.channel || !list || st.loadingOlder || !(st.older > 0)) return;
+    const channel = st.channel;
+    st.loadingOlder = true;
+    st.olderFailed = false;
+    olderBox();
+    let data = null;
+    try {
+      const res = await fetch('/api/messages?channel=' + encodeURIComponent(channel) + '&limit=100&before=' + st.older);
+      data = res.ok ? await res.json() : null;
+    } catch (e) { data = null; }
+    if (st.channel !== channel) return; // another channel was chosen meanwhile
+    st.loadingOlder = false;
+    if (!data || !Array.isArray(data.messages)) { st.olderFailed = true; olderBox(); return; }
+    // No `older` in an answer to `before` (a server that ignored it): read no further.
+    st.older = typeof data.older === 'number' ? data.older : 0;
+    const first = list.firstElementChild;
+    const was = first && first.getBoundingClientRect ? first.getBoundingClientRect().top : 0;
+    for (const m of data.messages) list.insertBefore(row(m), first || null);
+    olderBox();
+    if (first && first.getBoundingClientRect && typeof window.scrollBy === 'function') window.scrollBy(0, first.getBoundingClientRect().top - was);
+  }
+
+  /**
+   * Above the list: Show older messages while the server names a page before (busy while it is
+   * read, with the words when it failed), or the words that this is the channel's start. Hidden for
+   * a server that does not say.
+   */
+  function olderBox() {
+    const box = $('read-older');
+    if (!box) return;
+    const btn = $('read-older-btn');
+    const words = $('read-older-words');
+    const more = st.older > 0;
+    const start = st.older === 0 && !!st.channel;
+    box.hidden = !(more || start);
+    if (btn) {
+      btn.hidden = !more;
+      btn.disabled = st.loadingOlder;
+      btn.textContent = t(st.loadingOlder ? 'chat.older_loading' : 'chat.older_show');
+    }
+    if (words) words.textContent = start ? t('chat.older_start', { channel: st.channel }) : (st.olderFailed ? t('chat.older_failed') : '');
   }
 
   function choose(id) {
@@ -112,6 +174,8 @@
     if (tabs) tabs.querySelectorAll('.read-tab').forEach((b) => b.setAttribute('aria-selected', 'false'));
     const list = $('read-list');
     if (list) list.textContent = '';
+    st.older = null;
+    olderBox();
     status('chat_read.loading');
     let answer = 0;
     let level = '';
@@ -161,6 +225,8 @@
       tabs.insertBefore(b, refresh);
     }
     if (refresh) refresh.addEventListener('click', () => (st.channel ? load(false) : st.link && explain(st.link)));
+    const olderBtn = $('read-older-btn');
+    if (olderBtn) olderBtn.addEventListener('click', () => loadOlder());
     // Choose a name to join in: the channel shown (or the link's) opens in the chat afterwards.
     const join = $('read-join');
     if (join) {
@@ -181,7 +247,7 @@
     });
   }
 
-  if (typeof window !== 'undefined') window.hosChatRead = { start, load, choose, open, row, state: st };
+  if (typeof window !== 'undefined') window.hosChatRead = { start, load, loadOlder, choose, open, row, state: st };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();

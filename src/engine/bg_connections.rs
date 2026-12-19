@@ -123,7 +123,7 @@ fn pump_carrier_history(gs: &mut GuiState) {
                 conn.history_rx = Some(rx);
                 std::thread::spawn(move || {
                     let agent = crate::net::http::agent_within(std::time::Duration::from_secs(8));
-                    let result = crate::net::chat_read::fetch_history(&agent, &base, keys.as_ref(), &key, &channel, 50);
+                    let result = crate::net::chat_read::fetch_history(&agent, &base, keys.as_ref(), &key, &channel, 50, None);
                     let _ = tx.send((channel, result));
                     crate::net::ws_client::wake(); // a program that sleeps between events takes it now
                 });

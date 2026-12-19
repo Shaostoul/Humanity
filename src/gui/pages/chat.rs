@@ -655,7 +655,6 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
 }
 
-/// Full-width press-and-HOLD confirmation button for a destructive native
 /// action -- the button-shaped twin of `widgets::hold_to_confirm`'s icon-sized
 /// pinwheel. A danger bar fills over `hold_seconds` while the pointer is held;
 /// releasing resets to zero. Returns true exactly once, on the frame the hold
@@ -1609,9 +1608,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         ..Default::default()
     });
     state.chat.chat_reply_to = None;
-    while state.chat.chat_messages.len() > 200 {
-        state.chat.chat_messages.remove(0);
-    }
+    crate::gui::pages::chat::room_history::trim(&mut state.chat, 200); // the bound, sparing the room read back (BUG-552)
     true
 }
 

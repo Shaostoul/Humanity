@@ -73,18 +73,26 @@ fn main_channel() -> String { humanity_protocol::chat_access::MAIN_CHANNEL.to_st
 pub struct MessagesQuery {
     /// Only return messages after this index.
     pub after: Option<usize>,
+    /// Only the newest messages before this index: the page before one already read, its
+    /// answer's `older` (BUG-552). Not with `after`.
+    pub before: Option<usize>,
     /// Max messages to return (default 50).
     pub limit: Option<usize>,
     /// Channel to fetch messages from (default: #global, `MAIN_CHANNEL`).
     pub channel: Option<String>,
 }
 
-/// Response for GET /api/messages.
+/// Response for GET /api/messages (and a member's signed POST).
 #[derive(Debug, Serialize)]
 pub struct MessagesResponse {
     pub messages: Vec<RelayMessage>,
     /// The index of the last message — use as `after` for polling.
     pub cursor: usize,
+    /// For a read without `after`: the `before` that reads the page before these messages, or 0
+    /// when there is none (these reach the channel's first post, or the first this reader may
+    /// read). Left out of a poll's answer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub older: Option<usize>,
 }
 
 /// What a bot whose name breaks the bot-name rule is told.

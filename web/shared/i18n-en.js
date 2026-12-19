@@ -459,6 +459,13 @@ window.HOS_I18N_EN = {
       "who_can_reach_hint": "Opens Settings, Safety, where you choose who may send you messages and requests."
     },
     "name_held_status": "This name cannot be used just now",
+    "older_failed": "Older messages could not be read just now.",
+    "older_loading": "Loading older messages",
+    "older_retry": "Try again",
+    "older_retry_hint": "Reads the older messages of this channel again.",
+    "older_show": "Show older messages",
+    "older_show_hint": "Reads the messages posted before the oldest one shown here, and puts them above it.",
+    "older_start": "This is the start of #{{channel}}: there are no older messages to read here.",
     "online": "online",
     "code_copied": "Copied",
     "code_copy": "Copy",

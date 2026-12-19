@@ -113,7 +113,11 @@ its wakes (`src/base/links.rs`, docs/design/base-service.md). Checked against th
    `VoiceConnected`, `VoiceFrame`, `Closed`, `RelayReady`, `RelayUnavailable`) to the app.
 5. **The chat history pump** (`gui/pages/chat/room_history.rs` `pump`): once per connection, the open
    room's newest lines, reactions and pins are read on a worker thread, signed as the member
-   reading (`src/net/chat_read.rs`; a channel not open to Anyone is served only so).
+   reading (`src/net/chat_read.rs`; a channel not open to Anyone is served only so). Scrolled to
+   the top of the room, the page before is read the same way (`read_back`, a hundred lines with
+   their reactions) and drawn above, the reader's place kept, until the server says it is the
+   room's first post (BUG-552); the room's lines read back are spared the 200-line bound of
+   `chat_messages` while it is open (`room_history::trim`). Checked against the code 2026-12-18.
 6. **Background servers** (`bg_connections::pump_background_connections`, section 2.4).
 
 ### 2.4 Several servers at once

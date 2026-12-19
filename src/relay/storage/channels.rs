@@ -46,6 +46,30 @@ pub struct MutedUser {
     pub muted_at: i64,
 }
 
+/// Which page of a channel's posts [`Storage::load_channel_page`] reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    /// The newest posts: a channel opened.
+    Newest,
+    /// The posts after this row id, from the oldest on: polling for new posts.
+    After(i64),
+    /// The newest posts before this row id: scrolling back (BUG-552).
+    Before(i64),
+}
+
+/// One page of a channel's posts ([`Storage::load_channel_page`]).
+#[derive(Debug, Clone)]
+pub struct ChannelPage {
+    /// The posts, oldest first.
+    pub messages: Vec<crate::relay::relay::RelayMessage>,
+    /// The newest row id in the page (the `after` of the next poll), or the `after` asked when
+    /// the page is empty (0 for an empty newest or older page).
+    pub cursor: i64,
+    /// For a newest or an older page: the row id to read before for the page before this one, 0
+    /// when nothing older may be read. None for a poll.
+    pub older: Option<i64>,
+}
+
 /// Move channel `old` and everything filed under it to `new`, on a connection whose transaction
 /// the caller holds: the channel's row (its read and post levels, its `anyone_since` stamp, its
 /// Federated tick and its place in the list go with it), its lines, replies and lines from linked
@@ -405,31 +429,56 @@ impl Storage {
         })
     }
 
-    /// Load messages for a channel after a given row ID (for API polling).
-    /// When after_id == 0 (initial load), returns the most recent `limit` messages
-    /// ordered oldest-first so the client can display them chronologically.
-    /// `since_ms` leaves out every post made before that time (0 keeps all): a visitor reading a
-    /// channel opened to Anyone sees only what was posted after it opened (chat-access.md 4.1).
-    pub fn load_channel_messages_after(&self, channel_id: &str, after_id: i64, limit: usize, since_ms: i64) -> Result<(Vec<crate::relay::relay::RelayMessage>, i64), rusqlite::Error> {
-        // Read-only: SELECT + query_map (API polling cursor). Read pool.
+    /// One page of a channel's posts, oldest first, at most `limit` ([`Page`] says which), leaving
+    /// out every post made before `since_ms` (0 keeps all): a visitor reading a channel opened to
+    /// Anyone sees only what was posted after it opened (chat-access.md 4.1).
+    ///
+    /// The answer's `cursor` is the newest row id it holds (the `after` of the next poll), or the
+    /// `after` asked when nothing came (0 for an empty newest or older page). Its `older`, for a
+    /// newest or an older page, is the row id to read before for the page before this one, or 0
+    /// when there is none: this page holds the oldest post that may be read here (the channel's
+    /// first, or its first since `since_ms`), or the channel has none. The row ids are the cursors
+    /// whatever kind of line a row is, so paging back never skips a line or reads one twice.
+    ///
+    /// WHY THE OLDER PAGE (BUG-552, 2026-12-18). Until then a read could only go forward from a
+    /// row id, so neither app could ask for anything older than the newest page it was first given:
+    /// #announcements on the live server holds every post since v0.4.2 (2026-03-16), and the
+    /// oldest a person could reach was v0.1435.2 (2026-09-30). Nothing was ever pruned; the
+    /// reading side stopped at its first page.
+    pub fn load_channel_page(&self, channel_id: &str, page: Page, limit: usize, since_ms: i64) -> Result<ChannelPage, rusqlite::Error> {
+        // Read-only: SELECT + query_map (a channel opened, polled or read back). Read pool.
         self.with_read_conn(|conn| {
-            // Initial load: get the most recent N, then reverse to oldest-first for display.
-            // Polling (after_id > 0): get everything after the cursor, oldest-first.
-            let sql = if after_id == 0 {
-                "SELECT id, raw_json FROM (
-                    SELECT id, raw_json FROM messages
-                    WHERE msg_type = 'chat' AND channel_id = ?2 AND timestamp >= ?4
-                    ORDER BY id DESC LIMIT ?3
-                 ) sub ORDER BY id ASC"
-            } else {
-                "SELECT id, raw_json FROM messages
-                 WHERE id > ?1 AND msg_type = 'chat' AND channel_id = ?2 AND timestamp >= ?4
-                 ORDER BY id ASC LIMIT ?3"
+            // Newest and older pages: the newest N of the rows asked for, then turned oldest-first
+            // for display. A poll: everything after the cursor, oldest-first.
+            let (sql, at) = match page {
+                Page::Newest => (
+                    "SELECT id, raw_json FROM (
+                        SELECT id, raw_json FROM messages
+                        WHERE msg_type = 'chat' AND channel_id = ?2 AND timestamp >= ?4
+                        ORDER BY id DESC LIMIT ?3
+                     ) sub ORDER BY id ASC",
+                    0,
+                ),
+                Page::After(id) => (
+                    "SELECT id, raw_json FROM messages
+                     WHERE id > ?1 AND msg_type = 'chat' AND channel_id = ?2 AND timestamp >= ?4
+                     ORDER BY id ASC LIMIT ?3",
+                    id,
+                ),
+                Page::Before(id) => (
+                    "SELECT id, raw_json FROM (
+                        SELECT id, raw_json FROM messages
+                        WHERE id < ?1 AND msg_type = 'chat' AND channel_id = ?2 AND timestamp >= ?4
+                        ORDER BY id DESC LIMIT ?3
+                     ) sub ORDER BY id ASC",
+                    id,
+                ),
             };
             let mut stmt = conn.prepare(sql)?;
             let mut messages = Vec::new();
-            let mut max_id = after_id;
-            let rows = stmt.query_map(params![after_id, channel_id, limit, since_ms], |row| {
+            let mut max_id = if matches!(page, Page::After(_)) { at } else { 0 };
+            let mut min_id: Option<i64> = None;
+            let rows = stmt.query_map(params![at, channel_id, limit, since_ms], |row| {
                 let id: i64 = row.get(0)?;
                 let raw: String = row.get(1)?;
                 Ok((id, raw))
@@ -437,12 +486,28 @@ impl Storage {
             for row in rows {
                 if let Ok((id, raw)) = row {
                     if id > max_id { max_id = id; }
+                    if min_id.map_or(true, |m| id < m) { min_id = Some(id); }
                     if let Ok(msg) = serde_json::from_str::<crate::relay::relay::RelayMessage>(&raw) {
                         messages.push(inject_message_id(msg, id));
                     }
                 }
             }
-            Ok((messages, max_id))
+            // Whether anything this reader may read lies before the page (the channel's index on
+            // (channel_id, id) answers it from the index alone).
+            let older = match (page, min_id) {
+                (Page::After(_), _) => None,
+                (_, None) => Some(0),
+                (_, Some(first)) => {
+                    let more: bool = conn.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM messages
+                         WHERE id < ?1 AND msg_type = 'chat' AND channel_id = ?2 AND timestamp >= ?3)",
+                        params![first, channel_id, since_ms],
+                        |r| r.get(0),
+                    )?;
+                    Some(if more { first } else { 0 })
+                }
+            };
+            Ok(ChannelPage { messages, cursor: max_id, older })
         })
     }
 
@@ -1339,8 +1404,8 @@ mod channel_message_tests {
         assert!(db.load_channel_messages("empty", 50).unwrap().is_empty());
     }
 
-    /// `load_channel_messages_after` with after_id == 0 returns the most-recent
-    /// N oldest-first (initial load); with a cursor it returns only newer rows.
+    /// `load_channel_page`'s newest page is the most-recent N oldest-first (a channel opened); a
+    /// poll after a cursor returns only newer rows.
     #[test]
     fn load_after_initial_vs_cursor() {
         let db = fresh_db();
@@ -1348,19 +1413,64 @@ mod channel_message_tests {
         for i in 0..5 {
             ids.push(db.store_message_in_channel(&chat("u", &format!("m{i}"), 100 + i as u64, "global"), "global").unwrap());
         }
-        // Initial load (after_id 0): most-recent 3, oldest-first.
-        let (initial, max_initial) = db.load_channel_messages_after("global", 0, 3, 0).unwrap();
-        assert_eq!(initial.len(), 3);
-        assert_eq!(content_and_id(&initial[0]).0, "m2");
-        assert_eq!(content_and_id(&initial[2]).0, "m4");
-        assert_eq!(max_initial, *ids.last().unwrap(), "max id advances to newest");
+        // Newest page: most-recent 3, oldest-first.
+        let initial = db.load_channel_page("global", Page::Newest, 3, 0).unwrap();
+        assert_eq!(initial.messages.len(), 3);
+        assert_eq!(content_and_id(&initial.messages[0]).0, "m2");
+        assert_eq!(content_and_id(&initial.messages[2]).0, "m4");
+        assert_eq!(initial.cursor, *ids.last().unwrap(), "max id advances to newest");
 
         // Cursor poll: only rows strictly after ids[2] → m3, m4.
-        let (after, max_after) = db.load_channel_messages_after("global", ids[2], 50, 0).unwrap();
-        assert_eq!(after.len(), 2);
-        assert_eq!(content_and_id(&after[0]).0, "m3");
-        assert_eq!(content_and_id(&after[1]).0, "m4");
-        assert_eq!(max_after, ids[4]);
+        let after = db.load_channel_page("global", Page::After(ids[2]), 50, 0).unwrap();
+        assert_eq!(after.messages.len(), 2);
+        assert_eq!(content_and_id(&after.messages[0]).0, "m3");
+        assert_eq!(content_and_id(&after.messages[1]).0, "m4");
+        assert_eq!(after.cursor, ids[4]);
+        assert_eq!(after.older, None, "a poll says nothing of what is older");
+        // A poll with nothing new keeps the cursor it was given.
+        assert_eq!(db.load_channel_page("global", Page::After(ids[4]), 50, 0).unwrap().cursor, ids[4]);
+    }
+
+    /// BUG-552: the whole of a channel is reachable by paging back from its newest page, each post
+    /// once, in order, and the last page says it holds the first post (`older` 0). Another
+    /// channel's posts in between never come along, and a visitor's `since` ends the paging at the
+    /// first post they may read.
+    ///
+    /// Seen red 2026-12-19 with the older page taking the oldest rows before the cursor (`ORDER BY
+    /// id ASC` inside): "the three before, oldest first" (left: m0, m1, m2; right: m1, m2, m3).
+    #[test]
+    fn paging_back_reaches_the_first_post() {
+        let db = fresh_db();
+        let mut ids = Vec::new();
+        for i in 0..7u64 {
+            ids.push(db.store_message_in_channel(&chat("u", &format!("m{i}"), 100 + i, "announcements"), "announcements").unwrap());
+            db.store_message_in_channel(&chat("u", &format!("other{i}"), 100 + i, "global"), "global").unwrap();
+        }
+        let words = |p: &ChannelPage| p.messages.iter().map(|m| content_and_id(m).0).collect::<Vec<_>>();
+        let newest = db.load_channel_page("announcements", Page::Newest, 3, 0).unwrap();
+        assert_eq!(words(&newest), ["m4", "m5", "m6"]);
+        assert_eq!(newest.older, Some(ids[4]), "the page before starts before m4's row");
+        let back = db.load_channel_page("announcements", Page::Before(ids[4]), 3, 0).unwrap();
+        assert_eq!(words(&back), ["m1", "m2", "m3"], "the three before, oldest first");
+        assert_eq!(back.older, Some(ids[1]));
+        let first = db.load_channel_page("announcements", Page::Before(ids[1]), 3, 0).unwrap();
+        assert_eq!(words(&first), ["m0"], "the channel's first post");
+        assert_eq!(first.older, Some(0), "nothing older: the start of the channel");
+        assert_eq!(first.cursor, ids[0]);
+        // Before the first post: an empty page, and still the start.
+        let none = db.load_channel_page("announcements", Page::Before(ids[0]), 3, 0).unwrap();
+        assert!(none.messages.is_empty());
+        assert_eq!((none.cursor, none.older), (0, Some(0)));
+        // A page that exactly reaches the first post says so too (no extra empty read needed).
+        assert_eq!(db.load_channel_page("announcements", Page::Before(ids[3]), 3, 0).unwrap().older, Some(0));
+        // A channel with every post on its newest page is at its start at once.
+        assert_eq!(db.load_channel_page("announcements", Page::Newest, 50, 0).unwrap().older, Some(0));
+        assert_eq!(db.load_channel_page("empty", Page::Newest, 50, 0).unwrap().older, Some(0));
+        // A visitor reads from the time the channel opened to Anyone (m3's time): the paging ends
+        // at m3, and nothing older is offered.
+        let visitor = db.load_channel_page("announcements", Page::Before(ids[5]), 50, 103).unwrap();
+        assert_eq!(words(&visitor), ["m3", "m4"]);
+        assert_eq!(visitor.older, Some(0));
     }
 
     /// Threaded replies: a reply stores its parent reference, and the parent's

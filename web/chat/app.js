@@ -1168,15 +1168,14 @@ async function loadHistory() {
   if (typeof protectedChannelHidden === 'function' && protectedChannelHidden(activeChannel)) return;
   // The scratch pad is kept in this browser; the server is never asked for it.
   if (isScratchPad()) return;
+  const channel = activeChannel;
   try {
-    const resp = await chatRead('messages', activeChannel, { limit: 100 });
+    const resp = await chatRead('messages', channel, { limit: 100 });
     const data = await resp.json();
+    // Reading the room back to its first post (BUG-552, chat-room-history.js): what lies before
+    // this page, and the top of the list that says a page is coming, failed, or the start.
+    if (typeof roomReachStart === 'function') roomReachStart(channel, data);
     if (data.messages && data.messages.length > 0) {
-      const notice = document.createElement('div');
-      notice.id = 'history-notice';
-      notice.textContent = `── ${data.messages.length} earlier messages ──`;
-      document.getElementById('messages').appendChild(notice);
-
       // "New messages" divider: show where user left off last time.
       const lastSeen = parseInt(localStorage.getItem('humanity_last_seen') || '0');
       let newMsgDividerShown = false;
@@ -1228,6 +1227,8 @@ async function loadHistory() {
       // No history, ensure we're at bottom for new messages.
       document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
     }
+    // A list too short to scroll reads the page before at once (chat-room-history.js).
+    if (typeof roomFillScreen === 'function') roomFillScreen();
   } catch (e) {
     console.warn('Failed to load history:', e);
   }
@@ -3053,7 +3054,7 @@ function addDateSeparator(dateStr) {
   const el = document.createElement('div');
   el.className = 'date-separator';
   el.textContent = dateStr;
-  document.getElementById('messages').appendChild(el);
+  messageList().appendChild(el);
 }
 
 // ── Is my line really posted? (2026-10-24) ──
@@ -3129,7 +3130,16 @@ function markLineNotSent(timestamp, reason, limit) {
   pendingLines.delete(String(timestamp));
 }
 
+// Where rows go as they are drawn: the message list, or while a page read back is drawn a holder
+// that goes in above the list once it is drawn (chat-room-history.js roomPutOlder, BUG-552), so
+// each row's sender grouping and date are decided among its own page's rows, as in the list.
+let messagesTarget = null;
+function messageList() {
+  return messagesTarget || document.getElementById('messages');
+}
+
 function appendMessage(el) {
+  if (messagesTarget) { messagesTarget.appendChild(el); return; }
   const container = document.getElementById('messages');
   const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
   container.appendChild(el);
@@ -3454,7 +3464,7 @@ function formatTimePill(ts) {
 // avatar + name show once and continuations show just the time pill.
 function isMessageContinuation(fromKey, timestamp) {
   if (!fromKey) return false;
-  const mc = document.getElementById('messages');
+  const mc = messageList();
   const prev = mc && mc.lastElementChild;
   if (!prev || !prev.classList || !prev.classList.contains('message')) return false;
   if (prev.classList.contains('system')) return false;
