@@ -227,8 +227,8 @@
       "title": "Notes",
       "body": [
         "Write anything you want to remember: ideas, lists, plans. Press New Note to start one; the list on the left shows your notes, the most recently changed first, with a search above it.",
-        "Your notes are saved as you type. In the desktop app they are kept in a file on this computer. On the website they are kept in this browser, and you can lock a note with a passphrase so only you can read it. The website also has a Log for a dated daily journal.",
-        "Notes are not copied to a server or to your other devices."
+        "Your notes are saved as you type, encrypted under your identity, so they open only once your identity is unlocked. In the desktop app they are kept in a file on this computer. On the website they are kept in this browser, and you can also lock a note with a passphrase. The website also has a Log for a dated daily journal.",
+        "Notes are never copied to a server. On the website they go, still sealed, into the file Settings > Export / Import > Export JSON downloads, and to your other devices when you press Sync in the chat; importing or syncing merges them into the notes this browser keeps."
       ]
     },
     "calendar": {

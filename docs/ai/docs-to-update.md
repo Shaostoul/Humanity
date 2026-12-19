@@ -269,16 +269,6 @@ below says what replaced what): `docs/user/creating/furniture.md`, `room-structu
 `docs/game/humanity_one.md`. The design docs that named them, and `docs/ai/onboarding.md`'s world
 and starts (First Street, the cabins), were rewritten with the home pod's landing, not this queue's.
 
-### 2026-12-18, (BUG-543): the website's notes are in the backup and the own-device sync again, still sealed
-
-The website's notes and log go into the file Settings > Export / Import > Export JSON downloads
-again, and to your other devices when you press Sync in the chat, both still sealed under your
-identity (BUG-534 had left them out of both, so a cleared browser lost them). Importing the file,
-or syncing, merges them into the notes this browser keeps; they open only with the identity that
-wrote them. Out of date: the Notes help topic in `data/help/topics.json`, "Notes are not copied to
-a server or to your other devices": on the website they reach your other devices and your backup
-file sealed, never a server.
-
 ### 2026-12-18, "Your home on the generated colony ship" (ship generator goal 3, the home step)
 
 The hand-made seed ship is gone, on the operator's yes ("Yes, delete them"): mothership-1 and
@@ -438,15 +428,6 @@ profile's buttons or in a report's decision, and the typed `/verify`, `/unverify
 write a row in Server Settings > ADMIN > Every admin action > Admin log (what was done, never to
 whom); before, only what Server Settings itself ran was logged. Worth a line in
 `docs/admin/SELF-HOSTING.md`'s table of chat commands (around line 1153) and in `docs/admin/breach-plan.md`'s "Notice it".
-
-### 2026-12-18, 863c6fad9 (BUG-533) and a6b7d30f0 (BUG-534): notes are kept encrypted per identity
-
-Notes are now kept encrypted under your identity: on the desktop in a file per identity in the
-`notes` folder beside config.json (no longer in plain text in personal.json), on the website in
-this browser. They open only while your identity is unlocked; locked, the Notes page says so.
-Out of date: the Notes help topic in `data/help/topics.json` ("kept in a file on this computer",
-"kept in this browser"); check its passphrase-lock and Log lines against
-`web/pages/notes-app.js` and `src/gui/pages/notes.rs`.
 
 ## Coming (still on a branch: leave these docs alone)
 
