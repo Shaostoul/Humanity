@@ -54,7 +54,8 @@ jobs:
           test -f docs/website/_includes/canon/accord/humanity_accord.md
           # 00-START-HERE moved to docs/contributor/ in the v0.422.3 audience-first reorg.
           test -f docs/website/_includes/canon/docs/contributor/00-START-HERE.md
-          test -f docs/website/_includes/canon/docs/design/architecture.md
+          # architecture.md was deleted on 2026-12-19 (superseded; its rules carried into DESIGN.md).
+          test -f docs/website/_includes/canon/docs/design/DESIGN.md
           test -f docs/website/_includes/canon/reference/README.md
 
       - name: Build with Jekyll (Pages)
