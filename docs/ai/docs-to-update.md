@@ -109,21 +109,6 @@ names drums.ron, gen_rules.ron or looks.ron), so a modder's section on these thr
 write, not to fix. FEATURES.md and ship-generator.md were updated in the same commit; the crate
 cards list files, not items, so they need nothing.
 
-### 2026-12-18, ab1425318 (v0.1593.0): the release's outreach entry
-
-v0.1593.0 is tagged. Its release notes (`gh release view v0.1593.0`) are the source. Add its entry
-to `docs/outreach/since-last-update.md`, one line each, the way a player would hear it:
-- your home now stands on the generated colony ship, round its lift on the 1,000,000-home ring;
-- the home pod 18 m below the floor, with the home's machines and stores, and the lift down to it;
-- the ship stays where you left it when you step or fly outside it, bookmarks beside it bring you
-  back beside it, and Return home always puts you aboard;
-- pressing a note's words or a switch's words works again;
-- the website's notes are back in the backup and the own-device sync, still sealed (BUG-543: the
-  line the v0.1592.0 entry held back);
-- the website's bell counts direct messages, and its folded footer no longer covers the window.
-
-Leave out the contributor items (the test flake, the web bundle's homepage, the live-site file check).
-
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
@@ -284,35 +269,6 @@ below says what replaced what): `docs/user/creating/furniture.md`, `room-structu
 `docs/game/humanity_one.md`. The design docs that named them, and `docs/ai/onboarding.md`'s world
 and starts (First Street, the cabins), were rewritten with the home pod's landing, not this queue's.
 
-### 2026-12-18, (BUG-547): the check for files left on the live site runs before the commit
-
-`scripts/tests/web-root-retired.test.js` now also counts pages and shared files deleted or moved
-and not committed yet, so moving one without a removal line in `scripts/sync-web-root.sh` fails
-the test before the commit, not only after the push. A contributor-side test; no person sees a
-difference. Out of date: nothing found in `docs/user/`, `docs/admin/`, `data/help/`,
-`docs/contributor/` or `docs/OVERVIEW.md`; delete this entry.
-
-### 2026-12-18, (BUG-545): the website's service worker is in charge of its pages
-
-The website's service worker is one file at the site root, `/sw.js`, registered once by the shell.
-Before, it sat in `/shared/` and covered no page, and the chat registered a `/sw.js` that did not
-exist ("SW failed" on every chat load). Now a person who has allowed notifications gets Web Push
-from the website when no tab is open: the subscription never completed before. Nothing new asks
-anyone anything (the chat still subscribes only after "Turn on" and the browser's own question).
-The worker asks the network first for every file, so a page never runs or shows yesterday's file
-while online; offline, an open page still gets what it fetched last. The design doc (web-shell.md
-2.5), the notifications design, FEATURES.md and the crypto table's Web Push row were updated in
-the commit. Out of date: nothing found in `docs/user/`, `docs/admin/`, `data/help/` or
-`docs/OVERVIEW.md` (SELF-HOSTING.md's `/api/push/*` row is still true). For the release that
-carries it, the outreach line: notifications from the website now reach you with no tab open.
-
-### 2026-12-18, (BUG-546): the app's web bundle lists its homepage once
-
-`scripts/bundle-web.js` no longer writes a redirect to the chat over `app/web/index.html`: the
-bundle's `/index.html` is the homepage, listed once in its manifest. Nothing reads the bundle yet,
-so nobody sees a difference. Out of date: nothing found (no guide in `docs/user/`, `docs/admin/`,
-`data/help/` or `docs/OVERVIEW.md` describes the bundle); delete this entry.
-
 ### 2026-12-18, (BUG-543): the website's notes are in the backup and the own-device sync again, still sealed
 
 The website's notes and log go into the file Settings > Export / Import > Export JSON downloads
@@ -322,31 +278,6 @@ or syncing, merges them into the notes this browser keeps; they open only with t
 wrote them. Out of date: the Notes help topic in `data/help/topics.json`, "Notes are not copied to
 a server or to your other devices": on the website they reach your other devices and your backup
 file sealed, never a server.
-
-### 2026-12-18, (BUG-542): words on clickable things are part of them
-
-On the desktop, clicking a note's words in the Notes list opens it (before, only the gaps between
-its lines did), and clicking a switch's words flips the switch, wherever the shared switch is drawn
-(before, the words did nothing; the Maps page's "Open where I left it" sits over the map, and a
-click on it reached neither). Out of date: nothing found. No guide in `docs/user/`, `docs/admin/`,
-`data/help/` or `docs/OVERVIEW.md` says where to click, so this entry needs no update; delete it.
-
-### 2026-12-18, eabd0169a (v0.1592.0): the release's outreach entry
-
-v0.1592.0 is tagged. Its release notes (`gh release view v0.1592.0`) are the source. Add its
-entry to `docs/outreach/since-last-update.md`, one line each, the way a player would hear it:
-- the desktop's Mission, Rules, Roadmap and Devlog pages;
-- the four corners menu finished;
-- notes kept encrypted;
-- the Identity page's Look up and the Wallet's honest send;
-- the colony ships at full size (F9 to fly, Z for the zone view, X for the materials look) and
-  Maps' Compare ships;
-- moderation in the admin log;
-- the certificates renewing without stopping the site.
-
-Leave out the contributor items. The notes say the website's notes return to the backup and to
-sync between your own devices in the next release. Write that line when the release that carries
-BUG-543 is tagged, not before.
 
 ### 2026-12-18, "Your home on the generated colony ship" (ship generator goal 3, the home step)
 

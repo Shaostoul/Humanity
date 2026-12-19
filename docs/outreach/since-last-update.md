@@ -203,6 +203,25 @@ Each line is written the way a player would hear it; the release notes and
 - The Donate page's questions open again in the desktop app when you click them.
 - A new question on the Donate page, in the app and on both websites, says which coin is ours: HOS on Pump.fun, at the address AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump. Someone else created it; Shaostoul receives its creator fee and holds some. Buying it is not a donation and not an investment in HumanityOS: nothing is promised about it, its price can fall to nothing, and HumanityOS sells no coin or token of its own.
 
+### v0.1592.0 (18 December 2026)
+
+- The desktop app gets its own Mission, Rules, Roadmap and Devlog pages, like the website's; Civilization is folded into Mission, and the Humanity page is a set of cards, one for each page in its row.
+- The four corners menu is finished: buttons light up clearly under the pointer, Tab goes round the corners in reading order, nothing overlaps in a narrow window, and the website has the four corners too.
+- Your notes are kept encrypted under your identity, no longer in plain text, in the desktop app and on the website.
+- The Identity page's Look up asks the server about an identity, and the desktop Wallet no longer shows a payment as sent when nothing was sent: it points to the website's Wallet, which sends from the same wallet.
+- Every size of colony ship stands at full size beyond the world ship: press F9 in Play to fly out to them, Z to cut them open, X to switch between zone colours and materials. The Maps page's Compare ships shows them all side by side.
+- Moderation typed in chat, and the moderation buttons on a profile, are recorded in the admin log.
+- The servers' certificates renew without stopping the site.
+
+### v0.1593.0 (18 December 2026)
+
+- Your home now stands on the generated colony ship, a homestead round its own lift on the 1,000,000-home ring.
+- Under it, 18 m below the floor, is the home pod with the home's machines and stores, and the lift rides down to it.
+- Step or fly outside the ship and it stays where you left it; a bookmark beside it brings you back beside it, and Return home always puts you aboard.
+- Pressing a note's words or a switch's words works again.
+- The website's notes are back in the backup and the sync between your own devices, still sealed so only your identity opens them.
+- The website's notifications reach you with no tab open, once you have turned them on; the website's bell counts direct messages too, and its folded footer no longer covers the window.
+
 ### Next release
 
 
