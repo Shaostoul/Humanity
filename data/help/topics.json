@@ -72,6 +72,7 @@
         "Both are places to talk with people. They differ in <strong>who owns the conversation</strong>.",
         "A <strong>group</strong> belongs to its members, not to a server. It is a signed record its creator made, with a signed list of who is in it, and every message is sealed end to end, so the server that carries the messages cannot read them. Today every group message still travels through a server (sending them straight between members would show each member your network address), so a group needs a server to be reachable. Groups are good for small circles: family, friends, a study group.",
         "A <strong>server</strong> is a meeting place someone runs, at an address such as united-humanity.us. Its rooms are open to its members and it has owners, moderators and rules. It keeps messages while you are away and passes them on when you come back.",
+        "To read further back in a room, scroll to the top: the app reads the hundred messages before and keeps your place, until the top says <strong>This is the start of</strong> the room. Visitors reading without an account get a <strong>Show older messages</strong> button instead.",
         "You use both with the same identity. Running your own server takes about ten minutes: see the self-hosting guide in the Library."
       ]
     },
