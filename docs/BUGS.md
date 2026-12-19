@@ -788,7 +788,9 @@ the stage measures what its NAME says, that the control arm genuinely lacks the
 thing under test, and that the scene is one that repeats. Two of these three
 were documented in the repo already and I did not read them.
 
-## BUG-067: Every card gate silently exempted the species that needed it (found v0.1102)
+## BUG-067: Every card gate silently exempted the species that needed it (FIXED 2026-08-03, found v0.1102)
+
+- **Fixed (2026-08-03, 2689e07ec, "every tree form can carry a canopy now, and the gates stop exempting the ones that cannot")**: each of the three gates, and `cluster_cards_envelop_every_twig_tip`, counts the species it examined and the ones it skipped, and ends with `assert_card_gate_coverage` (`src/renderer/tree_mesh.rs`). It fails when a gate examined no species, when it skipped one that is not on the dated `UNCARDED_SPECIES` list, and when a listed species has gained a `clusters` block, so the list cannot rot either way. Acacia came off it in v0.1103, fir and pine in v0.1107; palm is the one left (checked against the code 2026-12-19; this entry said none of it until then).
 
 Three gates - `cluster_sprite_geometry_fits_its_card`,
 `near_blades_stay_inside_the_card_shell`, and
