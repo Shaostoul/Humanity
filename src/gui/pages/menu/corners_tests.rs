@@ -218,8 +218,8 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
     }
     let back = drawn(&ctx, Id::unique("nav_back")).expect("Back is drawn");
     assert!(back.left() >= life.right(), "Back stands clear of Life's corner: Back {back:?}, Life {life:?}");
-    let menu_button = drawn(&ctx, Id::unique(crate::gui::pages::menu::bar::MENU_BUTTON_ID)).expect("the Menu button is drawn");
-    assert!(menu_button.right() < system.left(), "the bar's pieces end before System's corner");
+    let forward = drawn(&ctx, Id::unique("nav_forward")).expect("Forward is drawn");
+    assert!(forward.right() < system.left(), "the bar's pieces end before System's corner");
     // A click on Play opens Play's table of contents over Notes.
     click(&ctx, &mut theme, &mut state, play.center());
     assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens its realm");
@@ -329,6 +329,64 @@ fn a_realm_holding_few_pages_shows_them_as_buttons() {
     assert_eq!(rb::opens(&menu, &none), Opens::Contents, "none: the table of contents");
     let _less = UpTo::at(pages.len() - 1);
     assert_eq!(rb::opens(&menu, play), Opens::Contents, "more than the number: the table of contents");
+}
+
+/// THE TOP LEFT SAYS EACH THING ONCE (13.19, the operator, 2026-12-18: "It also seems like the life
+/// menu is still showing redundant buttons"; his screen showed Life's house and word, Back, Forward,
+/// the Menu button and the path "H · Menu"): with the corners the top bar holds Back and Forward
+/// alone, each half as wide again as it is tall, on a page and on a realm's table of contents; no
+/// Menu button and no path. Help and How buttons show close System's table of contents and no other
+/// realm's, and a realm holding them keeps its table of contents however few pages it holds. Closed
+/// while the keyboard was in it, a table of contents gives the keyboard back to its corner, and the
+/// corner never takes it while the table of contents still shows.
+/// Seen red 2026-12-18 with bar.rs drawing the Menu button and the path with the corners again:
+/// "None: no nav_menu_button with the corners".
+#[test]
+fn the_top_left_says_each_thing_once() {
+    use super::super::realm_buttons::{self as rb, Opens};
+    let (ctx, mut theme, _p) = app();
+    let menu = navigation::menu();
+    let bh = em::primary_button_height(&ctx, &theme);
+    let not_drawn = [crate::gui::pages::menu::bar::MENU_BUTTON_ID, "nav_crumb_home", "nav_crumb_parent", "nav_crumb_more", "nav_crumb_current"];
+    let mut state = on_notes_from_apps();
+    settle(&ctx, &mut theme, &mut state);
+    for realm in [None, Some("life")] {
+        if let Some(r) = realm {
+            open_realm(&mut state, r);
+            settle(&ctx, &mut theme, &mut state);
+        }
+        for id in ["nav_back", "nav_forward"] {
+            let r = drawn(&ctx, Id::unique(id)).unwrap_or_else(|| panic!("{realm:?}: {id} is drawn"));
+            assert!((r.width() - bh * crate::gui::pages::menu::bar::ARROW_WIDE).abs() < 0.5 && (r.height() - bh).abs() < 0.5, "{realm:?}: {id} is half as wide again as it is tall: {r:?}");
+        }
+        for id in not_drawn {
+            assert!(drawn(&ctx, Id::unique(id)).is_none(), "{realm:?}: no {id} with the corners");
+        }
+    }
+    // Help and How buttons show close System's table of contents, and no other realm's.
+    let help = Id::unique("menu_report_problem");
+    let choices = Id::unique(("menu_radio", "nav.display_both"));
+    assert!(drawn(&ctx, help).is_none() && drawn(&ctx, choices).is_none(), "not on Life's table of contents");
+    open_realm(&mut state, "system");
+    settle(&ctx, &mut theme, &mut state);
+    assert!(drawn(&ctx, help).is_some(), "Help closes System's table of contents");
+    assert!(drawn(&ctx, choices).is_some(), "and How buttons show");
+    let system = menu.realms.iter().find(|r| r.id == "system").expect("System is a realm");
+    let life = menu.realms.iter().find(|r| r.id == "life").expect("Life is a realm");
+    {
+        let _many = UpTo::at(1000);
+        assert_eq!(rb::opens(&menu, system), Opens::Contents, "System holds them: it keeps its table of contents");
+        assert!(matches!(rb::opens(&menu, life), Opens::Buttons(_)), "Life holds none: with room for its pages, buttons");
+    }
+    // The keyboard: in System's table of contents, it stays there; Back gives it to System's corner.
+    let row = Id::unique(("menu_page_row", "settings"));
+    ctx.memory_mut(|m| m.request_focus(row));
+    settle(&ctx, &mut theme, &mut state);
+    assert_eq!(ctx.memory(|m| m.focused()), Some(row), "the corner does not take the keyboard while its table of contents shows");
+    assert!(state.back());
+    settle(&ctx, &mut theme, &mut state);
+    assert_eq!(state.shell.active_page, GuiPage::Notes);
+    assert_eq!(ctx.memory(|m| m.focused()), Some(corner_id("system")), "closed, the keyboard goes back to System's corner");
 }
 
 /// THE CORNER OF THE REALM YOU ARE IN IS LIT, AND THE MENU BUTTON LISTS EVERY REALM (13.8). On a page,
@@ -716,8 +774,8 @@ fn each_corners_section_ends_at_45_degrees() {
 
 /// THE BARS HOLD THE CORNERS' SECTIONS, NOT A LINE ACROSS (13.11: "What if we got rid of the full
 /// line and instead added slanted end caps to the life/play/etc. sections"): nothing runs the width
-/// of either bar, both are the page's own colour, the top-left section ends just after the
-/// breadcrumb's last word and so moves with the path (on Notes and on Wallet), the bottom-right one
+/// of either bar, both are the page's own colour, the top-left section ends just after Forward (the
+/// breadcrumb's last word until 13.19), on Notes and on Wallet alike, the bottom-right one
 /// ends at its corner's word, and every section's edge is its realm's full colour at the active width,
 /// lit or not (13.13: "The corner widgets should all have active borders where the vignette runs
 /// along"; "In a couple shots the play button has no border just showing the text"). Seen red
@@ -748,10 +806,10 @@ fn the_bars_hold_sections_not_a_line_across() {
         let edges = edges(&out, bar);
         let points: Vec<&Vec<Pos2>> = edges.iter().map(|(e, _)| e).collect();
         assert_eq!(edges.len(), 4, "{page:?}: each corner's section has its edge: {points:?}");
-        let last = drawn(&ctx, Id::unique("nav_crumb_current")).expect("the breadcrumb's last word");
+        let last = drawn(&ctx, Id::unique("nav_forward")).expect("Forward");
         let life = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, bar)).expect("the top-left section's edge");
         let turn = life.0[1].x - last.right();
-        assert!(turn > 0.0 && turn <= 12.0, "{page:?}: the top-left section ends just after the breadcrumb's last word: {:?}, last word {last:?}", life.0);
+        assert!(turn > 0.0 && turn <= 12.0, "{page:?}: the top-left section ends just after Forward: {:?}, Forward {last:?}", life.0);
         assert_eq!(life.0[2], Pos2::new(life.0[1].x + bar, 0.0), "{page:?}: and turns up at 45 degrees to the window's top");
         let society = edges.iter().find(|(e, _)| e[0] == Pos2::new(TV.x, TV.y - bar)).expect("the bottom-right section's edge");
         let corner = drawn(&ctx, corner_id("society")).expect("Society's corner");
@@ -941,9 +999,15 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
             near(side + Vec2::new(0.0, off), full * (1.0 - 1.5 / depth), "full just off a section's inner side");
             clear(side - Vec2::new(0.0, 2.0 * off), "a section");
         }
-        // Life's section is wide: half its depth below its inner side, half the strength.
+        // Half its depth below Life's section, half the strength. Since 13.19 the section holds Back and
+        // Forward alone, narrower than the tint's depth, so the point is taken three quarters along its
+        // inner side, where the section is plainly nearer than the window's left edge (the mesh's cells,
+        // half the depth across, blend the two where they are about as near: at the middle, 0.105 for
+        // 0.090).
         let life = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, bar)).expect("Life's section's edge");
-        near(Pos2::new((life.0[0].x + life.0[1].x) / 2.0, bar + depth / 2.0), full / 2.0, "half half its depth below Life's section");
+        let under = Pos2::new(life.0[0].x + (life.0[1].x - life.0[0].x) * 0.75, bar + depth / 2.0);
+        assert!(under.x > depth / 2.0, "{page_id:?}: the section is nearer than the left edge at {under:?}");
+        near(under, full / 2.0, "half half its depth below Life's section");
         // The bands: full just beyond the far side, nothing on them.
         let system = edges.iter().find(|(e, _)| e[0] == Pos2::new(TV.x, bar)).expect("System's section's edge");
         let play = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, TV.y - bottom_height(&ctx, &theme))).expect("Play's section's edge");
@@ -1070,7 +1134,7 @@ impl Drop for Pinned {
     }
 }
 
-/// THE CLOCK STANDS JUST AFTER THE BREADCRUMB AND OPENS THE CALENDAR (13.14, the operator: "Let's do
+/// THE CLOCK STANDS JUST AFTER FORWARD AND OPENS THE CALENDAR (after the breadcrumb until 13.19; 13.14, the operator: "Let's do
 /// the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time in the operator's form, every
 /// number its full figures, on a light pink band (`realm_clock`) along the slanted end of Life's
 /// section, level and inside the band, clear of the WIP badge and System's corner; a press opens the
@@ -1079,7 +1143,7 @@ impl Drop for Pinned {
 /// YYYY:MM:DD:HH:MM:SS", left: "2026:12:15:14:03:10"; and with a press opening nothing: "a press
 /// opens the Calendar", left: Notes.
 #[test]
-fn the_clock_stands_after_the_breadcrumb_and_opens_the_calendar() {
+fn the_clock_stands_after_forward_and_opens_the_calendar() {
     use super::super::clock;
     let _pin = Pinned::at(PINNED);
     assert_eq!(clock::words(PINNED, 0), "2026:12:15:14:03:09", "the operator's form, YYYY:MM:DD:HH:MM:SS");
@@ -1160,18 +1224,13 @@ fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: 
 }
 
 /// Every control in the bars by name, with the id it takes clicks and the keyboard by: the four
-/// corners, the top bar's (Back, Forward, the Menu button, the path's levels), the bands' (the clock,
-/// the WIP badge, the door) and the chat button.
+/// corners, the top bar's (Back and Forward: no Menu button and no path with the corners, 13.19), the
+/// bands' (the clock, the WIP badge, the door) and the chat button.
 fn bar_controls() -> Vec<(&'static str, Id)> {
     vec![
         ("life", corner_id("life")),
         ("back", Id::unique("nav_back")),
         ("forward", Id::unique("nav_forward")),
-        ("menu", Id::unique(crate::gui::pages::menu::bar::MENU_BUTTON_ID)),
-        ("crumb_home", Id::unique("nav_crumb_home")),
-        ("crumb_parent", Id::unique("nav_crumb_parent")),
-        ("crumb_more", Id::unique("nav_crumb_more")),
-        ("crumb_current", Id::unique("nav_crumb_current")),
         ("clock", Id::unique("nav_clock")),
         ("wip", Id::unique("nav_wip_badge")),
         ("system", corner_id("system")),
@@ -1201,8 +1260,8 @@ fn on_notes_from_apps() -> GuiState {
 }
 
 /// THE KEYBOARD READS THE BARS LEFT TO RIGHT, THE TOP ONE FIRST (13.6 item 7: the corners named in a
-/// fixed order): from nothing held, Tab reaches Life, Back, the Menu button (Forward rests: nothing to
-/// go forward to), the path's levels, the clock, the WIP badge, System, then Play, the door, Society
+/// fixed order): from nothing held, Tab reaches Life, Back (Forward rests: nothing to go forward to),
+/// the clock (the Menu button and the path's levels before 13.19), the WIP badge, System, then Play, the door, Society
 /// and the chat button (the bell until 2026-12-18), and then the page; each with its name for a screen reader, the corners "selected"
 /// when lit, and each showing its hint while it holds the keyboard. Seen red 2026-12-17 (the audit
 /// before corners.rs `draw_first`): the four corners after the door, "back, menu, crumb_home,
@@ -1250,23 +1309,20 @@ fn tab_reads_the_bars_left_to_right() {
     }
     assert_eq!(
         walk,
-        ["life", "back", "menu", "crumb_home", "crumb_parent", "clock", "wip", "system", "play", "door", "society", "chat"],
+        ["life", "back", "clock", "wip", "system", "play", "door", "society", "chat"],
         "Tab reads the top bar left to right, then the bottom bar, then the page"
     );
 }
 
-/// NOTHING IN THE BARS OVERLAPS OR LEAVES THE WINDOW, AT ANY WIDTH A COMPUTER'S WINDOW TAKES, AND THE
-/// PATH KEEPS ITS PAGE: from the TV's 2560 points to 640, on a page with a path of three levels
-/// (Notes from Apps) and one of two (Settings). On a narrow window the clock gives way first (clock.rs
-/// `fits`), so the page's own name keeps room to read. Seen red 2026-12-17 (the audit before `fits`):
+/// NOTHING IN THE BARS OVERLAPS OR LEAVES THE WINDOW, AT ANY WIDTH A COMPUTER'S WINDOW TAKES: from the
+/// TV's 2560 points to 640, on Notes reached from Apps and on Settings. On a narrow window the clock
+/// gives way (clock.rs `fits`). Until 13.19 the path stood here too and kept its page's name. Seen red 2026-12-17 (the audit before `fits`):
 /// at 800 wide the page's name had 12 points ("crumb_current is 11.9 wide"); at 640 the clock ran
 /// over System's corner and the WIP badge ("system and clock overlap 28.7 x 48.0", "clock and wip
 /// 42.4 x 48.0").
 #[test]
 fn nothing_in_the_bars_overlaps_at_any_width() {
     let _pin = Pinned::at(PINNED);
-    // The page's own name at its whole width, from the TV, where nothing is cut: [Notes, Settings].
-    let mut whole = [0.0_f32; 2];
     for (w, h) in [(2560.0, 1440.0), (1920.0, 1080.0), (1280.0, 720.0), (1024.0, 768.0), (800.0, 600.0), (640.0, 480.0)] {
         for notes in [true, false] {
             let size = egui::vec2(w, h);
@@ -1277,7 +1333,7 @@ fn nothing_in_the_bars_overlaps_at_any_width() {
             }
             let rects = bar_rects(&ctx);
             let names: Vec<&str> = rects.iter().map(|(n, _)| *n).collect();
-            for must in ["life", "system", "play", "society", "back", "menu", "crumb_home", "crumb_current", "wip", "door", "chat"] {
+            for must in ["life", "system", "play", "society", "back", "forward", "wip", "door", "chat"] {
                 assert!(names.contains(&must), "{w}x{h}: {must} is drawn: {names:?}");
             }
             for (i, (a, ra)) in rects.iter().enumerate() {
@@ -1287,22 +1343,9 @@ fn nothing_in_the_bars_overlaps_at_any_width() {
                     assert!(o.width() <= 0.5 || o.height() <= 0.5, "{w}x{h}: {a} and {b} overlap {:.1} x {:.1}", o.width(), o.height());
                 }
             }
-            let current = rects.iter().find(|(n, _)| *n == "crumb_current").map(|(_, r)| *r).expect("the page's own level");
-            let bh = em::primary_button_height(&ctx, &theme);
-            assert!(current.width() >= bh, "{w}x{h}: the page's own name keeps room to read: crumb_current is {:.1} wide", current.width());
-            let whole = &mut whole[usize::from(!notes)];
-            if w == 2560.0 {
-                *whole = current.width();
-            }
-            // The clock shows wherever it fits: on the TV, a full HD screen and 1280 wide. It never
-            // costs the path a word: with it, nothing is folded and the page's name is whole (seen
-            // red 2026-12-17 at 800 wide: the clock left the page's own name 11.9 points).
+            // The clock shows wherever it fits: on the TV, a full HD screen and 1280 wide.
             if w >= 1280.0 {
                 assert!(names.contains(&"clock"), "{w}x{h}: the clock shows");
-            }
-            if names.contains(&"clock") {
-                assert!(!names.contains(&"crumb_more") && (!notes || names.contains(&"crumb_parent")), "{w}x{h}: with the clock the path is whole: {names:?}");
-                assert!((current.width() - *whole).abs() <= 0.5, "{w}x{h}: with the clock the page's own name is whole: {:.1} of {:.1}", current.width(), *whole);
             }
         }
     }
@@ -1327,12 +1370,8 @@ fn every_control_in_the_bars_answers_the_pointer() {
     settle(&ctx, &mut theme, &mut state);
     let controls = bar_controls();
     let rects = bar_rects(&ctx);
-    assert!(rects.len() >= 13, "the bars' controls are drawn: {rects:?}");
+    assert!(rects.len() >= 10, "the bars' controls are drawn: {rects:?}");
     for (name, r) in rects {
-        // The page on screen is words, not a button: it takes no press.
-        if name == "crumb_current" {
-            continue;
-        }
         for _ in 0..3 {
             frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);
         }
@@ -1389,10 +1428,6 @@ fn every_control_in_the_bars_is_plain_under_the_pointer() {
     let hover = theme.hover_stroke();
     let controls = bar_controls();
     for (name, r) in bar_rects(&ctx) {
-        // The page on screen is words, not a button.
-        if name == "crumb_current" {
-            continue;
-        }
         let mut out = frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);
         for _ in 0..2 {
             out = frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);

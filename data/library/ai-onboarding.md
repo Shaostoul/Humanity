@@ -230,7 +230,7 @@ Key endpoints for AI agents:
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `/api/messages` | GET | Fetch message history |
+| `/api/messages` | GET, or POST signed | A channel's history a page at a time: the newest, `after` a row id, or `before` one; each answer's `older` is the `before` for the page ahead of it, 0 at the first post (docs/design/chat-access.md section 8) |
 | `/api/send` | POST | Send a message (authenticated) |
 | `/api/search` | GET | Search messages |
 | `/api/tasks` | GET/POST | View or create tasks |

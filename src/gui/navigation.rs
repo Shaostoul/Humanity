@@ -204,6 +204,11 @@ pub struct Chapter {
     pub kind: ChapterKind,
     pub label: String,
     pub hint: String,
+    /// With the four corners, the realm whose table of contents this chapter closes (13.19,
+    /// 2026-12-18: the corners have no Menu button, so Help and How buttons show close System's).
+    /// None: only on the Menu page that lists every page.
+    #[serde(default)]
+    pub realm: Option<String>,
 }
 
 /// What a chapter of the Menu draws (pages/menu/mod.rs). A kind this version does not know is refused
@@ -778,6 +783,11 @@ fn check_breadcrumb_and_chapters(file: &File) -> Result<(), String> {
         for key in [&c.label, &c.hint] {
             if !humanity_core::i18n::has(key) {
                 return Err(format!("{who}: `{key}` is not a key in data/i18n/en.json"));
+            }
+        }
+        if let Some(r) = &c.realm {
+            if !file.realms.list.iter().any(|x| &x.id == r) {
+                return Err(format!("{who}: realm `{r}` is no realm"));
             }
         }
     }

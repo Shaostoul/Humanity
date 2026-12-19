@@ -18,6 +18,11 @@
 //  7. A realm holding few pages (realms.buttons_up_to, 13.18) shows them as buttons beside its
 //     corner, A to Z, the desktop-only ones saying so, the keyboard going on into them; one page
 //     opens at once; more keep the table of contents (Play's seven today).
+//  8. Life's section holds Back and Forward alone (13.19, the operator, 2026-12-18: "the life menu is
+//     still showing redundant buttons"): no Menu button and no path with the corners (the one-row bar
+//     keeps both), the arrows half as wide again as they are tall; the Menu's chapters close System's
+//     table of contents, and a realm holding them keeps it however few pages it holds
+//     (menu-chapters-web.test.js runs the Menu page itself).
 //  6. The folded footer leaves the window whole (2026-12-18, seen live in a browser: folded, it
 //     showed through the bottom bar between Play and Society, its links cut by the window's edge),
 //     its fold tab staying on the bar's top edge. The harness lays nothing out, so this reads the
@@ -28,7 +33,8 @@
 //
 // Seen red 2026-12-17 on the shell as it stood before the corners (HOS_WEB_DIR at main's copy): all
 // five, the first with "chosen on a computer: the four corners". 6 seen red 2026-12-18 on the shell
-// before its fix ("no rule for :root[data-topbar=\"corners\"] .site-footer.collapsed").
+// before its fix ("no rule for :root[data-topbar=\"corners\"] .site-footer.collapsed"). 8 seen red
+// 2026-12-18 on main's shell before 13.19: "no Menu button with the corners", 1 !== 0.
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -194,6 +200,27 @@ test('a realm holding few pages shows them as buttons beside its corner', () => 
   const one = { groups: [{ items: [{ href: '/inventory', key: 'nav.inventory', label: 'Inventory' }] }] };
   assert.strictEqual(few.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once');
   assert.strictEqual(few.ctx.hosNav.realmOpens({ groups: [] }).kind, 'contents', 'none: the table of contents');
+});
+
+test('Life\'s section holds Back and Forward alone, and System holds the Menu\'s chapters', () => {
+  const shell = cornersOn({ path: '/notes' });
+  assert.strictEqual(made(shell, 'hos-bar-back').length, 1, 'Back');
+  assert.strictEqual(made(shell, 'hos-bar-forward').length, 1, 'Forward');
+  assert.strictEqual(made(shell, 'hos-bar-menu').length, 0, 'no Menu button with the corners');
+  assert.strictEqual(made(shell, 'hos-crumbs').length, 0, 'no path with the corners');
+  const row = loadShell({ icons: true, path: '/notes', local: { [SETTINGS]: { nav_top_bar: 'menu' } } });
+  assert.strictEqual(made(row, 'hos-bar-menu').length, 1, 'the one-row bar keeps its Menu button');
+  assert.strictEqual(made(row, 'hos-crumbs').length, 1, 'and its path');
+  const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(css, /\.hos-sec\[data-corner="top_left"\] \.hos-bar-back, \.hos-sec\[data-corner="top_left"\] \.hos-bar-forward \{ min-width: calc\(\(var\(--hos-cb-h\) - 12px\) \* 1\.5\); \}/, 'the arrows half as wide again as they are tall (bar.rs ARROW_WIDE)');
+  for (const c of NAV.menu.chapters_after) {
+    const mine = shell.ctx.hosNav.chapters.find((x) => x.id === c.id);
+    assert.strictEqual(mine.realm, c.realm || '', c.id + ': the file\'s realm is written in');
+  }
+  const many = cornersOn({ path: '/notes', edit: (s) => s.replace(/var NAV_REALM_BUTTONS_UP_TO = \d+;/, 'var NAV_REALM_BUTTONS_UP_TO = 1000;') });
+  const realm = (id) => many.ctx.hosNav.realms.find((r) => r.id === id);
+  assert.strictEqual(many.ctx.hosNav.realmOpens(realm('system')).kind, 'contents', 'System holds the chapters: it keeps its table of contents');
+  assert.strictEqual(many.ctx.hosNav.realmOpens(realm('life')).kind, 'buttons', 'Life holds none: with room for its pages, buttons');
 });
 
 test('the folded footer leaves the window whole, its fold tab on the bottom bar', () => {

@@ -725,6 +725,12 @@ fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which:
         let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active));
         let cell = cell_of(ctx, theme, &menu, r);
         let (pressed, stop) = corner(ctx, theme, &menu, r, cell, word, rows);
+        // The realm's table of contents closed while the keyboard was in it: its corner takes the
+        // keyboard back (the Menu button did before the corners lost it, 13.19). Not while the Menu
+        // still shows: it sets the flag on every frame the keyboard is in it.
+        if state.shell.active_page != GuiPage::Menu && state.shell.nav.realm.as_deref() == Some(r.id.as_str()) && super::take_return_focus(ctx) {
+            stop.request_focus();
+        }
         match super::realm_buttons::opens(&menu, r) {
             super::realm_buttons::Opens::Buttons(pages) => {
                 if let Some(b) = super::realm_buttons::show(&stop, cell, theme, r, &pages, here.as_deref(), mode, pressed) {

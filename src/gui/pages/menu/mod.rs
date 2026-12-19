@@ -25,8 +25,11 @@
 //!
 //! - **With the four corners** (corners.rs, 13.8 rung 1, a computer's choice): the top bar stays
 //!   over the Menu (its Back is the Menu's, so the Menu draws no header of its own); a corner opens
-//!   the Menu holding its realm alone, its groups and their pages A to Z in the language shown; the
-//!   Menu button opens every realm that way in turn, then Help and How buttons show.
+//!   the Menu holding its realm alone, its groups and their pages A to Z in the language shown, then
+//!   the chapters the file gives that realm (Help and How buttons show close System's: the corners
+//!   have no Menu button, 13.19). Closed while the keyboard was in it, the keyboard goes back to the
+//!   corner that opened it. With every realm (the Menu opened before the corners were chosen), each
+//!   in turn, then every chapter.
 //!
 //! Every word is a key; every row and radio has its hint by key and its screen-reader name; every
 //! colour a theme token. The website mirrors this page next (section 11 of the design says what it
@@ -53,7 +56,8 @@ use crate::gui::{GuiPage, GuiState, How, NavDisplayMode};
 
 /// Set when the Menu was opened from the keyboard: its first row takes the keyboard.
 const FOCUS_FIRST: &str = "menu_page_focus_first";
-/// Set while the keyboard is inside the Menu page: the Menu button takes it back when it closes.
+/// Set while the keyboard is inside the Menu page: the Menu button (or, with the corners, the corner
+/// that opened it) takes it back when it closes.
 const RETURN_FOCUS: &str = "menu_page_return_focus";
 /// The widest the list grows on a big screen (a TV at 2560 points): rows stay readable across.
 const MAX_WIDTH: f32 = 960.0;
@@ -247,8 +251,10 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, und
             }
         }
     }
-    // A realm's own table of contents is that realm alone; every page has the chapters after.
-    let after: &[crate::gui::navigation::Chapter] = if one_realm.is_some() { &[] } else { &menu.file.menu.chapters_after };
+    // A realm's own table of contents ends in the chapters the file gives that realm (13.19: Help and
+    // How buttons show close System's); every page has them all.
+    let one_id = one_realm.map(|i| menu.realms[i].id.as_str());
+    let after = menu.file.menu.chapters_after.iter().filter(|ch| one_id.is_none() || ch.realm.as_deref() == one_id);
     for ch in after {
         chapter_heading(ui, theme, t_dyn(&ch.label), theme.accent());
         ui.label(RichText::new(t_dyn(&ch.hint)).size(theme.font_size_body).color(theme.text_muted()));

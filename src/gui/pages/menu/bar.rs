@@ -18,12 +18,18 @@
 //! - **The chat button** is gui/chat_box.rs's, at the window's right edge (no help button with this
 //!   bar: help is the Menu's Help chapter). The bar keeps its corner free.
 //! - **With the four corners** (corners.rs, docs/design/navigation-redesign.md 13.8 rung 1) the bar
-//!   runs between the top two corners (the chat button is in the bottom bar then), the line under it takes
-//!   the colour of the realm you are in, and on a realm's table of contents (the Menu page holding
-//!   one realm) the path ends in the realm's name. The clock stands just after the breadcrumb (on
-//!   the band outside Life's slanted end, clock.rs, 13.14), the WIP badge before System's corner.
+//!   runs between the top two corners (the chat button is in the bottom bar then) and holds Back and
+//!   Forward alone, each [`ARROW_WIDE`] times as wide as it is tall: no Menu button and no path (13.19,
+//!   the operator, 2026-12-18: "the life menu is still showing redundant buttons"; his screen showed
+//!   Life's house and word, the Menu button and the path's H and Menu, each saying a thing twice).
+//!   Life's corner says which realm you are in and opens its pages, the page names itself, and the
+//!   Menu's Help and How buttons show close System's table of contents. The clock stands just after
+//!   Forward (on the band outside Life's slanted end, clock.rs, 13.14), the WIP badge before
+//!   System's corner.
 //!
-//! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the chat button (a11y_tests.rs walks it).
+//! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the chat button (a11y_tests.rs walks it);
+//! with the corners Life's corner, Back, Forward, the clock (corners_tests.rs
+//! `tab_reads_the_bars_left_to_right`).
 //! Sizes are theme tokens: the row is `nav_primary_height`, a finger (the theme's `touch_target`)
 //! on a phone, and every button in it at least a finger wide there. COST: one row of at most six
 //! pieces laid out on frames the app draws anyway; the menu file is read once (navigation.rs).
@@ -51,28 +57,19 @@ const SEP_PAD: f32 = 4.0;
 const ICON_GAP: f32 = 6.0;
 /// The room kept between the breadcrumb and the chat button.
 const BUTTON_ROOM: f32 = 8.0;
+/// With the corners, how many times its height Back and Forward are wide, standing alone in Life's
+/// section (13.19; the website's shell.js says the same).
+pub(crate) const ARROW_WIDE: f32 = 1.5;
 
 /// Draw the bar (escape_menu.rs `draw_nav_bar` calls it when [`em::menu_bar`] says so). With the
-/// corners, returns where the top-left corner's section ends, just after the breadcrumb: the page's
-/// tint runs round it (corners.rs `draw`).
+/// corners, returns where the top-left corner's section ends, just after Forward: the page's tint
+/// runs round it (corners.rs `draw`).
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<f32> {
     let menu = crate::gui::navigation::menu();
-    let mut path = crumbs::crumbs(&menu, state.shell.active_page, &state.shell.active_dev_section);
     let corners = super::corners::on(state);
-    if corners && state.shell.active_page == crate::gui::GuiPage::Menu {
-        // A realm's table of contents: the path names the realm, not the Menu.
-        if let (Some(r), Some(last)) = (state.shell.nav.realm.as_deref().and_then(|id| menu.realm_index(id)).map(|i| &menu.realms[i]), path.last_mut()) {
-            if last.role == Role::Current {
-                last.button.label = r.label.clone();
-                last.button.hint = r.hint.clone();
-                last.button.icon = r.icon.clone();
-            }
-        }
-    }
     // The room kept at the left with the corners: the top-left corner's cell (at the right, the
     // top-right corner's section and its WIP badge: corners::top_right_start).
     let left_room = if corners { super::corners::top_insets(ctx, theme, &menu).0 } else { 0.0 };
-    let sep = super::prefs::separator_text(&menu, &state.shell.nav.separator).to_string();
     // With the corners the bar is the page's own colour but for the top two corners' sections, which
     // corners.rs paints here (13.11): no line runs across it.
     let fill = if corners { theme.bg_primary() } else { theme.bg_card() };
@@ -94,34 +91,28 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
             let bh = em::primary_button_height(ctx, theme);
             let top = full.center().y - bh / 2.0;
             let mut x = if left_room > 0.0 { (screen.left() + left_room + GAP).max(full.left()) } else { full.left() };
+            // With the corners Back and Forward stand alone in Life's section, wider (13.19).
+            let w = if corners { bh * ARROW_WIDE } else { bh };
             for back in [true, false] {
-                let r = Rect::from_min_size(egui::pos2(x, top), Vec2::splat(bh));
+                let r = Rect::from_min_size(egui::pos2(x, top), Vec2::new(w, bh));
                 em::arrow_button(ui, theme, state, r, back);
                 x = r.right() + 3.0;
             }
-            x += GAP;
-            let r = menu_button(ui, theme, state, egui::pos2(x, top), bh);
-            x = r.right() + GAP + SEP_PAD;
-            let right = if corners {
-                // Clear of the top-right corner's section and its WIP badge, with room for the
-                // top-left section's own slanted end (the bar's height) and the clock's band on it
-                // (13.14) after the breadcrumb.
-                // On a narrow window the clock gives way first: it shows only when the whole path
-                // fits beside it, so it never costs the path a word (at 800 wide it left the page's
-                // own name 12 points, seen 2026-12-17; clock.rs `fits`).
-                let bar = em::primary_height(ctx, theme);
-                let start = super::corners::top_right_start(ctx, theme, &menu);
-                let clock = if menu.realms.iter().any(|r| r.corner == crate::gui::navigation::Corner::TopLeft) { super::clock::width(ctx, theme) } else { 0.0 };
-                let with_clock = start - bar - clock - 2.0 * GAP;
-                let whole = path_width(ui, theme, state.shell.nav.display, &path, &sep, bh);
-                (if with_clock >= x + whole { with_clock } else { start - bar - 2.0 * GAP }).min(full.right())
+            let end = if corners {
+                // Life's section ends just after Forward.
+                x - 3.0
             } else {
-                full.right() - em::corner_size(ctx, theme) - BUTTON_ROOM
+                x += GAP;
+                let r = menu_button(ui, theme, state, egui::pos2(x, top), bh);
+                x = r.right() + GAP + SEP_PAD;
+                let path = crumbs::crumbs(&menu, state.shell.active_page, &state.shell.active_dev_section);
+                let sep = super::prefs::separator_text(&menu, &state.shell.nav.separator).to_string();
+                let right = full.right() - em::corner_size(ctx, theme) - BUTTON_ROOM;
+                breadcrumb(ui, theme, state, &path, &sep, x, right.max(x), top, bh)
             };
-            let end = breadcrumb(ui, theme, state, &path, &sep, x, right.max(x), top, bh);
             if let Some(under) = under {
-                // The top-left section ends just after the breadcrumb's last word (the operator: "end
-                // after \"Notes\" and curve up in a 45 degree angle").
+                // The top-left section ends just after Forward (the operator, 2026-12-14: "end after
+                // \"Notes\" and curve up in a 45 degree angle", the path's last word until 13.19).
                 top_left_end = Some(end + GAP);
                 let painted = super::corners::paint_sections(ctx, theme, &p, under, true, end + GAP);
                 for (corner, section) in painted {
@@ -261,11 +252,6 @@ fn level_widths(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, path: &[Crum
 /// A separator's width between two levels.
 fn sep_width(ui: &egui::Ui, theme: &Theme, sep: &str) -> f32 {
     text_w(ui, sep, theme.font_size_body) + 2.0 * SEP_PAD
-}
-
-/// The whole path's width, nothing folded or cut.
-fn path_width(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, path: &[Crumb], sep: &str, bh: f32) -> f32 {
-    level_widths(ui, theme, mode, path, bh).iter().sum::<f32>() + sep_width(ui, theme, sep) * path.len().saturating_sub(1) as f32
 }
 
 /// The pieces the breadcrumb draws, in order, with their widths, after fitting (module docs).

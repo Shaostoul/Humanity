@@ -1,6 +1,6 @@
 //! THE CLOCK (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, the date
 //! and the time stand on a band along the slanted end of the top-left corner's section (Life's), just
-//! after the breadcrumb. The operator, 2026-12-15: "Let's do the clock on life. Form
+//! after Forward (after the breadcrumb until 13.19, 2026-12-18). The operator, 2026-12-15: "Let's do the clock on life. Form
 //! YYYY:MM:DD:HH:MM:SS".
 //!
 //! - **Its words are the language's** (`realm.clock_format`): in English the operator's, the year,
@@ -122,9 +122,9 @@ pub fn width(ctx: &egui::Context, theme: &Theme) -> f32 {
 
 /// Whether the clock's band fits between the top-left corner's section, ending at `top_left_end`, and
 /// the top-right corner's section with its WIP badge ([`corners::top_right_start`]), [`PAD`] clear of
-/// it. On a narrow window it gives way before the path does (2026-12-17: at 640 points wide its band
-/// ran over the WIP badge and System's corner; corners_tests.rs
-/// `nothing_in_the_bars_overlaps_at_any_width`). bar.rs leaves it out when not, and so does the tint.
+/// it. On a narrow window it gives way (2026-12-17: at 640 points wide its band ran over the WIP badge
+/// and System's corner; corners_tests.rs `nothing_in_the_bars_overlaps_at_any_width`). bar.rs leaves
+/// it out when not, and so does the tint.
 pub fn fits(ctx: &egui::Context, theme: &Theme, menu: &crate::gui::navigation::Menu, top_left_end: f32) -> bool {
     top_left_end + em::primary_height(ctx, theme) + width(ctx, theme) + PAD <= corners::top_right_start(ctx, theme, menu)
 }

@@ -131,11 +131,11 @@ The bar at the top of the window can show these three ways. Pick one in the Menu
 - **Menu and path** (what a phone shows): one row with Back, Forward, the Menu button and
   where you are.
 - **Four corners** (computers only): Life top left, System top right, Play bottom left and
-  Society bottom right, each in its own colour, with Back, Forward, the Menu and where you are
-  between the top two. At the end of Life's corner, just after where you are, sit the date and
-  time (press them to open the Calendar on today); at the end of Play's corner, a door takes you
+  Society bottom right, each in its own colour, with Back and Forward beside Life. Just after
+  Forward sit the date and time (press them to open the Calendar on today); at the end of Play's corner, a door takes you
   straight into the world, as the character you played last. The small yellow **WIP** band beside System is the unfinished-software warning:
-  press it to read what that means.
+  press it to read what that means. System's corner also holds **Help** for the page you were on
+  and **How buttons show**, where you can choose another top bar.
 
 ## The icon beside the clock (computers)
 

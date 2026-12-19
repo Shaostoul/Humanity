@@ -4,7 +4,9 @@
  * as chapters, one per category in the file's order, each page a large row with its name and its
  * one-line hint, nothing collapsed; then the file's chapters after them: Help (the guidance for the
  * page the Menu was opened over, from data/help/topics.json, and Report a problem) and How buttons
- * show (the button style, the breadcrumb's separator, which top bar).
+ * show (the button style, the breadcrumb's separator, which top bar). With the corners, a chapter
+ * the file gives a `realm` closes that realm's table of contents alone (13.19: System's, the Menu
+ * button being gone with the corners); /menu with no realm still holds them all.
  *
  * With the four corners (the top bar's third choice on a computer, 2026-12-17) the pages are listed
  * by realm instead, as the app's realm_chapters: /menu#life (a corner's address) holds that realm
@@ -136,12 +138,20 @@
       });
     });
   }
+  // The chapters after the pages, and which show: all of them, but with the corners on one realm's
+  // table of contents only those the file gives that realm (13.19).
+  var afterChapters = [];
+  function showChapters() {
+    var one = nav.topBar() === 'corners' ? (nav.realms || []).filter(function (r) { return '#' + r.id === location.hash; })[0] : null;
+    afterChapters.forEach(function (x) { x.sec.hidden = !!one && x.realm !== one.id; });
+  }
   listPages();
-  window.addEventListener('hashchange', listPages);
+  window.addEventListener('hashchange', function () { listPages(); showChapters(); });
 
   // ── Help: the guidance for the page you were on, then Report a problem ──
   function helpChapter(c) {
     var sec = chapter(c.id, t(c.key), t(c.hintKey));
+    afterChapters.push({ sec: sec, realm: c.realm });
     var topics = el('div');
     sec.appendChild(topics);
     var none = el('p', '', t('menu.help_none'));
@@ -201,6 +211,7 @@
   }
   function barChapter(c) {
     var sec = chapter(c.id, t(c.key), t(c.hintKey));
+    afterChapters.push({ sec: sec, realm: c.realm });
     var prefs = nav.prefs();
     choice(sec, 'nav_display_mode', 'nav.display_mode', 'nav.display_mode_hint', [
       { value: 'both', label: t('nav.display_both'), hint: t('nav.display_both_hint') },
@@ -231,6 +242,7 @@
       nav.setPref('nav_top_bar', v);
       if (nav.refreshBar) nav.refreshBar();
       listPages();
+      showChapters();
     });
   }
 
@@ -238,5 +250,6 @@
     if (c.kind === 'help') helpChapter(c);
     else if (c.kind === 'bar_choices') barChapter(c);
   });
+  showChapters();
   sayWhere();
 })();

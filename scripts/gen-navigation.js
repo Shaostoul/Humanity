@@ -227,9 +227,12 @@ function webNav(navText, enText) {
   });
   if (!separators.some((s) => s.id === b.default_separator)) throw new Error('breadcrumb: the default separator `' + b.default_separator + '` is not in its list');
   if (!tree.some((c) => c.id === b.home)) throw new Error('breadcrumb: home `' + b.home + '` is no category with a website address');
+  // `realm`: with the corners, the realm whose table of contents the chapter closes (13.19).
+  const realmIds = new Set(((nav.realms && nav.realms.list) || []).map((r) => r.id));
   const chapters = ((nav.menu && nav.menu.chapters_after) || []).map((c) => {
     const who = 'the Menu chapter `' + c.id + '`';
-    return { id: c.id, kind: c.kind, label: need(c.label, who), key: c.label, hint: need(c.hint, who), hintKey: c.hint };
+    if (c.realm !== undefined && !realmIds.has(c.realm)) throw new Error(who + ': realm `' + c.realm + '` is no realm');
+    return { id: c.id, kind: c.kind, label: need(c.label, who), key: c.label, hint: need(c.hint, who), hintKey: c.hint, realm: c.realm || '' };
   });
   const words = {};
   for (const k of BAR_KEYS) words[k] = need(k, 'the bar');
@@ -336,7 +339,7 @@ function block(row, web) {
     lines.push('  ];');
     lines.push('  var NAV_CHAPTERS = [');
     web.chapters.forEach((c, i) => lines.push('    { id: ' + q(c.id) + ', kind: ' + q(c.kind) + ', label: ' + q(c.label) + ', key: ' + q(c.key) +
-      ', hint: ' + q(c.hint) + ', hintKey: ' + q(c.hintKey) + ' }' + (i < web.chapters.length - 1 ? ',' : '') + EX));
+      ', hint: ' + q(c.hint) + ', hintKey: ' + q(c.hintKey) + ', realm: ' + q(c.realm) + ' }' + (i < web.chapters.length - 1 ? ',' : '') + EX));
     lines.push('  ];');
     lines.push('  var NAV_WORDS = {');
     const keys = Object.keys(web.words);

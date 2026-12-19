@@ -27,8 +27,9 @@ Forward, the **Menu** button and the path of where you are) in **Settings**, **A
 page's list of every page, come from the same file.
 
 **The four corners** are a third choice under **Top bar**, on a computer: Life, System, Play and
-Society, each in a corner of the window in its own colour, with the one-row bar between the top
-two. A corner opens everything in its part, sorted into groups (Life holds Belongings, Learning,
+Society, each in a corner of the window in its own colour, with Back and Forward beside Life (no
+Menu button and no path there: the lit corner already says where you are, and System's list ends
+with Help and How buttons show). A corner opens everything in its part, sorted into groups (Life holds Belongings, Learning,
 Place, Tools and You, for example). Which part and group each page sits in comes from the same
 file too, under `realms` (below).
 
@@ -45,7 +46,7 @@ The file starts with a `_comment` that explains every field. The parts:
 | `outside` | Pages a person can reach that the rows leave out (the world itself, the title screen, the Menu page), each with `why`. |
 | `timings` | How long the pointer rests on another category before its pages are previewed, and how long the preview stays, in milliseconds. |
 | `breadcrumb` | The one-row bar's path: which category the H button opens (`home`), and the characters you can choose between the levels (`separators`). |
-| `menu` | The Menu page's chapters after the categories (Help, How buttons show) and how many columns its title area uses. |
+| `menu` | The Menu page's chapters after the categories (Help, How buttons show), which corner's list each closes (`realm`), and how many columns its title area uses. |
 | `realms` | The four corners: each part's words, picture, colour, corner and groups, and which pages each group holds. |
 | `today_row` | What the **website's** single row shows. The desktop app does not draw it. |
 

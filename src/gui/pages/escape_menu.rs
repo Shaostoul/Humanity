@@ -519,7 +519,8 @@ pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     if hovered {
         ui.painter().rect_stroke(r, CornerRadius::same(6), theme.hover_stroke(), egui::StrokeKind::Inside);
     }
-    let ir = r.shrink(r.height() * 0.28);
+    // The arrow square in the middle, however wide the button (with the corners it is wider: bar.rs).
+    let ir = Rect::from_center_size(r.center(), egui::Vec2::splat(r.height() * 0.44));
     if back {
         crate::gui::widgets::icons::paint_arrow_left(ui.painter(), ir, ink);
     } else {

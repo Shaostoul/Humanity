@@ -1110,7 +1110,6 @@
     :root[data-topbar="corners"] .site-footer.collapsed .footer-toggle { bottom: calc(100% + var(--hos-wip-h, 0px)); }
     :root[data-topbar="corners"] .footer-toggle { transition: color 0.15s, background 0.15s, bottom 0.25s ease; }
     :root[data-topbar="corners"] .hub-nav .hos-bar { display: flex; align-items: stretch; gap: 0; flex: 1; min-width: 0; height: var(--hos-cb-h); }
-    :root[data-topbar="corners"] .hos-crumbs { flex: 0 1 auto; }
     .hos-bar-gap { flex: 1 1 0; min-width: 0; }
     .hos-corners-ground, .hos-corners-tint { position: fixed; inset: 0; pointer-events: none; }
     /* The ground and the tint are the page layer's top: over the page, under everything that floats. */
@@ -1152,7 +1151,9 @@
     .hos-sec[data-corner="bottom_right"] { flex: none; padding-left: var(--hos-cb-h); clip-path: polygon(var(--hos-cb-h) 0, 100% 0, 100% 100%, 0 100%); }
     .hos-sec[data-corner="bottom_right"]::before { clip-path: polygon(calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), 100% var(--hos-cb-e), 100% 100%, calc(var(--hos-cb-e) * 1.4142) 100%); }
     .hos-sec .hos-bar-btn { min-height: calc(var(--hos-cb-h) - 12px); min-width: calc(var(--hos-cb-h) - 12px); }
-    .hos-sec .hos-crumbs .hos-crumb-face { min-height: calc(var(--hos-cb-h) - 12px); }
+    /* Back and Forward alone in Life's section (13.19): each half as wide again as it is tall, as
+       bar.rs ARROW_WIDE. */
+    .hos-sec[data-corner="top_left"] .hos-bar-back, .hos-sec[data-corner="top_left"] .hos-bar-forward { min-width: calc((var(--hos-cb-h) - 12px) * 1.5); }
     /* A corner: its triangle in the window's corner, the icon in the very corner in the corner ink,
        its word beside the slope (corners.rs cell and paint, level words). Dimmed but where you are,
        under the pointer or holding the keyboard. */
@@ -1445,8 +1446,8 @@
     { id: "right_bullet", text: "‣", label: "Right bullet", key: "nav.separator_right_bullet", hint: "A small pointed bullet, between the other two in width.", hintKey: "nav.separator_right_bullet_hint" } // i18n-exempt: en.json's words for its key
   ];
   var NAV_CHAPTERS = [
-    { id: "help", kind: "help", label: "Help", key: "menu.help", hint: "Guidance for the page you were on, and how to tell us about a problem.", hintKey: "menu.help_hint" }, // i18n-exempt: en.json's words for its key
-    { id: "how_buttons_show", kind: "bar_choices", label: "How buttons show", key: "menu.how_buttons_show", hint: "Pictures, names or both on the buttons, what goes between the parts of the path, and which top bar.", hintKey: "menu.how_buttons_show_hint" } // i18n-exempt: en.json's words for its key
+    { id: "help", kind: "help", label: "Help", key: "menu.help", hint: "Guidance for the page you were on, and how to tell us about a problem.", hintKey: "menu.help_hint", realm: "system" }, // i18n-exempt: en.json's words for its key
+    { id: "how_buttons_show", kind: "bar_choices", label: "How buttons show", key: "menu.how_buttons_show", hint: "Pictures, names or both on the buttons, what goes between the parts of the path, and which top bar.", hintKey: "menu.how_buttons_show_hint", realm: "system" } // i18n-exempt: en.json's words for its key
   ];
   var NAV_WORDS = {
     "nav.back": "Back", // i18n-exempt: en.json's words for its key
@@ -1528,7 +1529,7 @@
         { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "system", label: "System", key: "realm.system", hint: "How the app itself works: its settings, the servers you run, the developer's tools and cheats. Opens everything in System.", hintKey: "realm.system_hint", icon: "settings", corner: "top_right", colour: "--realm-system", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "system", label: "System", key: "realm.system", hint: "How the app itself works: its settings, the servers you run, the developer's tools and cheats, help for the page you were on, and how buttons show. Opens everything in System.", hintKey: "realm.system_hint", icon: "settings", corner: "top_right", colour: "--realm-system", groups: [ // i18n-exempt: en.json's words for its key
       { id: "cheats", label: "Cheats", key: "realm.group_cheats", items: [ // i18n-exempt: en.json's words for its key
         { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.", hintKey: "nav.cheats_hint", desktop: true } // i18n-exempt: en.json's words for its key
       ] },
@@ -1797,6 +1798,20 @@
       btn.addEventListener('click', function () { if (a[0] === 'back') history.back(); else history.forward(); });
       bar.appendChild(btn);
     });
+    // With the corners, Life's section holds Back and Forward alone (13.19, the operator, 2026-12-18:
+    // "the life menu is still showing redundant buttons"): Life's corner says where you are and opens
+    // Life's pages, the page names itself, and the Menu's Help and display choices close System's
+    // table of contents.
+    if (!corners) navMenuAndPath(bar);
+    if (corners) navCornersTop(outer, lit);
+    // The phone's one-row bar ends with the chat button (bar.rs BUTTON_ROOM): it opens the Chat page.
+    else if (navTopBar() === 'menu' && !HOS_IN_CHAT_BOX) outer.appendChild(chatButtonEl('bar'));
+    navBarFit(outer);
+    navCornersApply(lit);
+  }
+  // The Menu button and the path (sections 2 and 3: the one-row bar, and the two rows' words), in
+  // `bar` after Back and Forward. Not with the corners (13.19).
+  function navMenuAndPath(bar) {
     var menuBtn = navEl('button', 'hos-bar-btn hos-bar-menu', {
       type: 'button', 'aria-label': navWord('nav.menu_name'), 'data-tip': navWord('nav.menu'), 'data-tip-desc': navWord('nav.menu_hint'),
     });
@@ -1810,12 +1825,6 @@
     var crumbs = navEl('nav', 'hos-crumbs', { 'aria-label': navWord('nav.breadcrumb_name') });
     var ol = navEl('ol');
     function sepSpan() { var s = navEl('span', 'hos-crumb-sep', { 'aria-hidden': 'true' }); s.textContent = sep; return s; }
-    // A realm's table of contents (the Menu page holding one realm, /menu#life): the path ends in
-    // the realm's name, not the Menu's (corners.rs bar: "the path names the realm").
-    var litRealm = corners && navNormPath(location.pathname) === '/menu' ? NAV_REALMS.filter(function (r) { return r.id === lit; })[0] : null;
-    if (litRealm && levels.length && levels[levels.length - 1].role === 'current') {
-      levels[levels.length - 1] = { role: 'current', e: { id: litRealm.id, href: '/menu#' + litRealm.id, icon: litRealm.icon, label: litRealm.label, key: litRealm.key } };
-    }
     levels.forEach(function (l, n) {
       var li = navEl('li', 'hos-crumb-' + (l.role === 'current-home' ? 'home hos-crumb-current' : l.role));
       if (n > 0) li.appendChild(sepSpan());
@@ -1850,11 +1859,6 @@
     });
     crumbs.appendChild(ol);
     bar.appendChild(crumbs);
-    if (corners) navCornersTop(outer, lit);
-    // The phone's one-row bar ends with the chat button (bar.rs BUTTON_ROOM): it opens the Chat page.
-    else if (navTopBar() === 'menu' && !HOS_IN_CHAT_BOX) outer.appendChild(chatButtonEl('bar'));
-    navBarFit(outer);
-    navCornersApply(lit);
   }
   // The fitting (section 2, as bar.rs `fit`): everything; else the parent becomes "..."; else the
   // "..." goes too; then the page's name ends in an ellipsis (CSS). The H always stays.
@@ -1887,8 +1891,8 @@
   // Play bottom left, Society bottom right, each a triangle in its realm's colour in the window's
   // corner, its icon in the very corner and its word beside it, opening the realm's table of
   // contents (/menu#life). Each corner holds its part of a bar, its section, edged in its colour and
-  // ended at 45 degrees: Life's holds Back, Forward, the Menu button and the path (navBarFill), and
-  // ends just after the path. On the slanted ends: the clock on Life's (opens the Calendar), the WIP
+  // ended at 45 degrees: Life's holds Back and Forward (navBarFill; the Menu button and the path are
+  // not drawn with the corners, 13.19), and ends just after Forward. On the slanted ends: the clock on Life's (opens the Calendar), the WIP
   // badge on System's (in place of the warning strip; opens the warning), the door on Play's (the
   // world is in the desktop app: it opens /download). Society's has no bell here: the website's bell
   // lives in the chat page's header, where its notices come from (docs/design/notifications.md). The
@@ -1984,7 +1988,9 @@
   }
   function navRealmOpens(r) {
     var pages = navRealmPages(r);
-    if (!pages.length || pages.length > NAV_REALM_BUTTONS_UP_TO) return { kind: 'contents', pages: pages };
+    // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19) keeps it.
+    var holds = NAV_CHAPTERS.some(function (c) { return c.realm === r.id; });
+    if (holds || !pages.length || pages.length > NAV_REALM_BUTTONS_UP_TO) return { kind: 'contents', pages: pages };
     return { kind: pages.length === 1 ? 'page' : 'buttons', pages: pages };
   }
   function navRealmPopOpen(id) {

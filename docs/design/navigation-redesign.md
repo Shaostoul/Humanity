@@ -1451,9 +1451,9 @@ how it spans the entire bottom?"). Built whole, native first, the website mirror
 - The Notices' row is under the scratch pad, both being this device's own places, above the
   conversations a server holds.
 
-**Still open with him** (asked through the orchestrator): 13.16's top left without the Menu button
-and the path; what the corners do on a narrow window; whether the corners become what a computer
-starts with (13.15, question 3).
+**Still open with him** (asked through the orchestrator): what the corners do on a narrow window;
+whether the corners become what a computer starts with (13.15, question 3). (13.16's top left without
+the Menu button and the path: built, 13.19.)
 
 Checked against the code 2026-12-18: `src/gui/chat_box.rs` (`button`, `press`, `shows`, `place`,
 `draw`, `read_kept`), `src/gui/widgets/chat_button.rs` (`chat_button`, `chat_button_on`,
@@ -1532,3 +1532,49 @@ Checked against the code 2026-12-18: `src/gui/pages/menu/realm_buttons.rs` (`Ope
 Tests: `corners_tests.rs` `a_realm_holding_few_pages_shows_them_as_buttons` (and the two tests that
 press Play's corner for its table of contents hold the number at 0, so they keep working as Play
 shrinks); `scripts/tests/corners-web.test.js` 7.
+
+### 13.19 The top left says each thing once: Back and Forward beside Life (operator, 2026-12-18; built the same day)
+
+The operator, on his screen of the four corners over the Menu page: "It also seems like the life menu
+is still showing redundant buttons". It showed, left to right, Life's house and word, Back, Forward,
+the orange Menu button, and the path "H · Menu", then the clock: Life's corner and the path's H both
+said where you were, and the Menu button and the path's last word both said Menu. This was 13.16's
+second proposal (the top left without the Menu button and the path, mocked on his screen of 7.png),
+which the orchestrator read as his go-ahead.
+
+1. **With the corners the top bar holds Back and Forward alone**, each half as wide again as it is
+   tall (`bar.rs` `ARROW_WIDE`, 1.5; the website's rule says the same), its arrow square in the
+   middle. No Menu button and no path: Life's section ends just after Forward, and the clock stands
+   on its slanted end as before (it now fits down to narrower windows, the path's room being free).
+2. **Where you are** is said once each way: the lit corner says the realm (and opens its pages), the
+   page names itself, and a realm's table of contents keeps its "You are here" line (the page it was
+   opened over).
+3. **The Menu's Help and How buttons show close System's table of contents** (the corners have no
+   Menu button to reach the Menu page that lists every page). Data, not code: each chapter of
+   `menu.chapters_after` in `data/gui/navigation.json` takes an optional `realm`, System's for both
+   today; with the corners a realm's table of contents ends in the chapters the file gives it, and the
+   Menu listing every page still holds them all. A realm holding one keeps its table of contents
+   however few pages it holds (13.18's buttons would hide them). How buttons show is also in
+   Settings > Appearance, as before. System's hint now says it holds them.
+4. **The keyboard**: a table of contents closed while the keyboard was in it gives the keyboard back
+   to the corner that opened it, where it went back to the Menu button before; the corner never takes
+   it while the table of contents still shows (the Menu button had taken it back on every frame the
+   bar stood over the Menu, so Tab into the Menu's rows jumped back to it). Tab now reads Life, Back,
+   Forward (when there is somewhere to go), the clock, the WIP badge, System, Play, the door, Society
+   and the chat button.
+5. **The other top bars are unchanged**: the one-row bar (a phone's) and the two rows keep the Menu
+   button and the path.
+
+Checked against the code 2026-12-18: `src/gui/pages/menu/bar.rs` (`draw`, `ARROW_WIDE`),
+`src/gui/pages/escape_menu.rs` (`arrow_button`), `src/gui/pages/menu/mod.rs` (`list`),
+`src/gui/pages/menu/corners.rs` (`draw_corners`), `src/gui/pages/menu/realm_buttons.rs` (`opens`),
+`src/gui/navigation.rs` (`Chapter::realm`), `data/gui/navigation.json` (`menu.chapters_after`);
+`web/shared/shell.js` (`navBarFill`, `navMenuAndPath`, `navRealmOpens`), `web/pages/menu-app.js`
+(`showChapters`), `scripts/gen-navigation.js`.
+
+Tests: `corners_tests.rs` `the_top_left_says_each_thing_once` (new), and the bar's own tests now
+without the Menu button and the path (`tab_reads_the_bars_left_to_right`,
+`nothing_in_the_bars_overlaps_at_any_width`, `the_bars_hold_sections_not_a_line_across`,
+`the_clock_stands_after_forward_and_opens_the_calendar`); `scripts/tests/corners-web.test.js` 8 and
+`scripts/tests/menu-chapters-web.test.js` (new). Every `corners*` snapshot shows the new top left;
+`corners_system_contents` (new) shows System's table of contents ending with the two chapters.

@@ -93,7 +93,7 @@ window.HOS_I18N_EN = {
     "studio": "Studio",
     "top_bar": "Top bar",
     "top_bar_corners": "Four corners",
-    "top_bar_corners_hint": "Life, System, Play and Society in the window's four corners, each in its own colour, with Back, Forward, the Menu and where you are between the top two. For a computer's screen.",
+    "top_bar_corners_hint": "Life, System, Play and Society in the window's four corners, each in its own colour, with Back and Forward beside Life. For a computer's screen.",
     "top_bar_menu": "Menu and path",
     "top_bar_menu_hint": "One row: Back, Forward, the Menu button and where you are. What a phone shows.",
     "top_bar_rows": "Two rows",
@@ -10760,7 +10760,7 @@ window.HOS_I18N_EN = {
     "society": "Society",
     "society_hint": "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.",
     "system": "System",
-    "system_hint": "How the app itself works: its settings, the servers you run, the developer's tools and cheats. Opens everything in System.",
+    "system_hint": "How the app itself works: its settings, the servers you run, the developer's tools and cheats, help for the page you were on, and how buttons show. Opens everything in System.",
     "view_note": "Everything in {{realm}}, A to Z. The four corners take you to the others."
   },
   "release_hold": {

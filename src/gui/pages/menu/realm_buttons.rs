@@ -67,6 +67,10 @@ pub fn pages(r: &NavRealm) -> Vec<&NavButton> {
 pub fn opens<'a>(menu: &Menu, r: &'a NavRealm) -> Opens<'a> {
     let up_to = up_to_here().unwrap_or(menu.file.realms.buttons_up_to);
     let all = pages(r);
+    // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19) keeps it.
+    if menu.file.menu.chapters_after.iter().any(|c| c.realm.as_deref() == Some(r.id.as_str())) {
+        return Opens::Contents;
+    }
     match all.len() {
         0 => Opens::Contents,
         n if n > up_to => Opens::Contents,

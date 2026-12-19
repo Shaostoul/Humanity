@@ -8653,6 +8653,16 @@ fn snapshot_corners_realm() {
     render_page_png("corners_realm", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, Some("play")));
 }
 
+/// System's table of contents, opened by its corner: its groups and pages A to Z, then the Menu's Help
+/// and How buttons show, which close System's alone since the corners lost the Menu button
+/// (docs/design/navigation-redesign.md 13.19). The TV's width on a window tall enough to hold the whole
+/// list, so the two chapters at its end are in the picture.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_system_contents() {
+    render_page_png("corners_system_contents", 2560, 2200, |ctx, theme, state| corners_frame(ctx, theme, state, Some("system")));
+}
+
 /// The four corners' WIP badge pressed, on the TV over Notes: the warning open under it, with What
 /// this means (docs/design/navigation-redesign.md 13.11).
 #[test]
