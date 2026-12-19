@@ -5,7 +5,8 @@ was checked that day against `data/gui/navigation.json` (the realms and their pa
 `data/i18n/en.json` (the realm words and hints, the "Top bar" and "Four corners" choice),
 `web/pages/menu-app.js` (the website's Menu page offers the corners on a computer's screen only),
 `web/shared/shell.js` (two rows stay a computer's default) and `docs/design/navigation.md` (the
-clock, the door and the bell). Each post is under X's 280 characters, links counted as 23. It
+clock, the door and the bell). Post 4 was rechecked the same day against `src/gui/chat_box.rs`
+once the bell became the chat button (navigation-redesign.md 13.17). Each post is under X's 280 characters, links counted as 23. It
 avoids what the four corners lane is still changing: the Menu button, the bar's path and the Play
 corner's buttons.
 
@@ -25,7 +26,7 @@ HumanityOS is one free, open-source app with two sides: the tools for your real 
 
 ### Post 4
 
-↘ Society, bottom right: other people. Chat, people and organisations, rules, laws and votes, plus what HumanityOS itself is: its mission, roadmap and how to support it. The bell beside the corner holds your notices.
+↘ Society, bottom right: other people. Chat, people and organisations, rules, laws and votes, plus what HumanityOS itself is: its mission, roadmap and how to support it. The chat button beside the corner opens your chat from any page, notices included.
 
 ### Post 5
 
