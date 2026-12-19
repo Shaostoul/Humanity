@@ -2301,13 +2301,13 @@
             // 2026-12-18): the board the cell's power line ends at. docs/design/home-grid.md section
             // 5 sizes the line: 400 V three-phase at 100 A on a 25 mm2 four-core armoured cable, 58 to
             // 66 kVA of load by the US electrical code's dwelling method, the makers and the lift.
-            // A free source that is always on (fuel_lph 0): what the ship gives the home is what the
-            // line carries, sqrt(3) x 400 V x 100 A = 69,282 W, and the home draws what it uses of
-            // it. The ship's own plant (its reactors and its sunline) makes it; the cell does not.
-            power: Some(Generator(
-                watts: 69282.0,
-                fuel_lph: 0.0,
-            )),
+            // The line carries up to sqrt(3) x 400 V x 100 A = 69,282 W (its port below), and the home
+            // draws what it uses of it. The board is no generator (2026-12-19): the ship's supply is
+            // the feed tap on each of the home's circuits (systems::ship_power), metered as drawn
+            // from the ship. As a 69,282 W generator it counted the ship's power twice: its rating
+            // read as what the home makes, and the part unused as power given back to the ship. The
+            // ship's own plant (its reactors and its sunline) makes it; the cell does not.
+            power: None,
             ports: [
                 (
                     utility: Electricity,

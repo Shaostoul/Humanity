@@ -79,7 +79,8 @@ as a node every lower island reaches through its service entrance.
   to the ship's bus (`crates/humanity-systems/src/ship_power.rs`, spawned by
   `src/engine/home_spawn.rs` `spawn_home_feed_taps`). In the default Station-supplied mode the
   reactor covers what the island's own generation and batteries do not, and the island's surplus goes
-  back to the ship; in the Realistic mode the tie is off. Islands of the ship's own machines are tapped
+  back to the ship; on an island whose own generation covers its loads, the reactor also charges its
+  batteries (2026-12-19); in the Realistic mode the tie is off. Islands of the ship's own machines are tapped
   as the ship's (`SHIP_MACHINES`, 2026-11-21). Detail: [ship-life-support.md](ship-life-support.md)
   section 8.
 - **S2, metering: built.** Per-utility meters with a self-sufficiency share (`MachineHome::utility_meters`,

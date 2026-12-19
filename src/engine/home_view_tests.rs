@@ -156,6 +156,42 @@ fn the_views_numbers_are_each_systems_own() {
     assert_eq!(harvests, ripe, "Needs you in the world asks for {harvests} harvests of {ripe} ripe crops");
 }
 
+/// THE SHIP'S POWER IS COUNTED ONCE (2026-12-19): the shipped home makes no power of its own (no
+/// solar, fuel or reactor in data/machines/home_cell.ron), so what it uses is all drawn from the
+/// ship through the feed taps, and nothing goes back to the ship that was never made. Until then the
+/// trunk's board (catalog.ron's `trunk_power`) was a 69,282 W generator beside the feed taps: Your
+/// home read "making 69,282 W, using 42 W, giving back 69,282 W", the line's rating counted as the
+/// home's own and its unused part metered back to the ship. What the home draws is what its loads
+/// use and what its store for a cut (the pod's battery) takes from the ship's line while it charges
+/// (systems/electrical.rs, the feed keeping a fed island's batteries charged); once the store is
+/// full, exactly what its loads use.
+#[test]
+fn the_ships_power_is_counted_once() {
+    let mut home = homestead("power-once", 5);
+    let status = |home: &Homestead| *home.sim.data_store.get::<std::sync::Mutex<humanity_systems::electrical::PowerStatus>>("power_status").unwrap().lock().unwrap();
+    let ps = status(&home);
+    assert_eq!(ps.generation, 0.0, "the cell home makes no power of its own, yet reads {} W made: {ps:?}", ps.generation);
+    assert_eq!(ps.ship.returned_w, 0.0, "nothing goes back to the ship that was never made: {ps:?}");
+    assert!(ps.ship.fed && ps.ship.drawn_w > 0.0, "the home draws its power from the ship: {ps:?}");
+    let charge_limit: f32 = home.sim.game_world.world.query::<&Battery>().iter().map(|b| b.max_charge_w).sum();
+    let charging = ps.ship.drawn_w - ps.consumption;
+    assert!(
+        (-0.5..=charge_limit + 0.5).contains(&charging),
+        "the home draws what it uses ({} W) and what its store takes, at most {charge_limit} W; it draws {} W",
+        ps.consumption,
+        ps.ship.drawn_w
+    );
+    assert_eq!(ps.ship.returned_wh, 0.0, "the ship's meter counts nothing given back: {ps:?}");
+    // The store full: what the home draws is what it uses.
+    for b in home.sim.game_world.world.query_mut::<&mut Battery>() {
+        b.charge_wh = b.capacity_wh;
+    }
+    home.step(1.0);
+    let ps = status(&home);
+    assert!((ps.ship.drawn_w - ps.consumption).abs() <= 0.5, "with the store full, what the home uses ({} W) is what it draws from the ship ({} W)", ps.consumption, ps.ship.drawn_w);
+    assert_eq!((ps.generation, ps.ship.returned_w), (0.0, 0.0), "{ps:?}");
+}
+
 /// THE VIEW IS SMALL (section 4.2's cap, section 5's budget: one panel is sent the whole view on
 /// opening): the family homestead's view, as JSON, at most 16 KB, as it starts (its first tower
 /// planted) and with EVERY grow machine it has planted, the most grow areas the home can show.

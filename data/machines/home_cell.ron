@@ -15,7 +15,9 @@
 //
 // THE SHIP'S LINES. The ship's water and power come up the trunk (home-grid.md section 5) into its
 // shaft: `trunk_water`, the main's header tank every tap draws from, and `trunk_power`, the board
-// every socket and lamp draws from (data/machines/catalog.ron gives their figures).
+// every socket and lamp draws from (data/machines/catalog.ron gives their figures). The power itself
+// reaches each circuit through the ship's feed tap on it (systems::ship_power), metered as drawn from
+// the ship: the board is no generator (2026-12-19), and the cell makes no power of its own.
 //
 // WHAT IS NOT YET. The pod's machines stand without their pipes and cables: `loops` is empty and
 // `connections` holds one cable (the trunk's board to the pod's battery), so the Home page shows no
@@ -548,10 +550,13 @@
             pages: ["chat", "tasks", "calendar", "profile"],
         ),
     ],
-    // The one cable so far: the ship's line at the trunk charges the pod's battery, 18 m down the
-    // shaft, the home's store for when the ship's power is cut (home-grid.md section 3). Every other
-    // machine is still fed straight from the ship (a feed on its own circuit) until the home's
-    // cables go in with its loops (WHAT IS NOT YET, above).
+    // The one cable so far: the ship's line at the trunk to the pod's battery, 18 m down the shaft,
+    // the home's store for when the ship's power is cut (home-grid.md section 3). The ship's feed on
+    // its circuit charges it, metered as drawn (systems::electrical: the feed charges the batteries
+    // of a fed island whose own generation covers its loads), so it fills and stays full while the
+    // ship's power is on; nothing on its circuit draws on it yet.
+    // Every other machine is still fed straight from the ship (a feed on its own circuit) until the
+    // home's cables go in with its loops (WHAT IS NOT YET, above).
     connections: [
         (from: "trunk_power_1", to: "pod_battery", kind: "power", spec: None),
     ],

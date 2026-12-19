@@ -562,6 +562,14 @@ carries the net 30 MWe since 2026-10-23. At the family home's 61.8 kWh a day
   never sheds a load and its backstop generator never burns fuel. What the
   island makes past its loads and past what its batteries take goes back to
   the ship. Both are metered to the watt-hour on the game clock, in f64.
+  *Since 2026-12-19* the feed also charges the batteries of an island whose
+  own generation covers its loads, up to their charge limit, metered as drawn:
+  a home's store for when the ship's power is cut (the cell home's pod battery,
+  on the trunk's island with no load and no generator) charges from the ship's
+  line. An island that is short still runs its batteries down first, and a
+  battery that gave to a load is not charged from the ship in the same tick.
+  (Until then the trunk's board was a 69,282 W generator that charged it and
+  counted the ship's power twice; it is no generator now.)
 - *Realistic*: the tie is off. The home runs on what it makes and stores,
   exactly as before: batteries carry the night, then loads are shed by
   priority.

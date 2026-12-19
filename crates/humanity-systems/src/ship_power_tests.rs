@@ -63,6 +63,48 @@ fn a_fed_home_never_sheds_and_is_metered_to_the_watt_hour() {
     assert!((s.generation - 150.0).abs() < 1e-3, "generation stays what the home makes: {}", s.generation);
 }
 
+/// THE SHIP'S LINE KEEPS A FED ISLAND'S BATTERIES CHARGED (2026-12-19). A home's store for when the
+/// ship's power is cut (the pod's battery under the cell home, home-grid.md section 3, on the trunk's
+/// island with no load and no generator of its own) charges from the feed at its charge limit,
+/// metered as drawn, until it is full, and then nothing more is drawn; nothing is made and nothing
+/// goes back. An island whose own generation is short still runs its batteries down before it
+/// draws (own generation, then batteries, then the reactor): a battery covering a load is never
+/// charged from the ship in the same tick, so it does not cycle. Seen red before the feed charged
+/// a battery: the store sat at its 1,000 Wh, nothing drawn.
+#[test]
+fn the_ships_line_keeps_a_fed_islands_batteries_charged() {
+    let data = store(false);
+    let mut world = hecs::World::new();
+    spawn_feed_taps(&mut world, PLAYER_HOME, [0, 1]);
+    let store_bank = world.spawn((
+        Battery { charge_wh: 1000.0, capacity_wh: 4000.0, max_charge_w: 2000.0, max_discharge_w: 2000.0 },
+        PowerCircuit { island: 0 },
+    ));
+    // Island 1: a 500 W load with a battery and nothing of its own.
+    world.spawn((PowerConsumer { draw_watts: 500.0, priority: 2, enabled: true }, PowerCircuit { island: 1 }));
+    let load_bank = world.spawn((
+        Battery { charge_wh: 3000.0, capacity_wh: 4000.0, max_charge_w: 2000.0, max_discharge_w: 2000.0 },
+        PowerCircuit { island: 1 },
+    ));
+    let mut sys = ElectricalSystem::new(&humanity_core::storage::data_dir());
+    sys.tick(&mut world, 3600.0, &data);
+    let s = status(&data);
+    let store_wh = world.get::<&Battery>(store_bank).unwrap().charge_wh;
+    assert!((store_wh - 3000.0).abs() < 0.5, "an hour at 2,000 W from the ship takes the store from 1,000 to 3,000 Wh: {store_wh}");
+    let load_wh = world.get::<&Battery>(load_bank).unwrap().charge_wh;
+    assert!((load_wh - 2500.0).abs() < 0.5, "the load's battery carries its hour of 500 W and is not charged from the ship: {load_wh}");
+    assert!((s.ship.drawn_w - 2000.0).abs() < 0.5, "what is drawn is the store's charging: {:?}", s.ship);
+    assert_eq!((s.generation, s.ship.returned_w), (0.0, 0.0), "nothing made, nothing back: {s:?}");
+    // The store fills in the next half hour of the hour, and is then drawn for no more.
+    sys.tick(&mut world, 3600.0, &data);
+    assert!((world.get::<&Battery>(store_bank).unwrap().charge_wh - 4000.0).abs() < 0.5, "full");
+    sys.tick(&mut world, 60.0, &data);
+    let s = status(&data);
+    assert!(s.ship.drawn_w.abs() < 0.5, "a full store draws nothing (the load's battery still carries its load): {:?}", s.ship);
+    let t = drawn(&data);
+    assert!((t.drawn - 3000.0).abs() < 1.0 && t.returned == 0.0, "the ledger holds the 3,000 Wh the store took: {t:?}");
+}
+
 /// REALISTIC MODE RUNS ON ITS OWN GENERATION AND BATTERIES, AS BEFORE, and the
 /// same holds in the default mode on an island with no tap. With nothing of its
 /// own at night, a 2,500 W load and a 1,250 Wh bank, the bank carries the load for

@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The ship's power is counted once" (the trunk's board is no generator)
+
+- **What changed:** Your home and Ship status no longer read the ship's power twice. The home on its
+  cell makes no power of its own, so it now reads nothing made, everything it uses drawn from the
+  ship, and nothing given back (it read "making 69,282 W, giving back 69,282 W": the line's rating).
+  The trunk's board (`trunk_power` in data/machines/catalog.ron) is the place the ship's line comes
+  up, not a generator. The home's battery (its store for when the ship's power is cut) charges from
+  the ship's line, so for its first hour the home draws up to 2 kW more while it fills.
+- **Out of date:** nothing a person reads gives these figures; a guide to Your home's power, when
+  one is written, says the home draws from the ship what it uses.
+
 ### 2026-12-19, "The release seeder is back in the repo, off until the operator turns it on" (BUG-556, GitHub issue 6, rung 1)
 
 - **What changed:** nothing a person sees yet; no server seeds. The repo again holds everything a server needs to share its release downloads as torrents: `scripts/vps/regen-releases-manifest` is the seeder, `scripts/vps/release-seeding.json` holds its rules (which files, the trackers, the upload cap, the peer port), and `scripts/provision-vps.sh` installs transmission only with `HUMANITY_SEED_RELEASES=1`, TCP only. It seeds only while Server settings, Services, "Release seeding" is on, read from `/api/server-info` (new field `release_seeding`). The switch's hint and the glossary's "torrent" card now say what is true.

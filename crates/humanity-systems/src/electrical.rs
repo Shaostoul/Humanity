@@ -17,6 +17,8 @@
 //!      its batteries, the reactor covers the rest and the island's surplus
 //!      past full batteries goes back to the ship, both metered into the
 //!      ship supply ledger. The Realistic mode and a planet site have no feed.
+//!      On a fed island whose own generation covers its loads, the feed also
+//!      charges the batteries, metered as drawn (2026-12-19).
 //!   6. Throttle log spam to once per 5 seconds.
 //!
 //!   7. THE DAY RECORD (2026-10-22, `machines::day_energy`): once the island
@@ -423,26 +425,63 @@ impl System for ElectricalSystem {
             // was generated, so a battery charges from real surplus and drains only for loads
             // it actually kept on (it used to drain for shed loads too).
             let mut grid_balance = total_gen - consumed;
-            if let Some(batts) = batt_by.remove(&key) {
-                for e in batts {
-                    if let Ok(mut b) = world.get::<&mut Battery>(e) {
-                        let (new_charge, applied_w) = integrate_battery(
-                            b.charge_wh, b.capacity_wh, b.max_charge_w, b.max_discharge_w, grid_balance, dt,
-                        );
-                        b.charge_wh = new_charge;
-                        grid_balance -= applied_w;
-                        if household {
-                            battery_wh += b.charge_wh;
-                            battery_cap += b.capacity_wh;
+            let batts = batt_by.remove(&key).unwrap_or_default();
+            // What each bank took from the island's own surplus this tick (below 0: what it gave
+            // its loads).
+            let mut took: Vec<f32> = Vec::with_capacity(batts.len());
+            for e in &batts {
+                let mut applied = 0.0;
+                if let Ok(mut b) = world.get::<&mut Battery>(*e) {
+                    let (new_charge, applied_w) = integrate_battery(
+                        b.charge_wh, b.capacity_wh, b.max_charge_w, b.max_discharge_w, grid_balance, dt,
+                    );
+                    b.charge_wh = new_charge;
+                    grid_balance -= applied_w;
+                    applied = applied_w;
+                }
+                took.push(applied);
+            }
+            // THE SHIP'S LINE KEEPS THE BATTERIES CHARGED (2026-12-19): on a fed island whose own
+            // generation covers its loads, the banks take what more they can from the feed, up to
+            // their charge limit, metered as drawn. So a home's store for when the ship's power is
+            // cut (the cell home's pod battery, on the trunk's island with no load and no generator,
+            // home-grid.md section 3) charges while the ship's power is on. Until then the trunk's
+            // board was a 69,282 W generator that charged it, and counted the ship's power twice
+            // (catalog.ron `trunk_power`). An island that is short still runs its banks down
+            // before it draws (own generation, then batteries, then the reactor), and a bank that
+            // gave to a load this tick is never charged from the ship in the same tick, so nothing
+            // cycles.
+            let mut topped = 0.0_f32;
+            if let Some((feed_w, _)) = &feed {
+                if total_gen >= consumed {
+                    let mut room = *feed_w;
+                    for (e, took) in batts.iter().zip(&took) {
+                        if room <= 0.0 {
+                            break;
+                        }
+                        if let Ok(mut b) = world.get::<&mut Battery>(*e) {
+                            let limit = (b.max_charge_w - took.max(0.0)).max(0.0);
+                            let (new_charge, applied_w) = integrate_battery(b.charge_wh, b.capacity_wh, limit, 0.0, room, dt);
+                            b.charge_wh = new_charge;
+                            room -= applied_w;
+                            topped += applied_w;
                         }
                     }
                 }
             }
-            // What the batteries could not cover comes from the ship's
-            // reactor, and what they could not take goes back to it: both
-            // metered to the watt-hour on the game clock, in f64.
+            if household {
+                for e in &batts {
+                    if let Ok(b) = world.get::<&Battery>(*e) {
+                        battery_wh += b.charge_wh;
+                        battery_cap += b.capacity_wh;
+                    }
+                }
+            }
+            // What the batteries could not cover comes from the ship's reactor, with what the
+            // feed charged them, and what they could not take goes back to it: both metered to
+            // the watt-hour on the game clock, in f64.
             if let Some((_, home)) = feed {
-                let (drawn, returned) = if grid_balance < 0.0 { (-grid_balance, 0.0) } else { (0.0, grid_balance) };
+                let (drawn, returned) = if grid_balance < 0.0 { (-grid_balance, 0.0) } else { (topped, grid_balance) };
                 if household {
                     ship.fed = true;
                     ship.drawn_w += drawn;
