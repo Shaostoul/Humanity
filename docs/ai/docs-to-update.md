@@ -76,6 +76,47 @@ pointer, and rebuild the Library if a folded doc is in `data/library/catalog.jso
 lanes are mid-work in the master plan (3.22, fleet design) and `ship-generator.md` (colony ships):
 fold those two last, after asking the orchestrator which lanes are still writing there.
 
+### 2026-12-18, the docs condense pass: less to read for every agent (the operator's ask)
+
+Not a code landing. The operator: "Are there any other docs that we should clean up? Maybe that we
+can condense? Maybe it'll save tokens and reading time?" The orchestrator measured what agents read
+and did two parts itself: the journal (131 KB to 31 KB, 52ee1e8c2) and a CLAUDE.md trim (on a
+branch, landing after review). The rest is yours, ranked by how often it is read:
+
+1. **`docs/PRIORITIES.md` TIER 0 is 144 KB** of the file's 214 KB, and every top-level session
+   reads "the top of TIER 0" (CLAUDE.md, START HERE step 2). Cut it to a short ranked list, about
+   15 KB: each item one to three lines and a pointer to its design doc or plan. Move what is done,
+   or detail that belongs in a design doc, to `docs/history/priorities-archive-2026-12.md` (the
+   older archives' naming) word for word. "Fenced arcs" (38 KB) likewise. Keep every item's number,
+   since docs and the journal cite them ("PRIORITIES item 15").
+2. **The agent docs local sessions read on every compile or release:** `docs/ai/builds.md`
+   (47 KB), `docs/ai/release.md` (41 KB) and `docs/ai/orchestrator.md` (33 KB). Cut repetition
+   and move incident stories to `docs/history/gotcha-incidents.md`, keeping every command, path,
+   number and rule. Start after the CLAUDE.md trim lands, since it may move text into them.
+3. **Superseded design docs:** 26 files in `docs/design/` carry a "Superseded" banner, 1.78 MB in
+   all (the 2026-12-11 audit, `docs/dev/docs-audit-2026-12-11.md`, bannered them rather than
+   removing them). The KISS rule (CLAUDE.md) says remove what is superfluous: delete each one whose
+   successor holds all its decisions (git keeps the old text; name the commit in the successor's
+   "Superseded" note), fold any decision the successor lacks into it first, redirect every link,
+   and update `docs/design/README.md`. Dated snapshots stay.
+4. **Old drafts:** `docs/reference/research/2026-12-08-org-round8/` keeps v13 to v16 of its
+   design (1.0 MB) beside the current `design.md` (v17). Delete the four, and have the README name
+   the commit where each can be read.
+5. **The largest design docs:** split each into its decisions (what the code must follow) and its
+   dated logs and research (moved under `docs/reference/research/` or `docs/history/`), so a
+   lane that reads the doc reads only the first part. In order of size: `files-showcase.md`
+   (259 KB), `ship-homes-and-logistics.md` (224 KB, with the home docs fold above),
+   `character-animation.md` (173 KB), `blocking-and-safe-mode.md` (163 KB), `music.md` (152 KB)
+   with `music-page.md` (95 KB), `intro-departure.md` (151 KB) with `game-setting-and-intro.md`
+   (95 KB), `platforms.md` (129 KB), `typography.md` (125 KB), `quest-chains.md` (124 KB) and
+   `navigation-redesign.md` (108 KB; check what the four corners work has overtaken). Check
+   whether each pair overlaps enough to merge.
+
+Leave alone: `docs/BUGS.md` (1.3 MB), `docs/FEATURES.md` (826 KB) and `docs/ai/code-map.md`
+(453 KB, generated) are only ever searched, so their size costs nothing until a line is read; the
+player guides in `docs/user/` are content, not agent reading. One pull request per numbered item,
+smallest first, keeps each reviewable.
+
 ### 2026-12-18, "The home pod and its lift" (ship generator goal 3, the furnishing)
 
 Under every plot of the ring the ship now builds a home pod: an 8 x 8 x 3 m concrete room 18 m down
