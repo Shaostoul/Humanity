@@ -154,6 +154,18 @@ const hosDmStore = {
   _pinsScope: null,
   _pinsSaving: null,
   _pinsDirty: false,
+  // The meta box's save in progress: one at a time, each of the state as it is when it starts,
+  // the scratch pad's way (changes meanwhile go in one more save after it). Each save waits on its
+  // own encryption, and WebCrypto promises no order between its calls, so two at once could land
+  // in either order, and an older box landing last put old state back on the next load (every
+  // connection loads the store again): a waiting choice note sent after Block had dropped it, a
+  // block's note never sent, a withdrawal lost (BUG-528; scripts/tests/choice-web.test.js).
+  _metaSaving: null,
+  _metaDirty: false,
+  // True while init() replaces the state with what is stored. Nothing is saved then: a save would
+  // store the half-loaded state over the record (an empty block list among it). One asked for
+  // meanwhile goes once the load is done.
+  _loading: false,
 
   async _sha256hex(s) {
     const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -233,15 +245,25 @@ const hosDmStore = {
    * only needs a friend's pass has no business decrypting the messages.
    */
   async init(meHex, serverUrl, opts) {
+    let holding = false; // this call set `_loading`
     try {
       this.readOnly = !!(opts && opts.readOnly);
       const keyPromise = (typeof window.getDmStoreKey === 'function') ? window.getDmStoreKey() : null;
       if (!keyPromise || !meHex) return false;
-      this._key = await keyPromise;
-      if (!this._key) return false;
-      this.me = meHex;
-      this.scope = await this._sha256hex(`${meHex}\n${serverUrl || ''}`);
+      const key = await keyPromise;
+      if (!key) { this._key = key; return false; }
+      const scope = await this._sha256hex(`${meHex}\n${serverUrl || ''}`);
       this._db = this._db || await this._openDb();
+      // Read what the last save stored: wait for the saves still going. Each takes the state as it
+      // is when it starts, so none may be going once the state below is cleared (and nothing is
+      // awaited between this check and `_loading`, or one could start in the gap).
+      while (this._metaSaving || this._pinsSaving || this._scratchSaving) {
+        await Promise.all([this._metaSaving, this._pinsSaving, this._scratchSaving].map((p) => p && p.catch(() => {})));
+      }
+      this._loading = holding = true;
+      this._key = key;
+      this.me = meHex;
+      this.scope = scope;
       this.conversations = new Map();
       this.lastRead = {};
       this._seen = new Set();
@@ -311,6 +333,11 @@ const hosDmStore = {
         const notes = await this._decrypt(pad.box);
         if (Array.isArray(notes)) this.scratch = notes.slice(-SCRATCH_KEPT);
       }
+      // Loaded: a save asked for meanwhile goes now, of the state as loaded.
+      this._loading = holding = false;
+      if (this._metaDirty) this._persistMeta();
+      if (this._pinsDirty) this._persistPins();
+      if (this._scratchDirty) this._persistScratch();
       // All records in this scope.
       const rows = await this._idb(this._tx('msgs', 'readonly').index('scope').getAll(this.scope)).catch(() => []);
       for (const row of rows || []) {
@@ -328,14 +355,44 @@ const hosDmStore = {
     } catch (e) {
       console.warn('hosDmStore.init failed:', e && e.message);
       return false;
+    } finally {
+      // The read-only page stops before the end (it never saves); a load that failed part way saves
+      // none of its half-loaded state now.
+      if (holding) this._loading = false;
     }
   },
 
   get ready() { return !!(this._db && this._key && this.scope); },
 
-  async _persistMeta() {
-    if (!this.ready || this.readOnly) return;
-    const box = await this._encrypt({
+  /** Write the meta box, one write at a time (see `_metaSaving`). The promise ends once a write
+   *  holding every change made so far is stored (a save already going loops until it has one). */
+  _persistMeta() {
+    if (!this.ready || this.readOnly) return Promise.resolve();
+    if (this._loading || this._metaSaving) {
+      this._metaDirty = true;
+      return this._metaSaving || Promise.resolve();
+    }
+    const run = async () => {
+      try {
+        do {
+          this._metaDirty = false;
+          if (!this.ready || this.readOnly) break;
+          const scope = this.scope;
+          const hw = this.highWater;
+          const box = await this._metaBox();
+          await this._idb(this._tx('meta', 'readwrite').put({ scope, hw, box })).catch(() => {});
+        } while (this._metaDirty);
+      } finally {
+        this._metaSaving = null;
+      }
+    };
+    this._metaSaving = run();
+    return this._metaSaving;
+  },
+
+  /** The meta box's sealed record of the state as it is now. */
+  _metaBox() {
+    return this._encrypt({
       lastRead: this.lastRead,
       following: Array.from(this.following),
       followers: Array.from(this.followers),
@@ -357,7 +414,6 @@ const hosDmStore = {
       outbox: this.outbox,
       notSent: this.notSent,
     });
-    await this._idb(this._tx('meta', 'readwrite').put({ scope: this.scope, hw: this.highWater, box })).catch(() => {});
   },
 
   // ── Social graph API (follows removal, 2026-08-24) ──
@@ -988,9 +1044,9 @@ const hosDmStore = {
   /** Write the pins' record, one write at a time (the scratch pad's way). */
   _persistPins() {
     if (!this.ready || this.readOnly || !this._pinsScope) return Promise.resolve();
-    if (this._pinsSaving) {
+    if (this._loading || this._pinsSaving) {
       this._pinsDirty = true;
-      return this._pinsSaving;
+      return this._pinsSaving || Promise.resolve();
     }
     const run = async () => {
       try {
@@ -1021,9 +1077,9 @@ const hosDmStore = {
    */
   _persistScratch() {
     if (!this.ready || this.readOnly) return Promise.resolve();
-    if (this._scratchSaving) {
+    if (this._loading || this._scratchSaving) {
       this._scratchDirty = true;
-      return this._scratchSaving;
+      return this._scratchSaving || Promise.resolve();
     }
     const run = async () => {
       try {

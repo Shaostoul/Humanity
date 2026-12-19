@@ -4,7 +4,8 @@
 //! Every household file merges the ship's own rows (data/machines/ship.ron: the Commons' gardens,
 //! fish tank and humidifiers, General Services' pods), so a loaded layout holds two owners'
 //! machines. A row is the SHIP'S when its layout links the ship's file (`ship_machines`) and it
-//! stands in a ship zone (any zone but "home"); every other row is the HOUSEHOLD'S. That is the
+//! stands in a ship zone (any zone but "home" and, since 2026-12-18, "home-pod", the home's pod
+//! under its plot: `MachineHome::is_ship_zone`); every other row is the HOUSEHOLD'S. That is the
 //! rule `split_for_save` sends a row back to ship.ron by, so whose a machine is and which file it
 //! is saved to can never disagree: the data says it, through the file a row lives in.
 //!

@@ -15,6 +15,17 @@
 // out, or a FallWatch that swallows every landing). The camera still drops 3 m, the health and the
 // wounds do not move, and the landing count stays where it was. Every unit test of falls stays
 // green in that build; this judge must not.
+//
+// PARKED (2026-12-18). The legs aboard were staged in the two-storey homestead of the 55 x 89 m
+// acre, which went with the seed ship on the operator's yes of 2026-12-18 ("Yes, delete them"); the
+// homestead is now one storey on a cell of the generated ring, with no stairs, no ladder and no room
+// for the deck, so `verify-falls` refuses as parked (after its freshness gate). Until it is
+// re-staged, what the legs aboard are built on (the stairs, the ladder and its hatch, the floor slabs,
+// the deck and the furniture) is the acre as the judge's own reader read it before it went, frozen in
+// scripts/tests/fixtures/seed-world.json; everything else (falls.ron, game.csv's gravity, the
+// effects, the body, the planet and its deck) is read from the live tree as before. The test that
+// the live homestead has what the legs aboard need is a visible skip saying so. Re-staging: DATA
+// back to FJ.readTreeData(REPO) alone, un-skip, and delete the fixture's block.
 
 const { test } = require("node:test");
 const assert = require("node:assert");
@@ -26,7 +37,12 @@ const { spawnSync } = require("node:child_process");
 const FJ = require("../lib/falls-judge.js");
 
 const REPO = path.join(__dirname, "..", "..");
-const DATA = FJ.readTreeData(REPO);
+/// Why the test on the live homestead is skipped (see the header).
+const PARKED = "PARKED 2026-12-18: the two-storey acre went with the seed ship, and the rig waits for a home with stairs, a ladder hatch and room for a deck on the generated ring";
+/// The live tree's data, and what the legs aboard stand on: the acre as it was (the header).
+const LIVE = FJ.readTreeData(REPO);
+const SEED = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "seed-world.json"), "utf8"));
+const DATA = { ...LIVE, ...SEED.falls_aboard, furniture: SEED.storeys_tree.furniture };
 const G = DATA.gravity_m_s2;
 const ST = DATA.stairs;
 const EYE = 1.7;
@@ -213,7 +229,14 @@ function handOffRemoved() {
 
 // ── The readers, on the tree's own files ────────────────────────────────────────────────────────
 
-test("the readers read the tree: falls.ron's curve, game.csv's gravity, the effects' names, the homestead's stairs, ladder and floors", () => {
+// What re-staging must make pass again: the live homestead has what the legs aboard walk.
+test.skip(`the live homestead has a staircase up to a floor, a ladder through a hatch onto it, and room for the deck (${PARKED})`, () => {
+  assert.ok(LIVE.stairs, "a Steps-shaped staircase");
+  assert.ok(LIVE.ladder && LIVE.ladder.hatch, "a ladder with a floor at its top");
+  assert.ok(LIVE.deck && !LIVE.deck.why, LIVE.deck && LIVE.deck.why);
+});
+
+test("the readers read the tree: falls.ron's curve, game.csv's gravity, the effects' names; and the seed acre's stairs, ladder and floors", () => {
   assert.strictEqual(DATA.falls.speed_share, 0.7);
   assert.deepStrictEqual(DATA.falls.harm[0], { m_s: 6.26, health: 2 });
   assert.deepStrictEqual(
@@ -224,12 +247,12 @@ test("the readers read the tree: falls.ron's curve, game.csv's gravity, the effe
   assert.strictEqual(G, 9.81);
   assert.strictEqual(DATA.effects.sprained_ankle.name, "Sprained Ankle");
   assert.strictEqual(DATA.effects.sprained_ankle.kind, "wound");
-  // The tallest staircase aboard, read from the tree (its place, turn and risers are the data's,
-  // so the stairs can move again without this test moving with them): stairs-1, its risers the
-  // type's, a storey tall, up to the upper floor.
+  // The tallest staircase aboard, as the reader read it from the acre (its place, turn and risers
+  // are the data's): stairs-1, a storey tall, up to the upper floor. The type reader on the live
+  // structure types: the stairs type is a run of steps.
   const types = FJ.readStructureTypes(fs.readFileSync(path.join(REPO, "data", "blueprints", "structure_types.ron"), "utf8"));
+  assert.ok(types[ST.type_id] && types[ST.type_id].steps > 1, `the live ${ST.type_id} type has steps: ${JSON.stringify(types[ST.type_id])}`);
   assert.strictEqual(ST.id, "stairs-1");
-  assert.strictEqual(ST.steps, types[ST.type_id].steps);
   assert.ok(ST.steps > 1 && Math.abs(ST.tread_m - ST.size[2] / ST.steps) < 1e-12);
   assert.ok(DATA.floors.some((s) => Math.abs(s.top - ST.top_m) < 1e-9), "the stairs climb to a floor of the home");
   // Facing up them: the yaw looks along the way the steps rise (the piece's local +z turned by its
@@ -252,7 +275,7 @@ test("the readers read the tree: falls.ron's curve, game.csv's gravity, the effe
   assert.ok(Math.abs(STEP_OFF_M - 0.2) < 1e-9, "the top rung's hold is 0.2 m over the floor");
 });
 
-test("the deck the rig places aboard: the upper floor's height, in the room open to the roof, clear of walls", () => {
+test("the deck the rig places aboard: the upper floor's height, in the room open to the roof, clear of walls (the seed acre's)", () => {
   assert.ok(!DK.why, DK.why);
   assert.strictEqual(DK.type_id, "deck");
   assert.strictEqual(DK.top_m, Math.max(...DATA.floors.map((s) => s.top)), "its top is the upper floor's height");
@@ -1166,8 +1189,9 @@ test("RED: a build older than the body probe, a missing leg, a panic, built-in d
 // start below plans with 0 problems; with the check, 1, naming the crate and the leg.
 test("RED: a piece in a leg's way refuses before the boot; upstairs, under the knee or far off it does not", () => {
   assert.ok(DATA.body && DATA.body.radius_m === 0.3 && DATA.body.knee_m === 0.4, `the walk's body read from wall_collision.rs: ${JSON.stringify(DATA.body)}`);
-  assert.ok(DATA.furniture.length > 250, `the homestead's furniture read: ${DATA.furniture.length} pieces`);
-  assert.deepStrictEqual(FJ.furnitureProblems(DATA), [], "the tree's furniture is out of every leg's way");
+  assert.ok(DATA.furniture.length > 250, `the seed acre's furniture: ${DATA.furniture.length} pieces`);
+  assert.deepStrictEqual(FJ.furnitureProblems(DATA), [], "the acre's furniture is out of every leg's way");
+  assert.ok(LIVE.furniture.length > 0, "the live start's furniture reads (home-furniture.js readShippedHome)");
   const st = DATA.stairs;
   // A 0.6 m crate standing on the stairs' start, the ground floor.
   const crate = (y0, y1, at = [st.foot[0], st.foot[2]]) => ({ id: "crate_test", machine: "crate", label: "Crate", centre: at, half: [0.3, 0.3], yaw: 0, y0, y1 });

@@ -3,7 +3,8 @@
 //! RED EVIDENCE (2026-11-21): every test here that finds a respawner was run first with
 //! `respawners::PROVIDES` set to "respawn_x", which no machine type provides (what the data was
 //! before the pods: nothing a respawner), and each failed: `the_homestead_wakes_you_upstairs...`
-//! "the Homestead (home.ron) has its own pod: []", `a_cabin_holder_wakes_at_the_block_pod...`
+//! "the Homestead (home.ron) has its own pod: []", `a_cabin_holder_wakes_at_the_block_pod...` (since
+//! 2026-12-18 `a_residents_pod_wakes_the_homes...`)
 //! "a cabin holder's home place is the block's pod", `a_guest_has_only_general_services`
 //! "left: [] right: [\"general-services-1\"]", `the_choice_follows_the_ask...` (no places at all),
 //! `the_relay_knows_where_general_services_is` "the relay's ship has General Services' pod".
@@ -44,29 +45,37 @@ fn inside(p: glam::Vec3, a: ((f32, f32), (f32, f32))) -> bool {
     p.x > a.0 .0 && p.x < a.0 .1 && p.z > a.1 .0 && p.z < a.1 .1
 }
 
-/// Both Homestead households have their own pod in the main bedroom, UPSTAIRS: you wake on the
-/// upper floor (3.0 m), inside the bedroom, and the ship's public pod is in General Services'
-/// hall on the ground floor, beside the Medical Bay.
+/// The homestead on its cell has its own pod in the warm greenhouse, by the lift (2026-12-18): you
+/// wake on the home's floor, inside that room. The two-storey homestead's households (the test
+/// fixture, `crate::test_homes`) have theirs in the main bedroom, UPSTAIRS: you wake on the upper
+/// floor (3.0 m). The ship's public pod is in General Services' hall on its floor, beside the
+/// Medical Bay.
 #[test]
-fn the_homestead_wakes_you_upstairs_and_general_services_is_public() {
+fn the_homestead_wakes_you_at_home_and_general_services_is_public() {
     let ship = ship_on("p1");
-    for file in ["home.ron", "home_solo.ron"] {
-        let all = respawners_in(&ship, &machines(file));
+    let wake_in = |ship: &ShipStructure, file: &str, room: &str, floor: f32| {
+        let all = respawners_in(ship, &machines(file));
         let own: Vec<&Respawner> = all.iter().filter(|r| r.access == Access::Own).collect();
-        assert_eq!(own.len(), 1, "the Homestead ({file}) has its own pod: {all:?}");
+        assert_eq!(own.len(), 1, "the homestead ({file}) has its own pod: {all:?}");
         let pod = own[0];
         assert_eq!(pod.zone, "home");
-        assert!((pod.floor.y - 3.0).abs() < 1e-4, "{file}: you wake on the upper floor, not at {}", pod.floor.y);
-        let bedroom = area(&ship, "home", Some("room-bedroom"));
-        assert!(inside(pod.floor, bedroom), "{file}: you wake inside the bedroom, at {:?}", pod.floor);
+        let home_y = ship.zones[ship.home_zone_index()].origin.1;
+        assert!((pod.floor.y - home_y - floor).abs() < 1e-4, "{file}: you wake {floor} m over the home's floor, not at {}", pod.floor.y - home_y);
+        assert!(inside(pod.floor, area(ship, "home", Some(room))), "{file}: you wake inside {room}, at {:?}", pod.floor);
+    };
+    wake_in(&ship, "home_cell.ron", "room-warm", 0.0);
+    let two = crate::test_homes::two_storey_ship();
+    for file in crate::test_homes::TWO_STOREY_HOUSEHOLDS {
+        wake_in(&two, file, "room-bedroom", 3.0);
     }
-    // home.ron merges the ship's rows, so General Services' pod is among them, public.
-    let all = respawners_in(&ship, &machines("home.ron"));
+    // The household merges the ship's rows, so General Services' pod is among them, public.
+    let all = respawners_in(&ship, &machines("home_cell.ron"));
     let gs: Vec<&Respawner> = all.iter().filter(|r| r.zone == "general-services-1").collect();
     assert_eq!(gs.len(), 1, "one pod in General Services: {all:?}");
     assert_eq!(gs[0].access, Access::Public);
     assert_eq!(gs[0].zone_label, "General Services");
-    assert!(gs[0].floor.y.abs() < 1e-4, "on the ground floor");
+    let gs_y = ship.zones.iter().find(|z| z.id == "general-services-1").expect("General Services").origin.1;
+    assert!((gs[0].floor.y - gs_y).abs() < 1e-4, "on General Services' floor");
     let ((x0, x1), (z0, z1)) = area(&ship, "general-services-1", None);
     // The hall is the zone's floor north of its barracks wall (local z 34).
     assert!(inside(gs[0].floor, ((x0, x1), (z0 + 34.0, z1))), "in the hall, at {:?}", gs[0].floor);
@@ -74,7 +83,7 @@ fn the_homestead_wakes_you_upstairs_and_general_services_is_public() {
 
 /// EVERY HOUSEHOLD DRAWS THE SHIP'S PODS (2026-11-21): the world draws a household's machine file
 /// (`placements`, what the world load and the editor place), so the ship's own machines, General
-/// Services' and Cabin Block A's pods among them, are drawn only for a household file that links
+/// Services' pod among them (and Cabin Block A's until the cabins went, 2026-12-18), are drawn only for a household file that links
 /// the ship's rows (`ship_machines`). Every household of every start in data/homes/starts.ron whose
 /// file exists does, and draws General Services' pod in its hall. A new household file that
 /// forgets the link fails here.
@@ -109,7 +118,6 @@ fn every_household_draws_the_ships_pods() {
                     let ((x0, x1), (z0, z1)) = area(&ship, "general-services-1", None);
                     let at = glam::Vec3::new(p.pos.0, p.pos.1, p.pos.2);
                     assert!(inside(at, ((x0, x1), (z0 + 34.0, z1))), "{}/{} ({}): the pod stands in General Services' hall, at {at:?}", s.id, h.id, h.machines);
-                    assert!(placed.iter().any(|p| p.id == "respawn_pod_cabins_1"), "{}/{}: Cabin Block A's pod is drawn too", s.id, h.id);
                 }
                 None => {
                     assert!(home.ship_machines.is_none(), "{}/{} ({}) links the ship's rows and still draws no General Services pod", s.id, h.id, h.machines);
@@ -118,37 +126,36 @@ fn every_household_draws_the_ships_pods() {
             }
         }
     }
-    // The homestead's two households and the cabin's (eight until the room program's six drafts were
-    // deleted on 2026-12-11).
-    assert!(checked >= 3, "the households checked: {checked}");
+    // The homestead's one household (2026-12-18; until then its two and the cabin's, and eight
+    // until the room program's six drafts were deleted on 2026-12-11).
+    assert!(checked >= 1, "the households checked: {checked}");
     assert!(missing.is_empty(), "the households that draw none of the ship's pods: {missing:?}");
 }
 
-/// A cabin has no room for a pod, so a cabin holder's "home" place is Cabin Block A's shared pod,
-/// by the washroom: the residence zone their door opens on. A homestead holder may not wake there.
+/// A home with no room for a pod wakes its holder at the shared pod of the residence zone their
+/// door opens on, and nobody else wakes there. The cabins were the shipped case until they went
+/// (2026-12-18); the rule is held on the ring with General Services made a residence and the
+/// ship's rows alone (no household pod).
 #[test]
-fn a_cabin_holder_wakes_at_the_block_pod_and_nobody_else_does() {
-    let ship = ship_on("c1");
-    let door = ship.home_plot().expect("the cabin stands on c1").door.zone.clone();
-    assert_eq!(door, "cabins-1", "the cabin's door opens on the block's hall");
-    let all = respawners_in(&ship, &machines("cabin.ron"));
-    assert!(all.iter().all(|r| r.access != Access::Own), "the cabin itself has no pod");
-    let places = wake_places(&all, true, Some(&door));
-    let home = places.iter().find(|w| w.is_home()).expect("a cabin holder's home place is the block's pod");
-    assert_eq!(home.respawner.zone, "cabins-1");
+fn a_residents_pod_wakes_the_homes_whose_door_opens_on_it_and_nobody_else() {
+    let mut ship = ship_on("p1");
+    ship.zones.iter_mut().find(|z| z.id == "general-services-1").expect("General Services").purpose = "residence".to_string();
+    let all = respawners_in(&ship, &machines("ship.ron"));
+    assert!(all.iter().all(|r| r.access != Access::Own), "the ship's rows hold no household's pod");
+    let places = wake_places(&all, true, Some("general-services-1"));
+    let home = places.iter().find(|w| w.is_home()).expect("a resident's home place is the shared pod");
+    assert_eq!(home.respawner.zone, "general-services-1");
     assert_eq!(home.respawner.access, Access::Residents);
-    assert!(inside(home.respawner.floor, area(&ship, "cabins-1", None)), "in the hall: {:?}", home.respawner.floor);
-    assert!(places.iter().any(|w| w.place == "general-services-1"), "General Services is always there too");
-    // Someone whose door opens elsewhere (a homestead on First Street) is not a resident.
+    // Someone whose door opens elsewhere (a street) is not a resident, and it is nobody's public pod.
     let not_theirs = wake_places(&all, true, Some("street-1"));
-    assert!(not_theirs.iter().all(|w| w.respawner.zone != "cabins-1"), "{not_theirs:?}");
+    assert!(not_theirs.iter().all(|w| w.respawner.zone != "general-services-1"), "{not_theirs:?}");
 }
 
 /// A guest (no home aboard) may wake only at the public pods: General Services.
 #[test]
 fn a_guest_has_only_general_services() {
     let ship = ship_on("p1");
-    let all = respawners_in(&ship, &machines("home.ron"));
+    let all = respawners_in(&ship, &machines("home_cell.ron"));
     let places: Vec<String> = wake_places(&all, false, None).into_iter().map(|w| w.place).collect();
     assert_eq!(places, vec!["general-services-1".to_string()]);
 }
@@ -158,7 +165,7 @@ fn a_guest_has_only_general_services() {
 #[test]
 fn the_choice_follows_the_ask_then_the_usual_place_then_home() {
     let ship = ship_on("p1");
-    let all = respawners_in(&ship, &machines("home.ron"));
+    let all = respawners_in(&ship, &machines("home_cell.ron"));
     let places = wake_places(&all, true, Some("street-1"));
     let ids = |v: &[WakePlace]| v.iter().map(|w| w.place.clone()).collect::<Vec<_>>();
     assert_eq!(ids(&places), vec!["home", "general-services-1"]);
@@ -182,17 +189,10 @@ fn the_relay_knows_where_general_services_is() {
     let eye = plots.wake_eye("general-services-1", None).expect("the relay's ship has General Services' pod");
     assert_eq!(plots.public_wake_eye(), Some(eye), "where a guest wakes");
     let ship = ship_on("p1");
-    let game = wake_places(&respawners_in(&ship, &machines("home.ron")), false, None);
+    let game = wake_places(&respawners_in(&ship, &machines("home_cell.ron")), false, None);
     assert_eq!(game[0].respawner.eye(), eye, "the game and the relay agree to the millimetre");
-    assert!((eye.y - crate::ship_structure::SPAWN_EYE_HEIGHT_M).abs() < 1e-4, "at eye height over the ground floor");
-    // Cabin Block A's pod is its cabins' only: c1's door opens on its hall, p1's on the Commons.
-    let block = plots.wake_eye("cabins-1", Some("c1")).expect("a cabin holder may wake at the block's pod");
-    let cabin_ship = ship_on("c1");
-    let door = cabin_ship.home_plot().unwrap().door.zone.clone();
-    let game = wake_places(&respawners_in(&cabin_ship, &machines("cabin.ron")), true, Some(&door));
-    assert_eq!(game[0].respawner.eye(), block, "the game and the relay agree on the block's pod");
-    assert_eq!(plots.wake_eye("cabins-1", Some("p1")), None, "a homestead holder may not");
-    assert_eq!(plots.wake_eye("cabins-1", None), None, "nor may a guest");
+    let gs_y = ship.zones.iter().find(|z| z.id == "general-services-1").expect("General Services").origin.1;
+    assert!((eye.y - gs_y - crate::ship_structure::SPAWN_EYE_HEIGHT_M).abs() < 1e-4, "at eye height over General Services' floor");
     assert_eq!(plots.wake_eye("nowhere", None), None);
 }
 

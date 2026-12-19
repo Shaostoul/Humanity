@@ -63,7 +63,8 @@ mod tests {
     }
 
     /// THE SHIP'S MACHINES APPEAR AS THE SHIP'S (2026-11-21): every household that merges the
-    /// ship's rows (the family home, the one-person home, a cabin) shows a line for the ship's own
+    /// ship's rows (the shipped one-person homestead's home_cell.ron and the acre's family and
+    /// one-person homes; a cabin's too, until it went on 2026-12-18) shows a line for the ship's own
     /// machines, its count the ship's rows and its food the Commons garden's, and the household's
     /// line counts only its own rows; the two counts add up to every placed machine, so nothing is
     /// counted twice or lost.
@@ -72,7 +73,7 @@ mod tests {
     /// as it was before it merged the ship's rows): "home_solo.ron: the ship's rows are merged in".
     #[test]
     fn the_ships_machines_appear_as_the_ships() {
-        for file in ["home.ron", "home_solo.ron", "cabin.ron"] {
+        for file in ["home_cell.ron", "home.ron", "home_solo.ron"] {
             let h = home(file);
             let w = whose(&h, MeterBasis::default());
             let (own, ship) = (h.instances_of(Owner::Household).len(), h.instances_of(Owner::Ship).len());

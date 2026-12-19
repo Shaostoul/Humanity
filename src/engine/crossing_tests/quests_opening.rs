@@ -13,11 +13,21 @@
 //! First Steps. Native only: it reads the starting kit and the tower designs
 //! through the app's own loaders, and draws the Inventory page.
 //!
+//! Since the seed ship and its homes were deleted on 2026-12-18 (the operator's
+//! "Yes, delete them"), the whole opening is walked in the frozen two-storey
+//! homestead (crates/humanity-ship/src/test_homes.rs), whose households have
+//! the workshop its steps use; the shipped Homestead's household
+//! (data/machines/home_cell.ron) has no workbench or smelter, and the walk in
+//! it is `the_shipped_start_walks_its_opening_in_its_own_home`, ignored until
+//! it has.
+//!
 //! THE CABIN'S OPENING (2026-10-12, ship homes increment 6, lane 1G): each
 //! start gives a new character its own opening (data/homes/starts.ron). The
-//! Cabin's, Settling In, is walked here too, on the shipped ship: check
-//! yourself, the mess hall that serves your cabin, a meal there, the
-//! recreation room, your cabin's door.
+//! Cabin's, Settling In, was walked here too, until the Cabin start went with
+//! the seed ship on 2026-12-18; what it checked that still holds (a trip to
+//! the mess hall nearest your door, a meal from its counter eaten, the
+//! recreation room, home) is walked on a quest of the same shape written in
+//! the test (`a_trip_to_the_mess_hall_walks_on_this_data`).
 
 use humanity_core::ecs::systems::System;
 use humanity_systems::quests::*;
@@ -121,18 +131,22 @@ fn stored_in(rel: &str) -> HashMap<String, u32> {
     out
 }
 
-/// The shipped ship file. Since increment 6's ship lane (1A) it holds the
-/// places the Cabin's opening walks (docs/design/ship-homes-increment-6-plan.md
-/// section 3.3): the cabin row (the hall `cabins-1`, "Cabin Block A", its
-/// washroom at the far end, off First Street, and sixteen cabin plots c1..c16
-/// east of it, each with its door on the hall), the Commons' recreation room,
-/// and the South Commons, with the second mess hall, halfway down First Street.
-/// (Until 1A merged, this helper added them where the file had none.)
+/// The shipped ship file: since 2026-12-18 the generated ship
+/// (crates/humanity-ship/src/ring_plots.rs), its plots in a row along its
+/// length, each with a street of its own, the Commons (with its mess hall and
+/// recreation room), General Services and the South Commons (with the second
+/// mess hall) between them. (From increment 6's ship lane until then, the seed
+/// ship with its cabin row, which this helper checked was there.)
 fn ship_file() -> ShipStructure {
     let ship = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
-    assert!(ship.plots.iter().any(|p| p.kind == "cabin"), "the ship file has its cabin row");
     ship.validate().unwrap_or_else(|e| panic!("the shipped ship: {e}"));
     ship
+}
+
+/// The household a new character of the default start lives in (data/homes/starts.ron:
+/// the Homestead's, data/machines/home_cell.ron, since 2026-12-18).
+fn shipped_household() -> String {
+    Starts::load(&data_dir()).default_start().households[0].machines.clone()
 }
 
 /// The ship a new player boots, with the shipped home of `plot`'s kind on
@@ -186,16 +200,17 @@ struct Game {
 }
 
 impl Game {
-    /// The family home on `plot`, in the Normal play mode.
+    /// The shipped home on `plot`, its household the default start's, in the Normal play mode.
+    /// (The family home, data/machines/home.ron, until 2026-12-18.)
     fn new(plot: &str) -> Self {
-        Self::of("home.ron", plot, false)
+        Self::on(&shipped_household(), ship_on(plot), false)
     }
 
     /// A new player in the home laid out by `home_file` (its placed machines
-    /// are the stations), on `plot`, in the Dev play mode when `dev` (its free
-    /// resources: crafting and planting take nothing) or else Normal.
-    fn of(home_file: &str, plot: &str, dev: bool) -> Self {
-        let ship = ship_on(plot);
+    /// are the stations), on `ship` (with its home assembled), in the Dev play
+    /// mode when `dev` (its free resources: crafting and planting take nothing)
+    /// or else Normal.
+    fn on(home_file: &str, ship: ShipStructure, dev: bool) -> Self {
         let mut world = hecs::World::new();
         let player = new_player(&mut world, &ship);
         Self::around(home_file, "places/seed.json", ship, world, player, "gs_first_steps", dev)
@@ -619,8 +634,9 @@ fn opening_inventory_status_finishes_the_vitals_step() {
 /// THE FRONT DOOR IS THE DOOR OF THE PLOT YOU WERE GIVEN (2026-10-04), never a
 /// fixed coordinate. For every plot of the shipped ship, with the shipped
 /// home of its kind on it: the door is where that plot's corridor leaves the
-/// home, it opens on that plot's door zone (the Commons for p1, First Street
-/// for p2, a cabin's block hall for a cabin), the doorstep the opening's last
+/// home, it opens on that plot's door zone (each plot's own street since
+/// 2026-12-18; the Commons for p1, First Street for p2 and a cabin's block hall
+/// for a cabin on the seed ship before), the doorstep the opening's last
 /// step asks for is a step out of it, the spot the player wakes up in is
 /// not, and standing on the doorstep finishes the step. Each plot is played
 /// by a new character of the start that lives on its kind of plot, with that
@@ -633,7 +649,7 @@ fn opening_inventory_status_finishes_the_vitals_step() {
 #[test]
 fn the_front_door_is_the_door_of_the_plot_you_were_given() {
     let file = ship_file();
-    assert!(file.plots.len() >= 2, "the ship has a family plot and a street plot");
+    assert!(file.plots.len() >= 2, "the ship has more than one plot");
     let mut opens_on = Vec::new();
     for plot in &file.plots {
         let design = HomeDesign::built_in(&plot.kind).unwrap_or_else(|| panic!("the {} design is built in", plot.kind));
@@ -675,8 +691,8 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         game.tick();
         assert_eq!(game.step(), steps, "on plot {}, standing on its own doorstep finishes the step", plot.id);
     }
-    assert!(opens_on.contains(&"The Commons".to_string()), "a family plot opens on the Commons: {opens_on:?}");
-    assert!(opens_on.contains(&"First Street".to_string()), "a street plot opens on First Street: {opens_on:?}");
+    let streets: std::collections::BTreeSet<&String> = opens_on.iter().collect();
+    assert_eq!(streets.len(), file.plots.len(), "each plot opens on a street of its own: {opens_on:?}");
 
     // A guest: the home put away, no door aboard, the step stays.
     let away = ship_on("p1").put_home_away().expect("a home can be put away");
@@ -730,11 +746,14 @@ fn passing_the_door_early_does_not_end_the_opening() {
 /// coal, the drone, construction, the quests) take the opening from waking up
 /// to the front door: every step done in order, each with its notice, the last
 /// with the quest's and the next quest's. On the way the player looks out of
-/// the door early, which must not end it. Walked three times: the family home
-/// on the default plot (offline play) in the Normal play mode, nothing free;
-/// the one-person home on a First Street plot (what a server hands the second
-/// player) in Normal; and the family home in the Dev play mode, where crafting
-/// and planting take nothing.
+/// the door early, which must not end it. Walked three times in the frozen
+/// two-storey homestead (test_homes.rs), whose households have its workshop:
+/// the family home in the Normal play mode, nothing free; the one-person home
+/// in Normal; and the family home in the Dev play mode, where crafting and
+/// planting take nothing. (Until 2026-12-18 the family home was the shipped one
+/// on the default plot, and the one-person home stood on a First Street plot,
+/// what a server handed the second player. The walk in the shipped Homestead's
+/// own household is `the_shipped_start_walks_its_opening_in_its_own_home`.)
 ///
 /// Red, run on the shipped two-step First Steps of before: "the opening's
 /// steps are the eight the operator accepted, in his order" (left: ["gather",
@@ -761,17 +780,35 @@ fn the_opening_walks_from_waking_up_to_the_front_door() {
         ["view", "eat", "plant", "make", "gather", "smelt", "build", "front door"],
         "the opening's steps are the eight the operator accepted, in his order"
     );
-    walk_the_opening("home.ron", "p1", false);
-    walk_the_opening("home_solo.ron", "p2", false);
-    walk_the_opening("home.ron", "p1", true);
+    let [family, solo] = humanity_ship::test_homes::TWO_STOREY_HOUSEHOLDS;
+    for (home_file, dev) in [(family, false), (solo, false), (family, true)] {
+        let mode = if dev { "Dev" } else { "Normal" };
+        let game = Game::on(home_file, humanity_ship::test_homes::two_storey_ship(), dev);
+        // The chest in the two-storey homestead's workshop.
+        walk_the_opening(game, &format!("{home_file} in the two-storey homestead in {mode}"), (27.0, 40.0));
+    }
 }
 
-/// One walk through the opening (`the_opening_walks_from_waking_up_to_the_front_door`).
-fn walk_the_opening(home_file: &str, plot: &str, dev: bool) {
-    let mode = if dev { "Dev" } else { "Normal" };
-    let walk = format!("{home_file} on {plot} in {mode}");
+/// THE SHIPPED START WALKS ITS OPENING IN ITS OWN HOME: a new character of the default start
+/// (data/homes/starts.ron, the Homestead), in its own household on p1 of the shipped ship, walks
+/// First Steps as `the_opening_walks_from_waking_up_to_the_front_door` does in the two-storey
+/// homestead. Until 2026-12-18 that walk was in the shipped household itself.
+///
+/// Its workbench and smelter are in the home pod below deck (zone `home-pod`, since 2026-12-18);
+/// until the pod came the walk was ignored, First Steps stopping at "Craft a tool".
+#[test]
+fn the_shipped_start_walks_its_opening_in_its_own_home() {
+    let game = Game::starting_on("p1");
+    assert_eq!(game.quest, opening().id, "the default start's opening is First Steps");
+    walk_the_opening(game, "the shipped Homestead on p1", (10.0, 10.0));
+}
+
+/// One walk through First Steps (`the_opening_walks_from_waking_up_to_the_front_door`), by
+/// `game`'s player, named `walk` in the failures: the chest built at `chest_at` (metres in from
+/// the corner of the plot the home stands on).
+fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
+    let walk = walk.to_string();
     let n = opening().steps.len();
-    let mut game = Game::of(home_file, plot, dev);
     game.tick();
     assert_eq!(game.step(), 0, "{walk}: nothing is done by waking up");
     assert!(game.notices().is_empty(), "{walk}: no notice for waking up");
@@ -842,7 +879,7 @@ fn walk_the_opening(home_file: &str, plot: &str, dev: bool) {
         let origin = game.ship.home_plot().expect("the home stands on a plot").origin;
         let reg = game.data.get::<BlueprintRegistry>("blueprint_registry").unwrap();
         let chest = reg.get("storage_chest").expect("the storage chest ships").clone();
-        let ghost = placement::placement_pose(&chest, Vec3::new(origin.0 + 27.0, 0.0, origin.2 + 40.0), 0, &game.world, reg, None);
+        let ghost = placement::placement_pose(&chest, Vec3::new(origin.0 + chest_at.0, 0.0, origin.2 + chest_at.1), 0, &game.world, reg, None);
         game.data.get::<Mutex<Vec<BuildRequest>>>("build_request").unwrap().lock().unwrap().push(BuildRequest::new("storage_chest", ghost));
     }
     let said = game.until_past(6, 10, &format!("{walk}: building the chest"));
@@ -854,7 +891,7 @@ fn walk_the_opening(home_file: &str, plot: &str, dev: bool) {
     game.tick();
     assert_eq!(game.step(), n - 1, "{walk}: the opening ends at the door, not in the workshop");
 
-    // 8. Step out your front door and look out on the Commons (First Street).
+    // 8. Step out your front door and look out on what it opens on.
     let at = game.doorstep();
     game.stand_at(at);
     game.tick();
@@ -871,20 +908,20 @@ fn walk_the_opening(home_file: &str, plot: &str, dev: bool) {
     assert!(t.is_active("gs_toolsmith"), "{walk}: the chain runs on into Toolsmith");
 }
 
-// ── The Cabin's opening (2026-10-12, ship homes increment 6) ───────────
+// ── A trip to the mess hall (the Cabin's opening, 2026-10-12) ──────────
 
-/// THE CABIN'S OPENING, WALKED ON THIS DATA: a new Cabin character (spawned
-/// as every new character of a start is, `save_load::spawn_player_of_start`,
-/// so with the Cabin's kit and the opening data/homes/starts.ron gives it) on
-/// the ship's first cabin plot does what each of Settling In's five lines
-/// says, and the real systems take it from waking up to its own cabin door:
-/// the vitals; the mess hall that serves the cabin, stood in at its stores'
-/// end, where a meal is taken (13 m from the hall's middle on this ship); a
-/// meal, eaten;
-/// the recreation room; the cabin's door, on its block's hall. Each step
-/// done in order with its notice, the last with the quest's, and nothing
-/// after it (a cabin has no workshop for Toolsmith). On the way the player
-/// looks into the recreation room before the mess hall, which must not count.
+/// A TRIP TO THE MESS HALL, WALKED ON THIS DATA (the Cabin's opening, ship
+/// homes increment 6, 2026-10-12): a new character on p1 of the shipped ship,
+/// given a quest of the Cabin's opening's five steps (Settling In,
+/// `gs_first_steps_cabin`; written here since the Cabin start went with the
+/// seed ship on 2026-12-18, when this test walked that opening on the first
+/// cabin plot), does what each line says, and the real systems take it from
+/// waking up to its own front door: the vitals; the mess hall nearest its
+/// door, stood in at its stores' end, where a meal is taken; a meal, eaten;
+/// the recreation room; its front door. Each step done in order with its
+/// notice, the last with the quest's, and nothing after it. On the way the
+/// player looks into the recreation room before the mess hall, which must not
+/// count.
 ///
 /// THE MEAL is eaten as a meal from the mess hall's counter is today
 /// (engine::fleet `on_meal`, for the meal the server's `take_meal` serves):
@@ -895,33 +932,42 @@ fn walk_the_opening(home_file: &str, plot: &str, dev: bool) {
 /// step counts. The counter's own button (increment 6's lane 1D) must serve
 /// its meal, online and offline, through that same path to count here.
 ///
-/// Red, run 2026-10-12 with `NearestVolume` unresolved (`distance_from`
-/// answering None for it): "the Cabin's opening on c1: walking into the mess
-/// hall: the opening stayed on step 2 for 2 ticks (notices: [])".
+/// Red, run 2026-10-12 on the Cabin's own opening with `NearestVolume`
+/// unresolved (`distance_from` answering None for it): "the Cabin's opening on
+/// c1: walking into the mess hall: the opening stayed on step 2 for 2 ticks
+/// (notices: [])".
 #[test]
-fn the_cabin_opening_walks_on_this_data() {
-    let plot = ship_file().default_plot_of_kind("cabin").expect("the ship has cabin plots");
-    let walk = format!("the Cabin's opening on {plot}");
-    let mut game = Game::starting_on(&plot);
-    let def = quest_def(&game.quest);
-    let kinds: Vec<String> = def
-        .steps
-        .iter()
-        .map(|s| match &s.objective {
-            QuestObjective::View { view } => format!("view {view}"),
-            QuestObjective::Eat { .. } => "eat".to_string(),
-            QuestObjective::Travel { destination } => format!("to {destination}"),
-            other => format!("{other:?}"),
-        })
-        .collect();
-    assert_eq!(
-        kinds,
-        ["view vitals", "to mess_hall", "eat", "to recreation", "to front_door"],
-        "{walk}: the five steps of the plan, in its order ({})",
-        def.id
-    );
-    let n = def.steps.len();
+fn a_trip_to_the_mess_hall_walks_on_this_data() {
+    let walk = "the trip to the mess hall from p1".to_string();
+    let def: QuestDef = humanity_core::data_parse::parse_ron(
+        br#"(
+            id: "test_trip_to_the_mess_hall",
+            name: "A Trip to the Mess Hall",
+            description: "Check on yourself, find the mess hall and eat, see where people meet, then head home.",
+            steps: [
+                (description: "Check your vitals: press I, see Inventory > Status", objective: View(view: "vitals")),
+                (description: "Walk to the mess hall, in the Commons", objective: Travel(destination: "mess_hall")),
+                (description: "Take a meal: E at the serving counter, then Take a meal", objective: Eat(quantity: 1)),
+                (description: "Visit the recreation room in the Commons", objective: Travel(destination: "recreation")),
+                (description: "Head home to your front door on {front_door_opens_on}", objective: Travel(destination: "front_door")),
+            ],
+            rewards: [("ration_basic_0", 1)],
+        )"#,
+    )
+    .expect("the trip's quest parses");
+    let mut game = Game::starting_on("p1");
     let player = game.player;
+    let mut reg = QuestRegistry::from_ron_dir(&data_dir().join("quests"));
+    reg.quests.insert(def.id.clone(), def.clone());
+    game.data.insert("quest_registry", reg);
+    *game.world.get::<&mut QuestTracker>(player).unwrap() = {
+        let mut t = QuestTracker::default();
+        t.accept_quest(&def.id);
+        t
+    };
+    game.quest = def.id.clone();
+    let n = def.steps.len();
+    let line = |game: &Game, i: usize| step_text(&def.steps[i].description, &game.data);
     let meal = crate::relay::handlers::fleet_ledger::LedgerData {
         file: crate::relay::handlers::fleet_ledger::LedgerData::load_file(&data_dir().join("ship/fleet_ledger.ron")),
         goods: Default::default(),
@@ -930,7 +976,6 @@ fn the_cabin_opening_walks_on_this_data() {
     .expect("the fleet ledger prices a meal as a good")
     .to_string();
     let carries = |game: &Game, id: &str| game.world.get::<&Inventory>(player).unwrap().count_item(id);
-    assert_eq!(carries(&game, &meal), 0, "{walk}: a cabin's kit carries no {meal}: the meal is the mess hall's");
 
     game.tick();
     assert_eq!(game.step(), 0, "{walk}: nothing is done by waking up");
@@ -945,7 +990,7 @@ fn the_cabin_opening_walks_on_this_data() {
     let said = game.until_past(0, 2, &format!("{walk}: the vitals"));
     expect_step_notice(&game, &said, 1);
 
-    // The places, as this cabin's player is sent to them: the Commons'.
+    // The places, as this player is sent to them: the Commons'.
     let hall = game.volume_of("mess_hall").expect("a mess hall is aboard");
     let rec = game.volume_of("recreation").expect("a recreation room is aboard");
     for (place, step) in [(&hall, 1), (&rec, 3)] {
@@ -971,41 +1016,47 @@ fn the_cabin_opening_walks_on_this_data() {
 
     // 3. Take a meal: E at the serving counter, then Take a meal. The meal
     //    goes into the backpack and is eaten through the Eat button's path.
+    let had = carries(&game, &meal);
     let before = game.world.get::<&Vitals>(player).unwrap().satiation;
     game.world.get::<&mut Vitals>(player).unwrap().satiation = before * 0.5;
     let hungry = before * 0.5;
     let mut gui = crate::gui::GuiState::default();
     assert!(crate::engine::fleet::feed(&mut game.world, &mut gui, &meal, 99), "{walk}: the meal goes into the backpack");
+    assert_eq!(carries(&game, &meal), had + 1, "{walk}: the meal is in the backpack");
     let eat = gui.acting.pending_consume_item.take().expect("the meal is sent to be eaten");
     game.request("consume_request", &eat);
     let said = game.until_past(2, 2, &format!("{walk}: eating the meal"));
     expect_step_notice(&game, &said, 3);
-    assert_eq!(carries(&game, &meal), 0, "{walk}: the meal was eaten");
+    assert_eq!(carries(&game, &meal), had, "{walk}: the meal was eaten");
     assert!(game.world.get::<&Vitals>(player).unwrap().satiation > hungry, "{walk}: the meal fed the player");
 
     // 4. Visit the recreation room in the Commons.
     game.stand_at(middle(&rec));
     let said = game.until_past(3, 2, &format!("{walk}: the recreation room"));
     expect_step_notice(&game, &said, 4);
-    let opens_on = front_door_of(&game.ship).expect("the cabin has a front door").opens_on_in_a_sentence();
-    assert!(line(&game, 4).ends_with(&format!("cabin door on {opens_on}")), "{walk}: the last line names the cabin's block: {}", line(&game, 4));
+    let opens_on = front_door_of(&game.ship).expect("the home has a front door").opens_on_in_a_sentence();
+    assert!(line(&game, 4).ends_with(&format!("front door on {opens_on}")), "{walk}: the last line names what the door opens on: {}", line(&game, 4));
 
     // Still in the recreation room: not home.
     game.tick();
-    assert_eq!(game.step(), n - 1, "{walk}: the opening ends at the cabin's door");
+    assert_eq!(game.step(), n - 1, "{walk}: the trip ends at the front door");
 
-    // 5. Head home to your cabin door on Cabin Block A.
+    // 5. Head home to your front door.
+    let rations = carries(&game, "ration_basic_0");
     let at = game.doorstep();
     game.stand_at(at);
     game.tick();
-    assert_eq!(game.step(), n, "{walk}: at the cabin's door, the opening is done");
+    {
+        let t = game.world.get::<&QuestTracker>(player).unwrap();
+        assert!(t.is_completed(&def.id), "{walk}: at the front door, the trip is done");
+        assert!(t.active_quests.is_empty(), "{walk}: no quest follows it");
+    }
     assert_eq!(
         game.notices(),
         vec![format!("Quest complete: {}. You received 1 Basic Ration.", def.name)],
-        "{walk}: the end of the opening says what it gave, and nothing follows it"
+        "{walk}: the end of the trip says what it gave, and nothing follows it"
     );
-    assert_eq!(carries(&game, "ration_basic_0"), 1, "{walk}: the reward is in the backpack");
-    assert!(game.world.get::<&QuestTracker>(player).unwrap().active_quests.is_empty(), "{walk}: no quest follows a cabin's opening");
+    assert_eq!(carries(&game, "ration_basic_0"), rations + 1, "{walk}: the reward is in the backpack");
 }
 
 /// THE MESS HALL IS THE NEAREST ONE (2026-10-12, ship homes increment 6): the
@@ -1013,9 +1064,10 @@ fn the_cabin_opening_walks_on_this_data() {
 /// every plot of the ship with the shipped home of its kind on it, the place
 /// the quests resolve (published by the game with the front door, read
 /// through the destination) is the mess hall the ship file's own geometry
-/// puts nearest that plot's door; the first cabin is served by the Commons'
-/// mess hall, and the homestead farthest down First Street by the South
-/// Commons'. So both are someone's, and the choice is really made.
+/// puts nearest that plot's door; p1 is served by the Commons' mess hall, and
+/// the plot farthest along the row from it by the South Commons' (until
+/// 2026-12-18, on the seed ship, the first cabin and the homestead farthest
+/// down First Street). So both are someone's, and the choice is really made.
 ///
 /// Red, run 2026-10-12 with the first volume of the type taken instead of the
 /// nearest (`ShipPlaces::nearest` as a `find`): "assertion `left == right`
@@ -1057,17 +1109,11 @@ fn the_mess_hall_is_the_nearest_one() {
         );
         served.insert(plot.id.clone(), got.id.clone());
     }
-    let first_cabin = file.default_plot_of_kind("cabin").expect("the ship has cabin plots");
-    let far_homestead = file
-        .plots
-        .iter()
-        .filter(|p| p.kind == "homestead")
-        .max_by(|a, b| a.origin.2.total_cmp(&b.origin.2))
-        .expect("the ship has homesteads");
+    let far_plot = file.plots.iter().max_by(|a, b| a.origin.0.total_cmp(&b.origin.0)).expect("the ship has plots");
     let commons = &halls.iter().find(|h| h.1 == "The Commons").expect("the Commons has a mess hall").0;
-    assert_eq!(&served[&first_cabin], commons, "from {first_cabin}, the Commons' mess hall");
+    assert_eq!(&served["p1"], commons, "from p1, the Commons' mess hall");
     let south = &halls.iter().find(|h| h.1 == "The South Commons").expect("the South Commons has a mess hall").0;
-    assert_eq!(&served[&far_homestead.id], south, "from {}, the far end of First Street, the South Commons'", far_homestead.id);
+    assert_eq!(&served[&far_plot.id], south, "from {}, the far end of the row, the South Commons'", far_plot.id);
 }
 
 // ── The HUD's line, and the names in it ────────────────────────────────
@@ -1128,13 +1174,15 @@ fn every_step_of_every_shipped_quest_fits_the_hud_line() {
 /// stand on. A place aboard (the mess hall, the recreation room) is named by
 /// its label and by the zone it stands in, for every plot of the start's kind:
 /// the place is the one nearest that plot's door, so a line naming the
-/// Commons must be true from every cabin. A start whose kit carries no food
+/// Commons must be true from every plot. A start whose kit carries no food
 /// eats at the mess hall: its Eat line names the serving counter and its Take
 /// a meal button, after a step that walks to the mess hall, and the ship's
 /// stores stand in the mess hall each of its homes is sent to
 /// (data/food/ship_stores.ron). The counter itself and its button come with
 /// the ship lane and the mess hall lane of increment 6 (1A, 1D); this reads
-/// their words from the line only.
+/// their words from the line only. (The Cabin's opening, Settling In, was read
+/// here too until the Cabin start went with the seed ship on 2026-12-18; no
+/// offered start's kit has carried no food since.)
 ///
 /// Red, run 2026-10-12 with the Cabin's mess hall step reading "Walk to the
 /// mess hall, in the South Commons": "the opening's line \"Walk to the mess
@@ -1297,7 +1345,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
             }
         }
     }
-    for want in ["gs_first_steps", "gs_first_steps_cabin"] {
+    for want in ["gs_first_steps"] {
         assert!(read_openings.iter().any(|id| id == want), "{want} was read, as an offered start's opening: {read_openings:?}");
     }
 }

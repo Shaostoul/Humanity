@@ -185,7 +185,9 @@ test('what is kept comes back, and the stored bytes hold no word of it', async (
   const drill = { ...S.newItem('Cordless drill', 1), place: 'Garage, shelf 3', lent_to: 'Marcus' };
   a.items.push(drill);
   assert.equal(await a.save(), true);
-  const raw = JSON.stringify([...idb.dbs.get('humanity_stuff').get('parts').values()].map((r) => ({ ...r, ct: Array.from(r.ct) })));
+  // The bytes read AS TEXT, so a word kept in the clear would show (BUG-536: turned into numbers first,
+  // as they were, no word could ever match and the check could not fail).
+  const raw = [...idb.dbs.get('humanity_stuff').get('parts').values()].map((r) => JSON.stringify({ ...r, ct: new TextDecoder().decode(new Uint8Array(r.ct)) })).join('\n');
   assert.ok(!/drill|Garage|Marcus|abc123/i.test(raw), 'encrypted, and the record is not named by the identity');
   const b = await S.openStore('abc123', key, idb);
   await b.load();

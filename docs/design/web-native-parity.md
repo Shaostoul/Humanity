@@ -141,7 +141,8 @@ coloured by hand), was folded in and deleted. What differs, and why:
   Accord shelf on a permalink of its own: the same document.
 - Until 2026-12-17 the desktop's Read the Humanity Accord opened its own copy in a popup (built into
   the exe); it opens the Library's now, one copy of the document.
-- Follows left the numbers on both: the server keeps no follow graph, so the tile was always 0
+- Follows left the numbers on both: the server keeps no follow graph, so the tile was always 0.
+  Since 2026-12-18 the server's answer carries no follow count either
   (`src/relay/storage/civilization.rs`).
 
 **Humanity** (`src/gui/pages/humanity.rs`, `web/pages/humanity.html` with `humanity-app.js`). The row's

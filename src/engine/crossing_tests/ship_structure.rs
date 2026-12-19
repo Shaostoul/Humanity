@@ -14,6 +14,11 @@ use glam::Vec3;
 ///
 /// Proven green 2026-10-20 (the existing behaviour, held with the new hash): the refusal does
 /// not depend on which way the hash moved.
+///
+/// Since the seed ship was deleted on 2026-12-18 the older ship is the generated one with its
+/// homestead plots 3 m tall, as an older game's were: its hash is not this ship's. (Until then it
+/// was the seed ship's file before increment 7, pinned at "effbdfbec3360115", and without General
+/// Services, which came on 2026-11-21.)
 #[cfg(feature = "native")]
 #[test]
 fn an_older_game_is_refused_as_another_ship() {
@@ -24,13 +29,7 @@ fn an_older_game_is_refused_as_another_ship() {
     for p in older.plots.iter_mut().filter(|p| p.kind == "homestead") {
         p.size.1 = 3.0;
     }
-    // General Services and its corridor came later (2026-11-21, game-setting-and-intro.md rung 2): an
-    // older game's ship has neither. (The room program's plots and Row Street, which came and went
-    // between, were deleted with the draft homes on 2026-12-11, and the residential district went
-    // back to the x 100 the older ship had.)
-    older.zones.retain(|z| z.id != "general-services-1");
-    older.corridors.retain(|c| c.to_zone != "general-services-1");
-    assert_eq!(older.ship_hash(), "effbdfbec3360115", "the older game's ship is the ship file before increment 7");
+    assert_ne!(older.ship_hash(), now.ship_hash(), "the older game's ship is another ship");
     let welcome = |hash: &str| serde_json::json!({ "type": "game_welcome", "player_id": 7, "world_snapshot": [], "home_plot": null, "ship": { "id": now.id, "hash": hash }, "rejoin": false });
     let ctx = WelcomeContext { arrived_on: None, server: "http://127.0.0.1:3210", camera: Vec3::new(53.5, 1.7, 40.5), data_dir: None, other_kind: None };
     for (what, game, relay) in [("an older game, this relay", &older, now.ship_hash()), ("this game, an older relay", &now, older.ship_hash())] {

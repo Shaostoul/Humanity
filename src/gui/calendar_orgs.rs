@@ -204,7 +204,7 @@ pub fn coming_up<'a>(st: &'a OrgState, now_ms: i64, n: usize, offset: &dyn Fn(i6
 }
 
 /// The conversation a Calendar reminder's notice names (organisations rung 3f, engine/reminders.rs):
-/// `cal:<calendar>/<YYYY-MM-DD>/<event>/<n>`, so a click on it (gui/notice_panel.rs `open_entry`)
+/// `cal:<calendar>/<YYYY-MM-DD>/<event>/<n>`, so a click on it (gui/pages/chat/notices.rs `open_entry`)
 /// opens the Calendar on that day, and every occurrence is a conversation of its own for the burst
 /// guard. The website's chat-reminders.js names them the same way.
 pub(crate) fn reminder_conversation(cal: &str, day: i64, event: &str, n: u64) -> String {
@@ -221,7 +221,7 @@ pub(crate) fn reminder_day(conversation: &str) -> Option<(&str, i64)> {
 
 /// Open the Calendar on day `day` (a day number) with the calendar `org_id` (an organisation's, or
 /// [`MINE`]) ticked to show: the Coming up card's "Open in the Calendar", and a click on a
-/// reminder's notice (gui/notice_panel.rs, [`reminder_day`]).
+/// reminder's notice (gui/pages/chat/notices.rs, [`reminder_day`]).
 pub fn open_day(state: &mut GuiState, org_id: &str, day: i64) {
     calendar_mine::sync(state);
     if calendar_mine::ready(state) {

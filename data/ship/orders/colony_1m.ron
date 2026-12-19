@@ -1,0 +1,17 @@
+// HumanityOS SHIP ORDER: the colony module of 1,000,000 (master plan 3.20 and 1.10): 500,000 homes a
+// ring, rings 7,765 m in radius, a composite hull, and the ribbed glass roof of 3.21 (a proposal:
+// switch `shape` to Drum to see the full drum). The player's home defaults onto this module
+// (master plan 1.10: "so it looks as grand as possible"). The fields are explained in sector_car.ron.
+(
+    name_key: "ship_gen.orders.colony_1m",
+    size: HomesPerRing(500000),
+    rings_per_car: 2,
+    cars: 1,
+    shape: Band(roof: Vaults(blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0)),
+    gravity_g: 1.0,
+    shield: OnRing,
+    // Master plan 3.20.3: no metal at 7.8 km; carbon composite is 2.5 t/m2 with the shield on.
+    hull_material: "carbon_t700s_composite",
+    // Master plan 3.20.1: 1 km across, or the craft berth in the end caps (which a band has none of).
+    head: Locomotive(diameter_m: 1000.0, parking: InLocomotive),
+)

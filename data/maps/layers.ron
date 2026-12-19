@@ -42,6 +42,13 @@
             default_on: false,
         ),
         (
+            id: "zone_view",
+            label: "Ship zones",
+            help: "Every size of generated colony ship, side by side at full size past the far end of your ship (data/ship/drums.ron's lineup), every surface flat in its zone kind's colour: homes, structure, water, power, ways. The Z key shows them in the world too, whole or cut open; F9 flies you round them.",
+            bands: [Ship],
+            default_on: false,
+        ),
+        (
             id: "lagrange",
             label: "Lagrange points",
             help: "The five balance points L1 to L5 of a pair such as the Sun and Earth, where a spacecraft or an asteroid can keep pace with the smaller body. Hover a marker for what is parked there.",

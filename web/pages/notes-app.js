@@ -15,13 +15,16 @@ function switchTab(tab) {
 // ══════════════════════════════════════════════
 // Notes, Personal encrypted data store
 // ══════════════════════════════════════════════
-// Goal: local-first encrypted notes using AES-256-GCM. Each note can optionally
-// have per-note passphrase encryption on top of the base localStorage layer.
-// All data lives in localStorage under 'hos_notes_v1'.
+// Kept encrypted in this browser under your key (2026-12-17, BUG-534): notes and log entries are
+// one record per identity in IndexedDB, sealed by /shared/notes-store.js (window.HosNotes) under
+// getPqNotesKey; until then both sat in plain text in localStorage (hos_notes_v1, hos_logbook_v1),
+// which is no longer read (no migration before v1.0). A note can also be locked with a passphrase
+// of its own on top (below): its content is then a passphrase bundle inside the record.
+// Locked (no key opened in this browser), the page says so and shows nothing.
 
-const NOTES_KEY = 'hos_notes_v1';
-
-let notes = [];      // Array of note objects
+// The encrypted record, once open: `store.notes` and `store.log` are the lists the page shows and
+// changes (always read through `store`: a save that merges another tab's changes replaces them).
+let store = null;
 let activeId = null; // ID of the currently open note
 let saveTimer = null;
 let pendingUnlockId = null; // Note ID waiting for passphrase unlock
@@ -71,21 +74,31 @@ async function aesDecrypt(bundle, passphrase) {
 
 // ── Data helpers ──
 
-function loadNotes() {
-  try {
-    notes = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]');
-  } catch { notes = []; }
+/** Save both lists (the store merges what other tabs wrote first), then say any trouble. */
+function saveNotes() {
+  if (!store) return Promise.resolve(false);
+  return store.save().then((ok) => { showStoreProblem(); return ok; });
 }
 
-function saveNotes() {
-  localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+/** What went wrong with the record, said above the page: kept aside, unreadable, or not saved. */
+function showStoreProblem() {
+  const box = document.getElementById('notes-problem');
+  if (!box || !store) return;
+  const p = store.problem();
+  const failed = store.failed();
+  let words = '';
+  if (p && p.kind === 'kept') words = i18n.t('notes.kept_aside', { path: p.key });
+  else if (p && p.kind === 'unreadable') words = i18n.t('notes.unreadable', { why: 'IndexedDB' });
+  else if (failed) words = i18n.t('notes.not_saved', { why: failed });
+  box.textContent = words;
+  box.hidden = !words;
 }
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-function getNote(id) { return notes.find(n => n.id === id) || null; }
+function getNote(id) { return store.notes.find(n => n.id === id) || null; }
 
 // ── Rendering ──
 
@@ -93,7 +106,7 @@ function renderList() {
   const q = document.getElementById('search-input').value.toLowerCase();
   const list = document.getElementById('note-list');
   const sortMode = document.getElementById('sort-select') ? document.getElementById('sort-select').value : 'modified';
-  const filtered = notes.filter(n =>
+  const filtered = store.notes.filter(n =>
     !q ||
     (n.title || '').toLowerCase().includes(q) ||
     (!n.encrypted && (n.content || '').toLowerCase().includes(q))
@@ -161,7 +174,7 @@ function newNote() {
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
-  notes.unshift(note);
+  store.notes.unshift(note);
   saveNotes();
   openNote(note.id);
 }
@@ -297,7 +310,7 @@ async function deleteActiveNote() {
   if (!activeId) return;
   const note = getNote(activeId);
   if (!await holdConfirm(i18n.t('notes.delete_named_confirm', { title: note?.title || i18n.t('notes.untitled') }), { seconds: 3 })) return;
-  notes = notes.filter(n => n.id !== activeId);
+  store.notes = store.notes.filter(n => n.id !== activeId);
   activeId = null;
   saveNotes();
   showNotePanel(false);
@@ -400,33 +413,26 @@ document.addEventListener('click', function(e) {
   }
 });
 
-// ── Notes Init ──
-
-loadNotes();
-renderList();
-showNotePanel(false);
+// ── Notes Init: in openNotesStore() at the end of this file, once the record is open ──
 
 
 // ══════════════════════════════════════════════
 // Log, Personal logbook (namespaced with log_ prefix)
 // ══════════════════════════════════════════════
 
-const LOG_STORAGE_KEY = 'hos_logbook_v1';
-let log_entries = [];
+// The log's entries are `store.log` (the record above, opened by openNotesStore()).
 let log_activeId = null;
 let log_saveTimer = null;
 
 const LOG_TAG_COLORS = ['#4cf','#c8f','#4d9','#fa4','#f46','#0cf'];
 
-function log_load() {
-  try { log_entries = JSON.parse(localStorage.getItem(LOG_STORAGE_KEY)) || []; }
-  catch(e) { log_entries = []; }
-}
 function log_save() {
-  localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(log_entries));
-  const ind = document.getElementById('log-save-indicator');
-  ind.classList.add('visible');
-  setTimeout(() => ind.classList.remove('visible'), 1500);
+  saveNotes().then((ok) => {
+    if (!ok) return;
+    const ind = document.getElementById('log-save-indicator');
+    ind.classList.add('visible');
+    setTimeout(() => ind.classList.remove('visible'), 1500);
+  });
 }
 
 function log_uid() {
@@ -447,7 +453,7 @@ function log_newEntry() {
     created: now.toISOString(),
     updated: now.toISOString()
   };
-  log_entries.unshift(e);
+  store.log.unshift(e);
   log_save();
   log_renderSidebar();
   log_openEntry(e.id);
@@ -455,7 +461,7 @@ function log_newEntry() {
 
 function log_openEntry(id) {
   log_activeId = id;
-  const e = log_entries.find(x => x.id === id);
+  const e = store.log.find(x => x.id === id);
   if (!e) return;
 
   document.getElementById('log-empty').style.display = 'none';
@@ -480,13 +486,13 @@ function log_openEntry(id) {
 async function log_deleteCurrentEntry() {
   if (!log_activeId) return;
   if (!await holdConfirm(i18n.t('notes.log_delete_confirm'), { seconds: 3 })) return;
-  log_entries = log_entries.filter(x => x.id !== log_activeId);
+  store.log = store.log.filter(x => x.id !== log_activeId);
   log_activeId = null;
   log_save();
 
   // Show empty or open next
-  if (log_entries.length) {
-    log_openEntry(log_entries[0].id);
+  if (store.log.length) {
+    log_openEntry(store.log[0].id);
   } else {
     document.getElementById('log-empty').style.display = 'flex';
     document.getElementById('log-textarea').style.display = 'none';
@@ -502,7 +508,7 @@ async function log_deleteCurrentEntry() {
 }
 
 function log_onTitleInput() {
-  const e = log_entries.find(x => x.id === log_activeId);
+  const e = store.log.find(x => x.id === log_activeId);
   if (!e) return;
   e.title = document.getElementById('log-entry-title-input').value;
   e.updated = new Date().toISOString();
@@ -511,7 +517,7 @@ function log_onTitleInput() {
 }
 
 function log_onTextInput() {
-  const e = log_entries.find(x => x.id === log_activeId);
+  const e = store.log.find(x => x.id === log_activeId);
   if (!e) return;
   e.body = document.getElementById('log-textarea').value;
   e.updated = new Date().toISOString();
@@ -521,10 +527,12 @@ function log_onTextInput() {
 }
 
 function log_onTagInput() {
-  const e = log_entries.find(x => x.id === log_activeId);
+  const e = store.log.find(x => x.id === log_activeId);
   if (!e) return;
   e.tags = document.getElementById('log-tag-input').value
     .split(',').map(tag => tag.trim()).filter(Boolean);
+  // A changed entry's time moves, so another open tab's save keeps this change (notes-store.js merged).
+  e.updated = new Date().toISOString();
   log_scheduleSave();
   log_renderSidebar();
 }
@@ -552,9 +560,9 @@ function log_tagColor(tag) {
 
 function log_renderSidebar() {
   const search = (document.getElementById('log-search').value || '').toLowerCase();
-  let visible = log_entries;
+  let visible = store.log;
   if (search) {
-    visible = log_entries.filter(e =>
+    visible = store.log.filter(e =>
       e.title.toLowerCase().includes(search) ||
       (e.body || '').toLowerCase().includes(search) ||
       (e.tags || []).some(tag => tag.toLowerCase().includes(search))
@@ -584,6 +592,7 @@ function log_renderSidebar() {
 }
 
 document.addEventListener('keydown', function(e) {
+  if (!store) return; // locked: nothing to make or save
   // Ctrl+N / Ctrl+S, route to correct tab
   if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
     e.preventDefault();
@@ -603,10 +612,54 @@ document.addEventListener('keydown', function(e) {
   }
 });
 
-// ── Log Init ──
-log_load();
-log_renderSidebar();
-if (log_entries.length) log_openEntry(log_entries[0].id);
+// ── Open the record, then draw both tabs ──
+
+/** The page's three parts (the tabs and each tab's content), hidden until the record is open. */
+function showNotesParts(show) {
+  for (const id of ['journal-tabs', 'notes-content', 'log-content']) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = show ? '' : 'none';
+  }
+}
+
+/**
+ * Open your notes: the identity this browser keeps, and the key they are kept under. Locked (no
+ * identity opened here), the page says so and shows nothing to type into, so nothing is written
+ * where it could not be kept.
+ */
+async function openNotesStore() {
+  showNotesParts(false);
+  try {
+    if (!window.HosNotes || typeof window.getPqIdentity !== 'function' || typeof window.getPqNotesKey !== 'function' || !window.indexedDB) throw new Error('not on this page');
+    const id = await window.getPqIdentity();
+    const key = id && await window.getPqNotesKey();
+    if (!id || !key) throw new Error('no identity this page can open');
+    store = await window.HosNotes.openStore(id.dilithiumPublicHex, key, window.indexedDB);
+    await store.load();
+  } catch (e) {
+    console.info('[notes] your notes are not open here:', e && e.message);
+    store = null;
+    document.getElementById('notes-locked').hidden = false;
+    return;
+  }
+  showNotesParts(true);
+  switchTab('notes');
+  showStoreProblem();
+  renderList();
+  showNotePanel(false);
+  log_renderSidebar();
+  if (store.log.length) log_openEntry(store.log[0].id);
+  // Back to this tab: take in what another tab wrote meanwhile (each save merges too, so nothing is
+  // lost either way; this keeps what is shown current). Not while something is being typed.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !store) return;
+    const typing = document.activeElement && ['note-content', 'note-title-input', 'log-textarea', 'log-entry-title-input', 'log-tag-input'].includes(document.activeElement.id);
+    if (typing) return;
+    store.refresh().then(() => { showStoreProblem(); renderList(); log_renderSidebar(); });
+  });
+}
+
+openNotesStore();
 
 // ── Replace data-icon placeholders with SVG icons ──
 document.querySelectorAll('.pg-ico[data-icon]').forEach(function(el) {

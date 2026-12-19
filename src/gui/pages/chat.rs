@@ -47,7 +47,7 @@ mod right_panel;
 // conversation taking a short screen while typed in (the phone layout, 2026-11-27).
 mod phone;
 mod phone_header;
-pub(crate) use phone::{close_rooms_list, typing_on_short_screen};
+pub(crate) use phone::{clear_room_tapped, close_rooms_list, take_room_tapped, typing_on_short_screen};
 // Finding and adding people (2026-11-30): the phone's People list, My code, Add and Invite on a card.
 pub(crate) mod people;
 // The page's tools around the box: beside it on a desktop, in a row under it on a phone.
@@ -179,10 +179,16 @@ pub(crate) use commons::{
     commons_carriers, commons_room_of, commons_room_read_only, commons_rooms, commons_rooms_carried_by, commons_route, in_commons,
     open_commons_room, pump_federation_links, CommonsRoom,
 };
-// The message rows and the composer: one copy each, for the Chat page and the chat footer on
-// the other pages (gui/bottom_strip/chat_footer.rs, 2026-11-15).
+// The message rows and the composer: one copy each, for the Chat page and the chat box on the
+// other pages (gui/chat_box.rs, 2026-12-18; the chat footer's before it, 2026-11-15).
 pub(crate) mod rows;
 pub(crate) mod composer;
+// The Notices, a place in the chat's list under the scratch pad (2026-12-18, the bell's panel before).
+pub(crate) mod notices;
+// What is open under the header, the conversation or the Notices: one drawer for the Chat page, a
+// phone and the chat box (gui/chat_box.rs, 2026-12-18).
+mod conversation;
+pub(crate) use conversation::draw_open;
 #[cfg(test)]
 mod composer_tests; // the composer grows upward and stays on screen (2026-10-10)
 #[cfg(test)]
@@ -205,7 +211,27 @@ const MAX_PANEL_WIDTH: f32 = 400.0;
 
 // Section tint colors now come from theme.ron (theme.dm_bg(), theme.group_bg(), theme.server_bg(), etc.)
 
+/// The Chat page: what every view of the chat does first ([`before`]), its columns, then the
+/// windows its controls open ([`windows`]). The chat box on the other pages (gui/chat_box.rs) does
+/// the same two around its own frame, so a control does there what it does here.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    before(ctx, theme, state, true);
+    // The rooms, the open room and the people: three columns on a desktop, one at a time on a
+    // phone (Android rung A1, chat/phone.rs).
+    if humanity_core::platform::device::phone() {
+        phone::columns(ctx, theme, state);
+    } else {
+        desktop_columns(ctx, theme, state);
+    }
+    windows(ctx, theme, state, true);
+}
+
+/// What a view of the chat does each frame before its rows and its box: the warnings' patterns
+/// read once, a reply kept to its conversation, a video's Volume settings followed, the file picker
+/// and the attach step while open, a finished upload sent, what the Media cards asked done. `page`:
+/// the Chat page itself, which alone takes files dropped on the window and a picture pasted with
+/// Ctrl+V (on another page those belong to that page, gui/drop_files.rs).
+pub(crate) fn before(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, page: bool) {
     crate::engine::warnings::ensure_loaded(state); // step F's patterns, read once
     reply::drop_if_elsewhere(state); // a reply belongs to the conversation it was started in
     follow_volume_settings_link(state); // a video's "Volume settings" pressed last frame (a wall screen's too)
@@ -240,11 +266,16 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     #[cfg(target_os = "android")]
     attach_android::poll(ctx, state);
     attach_step::draw(ctx, theme, state); // the picked file's attach step, until Send or Cancel
-    attach_send::offer_drop(ctx, state); // files dropped on the window go here (gui/drop_files.rs)
+    if page {
+        attach_send::offer_drop(ctx, state); // files dropped on the window go here (gui/drop_files.rs)
+    }
     crate::gui::pages::files::chat_card::apply(state); // what the Media cards asked last frame
     attach_send::next_queued(state); // then the next of several chosen together
 
-    if std::mem::take(&mut state.chat.pending_clipboard_paste) {
+    // A picture pasted with Ctrl+V (engine/frame_keys.rs sets the flag on the Chat page, and while
+    // the chat box shows): on the page, or into the box while its text box has the keyboard.
+    let typed_here = page || ctx.memory(|m| m.has_focus(egui::Id::unique(composer::INPUT_ID)));
+    if std::mem::take(&mut state.chat.pending_clipboard_paste) && typed_here {
         // Grab the PNG on the main thread (clipboard access); the upload runs on a
         // worker thread. If there is no image, egui's TextEdit handles the text paste.
         if let Some(png_bytes) = try_grab_clipboard_image_as_png() {
@@ -255,15 +286,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
     // (The live strip across the top, with Go Live and Open Studio, left this page on 2026-11-23:
     // they are the Studio page's, and the streams live now are listed on the Watch page.)
+}
 
-    // The rooms, the open room and the people: three columns on a desktop, one at a time on a
-    // phone (Android rung A1, chat/phone.rs).
-    if humanity_core::platform::device::phone() {
-        phone::columns(ctx, theme, state);
-    } else {
-        desktop_columns(ctx, theme, state);
-    }
-
+/// The windows a view of the chat opens, drawn after it: a person's card, Report, My code, the
+/// server and channel and group windows, the commands' help, Search and the pins; and the groups'
+/// refresh while a view of the chat shows. `page`: the Chat page, which also draws the call's
+/// windows (on every other page engine/frame_ui_run.rs draws them, the chat box's included).
+pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, page: bool) {
     // ── USER PROFILE MODAL ──
     if state.chat.chat_user_modal_open {
         draw_user_modal(ctx, theme, state);
@@ -274,8 +303,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
     // 1:1 voice call surfaces (v0.703): the incoming-call Accept/Decline
     // modal + the in-call bar with Hang up.
-    draw_incoming_call_modal(ctx, theme, state);
-    draw_call_bar(ctx, theme, state);
+    if page {
+        draw_incoming_call_modal(ctx, theme, state);
+        draw_call_bar(ctx, theme, state);
+    }
 
     // (v0.847.x: the Create Channel modal was removed — it was never opened
     // since v0.187; channel creation lives in Server Settings > Channels.)
@@ -454,11 +485,11 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if protected::draws_hidden_room(ui, theme, state) {
+    if !notices::is(&state.chat.chat_active_channel) && protected::draws_hidden_room(ui, theme, state) {
         return; // step G: a public room the protected setup leaves out shows one line instead
     }
     draw_channel_header(ui, theme, state);
-    draw_conversation(ui, theme, state);
+    draw_open(ui, theme, state, composer::Place::Page);
 }
 
 /// The open room's own header on a desktop: the room's name and description with Copy link, a
@@ -487,7 +518,9 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // continuous bar across the panel.
                 ui.set_min_width(ui.available_width());
                 let ac = state.chat.chat_active_channel.clone();
-                if ac.starts_with("dm:") {
+                if notices::is(&ac) {
+                    notices::draw_header(ui, theme); // the Notices, this device's list (chat/notices.rs)
+                } else if ac.starts_with("dm:") {
                     // DM header: back button + partner name. Plain "Back":
                     // the U+2190 arrow escape used here tofued (v0.723).
                     if widgets::Button::ghost(t("chat.page.back")).hint("chat.page.back_hint").show(ui, theme) {
@@ -620,57 +653,6 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
             });
         });
-}
-
-/// The conversation under the header, on a desktop and a phone alike: a direct message's notices,
-/// the message list and the input bar.
-fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    // A message to this person was refused by their "who can reach me" (step B): say so, with
-    // Send request, above the conversation.
-    org_chat::draw_strip(ui, theme, state); // an organisation's newest announcement (rung 3g)
-    if let Some(peer) = state.chat.chat_active_channel.strip_prefix("dm:").map(str::to_string) {
-        key_change::draw_key_change_notice(ui, theme, state, &peer); // their key changed: accept first
-        reach::draw_refusal_notice(ui, theme, state, &peer);
-        transfer_rows::draw(ui, theme, state, &peer); // files going device to device with them
-    }
-
-    // ── Message area ──
-    let active_channel = state.chat.chat_active_channel.clone();
-    let available = ui.available_rect_before_wrap();
-    // The input bar's height as last drawn, and what the text box may add (chat/composer.rs).
-    let (input_height, composer_cap) = composer::reserve(ui.ctx(), state, composer::Place::Page, available.height());
-
-    let messages_rect = egui::Rect::from_min_size(
-        available.min,
-        Vec2::new(available.width(), available.height() - input_height),
-    );
-    // Where the rows drawn now belong and the list's rectangle, for the chat videos' dock
-    // (chat/video_dock.rs: it sits at this list's top right, never over the header or the box).
-    let here = video_dock::origin_here(state);
-    state.chat.chat_video.note_chat_view(here, messages_rect);
-
-    // A Go to message waiting for its row (the chat videos' dock): the list neither sticks to its
-    // bottom nor animates while it waits, or egui's stick to the bottom would undo the jump to the
-    // row (it puts the offset back at the end every frame the list was at its end).
-    let going_to_row = state.chat.chat_video.go_to.is_some() || state.chat.chat_local_search.jump_waiting(std::time::Instant::now()); // or a found message
-    let reduce = state.prefs.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
-    let list = ui.scope_builder(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
-        crate::gui::widgets::fling::vertical(ui, "chat_messages_scroll", reduce, ScrollArea::vertical().stick_to_bottom(!going_to_row).animated(!going_to_row).auto_shrink([false, false]), |ui| {
-                rows::draw(ui, theme, state, &active_channel, None);
-            })
-            .inner_rect
-    });
-    // The list's rectangle as egui drew it, for the layout tests (chat/phone_layout_tests.rs: the
-    // rows above it and the bar under it are measured against it).
-    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(phone::MESSAGES_RECT_ID), list.inner));
-
-    // ── Input bar ──
-    let input_rect = egui::Rect::from_min_size(
-        egui::pos2(available.min.x, available.max.y - input_height),
-        Vec2::new(available.width(), input_height),
-    );
-
-    composer::draw(ui, theme, state, composer::Place::Page, input_rect, composer_cap);
 }
 
 /// Full-width press-and-HOLD confirmation button for a destructive native
@@ -2344,9 +2326,10 @@ fn paint_timestamp_pill(
 /// sent there (BUG-178, 2026-10-10). The relay refuses them too (`relay::handlers::utils::is_room`).
 /// And the scratchpad, which its label calls local-only: an edit or a pin there would carry its
 /// words to the server, though the server keeps none of it (the web chat's scratch pad rows are
-/// private rows the same way, app.js `SCRATCH_PAD_ROW`).
+/// private rows the same way, app.js `SCRATCH_PAD_ROW`). And the Notices (chat/notices.rs), this
+/// device's own list, which no server holds: nothing is fetched or sent for it.
 pub(crate) fn is_private_channel(channel: &str) -> bool {
-    channel.starts_with("dm:") || channel.starts_with("p2pgroup:") || channel.starts_with("org:") || channel == "scratchpad"
+    channel.starts_with("dm:") || channel.starts_with("p2pgroup:") || channel.starts_with("org:") || channel == "scratchpad" || notices::is(channel)
 }
 
 /// The composer was edited (v0.282.0): send `typing`, at most once every 3 seconds (the relay's

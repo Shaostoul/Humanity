@@ -283,6 +283,24 @@ mod tests {
         assert!(starts_with_signing_domain(&sign_in), "a sign-in's words open with a signing domain line");
     }
 
+    /// BUG-374 (closed 2026-11-22): a held part route's caller once signed `purpose\ntime`, a chat
+    /// line's shape, so a chat line whose content was the caller's purpose carried a caller's
+    /// signature. Every caller purpose opens with its domain line, so the chat refuses that text
+    /// even in the old shape, and the caller signs the v2 request now, whose bytes no chat text
+    /// that is allowed can produce. Seen red 2026-12-17 with `caller_purpose` leaving the domain
+    /// line off: "the chat refuses a caller's purpose as a line".
+    #[test]
+    fn a_held_callers_purpose_is_never_a_chat_line() {
+        let ts = 1_800_000_000_000u64;
+        for route in ["part", "restore", "finish"] {
+            let purpose = crate::held_seal::caller_purpose(route, "abc123", 7, 2, 4096);
+            assert!(starts_with_signing_domain(&purpose), "the chat refuses a caller's purpose as a line: {purpose:?}");
+            let preimage = request_preimage("example.org", &purpose, ts);
+            let chat_text = preimage.strip_suffix(&format!("\n{ts}")).expect("the time ends the preimage");
+            assert!(starts_with_signing_domain(chat_text), "the chat refuses the text a caller's signed request would need: {chat_text:?}");
+        }
+    }
+
     /// The point of round 2: the same request or sign-in for two servers is two different texts,
     /// whatever the purpose or nonce holds (the audience line comes before them).
     #[test]

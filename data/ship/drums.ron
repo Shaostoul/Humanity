@@ -1,0 +1,94 @@
+// HumanityOS DRUMS: the generated ship the world shows, where it stands, and how its shell is drawn
+// (docs/design/ship-geometry.md section 9, rung 1; docs/design/ship-generator.md section 9, rung 1).
+// Read by crates/humanity-ship/src/drums.rs; the running game reads it again when it changes.
+//
+// The shell itself is never written here. It comes from the order named below, through the ship
+// generator's plan (crates/humanity-ship/src/ship_gen/), as surfaces in memory: a new size is a new
+// order file, and every number of the shape is the generator's. What this file holds is what the
+// world does with it.
+//
+//   world_ship   the order in data/ship/orders/ whose ship stands in the world, always drawn: the
+//                player's home stands on its first ring (ship-generator.md rung 2,
+//                crates/humanity-ship/src/ring_plots.rs).
+//   home_at      where the corner of the world ship's first plot (p1, the default home) stands in
+//                the world (metres, y up): the ship stands wherever that puts it, its spin axis along
+//                the world's x (crates/humanity-ship/src/ring_plots.rs, `frame`). (0, 0, 0) keeps the
+//                home at the world's origin, where every f32 position is finest, and makes p1's
+//                home-local metres world metres, as the hand-built ship's p1 was.
+//   lineup       every size side by side at full scale, to fly round with F9 (the operator's first
+//                goal, 2026-12-18): the zone view shows every order in data/ship/orders/ this way
+//                unless one ship is asked for (the `zone_view_ship` showcase verb), smallest first,
+//                axes along x, each ship's floor lowest at start's y, centred along x at start's x,
+//                the first one's hull starting at start's z, then gap_m between hulls along +z.
+//                (0, 0, 9000) starts past the world ship's hull (colony_1m, its first ring 7,797 m
+//                round its axis, a few metres from home_at), with every floor about level with the
+//                home's. A new
+//                order file joins the row by itself.
+//   patches      the patch tree that draws every surface (crates/humanity-core/src/surface_patches.rs):
+//     grid           lines each way in one patch's mesh (16: 289 points, about 550 triangles)
+//     split_px       a patch splits when the gap between its triangles and the true curve passes
+//                    this many pixels on screen
+//     keep_split     a patch split last frame stays split down to this share of split_px, so a
+//                    patch at the line does not flicker
+//     max_angle_deg  a patch wider than this on screen splits too, so the patches near the eye are
+//                    small enough to cull
+//     max_depth      the deepest a patch may go
+//     max_leaves     at most this many patches drawn a frame (each is one draw); 2000 leaves the
+//                    lineup's roots (about 780, every size whole) more than half for splitting near the eye
+//     max_requests   at most this many patch builds asked for a frame
+//     build_ms       the time a frame may spend building patches
+//   materials    what each surface is made of, by its part's role (en.json's ship_gen.parts.<role>
+//                names them). "hull" means the order's own hull material (its hull_material line).
+//                thickness_m: the plate's depth through the surface; left out, it is the part's own
+//                depth, the thinner of its length and its depth (an end cap's 2 m, a shield's 10 m
+//                of water). A role not listed is other_material, at the part's own depth.
+//                skin: what holds it, for a material that cannot stand bare (a shield's water is
+//                held in tanks, a deck's soil lies on its plate): a material id, or "hull", drawn
+//                on every face of the part but a cut, where the material itself shows, and the
+//                faces `shows` lists. shows: those faces, of Inner (towards the axis: a deck's
+//                top, where the grass is), Outer, Side (across the axis, at either end).
+//   other_material   the rest's material.
+(
+    world_ship: "colony_1m",
+    home_at: (0.0, 0.0, 0.0),
+    lineup: (
+        start: (0.0, 0.0, 9000.0),
+        gap_m: 500.0,
+    ),
+    patches: (
+        grid: 16,
+        split_px: 1.5,
+        keep_split: 0.7,
+        max_angle_deg: 40.0,
+        max_depth: 22,
+        max_leaves: 2000,
+        max_requests: 48,
+        build_ms: 2.0,
+    ),
+    materials: [
+        // The pressure hull and its walls: the order's own material.
+        (role: "hull", material: "hull"),
+        (role: "end_cap", material: "hull"),
+        (role: "edge_wall", material: "hull"),
+        // The radiation shield: water, 10 t a square metre (master plan 1.5), held in tanks whose
+        // outer wall is the ship's outside (the water shows only where a cut opens them).
+        (role: "shield", material: "water", skin: Some("painted_tank_wall")),
+        (role: "end_cap_shield", material: "water", skin: Some("painted_tank_wall")),
+        (role: "edge_wall_shield", material: "water", skin: Some("painted_tank_wall")),
+        (role: "still_shield", material: "water", skin: Some("painted_tank_wall")),
+        (role: "still_shield_fore", material: "water", skin: Some("painted_tank_wall")),
+        (role: "still_shield_aft", material: "water", skin: Some("painted_tank_wall")),
+        // A band's glass roof: two pressure panes of laminated glass, 100 to 180 kg a square metre of
+        // roof (master plan 3.21, glass-roof.js); 150 kg at 2,500 kg a cubic metre is 60 mm.
+        (role: "roof", material: "glass_laminated", thickness_m: Some(0.06)),
+        // Under the grass: soil on the deck's plate, the underside's air, the floor zone's tanks.
+        // The deck: grass and soil on top, its steel plate underneath (seen from the underside).
+        (role: "deck", material: "soil_on_steel_deck", skin: Some("steel_panel"), shows: [Inner]),
+        (role: "cells", material: "homes_by_design"),
+        (role: "underside", material: "air"),
+        (role: "floor_zone", material: "water_and_tanks"),
+        // Radiators: white heat-rejection panels (data/ship/looks.ron draws them).
+        (role: "radiators", material: "radiator_panel"),
+    ],
+    other_material: "steel_panel",
+)

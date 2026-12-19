@@ -119,7 +119,7 @@ const EDITOR_FLOOR_TOLERANCE_M: f32 = 0.25;
 /// home in that box can stand anyone on, its top less the room a person needs to stand
 /// (`moves::STANDING_ROOM_M`, 2.0 m), give or take `EDITOR_FLOOR_TOLERANCE_M`. A 6 m homestead
 /// plot: feet up to 4.0 m, so the upper floor at 3.0 and any other floor its owner draws; a 3 m
-/// cabin plot: up to 1.0 m.
+/// plot of one storey: up to 1.0 m.
 ///
 /// It used to be the top less one 3.0 m storey (`STOREY_M`), which refused an honest close onto a
 /// floor at 3.5 m (a 2.5 m storey under the roof of a 6 m home) though the editor draws slabs at
@@ -486,15 +486,21 @@ mod tests {
         (out, held)
     }
 
-    /// The box of a plot of the ship file (data/blueprints/ship_structure.ron): p1, a homestead
-    /// plot, is 55 x 6 x 89 since ship homes increment 7 (two storeys); c1, a cabin's, 3 m tall.
-    fn plot_box(id: &str) -> Aabb {
-        let ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").as_path()).expect("the ship file");
-        ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("plot {id} in the ship file")).aabb()
+    /// The box of p1, a homestead plot of 55 x 6 x 89 at the ship's origin (two storeys since ship
+    /// homes increment 7). These tests were written on the seed ship's p1 (data/blueprints/
+    /// ship_structure.ron), and its points (the door at (53.5, 40.5), the Commons east of it at x 65
+    /// to 99, First Street down to z 195) stand in that frame; since the seed ship was deleted on
+    /// 2026-12-18 the box is the frozen two-storey ship's (`humanity_ship::test_homes`), the same
+    /// plot. The rules here judge any box; the generated world ship's plots are 21 x 6 x 34.
+    fn p1() -> Aabb {
+        let ship = humanity_ship::test_homes::two_storey_ship_unassembled();
+        ship.plots.iter().find(|p| p.id == "p1").expect("the two-storey ship's p1").aabb()
     }
 
-    fn p1() -> Aabb {
-        plot_box("p1")
+    /// A one-storey plot 3 m tall (the seed ship's cabin plots, c1 to c16, until 2026-12-18), off
+    /// to one side of p1.
+    fn low_plot() -> Aabb {
+        (Vec3::new(200.0, 0.0, 0.0), Vec3::new(206.0, 3.0, 4.0))
     }
 
     /// EVERY HONEST WALK IS TAKEN: a sprint at 15 updates a second for 20 s, the fastest walk the
@@ -782,7 +788,8 @@ mod tests {
 
     /// THE RELAY'S SHIP HAS ITS LINKS BY ID: today's ship has no teleporter aboard, so no jump in
     /// a shared zone is a link; a ship file with a teleporter pair in the Commons, named by ids,
-    /// gives the relay both ways through it. Seen red 2026-10-04 with `transit_link` matching the
+    /// gives the relay both ways through it, in ship metres (the Commons stood at (65, 0, 20) on the
+    /// seed ship; since 2026-12-18 wherever the generated ship puts it). Seen red 2026-10-04 with `transit_link` matching the
     /// zone and the entry pad only: "assertion failed: ship.transit_link(\"commons\",
     /// \"tp-west\", \"tp-north\").is_none()".
     #[test]
@@ -790,12 +797,13 @@ mod tests {
         assert!(GameWorld::new().transit.is_empty(), "the shipped ship has no teleporter in a shared zone");
         let mut ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(std::path::Path::new("data")).expect("the ship file");
         let commons = ship.zones.iter_mut().find(|z| z.id == "commons").expect("the Commons");
+        let corner = Vec3::from(commons.origin);
         let pad = |id: &str, pair: &str, x: f32, z: f32| humanity_ship::home_structure::PlacedStructure { id: id.into(), type_id: "teleporter".into(), pos: (x, 0.0, z), rot_deg: 0.0, pair: Some(pair.into()) };
         commons.body.structures = vec![pad("tp-west", "tp-east", 3.0, 30.0), pad("tp-east", "tp-west", 30.0, 30.0)];
         let links = ship.transit_links();
         assert_eq!(links.len(), 2);
         let l = ship.transit_link("commons", "tp-west", "tp-east").expect("the link by its ids");
-        assert_eq!(l.from_at, Vec3::new(68.0, 0.0, 50.0), "in ship metres: the Commons stands at (65, 0, 20)");
+        assert_eq!(l.from_at, corner + Vec3::new(3.0, 0.0, 30.0), "in ship metres: the Commons stands at {corner}");
         assert!(ship.transit_link("commons", "tp-west", "tp-north").is_none());
     }
 
@@ -832,8 +840,9 @@ mod tests {
     /// homestead plot, an editor close standing a person on the upper floor (feet 3.0 m, eyes 4.7)
     /// is accepted like one on the ground floor; one over the plot's top (feet 6.0) is refused, and
     /// so is one over the highest floor a 6 m home can stand anyone on (feet 4.3: the top less the
-    /// 2.0 m a person stands in, past the 0.25 m of rounding); on c1, a 3 m cabin plot, nothing
-    /// higher than 1.0 m. The relay has no copy of the home, so it cannot tell the upper floor from
+    /// 2.0 m a person stands in, past the 0.25 m of rounding); on a 3 m plot of one storey (the seed
+    /// ship's cabin plot c1 until 2026-12-18, a box made by hand since), nothing higher than 1.0 m.
+    /// The relay has no copy of the home, so it cannot tell the upper floor from
     /// mid-air: any height from the floor to that highest floor is taken (`on_a_floor_of`).
     ///
     /// Seen red 2026-10-20 on the rule before storeys (the plot's floor only): "an editor close on
@@ -849,6 +858,9 @@ mod tests {
         };
         let p1 = p1();
         assert_eq!(p1.1.y - p1.0.y, 6.0, "p1 is a two-storey plot");
+        // The shipped plots are as tall, so this is their rule too.
+        let shipped = humanity_ship::ship_structure::ShipStructure::load_ship_file(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").as_path()).expect("the ship file");
+        assert!(shipped.plots.iter().all(|p| p.size.1 == 6.0), "a shipped plot is not 6 m tall");
         let at = |feet: f32| Vec3::new(40.0, feet + 1.7, 30.0);
         let v = judge(p1, at(3.0));
         assert_eq!(v, Verdict::Accept, "an editor close on the upper floor of p1 was {v:?}");
@@ -857,12 +869,11 @@ mod tests {
         assert_eq!(judge(p1, at(6.0)), Verdict::Correct { reason: "editor_off_floor" }, "over the plot's top");
         assert_eq!(judge(p1, at(4.3)), Verdict::Correct { reason: "editor_off_floor" }, "past the highest floor a 6 m home can stand anyone on");
         assert_eq!(judge(p1, at(-0.5)), Verdict::Correct { reason: "editor_off_floor" }, "under the plot's floor");
-        let c1 = plot_box("c1");
-        assert_eq!(c1.1.y - c1.0.y, 3.0, "a cabin plot is one storey");
-        let cabin = |feet: f32| Vec3::new(c1.0.x + 1.5, feet + 1.7, c1.0.z + 1.2);
-        assert_eq!(judge(c1, cabin(0.0)), Verdict::Accept, "a cabin's floor");
-        assert_eq!(judge(c1, cabin(3.0)), Verdict::Correct { reason: "editor_off_floor" }, "a cabin has no upper floor");
-        assert_eq!(judge(c1, cabin(1.5)), Verdict::Correct { reason: "editor_off_floor" }, "nor a floor with less than 2.0 m under its roof");
+        let low = low_plot();
+        let on_low = |feet: f32| Vec3::new(low.0.x + 1.5, feet + 1.7, low.0.z + 1.2);
+        assert_eq!(judge(low, on_low(0.0)), Verdict::Accept, "a 3 m plot's floor");
+        assert_eq!(judge(low, on_low(3.0)), Verdict::Correct { reason: "editor_off_floor" }, "a 3 m plot has no upper floor");
+        assert_eq!(judge(low, on_low(1.5)), Verdict::Correct { reason: "editor_off_floor" }, "nor a floor with less than 2.0 m under its roof");
     }
 
     /// A FLOOR AT ANY HEIGHT THE EDITOR DRAWS IS TAKEN, NOT ONLY EVERY 3.0 M (ship homes increment

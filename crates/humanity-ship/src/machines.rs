@@ -1026,8 +1026,8 @@ pub struct MachineHome {
     /// The SHIP's machine file this household shares (increment 1a of
     /// docs/design/ship-homes-and-logistics.md), named relative to this file's folder
     /// (`Some("ship.ron")`). `load` merges that file's rows in, and `save` writes them back
-    /// there instead of into this file: a row belongs to the ship file when its `zone` is not
-    /// "home", and a connection when either end is such a row. Every shipped household file names
+    /// there instead of into this file: a row belongs to the ship file when its `zone` is neither
+    /// "home" nor "home-pod" (`is_ship_zone`), and a connection when either end is such a row. Every shipped household file names
     /// it (home_solo.ron too since 2026-11-21), so every household's world draws the ship's
     /// machines; the merged rows are the SHIP'S (`owner`), and a household's figures count only
     /// its own. None (the default) = a self-contained file, every row its own.
@@ -1114,7 +1114,7 @@ pub struct HouseholdMachines {
 
 /// The ship's share of a merged machine layout (increment 1a of
 /// docs/design/ship-homes-and-logistics.md). Rows and connections are told apart by zone (a
-/// row whose `zone` is not "home" is the ship's), but loops and conduit nodes carry no zone, so
+/// row whose `zone` is neither "home" nor "home-pod" is the ship's: `is_ship_zone`), but loops and conduit nodes carry no zone, so
 /// `load` records which ones came from the ship file and the save sends exactly those back.
 #[derive(Debug, Clone, Default)]
 pub struct ShipPart {
@@ -1599,9 +1599,9 @@ pub fn placement_item_id(machine_type: &str) -> String {
 /// Resolve which household machine file to load and save: the live save's start and household
 /// (`persistence::live_save::active_home`, ship homes increment 6), looked up in
 /// data/homes/starts.ron
-/// (`Starts::household`): a homestead's family is home.ron, its solo home_solo.ron (the
-/// one-person self-sufficient design, `docs/design/homestead-solo-design.md`), a cabin
-/// cabin.ron. A household the start lacks is its first, a start the file lacks the default's.
+/// (`Starts::household`): the homestead on a cell of the ring holds one person, home_cell.ron
+/// (2026-12-18; until then a homestead's family was home.ron, its solo home_solo.ron and a cabin
+/// cabin.ron). A household the start lacks is its first, a start the file lacks the default's.
 /// Before the starts it was one setting per install (Settings, "Home Design"); now each save
 /// carries its own. Reads the starts file at each call (startup, world-load and save frequency
 /// only, never per frame).
@@ -1799,9 +1799,12 @@ impl MachineHome {
         locked.contains(from) || locked.contains(to)
     }
 
-    /// True when a row in `zone` belongs to the ship's machine file rather than a home's.
+    /// True when a row in `zone` belongs to the ship's machine file rather than a home's: any zone
+    /// but the home (`default_machine_zone`) and the home's pod under its plot
+    /// (`ship_structure::HOME_POD_ZONE_ID`, 2026-12-18), which is the household's, saved in its own
+    /// file and counted in its own figures.
     pub fn is_ship_zone(zone: &str) -> bool {
-        zone != default_machine_zone()
+        zone != default_machine_zone() && zone != crate::ship_structure::HOME_POD_ZONE_ID
     }
 
     /// Every machine id (instances and array cells) that belongs to the ship file.
@@ -1821,8 +1824,8 @@ impl MachineHome {
     /// A CONNECTION goes with the ship only when it touches a ship row and neither end is one of
     /// the household's (ship homes increment 6, lane 1A): a wire from the household's battery to
     /// a Commons machine is the household's, kept in its own file, because every household file
-    /// that merges the ship file gets the ship's connections too, and a cabin has no battery_7 for
-    /// the family home's wires to name. Until lane 1A any wire touching a ship row went to the
+    /// that merges the ship file gets the ship's connections too, and the cell home has no battery_7
+    /// for the family home's wires to name. Until lane 1A any wire touching a ship row went to the
     /// ship file, so a Dev save moved the family home's three Commons power wires back there.
     fn split_for_save(&self, ship_overrides: &BTreeMap<String, MachineDef>) -> (MachineHome, Option<MachineHome>) {
         if self.ship_machines.is_none() {
@@ -3353,8 +3356,7 @@ mod tests {
 
     /// Which household machine file loads is the live save's start and household, looked up in
     /// data/homes/starts.ron, never a setting of the install (ship homes increment 6): a
-    /// homestead's family is home.ron, its solo home_solo.ron, a cabin cabin.ron, and the file
-    /// each names loads. The start and household are given straight to `home_ron_path` since the
+    /// homestead's one household is home_cell.ron (2026-12-18), and the file it names loads. The start and household are given straight to `home_ron_path` since the
     /// crate split's rung 0 (the live save that names them is above the ship,
     /// `persistence::live_save::active_home_machines_path`, and the ship's tests may not reach up
     /// into it).
@@ -3365,11 +3367,9 @@ mod tests {
     #[test]
     fn the_household_file_comes_from_the_start() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        for (start, household, file) in [
-            ("homestead", "family", "home.ron"),
-            ("homestead", "solo", "home_solo.ron"),
-            ("cabin", "solo", "cabin.ron"),
-        ] {
+        // The homestead on a cell of the ring holds one person (2026-12-18); its file is
+        // home_cell.ron, and a household it has no row for takes its first.
+        for (start, household, file) in [("homestead", "solo", "home_cell.ron"), ("homestead", "family", "home_cell.ron")] {
             let path = home_ron_path(&data, start, household);
             assert_eq!(path, data.join("machines").join(file), "a {start} for {household}");
             assert!(MachineHome::load(&path).is_some(), "{} loads", path.display());
@@ -3489,27 +3489,26 @@ mod tests {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
         let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&root.join("data"), None)
             .expect("the shipped ship assembles");
-        let home_zone = &ship.zones[ship.home_zone_index()];
-        // Only the sub-zones INSIDE the acre are rooms (the mothership's macro districts moved
-        // to ship level in increment 1a; the filter stays as the guard). Room rects are home-local
-        // and machine offsets are measured from the design's trunk (minimum-home rung 1): the
-        // trunk added back, they compare directly wherever the plot is.
-        let (tx, tz) = crate::ship_structure::HomeDesign::load(&root.join("data"), "homestead").expect("the homestead design").trunk;
-        let rooms: std::collections::HashMap<&str, &crate::home_structure::Zone> = home_zone
-            .body
+        // The shipped homestead with its household (the ring's, 2026-12-18), and the two-storey
+        // homestead with the acre's two (`crate::test_homes`), each with its least count.
+        let shipped = ship.home_design().expect("the home on its plot is a design");
+        let homes = [(shipped, vec!["home_cell.ron"], 9, 20), (crate::test_homes::two_storey_homestead(), crate::test_homes::TWO_STOREY_HOUSEHOLDS.to_vec(), 20, 30)];
+        for (design, files, least_rooms, least_machines) in homes {
+        // Only the sub-zones INSIDE the home's box are rooms (the mothership's macro districts
+        // moved to ship level in increment 1a; the filter stays as the guard). Room rects are
+        // home-local and machine offsets are measured from the design's trunk (minimum-home rung
+        // 1): the trunk added back, they compare directly wherever the plot is.
+        let (tx, tz) = design.trunk;
+        let body = &design.body;
+        let rooms: std::collections::HashMap<&str, &crate::home_structure::Zone> = body
             .zones
             .iter()
-            .filter(|z| {
-                z.origin.0 >= 0.0
-                    && z.origin.2 >= 0.0
-                    && z.origin.0 + z.size.0 <= home_zone.body.width
-                    && z.origin.2 + z.size.2 <= home_zone.body.depth
-            })
+            .filter(|z| z.origin.0 >= 0.0 && z.origin.2 >= 0.0 && z.origin.0 + z.size.0 <= body.width && z.origin.2 + z.size.2 <= body.depth)
             .map(|z| (z.id.as_str(), z))
             .collect();
-        assert!(rooms.len() >= 20, "the acre is partitioned into rooms, got {}", rooms.len());
+        assert!(rooms.len() >= least_rooms, "the home is partitioned into rooms, got {}", rooms.len());
 
-        for file in ["home.ron", "home_solo.ron"] {
+        for file in files {
             let home = MachineHome::load(&root.join("data").join("machines").join(file))
                 .unwrap_or_else(|| panic!("{file} parses"));
             let mut checked = 0usize;
@@ -3540,7 +3539,8 @@ mod tests {
                 );
                 checked += 1;
             }
-            assert!(checked > 30, "{file}: expected a furnished home, only checked {checked} machines");
+            assert!(checked > least_machines, "{file}: expected a furnished home, only checked {checked} machines");
+        }
         }
     }
 
@@ -4616,7 +4616,7 @@ mod tests {
         let text = std::fs::read_to_string(root.join("data").join("piping").join("pipe_materials.ron")).expect("the catalog");
         let catalog = humanity_core::run_materials::RunMaterials::parse(&text).expect("the catalog parses");
         let mut pinned = 0usize;
-        for file in ["home.ron", "home_solo.ron", "ship.ron", "cabin.ron"] {
+        for file in ["home.ron", "home_solo.ron", "home_cell.ron", "ship.ron"] {
             let home = MachineHome::load_file(&root.join("data").join("machines").join(file))
                 .unwrap_or_else(|| panic!("{file} parses"));
             for c in &home.connections {
@@ -5054,12 +5054,13 @@ mod tests {
         let near_moved = moved.iter().find(|p| p.id == "near").unwrap();
         assert!((near_moved.pos.0 - near.pos.0 - 5.0).abs() < 1e-5, "the row follows the trunk: {} then {}", near.pos.0, near_moved.pos.0);
 
-        // The shipped acre: every home row is its zone's corner + the design's trunk + its offset.
+        // The two-storey acre (the test fixture since 2026-12-18): every home row is its zone's
+        // corner + the design's trunk + its offset.
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("assembles");
+        let ship = crate::test_homes::two_storey_ship();
         let zones = ship.zone_rects();
         let homez = zones.iter().find(|z| z.id == "home").expect("the home zone");
-        let (tx, tz) = crate::ship_structure::HomeDesign::load(&data, "homestead").expect("the homestead design").trunk;
+        let (tx, tz) = crate::test_homes::two_storey_homestead().trunk;
         assert_eq!(homez.frame, (tx, 0.0, tz), "the home zone is measured from the design's trunk");
         let layout = MachineHome::load(&data.join("machines").join("home.ron")).expect("home.ron loads");
         let placed = layout.placements(&std::collections::HashMap::new(), Some(&zones));
@@ -5132,9 +5133,9 @@ mod tests {
         }
         assert_eq!(ship_only.arrays.len(), 1, "the Commons' nutrition towers");
         assert_eq!(ship_only.connections.len(), 2, "the 2 connections between the ship's own rows");
-        // Since 2026-11-21 (game-setting-and-intro.md rung 2) also Cabin Block A's shared respawner and
-        // General Services' respawner and bunks.
-        let shared = ["commons", "commons-2", "cabins-1", "general-services-1"];
+        // Since 2026-11-21 (game-setting-and-intro.md rung 2) also General Services' respawner and
+        // bunks (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
+        let shared = ["commons", "commons-2", "general-services-1"];
         assert!(ship_only.all_instances().iter().all(|i| shared.contains(&i.zone.as_str())), "every row stands in a shared zone");
         // Since 2026-11-21 (`owner`) the Commons' machines are the ship's, on the ship's own supply:
         // no household wire reaches them (home.ron's battery_7 powered three until then), and the
@@ -5150,14 +5151,18 @@ mod tests {
             assert!(solo_ids.iter().any(|i| i == id), "{id} is merged into the solo home too");
         }
 
-        // Every Commons machine stands where it stood before the split.
+        // Every Commons machine stands where it stood before the split, in the Commons: its old
+        // absolute place less the seed ship's Commons corner (65, 0, 20), on the Commons wherever
+        // the ring puts it (2026-12-18).
         let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles");
+        let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the ring has its Commons").origin;
         let placed = merged.placements(&std::collections::HashMap::new(), Some(&ship.zone_rects()));
         for (id, was) in [("mush_c1", (76.5, 0.0, 49.0)), ("aqua_c1", (76.5, 0.0, 44.0)), ("market_c1", (97.0, 0.0, 32.0)), ("market_c3", (97.0, 0.0, 60.0)), ("ctower_0", (79.0, 0.0, 44.0)), ("apoth_c2", (86.5, 0.0, 52.0))] {
             let p = placed.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("{id} is placed"));
+            let want = (was.0 - 65.0 + commons.0, was.1 + commons.1, was.2 - 20.0 + commons.2);
             assert!(
-                (p.pos.0 - was.0).abs() < 1e-4 && (p.pos.1 - was.1).abs() < 1e-4 && (p.pos.2 - was.2).abs() < 1e-4,
-                "{id} stands at {:?}, it stood at {was:?}",
+                (p.pos.0 - want.0).abs() < 1e-3 && (p.pos.1 - want.1).abs() < 1e-3 && (p.pos.2 - want.2).abs() < 1e-3,
+                "{id} stands at {:?}, not {want:?} in the Commons",
                 p.pos
             );
         }
@@ -5251,7 +5256,8 @@ mod tests {
     fn a_run_between_zones_measures_in_ship_metres() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let layout = MachineHome::load(&data.join("machines").join("home.ron")).expect("home.ron loads");
-        let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("assembles");
+        // The two-storey acre beside the seed ship's Commons (`crate::test_homes`, 2026-12-18).
+        let ship = crate::test_homes::two_storey_ship();
         let zones = ship.zone_rects();
         let real = layout.run_length("battery_7", "mushhum_c1", Some(&zones)).expect("both are placed");
         let expect = (73.5f32 * 73.5 + 14.8 * 14.8).sqrt(); // (3, 34.2) to (65 + 11.5, 20 + 29)
@@ -5320,7 +5326,7 @@ mod tests {
     /// NO HOUSEHOLD OVERRIDES A TYPE THE SHIP PLACES (minimum-home rung 1, 2026-12-12; before it,
     /// ship homes increment 6 held every type two files defined to be the same, field for field).
     /// Every type is defined once, in data/machines/catalog.ron, so a chair is the same chair in the
-    /// Commons, the family home, the one-person home and a cabin by construction. What can still
+    /// Commons, the family home, the one-person home and the cell home by construction. What can still
     /// split is an override: a household file's `overrides` win over the ship's rows too once the
     /// ship file is merged in (`merge_ship_machines`), so a household that overrode the tent
     /// humidifier would change the Commons' humidifier in its own game only. So no file that merges
@@ -5338,7 +5344,7 @@ mod tests {
             assert!(ship.catalog.contains_key(&i.machine), "ship.ron's {} is a {} the catalog does not define", i.id, i.machine);
         }
         let mut merging = 0;
-        for f in ["home.ron", "home_solo.ron", "cabin.ron"] {
+        for f in ["home_cell.ron", "home.ron", "home_solo.ron"] {
             let home = MachineHome::load_file(&machines.join(f)).unwrap_or_else(|| panic!("{f} parses"));
             if home.ship_machines.as_deref() != Some("ship.ron") {
                 continue;
@@ -5358,6 +5364,11 @@ mod tests {
     /// share counts the ship's rows and what they draw, and a file that links no ship file is all
     /// the household's.
     ///
+    /// The home pod's rows (zone "home-pod", 2026-12-18) are the household's too: seen red that day
+    /// with `is_ship_zone` true for every zone but "home", as the pod went in: "home_cell.ron: the
+    /// ship's rows are its shared zones' rows" (the pod's rows among them) (and the engine's day soak found the pod's
+    /// battery on the ship's feed, its smelter and workbench off the Home page).
+    ///
     /// Seen red 2026-11-21 with `owner_of` calling every row the household's (the figures as they
     /// added up before): "home.ron: the ship's rows are its shared zones' rows". The same run
     /// failed `buildability_seed_home_power_circuit_is_connected` and
@@ -5368,11 +5379,23 @@ mod tests {
     fn a_households_meters_count_only_its_own_machines_and_the_ships_are_the_ships() {
         let machines = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
         let station = MeterBasis { life_support_on_grid: false, recorded: None };
-        for file in ["home.ron", "home_solo.ron", "cabin.ron"] {
+        for file in ["home_cell.ron", "home.ron", "home_solo.ron"] {
             let home = MachineHome::load(&machines.join(file)).unwrap_or_else(|| panic!("{file} loads"));
             let all = home.all_instances();
             let ship: Vec<&MachineInstance> = all.iter().filter(|i| home.owner_of(i) == Owner::Ship).collect();
-            assert!(ship.iter().all(|i| i.zone != "home") && all.iter().filter(|i| i.zone != "home").count() == ship.len(), "{file}: the ship's rows are its shared zones' rows");
+            let own_zone = |z: &str| z == "home" || z == crate::ship_structure::HOME_POD_ZONE_ID;
+            assert!(ship.iter().all(|i| !own_zone(&i.zone)) && all.iter().filter(|i| !own_zone(&i.zone)).count() == ship.len(), "{file}: the ship's rows are its shared zones' rows");
+            // The home pod's rows (zone "home-pod", under the plot: home-grid.md section 3) are the
+            // household's, and the save keeps them in its own file.
+            let pod: Vec<&MachineInstance> = all.iter().filter(|i| i.zone == crate::ship_structure::HOME_POD_ZONE_ID).collect();
+            if file == "home_cell.ron" {
+                assert!(!pod.is_empty(), "{file}: the home pod has machines");
+            }
+            let kept = home.household_rows();
+            for i in &pod {
+                assert_eq!(home.owner_of(i), Owner::Household, "{file}: the home pod's {} is the household's", i.id);
+                assert!(kept.instances.iter().any(|k| k.id == i.id), "{file}: the save sends the home pod's {} to the ship's file", i.id);
+            }
             assert!(ship.iter().any(|i| i.id == "ctower_0") && ship.iter().any(|i| i.id == "respawn_pod_gs"), "{file}: the Commons garden and General Services' pod are the ship's");
             assert_eq!(home.owner_of_id("ctower_0"), Some(Owner::Ship), "{file}");
             if let Some(power) = home.utility_meters(4.5, station).into_iter().find(|m| m.utility == "power") {
@@ -5403,9 +5426,9 @@ mod tests {
     /// The family home's battery bank powers the Commons' tent humidifier, CO2 fan and fish tank
     /// pump. Those three wires are home.ron's: a Dev save of the family layout writes them to
     /// home.ron and none to ship.ron, the save's household rows keep them through a round trip,
-    /// and a cabin, which merges ship.ron too, has no connection naming a machine it lacks (the
-    /// wires used to be ship.ron's, so every cabin carried three wires from a battery_7 it does
-    /// not have).
+    /// and the cell home, which merges ship.ron too, has no connection naming a machine it lacks
+    /// (the wires used to be ship.ron's, so every cabin carried three wires from a battery_7 it
+    /// did not have; the cabins went 2026-12-18).
     ///
     /// Seen red 2026-10-12 with `split_for_save` sending every wire that touches a ship row to the
     /// ship file (the code before lane 1A): "battery_7 -> mushhum_c1 went into ship.ron".
@@ -5417,7 +5440,7 @@ mod tests {
     fn a_household_wire_to_a_ship_row_stays_with_the_household() {
         let src = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
         let dir = humanity_core::test_temp::dir("household_wire");
-        for f in ["home.ron", "ship.ron", "cabin.ron"] {
+        for f in ["home.ron", "ship.ron", "home_cell.ron"] {
             std::fs::copy(src.join(f), dir.join(f)).unwrap();
         }
         let wires = [("battery_7", "mushhum_c1"), ("battery_7", "mushfan_c1"), ("battery_7", "aqua_c1")];
@@ -5447,11 +5470,11 @@ mod tests {
         for w in wires {
             assert_eq!(has(&again, w), 1, "{} -> {} comes back once from the save", w.0, w.1);
         }
-        // A cabin merges ship.ron and names nothing it lacks.
-        let cabin = MachineHome::load(&dir.join("cabin.ron")).expect("cabin.ron loads merged");
-        let ids: std::collections::HashSet<String> = cabin.all_instances().into_iter().map(|i| i.id).collect();
-        for c in &cabin.connections {
-            assert!(ids.contains(&c.from) && ids.contains(&c.to), "a cabin's wire {} -> {} names a machine it does not have", c.from, c.to);
+        // The cell home merges ship.ron and names nothing it lacks.
+        let cell = MachineHome::load(&dir.join("home_cell.ron")).expect("home_cell.ron loads merged");
+        let ids: std::collections::HashSet<String> = cell.all_instances().into_iter().map(|i| i.id).collect();
+        for c in &cell.connections {
+            assert!(ids.contains(&c.from) && ids.contains(&c.to), "the cell home's wire {} -> {} names a machine it does not have", c.from, c.to);
         }
     }
 

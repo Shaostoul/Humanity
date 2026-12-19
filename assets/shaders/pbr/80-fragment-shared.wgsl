@@ -233,10 +233,13 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
 // body's material carries its own sunlight in params2 (rgb, w = strength;
 // lib.rs from renderer::key_lights::sky_body_params). Every other material has
 // params2 zero, read as absent; the cloud deck (type 15) uses params2 for its
-// slab and is never a sky body. Rust twin: key_lights::celestial_sun_for.
+// slab, and a ship look (type 29, engine/zone_view.rs) its pattern with the
+// second colour in w, so neither is ever a sky body (a ship look read as one
+// was lit by a "sun" of (1012, 12, 2.5): solid red, 2026-12-18). Rust twin:
+// key_lights::celestial_sun_for.
 fn is_sky_body() -> bool {
     let t = material.params.z;
-    return material.params2.w > 0.0 && !(t >= 14.5 && t < 15.5);
+    return material.params2.w > 0.0 && !(t >= 14.5 && t < 15.5) && !(t >= 28.5 && t < 29.5);
 }
 
 // The sun this fragment is lit by: rgb, w = strength (2.5 at full day).

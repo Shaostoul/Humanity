@@ -2,7 +2,7 @@
 
 > **Status:** plan (2026-11-14). Built today: the desktop app for Windows, Linux and macOS (CI makes
 > all four builds on every release, `.github/workflows/build-desktop.yml`) and the web app (PWA,
-> `web/shared/manifest.json` and `web/shared/sw.js`). Not built: iOS, any store listing,
+> `web/shared/manifest.json` and `web/sw.js`). Not built: iOS, any store listing,
 > any operating-system trust label.
 >
 > **Checked against the code 2026-12-11:** the status line said Android was not built; the Android
@@ -761,9 +761,11 @@ world follows with its own lighter settings.
      (`gated.json` beside its files, written when the hold is read after the download, again with the
      hourly read while it waits, and when the app goes to the background), and never once a hold for it
      is saved: its files are dropped instead (`data_sync::commit`, given the saved holds). A program
-     release needs no such stamp: Android installs its APK only after the hand-off's own read. Not
-     handled, said plainly: a release that turns a file into a folder, or a folder into a file, is
-     never moved in by this sync (BUG-431).
+     release needs no such stamp: Android installs its APK only after the hand-off's own read. A
+     release that turns a file into a folder, or a folder into a file, could never be moved in by this
+     sync, so none is made: since 2026-12-17 `just tag` refuses one (`scripts/check-path-kinds.js`,
+     against every path the release's folders ever held; BUG-431), and a change of layout takes a new
+     name. Checked against the code 2026-12-17.
      Staging a release drops the files of older releases still waiting (a release of files only staged
      and not yet moved in): the new release was planned against the folder as it is, and the older
      files, moved in later, would put back what it changed back. The plan is made on the download's own

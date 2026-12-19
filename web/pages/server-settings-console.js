@@ -387,7 +387,7 @@
       keyBtn.addEventListener('click', function () {
         const key = (document.getElementById('fed-add-key').value || '').trim().toLowerCase();
         // A server key is Dilithium3 since 2026-09-06: 3,904 hex characters (handlers/federation.rs SERVER_KEY_HEX_LEN).
-        if (!/^[0-9a-f]{3904}$/.test(key)) { status('fed-status', 'A server key is 3,904 hexadecimal characters: copy it from the other server\'s Host Node page.', false); return; }
+        if (!/^[0-9a-f]{3904}$/.test(key)) { status('fed-status', window.i18n.t('server_settings.federation.key_length', { n: 3904 }), false); return; }
         const inputs = { key: key };
         const name = (document.getElementById('fed-add-key-name').value || '').trim();
         if (name) inputs.name = name;

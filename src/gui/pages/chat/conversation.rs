@@ -1,0 +1,80 @@
+//! What is open in the chat under its header: the Notices' list (chat/notices.rs) or a room's
+//! conversation, its notices, its rows and the box you type in. One drawer for the Chat page's
+//! centre, a phone's single column (chat/phone.rs) and the chat box on every other page
+//! (gui/chat_box.rs); `Place` says which, and the few things only the page does (the chat videos'
+//! dock, the layout tests' rectangle) look at it. Moved out of chat.rs with the chat box
+//! (navigation-redesign.md 13.17, 2026-12-18).
+
+use egui::{ScrollArea, Vec2};
+
+use super::{composer, key_change, notices, org_chat, phone, protected, reach, rows, transfer_rows, video_dock};
+use crate::gui::theme::Theme;
+use crate::gui::GuiState;
+
+/// What is open, under its header: the Notices' list (chat/notices.rs), or the conversation (a
+/// public room the protected setup leaves out shows its one line instead). The Chat page's centre,
+/// a phone's, and the chat box's (gui/chat_box.rs), one drawer for all three. `place`: where.
+pub(crate) fn draw_open(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place: composer::Place) {
+    if notices::is(&state.chat.chat_active_channel) {
+        notices::draw(ui, theme, state, place == composer::Place::Box);
+    } else if !protected::draws_hidden_room(ui, theme, state) {
+        draw_conversation(ui, theme, state, place);
+    }
+}
+
+/// The conversation under the header, on a desktop and a phone alike, and in the chat box on the
+/// other pages (`place`, gui/chat_box.rs): a direct message's notices, the message list and the
+/// input bar.
+fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place: composer::Place) {
+    // A message to this person was refused by their "who can reach me" (step B): say so, with
+    // Send request, above the conversation.
+    org_chat::draw_strip(ui, theme, state); // an organisation's newest announcement (rung 3g)
+    if let Some(peer) = state.chat.chat_active_channel.strip_prefix("dm:").map(str::to_string) {
+        key_change::draw_key_change_notice(ui, theme, state, &peer); // their key changed: accept first
+        reach::draw_refusal_notice(ui, theme, state, &peer);
+        transfer_rows::draw(ui, theme, state, &peer); // files going device to device with them
+    }
+
+    // ── Message area ──
+    let active_channel = state.chat.chat_active_channel.clone();
+    let available = ui.available_rect_before_wrap();
+    // The input bar's height as last drawn, and what the text box may add (chat/composer.rs).
+    let (input_height, composer_cap) = composer::reserve(ui.ctx(), state, place, available.height());
+
+    let messages_rect = egui::Rect::from_min_size(
+        available.min,
+        Vec2::new(available.width(), available.height() - input_height),
+    );
+    // Where the rows drawn now belong and the list's rectangle, for the chat videos' dock
+    // (chat/video_dock.rs: it sits at this list's top right, never over the header or the box).
+    // The Chat page's alone: in the chat box the dock finds a free spot of the page, as on any page.
+    if place == composer::Place::Page {
+        let here = video_dock::origin_here(state);
+        state.chat.chat_video.note_chat_view(here, messages_rect);
+    }
+
+    // A Go to message waiting for its row (the chat videos' dock): the list neither sticks to its
+    // bottom nor animates while it waits, or egui's stick to the bottom would undo the jump to the
+    // row (it puts the offset back at the end every frame the list was at its end).
+    let going_to_row = state.chat.chat_video.go_to.is_some() || state.chat.chat_local_search.jump_waiting(std::time::Instant::now()); // or a found message
+    let reduce = state.prefs.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
+    let list = ui.scope_builder(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
+        crate::gui::widgets::fling::vertical(ui, "chat_messages_scroll", reduce, ScrollArea::vertical().stick_to_bottom(!going_to_row).animated(!going_to_row).auto_shrink([false, false]), |ui| {
+                rows::draw(ui, theme, state, &active_channel, None);
+            })
+            .inner_rect
+    });
+    // The list's rectangle as egui drew it, for the layout tests (chat/phone_layout_tests.rs: the
+    // rows above it and the bar under it are measured against it).
+    if place == composer::Place::Page {
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(phone::MESSAGES_RECT_ID), list.inner));
+    }
+
+    // ── Input bar ──
+    let input_rect = egui::Rect::from_min_size(
+        egui::pos2(available.min.x, available.max.y - input_height),
+        Vec2::new(available.width(), input_height),
+    );
+
+    composer::draw(ui, theme, state, place, input_rect, composer_cap);
+}

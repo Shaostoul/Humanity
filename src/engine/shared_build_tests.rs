@@ -20,6 +20,21 @@ fn ship(plot: &str) -> ShipStructure {
     ShipStructure::load_and_assemble_shipped(&data_dir(), Some(plot)).expect("the shipped ship assembles")
 }
 
+/// A point on the floor of plot `id` of the shipped ship, `x` and `z` in from its corner. (The
+/// seed ship's plots were 55 x 89 m, p2 99 m south of p1, until 2026-12-18; the generated ship's are
+/// 21 x 34 m, in a row along the ship's length.)
+fn in_plot(id: &str, x: f32, z: f32) -> Vec3 {
+    let s = ship("p1");
+    let p = s.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("the ship has {id}"));
+    Vec3::new(p.origin.0 + x, p.origin.1, p.origin.2 + z)
+}
+
+/// A point on the Commons' floor, `x` and `z` in from its corner (the seed ship's (65, 0, 20)
+/// until 2026-12-18).
+fn in_commons(x: f32, z: f32) -> Vec3 {
+    BuildFrames::of_ship(&ship("p1")).get("zone:commons").expect("the Commons' frame").origin + Vec3::new(x, 0.0, z)
+}
+
 /// The relay's clock, Unix seconds.
 const T: f64 = 1_759_500_000.0;
 
@@ -175,7 +190,9 @@ fn asks_for(frame: &str) -> serde_json::Value {
 /// shell piece in your own yard goes to the server and a chest stays in your home; a foundation
 /// over your plot's line is refused for the plot rule; someone else's plot refuses a wall as theirs
 /// and a chest for its kind; the Commons refuses a wall without the ship-editing rank and takes it
-/// with the rank, but never a chest; a corridor takes nothing (with the rank its own words); the
+/// with the rank, but never a chest; a corridor takes nothing (with the rank its own words: since
+/// 2026-12-18 shown off every place, at the empty row of p1's pair, as the generated ship's
+/// corridors are a metre long and no point of the build grid falls inside one); the
 /// Dev mode is exempt from nothing; a guest builds on no plot but in the Commons with the rank; and
 /// a wall reaching past the Commons' edge is refused for that.
 ///
@@ -212,7 +229,9 @@ fn the_gate_in_and_out_of_the_shared_world() {
     fn row<'a>(what: &'a str, joined: bool, dev: bool, ship: &'a ShipStructure, bp: &'a str, at: (f32, f32), ranks: Ranks, want: Gate) -> Row<'a> {
         Row { what, joined, dev, ship, bp, at, planet: false, ranks, want }
     }
-    let (yard, commons, their_plot, corridor) = ((30.0, 20.0), (80.0, 40.0), (30.0, 140.0), (60.0, 40.0));
+    let xz = |v: Vec3| (v.x, v.z);
+    let (yard, commons, their_plot, corridor) = (xz(in_plot("p1", 10.0, 10.0)), xz(in_commons(16.0, 30.0)), xz(in_plot("p2", 10.0, 10.0)), xz(in_plot("p1", 31.0, 17.0)));
+    assert!(BuildFrames::of_ship(&p1).frame_at(Vec3::new(corridor.0, 0.0, corridor.1)).is_none(), "the empty row beside p1 is in no frame");
     let mut rows = vec![
         row("offline, your yard", false, false, &p1, "wood_wall", yard, none, Gate::Private),
         row("offline, the Commons", false, false, &p1, "wood_wall", commons, none, plot_rule(false)),
@@ -221,7 +240,7 @@ fn the_gate_in_and_out_of_the_shared_world() {
         row("offline guest, the default plot's yard", false, false, &guest, "wood_wall", yard, none, plot_rule(true)),
         row("joined, your yard, a wall", true, false, &p1, "wood_wall", yard, none, Gate::Shared("plot:p1".into())),
         row("joined, your yard, a chest", true, false, &p1, "storage_chest", yard, none, Gate::Private),
-        row("joined, a foundation over your plot's line", true, false, &p1, "wood_foundation", (54.0, 40.0), none, plot_rule(false)),
+        row("joined, a foundation over your plot's line", true, false, &p1, "wood_foundation", xz(in_plot("p1", 20.0, 17.0)), none, plot_rule(false)),
         row("joined, someone else's plot, a wall", true, false, &p1, "wood_wall", their_plot, none, theirs(Why::NotYourPlot)),
         row("joined, someone else's plot, a chest", true, false, &p1, "storage_chest", their_plot, none, shells.clone()),
         row("joined, the Commons, no rank", true, false, &p1, "wood_wall", commons, none, theirs(Why::ShipRank)),
@@ -233,8 +252,9 @@ fn the_gate_in_and_out_of_the_shared_world() {
         row("joined Dev, someone else's plot", true, true, &p1, "wood_wall", their_plot, none, theirs(Why::NotYourPlot)),
         row("joined guest, the default plot's yard", true, false, &guest, "wood_wall", yard, none, theirs(Why::Guest)),
         row("joined guest, the rank, a wall in the Commons", true, false, &guest, "wood_wall", commons, rank, Gate::Shared("zone:commons".into())),
-        // The Commons is x 65 to 99: a wall centred on x 99 running east-west reaches x 101.
-        row("joined, the rank, a wall past the Commons' edge", true, false, &p1, "wood_wall", (99.0, 40.0), rank, Gate::Refused(ZONE_EDGE.into())),
+        // The Commons is 34 m wide (x 65 to 99 on the seed ship): a wall centred on its east edge
+        // running east-west reaches 2 m past it.
+        row("joined, the rank, a wall past the Commons' edge", true, false, &p1, "wood_wall", xz(in_commons(34.0, 30.0)), rank, Gate::Refused(ZONE_EDGE.into())),
     ];
     rows.push(Row { planet: true, ..row("joined, on a planet's ground", true, false, &p1, "wood_wall", commons, none, Gate::Private) });
     let site = PlanetSite { body: "earth".into(), origin: glam::DVec3::new(6.371e6, 0.0, 0.0) };
@@ -692,7 +712,7 @@ fn a_piece_grows_from_when_the_relay_took_it() {
     drop(c);
     assert!(world.get::<&Structure>(old).is_ok(), "past its build time it stands finished");
     assert_eq!(*world.get::<&SharedPiece>(young).unwrap(), SharedPiece { piece_id: 5, frame: "zone:commons".into(), mine: true });
-    assert_eq!(world.get::<&Transform>(young).unwrap().position, Vec3::new(76.0, 0.0, 70.0), "the Commons' corner (65, 0, 20) added");
+    assert_eq!(world.get::<&Transform>(young).unwrap().position, commons.origin + Vec3::new(11.0, 0.0, 50.0), "the Commons' corner {} added", commons.origin);
     assert_eq!(world.get::<&Transform>(old).unwrap().rotation, Quat::IDENTITY);
 }
 
@@ -718,9 +738,13 @@ fn a_piece_grows_from_when_the_relay_took_it() {
 /// String("game_pieces_request")}]`. And with the forgetting of frames the check does not name
 /// taken out of `check`: "the Commons, out of view, came down: [(3, \"zone:commons\", true), (7,
 /// \"plot:p1\", true), (8, \"plot:p1\", true)]".
+///
+/// First Street (`zone:street-1`) went with the seed ship on 2026-12-18: the street here is p2's
+/// own, `street` below.
 #[test]
 fn a_lost_message_is_put_right_by_the_next_check() {
     let mut g = Game::at("p2");
+    let street = format!("zone:{}", ship("p2").plots.iter().find(|p| p.id == "p2").expect("p2").door.zone);
     g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3 }));
     let old = T - 100.0;
     let wall = |id: u64, x: f32| piece(id, "wood_wall", [x, 0.0, 10.0], old, false);
@@ -732,7 +756,7 @@ fn a_lost_message_is_put_right_by_the_next_check() {
         g.frame(1.0);
     }
     assert!(g.sent().is_empty(), "nothing shows a loss until the check");
-    let frames = serde_json::json!({ "plot:p1": 5, "plot:p2": 0, "zone:street-1": 0 });
+    let frames = serde_json::json!({ "plot:p1": 5, "plot:p2": 0, street.clone(): 0 });
     g.hear_json(check(frames.clone(), serde_json::json!({})));
     g.frame(0.016);
     let sent = g.sent();
@@ -742,9 +766,9 @@ fn a_lost_message_is_put_right_by_the_next_check() {
     g.frame(0.5);
     assert!(g.sent().is_empty(), "one list a second");
     g.frame(0.6);
-    assert_eq!(g.sent(), vec![asks_for("zone:street-1")], "First Street's list, a second later");
+    assert_eq!(g.sent(), vec![asks_for(&street)], "the street's list, a second later");
     g.hear(&list("plot:p1", 5, vec![wall(8, 24.0)]));
-    g.hear(&list("zone:street-1", 0, Vec::new()));
+    g.hear(&list(&street, 0, Vec::new()));
     assert_eq!(g.pieces(), vec![(8, "plot:p1".to_string(), true)], "wall 7 came down with p1's list");
     // A check that agrees asks for nothing.
     assert!(g.hear_json(check(frames, serde_json::json!({}))), "the check is the game's to read");
@@ -753,7 +777,7 @@ fn a_lost_message_is_put_right_by_the_next_check() {
     }
     assert!(g.sent().is_empty(), "a check that agrees asks for nothing");
     let seqs: Vec<(String, u64)> = g.sb.frame_seqs().map(|(f, s)| (f.clone(), *s)).collect();
-    assert_eq!(seqs, vec![("plot:p1".to_string(), 5), ("plot:p2".to_string(), 0), ("zone:street-1".to_string(), 0)]);
+    assert_eq!(seqs, vec![("plot:p1".to_string(), 5), ("plot:p2".to_string(), 0), (street, 0)]);
 }
 
 /// F ON A PIECE THE SERVER NO LONGER KEEPS TAKES IT DOWN HERE AND ASKS FOR ITS FRAME (review of
@@ -1017,7 +1041,7 @@ fn a_rank_given_mid_session_reaches_the_gate() {
     g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "ranks": { "can_edit_ship": false, "take_down_any": false } }));
     let reg = registry();
     let bp = reg.get("wood_wall").unwrap();
-    let pose = placement::placement_pose(bp, Vec3::new(80.0, 0.0, 40.0), 0, &hecs::World::new(), &reg, None);
+    let pose = placement::placement_pose(bp, in_commons(16.0, 30.0), 0, &hecs::World::new(), &reg, None);
     let gate_now = |g: &Game| gate_here(&g.gui, Some(&reg), g.sb.ranks, Some(bp), &pose, None);
     let rank_words = Gate::Refused(shared::why_words(Action::Build, Reason::NotAllowed, Some(Why::ShipRank)));
     assert_eq!(gate_now(&g), rank_words, "no rank: refused");
@@ -1255,11 +1279,25 @@ impl Game {
     }
 }
 
-/// Where a player stands, ship metres at eye height, on the shipped ship: the Commons, p1's door
-/// corridor (it runs from p1 at x 55 to the Commons at x 65, along z 40) and inside p1.
-const COMMONS: Vec3 = Vec3::new(80.0, 1.7, 40.0);
-const P1_CORRIDOR: Vec3 = Vec3::new(60.0, 1.7, 40.0);
-const IN_P1: Vec3 = Vec3::new(40.0, 1.7, 40.0);
+/// Where a player stands, ship metres at eye height, on the shipped ship: the Commons (where a guest
+/// arrives), the middle of p1's door corridor and inside p1. Until 2026-12-18 the seed ship's
+/// (80, 1.7, 40), (60, 1.7, 40) on the corridor from p1 at x 55 to the Commons at x 65, and
+/// (40, 1.7, 40); since then read off the generated ship, where p1's corridor is the metre from its
+/// x = 0 wall to its own street.
+fn commons() -> Vec3 {
+    ship("p1").guest_spawn().expect("the ship has a Commons")
+}
+
+fn p1_corridor() -> Vec3 {
+    let s = ship("p1");
+    let p1 = s.plots.iter().find(|p| p.id == "p1").expect("p1");
+    let g = s.plot_door_tube(p1, None).expect("p1 has a door corridor");
+    (g.end_from + g.end_to) * 0.5 + Vec3::Y * 1.7
+}
+
+fn in_p1() -> Vec3 {
+    in_plot("p1", 10.0, 17.0) + Vec3::Y * 1.7
+}
 
 /// EACH HELD PERMIT IS CHECKED AFTER A WELCOME, AND THE ANSWER OPENS ITS PLOT (plan 3.4 and 3.5).
 /// The home on p2. The game holds five permits: Ada's for p1, Cy's for p3, Dee's for p4 (ran out),
@@ -1317,7 +1355,7 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
 
     assert!(g.status(p1_req, "p1", true, None, false), "the answer is the household's");
     assert!(g.status(p3_req, "p3", false, Some(Why::PermitNotFromHolder), false));
-    let open = g.open_at(Some(COMMONS), now);
+    let open = g.open_at(Some(commons()), now);
     assert_eq!(g.gui.homes.household.usable, BTreeSet::from(["p1".to_string()]), "the relay's answer opens p1");
     assert_eq!(open.plots, BTreeSet::from(["p1".to_string()]));
     assert_eq!(g.verdict("ada", "p1"), Some(Verdict::Works));
@@ -1337,11 +1375,11 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     g.frame(0.3);
     let rechecked = g.checks();
     assert_eq!(rechecked.iter().map(|(_, p)| p.as_str()).collect::<Vec<_>>(), ["p1", "p3"], "both again after RECHECK_S");
-    assert!(g.open_at(Some(COMMONS), now).plots.contains("p1"), "p1 stays open while it is asked about");
+    assert!(g.open_at(Some(commons()), now).plots.contains("p1"), "p1 stays open while it is asked about");
     g.status(rechecked[1].0, "p3", false, Some(Why::PermitNotFromHolder), false);
     assert!(g.status(rechecked[0].0, "p1", false, None, true), "the relay could not judge it");
     assert_eq!(g.verdict("ada", "p1"), Some(Verdict::Works), "an again keeps a working permit working");
-    assert!(g.open_at(Some(COMMONS), now).plots.contains("p1"), "and its door open");
+    assert!(g.open_at(Some(commons()), now).plots.contains("p1"), "and its door open");
     g.frame(4.0);
     assert!(g.checks().is_empty(), "asked again only after 5 s");
     g.frame(1.5);
@@ -1400,7 +1438,10 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     let p1 = ship("p1");
     let guest = p1.put_home_away().unwrap();
     let now = 1_800_000_000;
-    let at_plot = |n: u32| (30.0, 99.0 * (n - 1) as f32 + 40.0);
+    let at_plot = |n: u32| {
+        let at = in_plot(&format!("p{n}"), 10.0, 17.0);
+        (at.x, at.z)
+    };
     let permits: Vec<HeldPermit> =
         (2..=7).map(|n| held("ada", &format!("p{n}"), &serial(n as u8), if n == 5 { now - 60 } else { now + 30 * DAY })).collect();
     let mut hh = Household { my_plot: Some("p1".into()), ..Default::default() };
@@ -1421,7 +1462,7 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     let checking = Gate::Refused(household_glue::CHECKING_WORDS.into());
     let rows: Vec<(&str, bool, &ShipStructure, &str, (f32, f32), Gate)> = vec![
         ("a wall on p2", true, &p1, "wood_wall", at_plot(2), Gate::Shared("plot:p2".into())),
-        ("a foundation over p2's line", true, &p1, "wood_foundation", (54.0, at_plot(2).1), Gate::Refused(PERMIT_PLOT_EDGE.into())),
+        ("a foundation over p2's line", true, &p1, "wood_foundation", (in_plot("p2", 20.0, 17.0).x, at_plot(2).1), Gate::Refused(PERMIT_PLOT_EDGE.into())),
         ("a chest on p2", true, &p1, "storage_chest", at_plot(2), Gate::Refused(shared::only_shell_pieces_words(&reg))),
         ("p3, being checked", true, &p1, "wood_wall", at_plot(3), checking.clone()),
         ("p4, not judged yet", true, &p1, "wood_wall", at_plot(4), checking),
@@ -1592,26 +1633,26 @@ fn a_plot_stays_walkable_until_you_step_off_it() {
     let p1 = || BTreeSet::from(["p1".to_string()]);
     let lit = |g: &Game| g.gui.homes.household.lit.clone();
 
-    assert_eq!(g.open_at(Some(COMMONS), now).plots, p1(), "from the Commons, p1 is open");
+    assert_eq!(g.open_at(Some(commons()), now).plots, p1(), "from the Commons, p1 is open");
     assert_eq!(lit(&g), None, "and not lit");
-    assert_eq!(g.open_at(Some(P1_CORRIDOR), now).lit.as_deref(), Some("p1"), "lit from its corridor");
-    assert_eq!(g.open_at(Some(IN_P1), now).lit.as_deref(), Some("p1"), "and inside");
+    assert_eq!(g.open_at(Some(p1_corridor()), now).lit.as_deref(), Some("p1"), "lit from its corridor");
+    assert_eq!(g.open_at(Some(in_p1()), now).lit.as_deref(), Some("p1"), "and inside");
 
     let ran_out = now + DAY + 1;
-    let open = g.open_at(Some(IN_P1), ran_out);
+    let open = g.open_at(Some(in_p1()), ran_out);
     assert!(g.gui.homes.household.usable.is_empty(), "run out: no longer usable");
     assert_eq!(open.plots, p1(), "inside p1 as it runs out: still walkable");
     assert_eq!(open.lit.as_deref(), Some("p1"), "and still lit");
-    assert_eq!(g.open_at(Some(P1_CORRIDOR), ran_out).plots, p1(), "back in its corridor: still walkable");
-    let off = g.open_at(Some(COMMONS), ran_out);
+    assert_eq!(g.open_at(Some(p1_corridor()), ran_out).plots, p1(), "back in its corridor: still walkable");
+    let off = g.open_at(Some(commons()), ran_out);
     assert!(off.plots.is_empty() && off.lit.is_none(), "stepped into the Commons: closed, {off:?}");
-    assert!(g.open_at(Some(P1_CORRIDOR), ran_out).plots.is_empty(), "walking back does not open it again");
+    assert!(g.open_at(Some(p1_corridor()), ran_out).plots.is_empty(), "walking back does not open it again");
 
     let away = g.open_at(None, now);
     assert_eq!((away.plots, away.lit), (p1(), None), "not aboard: the usable plots only");
-    let p3_yard = Vec3::new(30.0, 1.7, 240.0);
+    let p3_yard = in_plot("p3", 10.0, 17.0) + Vec3::Y * 1.7;
     assert_eq!(g.open_at(Some(p3_yard), now).plots, p1(), "standing on p3 opens nothing more");
-    let own = Vec3::new(30.0, 1.7, 140.0);
+    let own = in_plot("p2", 10.0, 17.0) + Vec3::Y * 1.7;
     let at_home = g.open_at(Some(own), now);
     assert!(!at_home.plots.contains("p2") && at_home.lit.is_none(), "my own plot is never open: {at_home:?}");
     g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
@@ -1651,7 +1692,7 @@ fn leaving_the_shared_world_closes_every_plot_but_the_one_you_stand_in() {
         at: std::time::Instant::now(),
     });
     g.gui.homes.household.line = "Sending Bo a permit...".into();
-    assert_eq!(g.open_at(Some(IN_P1), now).plots, BTreeSet::from(["p1".to_string(), "p3".to_string()]));
+    assert_eq!(g.open_at(Some(in_p1()), now).plots, BTreeSet::from(["p1".to_string(), "p3".to_string()]));
 
     g.frame(0.3);
     g.sent();
@@ -1659,11 +1700,11 @@ fn leaving_the_shared_world_closes_every_plot_but_the_one_you_stand_in() {
     assert_eq!(g.gui.homes.household.my_plot, None, "no plot of this server is mine now");
     assert!(g.gui.homes.household.verdicts.is_empty() && g.gui.homes.household.asked.is_empty(), "nothing the relay said counts");
     assert_eq!((g.gui.homes.household.on_their_way.len(), g.gui.homes.household.line.as_str()), (1, "Sending Bo a permit..."), "the sends are kept");
-    let open = g.open_at(Some(IN_P1), now);
+    let open = g.open_at(Some(in_p1()), now);
     assert!(g.gui.homes.household.usable.is_empty(), "nothing is usable");
     assert_eq!(open.plots, BTreeSet::from(["p1".to_string()]), "the plot I stand in stays open");
     assert_eq!(open.lit.as_deref(), Some("p1"));
-    assert!(g.open_at(Some(COMMONS), now).plots.is_empty(), "and closes once I step off it");
+    assert!(g.open_at(Some(commons()), now).plots.is_empty(), "and closes once I step off it");
     g.status(asked[0].0, "p1", true, None, false);
     assert!(g.gui.homes.household.verdicts.is_empty(), "a late answer to a check of the ended session changes nothing");
 
@@ -1694,13 +1735,13 @@ fn a_withdrawn_permit_closes_its_plot_once_you_step_off_it() {
     g.frame(0.016);
     let (req, _) = g.checks().pop().unwrap();
     g.status(req, "p1", true, None, false);
-    assert!(g.open_at(Some(IN_P1), now).plots.contains("p1"), "in p1, open");
+    assert!(g.open_at(Some(in_p1()), now).plots.contains("p1"), "in p1, open");
 
     g.frame(household_glue::RECHECK_S as f32 + 1.0);
     let (req, plot) = g.checks().pop().expect("asked again after five minutes");
     assert_eq!(plot, "p1");
     assert!(g.status(req, "p1", false, Some(Why::PermitWithdrawn), false));
-    let open = g.open_at(Some(IN_P1), now);
+    let open = g.open_at(Some(in_p1()), now);
     assert_eq!(g.gui.homes.household.usable, BTreeSet::new(), "p1 leaves usable");
     assert_eq!(open.plots, BTreeSet::from(["p1".to_string()]), "walkable while I stand in it");
     assert_eq!(
@@ -1709,10 +1750,10 @@ fn a_withdrawn_permit_closes_its_plot_once_you_step_off_it() {
     );
     let reg = registry();
     let bp = reg.get("wood_wall").unwrap();
-    let pose = placement::placement_pose(bp, Vec3::new(30.0, 0.0, 40.0), 0, &hecs::World::new(), &reg, None);
+    let pose = placement::placement_pose(bp, in_plot("p1", 10.0, 17.0), 0, &hecs::World::new(), &reg, None);
     let gate_now = gate_here(&g.gui, Some(&reg), g.sb.ranks, Some(bp), &pose, None);
     assert_eq!(gate_now, Gate::Refused(shared::why_words(Action::Build, Reason::NotAllowed, Some(Why::PermitWithdrawn))), "E there says why");
-    assert!(g.open_at(Some(COMMONS), now).plots.is_empty(), "closed once I step off it");
+    assert!(g.open_at(Some(commons()), now).plots.is_empty(), "closed once I step off it");
     g.frame(household_glue::RECHECK_S as f32 * 2.0);
     g.frame(1.0);
     assert!(g.checks().is_empty(), "a permit taken back is never asked about again");

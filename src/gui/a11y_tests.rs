@@ -28,7 +28,15 @@ struct Stop {
 }
 
 fn tab_walk(page: GuiPage, max: usize) -> Vec<Stop> {
-    tab_walk_of(max, GuiState::default(), |ctx, theme, state| {
+    let mut state = GuiState::default();
+    // The Notes page shows the notes only for an unlocked identity (they are kept encrypted per
+    // identity since BUG-533); locked, it is one notice with nothing to reach. So it is walked
+    // unlocked, the page a person with an identity uses (under a test the page reads no file).
+    if page == GuiPage::Notes {
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.profile.profile_public_key = "ab".repeat(32);
+    }
+    tab_walk_of(max, state, |ctx, theme, state| {
         draw_tool_page(ctx, page, theme, state);
     })
 }

@@ -1,9 +1,9 @@
 //! SQLite persistence for relay message history and peers.
 //!
 //! Security note: The security of the Humanity protocol lives in the
-//! cryptographic object layer (Ed25519 signatures, XChaCha20-Poly1305
-//! encryption), not in the storage layer. SQLite is just the container
-//! for signed, tamper-evident objects.
+//! cryptographic object layer (objects signed with Dilithium3 / ML-DSA-65, and what is private
+//! sealed before it arrives, under AES-256-GCM: docs/reference/cryptography.md), not in the
+//! storage layer. SQLite is just the container for signed, tamper-evident objects.
 
 use rusqlite::Connection;
 use std::path::Path;

@@ -135,7 +135,7 @@ fn the_corner_buttons_stay_in_the_primary_row() {
             crate::gui::pages::keymap::draw_help_toggle(ctx, &theme, &mut state);
         });
         let switch = drawn(&out, crate::gui::pages::server_strip::SWITCH);
-        for (what, id) in [("help", "help_toggle_button"), ("the bell", "notice_bell_button")] {
+        for (what, id) in [("help", "help_toggle_button"), ("the chat button", "hos_chat_button")] {
             let r = ctx.memory(|m| m.area_rect(egui::Id::unique(id))).unwrap_or_else(|| panic!("{what} is drawn"));
             assert!(row.expand(0.5).contains_rect(r), "on frame {frame} {what} {r:?} is not inside the primary row {row:?}");
             if let Some(s) = switch {
@@ -271,7 +271,7 @@ fn no_shortcuts_help_button_on_a_phone() {
         }
         let drawn_help = ctx.memory(|m| m.area_rect(egui::Id::unique("help_toggle_button"))).is_some();
         assert_eq!(drawn_help, !phone, "the help button is drawn: {drawn_help} (phone: {phone})");
-        let slot = crate::gui::pages::escape_menu::bell_slot(phone);
-        assert_eq!(slot, if phone { 0 } else { 1 }, "the bell stands in the help button's place on a phone");
+        let slot = crate::gui::pages::escape_menu::chat_slot(phone);
+        assert_eq!(slot, if phone { 0 } else { 1 }, "the chat button stands in the help button's place on a phone");
     }
 }

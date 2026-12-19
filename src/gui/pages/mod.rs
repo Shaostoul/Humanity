@@ -94,6 +94,8 @@ pub mod calendar;
 pub mod notes;
 pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stuff.md)
 pub mod wallet;
+#[cfg(test)]
+mod wallet_tests;
 pub mod crafting;
 /// The cooking card on the Crafting page: heat, time and doneness (cooking rung 1, 2026-11-21).
 pub mod cooking_panel;
@@ -139,6 +141,7 @@ pub mod funding_admin;
 // The fleet ledger (2026-10-04): Inventory > The fleet, and Server Settings > ADMIN > Fleet supply.
 pub mod fleet_ledger;
 pub mod identity;
+pub(crate) mod identity_lookup;
 pub mod governance;
 pub mod laws;
 /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release, one update card each.

@@ -214,7 +214,7 @@ test("probe-sweep refuses an unchecked exe before it builds or touches its rig",
   const rig = path.join(tmpRoot, "rig-should-not-exist");
   const r = spawnSync(
     process.execPath,
-    [path.join(REPO, "scripts", "probe-sweep.js"), "--exe", exe, "--rig", rig, "--only", "home-overview-noon"],
+    [path.join(REPO, "scripts", "probe-sweep.js"), "--exe", exe, "--rig", rig, "--only", "blue-marble-12000km"],
     { encoding: "utf8", timeout: 120000 }
   );
   const out = `${r.stdout}\n${r.stderr}`;
@@ -287,6 +287,62 @@ test("every rig refuses an unchecked exe on the freshness gate, before it copies
   assert.ok(!fs.existsSync(path.join(tmpRoot, "boot-rig")), "boot-timing created its rig before it refused");
 });
 
+// ── A parked rig refuses as parked, after the gate, before it copies anything (2026-12-18) ──
+// The rigs staged in the seed ship (deleted on the operator's yes of 2026-12-18) wait to be
+// re-staged on the generated ring: each refuses with its judge's one PARKED sentence. Run for real
+// on a file with no source stamp ALLOWED as another build, so the gate passes and prints its OTHER
+// BUILD notice: each must refuse with exit 1, the gate's notice BEFORE its sentence (the park never
+// skips the gate), and leave its rig's exe untouched. The process list is faked empty as above.
+// Red first, 2026-12-18, with verify-storeys' park moved in front of its gate:
+//   + 'scripts/verify-storeys.js: parked before the freshness gate ran'
+const PARKED_RIGS = [
+  { f: "scripts/verify-storeys.js", args: [], said: require("../lib/storeys-judge.js").PARKED, rigExe: RIG_EXES["scripts/verify-storeys.js"] },
+  { f: "scripts/verify-falls.js", args: [], said: require("../lib/falls-judge.js").PARKED, rigExe: RIG_EXES["scripts/verify-falls.js"] },
+  { f: "scripts/verify-respawn.js", args: [], said: require("../lib/respawn-judge.js").PARKED, rigExe: ".probe-rig/respawn/HumanityOS.exe" },
+  { f: "scripts/verify-copresence.js", args: [], said: require("../lib/copresence-judge.js").PARKED.walk, rigExe: RIG_EXES["scripts/verify-copresence.js"] },
+  { f: "scripts/verify-copresence.js", args: ["--plots"], said: require("../lib/copresence-judge.js").PARKED.plots, rigExe: RIG_EXES["scripts/verify-copresence.js"] },
+  { f: "scripts/verify-copresence.js", args: ["--build"], said: require("../lib/shared-build-judge.js").PARKED, rigExe: RIG_EXES["scripts/verify-copresence.js"] },
+  { f: "scripts/verify-copresence.js", args: ["--household"], said: require("../lib/household-judge.js").PARKED, rigExe: RIG_EXES["scripts/verify-copresence.js"] },
+  { f: "scripts/verify-copresence.js", args: ["--starts"], said: require("../lib/starts-judge.js").PARKED, rigExe: RIG_EXES["scripts/verify-copresence.js"] },
+].filter((r) => r.said);
+test("every parked rig refuses with its one sentence after the freshness gate, before it copies anything", () => {
+  const exe = tmpFile(crypto.randomBytes(4096)); // no source stamp, allowed below
+  const emptyList = path.join(tmpRoot, "no-processes-parked.txt");
+  fs.writeFileSync(emptyList, "");
+  const statOf = (p) => {
+    try {
+      const s = fs.statSync(p);
+      return `${s.size}:${s.mtimeMs}`;
+    } catch {
+      return "absent";
+    }
+  };
+  const problems = [];
+  for (const r of PARKED_RIGS) {
+    const name = [r.f, ...r.args].join(" ");
+    assert.ok(/^verify-[a-z]+( --[a-z]+)?: PARKED - .* went .* 2026-12-18.* waits to be re-staged on the generated ring, which needs .*\. Nothing was booted\.$/.test(r.said), `${name}: one sentence, saying what went and what re-staging needs: ${r.said}`);
+    const rigExe = path.join(REPO, r.rigExe.replace(/HumanityOS\.exe$/, PLAT.EXE_NAME));
+    const before = statOf(rigExe);
+    const out = spawnSync(process.execPath, [path.join(REPO, r.f), ...r.args, "--exe", exe, "--allow-other-build", "test: a parked rig"], {
+      encoding: "utf8",
+      timeout: 120000,
+      env: { ...process.env, HUMANITY_MACHINE_GUARD_FAKE: emptyList },
+    });
+    const text = `${out.stdout}\n${out.stderr}`;
+    const gate = text.indexOf("OTHER BUILD");
+    const park = text.indexOf(r.said);
+    if (out.status !== 1) problems.push(`${name}: exit ${out.status}, not 1\n${text.slice(-600)}`);
+    if (park < 0) problems.push(`${name}: did not refuse with its PARKED sentence\n${text.slice(-600)}`);
+    else if (gate < 0 || gate > park) problems.push(`${name}: parked before the freshness gate ran`);
+    if (statOf(rigExe) !== before) problems.push(`${name} copied into its rig before it refused`);
+  }
+  assert.deepStrictEqual(problems, []);
+  // A saved respawn run is judged against the tree's data, which went with the seed ship: refused too.
+  const dry = spawnSync(process.execPath, [path.join(REPO, "scripts", "verify-respawn.js"), "--dry-verdict", path.join(tmpRoot, "none.json")], { encoding: "utf8", timeout: 60000 });
+  assert.strictEqual(dry.status, 1, dry.stdout + dry.stderr);
+  assert.ok(dry.stderr.includes(require("../lib/respawn-judge.js").PARKED), dry.stdout + dry.stderr);
+});
+
 // ── probe-sweep gates again after it waited for the machine (BUG-133) ──
 // It gates, waits (bounded) for builds and other games to leave, then copies.
 // What it waited for may be a cargo build of this very exe, and a rebuild
@@ -316,7 +372,7 @@ test("probe-sweep judges the exe again after a machine wait, so a rebuild during
   const child = spawn(
     process.execPath,
     // --wait-builds: a timing sweep, the run that waits for builds (since 2026-10-23 others do not).
-    [path.join(REPO, "scripts", "probe-sweep.js"), "--exe", exe, "--rig", rig, "--only", "home-overview-noon", "--wait-builds"],
+    [path.join(REPO, "scripts", "probe-sweep.js"), "--exe", exe, "--rig", rig, "--only", "blue-marble-12000km", "--wait-builds"],
     { env: { ...process.env, HUMANITY_MACHINE_GUARD_FAKE: list, HUMANITY_MACHINE_GUARD_POLL_MS: "300" } }
   );
   let out = "";

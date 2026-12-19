@@ -94,18 +94,19 @@ const SETTLE: usize = 24;
 /// phone layout went unmeasured; data_folder.rs also measures those lines at a phone's width, wherever
 /// the scene's scroll leaves them).
 
-/// One thing a tester meets: its name, how the app gets there, and what is drawn each frame.
-struct Scene {
-    name: String,
+/// One thing a tester meets: its name, how the app gets there, and what is drawn each frame. Shared
+/// with the click-trap sweep (click_trap_tests.rs), which draws the same scenes at a desktop's size.
+pub(super) struct Scene {
+    pub(super) name: String,
     /// Held at no fault (the path a tester cannot test without).
     held: bool,
     setup: Box<dyn Fn(&mut GuiState)>,
-    draw: Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)>,
+    pub(super) draw: Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)>,
 }
 
 /// This thread laid out as a phone (`device::set_phone_preview_here`), back to the process's answer
 /// when the sweep ends, failed or not.
-struct PhoneHere;
+pub(super) struct PhoneHere;
 impl Drop for PhoneHere {
     fn drop(&mut self) {
         humanity_core::platform::device::set_phone_preview_here(None);
@@ -131,12 +132,18 @@ const MAPS_CLOCK: f64 = 843_782_400.0;
 const CALENDAR_TODAY: (i32, u32, u32) = (2026, 9, 27);
 
 fn headless() -> (egui::Context, Theme) {
+    headless_as(true)
+}
+
+/// [`headless`] laid out as a phone (`phone`) or as a desktop (the click-trap sweep's), with the same
+/// fixed clock, release key, data files and map packs either way.
+pub(super) fn headless_as(phone: bool) -> (egui::Context, Theme) {
     // The phone's layout and its touch sizes, as on a phone, through this thread's own phone
     // preview, so the tests beside the sweep keep their view: the theme turns the touch sizes on
     // (`Theme::touch_style`) and every page and the top menu draw what a phone draws. (2026-11-28:
     // with only the touch sizes set, the top menu drew the desktop's second row, its More and all,
     // and the sweep measured a menu no phone shows.)
-    humanity_core::platform::device::set_phone_preview_here(Some(true));
+    humanity_core::platform::device::set_phone_preview_here(Some(phone));
     crate::gui::pages::maps::set_clock_for_snapshot(Some(MAPS_CLOCK));
     crate::gui::pages::calendar::set_today_for_tests(Some(CALENDAR_TODAY));
     // No release key, whatever the machine running the sweep holds (2026-11-29): the release-hold
@@ -208,8 +215,13 @@ fn seed_files(s: &mut GuiState) {
 }
 
 /// A scene's state: a fresh one, the server's answers ([`server_answers`]), then the scene's own setup.
-fn scene_state(scene: &Scene) -> GuiState {
-    let mut state = GuiState::default();
+pub(super) fn scene_state(scene: &Scene) -> GuiState {
+    scene_state_from(GuiState::default(), scene)
+}
+
+/// [`scene_state`] from `state` in place of a fresh one: the click-trap sweep starts each scene
+/// from the snapshots' demo state (the app's data loaded), so its rows and cards are there to press.
+pub(super) fn scene_state_from(mut state: GuiState, scene: &Scene) -> GuiState {
     server_answers(&mut state);
     (scene.setup)(&mut state);
     state
@@ -344,7 +356,7 @@ fn first_run(name: &str, setup: impl Fn(&mut GuiState) + 'static) -> Scene {
 }
 
 /// Every scene on the tester's path.
-fn scenes() -> Vec<Scene> {
+pub(super) fn scenes() -> Vec<Scene> {
     let mut out = vec![
         // The language step, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md).
         first_run("first_run_language", |s| s.shell.onboarding_step = crate::gui::pages::title::language::STEP),
@@ -618,6 +630,13 @@ fn scenes() -> Vec<Scene> {
                     if page == GuiPage::Files {
                         seed_files(s);
                     }
+                    // The Notes page shows the notes only for an unlocked identity (kept encrypted
+                    // per identity since BUG-533; locked, it is one notice): unlock one, so the sweep
+                    // measures the notes and their editor (under a test the page reads no file).
+                    if page == GuiPage::Notes {
+                        s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+                        s.profile.profile_public_key = "ab".repeat(32);
+                    }
                 }),
                 draw: page_draw(page),
             });
@@ -769,7 +788,7 @@ fn targets(ctx: &egui::Context) -> Vec<Target> {
 }
 
 /// Every text drawn: its words, where, and the rectangle it is clipped to.
-fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect, egui::Rect)> {
+pub(super) fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect, egui::Rect)> {
     fn walk(shape: &egui::Shape, clip: egui::Rect, found: &mut Vec<(String, egui::Rect, egui::Rect)>) {
         match shape {
             egui::Shape::Text(t) => {

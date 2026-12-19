@@ -124,12 +124,11 @@ and after them the sizes, spacing and fonts. Every one of them can also be chang
   `node scripts/gen-theme-presets-js.js`. **The desktop app does not read `presets.json`**, so
   editing it in your game folder changes nothing.
 
-## The Dark Mode switch
+## A light theme
 
-**Settings > Appearance** has a **Dark Mode** switch. Today it is saved with your settings but nothing
-in the desktop app reads it (searched in the code on 2026-12-11), so turning it off does not give you
-a light theme. To make a light theme, change the background and text colours as above. This is a
-known fault, found on 2026-12-11.
+There is no Dark Mode switch: the theme has one set of colours, the dark one. To make a light theme,
+change the background and text colours as above. (Settings > Appearance had a Dark Mode switch until
+2026-12-17, but nothing read it, so turning it off changed nothing; it was taken out.)
 
 ## Undo
 

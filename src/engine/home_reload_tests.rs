@@ -6,28 +6,28 @@
 //! the exe.
 
 use super::*;
-use humanity_core::embedded_data::{HOME_HOMESTEAD_RON, MACHINES_CATALOG_RON, MACHINES_HOME_RON, MACHINES_SHIP_RON, SHIP_STRUCTURE_RON};
+use humanity_core::embedded_data::{HOME_HOMESTEAD_RON, MACHINES_CATALOG_RON, MACHINES_HOME_CELL_RON};
 // The data files a test writes come from the copies built into the exe (the shipped home), never
-// the repo's data/, which another session may be editing.
+// the repo's data/, which another session may be editing; the generated ship's own files (not
+// built into the exe) are copied from the repo's data/ship/.
 
-/// A data folder holding the shipped ship, homestead, its family's machines and the machine
-/// catalog, and the home as a world load builds it from them: the ship with the home on its default
-/// plot, and the machines.
+/// A data folder holding the generated ship's files, the homestead, its household's machines and
+/// the machine catalog, and the home as a world load builds it from them: the ship with the home
+/// on its default plot, and the machines.
 fn start() -> (humanity_core::test_temp::TempPath, ShipStructure, MachineHome, HomeFiles) {
     let root = humanity_core::test_temp::dir("home_reload");
     let data = root.join("data");
+    humanity_ship::ring_plots::copy_world_ship_files(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &data).expect("copy the generated ship's files");
     for (rel, text) in [
-        (SHIP_FILE, SHIP_STRUCTURE_RON),
         ("homes/homestead.ron", HOME_HOMESTEAD_RON),
-        ("machines/home.ron", MACHINES_HOME_RON),
-        ("machines/ship.ron", MACHINES_SHIP_RON),
+        ("machines/home_cell.ron", MACHINES_HOME_CELL_RON),
         ("machines/catalog.ron", MACHINES_CATALOG_RON),
     ] {
         write(&data, rel, text);
     }
     let ship = ShipStructure::load_and_assemble(&data, None).expect("the shipped home goes on its plot");
-    let machines = humanity_systems::grow_machines::load_home(&data.join("machines/home.ron")).expect("the shipped machines load");
-    let files = HomeFiles::of(&ship, Some("machines/home.ron".to_string()), Some(&machines)).expect("an assembled home has files");
+    let machines = humanity_systems::grow_machines::load_home(&data.join("machines/home_cell.ron")).expect("the shipped machines load");
+    let files = HomeFiles::of(&ship, Some("machines/home_cell.ron".to_string()), Some(&machines)).expect("an assembled home has files");
     (root, ship, machines, files)
 }
 
@@ -54,12 +54,12 @@ fn save_design(data: &Path, files: &HomeFiles, ship: &ShipStructure, edit: impl 
 /// The household's machines with their first row moved 1 m west, saved over its file. Returns
 /// that row's id and its new offset.
 fn save_moved_machine(data: &Path) -> (String, (f32, f32, f32)) {
-    let mut home: MachineHome = ron::from_str(MACHINES_HOME_RON).expect("the shipped machines parse");
+    let mut home: MachineHome = ron::from_str(MACHINES_HOME_CELL_RON).expect("the shipped machines parse");
     let row = home.instances.first_mut().expect("the shipped household has a machine");
     row.offset.0 -= 1.0;
     let moved = (row.id.clone(), row.offset);
     let text = ron::ser::to_string_pretty(&home, ron::ser::PrettyConfig::default()).expect("the machines write");
-    write(data, "machines/home.ron", &text);
+    write(data, "machines/home_cell.ron", &text);
     moved
 }
 
@@ -71,16 +71,18 @@ fn save_moved_machine(data: &Path) -> (String, (f32, f32, f32)) {
 fn the_files_are_the_design_the_ship_and_the_household() {
     let (_root, _ship, _machines, files) = start();
     assert_eq!(files.design, "homes/homestead.ron");
-    assert_eq!(files.ship, "blueprints/ship_structure.ron");
-    assert_eq!(files.machines.as_deref(), Some("machines/home.ron"));
-    let named: MachineHome = ron::from_str(MACHINES_HOME_RON).expect("the shipped machines parse");
+    assert_eq!(files.ship, "ship/shared_places.ron");
+    assert_eq!(files.machines.as_deref(), Some("machines/home_cell.ron"));
+    let named: MachineHome = ron::from_str(MACHINES_HOME_CELL_RON).expect("the shipped machines parse");
     let ship_machines = named.ship_machines.as_ref().map(|f| format!("machines/{f}"));
     assert_eq!(files.ship_machines, ship_machines, "the ship machines the household names");
     assert_eq!(files.catalog.as_deref(), Some("machines/catalog.ron"), "the catalog beside the household's file");
-    for rel in ["homes/homestead.ron", "blueprints/ship_structure.ron", "machines/home.ron", "machines/catalog.ron", "homes\\homestead.ron"] {
+    for rel in ["homes/homestead.ron", "ship/shared_places.ron", "machines/home_cell.ron", "machines/catalog.ron", "homes\\homestead.ron"] {
         assert!(files.covers(rel), "{rel} is a file of the home");
     }
-    for rel in ["items.csv", "homes/cabin.ron", "machines/cabin.ron", "blueprints/hull_profile.ron"] {
+    // machines/ship.ron is a file of the home: the household names it (`ship_machines`). Another
+    // household's file is not.
+    for rel in ["items.csv", "homes/apartment.ron", "machines/home.ron", "ship/looks.ron"] {
         assert!(!files.covers(rel), "{rel} is not");
     }
 }
@@ -111,8 +113,7 @@ fn a_save_of_what_the_home_already_is_rebuilds_nothing() {
     let (root, ship, machines, files) = start();
     let data = root.join("data");
     ship.home_design().expect("a home").save(&data.join(&files.design)).expect("the editor's save");
-    ship.ship_file().save(&data.join(&files.ship)).expect("the editor's ship save");
-    let saved = read_saved(&data, &files, &changed(&["homes/homestead.ron", "blueprints/ship_structure.ron", "machines/home.ron"]), &ship, Some(&machines))
+    let saved = read_saved(&data, &files, &changed(&["homes/homestead.ron", "ship/shared_places.ron", "machines/home_cell.ron"]), &ship, Some(&machines))
         .expect("the files read");
     assert!(saved.ship.is_none() && saved.machines.is_none(), "a save of what the home already is rebuilds nothing");
 }
@@ -156,18 +157,18 @@ fn a_saved_machine_file_comes_back_and_a_broken_one_refuses_everything() {
     let (root, ship, machines, files) = start();
     let data = root.join("data");
     let (id, offset) = save_moved_machine(&data);
-    let saved = read_saved(&data, &files, &changed(&["machines/home.ron"]), &ship, Some(&machines)).expect("the machines read");
+    let saved = read_saved(&data, &files, &changed(&["machines/home_cell.ron"]), &ship, Some(&machines)).expect("the machines read");
     let home = saved.machines.expect("the saved machines come back to be rebuilt");
     let row = home.instances.iter().find(|i| i.id == id).expect("the moved row");
     assert_eq!(row.offset, offset, "with the edit in them");
     assert!(saved.ship.is_none(), "the structure was not saved");
 
-    write(&data, "machines/home.ron", &MACHINES_HOME_RON[..MACHINES_HOME_RON.len() / 3]);
+    write(&data, "machines/home_cell.ron", &MACHINES_HOME_CELL_RON[..MACHINES_HOME_CELL_RON.len() / 3]);
     save_design(&data, &files, &ship, |d| d.body.shell_material += 1);
-    let problems = read_saved(&data, &files, &changed(&["homes/homestead.ron", "machines/home.ron"]), &ship, Some(&machines))
+    let problems = read_saved(&data, &files, &changed(&["homes/homestead.ron", "machines/home_cell.ron"]), &ship, Some(&machines))
         .expect_err("a machine file that does not parse refuses everything");
     assert_eq!(problems.len(), 1, "{problems:?}");
-    assert_eq!(problems[0].0, "machines/home.ron");
+    assert_eq!(problems[0].0, "machines/home_cell.ron");
     assert!(problems[0].1.starts_with("failed to parse"), "the reason is the parse, with its line: {}", problems[0].1);
 }
 
@@ -242,7 +243,7 @@ fn a_save_settles_before_it_is_read() {
     assert!(!reload.due(t0 + settle * 2), "a file of no home asks for nothing");
     reload.note(&files, &["homes/homestead.ron".to_string()], t0);
     assert!(!reload.due(t0), "not while the save may still be being written");
-    reload.note(&files, &["machines/home.ron".to_string()], t0 + settle / 2);
+    reload.note(&files, &["machines/home_cell.ron".to_string()], t0 + settle / 2);
     assert!(!reload.due(t0 + settle), "a second save starts the wait again");
     assert!(reload.due(t0 + settle / 2 + settle));
 }
@@ -261,16 +262,12 @@ fn a_save_settles_before_it_is_read() {
 fn the_repo_home_files_read_and_fit() {
     let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut problems: Vec<String> = Vec::new();
-    let ship_text = std::fs::read_to_string(data.join(SHIP_FILE)).expect("the ship file");
-    let ship = match ShipStructure::parse_ship_file(&ship_text) {
-        Ok((s, pruned)) => {
-            if let Some(note) = pruned {
-                problems.push(format!("{SHIP_FILE}: {note}"));
-            }
-            Some(s)
-        }
+    // The ship the homes go on: generated from data/ship/ and its shared places, as a world load
+    // makes it.
+    let ship = match ShipStructure::load_ship_file(&data) {
+        Ok(s) => Some(s),
         Err(why) => {
-            problems.push(format!("{SHIP_FILE}: {why}"));
+            problems.push(format!("{}: {why}", humanity_ship::ring_plots::SHARED_PLACES_FILE));
             None
         }
     };
@@ -320,6 +317,6 @@ fn the_repo_home_files_read_and_fit() {
             problems.push(format!("machines/{name}: failed to parse: {e}"));
         }
     }
-    assert!(designs >= 2 && machine_files >= 4, "found {designs} home designs and {machine_files} machine files: the folders moved?");
+    assert!(designs >= 1 && machine_files >= 3, "found {designs} home designs and {machine_files} machine files: the folders moved?");
     assert!(problems.is_empty(), "home files that the game would refuse:\n  {}", problems.join("\n  "));
 }

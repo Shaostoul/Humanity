@@ -69,6 +69,12 @@
     .menu-option span { display: flex; flex-direction: column; }
     .menu-option strong { color: var(--text); font-weight: 600; }
     .menu-option small { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.35; }
+    /* With the four corners: a chapter per realm, its heading under a line in the realm's colour
+       (--realm, set by menu-app.js), each group's name over a thin line in it (the app's
+       chapter_heading and group_heading). */
+    .menu-note { margin: 0 0 var(--space-sm); color: var(--text-muted); }
+    .menu-realm > h2 { font-size: 1.4rem; color: var(--text-strong); padding-bottom: 4px; border-bottom: 3px solid var(--realm); margin-bottom: var(--space-sm); }
+    .menu-group { margin: var(--space-md) 0 var(--space-sm); padding-bottom: 2px; font-size: 1.05rem; color: var(--text-secondary); border-bottom: 1px solid var(--realm); }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>

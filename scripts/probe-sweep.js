@@ -209,6 +209,8 @@ const MP = require("./lib/mirror-check.js");
 const MO = require("./lib/map-overview-check.js");
 // The Maps ship check (Maps increment 3): the vantage's `map_ship`.
 const MS = require("./lib/map-ship-check.js");
+// Vantages staged in places the world no longer has: left out, saying why (2026-12-18).
+const PV = require("./lib/parked-vantages.js");
 const WR = require("./lib/write-request.js");
 // The DESCENT LADDER (environment program increment 1): instead of the
 // vantage list, fly one fixed surface column down a rung list from orbit
@@ -664,6 +666,17 @@ async function main() {
     vantages = []; // the ladder replaces the vantage loop entirely
   } else if (ONLY.length) {
     vantages = vantages.filter((v) => ONLY.includes(v.id));
+  }
+  // PARKED vantages (2026-12-18, lib/parked-vantages.js): staged in a place the world no longer
+  // has, so they are left out, each with the sentence saying what re-staging it needs; --only
+  // naming one leaves it out too.
+  if (!LADDER) {
+    const { kept, parked } = PV.splitParked(vantages);
+    if (parked.length) {
+      log(`${parked.length} vantage(s) parked, not photographed:`);
+      for (const line of PV.parkedLines(parked)) log(line);
+    }
+    vantages = kept;
   }
   if (!LADDER && !vantages.length) {
     console.error("no vantages selected");

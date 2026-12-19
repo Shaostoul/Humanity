@@ -127,42 +127,6 @@ pub(crate) fn join_denied_sentence(reason: &str) -> Option<&'static str> {
     }
 }
 
-/// The sentence for a server whose ship is not ours (reason "other_ship", or a welcome naming
-/// another ship). `theirs`: the server's ship hash; `built_in`: the hash of the ship built into
-/// this app; `ours_from`: the ship file this game read its own ship from (None: the copy built
-/// into the app). Pure.
-///
-/// The review of increment 4, P6: an installed game writes the ship file into its data folder on
-/// its first run and never refreshes it (crates/humanity-core/src/storage.rs `extract_data_if_needed`), the updater
-/// swaps only the exe, and the ship is read from the data folder first. So after an update that
-/// changes the ship, the game names the OLD ship, and every server running the new one refused
-/// it with "update whichever of the app and the server is older", which cannot help: both are
-/// new. When the server runs the ship built into this app and ours came from the data folder,
-/// that file is the old one: the sentence says so and names it. Otherwise the usual sentence.
-pub(crate) fn other_ship_sentence(theirs: Option<&str>, built_in: Option<&str>, ours_from: Option<&std::path::Path>) -> String {
-    match (theirs, built_in, ours_from) {
-        (Some(t), Some(b), Some(file)) if t == b => format!(
-            "Not joining the shared world: this server runs the ship built into this app, but this game read an older ship file from its data folder ({}), which updating the app does not replace, so move that file aside (the app then uses its own) and reconnect.",
-            file.display()
-        ),
-        _ => SHIP_MISMATCH.to_string(),
-    }
-}
-
-/// `other_ship_sentence` for this game: the ship file it read from `data_dir` (when the data
-/// folder has one: `ShipStructure::load_ship_file` reads it first) and, only then and only now,
-/// the hash of the ship built into this app, to compare with the server's. That read goes
-/// through `built_in_ship_file`, so the log says the built-in copy was read and why (BUG-133:
-/// a rig refuses a run that logs it; no rig run is ever refused a ship).
-pub(crate) fn other_ship_sentence_here(data_dir: &std::path::Path, theirs: Option<&str>) -> String {
-    let file = data_dir.join(humanity_ship::ship_structure::SHIP_FILE);
-    let ours_from = file.exists().then_some(file.as_path());
-    let built_in = ours_from
-        .and(theirs)
-        .and_then(|_| ShipStructure::built_in_ship_file("read only to compare with the ship of a server that refused ours; this game runs its data folder's copy").ok())
-        .map(|s| s.ship_hash());
-    other_ship_sentence(theirs, built_in.as_deref(), ours_from)
-}
 
 /// The sentence for a welcome that gives a plot with no id, which only a server of another
 /// version sends. Round 4 of the 1b review: it used to read as another ship.
@@ -412,8 +376,7 @@ pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::V
     let theirs = welcome.get("ship").and_then(|s| s.get("hash")).and_then(|h| h.as_str());
     let Some(ship) = ship else { return refuse(OWN_SHIP, false) };
     if theirs != Some(ship.ship_hash().as_str()) {
-        let sentence = ctx.data_dir.map_or_else(|| SHIP_MISMATCH.to_string(), |d| other_ship_sentence_here(d, theirs));
-        return refuse(&sentence, false);
+        return refuse(SHIP_MISMATCH, false);
     }
     // Where the relay holds us right now (our own entry in the snapshot), and whether to stand
     // there.
@@ -1839,7 +1802,11 @@ mod tests {
     /// A welcome as the relay sends it (relay/handlers/msg_handlers.rs handle_game_join), with
     /// the relay holding us (player 7) at `held`, and `rejoin` as the relay says.
     fn welcome_full(plot: Option<&str>, hash: &str, held: Option<[f32; 3]>, rejoin: bool) -> serde_json::Value {
-        let ship = booted();
+        welcome_on(&booted(), plot, hash, held, rejoin)
+    }
+
+    /// `welcome_full` from a server whose ship is `ship` (its plots, their kinds and its id).
+    fn welcome_on(ship: &ShipStructure, plot: Option<&str>, hash: &str, held: Option<[f32; 3]>, rejoin: bool) -> serde_json::Value {
         let home_plot = match plot {
             Some(id) => {
                 let p = ship.plots.iter().find(|p| p.id == id).unwrap();
@@ -1853,7 +1820,7 @@ mod tests {
         }
         serde_json::json!({
             "type": "game_welcome", "player_id": 7, "world_snapshot": snapshot, "home_plot": home_plot,
-            "ship": { "id": "mothership-1", "hash": hash }, "rejoin": rejoin,
+            "ship": { "id": ship.id, "hash": hash }, "rejoin": rejoin,
         })
     }
 
@@ -1890,10 +1857,86 @@ mod tests {
         WelcomeContext { arrived_on: Some(SERVER), server: SERVER, camera, data_dir: None, other_kind: on_a_server() }
     }
 
-    const P1_DOOR: Vec3 = Vec3::new(53.5, 1.7, 40.5);
-    const P2_DOOR: Vec3 = Vec3::new(53.5, 1.7, 139.5);
-    // Where a guest arrives: the Commons' spawn (data/blueprints/ship_structure.ron, increment 4).
-    const COMMONS: Vec3 = Vec3::new(87.5, 1.7, 67.5);
+    /// Where things stand on the shipped ship, read from it once for these tests. Until 2026-12-18
+    /// these were the seed ship's literals (data/blueprints/ship_structure.ron: p1's door at
+    /// (53.5, 1.7, 40.5), p2 99 m south of p1, the Commons' spawn at (87.5, 1.7, 67.5), First Street
+    /// down to z 195); since then the world ship is generated (crates/humanity-ship/src/ring_plots.rs:
+    /// each plot a 21 x 34 m cell with its own street along its x = 0 edge, p1 at the origin, the
+    /// shared places on pairs of their own), so each test reads the places it means off the ship.
+    struct Places {
+        /// The shipped home's door on p1 and on p2: where the relay spawns their holders and Respawn goes.
+        p1_door: Vec3,
+        p2_door: Vec3,
+        /// Where a guest arrives: the Commons' spawn (`guest_spawn`).
+        commons: Vec3,
+        /// The Commons' corner, on the deck.
+        commons_corner: Vec3,
+        /// How far p2 stands from p1.
+        p1_to_p2: Vec3,
+        /// Deep in p1 and in p2: the far corner from the door, 2 m in from each edge, at eye height.
+        deep_p1: Vec3,
+        deep_p2: Vec3,
+        /// The middle of p1's door corridor, at eye height: plot ground, though off p1's box.
+        p1_corridor: Vec3,
+        /// The far end of the last plot's street, at eye height: off every plot, far from p1 and the Commons.
+        street_end: Vec3,
+    }
+
+    fn places() -> &'static Places {
+        static PLACES: std::sync::OnceLock<Places> = std::sync::OnceLock::new();
+        PLACES.get_or_init(|| {
+            let ship = booted();
+            let door = |id: &str| ShipStructure::load_and_assemble_shipped(&data_dir(), Some(id)).unwrap().home_spawn_world().expect("the shipped home has a door");
+            let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("the ship has {id}")).clone();
+            let corner = |p: &humanity_ship::ship_structure::Plot| Vec3::new(p.origin.0, p.origin.1, p.origin.2);
+            let deep = |p: &humanity_ship::ship_structure::Plot| corner(p) + Vec3::new(p.size.0 - 2.0, 1.7, 2.0);
+            let (p1, p2) = (plot("p1"), plot("p2"));
+            let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the ship has the Commons");
+            let tube = ship.plot_door_tube(&p1, None).expect("p1 has a door corridor");
+            let last = ship.plots.last().expect("the ship has plots");
+            let street = ship.zones.iter().find(|z| z.id == last.door.zone).expect("the last plot's street");
+            Places {
+                p1_door: door("p1"),
+                p2_door: door("p2"),
+                commons: ship.guest_spawn().expect("the ship has a Commons"),
+                commons_corner: Vec3::new(commons.origin.0, 0.0, commons.origin.2),
+                p1_to_p2: corner(&p2) - corner(&p1),
+                deep_p1: deep(&p1),
+                deep_p2: deep(&p2),
+                p1_corridor: (tube.end_from + tube.end_to) * 0.5 + Vec3::Y * 1.7,
+                street_end: Vec3::new(street.origin.0 + street.body.width * 0.5, street.origin.1 + 1.7, street.origin.2 + street.body.depth - 1.0),
+            }
+        })
+    }
+
+    fn p1_door() -> Vec3 {
+        places().p1_door
+    }
+
+    fn p2_door() -> Vec3 {
+        places().p2_door
+    }
+
+    fn commons() -> Vec3 {
+        places().commons
+    }
+
+    fn p1_to_p2() -> Vec3 {
+        places().p1_to_p2
+    }
+
+    fn deep_p2() -> Vec3 {
+        places().deep_p2
+    }
+
+    fn street_end() -> Vec3 {
+        places().street_end
+    }
+
+    /// A point on the Commons' deck, `x` and `z` metres in from its corner.
+    fn in_the_commons(x: f32, z: f32) -> Vec3 {
+        places().commons_corner + Vec3::new(x, 0.0, z)
+    }
 
     /// THE CASE 1b EXISTS FOR: the relay says p2. The home moves to p2 (every room and the
     /// spawn by exactly p2's offset, through 1a's assembly), Respawn becomes p2's door, and the
@@ -1928,19 +1971,22 @@ mod tests {
     fn a_welcome_naming_another_plot_moves_the_home_there() {
         let ship = booted();
         let hash = ship.ship_hash();
-        match plan_welcome(Some(&ship), &welcome_at(Some("p2"), &hash, Some(P2_DOOR.into())), &arriving(P1_DOOR)) {
+        match plan_welcome(Some(&ship), &welcome_at(Some("p2"), &hash, Some(p2_door().into())), &arriving(p1_door())) {
             WelcomeHome::Move { ship: moved, plot, door, stand_at, start } => {
                 assert_eq!(plot, "p2");
                 assert_eq!(start, None, "a plot of our own kind changes no start");
                 assert_eq!(moved.home.as_ref().map(|a| a.plot.as_str()), Some("p2"));
-                let dz = 99.0; // p2 sits 99 m south of p1 (design section 2.4)
+                // p2 sat 99 m south of p1 on the seed ship (design section 2.4); since 2026-12-18
+                // it is wherever the generated ship puts it, and the home stands at its corner.
                 let home = |s: &ShipStructure| s.zones[s.home_zone_index()].origin;
-                assert_eq!(home(&moved), (0.0, 0.0, dz));
+                let p2 = ship.plots.iter().find(|p| p.id == "p2").unwrap().origin;
+                assert_eq!(home(&moved), p2);
+                assert_eq!(Vec3::from(home(&moved)) - Vec3::from(home(&ship)), p1_to_p2());
                 assert_eq!(moved.zones.len(), ship.zones.len());
                 // The door: what the relay spawns at, and what the game's own path gives.
-                assert!((door - P2_DOOR).length() < 1e-4, "door {door:?}");
+                assert!((door - p2_door()).length() < 1e-4, "door {door:?}");
                 assert!((moved.home_spawn_world().unwrap() - door).length() < 1e-4);
-                assert!((stand_at - P2_DOOR).length() < 1e-4, "stand_at {stand_at:?}");
+                assert!((stand_at - p2_door()).length() < 1e-4, "stand_at {stand_at:?}");
                 // The door lies inside p2's box, not p1's.
                 let (lo, hi) = moved.home_plot().unwrap().aabb();
                 assert!(door.cmpge(lo).all() && door.cmple(hi).all());
@@ -1950,27 +1996,27 @@ mod tests {
             other => panic!("the relay said p2 and the home did not move: {other:?}"),
         }
         // A welcome with no entry for us (never sent by the relay, but possible): the door.
-        match plan_welcome(Some(&ship), &welcome(Some("p2"), &hash), &arriving(P1_DOOR)) {
-            WelcomeHome::Move { stand_at, .. } => assert!((stand_at - P2_DOOR).length() < 1e-4),
+        match plan_welcome(Some(&ship), &welcome(Some("p2"), &hash), &arriving(p1_door())) {
+            WelcomeHome::Move { stand_at, .. } => assert!((stand_at - p2_door()).length() < 1e-4),
             other => panic!("{other:?}"),
         }
     }
 
     /// The game restarted inside the relay's 90 s grace: its world loaded afresh with the home
-    /// on p1, and the relay kept the player where they were, deep in p2 at z 170 (`rejoin`
-    /// true). The player stands THERE, not at the door 30 m away, or the figure the others see
-    /// would jump. Seen red 2026-10-03 with `stand_at` set to the door (the first 1b client):
+    /// on p1, and the relay kept the player where they were, deep in p2 (`rejoin` true; at z 170
+    /// on the seed ship, since 2026-12-18 p2's far corner from its door). The player stands
+    /// THERE, not at the door about 30 m away, or the figure the others see would jump. Seen red 2026-10-03 with `stand_at` set to the door (the first 1b client):
     /// "after a restart in the grace the player stands at Vec3(53.5, 1.7, 139.5), the relay
     /// holds them at Vec3(30.0, 1.7, 170.0)".
     #[test]
     fn a_restart_inside_the_grace_stands_where_the_relay_kept_the_player() {
         let ship = booted();
-        let deep = Vec3::new(30.0, 1.7, 170.0);
+        let deep = deep_p2();
         let w = welcome_full(Some("p2"), &ship.ship_hash(), Some(deep.into()), true);
-        match plan_welcome(Some(&ship), &w, &arriving(P1_DOOR)) {
+        match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {
             WelcomeHome::Move { door, stand_at, .. } => {
                 assert!((stand_at - deep).length() < 1e-4, "after a restart in the grace the player stands at {stand_at:?}, the relay holds them at {deep:?}");
-                assert!((door - P2_DOOR).length() < 1e-4, "Respawn is still the door: {door:?}");
+                assert!((door - p2_door()).length() < 1e-4, "Respawn is still the door: {door:?}");
             }
             other => panic!("{other:?}"),
         }
@@ -1988,17 +2034,17 @@ mod tests {
     #[test]
     fn a_welcome_naming_our_own_plot_moves_nothing() {
         let ship = booted();
-        let w = welcome_at(Some("p1"), &ship.ship_hash(), Some(P1_DOOR.into()));
+        let w = welcome_at(Some("p1"), &ship.ship_hash(), Some(p1_door().into()));
         match plan_welcome(Some(&ship), &w, &arriving(Vec3::new(20.0, 1.7, 30.0))) {
             WelcomeHome::Stay { door, stand_at: Some(at) } => {
-                assert!((at - P1_DOOR).length() < 1e-4, "{at:?}");
-                assert!(door.is_some_and(|d| (d - P1_DOOR).length() < 1e-4), "a welcome on our own plot leaves Respawn wherever it was: {door:?}");
+                assert!((at - p1_door()).length() < 1e-4, "{at:?}");
+                assert!(door.is_some_and(|d| (d - p1_door()).length() < 1e-4), "a welcome on our own plot leaves Respawn wherever it was: {door:?}");
             }
             other => panic!("an arrival on our own plot stands at our door: {other:?}"),
         }
-        let near = welcome_full(Some("p1"), &ship.ship_hash(), Some(P1_DOOR.into()), true);
-        match plan_welcome(Some(&ship), &near, &again(P1_DOOR + Vec3::new(3.0, 0.0, 0.0))) {
-            WelcomeHome::Stay { door: Some(d), stand_at: None } => assert!((d - P1_DOOR).length() < 1e-4),
+        let near = welcome_full(Some("p1"), &ship.ship_hash(), Some(p1_door().into()), true);
+        match plan_welcome(Some(&ship), &near, &again(p1_door() + Vec3::new(3.0, 0.0, 0.0))) {
+            WelcomeHome::Stay { door: Some(d), stand_at: None } => assert!((d - p1_door()).length() < 1e-4),
             other => panic!("a reconnect near where the relay kept us keeps walking: {other:?}"),
         }
     }
@@ -2009,10 +2055,10 @@ mod tests {
     #[test]
     fn a_full_ship_makes_a_guest_in_the_commons() {
         let ship = booted();
-        match plan_welcome(Some(&ship), &welcome_at(None, &ship.ship_hash(), Some(COMMONS.into())), &arriving(P1_DOOR)) {
+        match plan_welcome(Some(&ship), &welcome_at(None, &ship.ship_hash(), Some(commons().into())), &arriving(p1_door())) {
             WelcomeHome::Guest { door: Some(d), stand_at: Some(at), away: Some(away), join_afresh: false } => {
-                assert!((d - COMMONS).length() < 1e-4, "{d:?}");
-                assert!((at - COMMONS).length() < 1e-4, "{at:?}");
+                assert!((d - commons()).length() < 1e-4, "{d:?}");
+                assert!((at - commons()).length() < 1e-4, "{at:?}");
                 assert!(away.home_is_away(), "the guest's home is put away");
             }
             other => panic!("a full ship should make a guest: {other:?}"),
@@ -2020,26 +2066,27 @@ mod tests {
     }
 
     /// A guest who reconnects inside the grace (the socket dropped for a moment, `rejoin` true)
-    /// keeps walking where they are: the relay still holds them about there, at the end of
-    /// street-1 here, 148 m from the Commons. Sending them back to the Commons would put them
-    /// 148 m from where the relay holds them: every update refused, frozen for everyone else.
+    /// keeps walking where they are: the relay still holds them about there, at the far end of a
+    /// street (street-1's, 148 m from the Commons, on the seed ship; since 2026-12-18 the last
+    /// plot's, farther still). Sending them back to the Commons would put them that far from where
+    /// the relay holds them: every update refused, frozen for everyone else.
     /// Seen red 2026-10-03 on the first 1b client (the guest arm always went to the Commons):
     /// "a reconnecting guest is moved to Some(Vec3(82.0, 1.7, 47.5))".
     #[test]
     fn a_reconnecting_guest_keeps_walking_where_they_are() {
         let ship = booted();
-        let street_end = Vec3::new(70.0, 1.7, 195.0);
+        let street_end = street_end();
         let w = welcome_full(None, &ship.ship_hash(), Some(street_end.into()), true);
         match plan_welcome(Some(&ship), &w, &again(street_end + Vec3::new(0.5, 0.0, 0.0))) {
             WelcomeHome::Guest { door, stand_at, .. } => {
                 assert_eq!(stand_at, None, "a reconnecting guest is moved to {stand_at:?}");
-                assert!(door.is_some_and(|d| (d - COMMONS).length() < 1e-4), "Respawn is the Commons: {door:?}");
+                assert!(door.is_some_and(|d| (d - commons()).length() < 1e-4), "Respawn is the Commons: {door:?}");
             }
             other => panic!("{other:?}"),
         }
         // The same guest arriving afresh (their game restarted inside the grace) stands where
         // the relay kept them, not at the Commons.
-        match plan_welcome(Some(&ship), &w, &arriving(P1_DOOR)) {
+        match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {
             WelcomeHome::Guest { stand_at: Some(at), .. } => assert!((at - street_end).length() < 1e-4, "{at:?}"),
             other => panic!("{other:?}"),
         }
@@ -2060,14 +2107,14 @@ mod tests {
     #[test]
     fn a_guest_back_inside_the_grace_is_stood_off_the_plot_its_home_leaves() {
         let ship = booted();
-        let w = welcome_full(None, &ship.ship_hash(), Some(COMMONS.into()), true);
-        for (camera, where_) in [(P1_DOOR, "at p1's door"), (Vec3::new(60.0, 1.7, 40.0), "in p1's door corridor"), (Vec3::new(10.0, 1.7, 80.0), "deep in p1")] {
+        let w = welcome_full(None, &ship.ship_hash(), Some(commons().into()), true);
+        for (camera, where_) in [(p1_door(), "at p1's door"), (places().p1_corridor, "in p1's door corridor"), (places().deep_p1, "deep in p1")] {
             match plan_welcome(Some(&ship), &w, &again(camera)) {
                 WelcomeHome::Guest { stand_at, away, join_afresh, .. } => {
                     assert!(away.is_some(), "the home is put away");
-                    assert!(!join_afresh, "29 m from where the relay holds them: a walk, not a fresh join");
+                    assert!(!join_afresh, "stood where the relay holds them: a walk, not a fresh join");
                     assert!(
-                        stand_at.is_some_and(|a| (a - COMMONS).length() < 1e-4),
+                        stand_at.is_some_and(|a| (a - commons()).length() < 1e-4),
                         "a guest back inside the grace is left on the plot its home leaves ({where_}): {stand_at:?}"
                     );
                 }
@@ -2085,10 +2132,10 @@ mod tests {
     #[test]
     fn a_guest_held_inside_the_home_it_loses_goes_to_the_commons() {
         let ship = booted();
-        let w = welcome_full(None, &ship.ship_hash(), Some(P1_DOOR.into()), true);
-        match plan_welcome(Some(&ship), &w, &again(P1_DOOR)) {
+        let w = welcome_full(None, &ship.ship_hash(), Some(p1_door().into()), true);
+        match plan_welcome(Some(&ship), &w, &again(p1_door())) {
             WelcomeHome::Guest { stand_at, .. } => assert!(
-                stand_at.is_some_and(|a| (a - COMMONS).length() < 1e-4),
+                stand_at.is_some_and(|a| (a - commons()).length() < 1e-4),
                 "a guest held in the home it loses keeps standing in it: {stand_at:?}"
             ),
             other => panic!("{other:?}"),
@@ -2105,33 +2152,34 @@ mod tests {
     #[test]
     fn a_plot_holder_is_never_stood_inside_a_neighbours_plot() {
         let ship = booted();
-        let deep_p2 = Vec3::new(30.0, 1.7, 170.0);
+        let deep_p2 = deep_p2();
         let outside_p2 = |at: Vec3, what: &str| {
             assert!(!on_plot_ground(&ship, at), "{what} stands it on plot ground: {at:?}");
             assert!(at.distance(deep_p2) <= FAR_FROM_HELD_M, "{what}: {at:?} is {:.0} m from where it is held", at.distance(deep_p2));
-            assert!((at.z - P2_DOOR.z).abs() < 1.5, "{what}: out by p2's own door, not elsewhere: {at:?}");
+            assert!((at.z - p2_door().z).abs() < 1.5, "{what}: out by p2's own door, not elsewhere: {at:?}");
         };
         let w = welcome_at(Some("p1"), &ship.ship_hash(), Some(deep_p2.into()));
-        match plan_welcome(Some(&ship), &w, &arriving(P1_DOOR)) {
+        match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {
             WelcomeHome::Stay { stand_at: Some(at), .. } => outside_p2(at, "held deep in p2, an arrival on our own plot"),
             other => panic!("{other:?}"),
         }
         let w = welcome_at(Some("p3"), &ship.ship_hash(), Some(deep_p2.into()));
-        match plan_welcome(Some(&ship), &w, &arriving(P1_DOOR)) {
+        match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {
             WelcomeHome::Move { stand_at, .. } => outside_p2(stand_at, "held deep in p2, a move to p3"),
             other => panic!("{other:?}"),
         }
         // Held anywhere else, it stands where it is held, as before.
-        for held in [COMMONS, P1_DOOR] {
+        for held in [commons(), p1_door()] {
             let w = welcome_at(Some("p1"), &ship.ship_hash(), Some(held.into()));
-            match plan_welcome(Some(&ship), &w, &arriving(P2_DOOR)) {
+            match plan_welcome(Some(&ship), &w, &arriving(p2_door())) {
                 WelcomeHome::Stay { stand_at: Some(at), .. } => assert!((at - held).length() < 1e-4, "held at {held:?}: {at:?}"),
                 other => panic!("{other:?}"),
             }
         }
     }
 
-    /// The same as a guest held deep in p2, 133 m from the Commons: standing them in the Commons
+    /// The same as a guest held deep in p2 (133 m from the Commons on the seed ship; since
+    /// 2026-12-18 farther, the Commons and p2 on pairs of the generated ship apart): standing them in the Commons
     /// would put them farther from where the relay holds them than it lets anyone jump, so every
     /// update would be refused (the 1b freeze). They stand in the Commons and the game joins
     /// again (`join_afresh`), so the relay spawns them there afresh, as Respawn does. Seen red
@@ -2141,17 +2189,18 @@ mod tests {
     #[test]
     fn a_guest_held_far_inside_a_plot_joins_again_to_reach_the_commons() {
         let ship = booted();
-        let deep = Vec3::new(30.0, 1.7, 170.0);
+        let deep = deep_p2();
+        assert!(deep.distance(commons()) > FAR_FROM_HELD_M, "deep in p2 is {:.0} m from the Commons", deep.distance(commons()));
         let w = welcome_full(None, &ship.ship_hash(), Some(deep.into()), true);
         match plan_welcome(Some(&ship), &w, &again(deep)) {
             WelcomeHome::Guest { stand_at, join_afresh, .. } => {
-                assert!(stand_at.is_some_and(|a| (a - COMMONS).length() < 1e-4), "{stand_at:?}");
-                assert!(join_afresh, "a guest held {:.0} m from the Commons walks on from there: {join_afresh}", deep.distance(COMMONS));
+                assert!(stand_at.is_some_and(|a| (a - commons()).length() < 1e-4), "{stand_at:?}");
+                assert!(join_afresh, "a guest held {:.0} m from the Commons walks on from there: {join_afresh}", deep.distance(commons()));
             }
             other => panic!("{other:?}"),
         }
-        let street_end = Vec3::new(70.0, 1.7, 195.0);
-        for held in [COMMONS, street_end] {
+        let street_end = street_end();
+        for held in [commons(), street_end] {
             let w = welcome_full(None, &ship.ship_hash(), Some(held.into()), true);
             let plan = plan_welcome(Some(&ship), &w, &again(held));
             assert!(matches!(plan, WelcomeHome::Guest { stand_at: None, join_afresh: false, .. }), "held at {held:?}: {plan:?}");
@@ -2173,17 +2222,17 @@ mod tests {
     fn a_new_guest_is_told_in_plain_words() {
         let ship = booted();
         let hash = ship.ship_hash();
-        let arrival = plan_welcome(Some(&ship), &welcome_at(None, &hash, Some(COMMONS.into())), &arriving(P1_DOOR));
+        let arrival = plan_welcome(Some(&ship), &welcome_at(None, &hash, Some(commons().into())), &arriving(p1_door()));
         assert!(matches!(arrival, WelcomeHome::Guest { join_afresh: false, .. }), "{arrival:?}");
         assert!(guest_notice(&arrival, true, None), "a new guest is told nothing");
-        let said = guest_arrival(&welcome_at(None, &hash, Some(COMMONS.into())), test_starts());
+        let said = guest_arrival(&welcome_at(None, &hash, Some(commons().into())), test_starts());
         for words in ["guest", "no home plot free", "cannot build", "shared places are open"] {
             assert!(said.contains(words), "the guest sentence does not say {words:?}: {said}");
         }
         // The rig tells the build editor's refusal apart from this one by its first words.
         assert!(!GUEST_ARRIVAL_START.starts_with(humanity_core::text::prefix(&GUEST_NO_EDITOR, 40)), "the two guest sentences start alike");
         // Once: a reconnect (or a Respawn) while still a guest says nothing more.
-        let reconnect = plan_welcome(Some(&ship), &welcome_full(None, &hash, Some(COMMONS.into()), true), &again(COMMONS));
+        let reconnect = plan_welcome(Some(&ship), &welcome_full(None, &hash, Some(commons().into()), true), &again(commons()));
         assert!(matches!(reconnect, WelcomeHome::Guest { join_afresh: false, .. }), "{reconnect:?}");
         assert!(!guest_notice(&reconnect, false, Some("guest")), "a guest is told again on every reconnect");
         // A plot holder whose plot was released becomes a guest on a reconnect: told.
@@ -2191,12 +2240,12 @@ mod tests {
         // Another server's welcome is an arrival, guest before or not.
         assert!(guest_notice(&reconnect, true, Some("guest")));
         // The welcome that steps out to join afresh says nothing; the next one does.
-        let deep = Vec3::new(30.0, 1.7, 170.0);
+        let deep = deep_p2();
         let afresh = plan_welcome(Some(&ship), &welcome_full(None, &hash, Some(deep.into()), true), &again(deep));
         assert!(matches!(afresh, WelcomeHome::Guest { join_afresh: true, .. }), "{afresh:?}");
         assert!(!guest_notice(&afresh, true, None), "told twice across one fresh join");
         // A plot of our own is not a guest's.
-        let own = plan_welcome(Some(&ship), &welcome_at(Some("p1"), &hash, Some(P1_DOOR.into())), &arriving(P1_DOOR));
+        let own = plan_welcome(Some(&ship), &welcome_at(Some("p1"), &hash, Some(p1_door().into())), &arriving(p1_door()));
         assert!(!guest_notice(&own, true, None), "{own:?}");
     }
 
@@ -2243,11 +2292,11 @@ mod tests {
     /// ignored: "a build spot in a home put away stood the player at Vec3(53.5, 1.7, 40.5)".
     #[test]
     fn closing_the_editor_with_the_home_put_away_stands_where_the_welcome_did() {
-        let c = editor_close_spot(Some(P1_DOOR), COMMONS, true, true, None);
-        assert_eq!(c.at, COMMONS, "a build spot in a home put away stood the player at {:?}", c.at);
+        let c = editor_close_spot(Some(p1_door()), commons(), true, true, None);
+        assert_eq!(c.at, commons(), "a build spot in a home put away stood the player at {:?}", c.at);
         assert!(!c.held_back, "nothing to explain: the welcome said why the editor shut");
-        let out = editor_close_spot(Some(P1_DOOR), COMMONS, false, true, None);
-        assert_eq!(out.at, COMMONS, "out of the shared world too");
+        let out = editor_close_spot(Some(p1_door()), commons(), false, true, None);
+        assert_eq!(out.at, commons(), "out of the shared world too");
     }
 
     /// THE SECOND REVIEW'S FREEZE: a guest at the end of street-1 steps out of the shared world
@@ -2261,19 +2310,19 @@ mod tests {
     fn a_fresh_spawn_after_stepping_out_stands_where_the_relay_holds_us() {
         let ship = booted();
         let street_end = Vec3::new(70.0, 1.7, 195.0);
-        let w = welcome_full(None, &ship.ship_hash(), Some(COMMONS.into()), false);
+        let w = welcome_full(None, &ship.ship_hash(), Some(commons().into()), false);
         match plan_welcome(Some(&ship), &w, &again(street_end)) {
             WelcomeHome::Guest { stand_at, .. } => assert!(
-                stand_at.is_some_and(|at| (at - COMMONS).length() < 1e-4),
+                stand_at.is_some_and(|at| (at - commons()).length() < 1e-4),
                 "a fresh spawn after stepping out leaves the player {:.0} m from where the relay holds them: {stand_at:?}",
-                street_end.distance(COMMONS)
+                street_end.distance(commons())
             ),
             other => panic!("{other:?}"),
         }
         // The same on the player's own plot: the relay spawned them afresh at their door.
-        let w = welcome_full(Some("p1"), &ship.ship_hash(), Some(P1_DOOR.into()), false);
+        let w = welcome_full(Some("p1"), &ship.ship_hash(), Some(p1_door().into()), false);
         match plan_welcome(Some(&ship), &w, &again(Vec3::new(70.0, 1.7, 190.0))) {
-            WelcomeHome::Stay { stand_at: Some(at), .. } => assert!((at - P1_DOOR).length() < 1e-4, "{at:?}"),
+            WelcomeHome::Stay { stand_at: Some(at), .. } => assert!((at - p1_door()).length() < 1e-4, "{at:?}"),
             other => panic!("a fresh spawn on our own plot stands at our door: {other:?}"),
         }
     }
@@ -2285,11 +2334,11 @@ mod tests {
     #[test]
     fn a_reconnect_far_from_where_the_relay_holds_us_brings_us_back() {
         let ship = booted();
-        let w = welcome_full(Some("p1"), &ship.ship_hash(), Some(P1_DOOR.into()), true);
-        let far = P1_DOOR + Vec3::new(0.0, 0.0, 120.0);
+        let w = welcome_full(Some("p1"), &ship.ship_hash(), Some(p1_door().into()), true);
+        let far = p1_door() + Vec3::new(0.0, 0.0, 120.0);
         match plan_welcome(Some(&ship), &w, &again(far)) {
             WelcomeHome::Stay { stand_at, .. } => assert!(
-                stand_at.is_some_and(|at| (at - P1_DOOR).length() < 1e-4),
+                stand_at.is_some_and(|at| (at - p1_door()).length() < 1e-4),
                 "a reconnect 120 m from where the relay holds us is left there: {stand_at:?}"
             ),
             other => panic!("{other:?}"),
@@ -2339,7 +2388,7 @@ mod tests {
             welcome(Some("p2"), "0123456789abcdef"),
             serde_json::json!({ "type": "game_welcome", "player_id": 7, "home_plot": null }),
         ] {
-            match plan_welcome(Some(&ship), &w, &arriving(P1_DOOR)) {
+            match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {
                 WelcomeHome::Refuse { sentence, give_up_plot } => {
                     assert_eq!(sentence, SHIP_MISMATCH);
                     assert!(!give_up_plot);
@@ -2347,35 +2396,10 @@ mod tests {
                 other => panic!("a different ship must be refused: {other:?}"),
             }
         }
-        assert!(matches!(plan_welcome(None, &welcome(Some("p1"), &ship.ship_hash()), &arriving(P1_DOOR)), WelcomeHome::Refuse { .. }));
+        assert!(matches!(plan_welcome(None, &welcome(Some("p1"), &ship.ship_hash()), &arriving(p1_door())), WelcomeHome::Refuse { .. }));
         // One sentence: one full stop, at the end.
         assert_eq!(SHIP_MISMATCH.matches(". ").count(), 0);
         assert!(SHIP_MISMATCH.ends_with('.'));
-    }
-
-    /// AN UPDATED APP WITH AN OLD SHIP FILE IN ITS DATA FOLDER IS TOLD WHICH FILE (the review of
-    /// increment 4, P6). An installed game writes the ship file to its data folder on the first
-    /// run and never refreshes it (crates/humanity-core/src/storage.rs `extract_data_if_needed`); the updater swaps
-    /// only the exe, and the ship is read from the data folder first. So after an update that
-    /// changes the ship, the game names the OLD ship and every server running the new one
-    /// refuses it with "update whichever of the app and the server is older", which cannot help:
-    /// both are new. When the server's ship is the one built into this app, the sentence says
-    /// the data folder's file is the old one and names it. Otherwise the usual sentence.
-    ///
-    /// Seen red 2026-10-04 on the code before the fix: "the sentence does not name the old ship
-    /// file: Not joining the shared world: this server has a different ship from yours, and
-    /// positions only agree when everyone has the same ship, so update whichever of the app and
-    /// the server is older and reconnect."
-    #[test]
-    fn an_updated_app_with_an_old_ship_file_is_told_which_file() {
-        let file = std::path::Path::new("C:/Users/someone/AppData/Roaming/HumanityOS/data/blueprints/ship_structure.ron");
-        let said = other_ship_sentence(Some("1234abcd"), Some("1234abcd"), Some(file));
-        assert!(said.contains(&file.display().to_string()), "the sentence does not name the old ship file: {said}");
-        assert_ne!(said, SHIP_MISMATCH);
-        assert!(said.ends_with('.') && said.matches(". ").count() == 0, "one sentence: {said}");
-        assert_eq!(other_ship_sentence(Some("1234abcd"), Some("99990000"), Some(file)), SHIP_MISMATCH, "the server's ship is not the app's either");
-        assert_eq!(other_ship_sentence(Some("1234abcd"), Some("1234abcd"), None), SHIP_MISMATCH, "our ship is the app's own copy");
-        assert_eq!(other_ship_sentence(None, Some("1234abcd"), Some(file)), SHIP_MISMATCH, "the server named no ship");
     }
 
     /// A plot our home does not fit (here p2 made narrower than the home, on a ship whose hash
@@ -2387,11 +2411,11 @@ mod tests {
     fn a_home_that_does_not_fit_its_plot_gives_it_back() {
         let mut file = ShipStructure::load_ship_file(&data_dir()).unwrap();
         let p2 = file.plots.iter().position(|p| p.id == "p2").unwrap();
-        file.plots[p2].size.0 = 30.0;
         let design = booted().home_design().unwrap();
+        file.plots[p2].size.0 = design.body.width - 5.0;
         let ship = file.clone().assemble(design, "p1").expect("the home stands on p1");
         let w = welcome(Some("p2"), &ship.ship_hash());
-        match plan_welcome(Some(&ship), &w, &arriving(P1_DOOR)) {
+        match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {
             WelcomeHome::Refuse { sentence, give_up_plot } => {
                 assert!(give_up_plot, "a home that does not fit its plot gives it back: {give_up_plot}");
                 assert!(sentence.contains("does not fit"), "{sentence}");
@@ -2416,11 +2440,11 @@ mod tests {
     fn a_plot_given_back_says_what_stood_on_it_was_taken_down() {
         let mut file = ShipStructure::load_ship_file(&data_dir()).unwrap();
         let p2 = file.plots.iter().position(|p| p.id == "p2").unwrap();
-        file.plots[p2].size.0 = 30.0;
         let design = booted().home_design().unwrap();
+        file.plots[p2].size.0 = design.body.width - 5.0;
         let ship = file.clone().assemble(design, "p1").expect("the home stands on p1");
         let w = welcome(Some("p2"), &ship.ship_hash());
-        let WelcomeHome::Refuse { sentence, give_up_plot: true } = plan_welcome(Some(&ship), &w, &arriving(P1_DOOR)) else {
+        let WelcomeHome::Refuse { sentence, give_up_plot: true } = plan_welcome(Some(&ship), &w, &arriving(p1_door())) else {
             panic!("a home that does not fit p2 gives it back");
         };
         for said in [sentence, cannot_place_sentence("p2")] {
@@ -2462,9 +2486,11 @@ mod tests {
 
     /// What the world load anchored to a machine goes with that machine. Placing the shipped
     /// machines with the home on p1 and again on p2: an anchor at a home machine (the grain
-    /// field the chickens graze around) moves by exactly p2's 99 m, a sphere's lifted
-    /// placement still matches its unlifted anchor, and an anchor at a ship machine (a Commons
-    /// row) or at no machine at all does not move. Seen red 2026-10-03 with `shift_of`
+    /// field the chickens graze around in the two-storey acre; since 2026-12-18, when the shipped
+    /// homestead became the one-person home with no grain field, the first machine placed in the
+    /// home) moves by exactly p2's offset (99 m on the seed ship), a sphere's lifted placement
+    /// still matches its unlifted anchor, and an anchor at a ship machine (a Commons row) or at
+    /// no machine at all does not move. Seen red 2026-10-03 with `shift_of`
     /// returning zero (the first 1b client, which carried nothing): "the chickens' grain
     /// field moved by Vec3(0.0, 0.0, 0.0)".
     #[test]
@@ -2476,24 +2502,28 @@ mod tests {
         };
         let (on_p1, on_p2) = (place("p1"), place("p2"));
         let shifts = machine_shifts(&on_p1, &on_p2);
-        let g = on_p1.iter().find(|m| m.id == "grain_field_1").expect("the grain field is placed");
+        let (lo, hi) = booted().home_plot().unwrap().aabb();
+        let in_home = |m: &humanity_ship::machines::PlacedMachine| {
+            let p = Vec3::new(m.pos.0, m.pos.1, m.pos.2);
+            p.cmpge(lo).all() && p.cmple(hi).all()
+        };
+        let g = on_p1.iter().find(|m| in_home(m)).expect("a home machine is placed in the home");
         let d = shift_of(&shifts, Vec3::new(g.pos.0, g.pos.1, g.pos.2));
-        assert!((d - Vec3::new(0.0, 0.0, 99.0)).length() < 1e-4, "the chickens' grain field moved by {d:?}");
+        assert!((d - p1_to_p2()).length() < 1e-4, "{} in the home moved by {d:?}", g.id);
         // A sphere's placement is lifted by its radius; the world load anchors at the floor.
         if let Some(s) = on_p1.iter().find(|m| m.shape == "sphere") {
             let floor = Vec3::new(s.pos.0, s.pos.1 - s.size.0, s.pos.2);
-            assert!((shift_of(&shifts, floor) - Vec3::new(0.0, 0.0, 99.0)).length() < 1e-4, "{} (a sphere)", s.id);
+            assert!((shift_of(&shifts, floor) - p1_to_p2()).length() < 1e-4, "{} (a sphere)", s.id);
         }
-        // A machine outside the home (a Commons row, the ship's) stays, and so does what
-        // grazes around it; so does an anchor at no machine at all.
-        let (lo, hi) = booted().home_plot().unwrap().aabb();
-        let c = on_p1
-            .iter()
-            .find(|m| {
-                let p = Vec3::new(m.pos.0, m.pos.1, m.pos.2);
-                !(p.cmpge(lo).all() && p.cmple(hi).all())
-            })
-            .expect("the ship has machines outside the home");
+        // The home pod's machines, 18 m under the plot (zone `home-pod`, 2026-12-18), are the
+        // household's: they go with the home to the pod under its new plot.
+        let pod: std::collections::HashSet<String> = home.all_instances().into_iter().filter(|i| i.zone == humanity_ship::ship_structure::HOME_POD_ZONE_ID).map(|i| i.id).collect();
+        let w = on_p1.iter().find(|m| pod.contains(&m.id)).expect("the home pod has machines");
+        let d = shift_of(&shifts, Vec3::new(w.pos.0, w.pos.1, w.pos.2));
+        assert!((d - p1_to_p2()).length() < 1e-4, "{} in the home pod moved by {d:?}", w.id);
+        // A machine outside the home and its pod (a Commons row, the ship's) stays, and so does
+        // what grazes around it; so does an anchor at no machine at all.
+        let c = on_p1.iter().find(|m| !in_home(m) && !pod.contains(&m.id)).expect("the ship has machines outside the home");
         assert_eq!(shift_of(&shifts, Vec3::new(c.pos.0, 0.0, c.pos.2)), Vec3::ZERO, "{} is not the home's", c.id);
         assert_eq!(shift_of(&shifts, Vec3::new(-500.0, 0.0, -500.0)), Vec3::ZERO);
     }
@@ -2501,7 +2531,8 @@ mod tests {
     /// A world with what the player may have built: on p1 (the home), a finished chest with
     /// its uid, a wall still going up, a parked vehicle driving to a point in the home; in the
     /// Commons, a Dev-built piece and a vehicle; and a piece built on a planet whose site-local
-    /// pose happens to read as a point inside p1.
+    /// pose happens to read as a point inside p1. (Since 2026-12-18 the points in p1 fit its
+    /// 21 x 34 m cell and the Commons ones are read off the ship: `places`.)
     fn built_world() -> hecs::World {
         use humanity_systems::construction::{Construction, PlanetSite, Structure};
         let tf = |x: f32, z: f32| Transform { position: Vec3::new(x, 0.0, z), rotation: glam::Quat::IDENTITY, scale: Vec3::ONE };
@@ -2511,18 +2542,19 @@ mod tests {
         w.spawn((tf(20.0, 30.0), built("chest", 7)));
         w.spawn((tf(10.0, 12.0), Construction { blueprint_id: "wood_wall".into(), progress: 3.0, build_time: 10.0, builder_key: None }));
         w.spawn((
-            tf(40.0, 70.0),
+            tf(12.0, 20.0),
             vehicle(),
-            humanity_core::ecs::components::VehicleRoute { dest: Vec3::new(45.0, 0.0, 80.0), speed_mps: 3.0, arrive_radius: 2.0 },
+            humanity_core::ecs::components::VehicleRoute { dest: Vec3::new(15.0, 0.0, 28.0), speed_mps: 3.0, arrive_radius: 2.0 },
         ));
-        w.spawn((tf(80.0, 40.0), built("wood_wall", 8))); // the Commons, x 65..99
-        w.spawn((tf(90.0, 50.0), vehicle()));
-        w.spawn((tf(25.0, 35.0), built("wood_wall", 9), PlanetSite { body: "earth".into(), origin: glam::DVec3::new(6.371e6, 0.0, 0.0) }));
+        let (wall, car) = (in_the_commons(15.0, 20.0), in_the_commons(25.0, 30.0));
+        w.spawn((tf(wall.x, wall.z), built("wood_wall", 8))); // the Commons
+        w.spawn((tf(car.x, car.z), vehicle()));
+        w.spawn((tf(15.0, 25.0), built("wood_wall", 9), PlanetSite { body: "earth".into(), origin: glam::DVec3::new(6.371e6, 0.0, 0.0) }));
         w
     }
 
     /// FINDING 3 of the second review: the pieces built aboard and the parked vehicles in the
-    /// home go with it (99 m to p2); the ship's spaces and a planet site keep theirs; a chest
+    /// home go with it (to p2: 99 m on the seed ship); the ship's spaces and a planet site keep theirs; a chest
     /// keeps its uid (its contents are filed under it) and health; a scaffold its progress; a
     /// vehicle's destination in the home moves with it. Seen red 2026-10-03 with
     /// `carry_built_pieces` moving nothing (65b3e2c0c carried neither): "two pieces and one
@@ -2532,30 +2564,30 @@ mod tests {
         use humanity_systems::construction::{Construction, PlanetSite, Structure};
         let p1 = booted().home_plot().unwrap().aabb();
         let mut w = built_world();
-        let delta = Vec3::new(0.0, 0.0, 99.0);
+        let delta = p1_to_p2();
         assert_eq!(carry_built_pieces(&mut w, p1, delta), (2, 1), "two pieces and one vehicle were in the home");
         let at = |w: &hecs::World, id: &str| -> Vec3 {
             w.query::<(&Transform, &Structure)>().iter().find(|(_, s)| s.blueprint_id == id).map(|(t, _)| t.position).unwrap()
         };
         let chest = at(&w, "chest");
-        assert_eq!(chest, Vec3::new(20.0, 0.0, 129.0), "the chest stayed at {chest:?}, in p1");
+        assert_eq!(chest, Vec3::new(20.0, 0.0, 30.0) + delta, "the chest stayed at {chest:?}, in p1");
         let (uid, health) = w.query::<&Structure>().iter().find(|s| s.blueprint_id == "chest").map(|s| (s.uid, s.health)).unwrap();
         assert_eq!((uid, health), (7, 42.0), "moved, not built again");
         let scaffold = w.query::<(&Transform, &Construction)>().iter().map(|(t, c)| (t.position, c.progress)).next().unwrap();
-        assert_eq!(scaffold, (Vec3::new(10.0, 0.0, 111.0), 3.0));
+        assert_eq!(scaffold, (Vec3::new(10.0, 0.0, 12.0) + delta, 3.0));
         // The ship's own spaces and the planet site keep their pieces.
         let commons_wall = w.query::<(&Transform, &Structure)>().iter().find(|(_, s)| s.uid == 8).map(|(t, _)| t.position).unwrap();
-        assert_eq!(commons_wall, Vec3::new(80.0, 0.0, 40.0));
+        assert_eq!(commons_wall, in_the_commons(15.0, 20.0));
         let planet = w.query::<(&Transform, &PlanetSite)>().iter().map(|(t, _)| t.position).next().unwrap();
-        assert_eq!(planet, Vec3::new(25.0, 0.0, 35.0), "a planet piece never moves with the home");
+        assert_eq!(planet, Vec3::new(15.0, 0.0, 25.0), "a planet piece never moves with the home");
         // Vehicles: the home's goes, with its destination; the Commons one stays.
         let vehicles: Vec<(Vec3, Option<Vec3>)> = w
             .query::<(&Transform, &humanity_core::ecs::components::Vehicle, Option<&humanity_core::ecs::components::VehicleRoute>)>()
             .iter()
             .map(|(t, _, r)| (t.position, r.map(|r| r.dest)))
             .collect();
-        assert!(vehicles.contains(&(Vec3::new(40.0, 0.0, 169.0), Some(Vec3::new(45.0, 0.0, 179.0)))), "{vehicles:?}");
-        assert!(vehicles.contains(&(Vec3::new(90.0, 0.0, 50.0), None)), "{vehicles:?}");
+        assert!(vehicles.contains(&(Vec3::new(12.0, 0.0, 20.0) + delta, Some(Vec3::new(15.0, 0.0, 28.0) + delta))), "{vehicles:?}");
+        assert!(vehicles.contains(&(in_the_commons(25.0, 30.0), None)), "{vehicles:?}");
         // The rig's report lists the aboard pieces (not the planet's) and the vehicles.
         let (pieces, cars) = built_positions(&w);
         assert_eq!((pieces.len(), cars.len()), (3, 2));
@@ -2585,7 +2617,7 @@ mod tests {
     /// 2026-10-05). The relay says p2 while the home stands on p1, so the welcome moves the home,
     /// and what the home holds goes with it (`follow_home_box` carries by the move's delta). A
     /// piece the server keeps (`SharedPiece`) is not the home's: it stands in its plot's frame,
-    /// `plot:p1`, where the server keeps it (or takes it down with the plot), and carried 99 m it
+    /// `plot:p1`, where the server keeps it (or takes it down with the plot), and carried to p2 it
     /// would stand on p2 for this player alone while everyone else saw it on p1. So the move
     /// carries the chest built in the home and leaves the shared wall and the shared scaffold
     /// where they stand. A save loaded into the running world (a character pick) is carried the
@@ -2599,7 +2631,7 @@ mod tests {
         use humanity_systems::construction::Structure;
         let ship = booted();
         let hash = ship.ship_hash();
-        let moved = match plan_welcome(Some(&ship), &welcome_at(Some("p2"), &hash, Some(P2_DOOR.into())), &arriving(P1_DOOR)) {
+        let moved = match plan_welcome(Some(&ship), &welcome_at(Some("p2"), &hash, Some(p2_door().into())), &arriving(p1_door())) {
             WelcomeHome::Move { ship, .. } => ship,
             other => panic!("the relay said p2: {other:?}"),
         };
@@ -2607,7 +2639,7 @@ mod tests {
             HomeBoxChange::Carry { from, delta } => (from, delta),
             other => panic!("the move carries what the home holds: {other:?}"),
         };
-        assert_eq!(delta, Vec3::new(0.0, 0.0, 99.0));
+        assert_eq!(delta, p1_to_p2());
         let mut w = hecs::World::new();
         let chest = w.spawn((
             Transform { position: Vec3::new(20.0, 0.0, 30.0), rotation: glam::Quat::IDENTITY, scale: Vec3::ONE },
@@ -2616,7 +2648,7 @@ mod tests {
         let wall = kept_piece(&mut w, 10.0, 12.0, "plot:p1", 42, false);
         let going_up = kept_piece(&mut w, 14.0, 20.0, "plot:p1", 43, true);
         assert_eq!(carry_built_pieces(&mut w, from, delta), (1, 0), "only the chest is the home's");
-        assert_eq!(position_of(&w, chest), Vec3::new(20.0, 0.0, 129.0), "the chest goes with the home");
+        assert_eq!(position_of(&w, chest), Vec3::new(20.0, 0.0, 30.0) + delta, "the chest goes with the home");
         assert_eq!(position_of(&w, wall), Vec3::new(10.0, 0.0, 12.0), "the shared wall stays on p1");
         assert_eq!(position_of(&w, going_up), Vec3::new(14.0, 0.0, 20.0), "the shared scaffold stays on p1");
 
@@ -2628,11 +2660,12 @@ mod tests {
             Structure { blueprint_id: "chest".into(), health: 42.0, max_health: 100.0, provides: None, uid: 7 },
         ));
         let on_p1 = kept_piece(&mut loaded, 10.0, 12.0, "plot:p1", 42, false);
-        let on_p2 = kept_piece(&mut loaded, 10.0, 120.0, "plot:p2", 44, false);
+        let in_p2 = Vec3::new(10.0, 0.0, 21.0) + delta;
+        let on_p2 = kept_piece(&mut loaded, in_p2.x, in_p2.z, "plot:p2", 44, false);
         let p1 = [from.0.to_array(), from.1.to_array()];
         assert_eq!(carry_saved_pieces(&mut loaded, Some(p1), Some(p2)), (1, 0, 0), "the save's chest is carried, nothing shared is carried or marked");
-        assert_eq!(position_of(&loaded, saved_chest), Vec3::new(20.0, 0.0, 129.0));
-        assert_eq!((position_of(&loaded, on_p1), position_of(&loaded, on_p2)), (Vec3::new(10.0, 0.0, 12.0), Vec3::new(10.0, 0.0, 120.0)));
+        assert_eq!(position_of(&loaded, saved_chest), Vec3::new(20.0, 0.0, 30.0) + delta);
+        assert_eq!((position_of(&loaded, on_p1), position_of(&loaded, on_p2)), (Vec3::new(10.0, 0.0, 12.0), in_p2));
         assert_eq!(loaded.query::<&NotTheHomes>().iter().count(), 0);
     }
 
@@ -2701,7 +2734,7 @@ mod tests {
         let truck = || humanity_core::ecs::components::Vehicle { item_id: "truck_pickup_0".into() };
         let mut live = built_world(); // built with the home on p1 ...
         carry_built_pieces(&mut live, p1, p2.0 - p1.0); // ... then a welcome moved it to p2
-        live.spawn((tf(14.0, 85.0), truck())); // left standing on p1, someone else's plot now
+        live.spawn((tf(14.0, 5.0), truck())); // left standing on p1, someone else's plot now
         let mut save = crate::save_load::extract_world_save(&live);
         crate::save_load::record_home_frame(&mut save, home_frame(&on_p2).as_ref());
         assert_eq!(save.home_plot_box, Some([p2.0.to_array(), p2.1.to_array()]), "the save says where its home stood");
@@ -2711,14 +2744,15 @@ mod tests {
         let trucks = |w: &hecs::World| -> Vec<Vec3> {
             w.query::<(&Transform, &humanity_core::ecs::components::Vehicle)>().iter().map(|(t, _)| t.position).collect()
         };
-        assert_eq!(chest_at(&live), Vec3::new(20.0, 0.0, 129.0), "the chest is saved where it stands");
+        let delta = p2.0 - p1.0;
+        assert_eq!(chest_at(&live), Vec3::new(20.0, 0.0, 30.0) + delta, "the chest is saved where it stands");
 
         // (a) Straight into a home built on p2.
         let mut onto_p2 = hecs::World::new();
         crate::save_load::apply_save_to_world(&mut onto_p2, &save);
         assert_eq!(carry_saved_pieces(&mut onto_p2, save.home_plot_box, Some(p2)), (0, 0, 0), "nothing to carry or mark");
-        assert_eq!(chest_at(&onto_p2), Vec3::new(20.0, 0.0, 129.0));
-        assert!(trucks(&onto_p2).contains(&Vec3::new(14.0, 0.0, 85.0)), "the truck left on p1 stays on p1: {:?}", trucks(&onto_p2));
+        assert_eq!(chest_at(&onto_p2), Vec3::new(20.0, 0.0, 30.0) + delta);
+        assert!(trucks(&onto_p2).contains(&Vec3::new(14.0, 0.0, 5.0)), "the truck left on p1 stays on p1: {:?}", trucks(&onto_p2));
 
         // (b) A boot that builds the home on p1 first.
         let mut boot = hecs::World::new();
@@ -2730,14 +2764,14 @@ mod tests {
         // The welcome moves the home to p2 (what `follow_home_box` does on the move).
         carry_built_pieces(&mut boot, p1, p2.0 - p1.0);
         clear_not_the_homes(&mut boot);
-        assert_eq!(chest_at(&boot), Vec3::new(20.0, 0.0, 129.0), "the chest is back in the home on p2");
+        assert_eq!(chest_at(&boot), Vec3::new(20.0, 0.0, 30.0) + delta, "the chest is back in the home on p2");
         let t = trucks(&boot);
-        assert!(t.contains(&Vec3::new(14.0, 0.0, 85.0)), "a truck saved standing on p1 was adopted into the home: {t:?}");
-        assert!(t.contains(&Vec3::new(40.0, 0.0, 169.0)), "the truck parked in the home is back in it: {t:?}");
+        assert!(t.contains(&Vec3::new(14.0, 0.0, 5.0)), "a truck saved standing on p1 was adopted into the home: {t:?}");
+        assert!(t.contains(&(Vec3::new(12.0, 0.0, 20.0) + delta)), "the truck parked in the home is back in it: {t:?}");
         assert_eq!(boot.query::<&NotTheHomes>().iter().count(), 0, "the marks are cleared by the move");
         // The ship's own spaces and the planet keep theirs throughout.
         let (pieces, _) = built_positions(&boot);
-        assert!(pieces.contains(&Vec3::new(80.0, 0.0, 40.0)), "the Commons piece did not move: {pieces:?}");
+        assert!(pieces.contains(&in_the_commons(15.0, 20.0)), "the Commons piece did not move: {pieces:?}");
         // No box in the save (the legacy layout): nothing is carried.
         let mut legacy = hecs::World::new();
         crate::save_load::apply_save_to_world(&mut legacy, &save);
@@ -2854,8 +2888,8 @@ mod tests {
     fn a_guest_puts_its_home_away_and_draws_none_of_its_own() {
         for own in ["p1", "p2"] {
             let ship = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(own)).unwrap();
-            let w = welcome_full(None, &ship.ship_hash(), Some(COMMONS.into()), false);
-            match plan_welcome(Some(&ship), &w, &again(P1_DOOR)) {
+            let w = welcome_full(None, &ship.ship_hash(), Some(commons().into()), false);
+            match plan_welcome(Some(&ship), &w, &again(p1_door())) {
                 WelcomeHome::Guest { door, stand_at, away, join_afresh: false } => {
                     let plot = away.as_ref().map(|s| s.home_plot().map(|p| p.id.clone()));
                     assert_eq!(plot, Some(None), "a guest whose home stood on {own} still draws it on a plot: {:?}", plot.clone().flatten());
@@ -2865,15 +2899,15 @@ mod tests {
                     assert_eq!(home.origin, humanity_ship::ship_structure::HOME_AWAY_ORIGIN, "kept where homes are put away");
                     assert_eq!(away.neighbour_plots().count(), away.plots.len(), "every plot is drawn as a neighbour's");
                     assert_eq!(away.ship_hash(), ship.ship_hash(), "putting the home away is not a new ship");
-                    assert!(door.is_some_and(|d| (d - COMMONS).length() < 1e-4), "Respawn is the Commons: {door:?}");
-                    assert!(stand_at.is_some_and(|a| (a - COMMONS).length() < 1e-4), "{stand_at:?}");
+                    assert!(door.is_some_and(|d| (d - commons()).length() < 1e-4), "Respawn is the Commons: {door:?}");
+                    assert!(stand_at.is_some_and(|a| (a - commons()).length() < 1e-4), "{stand_at:?}");
                 }
                 other => panic!("{other:?}"),
             }
         }
         let away = booted().put_home_away().unwrap();
-        let w = welcome_full(None, &away.ship_hash(), Some(COMMONS.into()), true);
-        match plan_welcome(Some(&away), &w, &again(COMMONS)) {
+        let w = welcome_full(None, &away.ship_hash(), Some(commons().into()), true);
+        match plan_welcome(Some(&away), &w, &again(commons())) {
             WelcomeHome::Guest { away: None, .. } => {}
             other => panic!("a home already away moves nothing: {other:?}"),
         }
@@ -2902,17 +2936,20 @@ mod tests {
             assert!(kept.1.x < o.x || kept.0.x > o.x + z.body.width, "where a home is kept overlaps {} across the floor", z.id);
         }
         // A plot freed up: the next welcome moves the home from where it was kept onto p2.
-        let w = welcome_at(Some("p2"), &away.ship_hash(), Some(P2_DOOR.into()));
-        match plan_welcome(Some(&away), &w, &again(COMMONS)) {
+        let w = welcome_at(Some("p2"), &away.ship_hash(), Some(p2_door().into()));
+        match plan_welcome(Some(&away), &w, &again(commons())) {
             WelcomeHome::Move { ship: back, plot, door, stand_at, .. } => {
                 assert_eq!((plot.as_str(), back.home_is_away()), ("p2", false));
-                assert!((door - P2_DOOR).length() < 1e-4 && (stand_at - P2_DOOR).length() < 1e-4, "{door:?} {stand_at:?}");
+                assert!((door - p2_door()).length() < 1e-4 && (stand_at - p2_door()).length() < 1e-4, "{door:?} {stand_at:?}");
                 assert_eq!(home_box_change(Some(kept), home_box(&back)), HomeBoxChange::Carry { from: kept, delta: home_box(&back).unwrap().0 - kept.0 });
             }
             other => panic!("a guest given a plot gets its home back on it: {other:?}"),
         }
-        // A guest names its own door in the join all the same: the relay may give it a plot.
-        assert_eq!(away.home_arrival_local(), Some((53.5, 40.5)));
+        // A guest names its own door in the join all the same: the relay may give it a plot. (Its
+        // door plot-local: (53.5, 40.5) on the seed ship's acre; since 2026-12-18 the shipped
+        // homestead's, read off p1, whose corner is the ship's origin.)
+        let local = p1_door() - Vec3::from(ship.plots.iter().find(|p| p.id == "p1").unwrap().origin);
+        assert_eq!(away.home_arrival_local(), Some((local.x, local.z)));
     }
 
     /// A guest who leaves the shared world (steps out to solo play, is refused, switches server,
@@ -2929,9 +2966,13 @@ mod tests {
         let place = crate::engine::save_slot::place_on(Some(&away), "p2");
         let onto = home_back_from_away(&away, place.as_ref()).unwrap().unwrap();
         assert_eq!(onto.home_plot().map(|p| p.id.as_str()), Some("p2"), "onto the plot the live save stands on");
-        let cabin = crate::engine::save_slot::place_on(Some(&away), "c2");
-        let back = home_back_from_away(&away, cabin.as_ref()).unwrap().unwrap();
-        assert_eq!(back.home_plot().map(|p| p.id.as_str()), Some("p1"), "a homestead never comes back onto a cabin plot");
+        // A plot of another kind: a cabin plot (c2) until the cabins went with the seed ship on
+        // 2026-12-18; since then p3 made one by hand.
+        let mut mixed = away.clone();
+        mixed.plots.iter_mut().find(|p| p.id == "p3").unwrap().kind = crate::engine::save_slot::second_kind::KIND.into();
+        let other = crate::engine::save_slot::place_on(Some(&mixed), "p3");
+        let back = home_back_from_away(&mixed, other.as_ref()).unwrap().unwrap();
+        assert_eq!(back.home_plot().map(|p| p.id.as_str()), Some("p1"), "a homestead never comes back onto a plot of another kind");
         assert!(!onto.home_is_away());
         assert!(home_back_from_away(&booted(), None).is_none(), "a home on a plot stays where it is");
     }
@@ -2948,10 +2989,10 @@ mod tests {
     fn the_plot_is_remembered_in_the_save() {
         let ship = booted();
         let hash = ship.ship_hash();
-        let mv = plan_welcome(Some(&ship), &welcome_at(Some("p2"), &hash, Some(P2_DOOR.into())), &arriving(P1_DOOR));
+        let mv = plan_welcome(Some(&ship), &welcome_at(Some("p2"), &hash, Some(p2_door().into())), &arriving(p1_door()));
         let Some(Some(plot)) = plot_memory_after(&mv, Some(&ship)) else { panic!("a Move to p2 keeps no place: {mv:?}") };
         let place = crate::engine::save_slot::place_on(Some(&ship), &plot).expect("a place on our ship");
-        assert_eq!((place.ship_id.as_str(), place.ship_hash.as_str(), place.plot.as_str()), ("mothership-1", hash.as_str(), "p2"));
+        assert_eq!((place.ship_id.as_str(), place.ship_hash.as_str(), place.plot.as_str()), (ship.id.as_str(), hash.as_str(), "p2"));
         // The save carries it: this server's save, written and read back.
         let slot = humanity_systems::persistence::SaveSlot::Server { server: SERVER.into(), identity: "ab".repeat(32) };
         let mut save = humanity_systems::persistence::WorldSave::new_offline("x", "homestead");
@@ -2964,8 +3005,8 @@ mod tests {
         let gui = crate::gui::GuiState::default();
         let built = assemble_for_boot(&data_dir(), &gui).unwrap();
         assert_eq!(built.home_plot().map(|p| p.id.as_str()), Some("p2"), "the next boot built the home on {:?}, the save stands on p2", built.home_plot().map(|p| &p.id));
-        let w = welcome_at(Some("p2"), &hash, Some(P2_DOOR.into()));
-        assert!(matches!(plan_welcome(Some(&built), &w, &arriving(P2_DOOR)), WelcomeHome::Stay { .. }), "a returning player's welcome is a Stay");
+        let w = welcome_at(Some("p2"), &hash, Some(p2_door().into()));
+        assert!(matches!(plan_welcome(Some(&built), &w, &arriving(p2_door())), WelcomeHome::Stay { .. }), "a returning player's welcome is a Stay");
         // Taken on another ship: not trusted.
         let mut elsewhere = back.clone();
         elsewhere.ship_place = Some(humanity_systems::persistence::ShipPlace { ship_hash: "0123456789abcdef".into(), ..place });
@@ -2987,28 +3028,43 @@ mod tests {
     /// put the homestead on c2 and refused): "gave up plot c2: Refuse { sentence: \"Not joining the
     /// shared world: your home does not fit the plot this server gave you (c2), ...\",
     /// give_up_plot: true }" (the log: "plot 'c2' takes a cabin home, not a homestead").
+    ///
+    /// Since 2026-12-18 the cabins are gone with the seed ship and the shipped homestead is the only
+    /// kind built in, so the other kind is made by hand (`save_slot::second_kind`: a "cottage" start
+    /// and design, on the world ship's last six plots), its design read from a data folder of its
+    /// own in the Dev mode (`save_slot::design_of`).
     #[test]
     fn a_welcome_of_another_kind_builds_that_kinds_home_and_keeps_the_plot() {
-        let ship = booted();
+        use crate::engine::save_slot::second_kind;
+        let dir = second_kind::data_dir("welcome_of_another_kind");
+        let starts = second_kind::starts(&dir);
+        let ship = second_kind::ship(&dir, 6).assemble(booted().home_design().unwrap(), "p1").expect("the homestead stands on p1");
         let hash = ship.ship_hash();
-        let c2 = ship.plots.iter().find(|p| p.id == "c2").expect("the ship has c2").clone();
-        let cabin = humanity_ship::ship_structure::HomeDesign::built_in("cabin").expect("the cabin is built in");
-        let c2_door = ShipStructure::plot_spawn(&c2, &cabin);
-        let w = welcome_at(Some("c2"), &hash, Some(c2_door.into()));
-        match plan_welcome(Some(&ship), &w, &arriving(P1_DOOR)) {
+        let other = ship.plots.iter().find(|p| p.kind == second_kind::KIND).expect("a plot of the second kind").clone();
+        let design = second_kind::design();
+        let other_door = ShipStructure::plot_spawn(&other, &design);
+        let w = welcome_on(&ship, Some(&other.id), &hash, Some(other_door.into()), false);
+        let ctx = WelcomeContext {
+            arrived_on: None,
+            server: SERVER,
+            camera: p1_door(),
+            data_dir: Some(&dir),
+            other_kind: Some(OtherKind { starts: &starts, own: None, dev: true, server: true }),
+        };
+        match plan_welcome(Some(&ship), &w, &ctx) {
             WelcomeHome::Move { ship: moved, plot, door, stand_at, start } => {
-                assert_eq!(plot, "c2");
-                assert_eq!(start, Some(("cabin".to_string(), "solo".to_string())), "the save becomes a Cabin for one");
-                let design = moved.home_design().expect("a home");
-                assert_eq!((design.kind.as_str(), moved.home_plot().map(|p| p.id.as_str())), ("cabin", Some("c2")));
-                assert_eq!(design.body.walls.len(), cabin.body.walls.len(), "the shipped cabin");
-                assert!((door - c2_door).length() < 1e-4 && (stand_at - c2_door).length() < 1e-4, "{door:?} {stand_at:?}");
+                assert_eq!(plot, other.id);
+                assert_eq!(start, Some((second_kind::KIND.to_string(), "solo".to_string())), "the save becomes the other kind's, for one");
+                let built = moved.home_design().expect("a home");
+                assert_eq!((built.kind.as_str(), moved.home_plot().map(|p| p.id.as_str())), (second_kind::KIND, Some(other.id.as_str())));
+                assert_eq!(built.body.walls.len(), design.body.walls.len(), "the other kind's design");
+                assert!((door - other_door).length() < 1e-4 && (stand_at - other_door).length() < 1e-4, "{door:?} {stand_at:?}");
                 assert_eq!(moved.ship_hash(), hash, "the same ship");
             }
-            other => panic!("gave up plot c2: {other:?}"),
+            gave_up => panic!("gave up plot {}: {gave_up:?}", other.id),
         }
         // What builds no other kind (a context without it) still gives the plot back.
-        let bare = WelcomeContext { other_kind: None, ..arriving(P1_DOOR) };
+        let bare = WelcomeContext { other_kind: None, ..ctx };
         assert!(matches!(plan_welcome(Some(&ship), &w, &bare), WelcomeHome::Refuse { give_up_plot: true, .. }));
     }
 
@@ -3021,10 +3077,10 @@ mod tests {
     fn the_join_names_the_saves_start() {
         let ship = booted();
         let mut join = serde_json::json!({ "type": "game_join" });
-        assert!(add_join_fields(&mut join, Some(&ship), "cabin"));
-        assert_eq!(join["start"], "cabin", "the join names no start: {}", join["start"]);
+        assert!(add_join_fields(&mut join, Some(&ship), "cottage"));
+        assert_eq!(join["start"], "cottage", "the join names no start: {}", join["start"]);
         let mut odd = serde_json::json!({ "type": "game_join" });
-        assert!(add_join_fields(&mut odd, Some(&ship), "a cabin, please"));
+        assert!(add_join_fields(&mut odd, Some(&ship), "a cottage, please"));
         assert!(odd.get("start").is_none(), "a start that is no start id went out: {}", odd["start"]);
     }
 
@@ -3038,22 +3094,32 @@ mod tests {
     /// "the guest is not told a homestead is free: This server has no home plot free for you, so
     /// you are a guest on its ship: your home, with its stations and storage, is put away ...".
     #[test]
+    ///
+    /// Since 2026-12-18 the starts file has one start, so the other kinds (the Cabin and the
+    /// Apartment before) are made by hand: a Cottage and then a Bungalow after the homestead, so the
+    /// starts file's order shows against the names' alphabetical one.
     fn a_guest_is_told_which_homes_are_free() {
+        let mut starts = test_starts().clone();
+        for (id, name) in [("cottage", "Cottage"), ("bungalow", "Bungalow")] {
+            let mut s = starts.default_start().clone();
+            (s.id, s.name, s.plot_kind, s.design) = (id.into(), name.into(), id.into(), id.into());
+            starts.starts.push(s);
+        }
         let w = serde_json::json!({
-            "type": "game_welcome", "home_plot": null, "home_full": "cabin",
-            "home_free": { "homestead": 3, "cabin": 0, "no such start!": 9 },
+            "type": "game_welcome", "home_plot": null, "home_full": "cottage",
+            "home_free": { "homestead": 3, "cottage": 0, "no such start!": 9 },
         });
-        let said = guest_arrival(&w, test_starts());
+        let said = guest_arrival(&w, &starts);
         assert!(said.starts_with(GUEST_ARRIVAL_START), "{said}");
         assert!(said.contains("Homesteads are free: choose one on this server's card in Characters (Play)."), "the guest is not told a homestead is free: {said}");
-        assert!(said.contains("no cabin is free on its ship"), "{said}");
+        assert!(said.contains("no cottage is free on its ship"), "{said}");
         assert!(said.contains("cannot build"), "{said}");
-        assert!(!said.contains("Cabins are free") && !said.contains("no such start"), "{said}");
+        assert!(!said.contains("Cottages are free") && !said.contains("no such start"), "{said}");
         // Two kinds free: both, in the starts file's order.
-        let two = guest_arrival(&serde_json::json!({ "home_full": "homestead", "home_free": { "homestead": 0, "cabin": 4, "apartment": 2 } }), test_starts());
-        assert!(two.contains("Cabins and apartments are free"), "{two}");
+        let two = guest_arrival(&serde_json::json!({ "home_full": "homestead", "home_free": { "homestead": 0, "cottage": 4, "bungalow": 2 } }), &starts);
+        assert!(two.contains("Cottages and bungalows are free"), "{two}");
         // Nothing free: no list.
-        let none = guest_arrival(&serde_json::json!({ "home_full": "cabin", "home_free": { "cabin": 0 } }), test_starts());
+        let none = guest_arrival(&serde_json::json!({ "home_full": "cottage", "home_free": { "cottage": 0 } }), &starts);
         assert!(!none.contains(" free:"), "{none}");
         assert!(none.ends_with("open to you."), "{none}");
     }
@@ -3066,15 +3132,15 @@ mod tests {
     fn each_welcome_teaches_the_memory_its_plot() {
         let ship = booted();
         let hash = ship.ship_hash();
-        let mv = plan_welcome(Some(&ship), &welcome_at(Some("p2"), &hash, Some(P2_DOOR.into())), &arriving(P1_DOOR));
+        let mv = plan_welcome(Some(&ship), &welcome_at(Some("p2"), &hash, Some(p2_door().into())), &arriving(p1_door()));
         assert_eq!(plot_memory_after(&mv, Some(&ship)), Some(Some("p2".to_string())), "a Move to p2 remembers p2: {:?}", plot_memory_after(&mv, Some(&ship)));
-        let stay = plan_welcome(Some(&ship), &welcome_at(Some("p1"), &hash, Some(P1_DOOR.into())), &arriving(P1_DOOR));
+        let stay = plan_welcome(Some(&ship), &welcome_at(Some("p1"), &hash, Some(p1_door().into())), &arriving(p1_door()));
         assert_eq!(plot_memory_after(&stay, Some(&ship)), Some(Some("p1".to_string())), "a Stay remembers the plot the home stands on");
-        let guest = plan_welcome(Some(&ship), &welcome_at(None, &hash, Some(COMMONS.into())), &arriving(P1_DOOR));
+        let guest = plan_welcome(Some(&ship), &welcome_at(None, &hash, Some(commons().into())), &arriving(p1_door()));
         assert_eq!(plot_memory_after(&guest, Some(&ship)), Some(None), "a guest forgets its plot here");
         let gone = WelcomeHome::Refuse { sentence: String::new(), give_up_plot: true };
         assert_eq!(plot_memory_after(&gone, Some(&ship)), Some(None), "a plot that went back is forgotten");
-        let other = plan_welcome(Some(&ship), &welcome(Some("p2"), "0123456789abcdef"), &arriving(P1_DOOR));
+        let other = plan_welcome(Some(&ship), &welcome(Some("p2"), "0123456789abcdef"), &arriving(p1_door()));
         assert_eq!(plot_memory_after(&other, Some(&ship)), None, "another ship's refusal leaves the memory");
     }
 
@@ -3162,20 +3228,20 @@ mod tests {
             WelcomeHome::Refuse { sentence, .. } => sentence,
             other => panic!("expected a refusal: {other:?}"),
         };
-        let other_ship = refusal(plan_welcome(Some(&ship), &welcome(Some("p2"), "0123456789abcdef"), &arriving(P1_DOOR)));
-        let own_ship = refusal(plan_welcome(None, &welcome(Some("p1"), &hash), &arriving(P1_DOOR)));
+        let other_ship = refusal(plan_welcome(Some(&ship), &welcome(Some("p2"), "0123456789abcdef"), &arriving(p1_door())));
+        let own_ship = refusal(plan_welcome(None, &welcome(Some("p1"), &hash), &arriving(p1_door())));
         let mut no_id = welcome(Some("p2"), &hash);
         no_id["home_plot"].as_object_mut().unwrap().remove("id");
-        let no_id = refusal(plan_welcome(Some(&ship), &no_id, &arriving(P1_DOOR)));
+        let no_id = refusal(plan_welcome(Some(&ship), &no_id, &arriving(p1_door())));
         // (p99: p9 is a real plot since the twelve plots along First Street, 2026-10-04.)
         let mut unknown = welcome(Some("p2"), &hash);
         unknown["home_plot"]["id"] = serde_json::json!("p99");
-        let unknown = refusal(plan_welcome(Some(&ship), &unknown, &arriving(P1_DOOR)));
+        let unknown = refusal(plan_welcome(Some(&ship), &unknown, &arriving(p1_door())));
         let mut file = ShipStructure::load_ship_file(&data_dir()).unwrap();
         let p2 = file.plots.iter().position(|p| p.id == "p2").unwrap();
-        file.plots[p2].size.0 = 30.0;
+        file.plots[p2].size.0 = ship.home_design().unwrap().body.width - 5.0;
         let narrow = file.assemble(ship.home_design().unwrap(), "p1").expect("the home stands on p1");
-        let no_fit = refusal(plan_welcome(Some(&narrow), &welcome(Some("p2"), &narrow.ship_hash()), &arriving(P1_DOOR)));
+        let no_fit = refusal(plan_welcome(Some(&narrow), &welcome(Some("p2"), &narrow.ship_hash()), &arriving(p1_door())));
         let causes = [
             ("another ship", other_ship),
             ("a server with no ship", NO_SHIP.to_string()),
@@ -3278,13 +3344,13 @@ mod tests {
         let (mut driving, mut following) = (Some(truck), Some(bus));
         let mut ed = Vec3::ZERO;
         let standing = Standing { camera: &mut camera, showroom_open: false, showroom_return: &mut back, editor_open: false, editor_return: &mut ed, driving: &mut driving, following: &mut following };
-        stand_player_at(&mut w, standing, P2_DOOR);
+        stand_player_at(&mut w, standing, p2_door());
         assert_eq!(driving, None, "the player still drives {driving:?}: the next frame puts the camera back in the cab");
         assert_eq!(following, None, "the follow cam still chases {following:?}: the next frame puts the camera back behind it");
         let seat = w.get::<&humanity_core::ecs::components::VehicleSeat>(truck).unwrap().occupant_key.clone();
         assert_eq!(seat, None, "the truck's seat is free again");
-        assert_eq!(body_at(&w), P2_DOOR);
-        assert_eq!(camera, P2_DOOR);
+        assert_eq!(body_at(&w), p2_door());
+        assert_eq!(camera, p2_door());
         assert_eq!(back, Vec3::ZERO, "the showroom is shut: its return point is not touched");
     }
 
@@ -3301,13 +3367,13 @@ mod tests {
     fn a_welcome_while_the_showroom_is_open_lands_where_it_closes() {
         let (mut w, _, _) = rider_world();
         let showroom_camera = Vec3::new(5.0, 2.0, 5.0);
-        let (mut camera, mut back) = (showroom_camera, P1_DOOR);
+        let (mut camera, mut back) = (showroom_camera, p1_door());
         let mut ed = Vec3::ZERO;
         let standing = Standing { camera: &mut camera, showroom_open: true, showroom_return: &mut back, editor_open: false, editor_return: &mut ed, driving: &mut None, following: &mut None };
-        stand_player_at(&mut w, standing, P2_DOOR);
-        assert_eq!(back, P2_DOOR, "closing the showroom puts the player back at {back:?}, where they stood before the welcome");
+        stand_player_at(&mut w, standing, p2_door());
+        assert_eq!(back, p2_door(), "closing the showroom puts the player back at {back:?}, where they stood before the welcome");
         assert_eq!(camera, showroom_camera, "the showroom's own camera is left alone");
-        assert_eq!(body_at(&w), P2_DOOR);
+        assert_eq!(body_at(&w), p2_door());
     }
 
     /// A world with one chest standing at `at`.
@@ -3326,7 +3392,8 @@ mod tests {
 
     /// ROUND 4, finding 4, the carry: the home stood on p2; the next launch applied the save
     /// and was closed before the world loaded, so the save on quit was written with no frame
-    /// published, its chest still at p2's (20, 129). It records the box the startup save left
+    /// published, its chest still in p2 (at (20, 129) on the seed ship; 20 m along and 30 m round
+    /// from p2's corner since 2026-12-18). It records the box the startup save left
     /// waiting (`save_load::frame_for_save`), and the launch after carries the chest into the
     /// home on p1. (save_load.rs `a_save_before_the_world_loads_keeps_the_box_its_pieces_stand_in`
     /// checks the save path itself.)
@@ -3340,7 +3407,7 @@ mod tests {
         let (p1, p2) = (home_box(&booted()).unwrap(), home_box(&on_p2).unwrap());
         let mut data = humanity_core::hot_reload::data_store::DataStore::new();
         data.insert(crate::save_load::LOADED_HOME_BOX_KEY, crate::save_load::LoadedHomeBox(box_of(p2)));
-        let w = chest_world(Vec3::new(20.0, 0.0, 129.0));
+        let w = chest_world(p2.0 + Vec3::new(20.0, 0.0, 30.0));
         let mut save = crate::save_load::extract_world_save(&w);
         crate::save_load::record_home_frame(&mut save, crate::save_load::frame_for_save(&data).as_ref());
         let mut next = hecs::World::new();
@@ -3364,7 +3431,7 @@ mod tests {
         let (p1, p2) = (home_box(&booted()).unwrap(), home_box(&on_p2).unwrap());
         let mut data = humanity_core::hot_reload::data_store::DataStore::new();
         data.insert(crate::save_load::LOADED_HOME_BOX_KEY, crate::save_load::LoadedHomeBox(box_of(p2)));
-        let mut w = chest_world(Vec3::new(20.0, 0.0, 129.0));
+        let mut w = chest_world(p2.0 + Vec3::new(20.0, 0.0, 30.0));
         assert_eq!(carry_loaded_box(&mut w, &mut data, None), None, "nothing to carry to");
         assert!(
             data.get::<crate::save_load::LoadedHomeBox>(crate::save_load::LOADED_HOME_BOX_KEY).is_some(),
@@ -3420,7 +3487,7 @@ mod tests {
         let tf = |x: f32, z: f32| Transform { position: Vec3::new(x, 0.0, z), rotation: glam::Quat::IDENTITY, scale: Vec3::ONE };
         let mut live = built_world();
         carry_built_pieces(&mut live, p1, p2.0 - p1.0); // the home on p2 ...
-        live.spawn((tf(14.0, 85.0), humanity_core::ecs::components::Vehicle { item_id: "truck_pickup_0".into() })); // ... a truck left on p1
+        live.spawn((tf(14.0, 5.0), humanity_core::ecs::components::Vehicle { item_id: "truck_pickup_0".into() })); // ... a truck left on p1
         let mut first = crate::save_load::extract_world_save(&live);
         crate::save_load::record_home_frame(&mut first, home_frame(&on_p2).as_ref());
         // The next launch: the home on p1, the save carried there, the truck marked.
@@ -3438,8 +3505,8 @@ mod tests {
         clear_not_the_homes(&mut again);
         let trucks: Vec<Vec3> =
             again.query::<(&Transform, &humanity_core::ecs::components::Vehicle)>().iter().map(|(t, _)| t.position).collect();
-        assert!(trucks.contains(&Vec3::new(14.0, 0.0, 85.0)), "a truck left on p1 was adopted into the home on the launch after a save before the welcome: {trucks:?}");
-        assert!(trucks.contains(&Vec3::new(40.0, 0.0, 169.0)), "the truck parked in the home went with it: {trucks:?}");
+        assert!(trucks.contains(&Vec3::new(14.0, 0.0, 5.0)), "a truck left on p1 was adopted into the home on the launch after a save before the welcome: {trucks:?}");
+        assert!(trucks.contains(&(Vec3::new(12.0, 0.0, 20.0) + (p2.0 - p1.0))), "the truck parked in the home went with it: {trucks:?}");
         // Once the home has moved, the mark has done its work: the next save carries none.
         let third = crate::save_load::extract_world_save(&again);
         assert!(third.deployed_vehicles.iter().all(|v| !v.outside_home), "a mark outlived the move");
@@ -3453,12 +3520,14 @@ mod tests {
     ///
     /// Seen red 2026-10-04 with `editor_close_spot` carrying the c8b3a8d54 rule (the pick,
     /// wherever it is): "closing the editor at the far end of First Street put the player
-    /// at Vec3(53.5, 1.7, 40.5), 150 m from where the relay holds them".
+    /// at Vec3(53.5, 1.7, 40.5), 150 m from where the relay holds them". Since 2026-12-18, with
+    /// First Street gone with the seed ship, the far end of the last plot's street.
     #[test]
     fn closing_the_build_editor_far_from_where_the_relay_holds_us_leaves_us_there() {
-        let street_end = Vec3::new(70.0, 1.7, 190.0);
+        let street_end = street_end();
+        assert!(street_end.distance(p1_door()) > FAR_FROM_HELD_M, "the street's end is near p1's door");
         let p1 = Some(p1_box());
-        let c = editor_close_spot(Some(P1_DOOR), street_end, true, false, p1);
+        let c = editor_close_spot(Some(p1_door()), street_end, true, false, p1);
         assert_eq!(
             c.at,
             street_end,
@@ -3468,24 +3537,25 @@ mod tests {
         );
         assert!(c.held_back, "the player is told why the build spot was not used");
         // Near where the relay holds them, the build spot is used, as before.
-        let near = Vec3::new(60.0, 1.7, 70.0);
-        assert_eq!(editor_close_spot(Some(P1_DOOR), near, true, false, p1), EditorClose { at: P1_DOOR, held_back: false });
+        let near = p1_door() + Vec3::new(-10.0, 0.0, 10.0);
+        assert_eq!(editor_close_spot(Some(p1_door()), near, true, false, p1), EditorClose { at: p1_door(), held_back: false });
         // Out of the shared world nothing holds them: the build spot, wherever it is.
-        assert_eq!(editor_close_spot(Some(P1_DOOR), street_end, false, false, p1), EditorClose { at: P1_DOOR, held_back: false });
+        assert_eq!(editor_close_spot(Some(p1_door()), street_end, false, false, p1), EditorClose { at: p1_door(), held_back: false });
         // No build spot and no home spawn: where they stood.
         assert_eq!(editor_close_spot(None, street_end, true, false, p1), EditorClose { at: street_end, held_back: false });
         // The margin is the welcome's own (`FAR_FROM_HELD_M`): at it, the pick; past it, held. (A
         // plot as big as the street, so only the distance decides here.)
-        let street_plot = Some((Vec3::new(0.0, 0.0, 0.0), Vec3::new(200.0, 3.0, 200.0)));
+        let street_plot = Some((street_end - Vec3::splat(200.0), street_end + Vec3::splat(200.0)));
         let at_edge = street_end + Vec3::new(0.0, 0.0, -FAR_FROM_HELD_M);
         assert_eq!(editor_close_spot(Some(at_edge), street_end, true, false, street_plot).at, at_edge);
         let past = street_end + Vec3::new(0.0, 0.0, -FAR_FROM_HELD_M - 0.5);
         assert_eq!(editor_close_spot(Some(past), street_end, true, false, street_plot).at, street_end);
     }
 
-    /// The plot p1's box, ship metres (data/blueprints/ship_structure.ron).
+    /// The plot p1's box, ship metres (the seed ship's (0, 0, 0) to (55, 3, 89) until 2026-12-18;
+    /// the generated ship's since).
     fn p1_box() -> PlotBox {
-        (Vec3::ZERO, Vec3::new(55.0, 3.0, 89.0))
+        booted().plots.iter().find(|p| p.id == "p1").unwrap().aabb()
     }
 
     /// INCREMENT 4: in the shared world, shutting the build editor stands the player at their
@@ -3497,14 +3567,14 @@ mod tests {
     /// put the player at Vec3(80.0, 1.7, 60.0)", which the relay corrects.
     #[test]
     fn shutting_the_editor_stands_us_only_on_our_own_plot() {
-        let held = Vec3::new(60.0, 1.7, 45.0); // in the corridor from p1 to the Commons
-        let in_commons = Vec3::new(80.0, 1.7, 60.0);
+        let held = places().p1_corridor; // in p1's door corridor, off its box
+        let in_commons = commons();
         let c = editor_close_spot(Some(in_commons), held, true, false, Some(p1_box()));
         assert_eq!(c.at, held, "a build spot in the Commons put the player at {:?}", c.at);
         assert!(c.held_back);
         assert_eq!(editor_close_spot(Some(in_commons), held, false, false, Some(p1_box())).at, in_commons, "out of the shared world");
-        assert_eq!(editor_close_spot(Some(P1_DOOR), held, true, false, Some(p1_box())).at, P1_DOOR, "on their own plot");
-        assert_eq!(editor_close_spot(Some(P1_DOOR), held, true, false, None).at, held, "with no plot, nowhere is theirs");
+        assert_eq!(editor_close_spot(Some(p1_door()), held, true, false, Some(p1_box())).at, p1_door(), "on their own plot");
+        assert_eq!(editor_close_spot(Some(p1_door()), held, true, false, None).at, held, "with no plot, nowhere is theirs");
     }
 
     /// ROUND 5, finding 1, the other half: a welcome lands while the build editor is open (a
@@ -3522,7 +3592,7 @@ mod tests {
     fn a_welcome_while_the_build_editor_is_open_lands_where_it_closes() {
         let (mut w, _, _) = rider_world();
         let orbit = Vec3::new(40.0, 14.0, 52.0);
-        let (mut camera, mut back, mut ed) = (orbit, Vec3::ZERO, P1_DOOR);
+        let (mut camera, mut back, mut ed) = (orbit, Vec3::ZERO, p1_door());
         let standing = Standing {
             camera: &mut camera,
             showroom_open: false,
@@ -3532,14 +3602,14 @@ mod tests {
             driving: &mut None,
             following: &mut None,
         };
-        stand_player_at(&mut w, standing, P2_DOOR);
-        assert_eq!(ed, P2_DOOR, "closing the editor puts the player back at {ed:?}, where they stood before the welcome");
+        stand_player_at(&mut w, standing, p2_door());
+        assert_eq!(ed, p2_door(), "closing the editor puts the player back at {ed:?}, where they stood before the welcome");
         assert_eq!(camera, orbit, "the editor's orbit camera is left alone");
         assert_eq!(back, Vec3::ZERO, "the showroom is shut: its return point is not touched");
-        assert_eq!(body_at(&w), P2_DOOR);
-        // A build spot left in the home on p1, 99 m from p2's door, where the welcome stood
-        // them: the close leaves them at the door.
-        assert_eq!(editor_close_spot(Some(P1_DOOR), ed, true, false, Some(p1_box())).at, P2_DOOR);
+        assert_eq!(body_at(&w), p2_door());
+        // A build spot left in the home on p1, far from p2's door (99 m on the seed ship), where
+        // the welcome stood them: the close leaves them at the door.
+        assert_eq!(editor_close_spot(Some(p1_door()), ed, true, false, Some(p1_box())).at, p2_door());
     }
 
     /// The game's side of an erase in the shared world (ROUND 5, findings 2 and 4): the relay
@@ -3583,7 +3653,7 @@ mod tests {
         let tf = |x: f32, z: f32| Transform { position: Vec3::new(x, 0.0, z), rotation: glam::Quat::IDENTITY, scale: Vec3::ONE };
         // Server X: the home on p2, a truck parked on p1, outside it.
         let mut live = hecs::World::new();
-        live.spawn((tf(14.0, 85.0), humanity_core::ecs::components::Vehicle { item_id: "truck_pickup_0".into() }));
+        live.spawn((tf(14.0, 5.0), humanity_core::ecs::components::Vehicle { item_id: "truck_pickup_0".into() }));
         let mut first = crate::save_load::extract_world_save(&live);
         crate::save_load::record_home_frame(&mut first, home_frame(&on_p2).as_ref());
         // The next launch: the home on p1, the save carried there, the truck marked.
@@ -3604,7 +3674,7 @@ mod tests {
             again.query::<(&Transform, &humanity_core::ecs::components::Vehicle)>().iter().map(|(t, _)| t.position).collect();
         assert_eq!(
             trucks,
-            vec![Vec3::new(14.0, 0.0, 184.0)],
+            vec![Vec3::new(14.0, 0.0, 5.0) + (p2.0 - p1.0)],
             "a truck standing in the home a server let it keep was left behind by the next move: {trucks:?}"
         );
     }
@@ -3651,7 +3721,9 @@ mod tests {
 /// The build editor's close between storeys (ship homes increment 7): in the two-storey test home
 /// of engine/footing.rs (`test_aboard::TWO_STOREYS`: slabs at 3.0 over the north half, z 0 to 6,
 /// with one upstairs zone over all of it, a ladder hatch at x 1.5 to 2.5 and z 0.9 to 2.1, the
-/// south half open to the roof), and in the shipped homestead on p1.
+/// south half open to the roof), and in the two-storey homestead on p1 (the shipped one until
+/// 2026-12-18, frozen since in `humanity_ship::test_homes`; the shipped one-person homestead has
+/// one storey).
 #[cfg(test)]
 mod storey_tests {
     use super::*;
@@ -3660,12 +3732,17 @@ mod storey_tests {
     use humanity_ship::standing::standing_on;
     use humanity_ship::wall_collision::EYE_HEIGHT_M as EYE;
 
-    /// The shipped homestead assembled on p1 (55 x 6 x 89 at the ship's origin), as the only zone
-    /// of a ship, with its rooms and footing as the game makes them; and p1's box.
+    /// The two-storey homestead assembled on p1 (55 x 6 x 89 at the ship's origin; the shipped one
+    /// until 2026-12-18, frozen since in `humanity_ship::test_homes`), as the only zone of a ship,
+    /// with its rooms and footing as the game makes them; and p1's box.
     fn homestead_on_p1() -> (Aboard, humanity_ship::ship_space::Aabb) {
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
-        let plot = ship.home_plot().expect("the home on p1").aabb();
+        home_alone(humanity_ship::test_homes::two_storey_ship())
+    }
+
+    /// The home of `ship` as the only zone of a ship, with its rooms and footing as the game makes
+    /// them; and the box of the plot it stands on.
+    fn home_alone(ship: ShipStructure) -> (Aboard, humanity_ship::ship_space::Aabb) {
+        let plot = ship.home_plot().expect("the home on a plot").aabb();
         let home = ship.zones[ship.home_zone_index()].clone();
         (Aboard::of(ShipStructure { zones: vec![home], ..Default::default() }), plot)
     }
@@ -3741,8 +3818,9 @@ mod storey_tests {
         assert_eq!(pick((53.5, 40.5), 0), EditorPick::Stand(o + Vec3::new(53.5, EYE, 40.5)), "the spawn on the ground floor, the entry");
     }
 
-    /// NO EDITOR CLOSE LANDS ON A GLASS LID, AND THE RELAY TAKES EVERY ONE. Over the whole shipped
-    /// homestead on p1, a build spot every 1.5 m on each storey: wherever the close stands the
+    /// NO EDITOR CLOSE LANDS ON A GLASS LID, AND THE RELAY TAKES EVERY ONE. Over the whole
+    /// two-storey homestead on p1 (the shipped one until 2026-12-18), and since then over the shipped
+    /// one-person homestead on p1 too, a build spot every 1.5 m on each storey: wherever the close stands the
     /// player is a place to stand (on the ground floor, or on a solid slab inside an upstairs room:
     /// never a glass lid, never an opening), and the relay's rule for an editor close
     /// (src/relay/handlers/move_check.rs `on_a_floor_of`) passes it, so the game never makes a close
@@ -3754,13 +3832,24 @@ mod storey_tests {
     /// floor (a glass lid: true)" (the power terrace's glass roof).
     #[test]
     fn no_editor_close_lands_on_a_glass_lid_and_the_relay_takes_every_one() {
-        let (w, plot) = homestead_on_p1();
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+        // The shipped homestead's storeys as its design has them (the ground and the floor its lift
+        // rises to, as the design stood on 2026-12-18), so a change to the design is walked whole.
+        let shipped_storeys = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in").body.storeys().len();
+        // (the home, its storeys, how many closes at the least must stand someone somewhere)
+        for (what, (w, plot), storeys, least) in [("the two-storey homestead", homestead_on_p1(), 2, 3000), ("the shipped homestead", home_alone(shipped), shipped_storeys, 250)] {
+            closes_land_where_the_relay_takes_them(what, &w, plot, storeys, least);
+        }
+    }
+
+    fn closes_land_where_the_relay_takes_them(what: &str, w: &Aboard, plot: humanity_ship::ship_space::Aabb, storeys: usize, least: usize) {
         let footing = w.footing();
         let zone = &w.ship.zones[0];
         let (o, body): (Vec3, &HomeStructure) = (zone.origin_vec(), &zone.body);
-        assert_eq!(body.storeys().len(), 2, "the homestead has two storeys");
+        assert_eq!(body.storeys().len(), storeys, "{what} has {storeys} storeys");
         let mut picks = 0;
-        for k in 0..2 {
+        for k in 0..storeys {
             let mut x = 0.5;
             while x < body.width {
                 let mut z = 0.5;
@@ -3770,7 +3859,7 @@ mod storey_tests {
                         let local = at - o;
                         let feet = local.y - EYE;
                         let on = body.storey_of_y(feet);
-                        assert_eq!(on, k, "the spot ({x}, {z}) on storey {k} stands the player on storey {on}, at {at}");
+                        assert_eq!(on, k, "{what}: the spot ({x}, {z}) on storey {k} stands the player on storey {on}, at {at}");
                         // Read off the data, not off `standing_on`: upstairs, over a solid slab of
                         // that floor (a glass lid alone is a roof) and inside a room of the storey.
                         if k > 0 {
@@ -3778,7 +3867,7 @@ mod storey_tests {
                             let over = |glass: bool| {
                                 body.floors.iter().any(|s| s.passes_light() == glass && (s.top - floor).abs() < 0.01 && s.contains(local.x, local.z))
                             };
-                            assert!(over(false), "the spot ({x}, {z}) on storey {k} stands the player at {at}, over no solid floor (a glass lid: {})", over(true));
+                            assert!(over(false), "{what}: the spot ({x}, {z}) on storey {k} stands the player at {at}, over no solid floor (a glass lid: {})", over(true));
                             let in_room = body.zones.iter().any(|zn| {
                                 body.storey_of_zone(zn) == k
                                     && local.x >= zn.origin.0
@@ -3786,14 +3875,14 @@ mod storey_tests {
                                     && local.z >= zn.origin.2
                                     && local.z <= zn.origin.2 + zn.size.2
                             });
-                            assert!(in_room, "the spot ({x}, {z}) on storey {k} stands the player at {at}, outside every room upstairs");
+                            assert!(in_room, "{what}: the spot ({x}, {z}) on storey {k} stands the player at {at}, outside every room upstairs");
                         }
                         if let Err(why) = standing_on(body, k, local.x, local.z) {
-                            panic!("the spot ({x}, {z}) on storey {k} stands the player at {at}, which is no place to stand: {why:?}");
+                            panic!("{what}: the spot ({x}, {z}) on storey {k} stands the player at {at}, which is no place to stand: {why:?}");
                         }
                         assert!(
                             crate::relay::handlers::move_check::on_a_floor_of(&plot, at.y),
-                            "the spot ({x}, {z}) on storey {k}: the relay refuses a close at {at} (p1 {plot:?})"
+                            "{what}: the spot ({x}, {z}) on storey {k}: the relay refuses a close at {at} (p1 {plot:?})"
                         );
                         picks += 1;
                     }
@@ -3802,10 +3891,10 @@ mod storey_tests {
                 x += 1.5;
             }
         }
-        assert!(picks > 3000, "only {picks} closes stood anyone anywhere");
+        assert!(picks > least, "{what}: only {picks} closes stood anyone anywhere");
     }
 
-    /// Stairs-1 of the shipped homestead: its type and its pose in the home's own frame.
+    /// Stairs-1 of the two-storey homestead: its type and its pose in the home's own frame.
     fn stairs_1(body: &HomeStructure) -> (&'static humanity_ship::structure::StructureType, (f32, f32, f32), f32) {
         let ps = body.structures.iter().find(|p| p.id == "stairs-1").expect("the homestead has stairs-1");
         let ty = humanity_ship::structure::structure_type(&ps.type_id).expect("stairs is a known type");

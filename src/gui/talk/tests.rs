@@ -237,7 +237,8 @@ fn an_engine_failure_falls_back_to_a_written_line_in_words() {
 /// A MADE-UP PLACE FALLS BACK TO A WRITTEN LINE (2026-11-13; docs/design/embeddable-ai.md, "His answers
 /// on rung 3"): a card opened with the ship's map gives the filter the real places, so Ministral's
 /// "Take Second Street, past the docks" is replaced by one of the character's written lines, with why
-/// in words, while a line naming the real mess hall is the character's. Seen red 2026-11-13 with the
+/// in words, while a line naming the real mess hall is the character's (off Main Street since the
+/// generated ship of 2026-12-18; off First Street, which went with the seed ship, before). Seen red 2026-11-13 with the
 /// place check turned off: "a made-up place falls back: Ai { line: \"Take Second Street, past the
 /// docks.\", action: None }".
 #[test]
@@ -251,7 +252,7 @@ fn a_made_up_place_falls_back_to_a_written_line() {
     assert!(written.contains(&line), "one of her written lines: {line:?}");
     assert_eq!(why, humanity_core::i18n::t("ai.talk.filter.place"), "why, in words");
     gs.world_people.talk.chat.ask("Where is the mess hall?");
-    let said = gs.world_people.talk.chat.finish(r#"{"action":"none","line":"The mess hall is in the Commons, just off First Street."}"#);
+    let said = gs.world_people.talk.chat.finish(r#"{"action":"none","line":"The mess hall is in the Commons, just off Main Street."}"#);
     assert!(matches!(said, Said::Ai { .. }), "the real places pass: {said:?}");
 }
 

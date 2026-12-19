@@ -82,7 +82,7 @@ impl Look {
             lines.push(muted_line(until));
         }
         if self.unread > 0 {
-            lines.push(crate::gui::widgets::notice_bell::label_for(self.unread));
+            lines.push(crate::gui::widgets::chat_button::notices_label(self.unread));
         }
         cut_units(&lines.join("\n"), TOOLTIP_UNITS)
     }

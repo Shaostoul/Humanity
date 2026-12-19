@@ -174,6 +174,51 @@ pub struct PlaceMap {
     pub also_real: Vec<String>,
 }
 
+/// A RUN OF NUMBERED PLACES SAID AS ONE (2026-12-18): three or more places named one word and a
+/// number ("Street 94"), with no named rooms, each joining the same one place. A member's other joins
+/// (the Commons joins Street 94) are still said one by one, by the street's own name. The
+/// generated colony ship's numbered streets each cross Main Street, fifteen of them on the ring the
+/// homes stand on (crates/humanity-ship/src/ring_plots.rs), and listed one by one with fifteen joins
+/// they took the place map to about 970 characters, over its 600 (`the_place_map_stays_compact`).
+/// Said as one, "Streets 90 to 104" and "Streets 90 to 104 each join Main Street", the AI still knows
+/// every street there is (the filter keeps every one's own name, `PlaceMap::names`) and how to reach
+/// it, for a sixth of the words.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fold {
+    /// The places folded, as they read inside a sentence ("Street 94"), in the map's order.
+    pub places: Vec<String>,
+    /// How the prompt says them: the word made plural and the numbers as runs ("Streets 90 to 104",
+    /// "Streets 90 to 93 and 95 to 104").
+    pub said: String,
+    /// The one place each of them joins.
+    pub joins: String,
+}
+
+/// The fewest numbered places a fold takes: two are as short listed as said.
+const FOLD_AT_LEAST: usize = 3;
+
+/// "Street 94" as ("Street", 94); None for a name that does not end in a number after a word.
+fn word_and_number(name: &str) -> Option<(&str, u64)> {
+    let (word, n) = name.rsplit_once(' ')?;
+    let n = n.parse::<u64>().ok()?;
+    (!word.is_empty() && !word.ends_with(' ')).then_some((word, n))
+}
+
+/// Sorted numbers as runs: [90, 91, 92, 94] as ["90 to 92", "94"].
+fn number_runs(sorted: &[u64]) -> Vec<String> {
+    let mut runs: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < sorted.len() {
+        let mut j = i;
+        while j + 1 < sorted.len() && sorted[j + 1] == sorted[j] + 1 {
+            j += 1;
+        }
+        runs.push(if j == i { sorted[i].to_string() } else { format!("{} to {}", sorted[i], sorted[j]) });
+        i = j + 1;
+    }
+    runs
+}
+
 /// "a", "a and b", "a, b and c".
 fn and_list(items: &[String]) -> String {
     match items {
@@ -188,31 +233,86 @@ impl PlaceMap {
         self.zones.is_empty() && self.outdoors.is_empty()
     }
 
-    /// The prompt's map, as short as it can be said: the zones with their rooms, which zone joins
-    /// which, and the places out in the open. About 85 tokens for the shipped ship (333
+    /// The runs of numbered places the prompt says as one ([`Fold`]), in the order of each run's
+    /// first place.
+    pub fn folds(&self) -> Vec<Fold> {
+        // Every place each zone joins, either way round.
+        let partners = |z: &str| -> Vec<&str> {
+            let mut out: Vec<&str> = Vec::new();
+            for (a, b) in &self.joins {
+                let other = if a == z { b.as_str() } else if b == z { a.as_str() } else { continue };
+                if !out.contains(&other) {
+                    out.push(other);
+                }
+            }
+            out
+        };
+        // Grouped by (word, a place joined), in the zones' order: a place joining two places is in
+        // two groups, and a fold takes only the joins to its own.
+        let mut groups: Vec<(&str, &str, Vec<(u64, String)>)> = Vec::new();
+        for (z, rooms) in &self.zones {
+            let Some((word, n)) = word_and_number(z) else { continue };
+            if !rooms.is_empty() {
+                continue;
+            }
+            for joined in partners(z) {
+                match groups.iter_mut().find(|(w, j, _)| *w == word && *j == joined) {
+                    Some((_, _, members)) => members.push((n, z.clone())),
+                    None => groups.push((word, joined, vec![(n, z.clone())])),
+                }
+            }
+        }
+        groups
+            .into_iter()
+            .filter(|(_, _, members)| members.len() >= FOLD_AT_LEAST)
+            .map(|(word, joins, members)| {
+                let mut numbers: Vec<u64> = members.iter().map(|(n, _)| *n).collect();
+                numbers.sort_unstable();
+                numbers.dedup();
+                Fold { said: format!("{word}s {}", and_list(&number_runs(&numbers))), places: members.into_iter().map(|(_, z)| z).collect(), joins: joins.to_string() }
+            })
+            .collect()
+    }
+
+    /// The prompt's map, as short as it can be said: the zones with their rooms (a run of numbered
+    /// places as one, `folds`), which zone joins which, and the places out in the open. About 85 tokens for the shipped ship (333
     /// characters, 56 words, 2026-11-13: an estimate at four characters a token, printed by
     /// `the_prompt_names_the_ships_real_places`).
     pub fn prompt_lines(&self) -> String {
         if self.is_empty() {
             return "none known to you here.".into();
         }
-        let zones: Vec<String> = self
-            .zones
-            .iter()
-            .map(|(z, rooms)| if rooms.is_empty() { z.clone() } else { format!("{z} (with {})", and_list(rooms)) })
-            .collect();
+        // A run of numbered places is said once, where its first place stands (`folds`).
+        let folds = self.folds();
+        let fold_of = |z: &str| folds.iter().find(|f| f.places.iter().any(|p| p == z));
+        // A join a fold says: one of its places and the place they all join.
+        let folded_join = |a: &str, b: &str| folds.iter().any(|f| (f.joins == b && f.places.iter().any(|p| p == a)) || (f.joins == a && f.places.iter().any(|p| p == b)));
+        let mut zones: Vec<String> = Vec::new();
+        for (z, rooms) in &self.zones {
+            if fold_of(z).is_some() {
+                // Said by each fold whose first place it is.
+                zones.extend(folds.iter().filter(|f| f.places.first().is_some_and(|p| p == z)).map(|f| f.said.clone()));
+                continue;
+            }
+            zones.push(if rooms.is_empty() { z.clone() } else { format!("{z} (with {})", and_list(rooms)) });
+        }
         let mut out = format!("{}.", and_list(&zones));
         // Joins grouped by the zone they start from, in the zones' order: "the Commons joins First
-        // Street; First Street joins Cabin Block A and the South Commons."
+        // Street; First Street joins Cabin Block A and the South Commons." A fold's joins are its own
+        // sentence: "Streets 90 to 104 each join Main Street".
         let mut groups: Vec<(String, Vec<String>)> = Vec::new();
         for (a, b) in &self.joins {
+            if folded_join(a, b) {
+                continue;
+            }
             match groups.iter_mut().find(|(g, _)| g == a) {
                 Some((_, to)) => to.push(b.clone()),
                 None => groups.push((a.clone(), vec![b.clone()])),
             }
         }
-        if !groups.is_empty() {
-            let said: Vec<String> = groups.iter().map(|(a, to)| format!("{a} joins {}", and_list(to))).collect();
+        if !groups.is_empty() || !folds.is_empty() {
+            let mut said: Vec<String> = groups.iter().map(|(a, to)| format!("{a} joins {}", and_list(to))).collect();
+            said.extend(folds.iter().map(|f| format!("{} each join {}", f.said, f.joins)));
             out.push(' ');
             out.push_str(&capitalise_first(&said.join("; ")));
             out.push('.');

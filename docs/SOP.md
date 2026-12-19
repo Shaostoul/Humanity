@@ -35,7 +35,7 @@ whole). If the feature exists, improve it; if the bug is marked fixed, do not fi
 - **Only a release moves the version:** the release skill or `just release`, both through
   `node scripts/bump-version.js patch|minor`. The bump writes the version into the root
   `Cargo.toml`, any crate that carries its own, `Cargo.lock`'s `humanity-*` entries,
-  `web/shared/sw.js`, `web/pages/settings-app.js`, `web/pages/ops-app.js`, `web/shared/shell.js`,
+  `web/sw.js`, `web/pages/settings-app.js`, `web/pages/ops-app.js`, `web/shared/shell.js`,
   `web/pages/download.html` and `download-app.js`, then the pages whose script `?v=` moved and the
   script-version table. A short list is the one that bites, so stage what
   `--changed-list <file>` writes rather than any list on a page, this one included.

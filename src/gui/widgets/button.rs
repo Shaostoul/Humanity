@@ -305,6 +305,11 @@ impl<'a> Button<'a> {
             ),
         };
 
+        // Under the pointer, the hover fill over the button's own (the hover tokens, 2026-12-17).
+        // egui keeps a button's own fill whatever the pointer does, so it is chosen here: egui
+        // decides what is hovered at the start of a pass from the last pass's rects, so the
+        // response is known already, under the id the button is about to take.
+        let fill = if !self.disabled && ui.ctx().read_response(ui.next_auto_id()).is_some_and(|r| r.hovered()) { theme.hover_over(fill) } else { fill };
         let text = RichText::new(composed).size(font_size).color(text_color);
         // Slim, font-driven height: the global button_padding (theme.button_padding_h
         // / theme.button_pad_y) wraps the content, so the FONT sets the height — no
@@ -329,6 +334,10 @@ impl<'a> Button<'a> {
         } else {
             ui.add(btn)
         };
+        // And the hover outline over its edge, from the response itself.
+        if response.hovered() && response.enabled() {
+            ui.painter().rect_stroke(response.rect, CornerRadius::same(theme.border_radius as u8), theme.hover_stroke(), egui::StrokeKind::Inside);
+        }
         if self.take_focus && !self.disabled && response.enabled() && ui.memory(|m| m.focused().is_none()) {
             response.request_focus();
         }
@@ -436,6 +445,10 @@ pub fn compact_button(ui: &mut Ui, theme: &Theme, label: &str, variant: ButtonVa
     let prev = ui.spacing().button_padding;
     ui.spacing_mut().button_padding = Vec2::new(6.0, 1.0);
     let text = RichText::new(label).size(theme.font_size_small).color(text_color);
+    // Under the pointer, the hover fill over its own and the hover outline round it, as the
+    // universal Button (2026-12-17): its own fill and stroke override egui's hover, so until then
+    // a short button did not change at all under the pointer.
+    let fill = if ui.ctx().read_response(ui.next_auto_id()).is_some_and(|r| r.hovered()) { theme.hover_over(fill) } else { fill };
     let btn = egui::Button::new(text)
         .fill(fill)
         .stroke(stroke)
@@ -443,6 +456,9 @@ pub fn compact_button(ui: &mut Ui, theme: &Theme, label: &str, variant: ButtonVa
         .min_size(Vec2::new(0.0, theme.compact_button_height).max(super::touch::min(ui)));
     let r = ui.add(btn);
     ui.spacing_mut().button_padding = prev;
+    if r.hovered() && r.enabled() {
+        ui.painter().rect_stroke(r.rect, CornerRadius::same(theme.border_radius as u8), theme.hover_stroke(), egui::StrokeKind::Inside);
+    }
     let r = super::hint::apply_pending(ui, r);
     super::focus_ring(ui, theme, &r);
     r.clicked()
@@ -479,6 +495,94 @@ mod tests {
         let _ = Button::ghost("Back");
         let _ = Button::icon_only("\u{2699}").tooltip("Settings");
         let _ = Button::success("Confirm").icon_trailing("\u{2192}");
+    }
+
+    /// UNDER THE POINTER A BUTTON IS PLAIN TO SEE (2026-12-17, the operator: "the way the buttons
+    /// highlight as I mouse over them is almost imperceptible"): each kind, under the pointer, takes
+    /// the hover fill over its own and the hover outline round it. Seen red before the hover tokens:
+    /// egui keeps a button's own fill and stroke whatever the pointer does, so a hovered button drew
+    /// as at rest, "secondary: under the pointer, its fill with the hover fill over it".
+    /// Four passes of `draw` (one button with the words "Save"), the pointer on those words from
+    /// the second pass when `point`, else in the screen's far corner: the last pass's rect shapes
+    /// and the room the button took (a row's `min_rect` round it: a panel's own spans its width).
+    fn under_pointer(ctx: &egui::Context, point: bool, draw: &dyn Fn(&mut Ui)) -> (Vec<egui::epaint::RectShape>, egui::Rect) {
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(400.0, 200.0));
+        let mut at: Option<egui::Pos2> = if point { None } else { Some(egui::pos2(395.0, 195.0)) };
+        let took = std::cell::Cell::new(egui::Rect::NOTHING);
+        let mut out = None;
+        for _ in 0..4 {
+            let events = at.map(|p| vec![egui::Event::PointerMoved(p)]).unwrap_or_default();
+            let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
+            let o = ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        ui.horizontal(|ui| {
+                            draw(ui);
+                            took.set(ui.min_rect());
+                        });
+                    });
+                });
+            });
+            // The pointer onto the button's words, once they are drawn.
+            at = at.or_else(|| {
+                o.shapes.iter().find_map(|c| match &c.shape {
+                    egui::Shape::Text(t) if t.galley.text() == "Save" => Some(t.visual_bounding_rect().center()),
+                    _ => None,
+                })
+            });
+            out = Some(o);
+        }
+        let rects = out
+            .expect("four passes ran")
+            .shapes
+            .iter()
+            .filter_map(|c| match &c.shape {
+                egui::Shape::Rect(r) => Some(r.clone()),
+                _ => None,
+            })
+            .collect();
+        (rects, took.get())
+    }
+
+    /// The buttons the hover tests draw: the universal Button's variants and the short buttons
+    /// side by side (`compact_button`), each with its colour at rest.
+    fn hover_kinds(theme: &Theme) -> Vec<(&'static str, Box<dyn Fn(&mut Ui) + '_>, Color32)> {
+        vec![
+            ("secondary", Box::new(move |ui: &mut Ui| { Button::secondary("Save").show(ui, theme); }), theme.bg_tertiary()),
+            ("primary", Box::new(move |ui: &mut Ui| { Button::primary("Save").show(ui, theme); }), theme.accent()),
+            ("ghost", Box::new(move |ui: &mut Ui| { Button::ghost("Save").show(ui, theme); }), Color32::TRANSPARENT),
+            ("compact secondary", Box::new(move |ui: &mut Ui| { compact_button(ui, theme, "Save", ButtonVariant::Secondary); }), theme.bg_tertiary()),
+            ("compact primary", Box::new(move |ui: &mut Ui| { compact_button(ui, theme, "Save", ButtonVariant::Primary); }), theme.accent()),
+        ]
+    }
+
+    #[test]
+    fn a_button_under_the_pointer_takes_the_hover_fill_and_outline() {
+        let ctx = crate::gui::headless::context();
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        for (name, draw, rest) in hover_kinds(&theme) {
+            let (rects, _) = under_pointer(&ctx, true, &*draw);
+            assert!(rects.iter().any(|r| r.fill == theme.hover_over(rest)), "{name}: under the pointer, its fill with the hover fill over it");
+            assert!(rects.iter().any(|r| r.stroke == theme.hover_stroke()), "{name}: under the pointer, the hover outline round it");
+        }
+    }
+
+    #[test]
+    fn a_button_keeps_its_size_under_the_pointer() {
+        // 2026-12-17: the hover outline, first given to egui's hovered stroke at 2 points, made each
+        // button that sets its own stroke 2 points narrower under the pointer (egui takes the
+        // state's stroke width out of the margin), so a row moved as the pointer crossed it and a
+        // screen video's volume bar took a press 2 points off (video.rs's start-volume test).
+        let ctx = crate::gui::headless::context();
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        for (name, draw, _) in hover_kinds(&theme) {
+            let (_, rest) = under_pointer(&ctx, false, &*draw);
+            let (_, under) = under_pointer(&ctx, true, &*draw);
+            assert!(rest.width() > 0.0, "{name}: it took room");
+            assert_eq!(under.size(), rest.size(), "{name}: the same size under the pointer as at rest");
+        }
     }
 
     #[test]

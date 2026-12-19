@@ -7,6 +7,7 @@
 //! - `GET /api/v2/proposals` — list with optional scope/type/space filters
 //! - `GET /api/v2/proposals/{id}` — fetch a proposal
 //! - `GET /api/v2/proposals/{id}/tally` — current weighted tally
+//! - `GET /api/v2/proposal-types` — the proposal kinds this server takes (GitHub issue 15)
 
 use axum::{
     Json,
@@ -14,7 +15,7 @@ use axum::{
     http::StatusCode,
     response::IntoResponse,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 use crate::relay::relay::RelayState;
@@ -185,8 +186,9 @@ pub async fn proposal_chain(
 // reads it per request (the file header always promised hot-reload) and
 // returns the verdicts both clients render.
 
-/// One proposal-type row from data/governance/proposal_types.ron.
-#[derive(Debug, Clone, Deserialize)]
+/// One proposal-type row from data/governance/proposal_types.ron, served whole by
+/// [`list_proposal_types`].
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ProposalTypeDef {
     pub id: String,
     pub scope: String,
@@ -249,6 +251,23 @@ pub fn tally_verdict(
     (quorum_met, passing)
 }
 
+/// `GET /api/v2/proposal-types` (GitHub issue 15, 2026-12-17): the proposal kinds this server takes,
+/// every row of data/governance/proposal_types.ron, read per request as the tally reads it. Both
+/// apps' New proposal forms list what this returns: the forms offered the same three kinds written
+/// in their code while the file has nine, so a kind a server owner added or edited in the file
+/// (CLAUDE.md's Moddable-with-a-text-editor rule) showed in neither. 503 when neither the file
+/// nor the copy built into the exe reads.
+pub async fn list_proposal_types() -> impl IntoResponse {
+    match ProposalTypeRegistry::load() {
+        Some(reg) => (StatusCode::OK, Json(serde_json::json!({"version": reg.version, "types": reg.types}))).into_response(),
+        None => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error": "this server's proposal kinds could not be read"})),
+        )
+            .into_response(),
+    }
+}
+
 /// `GET /api/v2/proposals/{id}/tally`
 pub async fn tally_proposal(
     State(state): State<Arc<RelayState>>,
@@ -291,8 +310,7 @@ mod proposal_rules_tests {
     use super::*;
 
     /// The SHIPPED rules file parses whole, every quorum/pass value is a
-    /// sane fraction, ids are unique, and the three types the native form
-    /// offers all resolve.
+    /// sane fraction, ids are unique, and every scope is one of the two.
     #[test]
     fn shipped_proposal_types_parse_and_are_sane() {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT"))
@@ -325,8 +343,31 @@ mod proposal_rules_tests {
                 t.scope
             );
         }
-        for form_type in ["local_rule", "parameter_change", "accord_amendment"] {
-            assert!(reg.get(form_type).is_some(), "{form_type} missing from rules");
+    }
+
+    /// THE SERVER SAYS WHICH KINDS OF PROPOSAL IT TAKES (GitHub issue 15, 2026-12-17): through the
+    /// relay's own router, `GET /api/v2/proposal-types` answers every row of the shipped
+    /// data/governance/proposal_types.ron, each with its scope, thresholds and default window, so
+    /// the forms can list them. Red before the route: "the kinds are served" (404).
+    #[tokio::test]
+    async fn the_server_serves_its_proposal_kinds() {
+        use tower::ServiceExt;
+        let state = Arc::new(RelayState::new(crate::relay::storage::Storage::open_temp("proposal_kinds")));
+        let app = crate::relay::build_router(state);
+        let req = axum::http::Request::get("/api/v2/proposal-types").body(axum::body::Body::empty()).unwrap();
+        let res = app.oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK, "the kinds are served");
+        let body: serde_json::Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/governance/proposal_types.ron");
+        let shipped = ProposalTypeRegistry::from_ron(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let served = body["types"].as_array().expect("a list of kinds");
+        assert_eq!(served.len(), shipped.types.len(), "every kind in the file");
+        for (s, t) in served.iter().zip(&shipped.types) {
+            assert_eq!(s["id"], t.id.as_str());
+            assert_eq!(s["scope"], t.scope.as_str(), "{}", t.id);
+            assert_eq!(s["quorum_fraction"], t.quorum_fraction, "{}", t.id);
+            assert_eq!(s["pass_threshold"], t.pass_threshold, "{}", t.id);
+            assert_eq!(s["default_duration_ms"], t.default_duration_ms, "{}", t.id);
         }
     }
 

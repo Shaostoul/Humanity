@@ -88,6 +88,8 @@
         ("cooked_rice_0", "cooked_rice"),     // milled rice boiled in water (cook_rice)
         ("egg_boiled_0", "eggs_cooked"),    // an egg boiled firm (cook_boiled_eggs, cooking rung 1)
         ("beans_cooked_0", "legumes_cooked"), // dry beans soaked and boiled (cook_beans)
+        ("egg_fried_0", "eggs_fried"),       // an egg fried firm (cook_fried_egg, BUG-342)
+        ("pancake_0", "pancakes"),           // batter cooked on a griddle (cook_pancake, BUG-342)
         ("salad_0", "raw_vegetables"),        // raw lettuce, tomato and carrot, no dressing
 
         // --- Grains and flour (dry, keep for a year) ---
@@ -376,6 +378,8 @@
         ("cooked_rice_0", 350.0),
         ("egg_boiled_0", 52.8),      // as egg_0: 60 g in the shell less USDA's 12% shell
         ("beans_cooked_0", 200.0),   // a quarter of cook_beans' 800 g pot
+        ("egg_fried_0", 46.0),       // USDA's "1 large" fried egg (FoodData Central 173423, NDB 01128)
+        ("pancake_0", 77.0),         // USDA's 6-inch pancake (FoodData Central 175009, NDB 18293)
         ("salad_0", 400.0),
 
         // --- Grains, flour and dry legumes: 500 g and 300 g bags, no refuse ---

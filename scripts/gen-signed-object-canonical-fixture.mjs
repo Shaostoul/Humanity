@@ -19,7 +19,8 @@
 //     everywhere: a payload not in its one form, an encoding the protocol does not define, a number
 //     past 2^53 - 1, a missing field, base64 not in its one form, a field of the wrong kind, an
 //     unpaired surrogate and a broken signature are refused; a number written 1.0, a field written
-//     twice (the last counts), an encrypted payload and a served object's extra fields are kept.
+//     twice (the last counts) and a served object's extra fields are kept; the retired label
+//     xchacha20poly1305_v1 (GitHub issue 8, 2026-12-17) is refused.
 //
 // A value is written in one tagged form both apps make from what they decoded: an integer
 // {"int": "<decimal>"}, text a JSON string, bytes {"bytes": "<hex>"}, an array a JSON array, a map
@@ -143,7 +144,7 @@ await object('a payload with unsorted keys', asWritten([[t('words'), t('Gamma')]
 await object('a payload with a float amount', map([[t('amount'), f64(24.99)]]), false);
 await object('a payload with bytes left over', cat(note('Epsilon'), raw(0x00)), false);
 await object('no payload at all', new Uint8Array(0), false);
-await object('an encrypted payload is opaque', new Uint8Array(40).map((_, i) => (i * 37 + 11) & 0xff), true, (j) => j, { payloadEncoding: 'xchacha20poly1305_v1' });
+await object('the retired encrypted label is refused', new Uint8Array(40).map((_, i) => (i * 37 + 11) & 0xff), false, (j) => j, { payloadEncoding: 'xchacha20poly1305_v1' });
 await object('an encoding the protocol does not define', note('Unknown encoding'), false, (j) => j, { payloadEncoding: 'cbor_v2' });
 await object('a time past 2^53 - 1', note('Too late'), false, (j) => once(j, '"created_at":0', `"created_at":${PAST}`), { createdAt: PAST });
 await object('versions written 1.0 and 1e0 are 1', note('Written as 1.0'), true, (j) => once(once(j, '"protocol_version":1,', '"protocol_version":1.0,'), '"payload_schema_version":1,', '"payload_schema_version":1e0,'));

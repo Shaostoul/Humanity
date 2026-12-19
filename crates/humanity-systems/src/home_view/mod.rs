@@ -48,7 +48,8 @@
 //! No feature gate: the relay compiles it (`cargo check --features relay --no-default-features`),
 //! beside `construction::shared`, the precedent for a contract both sides compile.
 
-use std::collections::{BTreeMap, HashMap};
+use std::cmp::Ordering;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
@@ -62,6 +63,8 @@ use humanity_core::hot_reload::data_store::DataStore;
 use crate::animal_care::HerdRow;
 use crate::crafting::auto_lines::{self, AutoState};
 use crate::farming::{self, PlantRegistry};
+
+pub mod tiles;
 
 #[cfg(test)]
 mod tests;
@@ -137,10 +140,26 @@ pub struct HomeView {
 }
 
 /// One grow area (a crop's `tower_id`: a tower, a bed, a rack, a field; "" for hand-planted
-/// crops in none) and its crops.
+/// crops in none) and its crops. Every grow machine of the home is one, planted or not (the
+/// dashboard, rung D1, 2026-12-18): a tower's crops tagged with its design id ("nutrition", the
+/// Garden panel's tower Plant button) count under the tower that owns that id, as the farm sows
+/// them (`farming::sowing::places`). A ship's machine is not the home's, so its crops are left out.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct GrowArea {
     pub area: String,
+    /// The grow machine's type (data/machines/: "aeroponic_tower_nutrition", "warm_bed"), so the
+    /// page groups like machines and names them; "" for crops in no machine of the home (planted
+    /// by hand, or left from a home the save no longer has).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub machine: String,
+    /// How many places it has to plant in (a tower's cups, a bed's plots, a rack's shelves); 0 when
+    /// the farm does not say (crops in no machine, or a world not drawn yet).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub places: u32,
+    /// What one place is called, as the farm calls it: "cup", "plot" or "shelf" (the page says it
+    /// in words); "" with `places` 0.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub unit: String,
     /// The plant most of its living crops are (plants.csv id; its name is in `plant_names`).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub plant: String,
@@ -474,8 +493,10 @@ pub fn build(world: &hecs::World, data: &DataStore, now: f64) -> HomeView {
 
 // ── The sections ────────────────────────────────────────────────────────────────────────────
 
-/// Each grow area with crops, by its tag.
+/// Each grow machine of the home, planted or not, and each other tag its crops carry, in natural
+/// order (`natural_order`).
 fn crops(world: &hecs::World, data: &DataStore, now: f64) -> Vec<GrowArea> {
+    let grow = HomeGrow::read(world, data);
     let plants = data.get::<PlantRegistry>("plant_registry");
     let supply = farming::outlook::WaterSupply::now(world, data);
     let pest_data = data.get::<farming::pests::PestData>("garden_pests");
@@ -485,9 +506,14 @@ fn crops(world: &hecs::World, data: &DataStore, now: f64) -> Vec<GrowArea> {
         .unwrap_or_default();
     // (area) -> (the area, the living crops' health and water summed, crops by plant)
     let mut areas: BTreeMap<String, (GrowArea, f64, f64, BTreeMap<String, u32>)> = BTreeMap::new();
+    for p in &grow.places {
+        let a = GrowArea { area: p.id.clone(), machine: p.machine.clone(), places: p.places, unit: p.unit.to_string(), ..Default::default() };
+        areas.insert(p.id.clone(), (a, 0.0, 0.0, BTreeMap::new()));
+    }
     for crop in world.query::<&CropInstance>().iter() {
-        let tag = crop.tower_id.clone().unwrap_or_default();
-        let entry = areas.entry(tag.clone()).or_insert_with(|| (GrowArea { area: tag.clone(), ..Default::default() }, 0.0, 0.0, BTreeMap::new()));
+        let Some(tag) = grow.area_of(crop.tower_id.as_deref()) else { continue };
+        let machine = grow.machine_of(&tag);
+        let entry = areas.entry(tag.clone()).or_insert_with(|| (GrowArea { area: tag.clone(), machine, ..Default::default() }, 0.0, 0.0, BTreeMap::new()));
         let a = &mut entry.0;
         if crop.growth_stage == STAGE_DEAD {
             a.dead += 1;
@@ -514,7 +540,7 @@ fn crops(world: &hecs::World, data: &DataStore, now: f64) -> Vec<GrowArea> {
         }
     }
     let soil_pests = world.query::<&SoilMemory>().iter().next().map(|m| m.pests.clone()).unwrap_or_default();
-    areas
+    let mut out: Vec<GrowArea> = areas
         .into_values()
         .map(|(mut a, health, water, by_plant)| {
             if a.crops > 0 {
@@ -542,7 +568,127 @@ fn crops(world: &hecs::World, data: &DataStore, now: f64) -> Vec<GrowArea> {
             }
             a
         })
-        .collect()
+        .collect();
+    out.sort_by(|x, y| natural_order(&x.area, &y.area));
+    out
+}
+
+/// The ids of the ship's own machines in the world (`ship_power::ShipMachine`): a grow machine of
+/// the ship's Commons is the ship's, so its crops are not the home's (the operator's screenshot of
+/// 2026-12-18 listed the Commons' towers and racks as "Apothecary tower" twice and "Variety tower").
+pub fn ship_machine_ids(world: &hecs::World) -> HashSet<String> {
+    world.query::<&MachineInstanceId>().with::<&crate::ship_power::ShipMachine>().iter().map(|id| id.0.clone()).collect()
+}
+
+/// Ids in the order a person counts them: the runs of digits compared as numbers, so "tower_2"
+/// comes before "tower_10" (a text sort put `ntower_10` before `ntower_2`), and "" (crops in no
+/// machine) last.
+pub fn natural_order(a: &str, b: &str) -> Ordering {
+    match (a.is_empty(), b.is_empty()) {
+        (true, true) => return Ordering::Equal,
+        (true, false) => return Ordering::Greater,
+        (false, true) => return Ordering::Less,
+        (false, false) => {}
+    }
+    let (mut x, mut y) = (a.as_bytes(), b.as_bytes());
+    loop {
+        match (x.first(), y.first()) {
+            (None, None) => return a.cmp(b),
+            (None, Some(_)) => return Ordering::Less,
+            (Some(_), None) => return Ordering::Greater,
+            (Some(cx), Some(cy)) if cx.is_ascii_digit() && cy.is_ascii_digit() => {
+                let nx = x.iter().take_while(|c| c.is_ascii_digit()).count();
+                let ny = y.iter().take_while(|c| c.is_ascii_digit()).count();
+                // Compared as numbers without parsing (a run may be longer than any integer): the
+                // leading zeros dropped, then the longer run is the bigger number, then digit by digit.
+                let tx: &[u8] = { let r = &x[..nx]; &r[r.iter().take_while(|c| **c == b'0').count().min(nx - 1)..] };
+                let ty: &[u8] = { let r = &y[..ny]; &r[r.iter().take_while(|c| **c == b'0').count().min(ny - 1)..] };
+                let o = tx.len().cmp(&ty.len()).then_with(|| tx.cmp(ty));
+                if o != Ordering::Equal {
+                    return o;
+                }
+                x = &x[nx..];
+                y = &y[ny..];
+            }
+            (Some(cx), Some(cy)) => {
+                if cx != cy {
+                    return cx.cmp(cy);
+                }
+                x = &x[1..];
+                y = &y[1..];
+            }
+        }
+    }
+}
+
+/// One grow machine of the home as the farm sows it: its instance id, its type, how many places it
+/// has and what one is called.
+#[derive(Debug, Clone, PartialEq)]
+struct HomePlace {
+    id: String,
+    machine: String,
+    places: u32,
+    unit: &'static str,
+}
+
+/// The home's grow machines and how a crop's tag finds its machine, read once per build.
+struct HomeGrow {
+    places: Vec<HomePlace>,
+    /// Every tag a crop of the home may carry -> its area: a machine's own id, and a tower design's
+    /// id for the tower that owns it (the first listing it, `farming::sowing::places`).
+    to_area: HashMap<String, String>,
+    /// The ship's machines' ids: their crops are the ship's.
+    ship: HashSet<String>,
+    /// Every machine in the world by id -> its type, for a tag the farm has not published a plot
+    /// for (a world not drawn yet, a headless one).
+    types: HashMap<String, String>,
+}
+
+impl HomeGrow {
+    fn read(world: &hecs::World, data: &DataStore) -> Self {
+        let mut ship = ship_machine_ids(world);
+        let types: HashMap<String, String> =
+            world.query::<(&MachineInstanceId, &MachineType)>().iter().map(|(id, mt)| (id.0.clone(), mt.0.clone())).collect();
+        let plots: &[farming::lighting::GrowPlot] = data.get::<Vec<farming::lighting::GrowPlot>>("grow_plots").map(Vec::as_slice).unwrap_or(&[]);
+        let instances = data.get::<HashMap<String, Vec<(String, u32)>>>("grow_instances");
+        // The grow media are read when there are plots to match (the farm reads them per sowing the
+        // same way, farming::sowing): a small file, read at most once a second while the page shows.
+        let media = if plots.is_empty() { Vec::new() } else { crate::grow_machines::load_grow_media(&humanity_core::storage::data_dir()) };
+        let of_instance: HashMap<&str, &str> =
+            instances.into_iter().flatten().flat_map(|(ty, list)| list.iter().map(move |(id, _)| (id.as_str(), ty.as_str()))).collect();
+        let mut places = Vec::new();
+        let mut to_area = HashMap::new();
+        for p in farming::sowing::places(plots, instances, &media) {
+            let id = p.also.clone().unwrap_or_else(|| p.tag.clone());
+            if ship.contains(&id) {
+                // A tower design's id the ship's tower owns is the ship's too.
+                ship.insert(p.tag.clone());
+                continue;
+            }
+            // A bed's type is the farm's own list; a tower is not on it, so its type is the world's,
+            // or its design's ("aeroponic_tower_" and the design id, as the engine names the type).
+            let design = || plots.iter().find(|q| q.id == id).and_then(|q| q.aliases.first()).map(|a| format!("aeroponic_tower_{a}"));
+            let machine = of_instance.get(id.as_str()).map(|t| t.to_string()).or_else(|| types.get(&id).cloned()).or_else(design).unwrap_or_default();
+            to_area.insert(p.tag.clone(), id.clone());
+            to_area.insert(id.clone(), id.clone());
+            places.push(HomePlace { id, machine, places: p.capacity, unit: p.unit });
+        }
+        Self { places, to_area, ship, types }
+    }
+
+    /// The area a crop tagged `tag` counts under; None for a ship's machine's crop.
+    fn area_of(&self, tag: Option<&str>) -> Option<String> {
+        let tag = tag.unwrap_or("");
+        if self.ship.contains(tag) {
+            return None;
+        }
+        Some(self.to_area.get(tag).cloned().unwrap_or_else(|| tag.to_string()))
+    }
+
+    /// The machine type of area `area`, "" for one that is no machine in the world.
+    fn machine_of(&self, area: &str) -> String {
+        self.places.iter().find(|p| p.id == area).map(|p| p.machine.clone()).or_else(|| self.types.get(area).cloned()).unwrap_or_default()
+    }
 }
 
 /// The machine type of an entity, or "" for one with none.

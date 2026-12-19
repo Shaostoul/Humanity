@@ -3,8 +3,9 @@
 
 //! The homestead's upper floor, walked (ship homes increment 7 review, the movement findings):
 //! the shell over the front door upstairs, the back and the high end of stairs-1, and the guards
-//! a jump used to clear. On the shipped ship with the homestead on p1, whose home stands at the
-//! ship's origin, so its home-local metres are the world's.
+//! a jump used to clear. On the frozen two-storey homestead's world (test_homes.rs), the home on
+//! p1 at the world's origin, so its home-local metres are the world's: until 2026-12-18 the shipped
+//! ship with the shipped homestead on p1, which since then is the one-storey home on the ring.
 
 use humanity_ship::wall_collision::*;
 use crate::engine::footing::test_aboard::{body_at, live_frame, Aboard, EAST, NORTH, SOUTH, WEST};
@@ -16,9 +17,8 @@ const EYE: f32 = EYE_HEIGHT_M;
 /// The homestead's upper floor (its slabs' tops).
 const UP: f32 = 3.0;
 
-fn shipped() -> ShipStructure {
-    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+fn two_storey() -> ShipStructure {
+    let ship = humanity_ship::test_homes::two_storey_ship();
     let home = &ship.zones[ship.home_zone_index()];
     assert_eq!(home.origin, (0.0, 0.0, 0.0), "the home on p1 stands at the ship's origin");
     ship
@@ -49,7 +49,7 @@ fn walk(from: Vec3, to: Vec3, walls: &[WallSegment]) -> Vec3 {
 /// 39.8)".
 #[test]
 fn upstairs_the_shell_over_the_front_door_stops_a_walk() {
-    let walls = ship_wall_segments(&shipped());
+    let walls = ship_wall_segments(&two_storey());
     let e = walk(Vec3::new(53.0, UP + EYE, 39.8), Vec3::new(57.0, UP + EYE, 39.8), &walls);
     assert!(e.x < 55.0 - PLAYER_RADIUS + 0.05, "upstairs, the walk east from the upper hall went out through the shell over the front door to {e:?}");
     let e = walk(Vec3::new(53.0, EYE, 40.0), Vec3::new(57.0, EYE, 40.0), &walls);
@@ -65,7 +65,7 @@ fn upstairs_the_shell_over_the_front_door_stops_a_walk() {
 /// from the dining room's door went into the back of the stair, to Vec3(41.9999, 1.7, 38.65)".
 #[test]
 fn the_back_of_the_stairs_stops_a_walk_on_the_ground_floor() {
-    let walls = ship_wall_segments(&shipped());
+    let walls = ship_wall_segments(&two_storey());
     let e = walk(Vec3::new(35.4, EYE, 38.65), Vec3::new(42.0, EYE, 38.65), &walls);
     assert!(e.x < 36.5 - PLAYER_RADIUS + 0.05, "on the ground floor the walk east from the dining room's door went into the back of the stair, to {e:?}");
 }
@@ -80,7 +80,7 @@ fn the_back_of_the_stairs_stops_a_walk_on_the_ground_floor() {
 #[test]
 fn stairs_1_is_still_climbed_up_and_down() {
     for dt in [1.0 / 60.0, 0.1] {
-        let mut w = Aboard::of(shipped());
+        let mut w = Aboard::of(two_storey());
         let (mut ctl, mut cam) = body_at(Vec3::new(42.5, EYE, 38.65));
         cam.yaw = WEST;
         ctl.apply_action(A::MoveForward, true);
@@ -109,7 +109,7 @@ fn stairs_1_is_still_climbed_up_and_down() {
 /// Vec3(38.5, 5.335, 38.35)".
 #[test]
 fn a_jump_does_not_clear_a_guard() {
-    let walls = ship_wall_segments(&shipped());
+    let walls = ship_wall_segments(&two_storey());
     let guards: [(&str, Vec3, Vec3, Box<dyn Fn(Vec3) -> bool>); 3] = [
         ("G1, the stairwell's long edge", Vec3::new(38.5, 0.0, 39.8), Vec3::new(38.5, 0.0, 37.5), Box::new(|e: Vec3| e.z > 39.3 + PLAYER_RADIUS - 0.05)),
         ("G2, the stairwell's east end", Vec3::new(41.3, 0.0, 38.65), Vec3::new(38.5, 0.0, 38.65), Box::new(|e: Vec3| e.x > 40.5 + PLAYER_RADIUS - 0.05)),
@@ -134,7 +134,7 @@ fn a_jump_does_not_clear_a_guard() {
 /// G1 crossed it to Vec3(38.5, 5.327375, 39.54667)".
 #[test]
 fn a_running_jump_at_g1_lands_back_on_the_gallery() {
-    let mut w = Aboard::of(shipped());
+    let mut w = Aboard::of(two_storey());
     let (mut ctl, mut cam) = body_at(Vec3::new(38.5, UP + EYE, 39.9));
     cam.yaw = NORTH;
     ctl.apply_action(A::MoveForward, true);
@@ -174,7 +174,7 @@ fn the_sweeps_step_up_is_the_footings() {
 /// 2.2 m).
 #[test]
 fn a_running_jump_out_through_the_front_door_goes_through_it() {
-    let mut w = Aboard::of(shipped());
+    let mut w = Aboard::of(two_storey());
     let (mut ctl, mut cam) = body_at(Vec3::new(53.5, EYE, 40.0));
     cam.yaw = EAST;
     ctl.apply_action(A::MoveForward, true);
@@ -202,7 +202,7 @@ fn a_running_jump_out_through_the_front_door_goes_through_it() {
 /// that lets a jumping head through a door under a ceiling shows here.
 #[test]
 fn a_running_jump_in_through_the_front_door_is_held_at_the_doorway() {
-    let mut w = Aboard::of(shipped());
+    let mut w = Aboard::of(two_storey());
     let (mut ctl, mut cam) = body_at(Vec3::new(58.0, EYE, 40.0));
     cam.yaw = WEST;
     ctl.apply_action(A::MoveForward, true);

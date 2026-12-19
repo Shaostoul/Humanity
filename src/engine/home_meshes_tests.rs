@@ -1,6 +1,12 @@
 //! Tests of home_meshes.rs's pure parts: what an OPEN plot lights (ship homes increment 5b,
 //! docs/design/ship-homes-increment-5b-plan.md section 3.7). Each was seen to fail before it
 //! passed; the failure is in its comment.
+//!
+//! The tests of the storeys, the elevator and the acre's households (data/machines/home.ron and
+//! home_solo.ron) read the frozen two-storey homestead (crates/humanity-ship/src/test_homes.rs):
+//! until the seed ship and its homes were deleted on 2026-12-18 that was the shipped homestead,
+//! and their "Seen red" lines were seen on it as shipped. Since then the shipped homestead is the
+//! one-storey home on the ring, and a test of what ships reads `ship`.
 
 use super::*;
 use humanity_ship::ship_structure::{HomeDesign, OpenPlots};
@@ -12,6 +18,11 @@ fn data_dir() -> std::path::PathBuf {
 /// The shipped ship with the home on `plot`.
 fn ship(plot: &str) -> ShipStructure {
     ShipStructure::load_and_assemble_shipped(&data_dir(), Some(plot)).expect("the shipped ship assembles")
+}
+
+/// The two-storey homestead's world, the home on p1 at its origin (test_homes.rs).
+fn two_storey() -> ShipStructure {
+    humanity_ship::test_homes::two_storey_ship()
 }
 
 /// `plots` open, `lit` the one lit.
@@ -122,7 +133,7 @@ fn pipes_run_under_each_storeys_own_ceiling() {
 }
 
 /// A MACHINE'S PIPES AND A ROOM'S LIGHT KEEP TO THEIR STOREY (plan section 3: the pipe anchor from
-/// the machine's storey floor; auto room lights at the room's own ceiling). On the shipped ship
+/// the machine's storey floor; auto room lights at the room's own ceiling). On the two-storey ship
 /// with the home given an upper floor (a slab at 3.0 over its whole box, the body 6 m tall), a
 /// machine standing on that floor anchors its pipes on it, 3.0 over the zone's floor (the
 /// placement's own floor is the zone's), one on the ground on the ground, and a point in no zone
@@ -133,7 +144,7 @@ fn pipes_run_under_each_storeys_own_ceiling() {
 /// 0, not on its floor at 3".
 #[test]
 fn a_machines_pipes_and_a_rooms_light_keep_to_their_storey() {
-    let mut ship = ship("p1");
+    let mut ship = two_storey();
     let hz = ship.home_zone_index();
     let o = ship.zones[hz].origin_vec();
     let (w, d) = (ship.zones[hz].body.width, ship.zones[hz].body.depth);
@@ -151,7 +162,7 @@ fn a_machines_pipes_and_a_rooms_light_keep_to_their_storey() {
     assert!((above[0].pos.y - (o.y + 5.9)).abs() < 1e-4, "the room upstairs is lit at {}", above[0].pos.y);
 }
 
-/// The shipped homestead's elevator (elevator-1, at (31, 0, 26) of the home zone): its key in
+/// The two-storey homestead's elevator (elevator-1, at (31, 0, 26) of the home zone): its key in
 /// `ElevatorCars`.
 fn homestead_lift(ship: &ShipStructure) -> humanity_ship::lifts::LiftKey {
     let hz = ship.home_zone_index();
@@ -165,7 +176,7 @@ fn homestead_lift(ship: &ShipStructure) -> humanity_ship::lifts::LiftKey {
 
 /// THE CUT-AWAY SHOWN AND HIDDEN AGAIN AND AGAIN KEEPS THE SHELL'S SLOTS (ship homes increment 7
 /// review, 2026-10-21). The renderer only appends meshes and materials, so the home's rebuild
-/// must reuse its slots. On the shipped homestead, the ground storey's cut-away needs fewer floor
+/// must reuse its slots. On the two-storey homestead, the ground storey's cut-away needs fewer floor
 /// and wall meshes than the whole ship; six rebuilds alternating the two (each family's needs from
 /// `shell_family_needs`, its slots from `assign_slots`, as `apply_homestead_meshes` takes them)
 /// leave the renderer holding as many slots after the sixth as after the second, every slot it
@@ -176,7 +187,7 @@ fn homestead_lift(ship: &ShipStructure) -> humanity_ship::lifts::LiftKey {
 /// 130] by rebuild)".
 #[test]
 fn the_cut_away_toggled_again_and_again_keeps_the_shells_slots() {
-    let ship = ship("p1");
+    let ship = two_storey();
     let hz = ship.home_zone_index();
     let cut = crate::engine::editor::cut_away_ship(&ship, hz, 0).expect("the homestead's ground storey has the upper floor over it");
     let whole = shell_family_needs(&ship.generate_meshes());
@@ -222,7 +233,7 @@ fn the_cut_away_toggled_again_and_again_keeps_the_shells_slots() {
 }
 
 /// AN ELEVATOR'S LANDING DOOR OPENS ONLY WITH THE CAR THERE (ship homes increment 7 review,
-/// 2026-10-21; docs/design/homestead-upper-floor.md section 5). On the shipped homestead, the
+/// 2026-10-21; docs/design/homestead-upper-floor.md section 5). On the two-storey homestead, the
 /// upper lift lobby's slide door onto the shaft (U11, x 30.1 to 31.9 at z 26.9, on the floor at
 /// 3.0) is elevator-1's landing door. With the car at the bottom, a body at the door does not open
 /// it (it slid open onto the empty shaft, and the gate behind it stopped the body); with the car at
@@ -234,7 +245,7 @@ fn the_cut_away_toggled_again_and_again_keeps_the_shells_slots() {
 #[test]
 fn an_elevators_landing_door_opens_only_with_the_car_there() {
     use crate::engine::footing::{lift_landing_open, ElevatorCars};
-    let ship = ship("p1");
+    let ship = two_storey();
     let o = ship.zones[ship.home_zone_index()].origin_vec();
     let doors = humanity_ship::door_panels::ship_panel_placements(&ship);
     let u11 = doors
@@ -278,7 +289,7 @@ fn an_elevators_landing_door_opens_only_with_the_car_there() {
 #[test]
 fn the_elevator_car_is_drawn_to_its_footprint() {
     use crate::engine::footing::ElevatorCars;
-    let ship = ship("p1");
+    let ship = two_storey();
     let lifts = humanity_ship::lifts::lifts(&ship);
     let mut cars = ElevatorCars::new();
     let poses = elevator_car_poses(&ship, &cars, None);
@@ -305,10 +316,10 @@ fn the_elevator_car_is_drawn_to_its_footprint() {
     assert_eq!(elevator_car_poses(&ship, &cars, cut).len(), lifts.len(), "the cut-away draws the car at the bottom");
 }
 
-/// The shipped homestead's runs, as the home's rebuild routes them: the ship (home on p1), its
+/// The two-storey homestead's runs, as the home's rebuild routes them: the ship (home on p1), its
 /// household's machine layout placed, and every run of it (`conduit_runs`).
 fn shipped_runs() -> (ShipStructure, Vec<ConduitRun>) {
-    let ship = ship("p1");
+    let ship = two_storey();
     let home = humanity_systems::grow_machines::load_home(&data_dir().join("machines/home.ron")).expect("the household's machines load");
     let placements = home.placements(&std::collections::HashMap::new(), Some(&ship.zone_rects()));
     let picks = port_picks(&home, &placements, Some(&ship));
@@ -318,14 +329,14 @@ fn shipped_runs() -> (ShipStructure, Vec<ConduitRun>) {
 
 /// A RUN KEEPS TO THE STOREYS IT JOINS (ship homes increment 7 review, 2026-10-21). The upstairs
 /// bedroom showed pipes along its walls' tops and hangers up to the glass roof (the verify-storeys
-/// bedroom shot). 28 of the shipped homestead's 101 runs hung at 5.7 m, under the 6 m roof: the 14
+/// bedroom shot). 28 of the (then shipped) homestead's 101 runs hung at 5.7 m, under the 6 m roof: the 14
 /// from a machine downstairs to one upstairs (the study's server, router and uplink, the bathroom,
 /// the washer, the toilet's waste) because a run took the higher end's level, so it rose at the
 /// downstairs end and crossed the acre over the glass lids and through the bedroom; and 14 between
 /// two machines downstairs (battery 6 and the cistern to the seven air handlers) because the
 /// handlers hang 2.5 m up, so their port gizmos, 0.3 m over them, read as upstairs.
 ///
-/// Every run now crosses under the ceiling of the lower storey it joins: on the shipped homestead
+/// Every run now crosses under the ceiling of the lower storey it joins: on the two-storey homestead
 /// every level leg of a run is under that storey's ceiling, a run between two machines downstairs
 /// never goes over the ceiling over it downstairs (a slab's underside; the greenhouse's roof, where
 /// since 2026-10-22 a riser goes up to the port of an air handler hung 2.7 m up), and no run passes
@@ -338,7 +349,7 @@ fn shipped_runs() -> (ShipStructure, Vec<ConduitRun>) {
 #[test]
 fn a_run_keeps_to_the_storeys_it_joins() {
     let (ship, runs) = shipped_runs();
-    assert!(runs.len() > 90, "the shipped homestead has its runs ({})", runs.len());
+    assert!(runs.len() > 90, "the two-storey homestead has its runs ({})", runs.len());
     let site = run_site(Some(&ship));
     let hz = ship.home_zone_index();
     let levels = service_levels(&ship.zones[hz].body, ship.zones[hz].origin_vec());
@@ -385,7 +396,7 @@ fn a_run_keeps_to_the_storeys_it_joins() {
 
 /// THE CUT-AWAY LEAVES OUT THE RUNS OVER IT (ship homes increment 7 review, 2026-10-21): the
 /// pipes are drawn from the whole ship like the machines, so with the ground storey's cut-away the
-/// parts of the shipped homestead's runs over the cut, in the home's box (the risers up to the
+/// parts of the two-storey homestead's runs over the cut, in the home's box (the risers up to the
 /// bathroom and the study, the runs among the study's machines), are left out
 /// (`parts_under_cut`), and what is left is everything under it: nothing under the cut is lost
 /// but the centimetre the cut-away keeps clear under it (`STOREY_EPS`) on each riser.
@@ -458,7 +469,7 @@ fn shipped_placements(ship: &ShipStructure, file: &str) -> (humanity_ship::machi
 
 /// WORLD ENTRIES AGAIN AND AGAIN KEEP THE MACHINES' SLOTS (ship homes increment 7 follow-ups,
 /// 2026-10-21). The renderer only appends meshes and materials, so the machine bodies must reuse
-/// theirs, as the shell does. On the shipped homestead, six world entries, each drawing the shell
+/// theirs, as the shell does. On the two-storey homestead, six world entries, each drawing the shell
 /// (its families' slots from `assign_slots`, as `apply_homestead_meshes` takes them) and then the
 /// household's machine bodies (`machine_body_slots`, as world_load takes them), with an editor
 /// rebuild after each that removes a machine and one that puts it back (`rebuild_machine_objects`,
@@ -470,7 +481,7 @@ fn shipped_placements(ship: &ShipStructure, file: &str) -> (humanity_ship::machi
 /// 1156 ([1156, 2190, 3224, 4258, 5292, 6326] by entry)".
 #[test]
 fn world_entries_again_and_again_keep_the_machines_slots() {
-    let ship = ship("p1");
+    let ship = two_storey();
     let (_, placements) = shipped_placements(&ship, "home.ron");
     let machines = placements.len();
     assert!(machines > 100, "the shipped household places {machines} machines");
@@ -515,7 +526,7 @@ fn world_entries_again_and_again_keep_the_machines_slots() {
 }
 
 /// THE EDITOR'S CUT-AWAY IS DRAWN AGAIN AFTER A WORLD LOAD (ship homes increment 7 follow-ups,
-/// 2026-10-21). With the build editor open on the shipped homestead's ground storey, its
+/// 2026-10-21). With the build editor open on the two-storey homestead's ground storey, its
 /// cut-away (the upper floor taken out) is drawn by a rebuild that records the cut it drew
 /// (`HomeDraw::drew_cut`). A world load uploads the whole ship (`apply_homestead_meshes`,
 /// `HomeDraw::drew_whole_ship`), so the cut-away is stale after it and the next frame draws it
@@ -527,7 +538,7 @@ fn world_entries_again_and_again_keep_the_machines_slots() {
 /// storey shows the whole ship, and its cut-away is not drawn again".
 #[test]
 fn the_cut_away_is_drawn_again_after_a_world_load() {
-    let ship = ship("p1");
+    let ship = two_storey();
     let want = humanity_ship::storey_edits::cut_away_of(&ship, ship.home_zone_index(), 0);
     assert!(want.is_some(), "the homestead's ground storey has the upper floor over it");
     let mut draw = HomeDraw::default();
@@ -544,7 +555,7 @@ fn the_cut_away_is_drawn_again_after_a_world_load() {
 
 /// THE CUT-AWAY LEAVES OUT THE PLANTS AND GROW TENTS OVER IT (ship homes increment 7 follow-ups,
 /// 2026-10-21). The plants and the tents are drawn from the whole ship like the machines, so with
-/// the shipped homestead's ground-storey cut-away a plant mesh or a tent whose machine stands on
+/// the two-storey homestead's ground-storey cut-away a plant mesh or a tent whose machine stands on
 /// the upper floor (the bedroom's, 3.0 m up) is left out, by its machine's foot as the machine is
 /// (`plant_draws`, `tents_shown`), and one in the greenhouse below is drawn; with no cut both are.
 /// Nothing grows upstairs in the homestead today, but a bed can be put anywhere.
@@ -553,7 +564,7 @@ fn the_cut_away_is_drawn_again_after_a_world_load() {
 /// the plants of meshes [1, 2]; want [1], the greenhouse's".
 #[test]
 fn the_cut_away_leaves_out_the_plants_and_tents_over_it() {
-    let ship = ship("p1");
+    let ship = two_storey();
     let hz = ship.home_zone_index();
     let o = ship.zones[hz].origin_vec();
     let cut = humanity_ship::storey_edits::cut_away_of(&ship, hz, 0).expect("the ground storey has the upper floor over it");
@@ -594,7 +605,7 @@ fn the_cut_away_leaves_out_the_plants_and_tents_over_it() {
 /// room's fan at 2.91).
 #[test]
 fn every_port_gizmo_stands_inside_its_home_and_under_its_ceiling() {
-    let ship = ship("p1");
+    let ship = two_storey();
     let (mut problems, mut checked) = (Vec::new(), 0usize);
     for file in ["home.ron", "home_solo.ron"] {
         let (home, placements) = shipped_placements(&ship, file);
@@ -632,7 +643,7 @@ fn every_port_gizmo_stands_inside_its_home_and_under_its_ceiling() {
 /// greenhouse, which has none, every hanger on a ground run stopped at 2.75 m in mid-air under its
 /// 6 m roof. A hanger reaches the ceiling really over it now (`RunSite::hanger_top`): the greenhouse's
 /// roof, a slab's underside elsewhere downstairs, the roof upstairs; outside the home, its level's.
-/// On the shipped homestead every hanger of every run reaches a ceiling, and those in the
+/// On the two-storey homestead every hanger of every run reaches a ceiling, and those in the
 /// greenhouse reach its roof.
 ///
 /// Seen red first (2026-10-21) with each hanger reaching its level's ceiling, as it did: "in the
@@ -712,7 +723,7 @@ fn a_run_to_a_unit_hung_in_a_double_height_room_ends_at_its_port() {
         );
         checked += 1;
     }
-    assert_eq!(checked, 4, "the shipped homestead runs power and water to g1 and g2");
+    assert_eq!(checked, 4, "the two-storey homestead runs power and water to g1 and g2");
 }
 
 /// THE GROW AREAS IN SIGHT (2026-10-31, docs/design/farm-clock.md, the readers): the plant meshes

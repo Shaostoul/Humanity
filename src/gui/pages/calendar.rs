@@ -990,13 +990,18 @@ pub(crate) fn set_today_for_tests(date: Option<(i32, u32, u32)>) {
     TEST_TODAY.with(|c| c.set(date));
 }
 
-/// Turn the page to today and pick it: its Today button, and the four corners' clock (pages/menu/
-/// clock.rs), which opens the page on today.
+/// Turn the page to today and pick it: its Today button.
 pub(crate) fn show_today(state: &mut GuiState) {
-    let now = today();
-    state.tools.cal_year = now.0;
-    state.tools.cal_month = now.1;
-    state.tools.cal_selected_day = now.2;
+    show_day(state, today());
+}
+
+/// Turn the page to `day` (year, month 1 to 12, day 1 to 31) and pick it: [`show_today`], and the
+/// four corners' clock (pages/menu/clock.rs), which opens the page on the day it shows (in UTC, the
+/// UTC date, a day off this computer's for part of the day).
+pub(crate) fn show_day(state: &mut GuiState, day: (i32, u32, u32)) {
+    state.tools.cal_year = day.0;
+    state.tools.cal_month = day.1;
+    state.tools.cal_selected_day = day.2;
 }
 
 /// Today's date as (year, month 1 to 12, day 1 to 31): the page opens on it (`GuiState::default`;

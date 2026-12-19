@@ -171,8 +171,8 @@ fn the_menu_is_a_step_back_returns_and_a_choice_takes_its_place() {
     assert_eq!(state.shell.active_page, GuiPage::Calendar, "and Forward to the page chosen");
 }
 
-/// THE PHONE'S OWN BACK BUTTON closes what is open nearest first: the bell's list, the Menu (back to
-/// the page under it), the chat's rooms list on a phone (the conversation stays), then the history's
+/// THE PHONE'S OWN BACK BUTTON closes what is open nearest first: the Menu (back to the page under
+/// it; the bell's list came before it until 2026-12-18, when the notices moved into the chat), the chat's rooms list on a phone (the conversation stays), then the history's
 /// Back (question 4, decided "yes"; winit hands the button to engine/frame_keys.rs as the go-back key,
 /// whose test is beside it). A device must still confirm it. Seen red 2026-11-30 with the rooms list
 /// left out of `phone_back`: "Back closes the rooms list and stays in Chat; left: Notes, right: Chat".
@@ -181,10 +181,6 @@ fn the_phones_back_button_closes_the_nearest_thing_then_goes_back() {
     let ctx = crate::gui::headless::context();
     let mut state = on(GuiPage::Notes);
     state.go(GuiPage::Chat, How::Beside);
-    state.updates.notify.panel_open = true;
-    assert!(phone_back(&ctx, &mut state));
-    assert!(!state.updates.notify.panel_open, "Back closes the bell's list first");
-    assert_eq!(state.shell.active_page, GuiPage::Chat);
     open(&ctx, &mut state, false);
     assert!(phone_back(&ctx, &mut state));
     assert_eq!(state.shell.active_page, GuiPage::Chat, "Back closes the Menu, back to the page under it");
@@ -315,7 +311,7 @@ fn the_bar_fits_a_phone_in_one_row() {
         for _ in 0..3 {
             frame(&ctx, &mut theme, &mut state, PHONE, Vec::new());
         }
-        let bell = em::corner_rect(&ctx, &theme, em::bell_slot(true));
+        let bell = em::corner_rect(&ctx, &theme, em::chat_slot(true));
         for id in ["nav_back", "nav_menu_button", "nav_crumb_home", "nav_crumb_parent", "nav_crumb_more"] {
             let Some(r) = drawn(&ctx, Id::unique(id)) else { continue };
             assert!(r.width() >= finger - 0.5 && r.height() >= finger - 0.5, "{page:?}: `{id}` is a finger either way: {r:?}");

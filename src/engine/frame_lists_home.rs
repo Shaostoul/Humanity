@@ -82,6 +82,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
     }
 
+    // The ship generator's zone view (engine/zone_view.rs): the world ship the home stands on, and
+    // with the view on every size beside it, in the ship's frame like the home, so they ride the
+    // station offset with it; its glass in the transparent list.
+    if !state.gui_state.build.showroom_active {
+        crate::engine::zone_view::push(state, &mut f.all_objects, &mut f.transparent_objects);
+    }
+
     // During the character-select showroom the home is HIDDEN so the avatar
     // floats against the backdrop; otherwise draw the full home.
     let showroom = state.gui_state.build.showroom_active;
@@ -245,14 +252,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         if state.homestead_ceiling_glass && !state.gui_state.build.construction_active {
             shell.push(state.homestead_roof_frame);
         }
-        // The HULL WRAP (increment D): exterior plating around the whole zone
-        // cluster, holes already cut over glass roofs + glass corridor lids.
-        // Gated by Show hull (H / Settings) so interior shots + the top-down
-        // editor view can shed it instantly; visible in play AND build mode
-        // by default so the operator sees the silhouette while editing zones.
-        if state.gui_state.world.show_hull {
-            shell.push(state.homestead_hull);
-        }
+
         for (mesh_idx, mat_idx) in shell.into_iter().flatten() {
             f.all_objects.push(RenderObject { fade: 0.0,
                 position: Vec3::ZERO,

@@ -6,8 +6,9 @@
 //! photographed the ground-floor room under it: `10-bedroom` stood in the dining room, `15-study`
 //! in the boot room. Nothing read the rows against the layout. Now each row's point is held to its
 //! room: inside the zone of that label, its eye between that zone's floor and its top, and inside no
-//! piece of the family's furniture (data/machines/home.ron) at the eye's height; a row for the whole
-//! acre stands outside the home's box or over its roof.
+//! piece of the household's furniture at the eye's height; a row for the whole home stands outside
+//! the home's box or over its roof. Since 2026-12-18 the rows are the ring homestead's, one per room
+//! of the home on a cell, and its household is data/machines/home_cell.ron.
 //!
 //! Seen red 2026-11-15 on the rows as they were: six, "10-bedroom (Bedroom) at (40.60, 1.70, 37.00)
 //! is in Dining room, not Bedroom" first among them.
@@ -18,7 +19,7 @@ use crate::ship_structure::HomeDesign;
 use std::collections::{BTreeSet, HashMap};
 
 /// The label the rows use for a vantage outside the home (the overviews).
-const WHOLE_ACRE: &str = "the whole acre";
+const WHOLE_HOME: &str = "the whole home";
 
 fn repo() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT"))
@@ -55,7 +56,7 @@ fn problems(rows: &[Vantage], design: &HomeDesign, home: &MachineHome) -> Vec<St
     for v in rows {
         let (x, y, z) = v.pos;
         let at = format!("{} ({}) at ({x:.2}, {y:.2}, {z:.2})", v.id, v.room);
-        if v.room == WHOLE_ACRE {
+        if v.room == WHOLE_HOME {
             let inside = x > 0.0 && x < b.width && z > 0.0 && z < b.depth && y < b.height;
             if inside {
                 out.push(format!("{at} is inside the home's box, not outside it"));
@@ -87,21 +88,24 @@ fn shipped() -> (Vec<Vantage>, HomeDesign, MachineHome) {
     let rows = vantages(&std::fs::read_to_string(repo().join("scripts").join("home-vantages.json")).expect("scripts/home-vantages.json reads"));
     let text = std::fs::read_to_string(repo().join("data").join("homes").join("shipped").join("homestead.ron")).expect("the shipped homestead reads");
     let design: HomeDesign = ron::from_str(&text).expect("the shipped homestead parses");
-    let home = MachineHome::load(&repo().join("data").join("machines").join("home.ron")).expect("data/machines/home.ron parses");
+    let home = MachineHome::load(&repo().join("data").join("machines").join("home_cell.ron")).expect("data/machines/home_cell.ron parses");
     (rows, design, home)
 }
 
 #[test]
 fn every_home_vantage_stands_in_the_room_it_names() {
     let (rows, design, home) = shipped();
-    assert!(rows.len() >= 20, "the vantages read: {}", rows.len());
+    assert!(rows.len() >= 12, "the vantages read: {}", rows.len());
     let p = problems(&rows, &design, &home);
     assert!(p.is_empty(), "{} vantage(s) out of their rooms:\n{}", p.len(), p.join("\n"));
 
-    // The bedroom's row back at the eye it had: the dining room under it.
-    let mut moved: Vec<Vantage> = rows.into_iter().filter(|v| v.id == "10-bedroom").collect();
-    assert_eq!(moved.len(), 1, "the bedroom's row is listed");
-    moved[0].pos.1 = 1.7;
+    // The warm glass's row stood in the cool glass beside it, and over the house's roof.
+    let mut moved: Vec<Vantage> = rows.into_iter().filter(|v| v.id == "08-warm").collect();
+    assert_eq!(moved.len(), 1, "the warm glass's row is listed");
+    moved[0].pos = (4.0, 1.7, 30.0);
     let red = problems(&moved, &design, &home);
-    assert!(red.iter().any(|m| m.contains("10-bedroom") && m.contains("is in Dining room, not Bedroom")), "a vantage on the wrong storey is caught: {red:?}");
+    assert!(red.iter().any(|m| m.contains("08-warm") && m.contains("is in Cool greenhouse, not Warm greenhouse")), "a vantage in the room beside its own is caught: {red:?}");
+    moved[0].pos = (14.0, 5.5, 27.0);
+    let red = problems(&moved, &design, &home);
+    assert!(red.iter().any(|m| m.contains("08-warm") && m.contains("is in no room")), "a vantage over the roof is caught: {red:?}");
 }

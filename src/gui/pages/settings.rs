@@ -1558,10 +1558,9 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     use crate::gui::widgets::{with_hint, Hint};
     widgets::subsection_header(ui, theme, accent, t("settings.basics"), "");
     widgets::card(ui, theme, |ui| {
-        if with_hint(ui, "settings.dark_mode_desc", |ui| widgets::toggle(ui, theme, t("settings.dark_mode"), &mut state.prefs.settings.dark_mode)) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.dark_mode_desc"));
+        // No Dark Mode switch (BUG-234, removed 2026-12-17): the theme has one palette
+        // (data/gui/theme.ron), so a switch promising a light theme changed nothing. A light theme
+        // is the theme editor's colours below, or a second palette when one is built.
 
         // The whole app's zoom, 100% to 200%, applied when the slider is let go (gui/font_size.rs,
         // BUG-225); its hint is the same description line.
@@ -1583,13 +1582,6 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
         if crate::gui::pages::menu::bar_choices(ui, theme, state) {
             state.prefs.settings_dirty = true;
         }
-
-        // The chat footer on every page but Chat (gui/bottom_strip/chat_footer.rs, 2026-11-15):
-        // Off, Folded, Unfolded; its key is the keymap's (data/keybinds.toml), named in the hint.
-        if crate::gui::bottom_strip::chat_footer::setting_row(ui, theme, &mut state.chat.chat_footer) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, &crate::gui::bottom_strip::chat_footer::setting_words(&state.prefs.keybinds));
 
         // The hint-display mode itself (Full / Hover / Off): how every
         // description on this page, and every control's hover hint, is shown.
@@ -1711,6 +1703,9 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("settings.appearance.colors.text_on_accent"), &mut theme.text_on_accent as *mut _),
                     (t("settings.appearance.colors.border"), &mut theme.border as *mut _),
                     (t("settings.appearance.colors.border_focus"), &mut theme.border_focus as *mut _),
+                    // Whatever is under the pointer (2026-12-17): the fill laid over it and its outline.
+                    (t("settings.appearance.colors.hover_fill"), &mut theme.hover_fill as *mut _),
+                    (t("settings.appearance.colors.hover_outline"), &mut theme.hover_outline as *mut _),
                 ];
                 for (label, ptr) in labels_left {
                     let ui_l = &mut cols[0];
@@ -1969,10 +1964,11 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("realm.life"),    &mut theme.realm_life as *mut _, 0),
                     (t("realm.system"),  &mut theme.realm_system as *mut _, 0),
                     (t("settings.theme_realm_clock"), &mut theme.realm_clock as *mut _, 0),
+                    (t("settings.theme_realm_ink"), &mut theme.realm_ink as *mut _, 0),
                     (t("realm.play"),    &mut theme.realm_play as *mut _, 1),
                     (t("realm.society"), &mut theme.realm_society as *mut _, 1),
                     (t("settings.theme_realm_door"), &mut theme.realm_door as *mut _, 1),
-                    (t("settings.theme_realm_bell"), &mut theme.realm_bell as *mut _, 1),
+                    (t("settings.theme_realm_chat"), &mut theme.realm_chat as *mut _, 1),
                 ];
                 for (label, ptr, col) in realms {
                     let color_tuple = unsafe { &mut *ptr };
@@ -2493,6 +2489,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
             make_card(ui, t("settings.widgets.card_controls"), &mut |ui| {
                 any_changed |= styled_slider(ui, &ss, t("settings.widgets.slider_track_height"), &mut theme.slider_track_height, 1.0..=12.0, label_color);
                 any_changed |= styled_slider(ui, &ss, t("settings.widgets.slider_thumb_radius"), &mut theme.slider_thumb_radius, 3.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.hover_outline_width"), &mut theme.hover_outline_width, 1.0..=6.0, label_color);
             });
             ui.add_space(spacing_sm);
 
@@ -3065,7 +3062,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         state.prefs.settings_dirty = true;
     }
     // What volume a new video starts at (2026-11-06; humanity_core::audio::start_volume): every
-    // video the app plays, in chat, on the Media page and on a screen in the world.
+    // video the app plays, in chat, on the Files page and on a screen in the world.
     if video_start_choices(ui, theme, hint, accent) {
         state.prefs.settings_dirty = true;
     }

@@ -373,15 +373,11 @@ mod tests {
     /// glass-roofed home passes light through its lid.
     #[test]
     fn the_shipped_ship_yields_sane_room_boxes() {
-        // Parsed directly (never `load`, which quarantines a file it rejects), then assembled
-        // the way the game does it: the homestead design on the ship's default plot.
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let text = std::fs::read_to_string(data.join("blueprints/ship_structure.ron")).expect("the shipped ship file");
-        let ship_file: ShipStructure = ron::from_str(&text).expect("it parses");
-        // The SHIPPED design (data/homes/shipped/), never the checkout's data/homes/homestead.ron,
-        // which is the developer's own home and an editor Save rewrites.
-        let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the shipped home design");
-        let ship = ship_file.assemble(design, "p1").expect("it assembles at p1");
+        // Assembled the way the game does it: the homestead design on the ship's default plot. The
+        // SHIPPED design (data/homes/shipped/), never the checkout's data/homes/homestead.ron, which
+        // is the developer's own home and an editor Save rewrites. (Until 2026-12-18 the ship was
+        // data/blueprints/ship_structure.ron, parsed directly; since then it is generated.)
+        let ship = shipped_ship();
         let meshes = ship.generate_meshes();
         let boxes = room_boxes(Some(&ship), &meshes.room_info);
         assert_eq!(boxes.len(), meshes.room_info.len());
@@ -407,15 +403,17 @@ mod tests {
         assert!(glass > 0, "the home's glass roof reaches the probes");
     }
 
-    /// The shipped ship, assembled the way the game does it (the ship file,
-    /// the shipped homestead on the default plot p1, `generate_meshes`,
+    /// The shipped ship with the shipped homestead on its default plot p1, as the game assembles
+    /// it (`ShipStructure::load_and_assemble_shipped`: the generated ship since 2026-12-18).
+    fn shipped_ship() -> ShipStructure {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles at p1")
+    }
+
+    /// The shipped ship, assembled the way the game does it (`shipped_ship`, `generate_meshes`,
     /// `room_boxes`), with each room's id.
     fn shipped_rooms() -> (Vec<RoomInfo>, Vec<RoomBox>) {
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let text = std::fs::read_to_string(data.join("blueprints/ship_structure.ron")).expect("the shipped ship file");
-        let ship_file: ShipStructure = ron::from_str(&text).expect("it parses");
-        let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the shipped home design");
-        let ship = ship_file.assemble(design, "p1").expect("it assembles at p1");
+        let ship = shipped_ship();
         let meshes = ship.generate_meshes();
         let boxes = room_boxes(Some(&ship), &meshes.room_info);
         (meshes.room_info, boxes)
@@ -487,13 +485,7 @@ mod tests {
             .expect("the home has rooms");
         let walk = [("home", centre(&home_room)), ("commons", centre(&commons_hall)), ("home again", centre(&home_room))];
         // The shipped lights: every room's own, as the renderer gives them.
-        let ship = {
-            let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            let text = std::fs::read_to_string(data.join("blueprints/ship_structure.ron")).expect("the shipped ship file");
-            let ship_file: ShipStructure = ron::from_str(&text).expect("it parses");
-            let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the shipped home design");
-            ship_file.assemble(design, "p1").expect("it assembles at p1")
-        };
+        let ship = shipped_ship();
         let lights = crate::engine::home_meshes::home_lights(Some(&ship), Vec::new(), true);
         let owned = assign_lights(&boxes, &lights);
         let mut dark = Vec::new();
@@ -708,14 +700,15 @@ mod tests {
         assert!(!sun_blocked_by_slabs(&slabs, rooms_box, below_glass, sun));
     }
 
-    /// The homestead's body (the shipped design) with the upper floor's 19
+    /// The two-storey homestead's body (test_homes.rs; the shipped design until 2026-12-18, when the
+    /// shipped homestead became the one-storey home on the ring) with the upper floor's 19
     /// slabs at top 3.0 (docs/design/homestead-upper-floor.md section 1,
     /// slabs 1, 8 and 18 glass) and its height 6.0, alone in a ship, with its
     /// rooms and their boxes. No upstairs zones: the layout lane writes those;
     /// this is the slab layer the light work has to handle.
     fn homestead_with_the_upper_floor() -> (ShipStructure, Vec<(RoomInfo, RoomBox)>) {
         use humanity_ship::home_structure::{FloorSlab, SlabMaterial};
-        let mut design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the shipped home design");
+        let mut design = humanity_ship::test_homes::two_storey_homestead();
         let layout: [(f32, f32, f32, f32, bool); 19] = [
             (0.0, 0.0, 20.0, 22.0, true),
             (20.0, 0.0, 55.0, 22.0, false),

@@ -251,6 +251,12 @@ pub struct Realms {
     /// How a corner's word is set (question 1 of 13.9).
     #[serde(default)]
     pub label_style: LabelStyle,
+    /// The most pages a realm may hold for its corner to show them as buttons straight away instead
+    /// of opening its table of contents (13.18, the operator, 2026-12-18: "just have two to four
+    /// buttons on the play button"); one page opens at once. 0, or a realm holding more, keeps the
+    /// table of contents (pages/menu/realm_buttons.rs).
+    #[serde(default)]
+    pub buttons_up_to: usize,
     /// In the operator's order (Life, System, Play, Society): the order screen readers meet them.
     #[serde(default)]
     pub list: Vec<Realm>,

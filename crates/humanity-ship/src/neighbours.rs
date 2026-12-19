@@ -426,10 +426,6 @@ impl NeighbourView {
     }
 }
 
-/// The sun over a neighbour's yard against your own (2026-11-14), kept beside this file.
-#[cfg(test)]
-#[path = "neighbours_sky_tests.rs"]
-mod sky_tests;
 
 #[cfg(test)]
 mod tests {
@@ -446,6 +442,16 @@ mod tests {
         ShipStructure::load_and_assemble_shipped(&data_dir(), Some(plot)).expect("the shipped ship assembles")
     }
 
+    /// `on` without the home pods the ship builds 18 m under every plot (ring_plots `HomePod`,
+    /// 2026-12-18): each is a zone of the ship whoever lives over it, and its lift's frame rises
+    /// into the house's shaft on the plot, so the checks of what stands on a neighbour's plot
+    /// leave them out.
+    fn on_without_pods(plot: &str) -> ShipStructure {
+        let mut ship = on(plot);
+        ship.zones.retain(|z| crate::ring_plots::pod_plot(&z.id).is_none());
+        ship
+    }
+
     /// Every vertex position of every opaque material-wall group, as a flat list.
     fn wall_points(m: &HomesteadMeshes) -> Vec<Vec3> {
         m.material_walls.iter().flat_map(|(v, _, _)| v.iter().map(|x| Vec3::from(x.position))).collect()
@@ -456,16 +462,16 @@ mod tests {
     }
 
     /// THE NEIGHBOUR: with the home on p1, p2 is drawn as the default homestead (geometry fills
-    /// p2's box) with its corridor to First Street, and nothing of it is a room, a light's room or
+    /// p2's box) with its corridor to its street, and nothing of it is a room, a light's room or
     /// a wall anyone walks into. On p2 the same holds for p1. Every other plot is a neighbour too
-    /// (eleven since the twelve plots along First Street, 2026-10-04), in the ship file's order.
-    /// Seen red 2026-10-04 with `draw_into` doing nothing (the 1b game, which drew no neighbour):
-    /// "p2 is drawn: 0 vertices of the ship's geometry stand on it".
+    /// (eleven: the twelve plots of the generated ring since 2026-12-18, along First Street from
+    /// 2026-10-04), in the ship's order. Seen red 2026-10-04 with `draw_into` doing nothing (the 1b
+    /// game, which drew no neighbour): "p2 is drawn: 0 vertices of the ship's geometry stand on it".
     #[test]
     fn the_other_plot_is_drawn_as_the_default_home_render_only() {
         use crate::wall_collision::ship_wall_segments;
         for (own, other) in [("p1", "p2"), ("p2", "p1")] {
-            let ship = on(own);
+            let ship = on_without_pods(own);
             let view = neighbour_view(&ship);
             let ids: Vec<&str> = view.neighbours.iter().map(|n| n.plot.id.as_str()).collect();
             let want: Vec<&str> = ship.plots.iter().map(|p| p.id.as_str()).filter(|id| *id != own).collect();
@@ -474,7 +480,7 @@ mod tests {
             let (lo, hi) = ship.plots.iter().find(|p| p.id == other).unwrap().aabb();
             let m = ship.generate_meshes();
             let on_it = wall_points(&m).into_iter().filter(|p| inside_xz(*p, lo, hi)).count();
-            assert!(on_it > 1000, "{other} is drawn: {on_it} vertices of the ship's geometry stand on it");
+            assert!(on_it > 300, "{other} is drawn: {on_it} vertices of the ship's geometry stand on it");
             // No room of the ship lies on the neighbour's plot: no light, no sealed volume, no HUD room.
             let rooms_on: Vec<&str> = m.room_info.iter().filter(|r| inside_xz(r.center, lo, hi)).map(|r| r.id.as_str()).collect();
             assert!(rooms_on.is_empty(), "on {own}: rooms on the neighbour's plot {other}: {rooms_on:?}");
@@ -484,45 +490,48 @@ mod tests {
                 .filter(|s| inside_xz(Vec3::new(s.a.0, 0.0, s.a.1), lo + Vec3::new(1.0, 0.0, 1.0), hi - Vec3::new(1.0, 0.0, 1.0)))
                 .count();
             assert_eq!(walls_on, 0, "on {own}: {walls_on} collision segments stand inside the neighbour's plot {other}");
-            // The neighbour's corridor: drawn, and the tube runs from its home's door to its zone.
+            // The neighbour's corridor: drawn, and the tube runs from its home's door to its street.
             let g = view.neighbours[0].tube.as_ref().expect("the neighbour's corridor resolves");
-            let p = &view.neighbours[0].plot;
-            let door = Vec3::new(p.origin.0 + 55.0, 0.0, p.origin.2 + 40.0);
+            let n = &view.neighbours[0];
+            let p = &n.plot;
+            let door = Vec3::new(p.origin.0 + n.design.door.0, p.origin.1, p.origin.2 + n.design.door.1);
             assert!((g.end_from - door).length() < 1e-3, "{other}'s corridor leaves its home at its door {door:?}, got {:?}", g.end_from);
+            assert_eq!(ship.zones[g.to_zone_idx].id, p.door.zone, "{other}'s corridor runs to its street");
         }
     }
 
     /// The hole a neighbour's corridor makes in the shared zone it runs to is in the MESH only: on
-    /// p1, p2's corridor arrives at First Street's west wall at z 139, so the street's mesh has an
-    /// opening there and its collision does not (the wall still stops anyone walking into a
-    /// neighbour's corridor). Since the twelve plots (2026-10-04) every neighbour from p2 to p12
-    /// opens the street's west wall at its own door, one hole each. Seen red 2026-10-04 with the
-    /// neighbour cuts left out of `generate_meshes`: "First Street has no hole where p2's corridor
-    /// arrives: 0 cuts".
+    /// p1, each neighbour's corridor arrives at its own street's aft wall at its door, so that
+    /// street's mesh has an opening there and its collision does not (the wall still stops anyone
+    /// walking into a neighbour's corridor). On the generated ring (2026-12-18) every plot has a
+    /// street of its own, so each neighbour opens one hole in one street; along First Street from
+    /// 2026-10-04 every neighbour opened its west wall. Seen red 2026-10-04 with the neighbour cuts
+    /// left out of `generate_meshes`: "First Street has no hole where p2's corridor arrives: 0
+    /// cuts".
     #[test]
     fn a_neighbours_corridor_opens_the_street_wall_for_the_eye_only() {
         let ship = on("p1");
         let view = neighbour_view(&ship);
-        let street = ship.zone_index("street-1").expect("street-1");
-        let cuts: Vec<ShellCut> = view.zone_cuts(street).collect();
-        let on_street = ship.plots.iter().filter(|p| p.id != "p1" && p.door.zone == "street-1").count();
-        assert!(on_street >= 11, "the plots along First Street: {on_street}");
-        assert_eq!(cuts.len(), on_street, "First Street has no hole where p2's corridor arrives: {} cuts", cuts.len());
-        // The west wall (edge 3, winding -z along x = 0) at z 139 - 85 local, the door 2 m wide.
-        let depth = ship.zones[street].body.depth;
-        let c = cuts[0];
-        assert_eq!(c.edge, 3);
-        assert!((c.at - (depth - (54.0 + 1.0))).abs() < 1e-3, "edge-local at {}", c.at);
-        // Every homestead on the street stands west of it, so every hole is in its west wall. (The room
-        // program's two homesteads east of it, h1 and o1, opened its east wall from 2026-11-13 until
-        // the drafts were deleted on 2026-12-11.)
-        assert!(cuts.iter().all(|k| k.edge == 3), "every neighbour's hole is in the street's west wall: {cuts:?}");
-        // Collision keeps the street's west wall whole there: no zone cut of its own at z 139.
-        assert!(
-            ship.shell_cuts_for_zone(street).iter().all(|k| k.edge != 3),
-            "the street's own (collision) cuts include the neighbour's door: {:?}",
-            ship.shell_cuts_for_zone(street)
-        );
+        let others: Vec<&Plot> = ship.plots.iter().filter(|p| p.id != "p1").collect();
+        assert_eq!(others.len(), 11, "the ring's other plots");
+        for p in others {
+            let street = ship.zone_index(&p.door.zone).unwrap_or_else(|| panic!("{}'s street {}", p.id, p.door.zone));
+            let cuts: Vec<ShellCut> = view.zone_cuts(street).collect();
+            assert_eq!(cuts.len(), 1, "{}'s street has no hole where its corridor arrives: {} cuts", p.id, cuts.len());
+            // The street's aft wall (edge 1, winding +z along x = width), the door 2 m wide in the
+            // middle of the corridor at the plot's door.
+            let c = cuts[0];
+            let z = ship.zones[street].origin.2;
+            assert_eq!(c.edge, 1, "{}'s hole is in its street's aft wall: {c:?}", p.id);
+            assert!((c.at - (p.door.lat - z - p.door.door_width / 2.0)).abs() < 1e-3, "{}: edge-local at {}", p.id, c.at);
+            // Collision keeps the street's aft wall whole there: no zone cut of its own.
+            assert!(
+                ship.shell_cuts_for_zone(street).iter().all(|k| k.edge != 1),
+                "{}'s street's own (collision) cuts include the neighbour's door: {:?}",
+                p.id,
+                ship.shell_cuts_for_zone(street)
+            );
+        }
     }
 
     /// A neighbour is drawn as the SHIPPED design, never this player's own edited home: an own
@@ -547,9 +556,7 @@ mod tests {
 
         // My own home, edited: one wall more, saved to a data folder of my own.
         let dir = humanity_core::test_temp::dir("neighbour_own");
-        let ship_file = dir.join(crate::ship_structure::SHIP_FILE);
-        std::fs::create_dir_all(ship_file.parent().unwrap()).unwrap();
-        std::fs::copy(data_dir().join(crate::ship_structure::SHIP_FILE), &ship_file).unwrap();
+        crate::ring_plots::copy_world_ship_files(&data_dir(), &dir).expect("copy the generated ship's files");
         let mut mine = built_in.clone();
         mine.body.walls.push(ron::from_str("(a: (1.0, 1.0), b: (3.0, 1.0))").unwrap());
         mine.save(&dir.join(crate::ship_structure::HOME_DESIGNS_DIR).join("homestead.ron")).expect("my home saves");
@@ -596,7 +603,6 @@ mod tests {
     fn an_own_home_edit_does_not_rebake_the_neighbours() {
         let rebuild = |ship: &ShipStructure| {
             let _ = ship.generate_meshes();
-            let _ = crate::hull::hull_geom(ship, &crate::hull::HullProfile::parse("()").unwrap());
             let _ = crate::wall_collision::ship_sight_segments(ship);
             let _ = crate::door_panels::ship_panel_placements(ship);
         };
@@ -627,7 +633,6 @@ mod tests {
         use crate::ship_structure::OpenPlots;
         let rebuild = |ship: &ShipStructure| {
             let _ = ship.generate_meshes();
-            let _ = crate::hull::hull_geom(ship, &crate::hull::HullProfile::parse("()").unwrap());
             let _ = crate::wall_collision::ship_wall_segments(ship);
             let _ = crate::wall_collision::ship_sight_segments(ship);
             let _ = crate::door_panels::ship_panel_placements(ship);
@@ -646,11 +651,13 @@ mod tests {
         }
         let made = views_made() - before;
         assert_eq!(made, 0, "opening, lighting and closing p1 made {made} neighbour views");
-        // The open plot's queries, from the view already made.
+        // The open plot's queries, from the view already made: p1's corridor runs to its street
+        // (the Commons until the generated ring, 2026-12-18).
         let view = neighbour_view(&ship);
-        let commons = ship.zone_index("commons").expect("commons");
-        assert_eq!(view.zone_cuts_of(commons, &p1).count(), 1, "p1's corridor cuts the Commons' wall once");
-        assert_eq!(view.zone_cuts_of(commons, &BTreeSet::new()).count(), 0);
+        let p1_street = ship.plots.iter().find(|p| p.id == "p1").map(|p| p.door.zone.clone()).expect("p1");
+        let street = ship.zone_index(&p1_street).expect("p1's street");
+        assert_eq!(view.zone_cuts_of(street, &p1).count(), 1, "p1's corridor cuts its street's wall once");
+        assert_eq!(view.zone_cuts_of(street, &BTreeSet::new()).count(), 0);
         assert!(!view.segments_of(&p1, false).is_empty() && view.segments_of(&BTreeSet::new(), false).is_empty());
         assert_eq!(view.mouths_by_plot(&ship).iter().filter(|(p, _)| *p == "p1").count(), 2, "p1's corridor has a mouth at each end");
         let (lights, origin) = view.design_lights_of("p1").expect("p1 is drawn as a neighbour's");
@@ -671,11 +678,11 @@ mod tests {
     }
 
     /// One shell is baked per design and door, however many plots use them (finding 6): with the
-    /// home put away every plot is a neighbour's (twelve homesteads since 2026-10-04, and sixteen
-    /// cabins since increment 6), each kind one design with one door, so one bake per kind is
-    /// moved to each of its plots: two bakes for 28 neighbours. Seen red 2026-10-04 with one bake
-    /// per neighbour (the c98c5465b `draw_into`): "2 shells baked for 2 neighbours of one design
-    /// and door".
+    /// home put away every plot is a neighbour's (the ring's twelve homesteads since 2026-12-18;
+    /// twelve homesteads and sixteen cabins from increment 6), each kind one design with one door,
+    /// so one bake per kind is moved to each of its plots: one bake for twelve neighbours. Seen red
+    /// 2026-10-04 with one bake per neighbour (the c98c5465b `draw_into`): "2 shells baked for 2
+    /// neighbours of one design and door".
     #[test]
     fn plots_of_one_design_and_door_share_one_bake() {
         let away = on("p1").put_home_away().unwrap();
@@ -684,60 +691,12 @@ mod tests {
         let kinds: BTreeSet<&str> = away.plots.iter().map(|p| p.kind.as_str()).collect();
         assert_eq!(view.shells_baked, kinds.len(), "{} shells baked for {} neighbours of {} designs, one door each", view.shells_baked, view.neighbours.len(), kinds.len());
         // And all are drawn: each plot carries its share of the geometry (a homestead's walls,
-        // rooms and doors are thousands of vertices; a cabin's one room a few dozen).
+        // rooms and doors are hundreds of vertices).
         let m = away.generate_meshes();
         for p in &away.plots {
             let (lo, hi) = p.aabb();
             let n = wall_points(&m).into_iter().filter(|q| inside_xz(*q, lo, hi)).count();
-            let least = if p.kind == "homestead" { 1000 } else { 20 };
-            assert!(n > least, "{} is drawn: {n} vertices", p.id);
-        }
-    }
-
-    /// A CABIN NEIGHBOUR IS DRAWN WITH ITS DOOR (ship homes increment 6, lane 1A): with the home on
-    /// p1, each of the sixteen cabins is drawn as the shipped cabin, ONE shell baked for all of
-    /// them (one design, one door), its door corridor leaving through the cabin's west wall into
-    /// the hall `cabins-1`, and the hall's east wall opened, for the eye only, at each cabin's
-    /// door. Nothing of a cabin neighbour is a room or a wall anyone walks into.
-    ///
-    /// Seen red 2026-10-12 with the cabin left out of `embedded_data::SHIPPED_HOMES`: "sixteen
-    /// cabins are drawn as neighbours: 0 ([])".
-    #[test]
-    fn a_cabin_neighbour_is_drawn_with_its_door() {
-        use crate::wall_collision::ship_wall_segments;
-        let ship = on("p1");
-        let view = neighbour_view(&ship);
-        let cabins: Vec<&Neighbour> = view.neighbours.iter().filter(|n| n.plot.kind == "cabin").collect();
-        assert_eq!(cabins.len(), 16, "sixteen cabins are drawn as neighbours: {} ({:?})", cabins.len(), cabins.iter().map(|n| n.plot.id.as_str()).collect::<Vec<_>>());
-        let hall = ship.zone_index("cabins-1").expect("the cabin block's hall");
-        let hall_east = ship.zones[hall].origin.0 + ship.zones[hall].body.width;
-        for n in &cabins {
-            assert!(std::ptr::eq(n.design, HomeDesign::built_in_ref("cabin").unwrap()), "{} is the shipped cabin", n.plot.id);
-            let g = n.tube.as_ref().unwrap_or_else(|| panic!("{}'s corridor resolves", n.plot.id));
-            let door = Vec3::new(n.plot.origin.0 + n.design.door.0, 0.0, n.plot.origin.2 + n.design.door.1);
-            assert!((g.end_from - door).length() < 1e-3, "{}'s corridor leaves the cabin at its door {door:?}, got {:?}", n.plot.id, g.end_from);
-            assert_eq!(g.to_zone_idx, hall, "{}'s corridor runs to the hall", n.plot.id);
-            assert!((g.end_to.x - hall_east).abs() < 1e-3, "{}'s corridor arrives on the hall's east wall", n.plot.id);
-        }
-        // The homesteads' bake and the cabins' one bake, whatever the count. (From 2026-11-13 also one
-        // for each of the room program's six draft designs, until they were deleted on 2026-12-11.)
-        assert_eq!(view.shells_baked, 2, "one shell for eleven homesteads, one for sixteen cabins: {}", view.shells_baked);
-        // The hall's wall has a hole at each cabin's door, for the eye; its collision is whole.
-        let cuts: Vec<ShellCut> = view.zone_cuts(hall).collect();
-        assert_eq!(cuts.len(), 16, "the hall's east wall opens at every cabin's door: {cuts:?}");
-        assert!(cuts.iter().all(|c| c.edge == 1), "every hole is in the hall's east wall (edge 1): {cuts:?}");
-        assert!(ship.shell_cuts_for_zone(hall).iter().all(|c| c.edge != 1), "the hall's own (collision) cuts include a cabin's door");
-        // Drawn on its plot, and nothing of it walked into.
-        let m = ship.generate_meshes();
-        let walls = ship_wall_segments(&ship);
-        for n in &cabins {
-            let (lo, hi) = n.plot.aabb();
-            let shrink = Vec3::new(0.2, 0.0, 0.2);
-            let drawn = wall_points(&m).into_iter().filter(|p| p.x > lo.x + 0.01 && p.x < hi.x + 0.05 && p.z > lo.z + 0.05 && p.z < hi.z - 0.05).count();
-            assert!(drawn > 20, "{} is drawn: {drawn} vertices on it", n.plot.id);
-            let on_it = walls.iter().filter(|s| inside_xz(Vec3::new(s.a.0, 0.0, s.a.1), lo + shrink, hi - shrink)).count();
-            assert_eq!(on_it, 0, "{on_it} collision segments stand inside the cabin {}", n.plot.id);
-            assert!(m.room_info.iter().all(|r| !inside_xz(r.center, lo + shrink, hi - shrink)), "a room of the ship stands in the cabin {}", n.plot.id);
+            assert!(n > 300, "{} is drawn: {n} vertices", p.id);
         }
     }
 
@@ -748,7 +707,6 @@ mod tests {
     #[ignore]
     fn neighbour_rebuild_timing() {
         let ship = on("p1");
-        let profile = crate::hull::HullProfile::parse("()").unwrap();
         let time = |f: &dyn Fn()| {
             let t = std::time::Instant::now();
             for _ in 0..5 {
@@ -758,7 +716,6 @@ mod tests {
         };
         let kept = time(&|| {
             let _ = ship.generate_meshes();
-            let _ = crate::hull::hull_geom(&ship, &profile);
         });
         let one_view = time(&|| {
             let _ = make_view(&ship, None, true);
@@ -772,7 +729,7 @@ mod tests {
     /// c98c5465b (no size check): "a neighbour that does not fit p2 is drawn: 1 neighbour(s)".
     #[test]
     fn a_neighbour_that_does_not_fit_its_plot_is_not_drawn() {
-        let mut ship = on("p1");
+        let mut ship = on_without_pods("p1");
         let i = ship.plots.iter().position(|p| p.id == "p2").unwrap();
         ship.plots[i].size.0 -= 1.0;
         let view = neighbour_view(&ship);
@@ -793,23 +750,26 @@ mod tests {
     /// whole there; and the sight check has the hole open (a closed door blocks it, as the HUD's
     /// live door list adds) and sees the neighbour's walls. Seen red 2026-10-04 with no
     /// neighbour doors and no neighbour sight lines (the c98c5465b behaviour): "no door at
-    /// p2's corridor mouth on First Street (x 65, z 139): []".
+    /// p2's corridor mouth on First Street (x 65, z 139): []". Since 2026-12-18 on the generated
+    /// ring: p2's corridor is the metre of verge between its street and its front door.
     #[test]
     fn a_neighbours_corridor_mouth_has_a_door_that_opens_for_others_only() {
         use crate::door_panels::{door_actor_distance, ship_panel_placements};
         use crate::wall_collision::{sight_blocked, ship_sight_segments, ship_wall_segments};
         let ship = on("p1");
+        let view = neighbour_view(&ship);
+        let tube = |id: &str| view.on_plot(id).and_then(|n| n.tube.as_ref()).unwrap_or_else(|| panic!("{id}'s corridor resolves"));
+        let (home_end, street_end) = (tube("p2").end_from, tube("p2").end_to);
+        let lat = street_end.z;
         let doors = ship_panel_placements(&ship);
-        let at = |x: f32| doors.iter().filter(|p| (p.center.x - x).abs() < 0.01 && (p.center.z - 139.0).abs() < 1.0).collect::<Vec<_>>();
-        let street = at(65.0);
-        assert_eq!(street.len(), 2, "no door at p2's corridor mouth on First Street (x 65, z 139): {street:?}");
+        let at = |x: f32, z: f32| doors.iter().filter(|p| (p.center.x - x).abs() < 0.01 && (p.center.z - z).abs() < 1.0).collect::<Vec<_>>();
+        let street = at(street_end.x, lat);
+        assert_eq!(street.len(), 2, "no door at p2's corridor mouth on its street ({street_end:?}): {street:?}");
         assert!(street.iter().all(|p| p.others_only && !p.is_window), "a neighbour's door opens for the others only");
-        assert_eq!(at(55.0).len(), 2, "the door at p2's own end of its corridor");
+        assert_eq!(at(home_end.x, lat).len(), 2, "the door at p2's own end of its corridor");
         // This player's own corridor doors are ordinary: none of them is others-only.
-        let own: Vec<_> = doors
-            .iter()
-            .filter(|p| (p.center.z - 40.0).abs() < 1.0 && ((p.center.x - 55.0).abs() < 0.01 || (p.center.x - 65.0).abs() < 0.01))
-            .collect();
+        let p1 = ship.plots.iter().find(|p| p.id == "p1").expect("p1");
+        let own: Vec<_> = doors.iter().filter(|p| (p.center.z - p1.door.lat).abs() < 1.0 && p.center.x > p1.origin.0 - 1.5 && p.center.x < p1.origin.0 + 0.01).collect();
         assert!(own.len() == 4 && own.iter().all(|p| !p.others_only), "p1's own corridor doors: {own:?}");
         // Who opens it: the neighbour walking home, never this player (nor an animal).
         let d = street[0];
@@ -825,12 +785,14 @@ mod tests {
         let pack = |s: Vec<crate::wall_collision::WallSegment>| s.into_iter().map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect::<Vec<_>>();
         let walk = pack(ship_wall_segments(&ship));
         let sight = crate::sight::SightBlockers { walls: ship_sight_segments(&ship), slabs: Vec::new(), pieces: Vec::new() };
-        let eye = |p: (f32, f32)| Vec3::new(p.0, 1.7, p.1);
-        let (street_eye, in_corridor) = ((70.0, 139.0), (60.0, 139.0));
+        let y = street_end.y;
+        let eye = |p: (f32, f32)| Vec3::new(p.0, y + 1.7, p.1);
+        let (street_eye, in_corridor) = ((street_end.x - 1.0, lat), ((street_end.x + home_end.x) / 2.0, lat));
         assert!(sight_blocked(street_eye, in_corridor, &walk), "the street's wall has a walking gap at p2's corridor");
         assert!(!sight.blocked(eye(street_eye), eye(in_corridor)), "the hole into p2's corridor hides a nameplate in it");
         // The neighbour's own walls block sight as they are drawn: from its corridor, through its
-        // east wall (not its door), into the home.
-        assert!(sight.blocked(eye(in_corridor), eye((40.0, 110.0))), "a nameplate inside p2's home shows through its walls");
+        // house's street wall (not its door), into its cool greenhouse.
+        let p2 = ship.plots.iter().find(|p| p.id == "p2").expect("p2");
+        assert!(sight.blocked(eye(in_corridor), eye((p2.origin.0 + 2.0, p2.origin.2 + 31.0))), "a nameplate inside p2's home shows through its walls");
     }
 }

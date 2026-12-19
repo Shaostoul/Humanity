@@ -28,6 +28,24 @@ the website's shell in [web-shell.md](https://github.com/Shaostoul/Humanity/blob
 
 7. **Lists are alphabetical (operator, 2026-12-12).** "Non-alphabetical lists throw people off." Every list a person reads (the pages inside a menu category, settings sections, choices, the groups of a map and the items inside them) is sorted A to Z, unless it has a natural order of its own: steps in sequence, time (newest first), size or level (Low to High), or an order the operator set himself (the top menu's categories; the four corners, Life, System, Play, Society). Sort in the language being shown, not by key.
 
+### Web MIRRORS native, and dual-UI parity (operator, 2026-07-05)
+
+(Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.)
+
+**Web MIRRORS native; native is the product (operator, 2026-07-05).** The native egui app is the
+source of truth for every UI pattern ("just the GUI of the app is meant to inspire the website"):
+design native-first, then mirror; never build web-only pages that diverge into a second thing to
+maintain (the "two partial gardening games" anti-pattern). In-game monitors read the web with OUR
+OWN reader (`src/web_reader`), not Chromium, **except for WATCHING video platforms (amended
+2026-09-18)**: "watching YouTube, Twitch and Rumble on the in-world monitors is what we want." So an
+embedded Chromium is the agreed route FOR THAT CASE ONLY, as a separate opt-in process whose
+runtime is never bundled, the platforms' own
+players and advertising intact (`docs/design/embedded-browser.md`).
+
+**Rust-first canonical UI, and dual-UI parity.** Every UI pattern is built in native egui first and
+web mirrors it (`docs/design/ui-system.md`). When web adds a pattern, port it to native before
+shipping or document in the design doc why not: the two never drift silently.
+
 ## Tokens: colour, spacing, typography, radii
 
 **The tokens are not listed here, deliberately.** `data/gui/theme.ron` is the
@@ -51,6 +69,22 @@ The rules that do belong here, because they are rules rather than values:
 - Add a token to `theme.ron` AND an accessor in `src/gui/theme.rs`. Adding one
   without wiring it into the Settings editor breaks the coverage test.
 - Do not hand-edit `web/shared/theme.css`. Edit the RON and run `just theme`.
+- **Under the pointer, the hover tokens, never a background** (2026-12-17, the operator: "the way
+  the buttons highlight as I mouse over them is almost imperceptible. We need to make it more
+  drastic so people with poor vision see it clearly."). Anything drawn by hand under the pointer
+  takes `theme.hover_over(its own colour)` and an outline in `theme.hover_stroke()`, or on a coloured
+  ground `theme.hover_stroke_on(that colour)`, which turns black or white where the outline would not
+  stand out at 3 to 1 (the tokens
+  `hover_fill`, `hover_outline`, `hover_outline_width`), the outline painted after layout so it
+  takes no room. egui's own widgets take the fill and the outline's colour from `apply_to_egui` at
+  their resting stroke's width, never wider: egui takes a state's stroke width out of a button's
+  margin, so a wider hovered stroke made every button that sets its own stroke shrink under the
+  pointer (`button.rs` `a_button_keeps_its_size_under_the_pointer`). The universal button and
+  `compact_button` take them in `Button::show` and `compact_button`, the website from `--bg-hover`,
+  `--hover-outline`, `--hover-outline-width` and theme.css's hover rule. Until then the hover was
+  `bg_tertiary`, which a dark theme makes as dark as the button (#010101 on #040404: darker under
+  the pointer). `corners_tests.rs` `the_hover_is_plain_in_the_shipped_theme_and_the_defaults`
+  holds the shipped theme to it.
 - **Other sites' logo colours are NOT tokens, deliberately** (2026-11-29). The real logos beside a
   person's profile links (`widgets::logo_tile`, web `.logo-tile`) are drawn in the one colour each
   brand's rules name, and every brand forbids recolouring its logo, so those colours are data beside
@@ -293,7 +327,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Custom slider | `custom_slider` | `<input type="range">` styled | `slider_track`, `slider_track_height`, `slider_thumb_radius` |
 | Labeled slider | `labeled_slider` | wraps slider + label | tokens above + `text_muted`, `font_size_small` |
 | Custom checkbox | `custom_checkbox` | `<input type="checkbox">` styled | `checkbox_size`, `accent`, `text_on_accent`, `border` |
-| Toggle row | `toggle` | *none* | settings_row tokens + checkbox |
+| Toggle row | `toggle` (its words flip it, as a `<label>` flips its box: 2026-12-18) | *none* | settings_row tokens + checkbox |
 | Progress bar | `progress_bar` | `<progress>` styled | `accent` |
 | Tab bar | `tab_bar` | page-local `.tab-bar` (`dev.html`) | `accent`, `border_radius`, `font_size_body` |
 | Role badge | `role_badge` | `.role-badge.role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_admin|mod|verified|donor`, `badge_radius`, `small_size` |
@@ -323,9 +357,10 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Nav icon by page (2026-10-19) | `widgets::icons::nav_icon(page)` (the painter, when the page has one) and `paint_nav_icon`; the Apps page's own-tools covers use it | the web nav's icons | the colour given |
 | Card grid and a card's parts (2026-10-30) | `widgets::cards::{Grid, status_badge, plain_badge, gauge, fold, clamped, prose, readable, group_heading, detail_heading, columns_for}`: cards in rows that fill the width (as many to a row as fit at a minimum width, the cards of a row one height; a cell's place fixed by its index, so opening a fold never moves another card), and `Grid::show_with_details`, where a card's opened long words draw in a panel the grid's width under its row (so they read at a comfortable width and never stretch the cards beside it); a word in a tinted pill, a have-of-need bar, a small "How this is worked out" line, words cut to a few lines with the whole on hover. The Home page first | `.card-grid` (dense flow) + `.card-cell`, `.card-detail` (a whole row after its card, opened by a `.fold-btn` with `aria-expanded`), `.status-badge.tone-*`, `.gauge`, `.fold` (a `<details>`), `.clamp-2/3` in `web/shared/list-views.css`; the website's Home page | `bg_card`, `border`, `border_radius`, `card_padding`, `pill_radius`, `badge_padding_h/v`, `slider_track` (web `--bg-tertiary`), `success`, `warning`, `danger`, `info`, `accent`, `spacing_xs/sm/md`, `font_size_*` |
 | View toggle: Table or Cards (2026-10-30) | `widgets::view_toggle::{show, remembered, set_remembered, ListView}`: two joined segments, each a painted picture and its word (`common.view_table`, `common.view_cards`, hints by key), the choice kept per list while the app runs; with `widgets::data_table::{show, Column, text_cell, dot, widths}`, a compact striped table whose columns share the width by weight, none under its minimum (it scrolls sideways past that). The Home page's animals and ideal loops | `HosViewToggle.render` (`web/shared/view-toggle.js`, the choice kept per list on the device) + `.view-toggle`, `.data-table` in `web/shared/list-views.css`; the website's Home page's loops | `bg_secondary`, `bg_tertiary`, `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `pill_radius`, `compact_button_height`, `row_stripe`, `row_height`, `status_dot_size`, `spacing_*`, `font_size_small` |
+| The dashboard's widgets (2026-12-18, Your home; docs/design/companion-play.md, "The dashboard") | `widgets::stat_tile::{show, Stat}`: a tile that says how one thing stands (a picture, its name, one headline figure, its state in words in its colour, a bar of that colour along its top), the whole tile one button that goes to the thing's widget. `widgets::tile_grid::{show, Tile, across, tile_size}`: a grid of square tiles, one per place of something (a tower's cups, a bed's plots, a rack's shelves), each its picture, a fill for how far along, an edge for a state, as many across as the data says when they fit (else as many as fit; never under the finger's 44 points on a phone), a hover card and a selection the caller keeps. `widgets::stacked_bar::{show, widths, Part}`: shares of one whole as one bar with a legend of each part's name and count. `widgets::level::{show, share, Shape}`: how full a tank or a battery is, as its picture. `widgets::band_bar::{show, place, inside}`: a reading on its scale with its good band drawn under it. Words beside each say what the colours say | *none yet*: the website mirrors Your home in rung 12 of companion-play.md, and these get their CSS twins with it | `bg_card`, `bg_tertiary`, `border`, `border_radius`, `card_padding`, `accent`, `slider_track`, `text_primary`, `text_secondary`, `text_strong`, `hover_over`, `hover_stroke`, `font_size_small`, `font_size_body`, `font_size_heading`, `font_size_title`, `spacing_xs`, `spacing_sm`, `spacing_md`, and the state colours the caller passes (`success`, `warning`, `danger`, `info`) |
 | Characters past a limit (2026-10-24) | `widgets::over_limit::{layouter, count, layout_job, over_from}`: a `TextEdit` layouter drawing every character past the limit in the danger colour on the danger background, and its "312 / 280" count. A SOFT limit, for a field whose limit a server enforces: what is over shows and Save says to shorten it, where `char_limit` would cut a paste without a word. The chat's message box, the in-world chat panel's (one line) and the Profile page's bio | `hosOverLimit(input, limit)` (`web/shared/over-limit.js`, a mirror layer behind the box) + `web/shared/over-limit.css`; the chat's message box and the profile page's bio | `danger`, `danger_bg`, `warning`, `text_muted` |
-| The bottom strip: the unfinished-software warning (2026-10-30) | `gui::bottom_strip::draw` (`src/gui/bottom_strip.rs`, app chrome rather than a widget: `engine/frame_ui_run.rs` draws it on every page but the first-person world, before the page, the warning outermost and the chat footer above it (built 2026-11-15, `src/gui/bottom_strip/chat_footer.rs`); `docs/design/app-bottom-strip.md`) | `#hos-wip-strip.hos-wip-strip` built by `web/shared/shell.js` (`wipStrip`), the footer standing on it through `--hos-wip-h`, `.hos-wip-spacer` ending the page | `warning_bg`, `warning`, `text_primary`, `text_muted`, `accent` (its glossary word), `font_size_small` |
-| Notice bell and its panel (2026-10-31, notifications rung 2) | `widgets::notice_bell::{notice_bell, count_text, label_for}` (a square bell button, `icons::paint_bell`, with the count of notices not opened yet in a pill on its corner: nothing, the number, then "99+"); the panel is app chrome, `gui::notice_panel::draw` (anchored just left of the help button the way that button is, so a wrapping nav row never moves it; the nav row reserves both; docs/design/notifications.md section 3) | `.notice-bell` + `.notice-count`, `.notice-panel` / `.notice-entry` in `web/chat/layout.css`, drawn by `web/chat/chat-notify.js` in the chat page's own header (the website's notices come only from an open chat tab) | `bg_secondary`, `border`, `border_radius`, `text_muted`, `text_primary`, `accent` + `text_on_accent` while open, `danger` + `Theme::ink_on` for the pill (web `--text-on-accent`), `bg_card`, `font_size_small` |
+| The bottom strip: the unfinished-software warning (2026-10-30) | `gui::bottom_strip::draw` (`src/gui/bottom_strip.rs`, app chrome rather than a widget: `engine/frame_ui_run.rs` draws it on every page but the first-person world, before the page, the warning outermost and the update line above it (the chat footer above them from 2026-11-15 to 2026-12-18, replaced by the chat box, `src/gui/chat_box.rs`, standing on the strip at the right); `docs/design/app-bottom-strip.md`) | `#hos-wip-strip.hos-wip-strip` built by `web/shared/shell.js` (`wipStrip`), the footer standing on it through `--hos-wip-h`, `.hos-wip-spacer` ending the page | `warning_bg`, `warning`, `text_primary`, `text_muted`, `accent` (its glossary word), `font_size_small` |
+| The chat button and the chat box (2026-12-18; the notice bell and its panel from 2026-10-31) | `widgets::chat_button::{chat_button, chat_button_on, count_text, label_with, paint_pill}` (a square button with the chat icon, `icons::paint_chat`, the count of notices not opened yet in a pill on its corner: nothing, the number, then "99+"; with none, the accent dot for a conversation unread; on the four corners' band, `chat_button_on`); the box is app chrome, `gui::chat_box::{button, draw}` (the Chat page's own rows and composer in a box at the bottom right, its top-left corner the button that closes it; docs/design/navigation-redesign.md 13.17); the notices are a place in the chat, `pages::chat::notices` (docs/design/notifications.md section 3) | `.hos-chat-btn` + `.hos-chat-pill` / `.hos-chat-dot`, `.hos-band-chat`, `.hos-chat-box` in `web/shared/shell.js` ("The chat button and the chat box", the Chat page itself in a frame); `.unified-notices-row`, `.notices-view` / `.notice-entry` in `web/chat/layout.css`, drawn by `web/chat/chat-notify.js` | `bg_secondary`, `border`, `border_radius`, `text_muted`, `text_primary`, `accent` + `text_on_accent` while open, `danger` + `Theme::ink_on` for the pill (web `--text-on-accent`), `realm_chat` (the band, the box's edge and its inner tint with the corners), `bg_card`, `font_size_small` |
 | A link's mark on one tile (2026-11-29) | `widgets::logo_tile::show` (`src/gui/widgets/logo_tile.rs`): a site's real logo (its Simple Icons file in `assets/icons/brands/`, drawn by resvg in the brand's own colour on the tile's colour) or a neutral icon from `icons::social` on a theme tile, every one the sites file's `logo_tile` (36 points square, the mark 30 in its middle), so every mark on a row is one size on both apps; the site's name, or why there is no logo, as its hover and accessible name. Which mark: `humanity_protocol::profile_links::mark`. The Profile page's Social links, the Streaming list, the profile card | `HosProfileLinks.tileHtml` (`web/shared/profile-links.js`) + `.logo-tile` / `.logo-tile-neutral` in `web/shared/logo-tile.css`; the website's Profile page and chat profile card | `border_radius` (capped at twice the padding), `bg_tertiary`, `border`, `text_secondary` for the neutral tile; a logo's colours and the sizes are data in `data/social/sites.json`, never tokens (Tokens, above) |
 | A control that cannot be used here, and says why (2026-12-10) | `widgets::unavailable::show(ui, theme, name, words, reason, size, Look::Button \| Look::Row { indent })` (`src/gui/widgets/unavailable.rs`): the control stays in its place greyed, a lock before its words and an arrow after them, never left out; it opens in place, the reason written under its words, while the pointer is over it, after a tap or a click until the next one, and while the keyboard is on it; a screen reader hears the words and the reason together; pressing it never does the thing. The reason is what the hardware-notice rule asks for (what it needs, what works instead). `Look::Row` sits in a list (the lock in the icon column, no box until pointed at). The title screen's Enter World and Characters where the 3D world cannot run (operator, 2026-12-10: "grey out the button ... then on tap on phone or mouse over on pc it expands to display the text as to why it is disabled") | `.btn-unavailable` (+ `.btn-unavailable-row`) in `web/shared/unavailable.css`, CSS only: open on hover, on focus (a tap gives it), and while `aria-expanded="true"`, the reason its `aria-describedby`; shown on the Widget Playground | `bg_secondary`, `bg_tertiary`, `border`, `border_radius`, `text_muted`, `text_secondary`, `nav_icon_size`, `button_padding_h`, `button_pad_y`, `spacing_sm/md`, `font_size_body`, `touch_target` on a phone |
 | Marked words in text (2026-12-08) | `widgets::marked_text::{marked_text, job}` (`src/gui/widgets/marked_text.rs`): text with byte ranges washed in the accent (the words a search found), emoji as pictures; a range off a character edge is skipped, never trusted. The chat's search results (`pages/chat/search_dialog.rs`) | `<mark class="hos-mark">` in `web/chat/modals.css`; the chat's search results (`web/chat/chat-local-search.js`) | `accent` at 35% behind the word, `text_primary` on it |
@@ -383,6 +418,11 @@ Button::primary("Save").icon_trailing("\u{2192}").show(ui, theme);
 - `Ghost`, transparent, inline links / nav back / icon-only
 
 **Three sizes:** `Small`, `Medium` (default), `Large`, drives both font size and min-height from theme tokens.
+
+**Under the pointer** every variant takes the hover tokens' fill over its own and their outline round
+it (2026-12-17, Tokens above). egui keeps a button's explicit fill and stroke whatever the pointer
+does, so `show` picks the fill from the response egui already holds for the id the button is about to
+take, and draws the outline from the button's own response.
 
 **No literal colors, no magic numbers.** All styling derives from `Theme`. Want different button corners app-wide? Edit `border_radius` in `data/gui/theme.ron`. Want all primaries to be tighter? Adjust `button_height`. Settings-page theming works for free.
 
@@ -569,6 +609,20 @@ Two rules this discipline surfaced, worth following for any new clickable widget
 2. **A click target that claims `available_width()` can run wider than the screen** in a
    scroll context, so its `rect.center()` may be off-screen. Click a known on-screen
    point on the widget, not blindly its center.
+3. **The words on a clickable row, card or area are part of it, not selectable text**
+   (2026-12-18). egui labels are selectable by default, and a selectable label takes a press for
+   a text selection. A container made clickable (`ui.horizontal(..).response.interact(..)`,
+   `ui.vertical(..)`, or `ui.interact(rect, ..)` before its words are drawn) sits UNDER its words
+   since egui 0.29, so a press on the words never reaches it: the desktop Donate page's questions
+   would not open, nor a note in the Notes list. Set `ui.style_mut().interaction.selectable_labels
+   = false` inside the clickable part (or use the shared widget that does). Words beside a control
+   that are not on it belong to it: a switch's words flip it (`widgets::toggle`; until 2026-12-18
+   they were selectable, and over the Maps page's map a press on them reached nothing). The other
+   way round is a trap too: a clickable card drawn OVER a button inside it leaves the button
+   dead. Held for every page by `src/gui/click_trap_tests.rs`, which draws every scene of the
+   phone sweep at a desktop's size (1600 x 4000, so a long page is on the screen whole) and
+   presses every word and control lying inside a clickable thing (`CLICK_TRAP_LIST=1` prints each
+   one and where its press went), and by `widgets/settings_row_tests.rs` for a switch's words.
 
 When you add a new interactive widget, add a click-assert here in the same increment,
 the same way a new color token must appear in the Settings editor.

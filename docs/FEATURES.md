@@ -60,8 +60,8 @@ W3C-style VCs over the signed-object substrate. 12 indexed schemas. Issuer-auth-
 ### Governance
 9 proposal types, 5 local-scope, 4 civilization-scope. Vote weight = trust score capped at 0.95.
 - Storage: `src/relay/storage/governance.rs`
-- API: `/api/v2/proposals`, `/api/v2/proposals/{id}`, `/api/v2/proposals/{id}/tally` in `src/relay/api_v2_governance.rs`
-- Types: `data/governance/proposal_types.ron`
+- API: `/api/v2/proposals`, `/api/v2/proposals/{id}`, `/api/v2/proposals/{id}/tally`, `/api/v2/proposal-types` in `src/relay/api_v2_governance.rs`
+- Types: `data/governance/proposal_types.ron`, served whole by `/api/v2/proposal-types` (GitHub issue 15, 2026-12-17): both apps' New proposal forms list the kinds the server serves, each by its words (`governance.type_<id>`, else the server's own description), its scope its own (no separate Scope choice) and its voting window starting at the kind's default. A kind a server owner adds to the file shows in both forms with no rebuild.
 
 ### Native Governance page: live feed + signed voting + proposal form (v0.660)
 The native Governance page went from static instructional text to fully live: background
@@ -1287,7 +1287,9 @@ unban, mod, unmod) and the admin log; every other admin chat command and route i
 listed. Both apps draw Alert channels, Federation, "Every admin action" (from the
 server's own list) and the Admin log from it. Pausing a peer keeps it and its
 trust while federation stops. The admin log names the admin by a keyed fingerprint
-and never holds a token, an address or the member an action was about. Coverage:
+and never holds a token, an address or the member an action was about. Since 2026-12-17
+(BUG-535) it also holds the same moderation done by a typed chat command or the profile's
+buttons, and the typed role and name commands. Coverage:
 `tests/admin_action_coverage.rs` (every /api/admin route and chat command is
 registered or a named member command) and the runner-table test. The design and
 what is left: `docs/design/in-app-ops.md` ("The action registry").
@@ -1375,7 +1377,7 @@ Fibonacci backoff per public key to prevent spam.
 
 ### Push Subscribe/Unsubscribe
 Web Push API with VAPID keys.
-- Web: `web/shared/shell.js` (registration), `web/chat/chat-ui.js` (subscribes with the server's key, signed over the endpoint and keys; a refusal shown in plain words, `notifications.push_refused_*`), `web/pages/settings-app.js` (`unsubscribeFromPush`, signed), `web/shared/sw.js` (shows the notice)
+- Web: `web/shared/shell.js` (registers the service worker `/sw.js`, the only registration, and tells it the reuse switch; until 2026-12-18 the worker sat in `/shared/`, covered no page, and the website's subscription never completed: BUG-545), `web/chat/chat-ui.js` (subscribes with the server's key, signed over the endpoint and keys; a refusal shown in plain words, `notifications.push_refused_*`), `web/pages/settings-app.js` (`unsubscribeFromPush`, signed), `web/sw.js` (shows the notice)
 - Server: `src/relay/storage/push.rs`, `src/relay/api.rs` (`/api/vapid-public-key`), `src/relay/push_routes.rs` (subscribe and unsubscribe, signed over the endpoint, unsubscribe by the owner only), `src/relay/outbound.rs` (where a push may go: https to a public name, checked at subscribe and at every send through the guarded client's own resolver, BUG-255; the same guard serves link previews), `src/relay/push_send.rs` (the send), `src/relay/web_push.rs` (our own RFC 8291 encryption and RFC 8292 VAPID token on p256, since 2026-11-06; the key is `data/vapid_private.key`)
 
 ### Notification Preferences
@@ -1428,15 +1430,22 @@ is the `room_line` kind (`data/notifications/notifications.json` `level`, `level
   `notifications.room_levels`
 - Web: a room's bell or right-click; `localStorage` `hos_notify_levels`
 
-### The in-app list: the bell and its panel (rung 2 part 1, 2026-10-31)
+### The in-app list: the Notices, a place in the chat (rung 2 part 1, 2026-10-31; a place in the chat 2026-12-18)
 The last 100 notices the rule let through (also with the window in front, and with desktop notices
-and sound off), the count of unseen ones on a bell, each opening its conversation; a burst folds
-into one entry; seen when the panel opens; memory only, never written to disk; the message kept
-only when "What a notice shows" shows it.
-- Native: the bell beside the help button in every page's header (`src/gui/notice_panel.rs`,
-  `src/gui/widgets/notice_bell.rs`, `icons::paint_bell`); the list `src/notifications/list.rs`
-- Web: the bell in the chat page's header (`web/chat/chat-notify.js`; `.notice-bell`,
-  `.notice-count`, `.notice-panel` in `web/chat/layout.css`)
+and sound off), each opening its conversation; a burst folds into one entry; seen when the Notices
+show; memory only, never written to disk; the message kept only when "What a notice shows" shows
+it. THE NOTICES ARE A PLACE IN THE CHAT (2026-12-18, the operator: "Notifications can be a channel
+in the chat, like the scratch pad and what not. That way things are in predictable locations."):
+a row just under the scratch pad in the chat's list, with the count of unseen ones, on the Chat
+page and in the chat box; the list shows where a conversation would, with Clear. The count of
+unseen ones is also the chat button's red pill (the bell's place until 2026-12-18), and with no
+notice waiting but a conversation unread, its accent dot (2026-12-17, navigation-redesign.md 13.16).
+- Native: `src/gui/pages/chat/notices.rs` (`draw_row`, `draw`, `open_entry`; the room id
+  `app:notices`, this device's own), the count on `src/gui/widgets/chat_button.rs`; the list
+  `src/notifications/list.rs`; snapshot `chat_notices`
+- Web: the same place in the chat page's list (`web/chat/chat-notify.js` `mountRow`,
+  `openNotices`; `.unified-notices-row`, `.notices-view` in `web/chat/layout.css`), the counts
+  told to the chat button (`renderCounts`); `scripts/tests/notify-list-web.test.js` 9 and 10
 
 ### More kinds: replies, contact requests, Commons lines (rung 2 part 1, 2026-10-31)
 A reply to a line of yours (`reply_to.from`), a contact request newly listed under Requests by a
@@ -1662,7 +1671,7 @@ never told to a server or to the person. Also BUG-244: the card never shows an e
 
 ### Notification Actions
 Reply and Mark Read buttons on push notifications.
-- Web: `web/shared/sw.js` (service worker)
+- Web: `web/sw.js` (the service worker, served at `/sw.js`; every file from this site network first, the copy only offline, nothing kept while the reuse switch is on: BUG-545)
 
 ---
 
@@ -2032,7 +2041,7 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 ## Wallet and Funding
 
 ### Solana Wallet
-The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). Send, receive, balance queries.
+The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). Send, receive, balance queries on the website; the desktop page shows the address and says sending is on the website's Wallet page (it cannot send yet, BUG-541).
 - Web: `web/shared/wallet.js` (`walletKeyFromSeed`), `web/pages/wallet.html`, `web/pages/wallet-app.js`
 - Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
 
@@ -2289,8 +2298,15 @@ The rules: `web/shared/calendar-remind.js`, the twin of `humanity_protocol::cale
 - Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, `scripts/tests/calendar-orgs-web.test.js` (rung 3d, on the real engine: member and non-member, read-only without calendar.edit, adding sends to every member, ticks kept, the fragment link, two tabs, the budget), `scripts/tests/calendar-remind-web.test.js` and `scripts/tests/chat-reminders-web.test.js` (rung 3f: once at its time and not after reopening, Going or Maybe only, quiet hours, no frame sent, the click), `scripts/tests/calendar-notes-web.test.js` (rung 3b, real crypto: the desktop's note bytes, the strict cases, only sealed puts to my own key, a change kept until it goes, my other device and never anyone else's, only the events travel, BUG-466, the chat swallows a note, the page's wiring) and `scripts/tests/p2p-sync-own-devices.test.js` (the calendar out of the old Sync), harnesses `scripts/tests/calendar-page-harness.js` and `scripts/tests/org-tabs-harness.js`, fixtures `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes) and `scripts/tests/fixtures/calendar-note-v1.json` (rung 3b's note, both apps)
 
 ### Notes/Journal
-Local-first note editor with auto-save, search, markdown preview, export.
-- Web: `web/pages/notes.html`, `web/pages/notes-app.js`
+Local-first note editor with auto-save, search, markdown preview, export, and a log of dated entries.
+Kept in this browser encrypted per identity since 2026-12-17 (BUG-534): notes and log are one record per
+identity in IndexedDB `humanity_notes`, sealed under `hum/notes-web/v1` (`getPqNotesKey`); a record
+that does not open is copied aside, never written over; locked (no key opened here), the page says so and
+shows nothing. A note can also be locked with a passphrase of its own. Two open tabs lose nothing of each
+other's (each save reads and merges first, the Stuff page's rule). Before that both sat in plain text in
+localStorage, no longer read (no migration); they left the own-device sync and the Settings backup with it.
+- Web: `web/pages/notes.html`, `web/pages/notes-app.js`, `web/shared/notes-store.js`
+- Tests: `scripts/tests/notes-web.test.js`
 
 ### External Catalog (the Apps page's programs and help)
 Free open-source programs and real-world help services, with search and filters: the Apps page's Other programs,
@@ -2455,7 +2471,33 @@ screen (website: the front page) and the warning's own Library page show it what
   (`renderWipMuteRow`), `scripts/tests/wip-strip-web.test.js`, `wip-mute-web.test.js`,
   `wip-strip-room-web.test.js`
 
-### Chat footer (desktop app, 2026-11-15)
+### The chat box: the chat on every page (2026-12-18, both apps; the chat footer before it)
+THE CHAT BUTTON (the notices bell's place in every top menu) OPENS THE CHAT IN A BOX at the bottom
+right of any page but Chat, and closes it again; the box's top-left corner is the same button and
+closes it (the operator, 2026-12-18: "Then we could just have a resizable box appear for the chat
+at the bottom right. Like the button expands. The top left of the box remains the chat icon but
+when expanded it collapses the chat window. This way the chat window can look the same in the
+society window too and all other pages."). One chat, not a second: the Chat page's own rooms list,
+conversation, rows, composer (with its tools) and send path, the same open conversation and draft.
+Resized from its top and left edges (the size kept); wide enough (600 points), the rooms stand
+beside the conversation, narrower they are behind Rooms; too narrow for the text box beside its
+tools, the bar stacks as a phone's (Attach, the tools' menu and Send under the box). Open in Chat opens the whole page. The
+button's red pill counts the notices not opened yet; with none, an accent dot says a conversation
+is unread; on the Chat page it goes back where you were, and on a phone it opens the Chat page.
+Alt+C does the same (`data/keybinds.toml` `chat_box`; on the website `data/keybindings/web.json`,
+rebindable). With the four corners the button stands on a light cyan band along Society's slanted
+end, the box is edged in Society's blue, the realm's tint runs along the box's outside and Society's
+blue faces inward inside it (13.17, the operator: "The chat would have the blue facing inwards to
+the chat and the red of life would adjust to the edge of the expanded chat"). On the website the
+box holds the Chat page itself (`/chat/?box=1`), its open state and size kept in the browser.
+- Native: `src/gui/chat_box.rs` (tests in `chat_box_tests.rs`), `src/gui/widgets/chat_button.rs`,
+  `src/gui/pages/chat/conversation.rs` (`draw_open`, what is open, shared with the Chat page), the vignette's split in `src/gui/pages/menu/corners.rs` (`tint`, `chat_colour`), config.json
+  `chat_box`; snapshots `chat_button`, `chat_box`, `chat_box_wide`, `corners_chat_box`,
+  `corners_chat_dot`
+- Web: `web/shared/shell.js` ("The chat button and the chat box"), `web/chat/layout.css` (the box's
+  page, `:root[data-in-chat-box]`), `scripts/tests/chat-box-web.test.js`
+
+### Chat footer (desktop app, 2026-11-15; replaced 2026-12-18 by the chat box)
 The current conversation as a footer above the unfinished-software warning on every page behind the
 top menu except Chat (rungs 2 and 3 of `docs/design/app-bottom-strip.md`, section 4). **Folded** (the
 default): one line the warning's height, the conversation's name, its newest message as "name:
@@ -2470,10 +2512,9 @@ Appearance > Chat footer (Off, Folded, Unfolded; config.json `chat_footer`); Alt
 it, read from its `data/keymaps.ron` row (`id: "chat_footer_fold"`). Its height is in
 `bottom_strip::height`, so the toasts, the dialogs and the chat videos' dock stand on it. Desktop
 only (the operator's decision 4, 2026-11-02).
-- Native: `src/gui/bottom_strip/chat_footer.rs` (tests in `chat_footer_tests.rs`), the rows and the
-  composer shared with the Chat page in `src/gui/pages/chat/rows.rs` and
-  `src/gui/pages/chat/composer.rs` (`Place::Page`, `Place::Footer`), the keymap's shortcut rows in
-  `src/gui/pages/keymap.rs` (`shortcut`), snapshots `chat_footer_folded`, `chat_footer_unfolded`
+- Native (removed 2026-12-18): `src/gui/bottom_strip/chat_footer.rs` (removed) and its tests; the rows
+  and the composer it shared with the Chat page live on in `src/gui/pages/chat/rows.rs` and
+  `src/gui/pages/chat/composer.rs` (`Place::Page`, `Place::Box`), used by the chat box
 
 ### Real/Sim Toggle
 Global context switch between real-life tools and simulation mode. Stored in localStorage.
@@ -3077,7 +3118,7 @@ The village pilot's gaps C1 and C10 (`docs/design/notifications.md` section 13).
 - A tap on a message notice opens its conversation: the notice's place (`notifications::clicks::Place`)
   on its PendingIntent (`Notices.java` `openConversation`) to `android/java/.../Arrive.java`, a
   window-less activity that keeps it and brings the app forward; `src/links/mod.rs` `pump` opens it
-  through `gui/notice_panel.rs` `open_entry` (saved servers only), after the passphrase when needed.
+  through `gui/pages/chat/notices.rs` `open_entry` (saved servers only), after the passphrase when needed.
 - Battery savers: under the switch, the words, whether Android's optimisation leaves the app alone
   (`ChatService.batteryExempt`) and Open the battery list (`ChatService.openBatterySettings`, the list
   that needs no permission): `src/gui/pages/settings/notifications.rs` `battery_rows`,
@@ -3150,12 +3191,28 @@ From the operator on his phone: "Let's turn the main menu into a hamburger that'
 - Fling (2026-12-01): a flicked list keeps scrolling and slows to a stop (its speed falls by e every 0.35 s, so about a second; a new touch or an end of the list stops it; none with Reduce motion), on the Menu page, the chat's People list and (2026-12-01, the operator: standard on every long list) Settings, the chat's messages and rooms list, the Library's lists and the Files page's lists: `src/gui/widgets/fling.rs` (`vertical`, `fling_step`, `release_speed`), which drives the finger dragging itself because egui's own kinetic scrolling hands over no speed on a phone drawing under about 30 frames a second. A list moved by the finger is not held to its end that frame, so the chat's messages (which stick to the newest) drag up. A new page gets it by building its list with `fling::vertical`; `tests/fling_lint.rs` counts the pages' bare vertical ScrollAreas and the count only goes down, so a new bare one fails there. Tests: `fling::tests`, `menu_tests.rs` `a_flick_keeps_the_menu_scrolling_then_it_slows_to_a_stop`, `fling_lists_tests.rs` `a_flick_keeps_settings_scrolling`, `tests/fling_lint.rs`. The phone's Back also closes My code and the People list on Chat (BUG-449).
 - Website (2026-12-01, section 11 of the design): the same bar in `web/shared/shell.js` under 768 px (the width its menu already used) or by the person's choice, in place of the whole row: Back and Forward (the browser's history; resting where the browser's Navigation API says there is nothing, which Safari does not have yet), the Menu button, the breadcrumb (`nav` named "Where you are" holding an `ol`, the current page `aria-current="page"` named with the whole path, the separators `aria-hidden`; the same fitting: the parent becomes a "..." button to /menu, then the "..." goes, then the name ends in an ellipsis). No bell in it: the website's notices bell stays in the chat page's own header (docs/design/notifications.md), and the "?" is hidden there. `/menu` (`web/pages/menu.html` + `menu-app.js`): every page with a website address as a chapter per category, each a large row with its name and hint (a choice replaces the Menu in the history), Help (the topics for the page it was opened over from `data/help/topics.json`, Report a problem) and How buttons show (button style, separator, top bar, kept in the `humanity_settings` store as `nav_display_mode`, `nav_separator`, `nav_top_bar`; the Aa button writes `nav_display_mode` too). One data source: `scripts/gen-navigation.js` writes `NAV_TREE`, `NAV_OUTSIDE`, the separators, the chapters and the bar's words into shell.js, which exposes them and the path function as `window.hosNav`. Tests: `scripts/tests/navigation-web.test.js` (the path over every page with an address, the ARIA structure, the words), `scripts/lib/phone-path.json` (`menu` held, `how_to` showing the bar with a parent).
 
-### The four corners on a computer (2026-12-14; docs/design/navigation-redesign.md 13.8, rung 1, 13.11 to 13.14)
-The operator's four realms, each in a corner of a computer's window in its own colour (13.5 to 13.7): Life top left (red: your things and money, home plans, notes, calendar, learning), System top right (grey: settings, the dev tools, cheats, the servers you run), Play bottom left (green: the game: characters, worlds, servers, crafting, inventory, quests, your ship and home), Society bottom right (blue: chat, people, groups and organisations, rules, laws, governance, sharing, HumanityOS itself). A THIRD CHOICE OF THE TOP BAR, "Four corners" (Top bar, in the Menu's last chapter and Settings > Appearance; a computer's only, a phone keeps its Menu page): the one-row bar runs between the top two corners, a new bar along the bottom holds the bottom two, and the notices bell moves into it, on a light cyan band of its own along Society's slanted end (13.12, the operator: "the bell could be in a slanted sliver like the WIP badge"; its list opens upward). A CORNER OPENS ITS REALM: the Menu page holding that realm alone, its groups and their pages A to Z in the words shown, a page chosen there taking the Menu's place in the history; the Menu button lists every realm's groups the same way while the corners are chosen. SECTIONS, NOT A LINE ACROSS (13.11, the operator: "What if we got rid of the full line and instead added slanted end caps to the life/play/etc. sections"): both bars are the page's own colour, and each corner holds its part of a bar, edged in its realm's colour and ended at 45 degrees back to the window's edge; Life's holds Back, Forward, the Menu button and the breadcrumb and ends just after the breadcrumb's last word, so it moves with the path. WHITE WORDS (13.12, the operator: "Let's do white text on all text by default"): every corner's icon and word are white, the red and grey darkened so white reads on them at 4.5 to 1; the two bands keep dark ink, the only one that reads on yellow and light cyan. THE TINT (13.12, the operator: "add a vignette to the interior window area of the color of the page"; 13.13: "that vignette should be into those black bar spots so the window looks fuller. The vignette should adjust to fit the corner widget shape/size"): the window takes the colour of the realm you are in at its edges, into the bars between the sections, and along every corner's section, band and triangle, never over them, fading inward; strength and depth are sliders in Settings > Appearance (0 turns it off); lightning, fire and smoke designs are planned in 13.12 with their budgets. THE REALM YOU ARE IN has its corner in full colour, its word underlined and cycling through the menu's colours (13.12: the RGB cycle by default, kept readable, stilled by the theme's active border animation or animations switch), and its name in the breadcrumb on its table of contents; the other corners are dimmed. EVERY CORNER'S BORDER (13.13, the operator: "The corner widgets should all have active borders where the vignette runs along"): each section's edge is its realm's full colour at the active width, lit or not. THE WIP BADGE (13.11): the unfinished-software warning becomes a yellow band with the letters WIP on the slanted end of System's corner, the letters turned 45 degrees along it (13.13: "rotate the wip text 45 degrees so it looks in line with its spot"); resting the pointer on it shows the warning's sentence, pressing it opens the sentence ("WIP: work in progress", the glossary's card on warranty, the version) with What this means, which opens the Library's page on it; Escape or a click outside closes it. The warning strip along the bottom is gone with the corners; the title screen keeps the whole strip at every start, and phones and the other top bars keep it everywhere. THE CLOCK (13.14, the operator: "Let's do the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time, `2026:12:15:14:03:09`, on a light pink band along the slanted end of Life's corner just after the breadcrumb, in the time zone of Settings > Appearance > Time zone, its form in the language file; pressing it opens the Calendar on today. THE DOOR INTO THE WORLD (13.14, the operator: "for play I like the idea of the door for immediate entry on the sliver"): a door on a light pear band along the slanted end of Play's corner; one press goes straight into the world as the character played last and where (the character picker first when nothing has been played), while Play's corner still opens Play's pages. The two band colours have their rows in Settings > Appearance under The four corners. Play's pages that the operator asked for the same day (characters, worlds and their settings, a save editor, the aim upgrade) are planned in docs/design/play-pages.md. Each corner is a keyboard stop with its hint ("Opens everything in Life."), named "selected" for screen readers when lit. TWO WAYS TO SET THE WORD (question 1 of 13.9, still the operator's): `level` (the default: the icon in a triangle in the very corner, the word beside it inside the bar, nothing over the page) or `diagonal` (the operator's drawing: the word at 45 degrees on a larger triangle that reaches over the page's corner, its click area the triangle itself). Windows anchored to the bottom (dialogs, toasts, the chat videos' dock, the first minutes' card) stand on the bottom bar. Not yet: the corners as the computer's own, the world and the title screen (rungs 2 to 6 of 13.8), the website (rung 8).
+### The four corners on a computer and the website (2026-12-14; docs/design/navigation-redesign.md 13.8, rung 1, 13.11 to 13.16)
+The operator's four realms, each in a corner of a computer's window in its own colour (13.5 to 13.7): Life top left (red: your things and money, home plans, notes, calendar, learning), System top right (grey: settings, the dev tools, cheats, the servers you run), Play bottom left (green: the game: characters, worlds, servers, crafting, inventory, quests, your ship and home), Society bottom right (blue: chat, people, groups and organisations, rules, laws, governance, sharing, HumanityOS itself). A THIRD CHOICE OF THE TOP BAR, "Four corners" (Top bar, in the Menu's last chapter and Settings > Appearance; a computer's only, a phone keeps its Menu page): the one-row bar runs between the top two corners, a new bar along the bottom holds the bottom two, and the chat button (the notices bell until 2026-12-18, 13.17) stands in it, on a light cyan band of its own along Society's slanted end (13.12, the operator: "the bell could be in a slanted sliver like the WIP badge"); it opens the chat box over the page. A CORNER OPENS ITS REALM: the Menu page holding that realm alone, its groups and their pages A to Z in the words shown, a page chosen there taking the Menu's place in the history; the Menu button lists every realm's groups the same way while the corners are chosen. SECTIONS, NOT A LINE ACROSS (13.11, the operator: "What if we got rid of the full line and instead added slanted end caps to the life/play/etc. sections"): both bars are the page's own colour, and each corner holds its part of a bar, edged in its realm's colour and ended at 45 degrees back to the window's edge; Life's holds Back, Forward, the Menu button and the breadcrumb and ends just after the breadcrumb's last word, so it moves with the path. WHITE WORDS (13.12, the operator: "Let's do white text on all text by default"): every corner's icon and word are white (the corner ink, a colour of its own in Settings > Appearance since 2026-12-17, so a light theme keeps it white), the red and grey darkened so white reads on them at 4.5 to 1; the two bands keep dark ink, the only one that reads on yellow and light cyan. THE TINT (13.12, the operator: "add a vignette to the interior window area of the color of the page"; 13.13: "that vignette should be into those black bar spots so the window looks fuller. The vignette should adjust to fit the corner widget shape/size"): the window takes the colour of the realm you are in at its edges, into the bars between the sections, and along every corner's section, band and triangle, never over them, fading inward; strength and depth are sliders in Settings > Appearance (0 turns it off); lightning, fire and smoke designs are planned in 13.12 with their budgets. THE REALM YOU ARE IN has its corner in full colour, its word underlined and cycling through the menu's colours (13.12: the RGB cycle by default, kept readable, stilled by the theme's active border animation or animations switch), and its name in the breadcrumb on its table of contents; the other corners are dimmed. EVERY CORNER'S BORDER (13.13, the operator: "The corner widgets should all have active borders where the vignette runs along"): each section's edge is its realm's full colour at the active width, lit or not. THE WIP BADGE (13.11): the unfinished-software warning becomes a yellow band with the letters WIP on the slanted end of System's corner, the letters turned 45 degrees along it (13.13: "rotate the wip text 45 degrees so it looks in line with its spot"); resting the pointer on it shows the warning's sentence, pressing it opens the sentence ("WIP: work in progress", the glossary's card on warranty, the version) with What this means, which opens the Library's page on it; Escape or a click outside closes it. The warning strip along the bottom is gone with the corners; the title screen keeps the whole strip at every start, and phones and the other top bars keep it everywhere. THE CLOCK (13.14, the operator: "Let's do the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time, `2026:12:15:14:03:09`, on a light pink band along the slanted end of Life's corner just after the breadcrumb, in the time zone of Settings > Appearance > Time zone (UTC written after the time when that is the zone, 13.16), its form in the language file; pressing it opens the Calendar on the day it shows. THE DOOR INTO THE WORLD (13.14, the operator: "for play I like the idea of the door for immediate entry on the sliver"): a door on a light pear band along the slanted end of Play's corner; one press goes straight into the world as the character played last and where (the character picker first when nothing has been played), while Play's corner still opens Play's pages. The two band colours have their rows in Settings > Appearance under The four corners. Play's pages that the operator asked for the same day (characters, worlds and their settings, a save editor, the aim upgrade) are planned in docs/design/play-pages.md. Each corner is a keyboard stop with its hint ("Opens everything in Life."), named "selected" for screen readers when lit; Tab reads the two bars left to right, the top one first (13.15). ON A NARROW WINDOW the clock gives way before the path loses a word, and nothing in the bars overlaps down to 640 points wide (13.15). THE CHAT BUTTON'S whole band takes the press, as the other bands do. UNDER THE POINTER (13.16, the operator: "so people with poor vision see it clearly"): every corner, band and button of the bars takes the hover outline and fill, the app-wide hover tokens (Settings > Appearance). THE WEBSITE (rung 8, 2026-12-17, 13.15): the same four corners from the same file on a screen wider than 768 pixels when Four corners is chosen on the Menu page (a phone keeps its Menu bar): the sections, the clock (this computer's time or UTC, opening the Calendar), the WIP badge and its popup, the door (opening the download page: the world is in the desktop app), the lit realm's word and tint; a corner opens /menu#life and the rest, the realm's groups and pages A to Z; the chat button on its band (13.17, the chat box on the website too). TWO WAYS TO SET THE WORD (question 1 of 13.9, still the operator's): `level` (the default: the icon in a triangle in the very corner, the word beside it inside the bar, nothing over the page) or `diagonal` (the operator's drawing: the word at 45 degrees on a larger triangle that reaches over the page's corner, its click area the triangle itself). Windows anchored to the bottom (dialogs, toasts, the chat videos' dock, the first minutes' card) stand on the bottom bar. Not yet: the corners as the computer's own, the world and the title screen (rungs 2 to 6 of 13.8).
 - Data: `data/gui/navigation.json` `realms` (`label_style`, each realm's id, words, icon, colour token, corner and groups of entry ids; every page in exactly one group, the file refused whole otherwise and read again when saved; modder guide `docs/user/creating/top-menu.md`), theme tokens `realm_life`, `realm_system`, `realm_play`, `realm_society`, `realm_bell`, `realm_clock`, `realm_door`, `realm_corner_size`, `realm_area_alpha`, `realm_area_depth` in `data/gui/theme.ron` (red `#BB5566`, grey `#767676`, green `#228833`, blue `#4477AA`, the bell's cyan `#66CCEE`, the clock's light pink `#FFAABB`, the door's light pear `#BBCC33`, each editable in Settings > Appearance; the sections' edges use `nav_active_border_width` and `border_width`, the badge `warning`), words `realm.*`, `nav.top_bar_corners`, `wip.badge`, `wip.badge_heading`, `settings.theme_realm_bell`, `settings.theme_realm_clock`, `settings.theme_realm_door`, `realm.clock_format`, `realm.clock_label`, `realm.clock_hint`, `realm.door_label`, `realm.door_hint`, `settings.theme_realm_area_*` in `data/i18n/en.json`
 - Native: `src/gui/pages/menu/corners.rs` (the corners, the bottom bar, the sections `section`, `sliver`, `paint_sections`, `top_right_start`, `sorted`, `ink_on`; 13.12's `ink`, `lit_word`, `bell_band`, `band_rect`, `band_shape`, `vignette`), `src/gui/pages/menu/wip_badge.rs` (the badge and the warning under it), `src/gui/pages/menu/clock.rs` (13.14's clock), `src/gui/pages/menu/door.rs` (13.14's door, `icons::paint_door`), `src/gui/navigation.rs` (`Realms`, `check_realms`, `Menu::realm_of`, `realm_button`), `menu/prefs.rs` (`TopBar::Corners`, `top_bar`, `corners_on`), `menu/mod.rs` (`realm_chapters`), `menu/bar.rs` (the bar between the corners, the realm in the breadcrumb, the top sections painted under its buttons), `escape_menu.rs` (`bell_rect`), `notice_panel.rs` (the bell's place and its band, the list opening upward), `widgets/notice_bell.rs` (`notice_bell_on`, the bell on a band), `bottom_strip.rs` (`add_height`: the bottom bar counts in the strip's height; `draw_at` leaves the warning to the badge)
 - Tests: `src/gui/pages/menu/corners_tests.rs` (every page in one realm and each realm in its corner, a bad file refused saying why, A to Z in the words shown, the corners' places and what a click opens, the lit realm, the bell, windows standing on the bottom bar, the slanted corners' click area, the ink's contrast, phones, the frame cost and one frame a second when idle (the clock's, 13.14); 13.11: the operator's colours, the sections' 45-degree ends, the bars holding sections and no line across, the badge and the warning it opens, the strip giving way to it; 13.12: white ink on every corner and dark on both bands, the bell on its band, the lit word's colour cycle staying readable; 13.13: the tint to the window's edges and round every corner's section and band, cut round a slanted corner's triangle, every section's edge full and at the active width, the WIP letters along the slant; 13.14: the clock's form, band and press, the door's band and press, both bands' colours and ink)
 - Snapshots: `tests/snapshots/corners.png` (Notes under the corners, level words), `corners_slanted.png` (the same with the words at 45 degrees), `corners_realm.png` (Play's table of contents), `corners_wip.png` (Notes with the WIP badge's warning open), 2560 x 1440
+
+### A corner's pages as buttons, for a realm holding few (2026-12-18, both apps; navigation-redesign.md 13.18)
+The operator, 2026-12-18, on Play's table of contents: "just have two to four buttons on the play
+button. ... The Play directory feels excessive if we can get this down to 1-3 pages." A realm holding
+`realms.buttons_up_to` pages or fewer (`data/gui/navigation.json`, 4 as shipped) shows them as buttons
+beside its corner when the corner is pressed, instead of opening its table of contents: over the
+bottom bar for Play and Society, under the top bar for Life and System, A to Z, each its icon and
+name a finger tall with its hint, the page on screen marked in the realm's colour; a press on one
+opens it, and Escape, a press outside or the corner again closes the list; from the keyboard the
+first takes it. One page opens at once; more than the number keep the table of contents. Each app
+counts the pages it has, so a realm turns into buttons by itself as pages leave it: Play holds seven
+today and turns into buttons once its own lane cuts it to three.
+- Data: `data/gui/navigation.json` `realms.buttons_up_to`
+- Native: `src/gui/pages/menu/realm_buttons.rs` (`opens`, `pages`, `show`), `src/gui/pages/menu/corners.rs` (`draw_corners`), `src/gui/navigation.rs` (`Realms::buttons_up_to`)
+- Web: `web/shared/shell.js` (`navRealmOpens`, `navRealmPop`, `NAV_REALM_BUTTONS_UP_TO` from `scripts/gen-navigation.js`)
+- Tests: `src/gui/pages/menu/corners_tests.rs` `a_realm_holding_few_pages_shows_them_as_buttons`; `scripts/tests/corners-web.test.js` 7
 
 ### Back and Forward on the desktop (navigation rung 4, 2026-11-04)
 The app's history, the way a web browser has one (operator, 2026-11-02: "We need to make it so the
@@ -3236,7 +3293,7 @@ The operator: "Let's do a fresh linux install to full HOS gameplay and dev envir
 ### Every key in a text file: data/keybinds.toml and your own keybinds.toml, hot-reloaded (2026-12-08)
 The operator: "Can we not make all bindings rebindable in a human readable format editable with a text editor like notepad++?" Every key the game reads is a line of `data/keybinds.toml` (TOML: `jump = ["Space"]`; several keys, `Ctrl+`/`Shift+`/`Alt+` chords, `[]` for none; W3C key codes with letters and digits bare), grouped as Settings > Controls shows them: movement, interaction, camera, world, hotbar, the construction editor, every screen (Back/Escape, the F1 key list, Back and Forward, the text size, the chat footer, paste a picture, push to talk) and the developer keys (F2 to F12). Nothing is fixed but what the operating system keeps (the Windows key, Print Screen, Alt+Tab, Alt+F4, Alt+Space, Alt+Escape, Ctrl+Escape, Ctrl+Shift+Escape, Ctrl+Alt+Delete), which the file and the page list with why. The defaults are built into the exe too and read from the data folder first (a mod is an edit there). The PERSON'S OWN changes go in `keybinds.toml` beside config.json (only the changed actions; the rest are listed as `#` notes); Settings > Controls writes only that file (config.json holds no key, and its old `keybind_overrides` and `voice_ptt_key` are gone). Both files are watched by the one data watcher (`FileWatcher::watch_file` for the one outside data/): a save changes what a key does on the next press; a file that does not read (a key name or action the game does not know, a key given to two actions, an action written twice, broken TOML) is refused whole, the keys stay as they were, and the page and a toast say which line and why. A person's file refused at START runs on every line of it that read, with the default for each line to fix, and the Controls page never writes over a file that does not read without first keeping it whole as `keybinds.kept-<n>.toml` beside it, saying where (BUG-479). The watch follows the file when the first-boot chooser's Portable moves it beside the exe. On a phone the card offers no text editor and says so. Settings > Controls lists every action by group with its words and hint from en.json, a primary and second key cell (chords captured with Ctrl/Shift/Alt held; a modifier alone binds itself; a key another action holds asks before moving), Open my key file (Notepad on Windows; the file is made first), Show the folder, Open the defaults, and the keys the system keeps. Settings > Audio's push key is the same binding. The F1 key list (`data/keymaps.ron`) writes `{action_id}` where a key goes, so it names the keys that work for this person. A key bound alone works with any modifier held; a chord needs exactly its modifiers and wins over the same key alone. The website does not run the 3D game, so it has no copy of this keymap (its page shortcuts are `data/keybindings/web.json`).
 - Core: `crates/humanity-core/src/input/bindings.rs` (`GameAction` with stable ids, `Keymap`, `Keybinds`, `Mods`, `parse_chord`, `actions_for`, `egui_pressed`), `input/keymap_file.rs` (`parse_defaults`, `parse_person`, `person_file_text`, `Problem`), `input/key_names.rs` (`KEY_CODES`, `OS_RESERVED`), `hot_reload/watcher.rs` (`watch_file`), `embedded_data.rs` (`KEYBINDS_TOML`)
-- Native: `src/config/keybinds_file.rs` (`load_at_boot`, `reload`, `apply_changes`, `save_if_changed`, `open_person_file`), `src/gui/pages/settings_controls.rs`, `src/engine/frame_keys.rs` (every key through the keymap), `src/engine/keybind_capture.rs`, `src/engine/hot_reload_gates.rs`, `src/gui/font_size.rs`, `src/gui/history.rs`, `src/gui/bottom_strip/chat_footer.rs`, `src/gui/pages/keymap.rs` (`live_keys`)
+- Native: `src/config/keybinds_file.rs` (`load_at_boot`, `reload`, `apply_changes`, `save_if_changed`, `open_person_file`), `src/gui/pages/settings_controls.rs`, `src/engine/frame_keys.rs` (every key through the keymap), `src/engine/keybind_capture.rs`, `src/engine/hot_reload_gates.rs`, `src/gui/font_size.rs`, `src/gui/history.rs`, `src/gui/chat_box.rs`, `src/gui/pages/keymap.rs` (`live_keys`)
 - Data: `data/keybinds.toml`, `data/keymaps.ron`, `data/i18n/en.json` (`controls.*`, `keys.*`)
 - Tests: `every_action_the_code_handles_has_a_default_in_the_data_file`, `every_action_named_in_the_file_exists`, `no_key_is_written_into_rust_as_a_default` (bindings_tests.rs); `a_bad_key_name_or_a_doubled_key_is_refused_with_words` (keymap_file_tests.rs); `editing_the_persons_file_while_running_changes_what_a_key_does`, `a_broken_edit_is_refused_with_words_and_the_last_good_map_stays`, `the_controls_page_writes_the_persons_file_and_not_config_json` (config/keybinds_file_tests.rs); `free_key_binds_and_marks_the_key_file` (keybind_capture.rs); `every_key_is_listed_and_a_change_goes_to_the_key_file` (settings_controls_tests.rs); `the_key_list_names_the_live_keys` (keymap.rs)
 
@@ -3258,6 +3315,13 @@ The plan's rule (docs/design/companion-play.md section 3): without the 3D world 
 - Native: `src/gui/home_acts.rs` (`HomeActs`, `Surface`, `Pending`, `CardControls`, `recipe_control`, `keep_control`, `power_control`, `setpoint_control`, `draw_card_controls`, `refusal_words`, `act_words`), `src/engine/home_acts.rs` (`carry`: the Keep mining box's edges, `enforce`, every queued press judged), `src/engine/frame_cards.rs` (the card's controls published), `src/gui/pages/hud.rs` (the card), `src/gui/pages/inventory.rs` (Launch), `src/gui/pages/your_home.rs` (the Machines section's controls, the hand-job lines), `src/engine/home_spawn.rs` (`Thermostat`), `src/save_load.rs`
 - Data: `data/machines/home.ron` and `home_solo.ron` (`heat_setpoint_range_c`), `data/i18n/en.json` (`home_actions.*`, `home_acts.*`, `your_home.hands_*`, `your_home.switches`)
 - Tests: `home_actions::tests::*` (the same action from the card and the page, a stale press refused once, a target already true a no-op, owner and admins, what a machine does not take, the drone, resends and the bucket, settings back on a respawned home, the switch folds), `engine::home_acts::tests::*`, `electrical::tests::a_switched_off_load_stays_off_and_asks_for_nothing`, `hud::counter_card_tests::the_cards_controls_send_through_the_one_judge`, `your_home::tests::the_pages_controls_send_through_the_one_judge_with_the_views_version`, `gui::home_acts::tests::the_keep_steps_are_the_judges_range`
+
+### Your home as a dashboard: tiles per place, the status band, Needs you grouped (2026-12-18)
+The operator, 2026-12-18: "This your home page is just a long list. We have so much empty space on the screen. ... Like each tower could be a widget with tower specs and 10 tiles representing the 10 slots on that line." (docs/design/companion-play.md, "The dashboard", rungs D1 to D12.) **The view, honest** (D1): a crop in one of the ship's machines (the Commons garden merged into every household) is the ship's and no longer counted as the home's; every grow machine of the home is an area, planted or not, with its machine type, its number of places and what a place is called (cup, plot, shelf); grow areas come in the order a person counts them (`home_view::natural_order`: `ntower_2` before `ntower_10`). **The tiles** (`home_view::tiles`, built beside the view and kept out of it so the 16 KB summary stays a summary): each planted place's plant, growth, health, water, state and when it ripens. **The page**: widgets across the whole width in the order of `data/gui/your_home.ron`, re-read on the next frame after a save (its modified time, under the reuse switch), a broken copy refused with the last good kept, and an **Arrange** panel that shows, hides and moves widgets and writes the file with its notes kept. A **status band** of tiles (`widgets::stat_tile`), one per part of the home, a click scrolling to and outlining its widget; **Needs you** as a line per job on one kind of machine ("Aeroponic tower (16): 160 crops ripe to harvest"), a click going to its group, jobs on machines the home no longer has left out; **the crops** as a group per kind of grow machine with its places as a stacked bar (`widgets::stacked_bar`) and a card per machine with a tile per place (`widgets::tile_grid`: the plant's picture from `data/garden/plant_icons.json`, growth as a fill, ripe, dead or short of water as its colour and edge, its data on hover, pinned by a click; laid out as many across as the medium's `place_columns` says when they fit), crops from an older home as one line; **water** with a tank (`widgets::level`), **power** with a battery and a pie of where it comes from, **air** with each reading on its scale and good band (`widgets::band_bar`; the bands' sources in the layout file) and the rooms as a table, then animals, storage, machines (their rung 2 controls), the drone's trip as its four steps and the loops in columns of cards, each card under the one above it and in its part's tint. On a phone the widgets are one column, every tile a finger's size. Levels over time (D12) are planned: the home keeps no history yet.
+- Systems: `crates/humanity-systems/src/home_view/mod.rs` (`GrowArea::machine`, `places`, `unit`, `ship_machine_ids`, `natural_order`, `HomeGrow`), `crates/humanity-systems/src/home_view/tiles.rs` (`AreaTiles`, `Cell`, `build`), `crates/humanity-systems/src/grow_machines.rs` (`GrowMedium::place_columns`)
+- Native: `src/gui/pages/your_home.rs` (`draw_page`, `status_band`, `need_lines`, `jump_to`, `mark_target`, `tile_words`), `src/gui/pages/your_home/garden.rs` (`groups`, `titles`, `Kind`, `area_card`, `place_words`), `systems.rs` (`water`, `power`, `air`, `storage`), `machines.rs` (`machines`, `drone`), `layout.rs` (`Layout`, `layout`, `save`, `arrange`), `src/gui/widgets/{stat_tile,tile_grid,stacked_bar,level,band_bar}.rs`, `src/engine/home_view.rs` (the tiles built with the view)
+- Data: `data/gui/your_home.ron` (built in: `embedded_data::YOUR_HOME_RON`), `data/garden/plant_icons.json`, `data/garden/grow_media.ron` (`place_columns`), `data/i18n/en.json` (`your_home.*`)
+- Tests: `a_ship_machines_crops_are_not_the_homes`, `grow_areas_come_in_the_order_a_person_counts_them`, `every_grow_machine_of_the_home_is_an_area_planted_or_not`, `the_operators_page_names_every_machine_and_shows_no_id`, `like_jobs_on_like_machines_are_one_line`, `a_needs_line_goes_to_its_group`, the layout's own (`layout::tests`), the widgets' own, `the_page_fits_a_phone`; snapshots `your_home_operator`, `your_home_planted`, `your_home_planted_whole` (2560 wide)
 
 ### Gameplay settings' levels, Off included (2026-11-11)
 The operator: "I feel like we need to provide more than two options for our gameplay settings. Including just turning settings off completely." Settings > Gameplay draws each setting from data/gameplay/levels.json, its levels gentlest first, each with its name and a sentence saying what it changes (shown under the row and as each radio's hint). Hostile wildlife: Off (default) / Few (a third of each pack, at least one) / Normal. Vitals drain: Off / Slow / Real time (default) / Fast, plus its slider. Body heat: Off (the body at its neutral 36.8 C always, no shivering, sweat, condition or harm) / Forgiving (default) / Realistic. Illness and injury: Off (no food poisoning, no wound from a bite, burn or fall, no harm from burns or falls, any illness or wound heals at once) / Forgiving (default) / Realistic. Farm animals: Off (they take nothing and always make their full yield) / Forgiving (default) / Realistic. Walking pace: Realistic / Brisk / Simplified (default). Animation: Simplified / Realistic (default). Carrying weight: Off (no limit) / Forgiving (default) / Realistic. Death: Off (the player cannot die, health stops at 1) / Simplified (default) / Realistic. Mining drone: Off (always charged, never wears) / Simplified (default) / Realistic. Saved as `AppConfig::gameplay` (setting id to level id); an old config's true/false switches read as the defaults. The dev IPC's `gameplay` verb sets any level (`body_heat=off`).
@@ -3445,7 +3509,7 @@ suggestions hides them. The shared hollow card is `widgets::card_suggested` /
 - Web: `web/pages/tasks-app.js` (renderSuggestions), `web/shared/theme.css` (.card-suggested)
 
 ### Wallet Page
-Wallet management in native UI.
+Wallet management in native UI: balance, address, history and tokens; no send yet, so its send card names the website's Wallet page (BUG-541; `src/gui/pages/wallet_tests.rs`).
 - Native: `src/gui/pages/wallet.rs`
 
 ### Market Page
@@ -3522,6 +3586,88 @@ docs/design/platforms.md S8.
 - Native: src/map_packs/ (catalog.rs, fetch.rs, ui.rs: the frame step), src/gui/pages/maps/planet_view/ (places.rs: the worker that reads and checks the packs; pack_offer.rs), src/gui/pages/settings/map_packs.rs
 - Release: scripts/gen-map-pack-catalog.js (data/maps/packs.json), scripts/lib/release-files.js OPTIONAL, scripts/make-release-manifest.js, scripts/publish-release.js, .github/workflows/build-desktop.yml (bundle-data uploads the packs)
 - Updates: src/updater/data_sync.rs DataFile::optional and not_asked_for (a phone's update never fetches a pack the device does not hold); a desktop's (src/updater/desktop.rs `plan`) fetches packs it never had, as any file the install never had, and skips only packs the person removed (`data_sync::REMOVED_MARK`, left by Settings > Data's Remove: BUG-482)
+
+### Compare Ships: the Ship Generator, Rung 0 (2026-12-17)
+Maps > Compare ships lays every colony ship order side by side, cut in half along its spin axis and
+painted flat in its parts' zone colours: the sector car, Drum 1 as three cars, and the colony module
+at 10,000, 100,000 and 1,000,000 homes. True scale puts them to one scale bar along one line; Each
+fitted gives each a row and its own scale bar. Under each ship its figures (homes, rings, spin,
+length, the hull wall or its refusal, floor, shield, air, power, radiators, spin-up, the
+locomotive); the legend names each zone kind and a click shows that kind alone; a click on a part
+names it; Change opens a small form that writes an order's fields back into its file (comments
+kept). Nothing in it is drawn by hand: the generator turns each order into a plan of named parts
+by rules about the spin axis, with the master plan's numbers pinned by tests (homes on the grid,
+spins, hull walls, steel refused at the 1,000,000 size with its reason, lengths, air, power, the
+band roof, the locomotive from the space program). A new size is a new order file. The website's
+Maps page does not show it yet; why is written in docs/design/ship-generator.md section 7.
+- Generator: crates/humanity-ship/src/ship_gen/ (mod.rs the order, rules and plan; sizing.rs the arithmetic; parts.rs the layout; tests.rs)
+- Data: data/ship/orders/*.ron, data/ship/gen_rules.ron, data/ship/zone_kinds.ron (the Okabe-Ito colours), data/ship/space_program.toml (read)
+- Native: src/gui/pages/maps/lineup_view.rs (MapView::CompareShips)
+- Design: docs/design/ship-generator.md (rungs 2 to 5 planned)
+
+### Every Ship Size in 3D: the Zone View, Ship Generator Rung 1 (2026-12-18)
+Press Z in the world, or pick Settings > Graphics > Ship zone view, to see every colony ship order
+at full size, side by side past the far end of your ship, smallest first. Each surface is flat in
+its zone kind's colour, unlit. Z steps through whole, cut in half along the spin axis, cut across,
+and off; F9 flies you round them (the mouse wheel speeds the flight up). The shells are the
+generator's plans built in f64 and drawn by a patch tree. The patches are small near the eye and
+large far off, so the 18.7 km million-home module and the 500 m sector car share one budget. Each
+end cap's spoke-lift openings are cut exactly. A saved order or rules file redraws within a
+second, rebuilding only what changed. Maps has a "Ship zones" layer; rigs have the zone_view and
+zone_view_ship showcase verbs.
+- Shell: crates/humanity-ship/src/ship_gen/shell.rs; the world's ship file: crates/humanity-ship/src/drums.rs and data/ship/drums.ron (the lineup, the patch settings, each part's material)
+- Patch tree: crates/humanity-core/src/surface_patches.rs
+- Native: src/engine/zone_view.rs; material type 28 in assets/shaders/pbr/90-fragment-main.wgsl
+- Design: docs/design/ship-generator.md rung 1, docs/design/ship-geometry.md rung 1
+
+### Your Home on the Generated Colony Ship: Ship Generator Goal 3 (2026-12-18)
+You now live on the generated 1,000,000-home colony module (colony_1m), on one cell of its first
+ring's floor, in a homestead built round its lift. The hand-made seed ship (mothership-1, First
+Street, the 55 x 89 m homesteads, the cabins and the hull wrap) is gone, on the operator's yes. The
+ship is drawn round you in its materials, always: the floor's soil running away up the curve of the
+ring on both sides, the glass roof's panes letting the sky and the sun through, the hull beyond.
+- **The home** (data/homes/homestead.ron): one person on one 21 x 34 m cell. A 5 x 8 m house of
+  wood round the pillar (the trunk of utility lines, the spiral stair and a 1,600 kg lift's shaft
+  in one column at the eye of the Fibonacci spiral), four greenhouses (cool, warm, temperate,
+  tropical), a hens' coop and open grass. Its furniture and growing beds are
+  data/machines/home_cell.ron: bed, wardrobe, kitchen, desk, the home's command seat and server,
+  the wet room, the respawn pod by the lift, the greenhouses' beds and towers (the acre's two
+  households, home.ron and home_solo.ron, stay as files no start names).
+- **The home pod and the lift** (data/ship/home_pod.ron; added the same day): an 8 x 8 m concrete
+  room 18 m under every plot, on the underside's floor. The one under your home holds the cell's
+  workshop (workbench, smelter, electronics bench, mushroom cabinet), its battery, CO2 scrubber,
+  cistern, greywater recycler and composter, and its stores (the Barn). Your lift stands in it:
+  call it from the landing beside the house, step in, Shift rides down 18 m in 18 seconds, Space
+  rides up. First Steps is walked to its end at home. The pod's roller door onto the freight lane
+  stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
+  the machines yet.
+- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
+  row pairs nearest halfway along the ring, each with its street (the path round the ring) and
+  front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
+  seed ship's shared places (the Commons with its mess hall, General Services, the South Commons)
+  moved onto cells of their own with their ids, from data/ship/shared_places.ron. Made again from
+  the files at every load, the same on the game and the relay.
+- **The zone view** (Z) now steps your ship alone, every size beside it (the row moved past your
+  ship's hull), and the cuts, which open your ship too. The glass is see-through (looks.ron's
+  `alpha`), and in the materials look the empty cells are open floor.
+- **One start:** the homestead, for one person (data/homes/starts.ron).
+- Native: src/engine/zone_view.rs; the home as before (engine/home_plot.rs, save_slot.rs)
+- Design: docs/design/ship-generator.md section 9, rung 2; docs/design/home-grid.md; docs/design/minimum-home.md
+
+### The Ships in Their Materials: Ship Generator Goal 2 (2026-12-18)
+Press X in the zone view, or pick Settings > Graphics > Ship look, to switch the generated ships
+between their zone colours and their materials. Materials is the default. Each surface is drawn as
+what it is made of, lit by the sun with shadows: the steel hull's 12 x 2.5 m welded plates, the
+roofs' glass panes in their frames, grass and soil on the floor, the radiators' panels, and the
+shield's water where a cut opens it. Air is left out, so a cut shows the floor and the homes. Every
+look is one row of data/ship/looks.ron (pattern, colours, plate size, seam width, roughness), so a
+change in Notepad shows within a second. The patterns are drawn in the shader from metre texture
+coordinates that run on across patches without a seam. Seams and plate shading fade out where they
+would shimmer, from the hull up close to a 15 km ring far off.
+- Looks: data/ship/looks.ron, crates/humanity-ship/src/ship_looks.rs
+- Texture coordinates: crates/humanity-ship/src/ship_gen/shell.rs (`UV_WRAP_M`, `metric`)
+- Native: src/engine/zone_view.rs (material type 29); `ship_look` in assets/shaders/pbr/90-fragment-main.wgsl
+- Design: docs/design/ship-generator.md section 6, "The materials look"
 
 ### Map Label Placement (2026-09-27)
 Star and street names on the Maps views never print over each other: one greedy
@@ -4002,7 +4148,7 @@ Edit (the card fills the form) and Delete (asks first) with Place, Repeat (until
 details; repeats stepped on the reader's own calendar (monthly on the 31st skips shorter months, yearly on 29
 February skips other years). Kept per identity in `<data folder>/calendar/<name>.mine`, sealed under
 `hum/calendar-mine/v1`; a file that does not open is set aside, never written over; locked, the page says my
-events open with the identity. The old `personal.json` calendar part is gone (no migration; it keeps the notes).
+events open with the identity. The old `personal.json` calendar part is gone (no migration; the notes left it on 2026-12-17, "Notes Page").
 On a phone the month and the day stack.
 **Between my own devices (organisations rung 3b, 2026-12-14):** each change to my own events (save, delete) is
 marked unsent in the sealed file and goes, on the next frame, as a note to myself `[[hum:cal:v1]]` to my own
@@ -4043,8 +4189,11 @@ due. No frame goes to any server. The rules: `crates/humanity-protocol/src/calen
   be any case, its repeat may not stop before it starts)
 
 ### Notes Page
-Notes/journal in native UI.
-- Native: `src/gui/pages/notes.rs`
+Notes/journal in native UI. Kept on this device encrypted per identity since 2026-12-17 (BUG-533): one file per identity,
+`<data folder>/notes/<name>.notes`, sealed under `hum/notes/v1`; a file that does not open is set aside, never written
+over; locked, the page says the notes open with the identity. Before that they sat in plain text in `personal.json`,
+which is no longer read (no migration). A new note takes the id after the highest kept one (BUG-532).
+- Native: `src/gui/pages/notes.rs`, `src/gui/notes_store.rs`
 
 ### The data/ browser (the HumanityOS folder place of the Files page since 2026-10-19)
 The developer's browser and editor for `data/` was its own Files page (Platform > Files) until
@@ -4304,7 +4453,7 @@ The operator asked whether a player running in front of the bedroom's mirror wou
 - Native: `src/renderer/mirror.rs` (the reflection camera `reflected_view`, `picture_size`, the levels, `mirror_begin` / `mirror_end`, the counter), `src/engine/mirrors.rs` (`pick`, `choose`, `render`, the glass quads, the mirror probe), `src/renderer/camera.rs` (`Camera::off_axis`), `src/renderer/skinning.rs` (`skin_mirror_twin`), `src/engine/animation.rs` (the twin for the glass, `Person::mirror_only`), `assets/shaders/pbr/90-fragment-main.wgsl` (type 24 with `params2.y = 1`), `80-fragment-shared.wgsl` (`aces_inverse`)
 - Measured (2026-11-21, RTX 4070 at 2560 x 1387, the bedroom mirror 2.25 m away, the machine loaded by other builds so the figures run high): High 1.31 ms of the graphics card and about 2.8 ms of processor submission (744 of the scene's 3,180 draws), Low 0.50 ms; nothing with no mirror in view or at Off.
 - Settings > Graphics > Light and sky > **Mirror reflections** (Off, Low, High; `data/gui/mirror_levels.json`), each level's sharpness and most video memory beside it, the measured `gpu.mirror_scene`, `gpu.mirror_transparent`, `cpu.mirror_scene`, `vram.mirror`, and what the mirrors draw now. Performance page: the Mirrors rows.
-- Showcase: `mirror` ("0" the red twin, a level id, "auto"), `mirror_me` ("0" leaves you out of the reflection), `mirror_probe` (writes `debug/mirror_probe.json`). Rig: `home-bedroom-mirror` (passes counted, your body judged in the glass by the shown/hidden method), `-nobody` (the figure check's red twin), `-away`, `-off`, `-low` (`scripts/lib/mirror-check.js`).
+- Showcase: `mirror` ("0" the red twin, a level id, "auto"), `mirror_me` ("0" leaves you out of the reflection), `mirror_probe` (writes `debug/mirror_probe.json`). Rig: `home-mirror` (the wet corner's mirror since 2026-12-18; passes counted, your body judged in the glass by the shown/hidden method), `-nobody` (the figure check's red twin), `-away`, `-off`, `-low` (`scripts/lib/mirror-check.js`).
 - Design: `docs/design/mirrors.md`; engine rules: `docs/ai/renderer.md` (Mirrors)
 
 ### Hashed alpha under Temporal: one-pass card hair, far tree cards, dithered crossfades (renderer roadmap rung 1b, 2026-11-13)
@@ -5040,12 +5189,13 @@ Every file the game's registries are read from (items, recipes, plants, skills, 
 - Copies that follow: the Crafting page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
 
 ### The home live, and AI watch: build the home by editing its files while you stand in it (hot reload rung 3, 2026-12-12)
-Saving the home's design (`data/homes/<kind>.ron`), the ship file (`data/blueprints/ship_structure.ron`) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, game.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
-- Native: `src/engine/home_reload.rs` (+ `_tests.rs`), `crates/humanity-ship/src/ship_structure.rs` (`HomeDesign::parse`, `ShipStructure::parse_ship_file`), `src/engine/hot_reload_gates.rs`, `src/engine/verbs.rs` (`reload_data` reads the home too), `src/engine/mcp/` (watch mode, `tools::WATCH_TOOLS`), `src/gui/pages/dev.rs` (`draw_watch_card`)
+Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared places (`data/ship/shared_places.ron`; until 2026-12-18 the seed ship's file, deleted with it) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, game.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
+- Native: `src/engine/home_reload.rs` (+ `_tests.rs`), `crates/humanity-ship/src/ship_structure.rs` (`HomeDesign::parse`, `ShipStructure::load_ship_file`: the generated ship made again), `src/engine/hot_reload_gates.rs`, `src/engine/verbs.rs` (`reload_data` reads the home too), `src/engine/mcp/` (watch mode, `tools::WATCH_TOOLS`), `src/gui/pages/dev.rs` (`draw_watch_card`)
 - Dev: `scripts/mcp-server.js` (never closes a watched game), the MCP tool `game_reload_data` (the home's sentence beside the registries')
 
 ### Homes on the ship: plots (increment 1a of docs/design/ship-homes-and-logistics.md, v0.1442.0)
-The ship and the home are separate files: `data/blueprints/ship_structure.ron`
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12, on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
+The ship and the home are separate files: `data/blueprints/ship_structure.ron` (removed)
 holds the Commons, street-1, the corridors, 13 districts and a `plots` list
 (twelve homesteads since 2026-10-04: p1 on the Commons and p2 to p12 down the
 west side of First Street, which runs 1.1 km; `default_plot`; since increment 6, 2026-10-12,
@@ -5062,6 +5212,7 @@ read-only. Dev mode has a Plots and Districts panel in Construction
 increment 6 a plot of the kind the player's start asks for (next entry).
 
 ### Where you live: starts, the Cabin, one save per world (ship homes increment 6, 2026-10-12)
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the homestead is the only start: the Cabin, its block and the apartment start went with the seed ship. The rest of this entry (one save per world, the relay handing out plots, the Characters page) stands.
 The kinds of home a player can start in are data, read by the relay and the game alike: Cabin
 and Homestead offered (the Homestead the default), Apartment shown greyed until there is an
 apartment block. Each row names its design, plot kind, households (Family/Solo now lives here,
@@ -5088,7 +5239,7 @@ sentence, the household choice where it belongs, Choose, and a "What it is like"
 by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_size`,
 `the_stage_keeps_its_room_at_every_size`, `every_control_on_the_picker_answers_a_click`,
 `the_character_stands_in_the_middle_of_the_stage`).
-- Data: `data/homes/starts.ron`, `data/homes/shipped/cabin.ron` (the player's copy `data/homes/cabin.ron`), `data/machines/cabin.ron`, `data/places/cabin_seed.json`, `data/asteroids/belt.ron`, `data/blueprints/ship_structure.ron` (`cabins-1`, c1 to c16, `commons-2`), `data/blueprints/zone_types.ron`
+- Data: `data/homes/starts.ron`, `data/homes/shipped/cabin.ron` (removed; the player's copy `data/homes/cabin.ron` (removed)), `data/machines/cabin.ron` (removed), `data/places/cabin_seed.json` (removed), `data/asteroids/belt.ron`, `data/blueprints/ship_structure.ron` (removed; `cabins-1`, c1 to c16, `commons-2`), `data/blueprints/zone_types.ron`
 - Native: `crates/humanity-ship/src/starts.rs` (`Starts`, `HomeAnswer`, `refusal_words`), `src/engine/save_slot.rs` (`wanted`, `fresh_save`, `follow`, `home_for`, `on_game_message`), `crates/humanity-systems/src/persistence/live_save.rs` (`ActiveHome`, the choices waiting for a fresh save, `set_aside_erased`), `src/save_load.rs` (`apply_onto_running_world`, `starting_kit`), `crates/humanity-systems/src/persistence.rs` (`SaveSlot`, `slot_path`, `ShipPlace`, `ShipMeals`), `src/engine/home_plot.rs` (`add_join_fields`, `guest_arrival`), `src/engine/world_load.rs` (`refresh_home_content`), `crates/humanity-ship/src/ship_space.rs` (`air_spaces_for`), `src/gui/pages/where_you_live.rs`, `src/gui/pages/showroom.rs`, `src/gui/pages/settings.rs`, `src/gui/pages/homes.rs`, `src/engine/ipc.rs` (`choose_start`, `pairing`, `meal`, `water`, `home_session`)
 - Server: `src/relay/handlers/game_state.rs` (`JoinHome`, `assign_home`, `HomeAssignment::add_to_welcome`), `src/relay/handlers/home_plots.rs` (`handle_home`, `answer_home`), `src/relay/storage/plots.rs` (`claim_plot`, `held_by`, `free_of`)
 - Web: `web/chat/chat-home.js` (palette item `openWhereYouLive` in `data/commands.json`)
@@ -5110,8 +5261,8 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `src/engine/neighbour_rooms.rs` (which neighbours are lit, their rooms and lamps), `src/engine/neighbour_gardens.rs` (the gardens' jobs, beds and draws), `src/renderer/room_probes.rs` (`room_ambient_with_unlit`, `ROOM_UNLIT_SHIFT`, `table_order`, `pick_room_counted`, `pack_plot`), `assets/shaders/pbr/85-room-gi.wgsl` (`gi_pick_room`'s plot rows), `src/renderer/room_probes_gpu.rs` (`set_room_gi_neighbours`, ambient-only rooms), `assets/shaders/room_probes_update.wgsl` (`cs_ambient`'s unlit first arrival), `src/engine/plant_pass.rs` (`GroupJob::cap_share`), `crates/humanity-ship/src/home_structure.rs` (`OpenSpan::thickness`), `src/relay/handlers/ship_world.rs` (`quest_places`)
 - Tests: `room_probes::tests::an_unlit_lamp_lights_its_room_with_its_first_arrival`, `neighbour_rooms::tests::a_neighbour_s_room_is_lit_within_range_and_dark_beyond`, `neighbour_rooms::tests::a_fragment_outside_every_room_tests_each_plot_once`, `neighbour_gardens::tests::a_neighbour_s_bed_draws`, `neighbour_gardens::tests::a_design_s_soil_beds_are_its_garden`, `ship_world::tests::the_explore_quest_lists_no_passage`
 
-**A neighbour's glass is glass: their yards in the sun like your own (2026-11-14, BUG-307, docs/design/sun-cascades.md "a neighbour's roof is glass").** A neighbour's home used to be baked all opaque, its glass roof drawn as the concrete ceiling over its whole plot, house and yard, and the hull's top plating, open over every glass zone roof (your own home's among them), closed over every neighbour's plot; since the near sun view draws the homes and the hull near you into the sun's shadow map, the two put every neighbour's yard and upper rooms in shade at noon (82.6 of 255 against your own yard's 199.8). Now a neighbour's glass roof is drawn with the zones' glass roofs (the transparent ceiling pass), its glass slabs with the glass floors, and the hull is open over it, so the sun comes through as through your own; its walls, solid slabs, trim and an opaque roof (the cabin's steel, under shut plating) still cast, so each house's shadow across its own yard at a low sun stays. Showcase `{"neighbour_glass":"0"}` brings back the opaque bake and the shut plating (the red twin, same boot).
-- Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (`hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
+**A neighbour's glass is glass: their yards in the sun like your own (2026-11-14, BUG-307, docs/design/sun-cascades.md "a neighbour's roof is glass").** A neighbour's home used to be baked all opaque, its glass roof drawn as the concrete ceiling over its whole plot, house and yard, and the hull's top plating, open over every glass zone roof (your own home's among them), closed over every neighbour's plot; since the near sun view draws the homes and the hull near you into the sun's shadow map, the two put every neighbour's yard and upper rooms in shade at noon (82.6 of 255 against your own yard's 199.8). Now a neighbour's glass roof is drawn with the zones' glass roofs (the transparent ceiling pass), its glass slabs with the glass floors, and the hull is open over it, so the sun comes through as through your own; its walls, solid slabs, trim and an opaque roof (the cabin's steel, under shut plating) still cast, so each house's shadow across its own yard at a low sun stays. Showcase `{"neighbour_glass":"0"}` brings back the opaque bake and the shut plating (the red twin, same boot). Since 2026-12-18 the seed ship's hull plating is gone with it (ship generator goal 3, on the operator's "Yes, delete them"); the generated ship's shell is drawn by `engine/zone_view.rs`, so only the neighbour's glass half of this entry stands.
+- Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (removed; `hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
 - Tests: `neighbours::sky_tests::a_neighbours_open_yard_sees_the_sky_as_your_own_does`, `home_structure::mesh_tests::a_neighbours_shell_keeps_its_glass`, `hull::tests::shipped_hull_profile_wraps_the_shipped_ship` (the yards gate over Row Street's open yards, `home-shadow-metrics.mjs --yards`, went with Row Street on 2026-12-11)
 
 ### The home's data model: one machine catalog, furniture apart, rows from the trunk (minimum-home rung 1, 2026-12-12)
@@ -5128,7 +5279,7 @@ room, the cabin's at its door), and a machine in the home is placed from it, so 
 the trunk. The trunk's lines have rows in `data/piping/pipe_materials.ron`: 6 inch steel for the
 water and fire main, 4 inch steel for the coolant, 500 kcmil copper at 380 A for power, each with
 its source (findings 54 and 55); the 3/4 inch copper that was called the main is a branch line.
-- Data: `data/machines/catalog.ron`, `data/machines/*.ron` (`overrides`), `data/homes/homestead.ron`, `data/homes/cabin.ron` and their shipped copies (`trunk`), `data/places/seed.json` (the kitchen, workshop and bathroom), `data/items.csv` (`toaster_0`), `data/piping/pipe_materials.ron` (`steel_sch40_4`, `steel_sch40_6`, `thhn_500_kcmil`), `docs/reference/findings/2026-11-01-pipe-and-cable-routing-rules.md` (54, 55)
+- Data: `data/machines/catalog.ron`, `data/machines/*.ron` (`overrides`), `data/homes/homestead.ron`, `data/homes/cabin.ron` (removed) and their shipped copies (`trunk`), `data/places/seed.json` (the kitchen, workshop and bathroom), `data/items.csv` (`toaster_0`), `data/piping/pipe_materials.ron` (`steel_sch40_4`, `steel_sch40_6`, `thhn_500_kcmil`), `docs/reference/findings/2026-11-01-pipe-and-cable-routing-rules.md` (54, 55)
 - Native: `crates/humanity-ship/src/machines/catalog.rs` (`MachineCatalog`, `written_defs`), `crates/humanity-ship/src/machines.rs` (`MachineHome::overrides`, `resolve_catalog`, `parse`, `override_problems`, `ZoneRect::frame`, `zone_world_pos`), `crates/humanity-ship/src/ship_structure.rs` (`HomeDesign::trunk`, `machine_frame`), `crates/humanity-core/src/embedded_data.rs` (the catalog built in), `scripts/lib/home-furniture.js` (`readCatalog`, `readTrunk`, `readShippedHome`)
 - Tests: `crates/humanity-ship/src/machines/catalog_tests.rs`, `machines::tests::a_homes_rows_are_measured_from_its_trunk`, `a_save_writes_no_catalog_and_keeps_the_overrides`, `no_household_overrides_a_type_the_ship_places`, `run_materials::tests::the_shipped_trunk_rows_carry_the_acres_design_load`, `scripts/tests/home-furniture.test.js`. Design: `docs/design/minimum-home.md` (section 15, rung 1), `docs/design/home-machines.md`
 
@@ -6352,8 +6503,8 @@ Data-driven quest progression from RON files. 10 objective kinds: Gather, Craft,
 - **Travel** is done while the player stands in the place AND it is the current step (`destinations_here`): walking past a place earlier does not count. A destination can be `at: Some(OwnFrontDoor(out_m: 1.5))` instead of a fixed `pos`: the doorstep of the player's OWN front door, on whichever plot they were given (the Commons for a family plot, First Street for a street plot), published every frame from the assembled ship (`front_door_of`, `publish_front_door`, `FRONT_DOOR_KEY`). A step line can say what the door opens on with `{front_door_opens_on}` (`step_text`). A guest (no plot, the home put away) has no front door aboard, and cannot build or craft at the home's stations either, so a guest's opening waits until they hold a plot or play solo.
 - Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) walks the whole opening on the shipped data with the real systems, plus one test per new kind, the HUD's 64 characters for every step of every shipped quest on every plot, the names each step quotes, and a returning player; `every_shipped_home_has_what_the_starter_quests_need` (`crates/humanity-ship/src/machines.rs`) checks both shipped homes have the food, the seeds, the tower, the stations and every recipe input the chain uses.
 
-**Each start has its own opening (ship homes increment 6, 2026-10-12).** A new character is given its start's `opening` (data/homes/starts.ron): the Homestead's First Steps above, or the Cabin's **Settling In** (`gs_first_steps_cabin`): check your vitals, walk to the mess hall, take a meal at the serving counter, visit the recreation room, head home to your cabin door. The mess hall and the recreation room are destinations of a new kind, `at: Some(NearestVolume(zone_type: ...))`: the ship's labelled volume of that zone type nearest the player's own front door (nearest where they stand, for a guest), the place being its whole floor plus the destination's radius (the ship's volumes are published every frame beside the front door, `publish_front_door`, `SHIP_PLACES_KEY`). The Quests page never offers another start's opening (`ship::starts::opening_quests`).
-- Data: `data/quests/getting_started.ron` (`gs_first_steps_cabin`), `data/entities/destinations.ron` (`mess_hall`, `recreation`), `data/homes/starts.ron` (`opening`)
+**Each start has its own opening (ship homes increment 6, 2026-10-12).** A new character is given its start's `opening` (data/homes/starts.ron): the Homestead's First Steps above. (The Cabin's **Settling In**, `gs_first_steps_cabin`, went with the cabin start and the seed ship on 2026-12-18.) The mess hall and the recreation room are destinations of a new kind, `at: Some(NearestVolume(zone_type: ...))`: the ship's labelled volume of that zone type nearest the player's own front door (nearest where they stand, for a guest), the place being its whole floor plus the destination's radius (the ship's volumes are published every frame beside the front door, `publish_front_door`, `SHIP_PLACES_KEY`). The Quests page never offers another start's opening (`ship::starts::opening_quests`).
+- Data: `data/quests/getting_started.ron` (`gs_first_steps`), `data/entities/destinations.ron` (`mess_hall`, `recreation`), `data/homes/starts.ron` (`opening`)
 - Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) (`the_cabin_opening_walks_on_this_data`, `the_mess_hall_is_the_nearest_one`), `crates/humanity-systems/src/quests/mod.rs` (`a_shared_place_aboard_is_its_whole_floor`)
 
 **The survival chains, rung 1 (2026-11-20, docs/design/quest-chains.md section 4.3).** Eight offered or chained quests that teach water, food, rest, clean hands and first aid, each fact sourced in the data and refuted before it shipped: Water First (look at Hydration, fill and drink bottles, take in 2.5 L in one day, hold Hydration at 60 or more for a day), Food First (2,000 kcal in one day) and its branches Keep It and Grow Your Own (plant a crop, harvest a lettuce you grew and eat it; 2026-11-21), A Night's Sleep (Energy 25 or more for two days; a regular sleeper's day ends tired and above the line since Energy reaches it after 17 waking hours, Williamson and Feyer 2000, no nap needed), Clean Hands (Waste 75 or less for three days), Ready for Accidents and When Water Leaves You (mix and drink oral rehydration salts). Homestead start only (`QuestDef::starts`) until the per-start test (P10). The engine pieces:
@@ -6857,11 +7008,11 @@ decision-briefs Brief 1) generalized it into a whole vessel:
   walled tube (floor, sides, glass-or-steel lid) and cuts walkable door apertures through both zones'
   perimeter shells in mesh AND collision. Straight/axis-aligned v1 with specific validation rejections;
   editor Corridors section; save prunes broken rows.
-- **The Commons (v0.768, pure data)**: the seed ship's communal hall - a 34x55x8 glass-roofed commons
+- **The Commons (v0.768, pure data)**, removed 2026-12-18 with the seed ship (ship generator goal 3, on the operator's "Yes, delete them"): the seed ship's communal hall - a 34x55x8 glass-roofed commons
   zone with a 3x3 aeroponic tower grove (tank-watered, composter-fed like the home garden), apothecary
   towers + mushroom rack, three open-fronted Trading Post stalls, and a 10 m glass gallery from the
   home's east door. Zero engine code - the architecture's proof.
-- **The Hull Wrap (v0.769)**: lofted plating swept through data-driven silhouette stations scaled to
+- **The Hull Wrap (v0.769)**, removed 2026-12-18 with the seed ship (ship generator goal 3, on the operator's "Yes, delete them"; the generated ship's shell replaces it, `engine/zone_view.rs`): lofted plating swept through data-driven silhouette stations scaled to
   the cluster's real bounds (long-axis auto-detect), taper clamps that never slice a pressurized box,
   top cutouts over every glass roof + corridor lid, double-sided plating (look up through glass and see
   hull), greebles (engines/radiators/masts) as data rows. Regrows on any structure edit; H key /
@@ -6869,11 +7020,11 @@ decision-briefs Brief 1) generalized it into a whole vessel:
   Dev pin: showcase `{"hull":"0"}` hides it as H does (released with "1" before every other vantage;
   the ship-first-street vantage uses it to see the homes along First Street, 2026-10-05).
 - Native: `crates/humanity-ship/src/ship_structure.rs` (zones + corridors, load/save/adopt, merged meshes),
-  `crates/humanity-ship/src/home_structure.rs` (the per-zone body incl. shell cuts), `crates/humanity-ship/src/hull.rs` (profile +
+  `crates/humanity-ship/src/home_structure.rs` (the per-zone body incl. shell cuts), `crates/humanity-ship/src/hull.rs` (removed; profile +
   loft + greebles), `crates/humanity-ship/src/wall_collision.rs` (`ship_wall_segments` + shell-cut gaps),
   `crates/humanity-ship/src/machines.rs` (per-zone clamping)
-- Data: `data/blueprints/ship_structure.ron` (the seed ship: home + Commons + gallery),
-  `data/blueprints/hull_profile.ron` (silhouette stations, margin, greebles - screenshot-tunable)
+- Data: `data/blueprints/ship_structure.ron` (removed; the seed ship: home + Commons + gallery),
+  `data/blueprints/hull_profile.ron` (removed; silhouette stations, margin, greebles - screenshot-tunable)
 
 ### Interior Walls + Wall Materials (v0.552, v0.585)
 Walls are corner-node segment chains with per-wall material, per-wall thickness (down to a 1 mm screen),
@@ -7075,7 +7226,7 @@ call site. Chosen in Settings > Gameplay > "Where you live", which replaced "Hom
 (Family / Solo, one setting per install in `AppConfig.home_variant`, now gone). Takes effect the
 next time you enter the world, not live mid-session.
 - Native: `crates/humanity-ship/src/machines.rs` (`home_ron_path`), `src/save_load.rs` (`ActiveHome`), `crates/humanity-ship/src/starts.rs` (`Starts::household`), `src/gui/pages/where_you_live.rs` (`draw_settings_section`), `src/gui/pages/settings.rs` (`draw_gameplay_content`)
-- Data: `data/machines/home_solo.ron`, `data/machines/cabin.ron`, `data/homes/starts.ron`
+- Data: `data/machines/home_solo.ron`, `data/machines/cabin.ron` (removed), `data/homes/starts.ron`
 
 ### The Home page as cards that use the width (2026-10-30)
 The operator, of the Home page: "everything is left aligned. There's a ton of unused space ... We
@@ -7646,7 +7797,7 @@ asks). The world's entry skips its drawing without a GPU and names what it skipp
 windowed frame after its clock and by the headless walk; the settles, the Respawn button's settle
 and the doors run inside it, before anything draws. `HumanityOS --sim walk --route FILE
 [--without-wall X,Z]` (`just sim-walk`, `src/engine/sim_walk.rs`) enters the homestead that way and
-walks the storeys rig's route (`scripts/sim-walk-route.js` writes it from the rig's plan), reporting
+walks the cell homestead's route (`scripts/sim-walk-route.js` writes it from `scripts/lib/cell-walk.js`; the storeys rig's until the two-storey homestead went on 2026-12-18), reporting
 leg by leg where the body went, every floor stood on, the rooms the HUD would name, the fastest
 step, the holds a wall cut short and whether it crossed the leg's wall line. Home storage at the
 start is seeded by the sim side for both the windowed game and the soak

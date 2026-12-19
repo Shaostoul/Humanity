@@ -1,5 +1,11 @@
 # Ship superstructure: from one home box to a mothership
 
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them"): the hand-made seed ship this page built is deleted, with its Commons,
+First Street, corridors, districts and the hull wrap (`hull.rs`, `hull_profile.ron`). The world's
+ship is generated ([ship-generator.md](ship-generator.md)); the zones themselves stay, made from its
+plan (`crates/humanity-ship/src/ring_plots.rs`). What follows is the plan and its increments as
+they were built.
+
 **Checked against the code 2026-12-11:** increment A's note now says where the home lives (its own
 design file, `data/homes/<kind>.ron`, placed at a plot as zone "home") and that each home with its own
 air breathes its own space; see [home-and-ship-structure.md](home-and-ship-structure.md).
@@ -31,7 +37,7 @@ primitive - it is plurality and connection:
 ### A. ShipStructure: many zones (the foundation, direction-independent)
 
 > SHIPPED (v0.754): `crates/humanity-ship/src/ship_structure.rs` (ShipZone/ShipStructure + one-time
-> adoption of a legacy home_structure.ron), `data/blueprints/ship_structure.ron`
+> adoption of a legacy home_structure.ron), `data/blueprints/ship_structure.ron` (removed)
 > (the old home file migrated outright as zone "home"), per-zone meshes/collision/
 > door panels/lights, `MachineInstance.zone` (default "home") with per-zone clamping,
 > and the editor's Ship zone selector (combo + Add zone + label/purpose/origin +
@@ -137,7 +143,7 @@ being its 3rd door and the commons' entrance its 1st:
 
 ### D. The hull wrap (what makes it LOOK like a ship)
 
-> SHIPPED: `crates/humanity-ship/src/hull.rs` (headless loft math) + `data/blueprints/hull_profile.ron`
+> SHIPPED: `crates/humanity-ship/src/hull.rs` (removed; headless loft math) + `data/blueprints/hull_profile.ron` (removed)
 > (embedded fallback). The profile is stations `(at 0..1, half-width scale, height scale)`
 > lofted along the cluster's LONGER horizontal axis around the AABB + `margin`; the loft is
 > CLAMPED so plating never slices a zone box or corridor tube (tapers only bite where the

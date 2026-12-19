@@ -857,6 +857,10 @@ mod tests {
     /// Vec3(4.0, 3.0, 0.15) } and the validator refused it: Refusal { reason: BadTurn, why: None,
     /// detail: "0.00 degrees from a whole quarter turn about the vertical" }" (and
     /// `validate_pose_refuses_and_canonicalises` went red with it).
+    ///
+    /// Since 2026-12-18 p2 is the generated ship's (21 x 34 m, wherever the generator stands it),
+    /// and the aims inside it and the stacked room are measured from its corner; the seed ship's p2
+    /// (corner (0, 0, 99), 55 x 89 m) held them at fixed ship metres until then.
     #[test]
     fn every_shareable_pose_the_placer_makes_passes_validate_pose() {
         let reg = shipped();
@@ -865,6 +869,9 @@ mod tests {
         assert!(ids.contains(&"wood_foundation") && ids.contains(&"wood_wall") && ids.contains(&"roof"), "{ids:?}");
         let frames = frames();
         let p2 = frames.get("plot:p2").expect("plot p2");
+        assert!(p2.size.x >= 18.0 && p2.size.z >= 30.0, "p2 holds the aims below: {:?}", p2.size);
+        // A point on p2's floor, `x` and `z` metres from its corner, in ship metres.
+        let on_p2 = |x: f32, z: f32| Vec3::new(p2.origin.x + x, p2.origin.y, p2.origin.z + z);
 
         // An empty world, anywhere: validate_pose looks at no frame.
         let empty = hecs::World::new();
@@ -880,8 +887,8 @@ mod tests {
                     }
                 }
                 // Inside plot p2, the relay's whole check gives back the placer's pose.
-                for (x, z) in [(20.6, 140.4), (8.0, 110.0), (44.5, 170.49)] {
-                    let pose = placement_pose(bp, Vec3::new(x, 0.0, z), turns, &empty, &reg, None);
+                for (x, z) in [(8.6, 10.4), (8.0, 6.0), (14.5, 24.49)] {
+                    let pose = placement_pose(bp, on_p2(x, z), turns, &empty, &reg, None);
                     let local = p2.to_local(&pose);
                     match pose_in_frame(bp, p2, &local) {
                         Ok(exact) => assert!(
@@ -898,20 +905,20 @@ mod tests {
 
         // Stacked, on p2: a foundation, four walls on it, a roof on them.
         let mut room = hecs::World::new();
-        let c = Vec3::new(20.0, 0.0, 140.0);
+        let c = on_p2(10.0, 14.0);
         build(&mut room, &reg, "wood_foundation", c, 0);
         build(&mut room, &reg, "wood_wall", c + Vec3::new(0.0, 0.0, -2.0), 0);
         build(&mut room, &reg, "wood_wall", c + Vec3::new(0.0, 0.0, 2.0), 0);
         build(&mut room, &reg, "wood_wall", c + Vec3::new(-2.0, 0.0, 0.0), 1);
         let wall = build(&mut room, &reg, "wood_wall", c + Vec3::new(2.0, 0.0, 0.0), 1);
         let roof = build(&mut room, &reg, "roof", c, 0);
-        assert!((wall.position.y - 0.2).abs() < 1e-5 && (roof.position.y - 3.2).abs() < 1e-5, "the room really is stacked");
+        assert!((wall.position.y - c.y - 0.2).abs() < 1e-5 && (roof.position.y - c.y - 3.2).abs() < 1e-5, "the room really is stacked");
         let mut stacked_seen = 0;
         for bp in &shared {
             for turns in 0..4u8 {
                 for (dx, floor, dz) in [(0.0, 0.0, -2.0), (2.0, 0.0, 0.0), (0.4, 0.0, 0.3), (0.0, 3.2, 0.0)] {
                     let pose = placement_pose(bp, c + Vec3::new(dx, floor, dz), turns, &room, &reg, None);
-                    if pose.position.y != floor {
+                    if pose.position.y != c.y + floor {
                         stacked_seen += 1;
                     }
                     let what = format!("stacked room, aim ({dx}, {floor}, {dz}) from its middle, {turns} turns");
@@ -957,6 +964,9 @@ mod tests {
     /// Seen red 2026-10-05 with the grid check removed from `validate_pose`: `["30 cm off the
     /// grid: want Some(OffGrid), got None", "2 mm off the grid on z: want Some(OffGrid), got
     /// None"]`.
+    ///
+    /// Since 2026-12-18 on the generated ship's p2 (21 x 34 m), measured from its corner; the seed
+    /// ship's p2 (corner (0, 0, 99), 55 x 89 m) at fixed ship metres until then.
     #[test]
     fn validate_pose_refuses_and_canonicalises() {
         let reg = shipped();
@@ -1032,21 +1042,24 @@ mod tests {
         let c = canonicalise(bp, &near_zero);
         assert_eq!(c.position.to_array().map(f32::to_bits), [0, 0, 0], "plain zeros: {c:?}");
 
-        // In a frame: plot p2 (corner (0, 0, 99), 55 x 89 m).
+        // In a frame: plot p2 (21 x 34 m), its corner wherever the generator stands it.
         let frames = frames();
         let p2 = frames.get("plot:p2").unwrap();
-        let ship = placement_pose(bp, Vec3::new(30.0, 0.0, 140.0), 1, &hecs::World::new(), &reg, None);
-        let mut sent = p2.to_local(&ship);
+        let on_p2 = |x: f32, z: f32| Vec3::new(p2.origin.x + x, p2.origin.y, p2.origin.z + z);
+        let ship = placement_pose(bp, on_p2(10.0, 14.0), 1, &hecs::World::new(), &reg, None);
+        let exact = p2.to_local(&ship);
+        let mut sent = exact.clone();
         sent.position.x += 0.0004;
         let kept = pose_in_frame(bp, p2, &sent).expect("a proper wall in p2's yard");
-        assert_eq!(kept.position, Vec3::new(30.0, 0.0, 41.0), "kept exact, measured from p2's corner");
+        assert_eq!(kept.position, exact.position, "kept exact, measured from p2's corner");
+        assert!((kept.position - Vec3::new(10.0, 0.0, 14.0)).length() < 0.5, "the wall stands where it was aimed: {}", kept.position);
         assert_eq!(kept.rotation, quarter_turn(1));
-        let over_the_line = p2.to_local(&placement_pose(found, Vec3::new(20.0, 0.0, 98.0), 0, &hecs::World::new(), &reg, None));
+        let over_the_line = p2.to_local(&placement_pose(found, on_p2(4.0, -1.0), 0, &hecs::World::new(), &reg, None));
         // (Transform has no PartialEq, so the refusals are compared by their codes.)
         let refused = |b: &Blueprint, local: &Transform| pose_in_frame(b, p2, local).err().map(|r| r.reason);
         assert_eq!(refused(found, &over_the_line), Some(Reason::OutsideFrame));
-        let sunk = Transform { position: Vec3::new(30.0, -1.5, 41.0), ..kept.clone() };
-        let lifted = Transform { position: Vec3::new(30.0, 38.0, 41.0), ..kept.clone() };
+        let sunk = Transform { position: kept.position + Vec3::new(0.0, -1.5, 0.0), ..kept.clone() };
+        let lifted = Transform { position: kept.position + Vec3::new(0.0, 38.0, 0.0), ..kept.clone() };
         assert_eq!(refused(bp, &sunk), Some(Reason::OutOfBounds));
         assert_eq!(refused(bp, &lifted), Some(Reason::OutOfBounds), "a 3 m wall standing at 38 m reaches 41 m");
         let tilted_and_outside = Transform { rotation: turned(45.0), ..over_the_line };

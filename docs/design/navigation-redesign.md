@@ -1,4 +1,4 @@
-# Navigation redesign: the Menu button, the breadcrumb, the bell and the Notifications page
+# Navigation redesign: the Menu button, the breadcrumb, the chat button and the notices
 
 <!-- planned files: data/gui/breadcrumb_separators.json data/gui/vignettes.ron -->
 
@@ -8,7 +8,9 @@ what the website needs to mirror it). Rungs 4 to 7 are still plan. **Section 13,
 2026-12-14 as a choice of the top bar (13.10), its sections and WIP badge the same day (13.11), then
 white words, the bell's band, the page's tint and the lit word's colour cycle (13.12), then the tint
 to the window's edges, every corner's border and the WIP letters along their slant (13.13), the
-clock and a door into the world on the two left corners' bands (13.14), the rest planned (13.8), three questions for the operator still open (13.9).** Section 10's questions 1 to 4 and
+clock and a door into the world on the two left corners' bands (13.14), the rest planned (13.8), three questions for the operator still open (13.9). On 2026-12-18 the bell became the
+chat button, opening the chat in a box on any page, and the notices became a place in the chat
+(13.17), on both apps.** Section 10's questions 1 to 4 and
 6 were decided on 2026-11-30 by the orchestrator on the operator's "we need to get that menu fixed"
 (the doc's own recommendations), not in the operator's own words. First written 2026-11-23 from the
 operator's words on his phone
@@ -34,7 +36,7 @@ the "?" on a phone were fixed the same day (Part A, section 9). Everything else 
 | The double top menu: the primary row (categories, More, the button-display switch, the bell, "?") and the secondary row | `src/gui/pages/escape_menu.rs`, data in `data/gui/navigation.json` | 48 and 40 points; on a phone the two rows cost 88 points of 843 |
 | Back and Forward | `docs/design/navigation.md` rung 2, `src/gui/history.rs` | already drawn at the left |
 | The button-display switch ("Aa", Both, IconOnly, TextOnly) | `state.nav_display_mode`, `NavDisplayMode::next` (cycles), `nav.display_mode` words | one button that cycles; hard to know what the next press gives |
-| The notices bell, its count and a small panel | `src/gui/notice_panel.rs`, `widgets/notice_bell.rs`; web twin in `web/chat/chat-notify.js` and the shell | notifications.md section 3, item 3; entries open their conversations |
+| The notices bell, its count and a small panel (since 2026-12-18 the chat button and the Notices in the chat, 13.17) | `src/gui/notice_panel.rs` (removed), `widgets/notice_bell.rs`; web twin in `web/chat/chat-notify.js` and the shell | notifications.md section 3, item 3; entries open their conversations |
 | RGB cycle tokens | `theme.ron`: `animations_enabled`, `nav_separator_animation`, `nav_active_border_animation`, the `anim` codes (OFF, SOLID, RGB_CYCLE, PULSE) | the active tab's border and the row separator already cycle |
 | The "?" help toggle | `src/gui/pages/keymap.rs` `draw_help_toggle` | its panel lists the desktop's keys; hidden on a phone since 2026-11-23 |
 
@@ -700,11 +702,12 @@ again when saved, a copy built into the exe, read by the website's generator), g
 **The colours and sizes**, theme tokens in `data/gui/theme.ron` with accessors in `theme.rs` and
 rows in Settings > Appearance ("The four corners"): `realm_life` `#BB5566`, `realm_system`
 `#767676`, `realm_play` `#228833`, `realm_society` `#4477AA` (the operator's red, grey, green and
-blue of 2026-12-14, question 3 and 13.11, in shades that hold white words, 13.12), `realm_bell`
-`#66CCEE` (the bell's band, 13.12), `realm_corner_size` (the diagonal style's triangle), and
+blue of 2026-12-14, question 3 and 13.11, in shades that hold white words, 13.12), `realm_chat`
+`#66CCEE` (the chat button's band, 13.12; `realm_bell`, the bell's, until 13.17), `realm_corner_size` (the diagonal style's triangle), and
 `realm_area_alpha` and `realm_area_depth` (the page's tint, question 2, built early in 13.12). Rung
-3 adds `realm_grow_ms` (13.3). A corner's icon and slanted word are white (`text_strong`, 13.12);
-the two bands, yellow and light cyan, take the dark ink, the one that reads on them.
+3 adds `realm_grow_ms` (13.3). A corner's icon and slanted word are white (`realm_ink`, since
+13.15 a token of its own; it was `text_strong`, which a light theme makes black); the bands, light
+and bright as they are, take the dark ink, the one that reads on them.
 
 **The choice.** The Top bar choice (the Menu's last chapter and Settings > Appearance) gains a
 third, "Four corners", on a computer: `nav_top_bar: "Corners"` in config.json. A phone is never
@@ -735,7 +738,7 @@ offered it (13.6), and a saved one draws the one-row bar there.
 5. **One chat** at the bottom right, in the world and out of it (13.1, "One chat, not two").
 6. **The title screen** as the four realms' blocks, and the big screen's four cards (section 12).
 7. **Phones:** the Menu page grouped by the four realms in their colours (question 5).
-8. **The website** (below).
+8. **The website** (below; built 2026-12-17, 13.15).
 9. **Making it yours:** corner shapes and border effects, corners movable on an ultrawide screen,
    words along the edges, a key and a gamepad button for each corner, a count on each corner, peek,
    a left-handed mirror (13.6's lists), each one data.
@@ -751,7 +754,9 @@ points and 500 triangles along the edges on the TV); rung 9's border effects and
 cycle (13.12) asks for no frame: a computer draws every frame anyway (engine/redraw.rs), and the
 corners never show on a phone, the one device that draws only on change.
 
-**The website mirror** (rung 8): `scripts/gen-navigation.js` writes the realms into `shell.js`
+**The website mirror** (rung 8, built 2026-12-17 as 13.15 says, where it differs from this plan:
+Play's corner opens Play's realm like the others, and the door band opens /download):
+`scripts/gen-navigation.js` writes the realms into `shell.js`
 (`NAV_REALMS`: each realm's words, corner, colour token and groups, an entry left out where it has
 no website address); `scripts/gen-theme-css.js` gives the four colours as CSS custom properties
 (`--realm-life` and the rest); the shell draws the corners as four fixed elements at 768 pixels
@@ -791,7 +796,7 @@ website's phones keep the Menu page.
 ### 13.10 Built: rung 1 (2026-12-14)
 
 Checked against the code 2026-12-14: `src/gui/pages/menu/corners.rs`, `src/gui/navigation.rs`,
-`src/gui/pages/menu/{mod,bar,prefs}.rs`, `src/gui/pages/escape_menu.rs`, `src/gui/notice_panel.rs`,
+`src/gui/pages/menu/{mod,bar,prefs}.rs`, `src/gui/pages/escape_menu.rs`, `src/gui/notice_panel.rs` (removed),
 `src/gui/bottom_strip.rs`, `data/gui/navigation.json`, `data/gui/theme.ron`.
 
 Rung 1 of 13.8, built with the recommended answers to 13.9 so that each answer, when the operator
@@ -930,7 +935,7 @@ And on "Society's section holds the bell":
 
 Checked against the code 2026-12-14: `src/gui/pages/menu/corners.rs` (`ink`, `lit_word`,
 `bell_band`, `band_rect`, `band_shape`, `bell_rect`, `vignette`, `vignette_mesh`),
-`src/gui/notice_panel.rs`, `src/gui/widgets/notice_bell.rs` (`notice_bell_on`),
+`src/gui/notice_panel.rs` (removed), `src/gui/widgets/notice_bell.rs` (renamed) (`notice_bell_on`),
 `src/gui/pages/menu/wip_badge.rs`, `src/gui/pages/escape_menu.rs` (`menu_time`, `channeling_color`),
 `src/gui/pages/settings.rs` (the four corners' rows), `data/gui/theme.ron`, `src/gui/theme.rs`.
 
@@ -960,7 +965,9 @@ What was built:
   is its face, edged white while the pointer is on it or its list is open
   (`notice_bell::notice_bell_on`). Its hint now opens by the bell, at the bottom of the window,
   instead of under the top menu's rows. Society's section now ends at its corner's word, as Play's
-  and System's do. The band's colour is a row in Settings > Appearance.
+  and System's do. The band's colour is a row in Settings > Appearance. (Since 13.17 the bell is
+  the chat button on the same band, `corners::chat_band` and `chat_rect`, `chat_button::chat_button_on`,
+  and the token `realm_chat`, "Chat button band".)
 - **The page's tint** (`corners::vignette`; since 13.13 it reaches the window's edges and runs
   round the corners' shapes): a colour bleed from the edge ring, the operator's first
   design, in the colour of the realm you are in. The page between the two bars takes the realm's
@@ -1135,3 +1142,392 @@ the door's band, ink and press, with Play's corner still opening Play's pages (n
 colours and their ink (added to 13.11's and 12's), the tint running round both (changed: the left
 slants hold bands now), and one frame a second when idle (changed from none). The four snapshots
 were drawn again with the clock held to 2026-12-15 14:03:09 UTC.
+
+### 13.15 The corners at 100%: an audit, its fixes, and the website (2026-12-17)
+
+The operator, 2026-12-17: "Let's spin up a subagent to focus on the four corner menu. I really want
+to get that working 100%." So every control in the two bars was SEEN, not inferred: its rect read
+back at six window sizes (2560 x 1440, the TV, down to 640 x 480), a Tab walk from nothing held, the
+pointer rested on each, and the GPU snapshots drawn at the TV, 1280 x 720, 800 x 600 and 150%, over
+each realm, in a light theme, with the pointer on a corner and on the clock, and with the notices
+open. What that found, and what changed:
+
+1. **The keyboard reached the corners last.** Tab went Back, Menu, the path, the clock, the WIP
+   badge, the door, and only then Life, System, Play and Society, then the bell: egui gives the
+   keyboard in the order widgets are made, and the corners were made after both bars. Now Life is
+   made first (`corners::draw_first`, before the bar) and the rest in reading order (`corners::draw`:
+   System, the bottom bar with the door, Society), so Tab reads Life, Back, Menu, the path, the
+   clock, the WIP badge, System, Play, the door, Society, the bell, then the page.
+2. **A narrow window squeezed the path, then broke.** At 800 wide the clock left the page's own name
+   12 points ("H · /"); at 640 it ran over the WIP badge and System's corner. The clock now gives way
+   first: it shows only when the whole path fits beside it (`bar.rs` `path_width`), so it never
+   costs the path a word, and it is drawn only where it fits before System's section
+   (`clock::fits`). It shows on the TV, a full HD screen and 1280 wide. Below about 560 points the
+   corners themselves no longer fit (no window minimum exists): an open question, below.
+3. **The bell took presses on its own square alone**, 26 points of a band 64 wide and 48 tall, while
+   the clock, the door and the WIP badge take theirs across their band. Now the band's middle takes
+   the press (`notice_bell::notice_bell_on`, its `hit`), laid out from where its Area stands: first
+   built at a rect of the screen's, the Area grew to 204 x 400 points as egui kept it on the screen,
+   and Society's corner stopped taking the pointer at all.
+4. **The corners' white was the theme's `text_strong`**, which a light theme makes black (2.6 to 1 on
+   Society's blue). The corners' icons and slanted words now have their own token, `realm_ink`,
+   white by default and a row in Settings > Appearance (The four corners); a light theme leaves it
+   white, as 13.12 asks.
+5. **`wip.badge_hint` sat outside the `wip` group** of en.json as a flat dotted key, which the
+   website's word lookup could not find; it moved into the group.
+6. **The website had no corners** (rung 8). Built, below.
+
+Checked against the code 2026-12-17: `src/gui/pages/menu/corners.rs` (`draw_first`, `draw`,
+`draw_corners`, `ink`, `frame_shapes`), `src/gui/pages/menu/bar.rs` (`draw`, `level_widths`,
+`path_width`), `src/gui/pages/menu/clock.rs` (`fits`), `src/gui/pages/escape_menu.rs`
+(`draw_nav_bar`), `src/gui/widgets/notice_bell.rs` (renamed) (`notice_bell_on`), `src/gui/notice_panel.rs` (removed)
+(`draw`), `src/gui/theme.rs` (`realm_ink`), `src/gui/pages/settings.rs` (its row);
+`web/shared/shell.js` (`navTopBar`, `navBarFill`, `navCornersTop`, `navCornersApply`,
+`navClockBand`, `navWipBand`, the corners' CSS), `web/pages/menu-app.js` (`listPages`),
+`scripts/gen-navigation.js` (`webRealms`), `scripts/gen-theme-css.js` (the realm properties).
+
+**The website's corners (rung 8).** The website mirrors the desktop app's, from the same file:
+
+- `scripts/gen-navigation.js` writes `NAV_REALMS` (each realm's words, corner, colour token and
+  groups) and `NAV_REALM_STYLE` into `shell.js`'s generated block, with the bands' words in its
+  word list; `scripts/gen-theme-css.js` gives the eight realm colours (`--realm-life` to
+  `--realm-ink`), the tint's strength and depth, the corner size, the bar's height and the active
+  border's width as CSS properties, the same in the light theme.
+- The choice: Four corners joins Top bar on the Menu page, on a screen wider than 768 pixels (the
+  phone width the website already uses), its choices A to Z; `nav_top_bar: "corners"` in
+  `humanity_settings`. A phone with it saved draws the one-row Menu bar, as the desktop app's does.
+- Life's section holds Back, Forward, the Menu button and the path, its slanted end just after the
+  path's last word, then the clock band; System's section has the WIP badge on its end; a bar along
+  the bottom holds Play with the door band and Society. The sections are clipped polygons in the
+  realm's colour, the triangles in the corner ink, the unlit corners dimmed, the lit one's word
+  cycling through the menu's colours with an underline (held still under reduced motion), and the page
+  takes the lit realm's colour at the window's edges (four gradients, the same strength and depth).
+- A corner opens `/menu#life` (and the rest): the Menu page holding that realm alone, its groups and
+  pages A to Z in the language shown (`Intl.Collator`); `/menu` lists all four. The path's last word
+  is the realm there, as in the app.
+- The clock is a `<time>` on its band, ticking each second, in this computer's time or UTC as
+  Settings' Time zone says; it opens the Calendar. The WIP badge opens the same popup as the app's
+  (the sentence, the version, What this means), Escape or a click outside closing it.
+- The door opens the download page, its hint saying why (`realm.door_hint_web`: the world you walk
+  into is in the desktop app). Play's pages that exist only in the app list there too and link to
+  the download page, dimmed and saying In the desktop app, as the Menu page
+  already did.
+- No bell on the website's Society corner: the website's bell stays in the chat page's header, the
+  only place its notices come from (notifications.md, "Where the bell sits").
+- The site's own footer (GitHub, Mirror, Privacy, Content policy, Take Tour) stands on the bottom
+  bar. Folded, it goes wholly below the window, its fold tab staying on the bar's top edge; unfolded,
+  it rests on the bar. In the rows the opaque warning strip covers a folded footer, but the corners'
+  bar is see-through between Play and Society, and there the folded footer's links showed, cut by
+  the window's edge (seen live in a browser 2026-12-18, fixed the same day; `shell.js`, the
+  `:root[data-topbar="corners"] .site-footer.collapsed` rules; corners-web.test.js, the folded
+  footer test, red before). Checked against the code 2026-12-18.
+
+Tests: `corners_tests.rs` `tab_reads_the_bars_left_to_right`, `nothing_in_the_bars_overlaps_at_any_width`
+and `every_control_in_the_bars_answers_the_pointer` (new, each seen red on the code before its fix),
+the bell's band press and the ink in light and dark themes (added to 13.12's); the website's
+`scripts/tests/corners-web.test.js` (new: the choice and a phone, the realms from the file, the
+corners' links, names and hints, the lit realm, the clock's words and the door's link; all five red
+on the shell as it stood before). Snapshots added: `corners_small`, `corners_narrow`,
+`corners_large`, `corners_light`, `corners_system`, `corners_play`, `corners_society`,
+`corners_hover`, `corners_hover_clock`, `corners_bell` (now `corners_chat_box`, 13.17); a hover snapshot takes one more warm-up pass
+(`ui_snapshots.rs` `render_page_png_pointer`), since a corner's Area is laid out unseen on its first.
+
+Cost: no new per-frame work but one path measured twice (a handful of text widths egui has laid
+out already); the website's corners are a dozen elements and CSS, the clock one text change a
+second.
+
+**Open, for the operator** (asked 2026-12-17 with the snapshots):
+
+1. The unlit corners' words are grey (`text_secondary`) and the lit one's cycles; 13.12's "white
+   text on all text by default" may mean white for all four.
+2. The corner icons sit in the very tip, 18 points in a 48-point triangle: bigger, or as they are?
+3. Rung 2 now: Four corners the computer's default, the two rows and the Aa cycle removed, the path
+   named by realm.
+4. A window narrower than about 560 points: the one-row Menu bar there, as on a phone?
+5. Which of rungs 3 to 9 and Play's pages (play-pages.md) count as the corners at 100%.
+
+### 13.16 His first look: the hover, the bell, the clock, and two proposals (2026-12-17)
+
+The operator's problem first, in his words: "The problem I was experiencing is I don't see the four
+corner menu on my desktop." His config held `"nav_top_bar": null`, which a computer reads as the two
+rows (`prefs::top_bar`): the corners show only once Top bar > Four corners is chosen, in Settings >
+Appearance or on the Menu page. Whether they become what a computer starts with is 13.15's open
+question 3, his call. He switched them on and wrote, with screenshots:
+
+> "First issue is we need to somehow improve the chat box at the bottom. Do you see how it spans the
+> entire bottom? We shouldn't have it that way. The society button is technically the chat. What if
+> we some how merge that chat area into the society button? I don't like how I have to click open in
+> chat or show more. Also, it shows 1 unread but the notification icon isn't lit up. We're getting
+> closer."
+
+> "Also, the way the buttons highlight as I mouse over them is almost imperceptible. We need to make
+> it more drastic so people with poor vision see it clearly."
+
+> "Now that I think about it we need to update this corner too some how. The forward and back
+> buttons, the menu button, the H icon. IT's all... weird. Kind of redundant with the menu button.
+> Clicking the life button opens up the life menu. The other two menu texts are... extra? Clicking on
+> life brings up the full menu. So we don't need the menu button that also brings up the same menu.
+> When I click the menu button it doesn't have the red tint like when I click on life. How do you
+> think we could best improve this?"
+
+Built the same day:
+
+7. **Whatever is under the pointer is plain to see, in the whole app.** Hover was `bg_tertiary`, a
+   background his theme makes #010101, over buttons whose own face is #040404: under the pointer a
+   button got DARKER. And the universal button set its own fill and stroke, which egui keeps whatever
+   the pointer does, so its hover was a one-point growth. Now the hover has tokens of its own:
+   `hover_fill` (a see-through white, 8%) laid over the control's own colour (`Theme::hover_over`),
+   and an outline `hover_outline_width` (2 points) wide in `hover_outline` (white) round it
+   (`Theme::hover_stroke`), each a row in Settings > Appearance. egui's own widgets take the fill
+   and the outline's colour from `apply_to_egui`, at their resting stroke's width: egui takes a
+   state's stroke width out of a button's margin, so with the hovered stroke at 2 points every
+   button that sets its own stroke came out 2 points narrower and shorter under the pointer and
+   sprang back while pressed (measured; the screen video's start-volume test caught it as a press
+   landing 2 points off). The full-width outline is painted after layout, so it takes no room: the
+   universal button and the short buttons side by side (`compact_button`, which until then did not
+   change at all under the pointer) pick their fill from the response egui already holds for the id
+   they are about to take and draw the outline from their own response; every hand-drawn hover that
+   used `bg_tertiary` takes them (the bars' Back, Forward, Aa, More and Menu buttons, the path's
+   levels, the Menu page's Back, the Library's tiles and rows, a chat attachment's box, the media
+   buttons); a corner under the pointer gets the outline round its triangle and its word's cell, a
+   band (the clock, the WIP badge, the door, the bell) round its band. On a coloured ground the
+   outline takes a colour that stands out from it (`Theme::hover_stroke_on`: the hover outline where
+   it reaches 3 to 1 there, else black or white): white was under 2 to 1 on the clock's light pink,
+   seen in its snapshot, so the light bands are outlined in black, inside the band's edge (centred on
+   it, half the line fell on the dark bar and the rest read as a hairline). The website: `--bg-hover` and
+   `--bg-card-hover` are the hover fill (its alpha converted: the app mixes a see-through colour in
+   linear light, a browser in sRGB, so the website takes 31% to look like the app's 8%; and the
+   midnight and oled presets no longer set faint greys of their own), `--hover-outline` and
+   `--hover-outline-width` new, and
+   theme.css's hover rule outlines every button, select, tab, option and the bar's corners and path
+   (inside the control's edge, before the focus ring, which wins); the light theme lays a
+   see-through black and outlines in near-black. In the shipped theme a card under the pointer is
+   2.7 to 1 from itself at rest (it was 0.97), the words on it 6.3 to 1, and the outline 21 to 1;
+   on the defaults' lighter card the words still read at 4.6 to 1. The fill was first 22%: mixed in
+   linear light that made the face #848484 and the words on it 3.1 to 1, too faint for the poor
+   vision this is for (seen in the snapshots, measured at #818181); 12% still left the defaults'
+   words at 4.0 to 1.
+8. **The bell and the unread count agree.** They count different things on purpose: the bell counts
+   notices, what calls for you (a message to you, a mention, a reply, a room set to every line), and
+   the strip counted conversations with anything unread, and a room is at mentions unless set
+   otherwise, so #local's ordinary line was unread without being a notice. Now, with no notice
+   waiting and a conversation unread, the bell carries an accent dot where its count would stand,
+   says so to a screen reader, and its panel says how many conversations are unread, with Open Chat
+   (notifications.md, "Where the bell sits"). The website's bell does the same for the rooms its chat
+   marks unread.
+9. **The clock said 03:32 the next day at 7:32 in the evening.** Not a bug in 13.14: his Time zone
+   setting is UTC (`"timestamp_zone": "utc"`), and the clock follows it, as the times beside messages
+   do. But nothing on the clock said so, and a press opened the Calendar on this computer's date, a
+   day before the one the clock read. Now in UTC the clock says so after the time (`realm.clock_utc`,
+   both apps), and a press opens the Calendar on the day the clock shows (`calendar::show_day`).
+10. **The cost guard failed under load** (1.571 ms in v0.1591.0's release run, 1.648 the day before;
+   both passed alone). The bound is 4 ms now: a blow-up is several times the frame, while other
+   sessions' compiles make a test build up to half again slower (alone, 1.08 ms).
+
+**Proposed, not built: two mocks on his own screenshot**, sent 2026-12-17 for his answer:
+
+- **The chat folded into Society.** With the corners, the strip across the bottom goes: the chat
+  takes a band in Society's colour along the outside of the bell's band (the same slant), the room's
+  name, its newest line and the unread count on it. One press opens a panel risen from the band: the
+  room, the others to switch to, the last messages with a New line, a box to answer in, and the whole
+  Chat page one link away. No Open in Chat, no Show more. Society's corner still opens Society's
+  pages. A phone keeps its own bar and footer.
+- **The top-left without the Menu button and the path.** With the corners, the corners are the menu:
+  Life, Back and Forward (bigger, clearer faces), then the clock. The path duplicated what the lit
+  corner, the tint and the Menu page's "You are here" already say, and its H a second home beside
+  Life's house. The Menu page's other chapters move: its Help and its display choices (how buttons
+  show, the separator, Top bar) into System's contents, System being how the app works. The other
+  two bars and a phone keep their Menu button. Every page then takes its realm's tint however it was
+  reached, which ends the Menu button's untinted Menu page.
+
+Checked against the code 2026-12-17: `src/gui/theme.rs` (`hover_fill`, `hover_outline`,
+`hover_outline_width`, `hover_over`, `hover_stroke`, `apply_to_egui`), `src/gui/widgets/button.rs`
+(`show`), `src/gui/pages/menu/corners.rs` (`paint`, `band_shape`), `src/gui/pages/menu/bar.rs`
+(`paint_button`, the Menu button), `src/gui/pages/escape_menu.rs`, `src/gui/widgets/notice_bell.rs` (renamed)
+(`paint_dot`, `label_with`), `src/gui/notice_panel.rs` (removed) (`draw_panel`), `src/gui/pages/menu/clock.rs`
+(`shown`, `utc`, `draw`), `src/gui/pages/calendar.rs` (`show_day`), `src/gui/widgets/button.rs`
+(`compact_button`); `scripts/gen-theme-css.js`,
+`web/shared/theme.css` (the hover rule), `web/shared/shell.js` (`navClockWords`, the bar's hover),
+`web/chat/chat-notify.js` (`unreadChats`, `renderBell`), `web/chat/chat-ui.js` (`renderUnreadDots`).
+
+Tests: `corners_tests.rs` `every_control_in_the_bars_is_plain_under_the_pointer` and
+`the_hover_is_plain_in_the_shipped_theme_and_the_defaults` (new), the clock's test now holding its
+UTC words and the day a press opens; `button.rs`
+`a_button_under_the_pointer_takes_the_hover_fill_and_outline` and
+`a_button_keeps_its_size_under_the_pointer` (the universal button's variants and the short
+buttons, at rest, under the pointer; red at 2 points), and `notice_bell.rs`
+`an_unread_conversation_puts_a_dot_on_the_bell` (new; `chat_button.rs`
+`an_unread_conversation_puts_a_dot_on_the_button` since 13.17). Snapshots: `corners_hover_back` and
+`corners_bell_dot` (new; `corners_chat_dot` since 13.17); every corners snapshot drawn again, the clock now reading UTC.
+
+### 13.17 The bell opens the chat: the chat box, the Notices in the chat, the tint round the box (operator, 2026-12-18; built the same day)
+
+His words, with screenshots of the Chat page (the bell's popup open over it) and of the Society page
+(the chat footer's line across the window's bottom):
+
+> "We need to work on the society tab. I think the bell should just open chat. Notifications can be
+> a channel in the chat, like the scratch pad and what not. That way things are in predictable
+> locations. Then we could just have a resizable box appear for the chat at the bottom right. Like
+> the button expands. The top left of the box remains the chat icon but when expanded it collapses
+> the chat window. This way the chat window can look the same in the society window too and all
+> other pages. Then when you expand chat and are on the life page the vignette could change. The
+> chat would have the blue facing inwards to the chat and the red of life would adjust to the edge
+> of the expanded chat.
+>
+> I'm not liking how the current chat line spans the full width of the window."
+
+It answers 13.16's first issue ("we need to somehow improve the chat box at the bottom. Do you see
+how it spans the entire bottom?"). Built whole, native first, the website mirrored:
+
+1. **The chat button, in the bell's place in every top bar.** In the two rows, the corner square
+   left of the help button; at the end of the one-row bar; with the four corners, on the band along
+   Society's slanted end (13.12's band, its token renamed `realm_chat`, "Chat button band" in
+   Settings > Appearance). The chat icon, the red pill of notices not opened yet (nothing, the
+   number, then 99+), and with none the accent dot while a conversation is unread (13.16); a screen
+   reader hears "Chat, 3 notices not opened yet, unread conversations: 2"
+   (`widgets/chat_button.rs` `label_with`). Every press: on a page, open the box, or close it; on
+   the Chat page, Back to where you were (the box is never on Chat, which is the chat); on a phone,
+   the Chat page (no room for a box). Alt+C does the same (`data/keybinds.toml` `chat_box`, the F1
+   list's row in `data/keymaps.ron`).
+2. **The chat box** (`src/gui/chat_box.rs`): at the bottom right, standing on the bottom strip (the
+   warning and the update line, or the corners' bottom bar), its top at most under the top menu,
+   the footer's layer (`Layer::Footer`, 30), over the page and under its windows and popups. It
+   opens 440 by 480 points, never smaller than 320 by 240 unless the window is, never wider than nine
+   tenths of the window, resized from its top and left edges, and both its open state and its size
+   are kept (config.json `chat_box`, read leniently). **Its top-left corner is the chat button
+   again**, lit, and closes it, as he asked. Beside it: Open in Chat (the whole page, on the same
+   conversation), how many conversations are unread, and the conversation's name. **One chat, not
+   a second:** the Chat page's own rooms list, conversation, rows, composer (with its tools: Attach,
+   search, pins, which the footer left out) and send path, the same open conversation and draft
+   (`pages/chat.rs` `before`, `windows`; `pages/chat/conversation.rs` `draw_open`;
+   `composer::Place::Box`), and the Chat
+   page's windows (a call, the room's information) over it. At 600 points wide or more the rooms
+   stand beside the conversation (a third of the box, 170 to 280 points); narrower, Rooms shows them
+   in place of the conversation and a pick opens it, as a phone's Chat page does. When the box
+   leaves the text box under 200 points beside its tools (search, pins, the help, Attach, Send:
+   their width measured, `composer.rs` `BOX_TEXT_MIN`), the bar stacks as a phone's does: the text
+   box across the width, Attach, the tools' menu and Send in a row under it. Escape does not
+   close it: it is not a popup, and Escape keeps its job of closing what pops up; its corner and
+   Alt+C close it.
+3. **The Notices, a place in the chat** (`src/gui/pages/chat/notices.rs`): a row just under the
+   scratch pad in the chat's list, its count in the same red pill, opening the list where a
+   conversation would show (its Clear, its note that it is kept only until HumanityOS closes, each
+   entry opening its conversation: in the box when opened from the box, on the page from the page).
+   Its room id is `app:notices`, this device's, never a server's room, private like the scratch pad.
+   The bell's popup panel is gone (`gui/notice_panel.rs`, removed), and with it the footer
+   (`gui/bottom_strip/chat_footer.rs`, removed) and its Settings row; a tray click, a phone's notice
+   and a desktop notice open through `notices::open_entry` (docs/design/notifications.md, section 3).
+4. **The tint splits round the box** (`corners.rs` `vignette`, `tint`, `chat_colour`): with the
+   corners and the box open, the box is one more shape the page's tint keeps off and runs along, so
+   Life's red (on a Life page) fades out from the box's top and left edges as from the window's;
+   inside the box the chat's own realm colour, Society's blue, faces inward from its edges, at the
+   same strength, as deep as the box's shorter side times the theme's depth, over what is in it (as
+   the page's tint lies over the page). The box is edged in that blue at the active border width.
+   The tint is drawn after the box in the frame (`corners::tint`, called by `frame_ui_run.rs` once
+   the box knows its place), so the two agree on where it is.
+5. **The website** (`web/shared/shell.js`, "The chat button and the chat box"): the same button in
+   the same three places, the same presses and Alt+C (`data/keybindings/web.json`, an `act` row,
+   rebindable under Settings > Keybindings), the same box at the bottom right standing on the strip
+   through `--hos-wip-h`, resized from its top and left edges, kept in the browser
+   (`hos_chat_box`). In it is the Chat page itself (`/chat/?box=1` in a frame of the site), its top
+   menu, strip, footer and buttons hidden, its header folded away as on a phone, its people list and
+   (on a computer's width) its server strip gone. Closed, the box is only hidden, so its chat stays
+   connected and tells the counts to the page around it (`chat-notify.js` `renderCounts`, a message
+   to this site only). With the corners, the page's tint keeps off the box (a notch cut from it) and
+   runs along its top and left edges, and Society's blue faces inward inside it. The Notices are
+   the same place in the chat page's list (`chat-notify.js` `mountRow`, `openNotices`), and the
+   chat page's header bell is gone.
+
+**Decisions made while building (each his to overrule):**
+- The box exists in the two rows and the one-row bar as well as the corners: the footer is gone
+  everywhere, so every top bar needs the way to the chat.
+- Society's blue inside the box shows only with the corners, where the tint is; the two rows have
+  no realm tint to answer.
+- The website's rooms stand beside the conversation at the chat page's own phone width (640 CSS
+  pixels, the box's frame being the page's window), the desktop's at 600 points.
+- **A website page has no chat connected until its box is opened in that tab** (a page is not the
+  always-connected desktop app, and a chat on every page would open a connection per page), so its
+  button shows no counts until then; once opened, closing only hides it.
+- The Notices' row is under the scratch pad, both being this device's own places, above the
+  conversations a server holds.
+
+**Still open with him** (asked through the orchestrator): 13.16's top left without the Menu button
+and the path; what the corners do on a narrow window; whether the corners become what a computer
+starts with (13.15, question 3).
+
+Checked against the code 2026-12-18: `src/gui/chat_box.rs` (`button`, `press`, `shows`, `place`,
+`draw`, `read_kept`), `src/gui/widgets/chat_button.rs` (`chat_button`, `chat_button_on`,
+`label_with`, `notices_label`, `paint_pill`), `src/gui/pages/chat/notices.rs`,
+`src/gui/pages/chat.rs` (`before`, `windows`, `is_private_channel`),
+`src/gui/pages/chat/conversation.rs` (`draw_open`: the Notices or the conversation, for all three),
+`src/gui/pages/chat/phone.rs` (`clear_room_tapped`, `take_room_tapped`),
+`src/gui/pages/chat/phone_header.rs` (`Open::Notices`), `src/gui/pages/menu/corners.rs` (`chat_band`,
+`chat_rect`, `tint`, `vignette`, `chat_colour`), `src/gui/pages/escape_menu.rs` (`chat_button_rect`,
+`chat_slot`, `CORNER_GAP`), `src/engine/frame_ui_run.rs`, `src/gui/bottom_strip.rs`, `src/config.rs`
+(`chat_box`), `crates/humanity-core/src/input/bindings.rs` (`ChatBox`), `data/keybinds.toml`,
+`data/keymaps.ron`, `data/gui/theme.ron` (`realm_chat`); `web/shared/shell.js`, `web/chat/chat-notify.js`,
+`web/chat/chat-ui.js`, `web/chat/layout.css`, `web/chat/phone.css`, `data/keybindings/web.json`.
+
+Tests: `chat_box_tests.rs` (the button opens the box and its corner closes it; the key, and Back on
+Chat; a phone opens Chat; the place; the edges resize and the size is kept; rooms beside or behind
+Rooms; a line typed in the box goes through the Chat page's send path; the edge's colour; the unread
+count; the lenient read), `notices_tests.rs` (never a server's room; the row under the scratch pad
+opening the Notices; an entry opening in the box or on Chat), `corners_tests.rs`
+`the_chat_button_stands_on_its_band_at_societys_end` and `the_tint_splits_round_the_chat_box`,
+`layers_tests.rs` (the box on the footer's layer); `scripts/tests/chat-box-web.test.js` (new) and
+`notify-list-web.test.js` 9 and 10. Snapshots: `chat_button`, `chat_notices`, `chat_box`,
+`chat_box_wide`, `corners_chat_box`, `corners_chat_dot` (in place of `notification_bell`,
+`notification_panel`, `chat_footer_folded`, `chat_footer_unfolded`, `corners_bell`,
+`corners_bell_dot`).
+
+### 13.18 A corner's pages as buttons, for a realm holding few (operator, 2026-12-18; built the same day)
+
+The operator, looking at Play's table of contents (Doing, Start, Your place): "I'm trying to think of
+how we could possibly remove this directory page and instead maybe just have two to four buttons on
+the play button. ... The Play directory feels excessive if we can get this down to 1-3 pages."
+
+Play's pages are being cut down to three in their own lane (Play, the hub, taking in Characters,
+Quests and the Worlds and Servers picker; Your home, taking in Ship status; Inventory, with columns
+for gear, home storage, the fleet and crafting). This part is the corner's: what a press on a corner
+does once its realm holds few pages.
+
+1. **A number in the data, not code**: `realms.buttons_up_to` in `data/gui/navigation.json`, 4 as
+   shipped. A realm holding that many pages or fewer shows them as buttons; more keep the table of
+   contents, so Life, Society and System keep theirs until they shrink too. Each app counts the pages
+   it has (a page not built yet, or with no website address and not desktop-only, is not one), so a
+   realm turns into buttons by itself when pages leave it. Today Play holds seven pages on each app,
+   so its corner still opens its table of contents; once its lane cuts it to three, the same press
+   shows three buttons, with nothing more to change here.
+2. **A press on the corner shows the pages beside it**: over the bottom bar for Play's and
+   Society's, under the top bar for Life's and System's, along the window's edge the corner stands
+   on, edged in the realm's colour, the corner lit while they show. The page stays where it is (no
+   step in the history); the realm's table of contents is still one press away on the Menu page.
+3. **The buttons**: A to Z in the language shown, without group headings (two to four need none),
+   each its icon (as "How buttons show" says) and its name, a finger tall, its hint where the pointer
+   rests or the keyboard lands; the page on screen marked in the realm's colour and said "selected"
+   to a screen reader. On the website a desktop-only page says "In the desktop app" and opens the
+   Download page, as on the Menu page.
+4. **One page opens at once**: a corner with nothing to choose between goes straight to it.
+5. **Closing**: a press on a page opens it and closes the list; so do Escape (the frame's
+   nearest-popup close, engine/frame_keys.rs), a press outside it, and the corner again.
+6. **The keyboard**: the corner pressed with Enter or Space puts the keyboard on the first page; Tab
+   goes on through the rest (they are made right after their corner); Escape on the website gives the
+   keyboard back to the corner.
+7. **The website** (`web/shared/shell.js`, "A corner's pages as buttons"): the same number, written in
+   as `NAV_REALM_BUTTONS_UP_TO` by `scripts/gen-navigation.js`; the corner stays a link to the realm's
+   table of contents (a middle click or a new tab still opens it there) and says `aria-haspopup` and
+   `aria-expanded` while it holds few pages.
+
+**Decisions made while building (each his to overrule)**: four as the number (his "two to four");
+the pages in one A to Z list, not grouped; the buttons beside the corner rather than across the bottom
+bar's free middle, which 13.1 keeps for the game's hotkeys in the world.
+
+Checked against the code 2026-12-18: `src/gui/pages/menu/realm_buttons.rs` (`Opens`, `opens`,
+`pages`, `show`, `popup_id`, `button_id`), `src/gui/pages/menu/corners.rs` (`draw_corners`,
+`corner`), `src/gui/navigation.rs` (`Realms::buttons_up_to`), `data/gui/navigation.json`;
+`web/shared/shell.js` (`navRealmPages`, `navRealmOpens`, `navRealmPop`, `navCornerEl`),
+`scripts/gen-navigation.js` (`webRealms`, `block`).
+
+Tests: `corners_tests.rs` `a_realm_holding_few_pages_shows_them_as_buttons` (and the two tests that
+press Play's corner for its table of contents hold the number at 0, so they keep working as Play
+shrinks); `scripts/tests/corners-web.test.js` 7.

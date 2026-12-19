@@ -13,6 +13,9 @@ the dependency). Planned in writing: rapier rigid bodies for falling debris in
 `src/engine/frame_collide_drive.rs`, `src/renderer/camera.rs` (`CameraController`),
 `crates/humanity-systems/src/surface_walk.rs`, `surface_move.rs`, `falls.rs`,
 `crates/humanity-core/src/physics/` (`landing.rs`, and the dormant `mod.rs`).
+
+**Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
+
 **Data:** `data/game.csv` (gravity and walking speeds), `data/planets/*.ron` (each planet's
 gravity), `data/medical/falls.ron` (what a landing does), `data/gameplay/levels.json` (the walking
 pace levels). **Related:** [gravity-and-movement.md](gravity-and-movement.md) (the forces and the
@@ -122,7 +125,7 @@ The `PhysicsBody` component (`ecs/components.rs`) is attached to nothing. rapier
 - **`data/planets/<id>.ron`** (reloads live): `gravity` and `gravity_curve`.
 - **`data/medical/falls.ron`**: the landing speeds that hurt, and how much.
 - **Walls, doors, stairs and guards** come from the home and ship structure data
-  (`data/homes/<kind>.ron`, `data/blueprints/ship_structure.ron`, the build editor's saves), not
+  (`data/homes/<kind>.ron`, the generated ship's `data/ship/`, the build editor's saves), not
   from a collision file: collision is derived from the same pieces that are drawn.
 - **Not data yet:** the player radius (0.3 m), eye height (1.7 m), knee, step up, guard clearance,
   jump speed and the substep length are Rust constants in `wall_collision.rs`, `footing.rs` and

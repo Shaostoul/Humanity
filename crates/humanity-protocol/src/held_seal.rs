@@ -696,19 +696,20 @@ pub fn acceptance_digest(round: &str, items: &[(String, Vec<String>)]) -> String
 //
 // A grant (a signed action's object id) sits in the held items log and a part is sealed to the
 // owner and the successor, so a grant alone never hands out a part: every request to a held part
-// route carries its caller's key, the time, and a Dilithium3 signature over `purpose\ntime` (the
-// relay's signed-request pattern), and the relay serves the part only to the key the grant belongs
-// to. The purpose starts with its own domain line, [`CALLER_DOMAIN`] (the second review, R6): a
-// chat message is signed over `content\ntime` too and is broadcast, so a signed chat line reading
-// `held_part:...` must never pass for a caller.
-// NOT YET CLOSED, said plainly (the owner branch's third review, S6, 2026-11-21): the domain line alone
-// does not keep a signed chat line out today, because a chat message's content may hold a
-// newline, so a chat line whose content is this very purpose is signed over the same
-// `purpose\ntime` and broadcast to everyone, who could replay it within the five minutes. What
-// closes it is the relay refusing every chat line that begins with a `hum/` domain line, which
-// arrives with the signed-requests branch (src/relay/signed_request.rs, round 2); once both
-// branches are merged, the held caller moves onto that request scheme. NOTE to whoever merges the
-// second of the two: make that move then (it is not done here).
+// route carries its caller's key, the time, and a Dilithium3 signature, and the relay serves the
+// part only to the key the grant belongs to. The signature is the signed request's
+// (crate::signed_request `request_preimage`: `hum/request/v2\n{audience}\n{purpose}\n{time}`),
+// whose purpose is [`caller_purpose`], starting with its own domain line, [`CALLER_DOMAIN`] (the
+// second review, R6).
+// CLOSED 2026-11-22 (BUG-374, the owner branch's third review, S6): until then the caller signed
+// `purpose\ntime`, a chat line's shape, and a chat message's content may hold a newline, so a chat
+// line whose content was this very purpose was signed over the same bytes and broadcast. Both apps
+// now sign the v2 request (src/net/held.rs `Caller::headers`, web/chat/chat-held.js
+// `callerHeaders`), which no chat line can equal, and the relay refuses every chat line that
+// begins with a `hum/` domain line (src/relay/relay.rs, `starts_with_signing_domain`), so even
+// the old shape could not be sent. Held by signed_request.rs
+// `a_held_callers_purpose_is_never_a_chat_line` and src/relay/chat_access_tests.rs
+// `a_chat_line_shaped_like_a_signed_request_is_refused`.
 // The relay (src/relay/handlers/held.rs) and the
 // desktop app (src/net/held.rs) share these; the website's twin is web/chat/chat-held.js
 // `callerHeaders`.

@@ -4180,7 +4180,7 @@ test("voice messages: a friend's is a player that fetches nothing until Play, th
   assert.equal(gets(page, "/uploads/voice-ben.enc"), 1, "Play fetched it once");
   const blob = [...page.blobs.values()].find((b) => b.type === "audio/ogg");
   assert.ok(sameBytes(new Uint8Array(await blob.arrayBuffer()), VOICE_OGG), "the very file, opened with the marker's key");
-  assert.equal(page.fn("dmSafePreview")(marker), word("chat_footer.voice_message"), "a DM list preview says a voice message, never the marker");
+  assert.equal(page.fn("dmSafePreview")(marker), word("chat.preview_voice_message"), "a DM list preview says a voice message, never the marker");
 
   // Cy is no friend: under the default "friends" it asks first and fetches nothing.
   const s2 = await seal(VOICE_OGG);

@@ -513,7 +513,7 @@ mod listing_mapping_tests {
                 "infrastructure": {"channels": 6, "voice_channels": 2, "projects": 4, "total_messages": 2375, "messages_today": 15},
                 "economy": {"active_listings": 5, "total_trades": 1, "total_reviews": 2},
                 "resources": {"total_tasks": 30, "tasks_completed": 21, "tasks_in_progress": 4, "tasks_open": 5},
-                "social": {"total_follows": 8, "total_dms": 9},
+                "social": {"total_dms": 9},
                 "activity": {"most_active_channel": "global", "messages_today": 15, "peak_online": 4}
             }"#,
         )

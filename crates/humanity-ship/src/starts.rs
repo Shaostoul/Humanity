@@ -1,7 +1,7 @@
 //! The STARTS: the kinds of home a new player can start in, as data (ship homes increment 6,
 //! docs/design/ship-homes-increment-6-plan.md section 3.1).
 //!
-//! data/homes/starts.ron holds one row per start (Cabin, Apartment, Homestead): the home design it
+//! data/homes/starts.ron holds one row per start (the homestead alone since 2026-12-18): the home design it
 //! builds, the plot kind it lives on, its households (the old Settings choice of Family or Solo,
 //! now per start), what each of food, water, energy and fertilizer asks of the player by default,
 //! the ship's shared places it relies on, what a new character carries, the home's storage at the
@@ -387,14 +387,15 @@ mod tests {
 
     /// EACH START NAMES ITS OWN OPENING, READ ONCE (the Quests page leaves out every other
     /// start's, lib.rs's Available list). Seen red 2026-10-12 with `opening_quests` returning an
-    /// empty list: "the homestead's opening is listed" failed.
+    /// empty list: "the homestead's opening is listed" failed. The file ships one start since
+    /// 2026-12-18, so one opening.
     #[test]
     fn each_start_names_its_own_opening() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let openings = opening_quests(&data);
         let of = |start: &str| openings.iter().find(|(s, _)| s == start).map(|(_, q)| q.as_str());
         assert_eq!(of("homestead"), Some("gs_first_steps"), "the homestead's opening is listed");
-        assert_eq!(of("cabin"), Some("gs_first_steps_cabin"), "and the cabin's");
+        assert_eq!(openings.len(), the_file().starts.iter().filter(|s| s.opening.is_some()).count(), "one opening for each start that names one");
         assert!(std::ptr::eq(openings, opening_quests(&data)), "read once");
     }
     use std::path::PathBuf;
@@ -409,13 +410,42 @@ mod tests {
             .unwrap_or_else(|e| panic!("data/homes/starts.ron: {e}"))
     }
 
+    /// The repo's file with two made-up starts beside its one, so the rules for choosing among
+    /// several keep their tests now the file ships the homestead alone (the cabin and apartment
+    /// starts went with the seed ship, 2026-12-18): "cabin", offered, on cabin plots, its one
+    /// household "family" in cabin.ron, its opening gs_first_steps_cabin, relying on three shared
+    /// places; and "apartment", not offered, saying why.
+    fn with_two_more() -> Starts {
+        let mut starts = the_file();
+        let mut cabin = starts.starts[0].clone();
+        cabin.id = "cabin".into();
+        cabin.name = "Cabin".into();
+        cabin.sentence = "A room of your own off a shared hall.".into();
+        cabin.design = "cabin".into();
+        cabin.plot_kind = "cabin".into();
+        cabin.households = vec![Household { id: "family".into(), name: "Family".into(), machines: "cabin.ron".into() }];
+        cabin.shared = vec!["mess_hall".into(), "room_bathroom".into(), "recreation".into()];
+        cabin.opening = Some("gs_first_steps_cabin".into());
+        let mut apartment = starts.starts[0].clone();
+        apartment.id = "apartment".into();
+        apartment.name = "Apartment".into();
+        apartment.sentence = "A flat in a block.".into();
+        apartment.design = "apartment".into();
+        apartment.plot_kind = "apartment".into();
+        apartment.offered = false;
+        apartment.not_offered_why = "Apartments come in a later update.".into();
+        starts.starts.push(cabin);
+        starts.starts.push(apartment);
+        starts.validate().expect("the made-up starts keep the file's rules");
+        starts
+    }
+
     /// EACH OFFERED START HAS PLOTS AND ITS PLACES ABOARD (ship homes increment 6, lane 1A): on the
-    /// shipped ship file, every start a player may choose has plots of its kind, and its design
-    /// stands on each of them (`assemble`: the kind, the size, the door); and every shared place
-    /// it relies on (`shared`, zone_types.ron ids) is a zone type and stands aboard, as a labelled
-    /// volume of that type in one of the ship's zones (the mess hall, the cabin block's washroom,
-    /// the recreation room). The Cabin's "the washroom is down the hall" is true only while
-    /// these hold.
+    /// world ship (the generated ring since 2026-12-18), every start a player may choose has plots
+    /// of its kind, and its design stands on each of them (`assemble`: the kind, the size, the
+    /// door); and every shared place it relies on (`shared`, zone_types.ron ids) is a zone type and
+    /// stands aboard, as a labelled volume of that type in one of the ship's zones. A start's
+    /// "the washroom is down the hall" is true only while these hold.
     ///
     /// Seen red 2026-10-12 with the sixteen cabin plots' kind spelt "cabins": "the cabin start
     /// lives on cabin plots, and the shipped ship has none".
@@ -439,9 +469,6 @@ mod tests {
                 assert!(aboard > 0, "the {} start relies on a {place} aboard, and the ship has none", s.id);
             }
         }
-        // The Cabin's places, by name: the mess hall, a bathroom down the hall, the recreation room.
-        let cabin = starts.get("cabin").expect("the cabin row");
-        assert_eq!(cabin.shared, ["mess_hall", "room_bathroom", "recreation"]);
     }
 
     /// The copy built into the exe is the file in the repo, so a fresh install, a throwaway relay
@@ -466,7 +493,7 @@ mod tests {
     /// resolves to the default" failed (it gave the apartment).
     #[test]
     fn an_unknown_or_unoffered_start_is_the_default() {
-        let starts = the_file();
+        let starts = with_two_more();
         let default = starts.default_start().id.clone();
         assert_eq!(starts.resolve(None).id, default);
         assert_eq!(starts.resolve(Some("palace")).id, default, "an unknown start resolves to the default");
@@ -475,8 +502,8 @@ mod tests {
         assert_eq!(starts.resolve(Some("cabin")).id, "cabin");
         assert_eq!(starts.for_plot_kind("cabin").map(|s| s.id.as_str()), Some("cabin"));
         assert_eq!(starts.for_plot_kind("apartment"), None, "no offered start lives on apartment plots yet");
-        assert_eq!(starts.household("homestead", "solo").machines, "home_solo.ron");
-        assert_eq!(starts.household("homestead", "nobody").machines, "home.ron", "an unknown household is the first");
+        assert_eq!(starts.household("homestead", "solo").machines, "home_cell.ron");
+        assert_eq!(starts.household("cabin", "solo").machines, "cabin.ron", "an unknown household is the first");
         assert_eq!(starts.household("cabin", "family").machines, "cabin.ron", "a cabin has one household");
         assert_eq!(starts.household("palace", "solo").machines, starts.household(&default, "solo").machines);
         // The rules a file must keep.
@@ -500,7 +527,7 @@ mod tests {
     /// held home's answer against its JSON) failed, the answer carrying "free_count" for "free".
     #[test]
     fn the_wire_reads_as_written() {
-        let starts = the_file();
+        let starts = with_two_more();
         let cabin = starts.get("cabin").unwrap();
         let apartment = starts.get("apartment").unwrap();
         let held = HomeAnswer {
@@ -566,11 +593,12 @@ mod tests {
     ///
     /// The file ships no draft since 2026-12-11 (the operator deleted the room program's six draft
     /// homes: "Let's go through and delete the old stuff. Since the design is just placeholder."), so
-    /// the test makes one of its own: the cabin's row as a draft of a plot kind nobody else uses.
+    /// the test makes one of its own: the homestead's row as a draft of a plot kind nobody else
+    /// uses.
     #[test]
     fn a_draft_for_developers_is_offered_by_no_server_and_still_loads() {
         let mut starts = the_file();
-        let mut draft = starts.get("cabin").expect("the cabin row").clone();
+        let mut draft = starts.get("homestead").expect("the homestead row").clone();
         draft.id = "draft_cabin".into();
         draft.plot_kind = "draft_cabin".into();
         draft.dev = true;
@@ -588,7 +616,7 @@ mod tests {
     /// Each refusal in plain words: what was asked, what is free instead, and never a key.
     #[test]
     fn a_refusal_says_what_is_free_instead() {
-        let starts = the_file();
+        let starts = with_two_more();
         let (cabin, apartment) = (starts.get("cabin").unwrap(), starts.get("apartment").unwrap());
         assert_eq!(refusal_words(HomeRefusal::Full, cabin, None, &[]), "No cabin is free on this ship right now.");
         assert_eq!(

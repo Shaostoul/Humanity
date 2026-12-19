@@ -533,8 +533,16 @@ impl Camera {
         }
 
         let pos = self.effective_position();
-        let target = self.effective_target();
-        glam::camera::rh::view::look_at_mat4(pos, target, self.rolled_up(target - pos))
+        // The look as a direction, never rebuilt as `target - pos` (2026-12-18): out in the ship's
+        // own frame the camera's numbers reach hundreds of kilometres, where one f32 step is
+        // centimetres, and a direction recovered from a point one metre ahead is rounded to that
+        // step (a review measured mouse-look moving in steps of up to 3.6 degrees at 750 km). Orbit
+        // looks at its target, which is near.
+        let dir = match self.mode {
+            CameraMode::FirstPerson | CameraMode::ThirdPerson => self.forward(),
+            CameraMode::Orbit => (self.orbit_target - pos).normalize(),
+        };
+        glam::camera::rh::view::look_to_mat4(pos, dir, self.rolled_up(dir))
     }
 
     /// The up vector with flight roll applied (v0.890): rotated around the
@@ -1536,9 +1544,10 @@ impl CameraController {
             let wish = self.fly_wish_dir_up(camera, up_axis);
             // Only the LOCAL share of the multiplier is applied to the f32
             // camera position; the world-scale share (above the cap) moves
-            // ship_world_pos in lib.rs (see LOCAL_FLY_MULT_MAX). When the
-            // multiplier is above the cap the ship carries the player, so the
-            // local camera intentionally stays still here.
+            // ship_world_pos in engine/frame_house_power.rs (see
+            // LOCAL_FLY_MULT_MAX), or, riding the ship's own frame, the camera
+            // within it (2026-12-18). Either way that step is taken there, so
+            // the local camera intentionally stays still here.
             if wish.length_squared() > 0.0 && self.fly_speed_mult <= LOCAL_FLY_MULT_MAX {
                 camera.position += wish * self.speed * self.fly_speed_mult.max(1.0) * dt;
             }
@@ -2138,5 +2147,34 @@ mod lens_shift_tests {
 
         cam.lens_shift_x = 0.0;
         assert_eq!(cam.projection_matrix(), unshifted, "at 0 the projection is the one it was");
+    }
+}
+
+#[cfg(test)]
+mod far_view_tests {
+    use super::*;
+
+    /// THE VIEW LOOKS WHERE THE CAMERA POINTS, HOWEVER FAR OUT (2026-12-18): in the ship's own
+    /// frame the camera's f32 numbers reach hundreds of kilometres (the generated ship's frame lets
+    /// go at 917 km), where one f32 step is 6 cm. Rebuilt as `target - pos` from a point a
+    /// metre ahead, the view's direction was rounded to that step, so mouse-look moved in visible
+    /// steps out there. Seen red with the old `look_at_mat4(pos, pos + forward)`: "750 km out, the
+    /// view looks up to 1.66 degrees away from where the camera points".
+    #[test]
+    fn the_view_looks_where_the_camera_points_far_from_the_origin() {
+        let mut cam = Camera::new();
+        cam.mode = CameraMode::FirstPerson;
+        cam.position = Vec3::new(750_000.0, 1_500.0, -2_000.0);
+        cam.pitch = 0.1;
+        let mut worst = 0.0_f32;
+        for i in 0..200 {
+            // A slow turn, about a tenth of a degree a step.
+            cam.yaw = 0.3 + i as f32 * 0.002;
+            let view = cam.view_matrix();
+            // A right-handed view looks down its -Z: the world forward is minus the rotation's third row.
+            let fwd = -Vec3::new(view.x_axis.z, view.y_axis.z, view.z_axis.z);
+            worst = worst.max(fwd.angle_between(cam.forward()).to_degrees());
+        }
+        assert!(worst < 0.01, "750 km out, the view looks up to {worst:.2} degrees away from where the camera points");
     }
 }

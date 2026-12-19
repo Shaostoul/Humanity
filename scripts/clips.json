@@ -306,8 +306,7 @@
       "showcase": {
         "clouds": "1",
         "cloud_cover": "0.35",
-        "weather": "clear",
-        "hull": "0"
+        "weather": "clear"
       },
       "settle_s": 10,
       "record": {

@@ -489,9 +489,17 @@ mod tests {
     use std::time::Duration;
 
     /// A relay on a fresh database, its 200 ms limit on a clock the test moves (`ask` moves it past
-    /// the limit before each ask). Its ship is the shipped one, cabins and all (since lane 1A).
+    /// the limit before each ask). Its ship is the shipped one with a second kind of home on its
+    /// last six plots and a start not offered, both by hand (game_state.rs `with_a_second_kind`,
+    /// `with_a_start_not_offered`): until 2026-12-18 they were the shipped Cabin's sixteen plots and
+    /// the Apartment, which went with the seed ship ("Yes, delete them").
     fn relay(tag: &str) -> (Arc<RelayState>, Arc<ManualClock>) {
         let state = Arc::new(RelayState::new(Storage::open_temp(&format!("home_answer_{tag}"))));
+        {
+            let mut w = state.game_world.try_write().expect("a new relay's world is free");
+            crate::relay::handlers::game_state::with_a_second_kind(&mut w, 6);
+            crate::relay::handlers::game_state::with_a_start_not_offered(&mut w);
+        }
         let clock = ManualClock::new();
         assert!(state.perception_clock.set(clock.clone()).is_ok(), "a new relay has no test clock yet");
         (state, clock)
@@ -511,11 +519,12 @@ mod tests {
     }
 
     /// CHOOSING A HOME CLAIMS ONE ONLY WHEN YOU HOLD NONE (plan 3.5, step 4), and every refusal of
-    /// the plan in its own words: holding none, a cabin is claimed (the first, `chose: true`, the
-    /// free count one less); holding one, `holds_one` naming it; every cabin held, `full`, with
-    /// what is free instead; the Apartment (not offered) and a start no row has, `not_offered`;
-    /// asked twice within 200 ms, `again`; a relay whose ship did not load, `no_ship`. The answer
-    /// to a request names the asker's own plot only.
+    /// the plan in its own words: holding none, a cottage (the second kind) is claimed (the first,
+    /// `chose: true`, the free count one less); holding one, `holds_one` naming it; every cottage
+    /// held, `full`, with what is free instead; a start not offered and a start no row has,
+    /// `not_offered`; asked twice within 200 ms, `again`; a relay whose ship did not load,
+    /// `no_ship`. The answer to a request names the asker's own plot only. (The cottage was the
+    /// Cabin and the start not offered the Apartment until 2026-12-18.)
     ///
     /// Seen red 2026-10-12 with the claim allowed while holding one (the holds-one check taken
     /// out: the claim then kept the held plot and answered it as chosen): "assertion `left ==
@@ -524,64 +533,64 @@ mod tests {
     #[tokio::test]
     async fn choosing_a_home_claims_one_only_when_you_hold_none() {
         let (state, clock) = relay("choose");
-        let (cabins, homesteads) = {
+        use crate::relay::handlers::game_state::{NOT_OFFERED, NOT_OFFERED_WHY, SECOND_KIND};
+        let (cottages, homesteads) = {
             let w = state.game_world.read().await;
-            (w.plot_ids_of_kind("cabin").len() as u32, w.plot_ids_of_kind("homestead").len() as u32)
+            (w.plot_ids_of_kind(SECOND_KIND).len() as u32, w.plot_ids_of_kind("homestead").len() as u32)
         };
-        assert!(cabins >= 2 && homesteads >= 2, "a ship with cabins and homesteads: {cabins} and {homesteads}");
+        assert!(cottages >= 2 && homesteads >= 2, "a ship with cottages and homesteads: {cottages} and {homesteads}");
         let (ann, bo) = ("a11ce0", "b0b0b0");
 
         // Holding none: where she lives is nowhere, every kind's count is whole.
         let a = ask(&state, &clock, ann, "game_home_request", None).await;
         assert_eq!(a.plot, None);
-        assert_eq!((free_of(&a, "cabin"), free_of(&a, "homestead"), free_of(&a, "apartment")), (Some(cabins), Some(homesteads), Some(0)));
+        assert_eq!((free_of(&a, SECOND_KIND), free_of(&a, "homestead"), free_of(&a, NOT_OFFERED)), (Some(cottages), Some(homesteads), Some(0)));
         assert!(a.refused.is_none() && !a.chose && a.message.is_empty(), "{a:?}");
 
-        // None held: a cabin is claimed, the first one.
-        let a = ask(&state, &clock, ann, "game_choose_home", Some("cabin")).await;
+        // None held: a cottage is claimed, the first one.
+        let a = ask(&state, &clock, ann, "game_choose_home", Some(SECOND_KIND)).await;
         assert!(a.chose, "a choice while holding none is made: {a:?}");
         let mine = a.plot.clone().expect("the plot chosen");
-        assert_eq!((mine.kind.as_str(), mine.start.as_str()), ("cabin", "cabin"));
-        assert_eq!(mine.id, state.game_world.read().await.plot_ids_of_kind("cabin")[0], "the first cabin");
-        assert_eq!(free_of(&a, "cabin"), Some(cabins - 1), "one cabin fewer free");
-        // Asked where she lives: that cabin.
+        assert_eq!((mine.kind.as_str(), mine.start.as_str()), (SECOND_KIND, SECOND_KIND));
+        assert_eq!(mine.id, state.game_world.read().await.plot_ids_of_kind(SECOND_KIND)[0], "the first cottage");
+        assert_eq!(free_of(&a, SECOND_KIND), Some(cottages - 1), "one cottage fewer free");
+        // Asked where she lives: that cottage.
         assert_eq!(ask(&state, &clock, ann, "game_home_request", None).await.plot, Some(mine.clone()));
 
         // Holding one: refused, naming hers, nothing claimed.
-        let a = ask(&state, &clock, ann, "game_choose_home", Some("cabin")).await;
-        assert_eq!(a.refused, Some(HomeRefusal::HoldsOne), "holding {} and asking for another cabin is refused holds_one", mine.id);
+        let a = ask(&state, &clock, ann, "game_choose_home", Some(SECOND_KIND)).await;
+        assert_eq!(a.refused, Some(HomeRefusal::HoldsOne), "holding {} and asking for another cottage is refused holds_one", mine.id);
         assert!(!a.chose);
         assert_eq!(a.plot, Some(mine.clone()));
-        assert_eq!(a.message, format!("You already have a home on this ship: a cabin, {}. Moving to another kind of home comes in a later update.", mine.id));
+        assert_eq!(a.message, format!("You already have a home on this ship: a cottage, {}. Moving to another kind of home comes in a later update.", mine.id));
         let a = ask(&state, &clock, ann, "game_choose_home", Some("homestead")).await;
         assert_eq!(a.refused, Some(HomeRefusal::HoldsOne), "nor another kind");
-        assert_eq!(free_of(&a, "cabin"), Some(cabins - 1), "nothing more was claimed");
+        assert_eq!(free_of(&a, SECOND_KIND), Some(cottages - 1), "nothing more was claimed");
         assert_eq!(free_of(&a, "homestead"), Some(homesteads));
 
-        // Not offered: the Apartment in its own words; an id no row has, plainly.
-        let apartment_why = state.game_world.read().await.starts.get("apartment").unwrap().not_offered_why.clone();
-        let a = ask(&state, &clock, bo, "game_choose_home", Some("apartment")).await;
-        assert_eq!((a.refused, a.message.as_str()), (Some(HomeRefusal::NotOffered), apartment_why.as_str()));
+        // Not offered: in its own words; an id no row has, plainly.
+        let a = ask(&state, &clock, bo, "game_choose_home", Some(NOT_OFFERED)).await;
+        assert_eq!((a.refused, a.message.as_str()), (Some(HomeRefusal::NotOffered), NOT_OFFERED_WHY));
         assert_eq!(a.plot, None);
         let a = ask(&state, &clock, bo, "game_choose_home", Some("palace")).await;
         assert_eq!((a.refused, a.message.as_str()), (Some(HomeRefusal::NotOffered), "Palace homes are not offered on this ship."));
         let a = ask(&state, &clock, bo, "game_choose_home", None).await;
         assert_eq!((a.refused, a.message.as_str()), (Some(HomeRefusal::NotOffered), "Those homes are not offered on this ship."));
 
-        // Full: every cabin held by someone; Bo is refused and told the homesteads are free.
+        // Full: every cottage held by someone; Bo is refused and told the homesteads are free.
         {
             let w = state.game_world.read().await;
-            for (n, id) in w.plot_ids_of_kind("cabin").iter().enumerate() {
+            for (n, id) in w.plot_ids_of_kind(SECOND_KIND).iter().enumerate() {
                 if *id != mine.id {
                     let all: Vec<&str> = w.ship_plots.plots.iter().map(|p| p.id.as_str()).collect();
                     state.db.claim_plot(&w.ship_plots.ship_id, &format!("did:hum:filler{n}"), &all, &[*id]).unwrap();
                 }
             }
         }
-        let a = ask(&state, &clock, bo, "game_choose_home", Some("cabin")).await;
-        assert_eq!(a.refused, Some(HomeRefusal::Full), "every cabin held: full");
-        assert_eq!(a.message, "No cabin is free on this ship right now. You can have a homestead instead.");
-        assert_eq!((a.plot.as_ref(), free_of(&a, "cabin")), (None, Some(0)));
+        let a = ask(&state, &clock, bo, "game_choose_home", Some(SECOND_KIND)).await;
+        assert_eq!(a.refused, Some(HomeRefusal::Full), "every cottage held: full");
+        assert_eq!(a.message, "No cottage is free on this ship right now. You can have a homestead instead.");
+        assert_eq!((a.plot.as_ref(), free_of(&a, SECOND_KIND)), (None, Some(0)));
         // The homestead is still his to choose.
         let a = ask(&state, &clock, bo, "game_choose_home", Some("homestead")).await;
         assert!(a.chose && a.plot.as_ref().is_some_and(|p| p.kind == "homestead"), "{a:?}");
@@ -594,24 +603,25 @@ mod tests {
         assert_eq!(again.refused, Some(HomeRefusal::Again), "a second ask in the same instant");
         assert_eq!((again.plot, again.starts.len(), again.message.as_str()), (None, 0, "The server is busy; try again in a moment."));
         clock.advance(Duration::from_millis(199));
-        let raw = serde_json::json!({ "type": "game_choose_home", "start": "cabin" });
+        let raw = serde_json::json!({ "type": "game_choose_home", "start": SECOND_KIND });
         assert_eq!(home_answer(&state, bo, "game_choose_home", &raw).await.unwrap().refused, Some(HomeRefusal::Again), "199 ms later");
 
         // A relay whose ship did not load: no_ship, and nothing else.
         state.game_world.write().await.ship_plots = Default::default();
-        let a = ask(&state, &clock, "c0ffee", "game_choose_home", Some("cabin")).await;
+        let a = ask(&state, &clock, "c0ffee", "game_choose_home", Some(SECOND_KIND)).await;
         assert_eq!(a.refused, Some(HomeRefusal::NoShip));
         assert_eq!((a.plot, a.starts.len(), a.message.as_str()), (None, 0, "This server's ship did not load, so there is no home to choose."));
         assert_eq!(ask(&state, &clock, ann, "game_home_request", None).await.refused, Some(HomeRefusal::NoShip));
     }
 
     /// The answer about a home is the asker's alone: Bo, holding a homestead, asks where he lives
-    /// and is told his own plot and counts; nothing in the message names Ann's cabin or her key.
+    /// and is told his own plot and counts; nothing in the message names Ann's cottage (the hand-made
+    /// second kind; her Cabin until 2026-12-18) or her key.
     #[tokio::test]
     async fn the_answer_names_only_the_askers_own_home() {
         let (state, clock) = relay("only_mine");
         let (ann, bo) = ("a11ce0", "b0b0b0");
-        let annes = ask(&state, &clock, ann, "game_choose_home", Some("cabin")).await.plot.expect("Ann's cabin");
+        let annes = ask(&state, &clock, ann, "game_choose_home", Some(crate::relay::handlers::game_state::SECOND_KIND)).await.plot.expect("Ann's cottage");
         let bos = ask(&state, &clock, bo, "game_choose_home", Some("homestead")).await.plot.expect("Bo's homestead");
         let a = ask(&state, &clock, bo, "game_home_request", None).await;
         assert_eq!(a.plot, Some(bos));

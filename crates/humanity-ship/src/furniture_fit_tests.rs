@@ -96,16 +96,36 @@ fn shipped_homes() -> Vec<(String, HomeDesign, String)> {
             }
         }
     }
+    // And the two-storey homestead with the acre's two households (`crate::test_homes`, 2026-12-18).
+    for file in crate::test_homes::TWO_STOREY_HOUSEHOLDS {
+        out.push((crate::test_homes::TWO_STOREY_KIND.to_string(), crate::test_homes::two_storey_homestead(), file.to_string()));
+    }
     out
 }
 
 /// The household's pieces in the home's own zone as the game draws them (`placements`, with the
 /// home's zone at the design's origin, so the 0.3 m clamp applies as in the game).
 fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
+    placed_in(design, home, "home")
+}
+
+/// `placed` for the pieces in zone `zone`, standing in `design`'s body (the home pod's, `pod_design`).
+fn placed_in(design: &HomeDesign, home: &MachineHome, zone: &str) -> Vec<PlacedMachine> {
     let b = &design.body;
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame() }];
-    let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == "home").map(|i| i.id).collect();
+    let zones = vec![ZoneRect { id: zone.into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame() }];
+    let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == zone).map(|i| i.id).collect();
     home.placements(&HashMap::new(), Some(&zones)).into_iter().filter(|p| in_home.contains(&p.id)).collect()
+}
+
+/// THE HOME POD as a design of its own (2026-12-18, ring_plots `HomePod`): its body, its pieces
+/// measured from its corner (no trunk), so the household's pod rows (zone `home-pod`) are checked
+/// against its walls as the home's are against the home's.
+fn pod_design(like: &HomeDesign) -> HomeDesign {
+    let pod = crate::ring_plots::HomePod::load(&repo().join("data")).expect("data/ship/home_pod.ron loads");
+    let mut d = like.clone();
+    d.body = pod.body;
+    d.trunk = (0.0, 0.0);
+    d
 }
 
 /// A footprint's corners, world (home-local) x and z, as `Footprint::walls` turns them.
@@ -226,6 +246,11 @@ fn flush_at(p: &PlacedMachine, b: &Beside, at: f32) -> String {
 /// off or in, and where its centre would stand flush). `skirting` false checks against the wall
 /// faces alone, the rule before room finishes (the red twin of the skirting test).
 fn fit_problems_with(kind: &str, design: &HomeDesign, file: &str, home: &MachineHome, skirting: bool) -> Vec<String> {
+    fit_problems_in(kind, design, file, home, skirting, "home")
+}
+
+/// `fit_problems_with` for the pieces of zone `zone` (`placed_in`).
+fn fit_problems_in(kind: &str, design: &HomeDesign, file: &str, home: &MachineHome, skirting: bool, zone: &str) -> Vec<String> {
     let walls: Vec<WallSegment> = wall_segments(&design.body)
         .into_iter()
         .filter(|w| matches!(w.kind, SegmentKind::Wall | SegmentKind::Lintel) && w.half_thickness > 0.004)
@@ -235,7 +260,7 @@ fn fit_problems_with(kind: &str, design: &HomeDesign, file: &str, home: &Machine
     let trim: Vec<Run<'static>> = if skirting { runs(&design.body, &[]) } else { Vec::new() };
     let types = home.instance_types();
     let floors: Vec<f32> = design.body.storeys().iter().map(|s| s.floor).collect();
-    let pieces = placed(design, home);
+    let pieces = placed_in(design, home, zone);
     let prints: Vec<Footprint> = pieces.iter().map(Footprint::of_placed).collect();
     let mut out = Vec::new();
     for (i, p) in pieces.iter().enumerate() {
@@ -317,13 +342,14 @@ fn all_problems() -> Vec<String> {
 #[test]
 fn every_placed_piece_is_flush_with_its_wall_and_in_none() {
     let homes = shipped_homes();
-    // The homestead with each of its two households and the cabin (eight files until the room
-    // program's six drafts were deleted on 2026-12-11).
+    // The cell homestead with its household and the two-storey fixture with each of the acre's two
+    // (the homestead's two and the cabin until 2026-12-18; eight files until the room program's six
+    // drafts were deleted on 2026-12-11).
     assert!(homes.len() >= 3, "every shipped design with its households is checked, got {}", homes.len());
     let p = all_problems();
     assert!(p.is_empty(), "{} piece(s) off or into a wall:\n{}", p.len(), p.join("\n"));
 
-    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == "homestead" && f == "home.ron").expect("the homestead's family home is checked");
+    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == crate::test_homes::TWO_STOREY_KIND && f == "home.ron").expect("the two-storey homestead's family home is checked");
     let mut home = MachineHome::load(&repo().join("data").join("machines").join(file)).expect("home.ron parses");
     // The x the pieces are moved to are the home's own, from its corner; a row is written from the
     // design's trunk (minimum-home rung 1).
@@ -355,7 +381,7 @@ fn every_placed_piece_is_flush_with_its_wall_and_in_none() {
 #[test]
 fn a_piece_against_a_wall_stands_against_its_skirting() {
     let homes = shipped_homes();
-    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == "homestead" && f == "home.ron").expect("the homestead's family home is checked");
+    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == crate::test_homes::TWO_STOREY_KIND && f == "home.ron").expect("the two-storey homestead's family home is checked");
     let mut home = MachineHome::load(&repo().join("data").join("machines").join(file)).expect("home.ron parses");
     let walls: Vec<WallSegment> = wall_segments(&design.body).into_iter().filter(|w| matches!(w.kind, SegmentKind::Wall | SegmentKind::Lintel) && w.half_thickness > 0.004).collect();
     let trim = runs(&design.body, &[]);
@@ -407,9 +433,14 @@ fn casing_boxes(f: &Frame) -> Vec<((f32, f32), f32, (f32, f32))> {
 /// takes in a point of a casing part's box (sampled along it and through its depth) at heights both
 /// stand across, by more than `TOL_M`.
 fn casing_problems(kind: &str, design: &HomeDesign, file: &str, home: &MachineHome) -> Vec<String> {
+    casing_problems_in(kind, design, file, home, "home")
+}
+
+/// `casing_problems` for the pieces of zone `zone` (`placed_in`).
+fn casing_problems_in(kind: &str, design: &HomeDesign, file: &str, home: &MachineHome, zone: &str) -> Vec<String> {
     let frames = layout(&design.body, &[]).frames;
     let mut out = Vec::new();
-    for p in placed(design, home) {
+    for p in placed_in(design, home, zone) {
         let f = Footprint::of_placed(&p);
         let hit = frames.iter().find(|fr| {
             casing_boxes(fr).into_iter().any(|((a0, a1), depth, (y0, y1))| {
@@ -453,7 +484,7 @@ fn no_piece_stands_in_a_casing() {
 
     // A floor-standing piece moved to stand across a ground-floor door's casing, on a copy.
     let homes = shipped_homes();
-    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == "homestead" && f == "home.ron").expect("the homestead's family home is checked");
+    let (kind, design, file) = homes.iter().find(|(k, _, f)| k == crate::test_homes::TWO_STOREY_KIND && f == "home.ron").expect("the two-storey homestead's family home is checked");
     let mut home = MachineHome::load(&repo().join("data").join("machines").join(file)).expect("home.ron parses");
     let fr = layout(&design.body, &[]).frames.into_iter().find(|f| f.door && f.floor < 0.01).expect("a cased door downstairs");
     let p = placed(design, &home).into_iter().find(|p| p.pos.1 < 1.0 && p.shape == "box" && p.size.0 < 1.0 && p.size.2 < 1.0).expect("a small box piece on the ground floor");
@@ -464,4 +495,35 @@ fn no_piece_stands_in_a_casing() {
     }
     let moved = casing_problems(kind, design, file, &home);
     assert!(moved.iter().any(|m| m.contains(&p.id)), "a piece standing across a door's casing is caught: {moved:?}");
+}
+
+/// THE HOME POD'S PIECES ARE FLUSH WITH THEIR WALLS, IN NONE, AND IN NO CASING (2026-12-18): every
+/// household with rows in the home pod (zone `home-pod`, data/machines/home_cell.ron's workbench,
+/// smelter, electronics bench, mushroom cabinet, battery, air scrubber, tank, recycler and
+/// composter) checked in the pod's body (`pod_design`) by the rules the home's pieces are, and at
+/// least the nine are there to check.
+///
+/// Seen red 2026-12-18 on the first rows, six findings: "pod_electronics stands 0.005 m off the
+/// 0.015 m skirting of the wall from (0.00, 0.10) to (8.00, 0.10)", the composter 0.035 m off its, and
+/// "pod_tank (cylinder) stands 0.200 m into the wall from (7.90, 2.75) to (7.90, 8.00)" and into
+/// three more: the household's cistern is 1.8 m across, and the 1.18 m between the lift's shaft and
+/// the aft wall held it nowhere. The bench and the composter moved to the flush centres named, and
+/// the tank to a corner of its own (zone `pod-water`, data/ship/home_pod.ron).
+#[test]
+fn the_home_pods_pieces_are_flush_with_their_walls_and_in_none() {
+    let zone = crate::ship_structure::HOME_POD_ZONE_ID;
+    let mut out = Vec::new();
+    let mut checked = 0;
+    for (_, design, file) in shipped_homes() {
+        let home = MachineHome::load(&repo().join("data").join("machines").join(&file)).unwrap_or_else(|| panic!("data/machines/{file} parses"));
+        if !home.all_instances().iter().any(|i| i.zone == zone) {
+            continue;
+        }
+        let pod = pod_design(&design);
+        checked += placed_in(&pod, &home, zone).len();
+        out.extend(fit_problems_in("home pod", &pod, &file, &home, true, zone));
+        out.extend(casing_problems_in("home pod", &pod, &file, &home, zone));
+    }
+    assert!(checked >= 9, "the home pod's pieces are checked: {checked}");
+    assert!(out.is_empty(), "{} piece(s) off or into a wall of the home pod:\n{}", out.len(), out.join("\n"));
 }

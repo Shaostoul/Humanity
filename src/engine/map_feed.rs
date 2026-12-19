@@ -55,6 +55,10 @@ pub(crate) struct FeedInputs<'a> {
     pub spin: f64,
     pub sun: DVec3,
     pub riding: bool,
+    /// In the hull (`aboard_station`): riding is wider since 2026-12-18, the ship's own frame
+    /// reaching past the hull (humanity_ship::station::ride), so out beside the ship you ride and
+    /// are not aboard.
+    pub aboard: bool,
     /// `camera.position` (render frame) and `ship_world_pos` (its origin),
     /// and the camera's look (render frame).
     pub cam_local: Vec3,
@@ -89,7 +93,7 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
         ship_box_m: i.aboard_bounds.map(|(lo, hi)| (lo.as_dvec3(), hi.as_dvec3())),
         earth_spin_rad: i.spin,
         sun_pos_m: i.sun,
-        aboard: i.riding,
+        aboard: i.aboard,
         you_ship_m: i.station_rot.inverse() * (you_world - i.station_pos),
         you_world_m: you_world,
         game_seconds: i.game_seconds,
@@ -108,7 +112,7 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
 /// the room `hud::room_card_at` names for your eye, the HUD's own pick.
 fn where_aboard(state: &EngineState) -> (Option<i32>, Option<(String, String)>) {
     let g = &state.gui_state;
-    let Some(ship) = g.build.ship_structure.as_ref().filter(|_| state.station_ride && g.shell.active_page == GuiPage::Maps) else {
+    let Some(ship) = g.build.ship_structure.as_ref().filter(|_| state.aboard_station && g.shell.active_page == GuiPage::Maps) else {
         return (None, None);
     };
     let eye = state.camera.position;
@@ -139,6 +143,7 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
         spin: state.current_spin,
         sun: state.sun_world_pos,
         riding: state.station_ride,
+        aboard: state.aboard_station,
         cam_local: state.camera.position,
         cam_forward: state.camera.forward(),
         ship_world_pos: state.ship_world_pos,

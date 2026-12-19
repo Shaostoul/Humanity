@@ -10,20 +10,25 @@
 // the server's words reach the screen through textContent only). The chat's socket is a stand-in
 // that keeps what is sent. The answers are built to the Rust wire, crates/humanity-ship/src/starts.rs (`HomeAnswer`,
 // `StartOffer`, `HeldHome`, `HomeRefusal`): test 0 reads those types' fields out of starts.rs and
-// holds every answer here to them, and the "as shipped" answers carry the words of
-// data/homes/starts.ron, as the relay sends them. The relay's own half (lane 1B) is built to the
+// holds every answer here to them. Most answers carry a made-up server's three starts, written in
+// data/homes/starts.ron's shape (`FIXTURE_RON`: a Cabin, an Apartment not offered, a Homestead), so
+// the window is tested with several starts whatever the repo ships; test 0b sends the repo's own
+// data/homes/starts.ron, as the relay sends it. The relay's own half (lane 1B) is built to the
 // same types. HOS_WEB_DIR points the test at another copy of web/ (used to see each test red).
 //
 // What it proves:
 //  0. The wire is starts.rs's: the window asks with HOME_REQUEST, chooses with CHOOSE_HOME, reads an
 //     answer of type HOME_ANSWER and ignores any other.
+//  0b. The repo's own starts (data/homes/starts.ron) read, the default among them and offered, and
+//     an answer carrying them shows each in its own words with its Choose.
 //  1. A held home is shown in its start's own words from the answer ("Where you live here: a
 //     Cabin, c2." and the Cabin's sentence), with no choice while a home is held.
 //  2. With no home: "You have no home on this server yet.", one row per start in the answer's order,
 //     each offered one with its free count ("15 free", "1 free", "none free") and a Choose (off when
 //     none is free), one not offered greyed with the server's reason and no Choose.
 //  3. Every name and sentence shown is the answer's: a server whose starts are renamed shows the new
-//     names and sentences, and none of the shipped ones (the plan's own break: a hard-coded "Cabin").
+//     names and sentences, and none of the made-up server's or the repo's own (the plan's own
+//     break: a hard-coded "Cabin").
 //  4. Choose sends `game_choose_home` with the start's id and nothing else, says what it is asking
 //     for in the answer's words, turns every Choose off while it waits, and a `chose` answer shows
 //     the home as yours.
@@ -85,15 +90,54 @@ const FIELDS = { HomeAnswer: rustFields("HomeAnswer"), StartOffer: rustFields("S
 const REFUSALS = rustRefusals();
 
 /** The starts as data/homes/starts.ron writes them: id, name, sentence, offered, why not. */
-function shippedStarts() {
+function startsOf(text) {
   const rows = [];
-  for (const m of STARTS_RON.matchAll(/\(\n\s*id: "([^"]+)",\n\s*name: "([^"]+)",\n\s*sentence: "([^"]+)",\n\s*offered: (true|false),\n(?:\s*not_offered_why: "([^"]*)",\n)?/g)) {
+  for (const m of text.matchAll(/\(\n\s*id: "([^"]+)",\n\s*name: "([^"]+)",\n\s*sentence: "([^"]+)",\n\s*offered: (true|false),\n(?:\s*not_offered_why: "([^"]*)",\n)?/g)) {
     rows.push({ id: m[1], name: m[2], sentence: m[3], offered: m[4] === "true", why: m[5] || "" });
   }
   return rows;
 }
-const SHIPPED = shippedStarts();
-const shipped = (id) => SHIPPED.find((s) => s.id === id);
+/** The repo's own starts (data/homes/starts.ron), as the relay sends them. */
+const REAL = startsOf(STARTS_RON);
+const REAL_DEFAULT = (STARTS_RON.match(/^\s*default: "([^"]+)",/m) || [])[1];
+
+// A SERVER'S STARTS, MADE UP FOR THESE TESTS (2026-12-18). The window is tested with several starts,
+// one of them not offered, so the rows, the counts, the greyed reason and the choices that stay are
+// all exercised. Until 2026-12-18 these came from data/homes/starts.ron, which then had three (the
+// Cabin, the Apartment not yet offered, the Homestead); since the ship generator's goal 3 it has one,
+// the homestead (the operator's "Yes, delete them"), so the window's behaviour with several starts
+// is tested on this answer, written in starts.ron's shape and read by the same reader, and the
+// repo's own starts are tested on their own (test 0b).
+const FIXTURE_RON = `(
+    default: "homestead",
+    starts: [
+        (
+            id: "cabin",
+            name: "Cabin",
+            sentence: "A room of your own off the cabin hall: a bed, a desk and a locker. Meals are at the mess hall.",
+            offered: true,
+            design: "cabin",
+        ),
+        (
+            id: "apartment",
+            name: "Apartment",
+            sentence: "Two rooms and a kitchen in a block of flats beside the Commons.",
+            offered: false,
+            not_offered_why: "Apartments come with the first apartment block, in a later update.",
+            design: "apartment",
+        ),
+        (
+            id: "homestead",
+            name: "Homestead",
+            sentence: "A house with greenhouses and a garden on a plot of the ship's floor.",
+            offered: true,
+            design: "homestead",
+        ),
+    ],
+)
+`;
+const MADE_UP = startsOf(FIXTURE_RON);
+const madeUp = (id) => MADE_UP.find((s) => s.id === id);
 
 // Answers, shaped as serde writes HomeAnswer::to_message: `why_not`, `chose`, `refused` and
 // `message` only when they say something.
@@ -112,9 +156,9 @@ function answer({ plot = null, starts = [], chose = false, refused = null, messa
 }
 const held = (id, kind, start) => ({ id, kind, start: start || kind });
 
-/** The shipped starts with free counts by id. */
-function shippedOffers(free) {
-  return SHIPPED.map((s) => offer(s, free[s.id] || 0));
+/** The made-up server's starts with free counts by id. */
+function offersOf(free) {
+  return MADE_UP.map((s) => offer(s, free[s.id] || 0));
 }
 
 // A server that renamed its starts and added one: the window must show these words and no others.
@@ -219,24 +263,49 @@ function rowLines(page, row) { return page.dom.all(row).map((n) => n._text).filt
 // read and shown" (no "Where you live here" line; every test that reads an answer failed with it).
 test("the wire is starts.rs's: ask, choose and read the answer by its own names", () => {
   // The answers here carry exactly the Rust fields, the optional ones only when they say something.
-  const a = answer({ plot: held("c2", "cabin"), starts: shippedOffers({ cabin: 15 }), chose: true, refused: "full", message: "x" });
+  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), chose: true, refused: "full", message: "x" });
   assert.deepEqual(Object.keys(a).filter((k) => k !== "type").sort(), Object.keys(FIELDS.HomeAnswer).sort(), "the answer's fields are HomeAnswer's");
   assert.deepEqual(Object.keys(a.plot).sort(), Object.keys(FIELDS.HeldHome).sort(), "the held home's are HeldHome's");
   const notOffered = a.starts.find((s) => !s.offered);
   assert.deepEqual(Object.keys(notOffered).sort(), Object.keys(FIELDS.StartOffer).sort(), "a start's are StartOffer's");
   for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, ["chose", "refused", "message"].includes(k), `${k} is left out when empty: ${f.optional}`);
-  assert.deepEqual(SHIPPED.map((s) => s.id), ["cabin", "apartment", "homestead"], "the shipped starts read from data/homes/starts.ron");
+  assert.deepEqual(MADE_UP.map((s) => [s.id, s.offered]), [["cabin", true], ["apartment", false], ["homestead", true]], "the made-up server's starts read by the reader that reads data/homes/starts.ron");
   assert.deepEqual(REFUSALS, ["holds_one", "full", "not_offered", "no_ship", "again"]);
 
   const page = loadPage();
   assert.deepEqual(page.sock.sent, [{ type: HOME_REQUEST }], "opening the window asks with HOME_REQUEST, nothing else");
   assert.equal(page.status(), "Asking the server where you live...");
-  page.answer({ ...answer({ plot: held("c2", "cabin"), starts: shippedOffers({}) }), type: "game_fleet_ledger" });
+  page.answer({ ...answer({ plot: held("c2", "cabin"), starts: offersOf({}) }), type: "game_fleet_ledger" });
   assert.equal(page.status(), "Asking the server where you live...", "another type of message is not an answer");
   assert.ok(!page.text().includes("Where you live here"), "and shows nothing");
-  page.answer(answer({ plot: held("c2", "cabin"), starts: shippedOffers({ cabin: 14 }) }));
+  page.answer(answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 14 }) }));
   assert.ok(page.lines().includes("Where you live here: a Cabin, c2."), "an answer of starts.rs's type is read and shown");
   assert.equal(page.status(), "", "and the asking line goes");
+});
+
+// ── 0b. The repo's own starts ──────────────────────────────────────────────
+
+// What the relay sends from data/homes/starts.ron as it is (one start since 2026-12-18, the
+// homestead): the reader reads every row, the default is one of them and offered (the file's own
+// rule), and the window shows each in the file's words, an offered one with its count and Choose,
+// one not offered with its reason and none; and a home held on the default start is named by it.
+test("the repo's own starts read, and an answer carrying them shows each in its own words", () => {
+  assert.ok(REAL.length >= 1, "data/homes/starts.ron has at least one start the reader reads");
+  const def = REAL.find((s) => s.id === REAL_DEFAULT);
+  assert.ok(def && def.offered, `the default start (${REAL_DEFAULT}) is among the starts and offered`);
+  for (const s of REAL) assert.ok(s.name && s.sentence, `${s.id} has a name and a sentence`);
+
+  const page = loadPage();
+  page.answer(answer({ starts: REAL.map((s) => offer(s, s.offered ? 3 : 0)) }));
+  assert.deepEqual(page.rows().map((r) => r.getAttribute("data-start")), REAL.map((s) => s.id), "one row per start, in the file's order");
+  for (const s of REAL) {
+    const want = s.offered ? [s.name, s.sentence, "3 free", "Choose"] : [s.name, s.sentence, s.why].filter(Boolean);
+    assert.deepEqual(rowLines(page, page.row(s.id)), want, `the ${s.id} row in the file's words`);
+    assert.equal(page.chooseOf(s.id) ? page.chooseOf(s.id).disabled : null, s.offered ? false : null, `${s.id}: Choose only when offered`);
+  }
+  page.answer(answer({ plot: held("p1", def.id), starts: REAL.map((s) => offer(s, 2)) }));
+  assert.ok(page.lines().some((l) => /^Where you live here: an? /.test(l) && l.endsWith(` ${def.name}, p1.`)), "a home held on the default start, named by it: " + page.lines().join(" | "));
+  assert.ok(page.lines().includes(def.sentence), "with its sentence");
 });
 
 // ── 1. A held home ─────────────────────────────────────────────────────────
@@ -246,16 +315,16 @@ test("the wire is starts.rs's: ask, choose and read the answer by its own names"
 // "and no choice now that one is held" and "2 == 0").
 test("a held home: its start's own name and sentence, the plot, and no choice", () => {
   const page = loadPage();
-  page.answer(answer({ plot: held("c2", "cabin"), starts: shippedOffers({ cabin: 14, homestead: 12 }) }));
+  page.answer(answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 14, homestead: 12 }) }));
   const lines = page.lines();
   assert.ok(lines.includes("Where you live here: a Cabin, c2."), "the held home, named as the answer names its start: " + lines.join(" | "));
-  assert.ok(lines.includes(shipped("cabin").sentence), "with the Cabin's sentence from the answer");
+  assert.ok(lines.includes(madeUp("cabin").sentence), "with the Cabin's sentence from the answer");
   assert.equal(page.chooseButtons().length, 0, "no choice while a home is held");
   assert.equal(page.rows().length, 0, "no choice while a home is held");
   assert.ok(!lines.includes("You have no home on this server yet."));
-  assert.ok(!page.text().includes(shipped("homestead").sentence), "only the held home's words");
+  assert.ok(!page.text().includes(madeUp("homestead").sentence), "only the held home's words");
 
-  page.answer(answer({ plot: held("p3", "homestead"), starts: shippedOffers({ cabin: 14 }) }));
+  page.answer(answer({ plot: held("p3", "homestead"), starts: offersOf({ cabin: 14 }) }));
   assert.ok(page.lines().includes("Where you live here: a Homestead, p3."), "a homestead held");
   // A plot whose start the answer does not list is named by its kind, as the server wrote it.
   page.answer(answer({ plot: held("a1", "apartment_block", "flat"), starts: [] }));
@@ -271,25 +340,25 @@ test("a held home: its start's own name and sentence, the plot, and no choice", 
 // "Choose" after its reason).
 test("no home: a row per start with its free count; Choose when one is free; one not offered greyed with its reason", () => {
   const page = loadPage();
-  page.answer(answer({ starts: shippedOffers({ cabin: 15, homestead: 0 }) }));
+  page.answer(answer({ starts: offersOf({ cabin: 15, homestead: 0 }) }));
   assert.ok(page.lines().includes("You have no home on this server yet."));
   assert.deepEqual(page.rows().map((r) => r.getAttribute("data-start")), ["cabin", "apartment", "homestead"], "one row per start, in the answer's order");
 
   const cabin = rowLines(page, page.row("cabin"));
-  assert.deepEqual(cabin, ["Cabin", shipped("cabin").sentence, "15 free", "Choose"], "the Cabin: name, sentence, count, Choose");
+  assert.deepEqual(cabin, ["Cabin", madeUp("cabin").sentence, "15 free", "Choose"], "the Cabin: name, sentence, count, Choose");
   assert.equal(page.chooseOf("cabin").disabled, false, "a Cabin can be chosen");
   assert.equal(page.chooseOf("cabin").getAttribute("aria-label"), "Choose a Cabin");
 
   const home = rowLines(page, page.row("homestead"));
-  assert.deepEqual(home, ["Homestead", shipped("homestead").sentence, "none free", "Choose"]);
+  assert.deepEqual(home, ["Homestead", madeUp("homestead").sentence, "none free", "Choose"]);
   assert.equal(page.chooseOf("homestead").disabled, true, "none free: Choose is off");
 
   const apt = page.row("apartment");
-  assert.deepEqual(rowLines(page, apt), ["Apartment", shipped("apartment").sentence, shipped("apartment").why], "greyed with the server's reason");
+  assert.deepEqual(rowLines(page, apt), ["Apartment", madeUp("apartment").sentence, madeUp("apartment").why], "greyed with the server's reason");
   assert.equal(page.chooseOf("apartment"), undefined, "no Choose for a start not offered");
   assert.equal(apt.style.opacity, "0.6", "greyed");
 
-  page.answer(answer({ starts: shippedOffers({ cabin: 1, homestead: 12 }) }));
+  page.answer(answer({ starts: offersOf({ cabin: 1, homestead: 12 }) }));
   assert.equal(rowLines(page, page.row("cabin"))[2], "1 free");
   assert.equal(rowLines(page, page.row("homestead"))[2], "12 free");
   assert.equal(page.chooseOf("homestead").disabled, false);
@@ -304,7 +373,7 @@ test("no home: a row per start with its free count; Choose when one is free; one
 // it (`var NAMES = { cabin: 'Cabin', apartment: 'Apartment', homestead: 'Homestead' }`, shown as
 // `NAMES[s.id] || s.name`): "the cabin row says the server's name" (it said "Cabin", not "Bunk Room");
 // test 4 failed with it too, "the home chosen, as yours".
-test("every name and sentence is the answer's: renamed starts show the new names, never the shipped ones", () => {
+test("every name and sentence is the answer's: renamed starts show the new names, never another server's or the repo's", () => {
   const page = loadPage();
   const offers = RENAMED.map((s, i) => offer(s, [3, 0, 9, 1][i]));
   page.answer(answer({ starts: offers }));
@@ -316,9 +385,11 @@ test("every name and sentence is the answer's: renamed starts show the new names
   assert.ok(rowLines(page, page.row("pod")).includes(RENAMED[1].why), "the server's reason for a start not offered");
   assert.equal(page.chooseOf("cabin").getAttribute("aria-label"), "Choose a Bunk Room");
   assert.equal(page.chooseOf("loft").getAttribute("aria-label"), "Choose an Orbital Loft");
-  for (const s of SHIPPED) {
-    assert.ok(!page.text().includes(s.name), `no shipped name: ${s.name}`);
-    assert.ok(!page.text().includes(s.sentence), `no shipped sentence: ${s.id}`);
+  // Neither the made-up server's words nor the repo's own data/homes/starts.ron (a hard-coded copy of
+  // either is the break this test is for).
+  for (const s of [...MADE_UP, ...REAL]) {
+    assert.ok(!page.text().includes(s.name), `no other name: ${s.name}`);
+    assert.ok(!page.text().includes(s.sentence), `no other sentence: ${s.id}`);
   }
 
   page.answer(answer({ plot: held("c4", "cabin"), starts: offers }));
@@ -326,7 +397,7 @@ test("every name and sentence is the answer's: renamed starts show the new names
   assert.ok(page.lines().includes(RENAMED[0].sentence));
   page.answer(answer({ plot: held("L1", "loft"), starts: offers }));
   assert.ok(page.lines().includes("Where you live here: an Orbital Loft, L1."));
-  for (const s of SHIPPED) assert.ok(!page.text().includes(s.name), `no shipped name: ${s.name}`);
+  for (const s of [...MADE_UP, ...REAL]) assert.ok(!page.text().includes(s.name), `no other name: ${s.name}`);
 });
 
 // ── 4. Choose ──────────────────────────────────────────────────────────────
@@ -358,7 +429,7 @@ test("Choose sends game_choose_home with the start's id and nothing else, then s
 // "No cabin is free on this ship right now." for full, and so on, ahead of `message`): "the
 // holds_one refusal shows the server's own sentence" (the first one tried).
 test("each refusal shows the server's own sentence, word for word", () => {
-  const offers = shippedOffers({ cabin: 0, homestead: 4 });
+  const offers = offersOf({ cabin: 0, homestead: 4 });
   // What the relay's answer carries with each (plan 3.5): your home with holds_one, the starts with
   // full and not_offered, nothing with no_ship and again.
   const shapes = {
@@ -405,11 +476,11 @@ test("each refusal shows the server's own sentence, word for word", () => {
 test("nothing of anyone else reaches the window: only the answer's own fields are read", () => {
   const page = loadPage();
   const someone = "a1b2c3d4".repeat(8);
-  const a = answer({ starts: shippedOffers({ cabin: 3 }) });
+  const a = answer({ starts: offersOf({ cabin: 3 }) });
   a.holders = [{ plot: "c3", name: "Bo Lindqvist", key: someone }];
   a.starts[0].held_by = ["Cy Okafor"];
   page.answer(a);
-  const b = answer({ plot: { ...held("c2", "cabin"), neighbours: ["Dee Mwangi in c3"] }, starts: shippedOffers({ cabin: 3 }) });
+  const b = answer({ plot: { ...held("c2", "cabin"), neighbours: ["Dee Mwangi in c3"] }, starts: offersOf({ cabin: 3 }) });
   b.who_lives_where = { c3: "Bo Lindqvist" };
   for (const ans of [a, b]) {
     page.answer(ans);
@@ -474,14 +545,14 @@ function loadApp(page) {
 test("app.js hands the relay's game_home to the window, through its own dispatch", async () => {
   const page = loadPage();
   const app = loadApp(page);
-  await app.frame(answer({ plot: held("c2", "cabin"), starts: shippedOffers({ cabin: 14 }) }));
+  await app.frame(answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 14 }) }));
   assert.ok(page.lines().includes("Where you live here: a Cabin, c2."), "app.js hands the relay's game_home to the window: " + page.lines().join(" | "));
   assert.equal(page.status(), "");
   // An answer that arrives before the window was ever opened (the game on this account asked, say)
   // is kept and shown when it opens, while a fresh one is asked for.
   const later = loadPage({ open: false });
   const app2 = loadApp(later);
-  await app2.frame(answer({ plot: held("c5", "cabin"), starts: shippedOffers({ cabin: 11 }) }));
+  await app2.frame(answer({ plot: held("c5", "cabin"), starts: offersOf({ cabin: 11 }) }));
   assert.equal(later.overlay(), null, "nothing is built until it is opened");
   later.ctx.openWhereYouLive();
   assert.ok(later.lines().includes("Where you live here: a Cabin, c5."), "kept until the window opens");
@@ -545,7 +616,7 @@ test("no connection says so and sends nothing; no answer says the server has not
   closed.sock.readyState = 3;
   closed.ctx.openWhereYouLive();
   assert.equal(closed.status(), "Not connected to the server.");
-  closed.answer(answer({ starts: shippedOffers({ cabin: 2 }) }));
+  closed.answer(answer({ starts: offersOf({ cabin: 2 }) }));
   closed.chooseOf("cabin").click();
   assert.deepEqual(closed.sock.sent, [], "nothing is sent on a closed socket");
   assert.equal(closed.status(), "Not connected to the server.");
@@ -557,7 +628,7 @@ test("no connection says so and sends nothing; no answer says the server has not
   assert.equal(page.status(), "This server has not answered. It may not offer homes yet.");
   // An answer in time clears the wait.
   const ok = loadPage();
-  ok.answer(answer({ starts: shippedOffers({ cabin: 2 }) }));
+  ok.answer(answer({ starts: offersOf({ cabin: 2 }) }));
   assert.equal(ok.timers.length, 0, "an answer clears the wait");
   ok.chooseOf("cabin").click();
   ok.fireTimers();

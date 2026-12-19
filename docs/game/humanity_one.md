@@ -6,7 +6,7 @@
 > [the-mothership.md](../design/the-mothership.md), which records the operator's decisions about
 > the ship, the player's acre and the crew. Kept as a record of the first vision and lore document
 > for Humanity 1. The ship that is built today is the zones, corridors and plots of
-> `data/blueprints/ship_structure.ron` (`ShipStructure`, `crates/humanity-ship/src/ship_structure.rs`),
+> `data/blueprints/ship_structure.ron` (removed; `ShipStructure`, `crates/humanity-ship/src/ship_structure.rs`),
 > not the `Zone`/`ZoneType` on `HomeStructure` this banner used to name, and the
 > `Ring > Sector > Deck > Block > Room` addressing and the Hub-tab table below match neither.
 

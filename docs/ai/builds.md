@@ -466,6 +466,27 @@ out of it so far, `crates/humanity-core/` and `crates/humanity-protocol/` (rung 
   and one that searched another crate's source for a `crate::` path, which the path rewrite had
   turned into the wrong needle.
 
+### The Architecture section of CLAUDE.md as it stood until 2026-12-18
+
+(Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.)
+
+A Cargo workspace compiles into `HumanityOS.exe`: the root package `humanity-engine` (`src/`: the
+app, the server mode, the binary) and the crates cut out of it (`crates/`; the root `Cargo.toml`'s
+`[workspace] members` is the list, each has a card in `docs/crates/`, the plan is
+`docs/design/crate-split.md`). Code names a moved module by its crate
+(`humanity_core::storage::data_dir()`), and the repo root only as `env!("HUMANITY_REPO_ROOT")`.
+**An agent that reports edits under `native/src/`, `server/src/`, or a `crates/` folder the
+workspace does not list worked in a stale worktree: never trust that report; redo the work against
+the current layout.** Features: `native` (the desktop app, the default), `relay` (the headless
+server, `--features relay --no-default-features`, which the VPS runs as `HumanityOS --headless`;
+the deploy builds it on GitHub) and `wasm`. The web frontend (`web/`) is plain HTML/JS served by
+nginx. `src/lib.rs` is engine init and the frame's dispatcher: new frame work goes in its stage's
+`src/engine/frame_<stage>.rs` (`docs/design/frame-loop.md`), never back into lib.rs. `data/` is the
+game data shipped beside the exe (mods are edits there; `docs/design/hot-reload.md`), `schemas/`
+its schemas, `assets/` the media; every recipe: `just --list`. Identity: no home servers, no
+sign-up, no passwords stored on any server; signed profiles replicate across federated servers; a
+24-word recovery phrase backs it up.
+
 ## Rigs wait for memory, not for "no builds"
 
 A rig used to wait for every cargo, rustc and link on the machine to leave, which in a shared

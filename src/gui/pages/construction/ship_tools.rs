@@ -494,8 +494,9 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
 /// another shared zone and size its corridor, pick the plot offline play uses, add one beyond another, remove one
 /// (never your own). Each plot shows whether it would still take the home design on the next
 /// load, and the save refuses a ship where one would not (`save_assembled`). Districts: add by
-/// type, move, resize, remove. Everything here is written by the Dev save to
-/// data/blueprints/ship_structure.ron. Deferred actions, so no ship borrow is held across the
+/// type, move, resize, remove. Everything here edits the running ship, which is generated from
+/// data/ship/ at every load and saved nowhere since 2026-12-18 (the CLI debt in
+/// docs/design/in-app-ops.md, the Plots row). Deferred actions, so no ship borrow is held across the
 /// egui closures.
 pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if !crate::config::ship_editing_for(state) {
@@ -822,7 +823,9 @@ mod tests {
     /// since ship homes increment 6 added sixteen cabins after the homesteads, which is why
     /// "Add plot" copies the last plot of your home's kind: the last plot is a cabin, whose hall is
     /// full; 50 with the room program's h1, o1 and Row Street's r1 to r20 from 2026-11-13 until the
-    /// draft homes were deleted on 2026-12-11).
+    /// draft homes were deleted on 2026-12-11). Since 2026-12-18 the counts, p1's door lat and the
+    /// copy's place are read off the generated ship (the seed ship's "Plots (28)", "Districts
+    /// (13)", lat 40.0 and p13 at (0, 0, 1188) until then).
     #[test]
     fn the_plots_panel_is_dev_only_and_its_buttons_edit_the_ship() {
         let ctx = crate::gui::headless::context();
@@ -835,11 +838,17 @@ mod tests {
         let mut state = GuiState::default();
         state.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles"));
 
-        // The words as the panel draws them, by key.
-        let plots_28 = tf("construction.ship_tools.plots_title", &[("count", &28)]);
+        // The words as the panel draws them, by key, and what Add plot will add.
+        let ship = state.build.ship_structure.as_ref().unwrap();
+        let (plots, districts) = (ship.plots.len(), ship.districts.len());
+        let p1 = ship.plots.iter().find(|p| p.id == "p1").expect("the ship has p1").clone();
+        let like = ship.plots.iter().rev().find(|p| p.kind == "homestead").expect("a homestead plot").clone();
+        let (new_id, new_origin) = (ship.unique_plot_id(), (like.origin.0, like.origin.1, like.origin.2 + like.size.2 + 10.0));
+        let first_district = ship.districts.first().map(|d| d.id.clone());
+        let plots_28 = tf("construction.ship_tools.plots_title", &[("count", &plots)]);
         let yours = format!("p1  homestead  {}  {}", t("construction.ship_tools.plot_yours"), t("construction.ship_tools.plot_offline"));
-        let lat_40 = tf("construction.ship_tools.door_lat", &[("lat", &"40.0")]);
-        let districts_13 = tf("construction.ship_tools.districts_title", &[("count", &13)]);
+        let lat_40 = tf("construction.ship_tools.door_lat", &[("lat", &format!("{:.1}", p1.door.lat))]);
+        let districts_13 = tf("construction.ship_tools.districts_title", &[("count", &districts)]);
 
         state.prefs.settings.play_mode = crate::config::PlayMode::Normal;
         let out = frame(&ctx, &theme, &mut state, Vec::new());
@@ -853,14 +862,16 @@ mod tests {
         state.build.construction_structure_dirty = false;
         click(&ctx, &theme, &mut state, t("construction.ship_tools.add_plot"));
         let ship = state.build.ship_structure.as_ref().unwrap();
-        assert_eq!(ship.plots.len(), 29, "Add plot added a plot");
+        assert_eq!(ship.plots.len(), plots + 1, "Add plot added a plot");
         let added = ship.plots.last().unwrap();
-        assert_eq!((added.id.as_str(), added.kind.as_str(), added.origin), ("p13", "homestead", (0.0, 0.0, 1188.0)), "a homestead past p12");
+        assert_eq!((added.id.as_str(), added.kind.as_str(), added.origin), (new_id.as_str(), "homestead", new_origin), "a homestead past {}", like.id);
         assert!(state.build.construction_structure_dirty && state.build.construction_machines_dirty, "and asked for a rebuild");
 
         click(&ctx, &theme, &mut state, &districts_13);
         let out = frame(&ctx, &theme, &mut state, Vec::new());
-        assert!(find_text_in_shapes(&out.shapes, "res-1").is_some(), "the districts are listed");
+        if let Some(id) = first_district {
+            assert!(find_text_in_shapes(&out.shapes, &id).is_some(), "the districts are listed");
+        }
     }
 
     /// One headless frame of the zone selector in a plain panel.

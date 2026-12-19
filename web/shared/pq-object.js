@@ -24,8 +24,9 @@ import './strict-json.js';
 const DILITHIUM_PK_LEN = 1952;
 const DILITHIUM_SIG_LEN = 3309;
 const PAYLOAD_ENCODING_PLAINTEXT = 'cbor_canonical_v1';
-/** The payload encodings an object may declare (object.rs PAYLOAD_ENCODING_PLAINTEXT, PAYLOAD_ENCODING_ENCRYPTED). */
-export const PAYLOAD_ENCODINGS = [PAYLOAD_ENCODING_PLAINTEXT, 'xchacha20poly1305_v1'];
+/** The payload encodings an object may declare: the one, object.rs PAYLOAD_ENCODING_PLAINTEXT (the
+ * label xchacha20poly1305_v1, which nothing ever made, was retired 2026-12-17, GitHub issue 8). */
+export const PAYLOAD_ENCODINGS = [PAYLOAD_ENCODING_PLAINTEXT];
 
 function _b64(u8) {
   let s = '';
